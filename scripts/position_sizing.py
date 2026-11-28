@@ -166,3 +166,68 @@ def apply_bingx_contract_constraints(sizing, spec, side, leverage):
         "margin_usdt": notional / lev, "min_quantity_ok": min_qty_ok,
         "min_notional_ok": min_value_ok, "leverage_ok": lev_ok,
     }
+
+def calculate_linear_usdtm_zone_position_size(
+    balance_usdt: float,
+    zone_low: float,
+    zone_high: float,
+    stop_price: float,
+    side: str,
+    risk_percent: float = 10.0,
+    leverage: float = 5.0,
+) -> dict[str, float | bool]:
+    """Size a limit-entry zone conservatively for risk and margin.
+
+    Quantity uses the entry at the zone edge with the largest stop distance.
+    Margin uses the highest possible entry price in the zone.
+    """
+    low = float(zone_low)
+    high = float(zone_high)
+    if not math.isfinite(low) or not math.isfinite(high) or low <= 0 or high < low:
+        raise ValueError("Entry zone must contain positive ordered prices.")
+    direction = str(side).strip().upper()
+    if direction in {"LONG", "BUY"}:
+        risk_entry = high
+    elif direction in {"SHORT", "SELL"}:
+        risk_entry = low
+    else:
+        raise ValueError("Side must be LONG/BUY or SHORT/SELL.")
+
+    result = calculate_linear_usdtm_position_size(
+        balance_usdt, risk_entry, stop_price, direction, risk_percent, leverage
+    )
+    margin_entry = high
+    result["zone_low"] = low
+    result["zone_high"] = high
+    result["risk_entry_price"] = risk_entry
+    result["margin_entry_price"] = margin_entry
+    result["notional_usdt"] = result["quantity"] * margin_entry
+    result["margin_usdt"] = result["notional_usdt"] / float(leverage)
+    result["fits_balance"] = result["margin_usdt"] <= float(balance_usdt)
+    return result
+
+
+def assess_position_readiness(
+    sizing: dict,
+    exchange_check: dict | None,
+    balance_usdt: float,
+) -> dict[str, object]:
+    """Fail closed: position is ready only when exchange and balance checks pass."""
+    reasons = []
+    if not isinstance(exchange_check, dict) or exchange_check.get("validated") is not True:
+        reasons.extend(
+            (exchange_check or {}).get("reasons", ["exchange_validation_missing"])
+            if isinstance(exchange_check, dict)
+            else ["exchange_validation_missing"]
+        )
+    margin = float(sizing.get("margin_usdt", math.inf))
+    balance = float(balance_usdt)
+    if not math.isfinite(margin) or margin > balance:
+        reasons.append("insufficient_balance_for_margin")
+    return {
+        "ready": not reasons,
+        "reasons": list(dict.fromkeys(str(reason) for reason in reasons)),
+        "margin_usdt": margin,
+        "balance_usdt": balance,
+        "margin_shortfall_usdt": max(margin - balance, 0.0) if math.isfinite(margin) else None,
+    }
