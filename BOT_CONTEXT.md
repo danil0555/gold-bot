@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (AVAX position-readiness fix PR #41; ten-capture pooled research)  
+> Last updated: 2026-11-29 (PR #42 context refresh; AVAX position-readiness fix; captures #15/#16 checkpoint)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `65851e120c1104d6866e1b06f26e5e9dc0b07e70` (PR #41 position-readiness fix). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `be1777b1bf4db938e805708ec65393943fc2ac37` (PR #42 documentation-only context refresh). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -150,10 +150,11 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - SQLite integrity `ok`; foreign-key check empty for both. #13 has zero zero-depth feature minutes; #14 has one per symbol. Source feature/candle/derivatives provenance is complete.
 - The two captures fall in the same `2026-11-28` UTC block already represented by capture #12; they add sample size but no additional independent 24-hour cluster.
 
-### Captures #15 and #16 — current status at 2026-11-29 01:35 UTC+3
+### Captures #15 and #16 — current status at 2026-11-28 22:47 UTC
 
-- Capture #15: Actions run `46194453101`, branch `research/capture-v2-4h-run`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; last checked `in_progress`, started `2026-11-28T22:00:44Z`.
-- Capture #16: Actions run `46194701689`, branch `research/capture-v2-4h-run`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; last checked `pending` behind the four-hour capture concurrency group. Do not cancel either run. Recheck both before extending pooled integration.
+- Capture #15: Actions run `46194453101`, branch `research/capture-v2-4h-run`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; job `capture` is `in_progress`. The collector step is running; database validation, event-study diagnostics and artifact uploads are still pending. Started `2026-11-28T22:00:47Z`. Workflow has a 270-minute job timeout and collector step timeout 250 minutes; expected capture end is approximately `2026-11-29T02:00:47Z` if it runs normally.
+- Capture #16: Actions run `46194701689`, branch `research/capture-v2-4h-run`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; `pending` behind the four-hour capture concurrency group, with no jobs created yet. Do not cancel either run. Recheck after #15 finishes; #16 should then run as the next queued capture.
+- PR #42 merged only to production `main` (docs-only), so it did not trigger a research-branch capture. Current `main` is `be1777b1bf4db938e805708ec65393943fc2ac37`.
 
 ### Ten-capture pooled merge and event study — verified (2026-11-29)
 
@@ -245,6 +246,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #37: documentation-only addition of mandatory continuation-time rule; merged to production `main`, exact-head CI run `46151770963` passed; merge SHA `d4134d0237142bcfc489695898488d9805984183`.
 - PR #38: research-only ten-capture integration; merged only into `research/capture-v2-4h-run`, exact-head CI run `46194337528` passed; merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`; no production `main` change.
 - PR #41: user-authorized safe production formatting/sizing guard fix; exact-head CI run `46197074742` passed; merged to `main` as `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. No FadeHost deployment or live orders.
+- PR #42: documentation-only context refresh; exact-head CI run `46197215688` passed; merged to `main` as `be1777b1bf4db938e805708ec65393943fc2ac37`. No runtime or deployment changes.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
