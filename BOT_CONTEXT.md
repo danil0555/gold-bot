@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (ten-capture pooled research; PR #39 context refresh)  
+> Last updated: 2026-11-29 (AVAX position-readiness fix PR #41; ten-capture pooled research)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -49,6 +49,9 @@ Rules for choosing the interval:
 - Real exchange order placement remains disabled. No private order endpoints or autonomous order execution.
 - No trade-monitoring / “My Trades” / “I entered” lifecycle feature; user explicitly abandoned that direction.
 - Bot should remain selective and quiet when no high-quality setup exists. Do not weaken filters to force messages.
+- Setup quality (0–100) is independent of account-specific position readiness. A high score is not a probability of profit and does not prove that the calculated size fits the user's saved balance or BingX contract limits.
+- Position quantity is not shown as executable unless fresh BingX public contract constraints and saved-balance margin checks both pass. Unknown/stale exchange metadata or insufficient margin must fail closed.
+- For entry zones, size against the largest stop distance within the zone; calculate margin at the highest possible entry price. Display gross/net RR at the least favorable zone edge. Public contract metadata plus a saved balance is still not a live private-account margin check; describe a passed result as a preliminary calculation, never as an order or guaranteed execution.
 - A nominal 10% risk setting does not cap total portfolio loss: simultaneous positions, fees, funding, slippage, gaps and execution conditions can increase realized losses. Never imply profitability or guarantee results.
 - Do not change API credentials or secrets.
 - Preserve production SQLite data and schema. The user said `trading_bot_v9.db` has only about an hour of data and can be recreated if needed, but inspect and back up before any migration/recreation and warn first.
@@ -67,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `d4134d0237142bcfc489695898488d9805984183` (PR #37 docs-only timing-rule update). This refresh is documentation-only; verify the current `main` SHA from GitHub after merging. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `65851e120c1104d6866e1b06f26e5e9dc0b07e70` (PR #41 position-readiness fix). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -92,6 +95,8 @@ Production `main` before this documentation refresh: `d4134d0237142bcfc489695898
   Live scan progress, current symbol, elapsed time, and per-symbol outcomes/logs; no strategy changes. Merge SHA `e7da50719ac80e031d15093541a399afca929c93`. Exact-head CI passed. Deployment not independently verified.
 - PR #26 — https://github.com/danil0555/gold-bot/pull/26  
   Preserves previous completed scan duration while a new scan runs; clears active-scan state and retains partial per-symbol results when symbol analysis is cancelled. Added test and roadmap update. Merge SHA `179a7d23ee3fedbc35ea3e79f0893594d810c1d9`. Exact-head CI run `46013439823` passed. User has NOT authorized FadeHost deployment; do not deploy.
+- PR #41 — https://github.com/danil0555/gold-bot/pull/41  
+  Separates Strategy B setup quality from account-specific position readiness. Quantity/notional are hidden unless fresh BingX public contract constraints and saved-balance margin checks pass. Entry-zone sizing uses the edge with the largest stop distance for quantity and the highest zone price for margin; RR/Net RR are evaluated at the least favorable zone edge. Merge SHA `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. Exact-head CI run `46197074742` passed: compile/import checks, 29 diagnostics tests and 65 signal/balance/position-sizing tests (94 total). Strategy B scoring/filters, risk 10%, leverage 5x, TP1/TP2, DB schema and order execution unchanged. Not deployed to FadeHost.
 
 ## Open PRs requiring review
 
@@ -145,6 +150,11 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - SQLite integrity `ok`; foreign-key check empty for both. #13 has zero zero-depth feature minutes; #14 has one per symbol. Source feature/candle/derivatives provenance is complete.
 - The two captures fall in the same `2026-11-28` UTC block already represented by capture #12; they add sample size but no additional independent 24-hour cluster.
 
+### Captures #15 and #16 — current status at 2026-11-29 01:35 UTC+3
+
+- Capture #15: Actions run `46194453101`, branch `research/capture-v2-4h-run`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; last checked `in_progress`, started `2026-11-28T22:00:44Z`.
+- Capture #16: Actions run `46194701689`, branch `research/capture-v2-4h-run`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; last checked `pending` behind the four-hour capture concurrency group. Do not cancel either run. Recheck both before extending pooled integration.
+
 ### Ten-capture pooled merge and event study — verified (2026-11-29)
 
 - Research PR #38 — https://github.com/danil0555/gold-bot/pull/38 — extends the real-artifact CI integration from eight to ten captures and adds explicit opt-in handling for conflicting legacy boundary keys. Merged only into `research/capture-v2-4h-run`; squash merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`. Exact-head CI run `46194337528` passed both `syntax` and `real-capture-merge-integration`. Integration artifact `15282304448` independently downloaded and inspected.
@@ -160,6 +170,16 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
   - OI expansion + sell pressure SHORT: `-11.376 / -9.309 / -6.840 bps`.
 - Decision: no event hypothesis is approved for Strategy B or live trading. Four clusters are only the minimum; collect additional independent UTC-day blocks across multiple market regimes, reserve untouched holdouts, and run realistic spread/slippage/funding/execution simulation before reconsideration.
 - Research-only. No production code, Strategy B, risk, leverage, TP/SL, database, credentials, FadeHost deployment, or live orders changed.
+
+## Position readiness and entry-zone sizing — PR #41 merged (2026-11-29)
+
+- Bot message review found AVAX-USDT SHORT with quality score 100/100 while the position-sizing block warned `leverage_unknown_or_too_high` and the calculated margin exceeded a saved balance of 100 USDT.
+- Root cause: Strategy B's quality score is computed only from market/setup features and RR. It does not include user balance or contract metadata. The old formatter appended a warning when BingX metadata validation failed but still displayed the calculated quantity and notional, which looked executable.
+- PR #41 merged to production GitHub `main`: `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. Exact-head CI `46197074742` succeeded (29 + 65 = 94 tests). New tests cover fail-closed readiness, insufficient margin, conservative entry-zone sizing and worst-edge RR.
+- For the reported SHORT zone 6.4160–6.4361, SL 6.4425, balance 100 USDT and risk 10%, conservative sizing uses the lower zone edge for maximum stop distance (0.0265) and the upper zone edge for margin. Indicative unrounded quantity is about 377.3585 AVAX; worst-case notional at 6.4361 is about 2,428.72 USDT; estimated margin at 5x is about 485.74 USDT, exceeding balance by about 385.74 USDT. The formatter now hides quantity/notional when readiness checks fail.
+- Entry-zone RR/Net RR are computed at the least favorable zone edge. For SHORT this is the lower edge; for LONG the upper edge. If the zone RR is below existing thresholds, position readiness is blocked.
+- Strategy B score/formulas/filters, 10% risk, 5x leverage, TP1 1.8R, TP2 3R, DB schema, credentials and real order execution are unchanged. Real orders remain disabled.
+- Production deployment is NOT performed. FadeHost last verified deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; the PR #41 merge on GitHub does not mean FadeHost has the code.
 
 ## Scan diagnostics — current interpretation
 
@@ -224,6 +244,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #36: documentation-only refresh of eight-capture pooled research context; merged to production `main`, exact-head CI run `46150952036` passed; merge SHA `7212bc89e2d4059c3b518a51a0e4f30e044a93cb`.
 - PR #37: documentation-only addition of mandatory continuation-time rule; merged to production `main`, exact-head CI run `46151770963` passed; merge SHA `d4134d0237142bcfc489695898488d9805984183`.
 - PR #38: research-only ten-capture integration; merged only into `research/capture-v2-4h-run`, exact-head CI run `46194337528` passed; merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`; no production `main` change.
+- PR #41: user-authorized safe production formatting/sizing guard fix; exact-head CI run `46197074742` passed; merged to `main` as `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. No FadeHost deployment or live orders.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
