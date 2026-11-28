@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-28 (PR #33; eight-capture research and CI PRs #34/#35 verified)  
+> Last updated: 2026-11-29 (ten-capture pooled research; PR #39 context refresh)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -67,7 +67,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Latest verified `main` SHA: `524397df254238ed6182e1d9c149be7a97dd8da2` (PR #33 squash merge). PR #22 code merge is `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `d4134d0237142bcfc489695898488d9805984183` (PR #37 docs-only timing-rule update). This refresh is documentation-only; verify the current `main` SHA from GitHub after merging. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -137,6 +137,30 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - Every event/horizon has only 3 independent 24h clusters, below the minimum 4. Every result remains `insufficient_independent_clusters`. After 12 bps costs, mean net returns were negative for all four hypotheses at 1m/5m/15m. No signal is approved.
 - The two next scheduled capture workflows have now completed successfully; see the verified #9/#12 checkpoint below.
 
+### Captures #13 and #14 — completed and independently inspected (2026-11-28)
+
+- Capture #13: Actions run `46150651693`, head `e5efdbae53e33c16df96a8bf9b8f59a99ef951f0`; success. Session `2026-11-28T13:39:16.059Z`–`2026-11-28T17:39:16.061Z`. DB artifact `15273753200`; event-study artifact `15273514875`.
+- Capture #14: Actions run `46150864558`, head `1ba8b52c351f97b3d8311fd84da5acba9e1b4e45`; success. Session `2026-11-28T17:39:40.206Z`–`2026-11-28T21:39:40.208Z`. DB artifact `15282437618`; event-study artifact `15282462502`.
+- Each source DB has one cleanly stopped session, 1,923 provenance observations, 480 feature rows, 482 candles, 960 derivatives snapshots, and six WebSocket subscription acknowledgements. Both symbols have 240 feature minutes and 241 candles.
+- SQLite integrity `ok`; foreign-key check empty for both. #13 has zero zero-depth feature minutes; #14 has one per symbol. Source feature/candle/derivatives provenance is complete.
+- The two captures fall in the same `2026-11-28` UTC block already represented by capture #12; they add sample size but no additional independent 24-hour cluster.
+
+### Ten-capture pooled merge and event study — verified (2026-11-29)
+
+- Research PR #38 — https://github.com/danil0555/gold-bot/pull/38 — extends the real-artifact CI integration from eight to ten captures and adds explicit opt-in handling for conflicting legacy boundary keys. Merged only into `research/capture-v2-4h-run`; squash merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`. Exact-head CI run `46194337528` passed both `syntax` and `real-capture-merge-integration`. Integration artifact `15282304448` independently downloaded and inspected.
+- Ten sessions span `2026-11-25 21:36 UTC` through `2026-11-28 21:39 UTC`: 40 hours of actual collection over roughly 72 hours elapsed, not continuous coverage.
+- Merged capture-scoped counts: 10 sessions; 19,224 observations; 4,798 feature rows; 4,816 candle rows; 9,600 derivatives snapshots; 110 collector events. SQLite integrity `ok`; foreign-key errors 0; missing/orphan provenance links 0 for features, candles and derivatives; all 10 sessions have clean stop events and exact capture links.
+- 39 of 4,798 feature minutes (0.81%) have zero depth samples: 14 BTC-USDT and 25 ETH-USDT.
+- **Boundary conflict:** #13 and #14 contain two conflicting legacy closed-candle keys at `2026-11-28 17:38 UTC` (one BTC and one ETH). The merger's default remains strict rejection. The explicit research-only `--exclude-conflicting-legacy-keys` option excludes those two ambiguous keys from legacy analysis tables while preserving both source versions in capture-scoped tables and their provenance. The two conflicting candle keys are not silently selected or overwritten.
+- Legacy merged tables contain 4,812 candles, 4,798 features and 9,600 derivatives snapshots. The gap-aware event-study panel has 4,794 matched rows and 20 continuous symbol segments; the omitted boundary rows create explicit segment breaks.
+- Event study uses past-only 120-minute rolling quantiles, 60-observation minimum, 5-minute per-symbol event thinning, 1m/5m/15m horizons, fixed 12 bps round-trip cost, and 24h block clustering. Every hypothesis/horizon has exactly four independent 24h clusters (the configured minimum, not robust multi-regime validation). All 12 mean net returns remain negative:
+  - sell absorption LONG: `-12.689 / -13.402 / -14.719 bps`;
+  - buy absorption SHORT: `-12.175 / -10.782 / -9.236 bps`;
+  - bid support LONG: `-12.317 / -11.798 / -13.834 bps`;
+  - OI expansion + sell pressure SHORT: `-11.376 / -9.309 / -6.840 bps`.
+- Decision: no event hypothesis is approved for Strategy B or live trading. Four clusters are only the minimum; collect additional independent UTC-day blocks across multiple market regimes, reserve untouched holdouts, and run realistic spread/slippage/funding/execution simulation before reconsideration.
+- Research-only. No production code, Strategy B, risk, leverage, TP/SL, database, credentials, FadeHost deployment, or live orders changed.
+
 ## Scan diagnostics — current interpretation
 
 - Production logs observed 14/14 symbols checked; a representative scan completed in about 18.9 seconds.
@@ -147,7 +171,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 
 ## Planned work and next actions
 
-1. Continue collecting independent UTC-day blocks across different volatility/trend regimes. The eight-capture pooled study has only four 24h clusters (exactly the minimum) and all event hypotheses remain negative after costs; do not promote them into production.
+1. Continue collecting independent UTC-day blocks across different volatility/trend regimes. The ten-capture pooled study still has only four 24h clusters (exactly the minimum) and all event hypotheses remain negative after costs; captures #13/#14 add observations within an already represented UTC day, not a fifth independent cluster. Do not promote them into production.
 2. Keep PR #21 on hold until production SQLite integrity and foreign-key checks can be verified; do not let fail-closed startup guard surprise the running bot.
 3. Verify PR #22's API-success timestamp in Telegram only after the new `main` commit is deployed; merge does not equal deployment.
 4. Confirm FadeHost's deployed SHA and current deploy quota with the user before recommending a redeploy; latest verified deployed SHA remains `f077413...`.
@@ -197,6 +221,9 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #33: documentation-only context refresh; merged to main after exact-head CI passed.
 - PR #34: user-authorized research-only documentation/analysis merge into `research/capture-v2-4h-run`; no production `main` change.
 - PR #35: user-authorized research-only CI integration merge into `research/capture-v2-4h-run`; exact-head eight-artifact merge/event-study CI passed; no production `main` change.
+- PR #36: documentation-only refresh of eight-capture pooled research context; merged to production `main`, exact-head CI run `46150952036` passed; merge SHA `7212bc89e2d4059c3b518a51a0e4f30e044a93cb`.
+- PR #37: documentation-only addition of mandatory continuation-time rule; merged to production `main`, exact-head CI run `46151770963` passed; merge SHA `d4134d0237142bcfc489695898488d9805984183`.
+- PR #38: research-only ten-capture integration; merged only into `research/capture-v2-4h-run`, exact-head CI run `46194337528` passed; merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`; no production `main` change.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
