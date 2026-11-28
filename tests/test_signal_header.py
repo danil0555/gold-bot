@@ -85,6 +85,7 @@ def test_signal_renders_when_bingx_contract_constraints_are_valid(monkeypatch):
     assert "РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ" in rendered
     assert "Биржевые ограничения BingX подтверждены" in rendered
     assert "Объём: <code>50 BTC</code>" in rendered
+    assert "Маржа использует не менее 90% сохранённого баланса" in rendered
 
 
 def test_user_balance_is_saved_per_user_in_additive_profile_table(tmp_path, monkeypatch):
