@@ -1742,7 +1742,7 @@ def signal_text(signal, balance_usdt: float | None = None):
         f"<b>TP2:</b> <code>{format_price(tp2)}</code>  ({TP2_R}R)\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"{position_size_text(signal, balance_usdt)}"
-        f"<b>RR:</b> {safe_float(signal.get('rr')):.2f}  |  <b>Net RR:</b> {safe_float(signal.get('net_rr')):.2f}\n"
+        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\\n"
         f"<b>Спред:</b> {spread:.3f}%  |  <b>Текущая цена:</b> <code>{format_price(live_price)}</code>\n"
         f"<b>Вход:</b> {mode}\n"
         f"<b>Сигнал действителен до:</b> {validity} МСК\n"
