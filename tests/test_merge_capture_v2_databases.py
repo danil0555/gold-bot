@@ -158,6 +158,38 @@ def test_merge_rejects_conflicting_legacy_duplicate_key(tmp_path):
     assert not (tmp_path / "merged.sqlite3.partial").exists()
 
 
+def test_merge_can_exclude_conflicting_legacy_rows_and_preserve_v2_sources(tmp_path):
+    first = tmp_path / "first.sqlite3"
+    second = tmp_path / "second.sqlite3"
+    output = tmp_path / "merged.sqlite3"
+    make_capture(first, capture_id="capture-a", minute_ts=60_000, candle_close=100.5)
+    make_capture(second, capture_id="capture-b", minute_ts=60_000, candle_close=101.5)
+
+    report = merge_capture_databases(
+        [first, second],
+        output,
+        exclude_conflicting_legacy_keys=True,
+    )
+
+    assert report["capture_sessions"] == 2
+    assert report["legacy_conflicting_keys_excluded"] == {
+        "minute_candles": 1,
+        "minute_features": 0,
+        "derivatives_snapshots": 0,
+    }
+    with sqlite3.connect(output) as db:
+        # Both source versions remain auditable in capture-scoped tables.
+        assert db.execute("SELECT COUNT(*) FROM capture_minute_candles").fetchone()[0] == 2
+        assert db.execute("SELECT COUNT(*) FROM capture_observations").fetchone()[0] == 8
+        # The ambiguous legacy candle is excluded rather than arbitrarily selected.
+        assert db.execute("SELECT COUNT(*) FROM minute_candles").fetchone()[0] == 0
+        # Non-conflicting legacy convenience rows are retained/deduplicated normally.
+        assert db.execute("SELECT COUNT(*) FROM minute_features").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM derivatives_snapshots").fetchone()[0] == 1
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
 def test_merge_rejects_incomplete_capture_session(tmp_path):
     source = tmp_path / "incomplete.sqlite3"
     make_capture(source, capture_id="capture-open", minute_ts=60_000, ended=False)

@@ -178,7 +178,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 46062718647 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-8 --repo "$GITHUB_REPOSITORY"
-      - name: Run the exact PR merger against all eight real artifacts
+      - name: Download ninth real four-hour capture artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 46150651693 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-9 --repo "$GITHUB_REPOSITORY"
+      - name: Download tenth real four-hour capture artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 46150864558 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-10 --repo "$GITHUB_REPOSITORY"
+      - name: Run the exact PR merger against all ten real artifacts
         run: |
           set -euo pipefail
           first="$(find /tmp/capture-1 -type f -name '*.sqlite3' -print -quit)"
@@ -189,6 +197,8 @@ jobs:
           sixth="$(find /tmp/capture-6 -type f -name '*.sqlite3' -print -quit)"
           seventh="$(find /tmp/capture-7 -type f -name '*.sqlite3' -print -quit)"
           eighth="$(find /tmp/capture-8 -type f -name '*.sqlite3' -print -quit)"
+          ninth="$(find /tmp/capture-9 -type f -name '*.sqlite3' -print -quit)"
+          tenth="$(find /tmp/capture-10 -type f -name '*.sqlite3' -print -quit)"
           test -n "$first"
           test -n "$second"
           test -n "$third"
@@ -197,10 +207,13 @@ jobs:
           test -n "$sixth"
           test -n "$seventh"
           test -n "$eighth"
+          test -n "$ninth"
+          test -n "$tenth"
           python -m scripts.merge_capture_v2_databases \
-            --inputs "$first" "$second" "$third" "$fourth" "$fifth" "$sixth" "$seventh" "$eighth" \
+            --inputs "$first" "$second" "$third" "$fourth" "$fifth" "$sixth" "$seventh" "$eighth" "$ninth" "$tenth" \
             --output /tmp/merged-real-captures.sqlite3 \
-            --report /tmp/real-capture-merge-report.json
+            --report /tmp/real-capture-merge-report.json \
+            --exclude-conflicting-legacy-keys
       - name: Reopen and validate merged database
         run: |
           python -m scripts.validate_capture_db --db /tmp/merged-real-captures.sqlite3
@@ -213,7 +226,7 @@ jobs:
           with closing(sqlite3.connect(path)) as db:
               assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
               assert db.execute("PRAGMA foreign_key_check").fetchall() == []
-              assert db.execute("SELECT COUNT(*) FROM collector_sessions").fetchone()[0] == 8
+              assert db.execute("SELECT COUNT(*) FROM collector_sessions").fetchone()[0] == 10
               counts = {
                   table: db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
                   for table in (
@@ -225,42 +238,47 @@ jobs:
               }
           with open("/tmp/real-capture-merge-report.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["capture_sessions"] == 8
+          assert report["capture_sessions"] == 10
           assert report["decision"] == "merged_research_data_only_no_strategy_approved"
-          assert counts == {
-              "capture_observations": 15378,
-              "capture_minute_features": 3838,
-              "capture_minute_candles": 3852,
-              "capture_derivatives_snapshots": 7680,
+          assert report["legacy_conflicting_keys_excluded"] == {
+              "minute_candles": 2,
+              "minute_features": 0,
+              "derivatives_snapshots": 0,
           }
-          print(json.dumps({"status": "ok", "capture_sessions": 8, "capture_row_counts": counts}, indent=2))
+          assert counts == {
+              "capture_observations": 19224,
+              "capture_minute_features": 4798,
+              "capture_minute_candles": 4816,
+              "capture_derivatives_snapshots": 9600,
+          }
+          print(json.dumps({"status": "ok", "capture_sessions": 10, "capture_row_counts": counts}, indent=2))
           PY
-      - name: Run exploratory event study across all eight merged captures
+      - name: Run exploratory event study across all ten merged captures
         run: |
           python -m scripts.microstructure_event_study \
             --db /tmp/merged-real-captures.sqlite3 \
             --cost-bps 12 \
-            --output /tmp/eight-capture-microstructure-event-study.json
-      - name: Assert eight-capture event-study guardrails
+            --output /tmp/ten-capture-microstructure-event-study.json
+      - name: Assert ten-capture event-study guardrails
         run: |
           python - <<'PY'
           import json
-          with open("/tmp/eight-capture-microstructure-event-study.json", encoding="utf-8") as handle:
+          with open("/tmp/ten-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["rows"] == 3836, report["rows"]
-          assert report["continuous_segments"] == 16, report["continuous_segments"]
+          assert report["rows"] == 4794, report["rows"]
+          assert report["continuous_segments"] == 20, report["continuous_segments"]
           for event, result in report["events"].items():
               for horizon, metrics in result["horizons"].items():
                   assert metrics["cluster_count_24h"] == 4, (event, horizon, metrics)
                   assert metrics["mean_net_bps"] < 0, (event, horizon, metrics)
-          print("Eight-capture event study guardrails passed: 3,836 rows, 16 segments, 4 clusters, all net means negative.")
+          print("Ten-capture event study guardrails passed: 4,794 matched rows, 20 segments, 4 clusters, all net means negative; 2 ambiguous boundary candles excluded.")
           PY
-      - name: Upload eight-capture merge output, merge report and pooled event study
+      - name: Upload ten-capture merge output, merge report and pooled event study
         uses: actions/upload-artifact@v4
         with:
-          name: capture-v2-eight-artifact-merge-integration
+          name: capture-v2-ten-artifact-merge-integration
           path: |
             /tmp/merged-real-captures.sqlite3
             /tmp/real-capture-merge-report.json
-            /tmp/eight-capture-microstructure-event-study.json
+            /tmp/ten-capture-microstructure-event-study.json
           retention-days: 14

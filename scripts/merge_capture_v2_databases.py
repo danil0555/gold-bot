@@ -52,21 +52,24 @@ def _table_names(db: sqlite3.Connection, schema: str = "main") -> set[str]:
     }
 
 
-def _legacy_conflicts(
+def _legacy_conflict_keys(
     db: sqlite3.Connection, table: str, alias: str
-) -> int:
+) -> list[tuple[str, int]]:
     key = "ts_ms" if table == "derivatives_snapshots" else "minute_ts"
     columns = [item[0] for item in _columns(db, table)]
     comparisons = " OR ".join(
         f'existing."{column}" IS NOT incoming."{column}"'
         for column in columns if column not in {"symbol", key}
     )
-    return int(db.execute(
-        f'SELECT COUNT(*) FROM main."{table}" AS existing '
-        f'JOIN "{alias}"."{table}" AS incoming '
-        f'ON existing.symbol=incoming.symbol AND existing."{key}"=incoming."{key}" '
-        f'WHERE {comparisons}'
-    ).fetchone()[0])
+    return [
+        (str(symbol), int(stamp))
+        for symbol, stamp in db.execute(
+            f'SELECT existing.symbol, existing."{key}" FROM main."{table}" AS existing '
+            f'JOIN "{alias}"."{table}" AS incoming '
+            f'ON existing.symbol=incoming.symbol AND existing."{key}"=incoming."{key}" '
+            f'WHERE {comparisons}'
+        )
+    ]
 
 
 def _columns(db: sqlite3.Connection, table: str, schema: str = "main") -> list[tuple]:
@@ -81,7 +84,10 @@ def _count(db: sqlite3.Connection, table: str, schema: str = "main") -> int:
 
 
 def merge_capture_databases(
-    inputs: list[str | Path], output: str | Path
+    inputs: list[str | Path],
+    output: str | Path,
+    *,
+    exclude_conflicting_legacy_keys: bool = False,
 ) -> dict:
     sources = [Path(item).resolve() for item in inputs]
     target = Path(output).resolve()
@@ -114,8 +120,14 @@ def merge_capture_databases(
     
         before = {}
         duplicates_ignored = {table: 0 for table in LEGACY_KEYED_TABLES}
+        excluded_legacy_keys = {table: set() for table in LEGACY_KEYED_TABLES}
         with closing(sqlite3.connect(staging)) as destination:
             destination.execute("PRAGMA foreign_keys=ON")
+            for table in LEGACY_KEYED_TABLES:
+                destination.execute(
+                    f'CREATE TEMP TABLE "excluded_{table}" '
+                    '(symbol TEXT NOT NULL, stamp INTEGER NOT NULL, PRIMARY KEY(symbol, stamp))'
+                )
             before = {table: _count(destination, table) for table in COPY_ORDER}
     
             first_capture_ids = {
@@ -155,18 +167,38 @@ def merge_capture_databases(
                         )
     
                     for table in LEGACY_KEYED_TABLES:
-                        conflicts = _legacy_conflicts(destination, table, alias)
-                        if conflicts:
+                        key = "ts_ms" if table == "derivatives_snapshots" else "minute_ts"
+                        conflicts = _legacy_conflict_keys(destination, table, alias)
+                        if conflicts and not exclude_conflicting_legacy_keys:
                             raise ValueError(
-                                f"{source} has {conflicts} conflicting duplicate key(s) "
+                                f"{source} has {len(conflicts)} conflicting duplicate key(s) "
                                 f"in {table}; refusing ambiguous merge"
+                            )
+                        if conflicts:
+                            excluded_legacy_keys[table].update(conflicts)
+                            temp_table = f"excluded_{table}"
+                            destination.executemany(
+                                f'INSERT OR IGNORE INTO temp."{temp_table}" (symbol, stamp) VALUES (?, ?)',
+                                conflicts,
+                            )
+                            destination.execute(
+                                f'DELETE FROM main."{table}" '
+                                f'WHERE EXISTS (SELECT 1 FROM temp."{temp_table}" AS excluded '
+                                f'WHERE excluded.symbol="{table}".symbol '
+                                f'AND excluded.stamp="{table}"."{key}")'
                             )
                         incoming = _count(destination, table, alias)
                         columns = [item[0] for item in _columns(destination, table)]
                         names = ", ".join(f'"{name}"' for name in columns)
+                        source_names = ", ".join(f'incoming."{name}"' for name in columns)
+                        temp_table = f"excluded_{table}"
                         destination.execute(
                             f'INSERT OR IGNORE INTO main."{table}" ({names}) '
-                            f'SELECT {names} FROM "{alias}"."{table}"'
+                            f'SELECT {source_names} '
+                            f'FROM "{alias}"."{table}" AS incoming '
+                            f'WHERE NOT EXISTS (SELECT 1 FROM temp."{temp_table}" AS excluded '
+                            f'WHERE excluded.symbol=incoming.symbol '
+                            f'AND excluded.stamp=incoming."{key}")'
                         )
                         inserted_rows = int(destination.execute("SELECT changes()").fetchone()[0])
                         duplicates_ignored[table] += incoming - inserted_rows
@@ -214,6 +246,9 @@ def merge_capture_databases(
         "rows_after": after,
         "new_rows": {table: after[table] - before[table] for table in COPY_ORDER},
         "legacy_duplicate_rows_ignored": duplicates_ignored,
+        "legacy_conflicting_keys_excluded": {
+            table: len(keys) for table, keys in excluded_legacy_keys.items()
+        },
         "capture_sessions": after["collector_sessions"],
         "decision": "merged_research_data_only_no_strategy_approved",
     }
@@ -224,8 +259,20 @@ def main() -> None:
     parser.add_argument("--inputs", nargs="+", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", default=None)
+    parser.add_argument(
+        "--exclude-conflicting-legacy-keys",
+        action="store_true",
+        help=(
+            "research-only: exclude conflicting (symbol, timestamp) rows from legacy "
+            "analysis tables while preserving all capture-scoped source rows"
+        ),
+    )
     args = parser.parse_args()
-    report = merge_capture_databases(args.inputs, args.output)
+    report = merge_capture_databases(
+        args.inputs,
+        args.output,
+        exclude_conflicting_legacy_keys=args.exclude_conflicting_legacy_keys,
+    )
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.report:
         report_path = Path(args.report)
