@@ -1586,7 +1586,7 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
     if balance_usdt is None:
         return (
             "<b>РАЗМЕР ПОЗИЦИИ:</b> не рассчитан — баланс не настроен. "
-            "Укажи выделенный торговый баланс командой <code>/setbalance 1000</code> (USDT).\\n"
+            "Укажи выделенный торговый баланс командой <code>/setbalance 1000</code> (USDT).\n"
         )
 
     try:
@@ -1620,7 +1620,7 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
             )
             zone_rr = None
     except (TypeError, ValueError, KeyError):
-        return "<b>РАЗМЕР ПОЗИЦИИ:</b> не рассчитан — проверь вход, зону и SL.\\n"
+        return "<b>РАЗМЕР ПОЗИЦИИ:</b> не рассчитан — проверь вход, зону и SL.\n"
 
     symbol = str(signal.get("symbol") or "").upper()
     spec = contract_specs_cache.get(symbol)
@@ -1652,39 +1652,39 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
         margin_text = f"{margin:,.2f} USDT" if math.isfinite(margin) else "неизвестна"
         shortfall = readiness["margin_shortfall_usdt"]
         shortfall_line = (
-            f"Дефицит маржи: <code>{shortfall:,.2f} USDT</code>\\n"
+            f"Дефицит маржи: <code>{shortfall:,.2f} USDT</code>\n"
             if shortfall is not None and shortfall > 0 else ""
         )
         zone_line = (
-            f"Проверяемая зона: <code>{format_price(sizing['zone_low'])} — {format_price(sizing['zone_high'])}</code>\\n"
+            f"Проверяемая зона: <code>{format_price(sizing['zone_low'])} — {format_price(sizing['zone_high'])}</code>\n"
             if "zone_low" in sizing else ""
         )
         rr_line = (
-            f"Худший RR внутри зоны: <code>{zone_rr['gross_rr']:.2f}</code> | Net RR: <code>{zone_rr['net_rr']:.2f}</code>\\n"
+            f"Худший RR внутри зоны: <code>{zone_rr['gross_rr']:.2f}</code> | Net RR: <code>{zone_rr['net_rr']:.2f}</code>\n"
             if zone_rr is not None else ""
         )
         return (
-            "<b>РАЗМЕР ПОЗИЦИИ: ⛔ НЕ ГОТОВА К ПЕРЕНОСУ НА БИРЖУ</b>\\n"
-            f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\\n"
-            f"Бюджет риска до SL ({RISK_PERCENT:.1f}%): <code>{balance_usdt * RISK_PERCENT / 100:,.2f} USDT</code>\\n"
-            f"Оценка требуемой маржи: <code>{margin_text}</code>\\n"
+            "<b>РАЗМЕР ПОЗИЦИИ: ⛔ НЕ ГОТОВА К ПЕРЕНОСУ НА БИРЖУ</b>\n"
+            f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\n"
+            f"Бюджет риска до SL ({RISK_PERCENT:.1f}%): <code>{balance_usdt * RISK_PERCENT / 100:,.2f} USDT</code>\n"
+            f"Оценка требуемой маржи: <code>{margin_text}</code>\n"
             f"{shortfall_line}{zone_line}{rr_line}"
-            f"Причина: <code>{reason_text}</code>\\n"
+            f"Причина: <code>{reason_text}</code>\n"
             "<i>Количество монет скрыто, поскольку баланс и/или биржевые условия не прошли проверку. "
-            "Не переноси расчёт в BingX.</i>\\n"
+            "Не переноси расчёт в BingX.</i>\n"
         )
 
     quantity = f"{sizing['quantity']:.10f}".rstrip("0").rstrip(".")
     return (
-        "<b>РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ</b>\\n"
-        f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\\n"
-        f"Риск до SL ({RISK_PERCENT:.1f}%): <code>{sizing['risk_usdt']:,.2f} USDT</code>\\n"
-        f"Объём: <code>{quantity} {html.escape(str(signal.get('symbol', '')).split('-')[0])}</code>\\n"
-        f"Номинал позиции: <code>{sizing['notional_usdt']:,.2f} USDT</code>\\n"
-        f"Маржа при {FUTURES_LEVERAGE}x: <code>{sizing['margin_usdt']:,.2f} USDT</code>\\n"
-        "Биржевые ограничения BingX подтверждены; расчёт маржи укладывается в сохранённый баланс.\\n"
+        "<b>РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ</b>\n"
+        f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\n"
+        f"Риск до SL ({RISK_PERCENT:.1f}%): <code>{sizing['risk_usdt']:,.2f} USDT</code>\n"
+        f"Объём: <code>{quantity} {html.escape(str(signal.get('symbol', '')).split('-')[0])}</code>\n"
+        f"Номинал позиции: <code>{sizing['notional_usdt']:,.2f} USDT</code>\n"
+        f"Маржа при {FUTURES_LEVERAGE}x: <code>{sizing['margin_usdt']:,.2f} USDT</code>\n"
+        "Биржевые ограничения BingX подтверждены; расчёт маржи укладывается в сохранённый баланс.\n"
         "<i>Это расчётный ориентир, не ордер. Не учтены комиссии, funding и проскальзывание; "
-        "фактическая цена исполнения может изменить риск. Одновременные сигналы суммируют риск.</i>\\n"
+        "фактическая цена исполнения может изменить риск. Одновременные сигналы суммируют риск.</i>\n"
     )
 def signal_text(signal, balance_usdt: float | None = None):
     tp1 = safe_float(signal.get("tp1"), 0)
@@ -1742,7 +1742,7 @@ def signal_text(signal, balance_usdt: float | None = None):
         f"<b>TP2:</b> <code>{format_price(tp2)}</code>  ({TP2_R}R)\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"{position_size_text(signal, balance_usdt)}"
-        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\\n"
+        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\n"
         f"<b>Спред:</b> {spread:.3f}%  |  <b>Текущая цена:</b> <code>{format_price(live_price)}</code>\n"
         f"<b>Вход:</b> {mode}\n"
         f"<b>Сигнал действителен до:</b> {validity} МСК\n"
