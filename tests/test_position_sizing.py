@@ -223,3 +223,74 @@ def test_bingx_constraint_check_fails_closed_on_non_finite_sizing_data():
     )
     assert result["validated"] is False
     assert result["reasons"] == ["invalid_sizing_or_contract_metadata"]
+
+def test_short_zone_sizing_uses_worst_risk_edge_and_highest_margin_price():
+    from scripts.position_sizing import calculate_linear_usdtm_zone_position_size
+
+    result = calculate_linear_usdtm_zone_position_size(
+        balance_usdt=100, zone_low=6.4160, zone_high=6.4361,
+        stop_price=6.4425, side="SHORT", risk_percent=10, leverage=5,
+    )
+    assert result["risk_entry_price"] == pytest.approx(6.4160)
+    assert result["entry_price"] == pytest.approx(6.4361)
+    assert result["stop_distance"] == pytest.approx(0.0265)
+    assert result["risk_usdt"] == pytest.approx(10)
+    assert result["margin_usdt"] > 480
+    assert result["fits_balance"] is False
+
+
+def test_zone_sizing_rejects_stop_inside_zone():
+    from scripts.position_sizing import calculate_linear_usdtm_zone_position_size
+
+    with pytest.raises(ValueError):
+        calculate_linear_usdtm_zone_position_size(
+            100, 6.4160, 6.4361, 6.4300, "SHORT"
+        )
+
+
+def test_zone_rr_uses_worst_case_entry_for_short_and_long():
+    from scripts.position_sizing import calculate_zone_reward_risk
+
+    short = calculate_zone_reward_risk(
+        zone_low=6.4160, zone_high=6.4361,
+        stop_price=6.4425, target_price=6.3365, side="SHORT",
+    )
+    assert short["entry_price"] == pytest.approx(6.4160)
+    assert short["gross_rr"] == pytest.approx(3.0)
+
+    long = calculate_zone_reward_risk(
+        zone_low=99, zone_high=101,
+        stop_price=98, target_price=104, side="LONG",
+    )
+    assert long["entry_price"] == pytest.approx(101)
+    assert long["gross_rr"] == pytest.approx(1.0)
+
+
+def test_zone_rr_rejects_target_or_stop_inside_zone():
+    from scripts.position_sizing import calculate_zone_reward_risk
+
+    with pytest.raises(ValueError):
+        calculate_zone_reward_risk(99, 101, 98, 100, "LONG")
+
+
+def test_position_readiness_fails_closed_when_exchange_check_missing():
+    from scripts.position_sizing import assess_position_readiness
+
+    result = assess_position_readiness(
+        {"margin_usdt": 20}, None, balance_usdt=100
+    )
+    assert result["ready"] is False
+    assert "exchange_validation_missing" in result["reasons"]
+
+
+def test_position_readiness_rejects_margin_above_balance_even_if_exchange_valid():
+    from scripts.position_sizing import assess_position_readiness
+
+    result = assess_position_readiness(
+        {"margin_usdt": 484.18},
+        {"validated": True, "reasons": []},
+        balance_usdt=100,
+    )
+    assert result["ready"] is False
+    assert "insufficient_balance_for_margin" in result["reasons"]
+    assert result["margin_shortfall_usdt"] == pytest.approx(384.18)

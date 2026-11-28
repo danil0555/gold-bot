@@ -166,3 +166,115 @@ def apply_bingx_contract_constraints(sizing, spec, side, leverage):
         "margin_usdt": notional / lev, "min_quantity_ok": min_qty_ok,
         "min_notional_ok": min_value_ok, "leverage_ok": lev_ok,
     }
+
+def calculate_linear_usdtm_zone_position_size(
+    balance_usdt: float,
+    zone_low: float,
+    zone_high: float,
+    stop_price: float,
+    side: str,
+    risk_percent: float = 10.0,
+    leverage: float = 5.0,
+) -> dict[str, float | bool]:
+    """Size a limit-entry zone conservatively for risk and margin.
+
+    Quantity uses the entry at the zone edge with the largest stop distance.
+    Margin uses the highest possible entry price in the zone.
+    """
+    low = float(zone_low)
+    high = float(zone_high)
+    if not math.isfinite(low) or not math.isfinite(high) or low <= 0 or high < low:
+        raise ValueError("Entry zone must contain positive ordered prices.")
+    direction = str(side).strip().upper()
+    if direction in {"LONG", "BUY"}:
+        if float(stop_price) >= low:
+            raise ValueError("A LONG stop must be below the entire entry zone.")
+        risk_entry = high
+    elif direction in {"SHORT", "SELL"}:
+        if float(stop_price) <= high:
+            raise ValueError("A SHORT stop must be above the entire entry zone.")
+        risk_entry = low
+    else:
+        raise ValueError("Side must be LONG/BUY or SHORT/SELL.")
+
+    result = calculate_linear_usdtm_position_size(
+        balance_usdt, risk_entry, stop_price, direction, risk_percent, leverage
+    )
+    margin_entry = high
+    result["zone_low"] = low
+    result["zone_high"] = high
+    result["risk_entry_price"] = risk_entry
+    result["margin_entry_price"] = margin_entry
+    # Contract constraints use entry_price for notional; retain the worst-case
+    # stop_distance while using the highest possible zone price for margin.
+    result["entry_price"] = margin_entry
+    result["notional_usdt"] = result["quantity"] * margin_entry
+    result["margin_usdt"] = result["notional_usdt"] / float(leverage)
+    result["fits_balance"] = result["margin_usdt"] <= float(balance_usdt)
+    return result
+
+
+def assess_position_readiness(
+    sizing: dict,
+    exchange_check: dict | None,
+    balance_usdt: float,
+) -> dict[str, object]:
+    """Fail closed: position is ready only when exchange and balance checks pass."""
+    reasons = []
+    if not isinstance(exchange_check, dict) or exchange_check.get("validated") is not True:
+        reasons.extend(
+            (exchange_check or {}).get("reasons", ["exchange_validation_missing"])
+            if isinstance(exchange_check, dict)
+            else ["exchange_validation_missing"]
+        )
+    margin = float(sizing.get("margin_usdt", math.inf))
+    balance = float(balance_usdt)
+    if not math.isfinite(margin) or margin > balance:
+        reasons.append("insufficient_balance_for_margin")
+    return {
+        "ready": not reasons,
+        "reasons": list(dict.fromkeys(str(reason) for reason in reasons)),
+        "margin_usdt": margin,
+        "balance_usdt": balance,
+        "margin_shortfall_usdt": max(margin - balance, 0.0) if math.isfinite(margin) else None,
+    }
+
+def calculate_zone_reward_risk(
+    zone_low: float,
+    zone_high: float,
+    stop_price: float,
+    target_price: float,
+    side: str,
+    spread_pct: float = 0.0,
+    fee_pct: float = 0.0,
+    slippage_pct: float = 0.0,
+) -> dict[str, float]:
+    """Calculate gross/net RR at the least favorable entry edge of a zone."""
+    values = (zone_low, zone_high, stop_price, target_price, spread_pct, fee_pct, slippage_pct)
+    if any(not math.isfinite(float(value)) for value in values):
+        raise ValueError("Zone RR inputs must be finite.")
+    low, high, stop, target = map(float, values[:4])
+    if low <= 0 or high < low or stop <= 0 or target <= 0:
+        raise ValueError("Zone RR prices must be positive and ordered.")
+    direction = str(side).strip().upper()
+    if direction in {"LONG", "BUY"}:
+        entry = high
+        if not stop < low or not target > high:
+            raise ValueError("LONG stop/target must be outside the entry zone.")
+    elif direction in {"SHORT", "SELL"}:
+        entry = low
+        if not stop > high or not target < low:
+            raise ValueError("SHORT stop/target must be outside the entry zone.")
+    else:
+        raise ValueError("Side must be LONG/BUY or SHORT/SELL.")
+    risk = abs(entry - stop)
+    reward = abs(target - entry)
+    gross_rr = reward / risk
+    cost = entry * (float(spread_pct) + float(fee_pct) + float(slippage_pct)) / 100.0
+    net_risk = max(risk + cost * 0.5, 1e-12)
+    net_reward = max(reward - cost, 0.0)
+    return {
+        "entry_price": entry,
+        "gross_rr": gross_rr,
+        "net_rr": net_reward / net_risk,
+    }
