@@ -1679,6 +1679,10 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
         )
 
     quantity = f"{sizing['quantity']:.10f}".rstrip("0").rstrip(".")
+    reserve_note = (
+        "⚠️ <b>Маржа использует не менее 90% сохранённого баланса.</b> Комиссии и funding не включены; проверь доступную маржу на бирже.\\n"
+        if sizing["margin_usdt"] >= balance_usdt * 0.90 else ""
+    )
     return (
         "<b>РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ</b>\n"
         f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\n"
@@ -1687,6 +1691,7 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
         f"Номинал позиции: <code>{sizing['notional_usdt']:,.2f} USDT</code>\n"
         f"Маржа при {FUTURES_LEVERAGE}x: <code>{sizing['margin_usdt']:,.2f} USDT</code>\n"
         "Биржевые ограничения BingX подтверждены; расчёт маржи укладывается в сохранённый баланс.\n"
+        f"{reserve_note}"
         "<i>Это расчётный ориентир, не ордер. Не учтены комиссии, funding и проскальзывание; "
         "фактическая цена исполнения может изменить риск. Одновременные сигналы суммируют риск.</i>\n"
     )
