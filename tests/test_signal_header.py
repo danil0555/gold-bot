@@ -49,19 +49,20 @@ def test_risk_default_is_ten_percent_and_leverage_is_unchanged():
     assert FUTURES_LEVERAGE == 5
 
 
-def test_signal_shows_position_size_from_saved_balance():
+def test_signal_hides_quantity_until_fresh_exchange_validation_passes():
     rendered = signal_text(make_signal("LONG"), balance_usdt=1000.0)
-    assert "Риск до SL (10.0%): <code>100.00 USDT</code>" in rendered
-    assert "Объём: <code>50 BTC</code>" in rendered
-    assert "Номинал позиции: <code>5,000.00 USDT</code>" in rendered
-    assert "Маржа при 5x: <code>1,000.00 USDT</code>" in rendered
+    assert "РАЗМЕР ПОЗИЦИИ: ⛔ НЕ ГОТОВА К ПЕРЕНОСУ НА БИРЖУ" in rendered
+    assert "exchange_validation_missing" in rendered
+    assert "Объём: <code>" not in rendered
 
 
-def test_signal_warns_when_required_margin_exceeds_balance():
+def test_signal_hides_quantity_when_required_margin_exceeds_balance():
     signal = make_signal("LONG")
     signal["sl"] = 99.8
     rendered = signal_text(signal, balance_usdt=1000.0)
-    assert "Не хватает баланса под расчётную маржу" in rendered
+    assert "НЕ ГОТОВА К ПЕРЕНОСУ НА БИРЖУ" in rendered
+    assert "insufficient_balance_for_margin" in rendered
+    assert "Объём: <code>" not in rendered
 
 
 def test_signal_renders_when_bingx_contract_constraints_are_valid(monkeypatch):
@@ -81,8 +82,8 @@ def test_signal_renders_when_bingx_contract_constraints_are_valid(monkeypatch):
 
     rendered = signal_text(make_signal("LONG"), balance_usdt=1000.0)
 
-    assert "Биржевые ограничения BingX: <b>проверены</b> (точность 2 знаков)." in rendered
-    assert "Объём не подтверждён биржей" not in rendered
+    assert "РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ" in rendered
+    assert "Биржевые ограничения BingX подтверждены" in rendered
     assert "Объём: <code>50 BTC</code>" in rendered
 
 
