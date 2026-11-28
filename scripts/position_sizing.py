@@ -238,3 +238,43 @@ def assess_position_readiness(
         "balance_usdt": balance,
         "margin_shortfall_usdt": max(margin - balance, 0.0) if math.isfinite(margin) else None,
     }
+
+def calculate_zone_reward_risk(
+    zone_low: float,
+    zone_high: float,
+    stop_price: float,
+    target_price: float,
+    side: str,
+    spread_pct: float = 0.0,
+    fee_pct: float = 0.0,
+    slippage_pct: float = 0.0,
+) -> dict[str, float]:
+    """Calculate gross/net RR at the least favorable entry edge of a zone."""
+    values = (zone_low, zone_high, stop_price, target_price, spread_pct, fee_pct, slippage_pct)
+    if any(not math.isfinite(float(value)) for value in values):
+        raise ValueError("Zone RR inputs must be finite.")
+    low, high, stop, target = map(float, values[:4])
+    if low <= 0 or high < low or stop <= 0 or target <= 0:
+        raise ValueError("Zone RR prices must be positive and ordered.")
+    direction = str(side).strip().upper()
+    if direction in {"LONG", "BUY"}:
+        entry = high
+        if not stop < low or not target > high:
+            raise ValueError("LONG stop/target must be outside the entry zone.")
+    elif direction in {"SHORT", "SELL"}:
+        entry = low
+        if not stop > high or not target < low:
+            raise ValueError("SHORT stop/target must be outside the entry zone.")
+    else:
+        raise ValueError("Side must be LONG/BUY or SHORT/SELL.")
+    risk = abs(entry - stop)
+    reward = abs(target - entry)
+    gross_rr = reward / risk
+    cost = entry * (float(spread_pct) + float(fee_pct) + float(slippage_pct)) / 100.0
+    net_risk = max(risk + cost * 0.5, 1e-12)
+    net_reward = max(reward - cost, 0.0)
+    return {
+        "entry_price": entry,
+        "gross_rr": gross_rr,
+        "net_rr": net_reward / net_risk,
+    }
