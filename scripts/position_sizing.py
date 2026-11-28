@@ -187,8 +187,12 @@ def calculate_linear_usdtm_zone_position_size(
         raise ValueError("Entry zone must contain positive ordered prices.")
     direction = str(side).strip().upper()
     if direction in {"LONG", "BUY"}:
+        if float(stop_price) >= low:
+            raise ValueError("A LONG stop must be below the entire entry zone.")
         risk_entry = high
     elif direction in {"SHORT", "SELL"}:
+        if float(stop_price) <= high:
+            raise ValueError("A SHORT stop must be above the entire entry zone.")
         risk_entry = low
     else:
         raise ValueError("Side must be LONG/BUY or SHORT/SELL.")
@@ -201,6 +205,9 @@ def calculate_linear_usdtm_zone_position_size(
     result["zone_high"] = high
     result["risk_entry_price"] = risk_entry
     result["margin_entry_price"] = margin_entry
+    # Contract constraints use entry_price for notional; retain the worst-case
+    # stop_distance while using the highest possible zone price for margin.
+    result["entry_price"] = margin_entry
     result["notional_usdt"] = result["quantity"] * margin_entry
     result["margin_usdt"] = result["notional_usdt"] / float(leverage)
     result["fits_balance"] = result["margin_usdt"] <= float(balance_usdt)
