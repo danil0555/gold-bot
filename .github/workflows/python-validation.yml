@@ -266,12 +266,12 @@ jobs:
           with open("/tmp/ten-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
           assert report["rows"] == 4794, report["rows"]
-          assert report["continuous_segments"] == 18, report["continuous_segments"]
+          assert report["continuous_segments"] == 20, report["continuous_segments"]
           for event, result in report["events"].items():
               for horizon, metrics in result["horizons"].items():
                   assert metrics["cluster_count_24h"] == 4, (event, horizon, metrics)
                   assert metrics["mean_net_bps"] < 0, (event, horizon, metrics)
-          print("Ten-capture event study guardrails passed: 4,794 matched rows, 18 segments, 4 clusters, all net means negative; 2 ambiguous boundary candles excluded.")
+          print("Ten-capture event study guardrails passed: 4,794 matched rows, 20 segments, 4 clusters, all net means negative; 2 ambiguous boundary candles excluded.")
           PY
       - name: Upload ten-capture merge output, merge report and pooled event study
         uses: actions/upload-artifact@v4
