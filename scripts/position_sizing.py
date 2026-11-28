@@ -221,12 +221,14 @@ def assess_position_readiness(
 ) -> dict[str, object]:
     """Fail closed: position is ready only when exchange and balance checks pass."""
     reasons = []
-    if not isinstance(exchange_check, dict) or exchange_check.get("validated") is not True:
-        reasons.extend(
-            (exchange_check or {}).get("reasons", ["exchange_validation_missing"])
-            if isinstance(exchange_check, dict)
-            else ["exchange_validation_missing"]
-        )
+    if not isinstance(exchange_check, dict):
+        reasons.append("exchange_validation_missing")
+    elif exchange_check.get("validated") is not True:
+        exchange_reasons = exchange_check.get("reasons")
+        if isinstance(exchange_reasons, (list, tuple)) and exchange_reasons:
+            reasons.extend(exchange_reasons)
+        else:
+            reasons.append("exchange_validation_failed_without_reason")
     margin = float(sizing.get("margin_usdt", math.inf))
     balance = float(balance_usdt)
     if not math.isfinite(margin) or margin > balance:
