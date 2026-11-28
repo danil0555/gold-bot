@@ -190,10 +190,11 @@ def merge_capture_databases(
                         incoming = _count(destination, table, alias)
                         columns = [item[0] for item in _columns(destination, table)]
                         names = ", ".join(f'"{name}"' for name in columns)
+                        source_names = ", ".join(f'incoming."{name}"' for name in columns)
                         temp_table = f"excluded_{table}"
                         destination.execute(
                             f'INSERT OR IGNORE INTO main."{table}" ({names}) '
-                            f'SELECT {", ".join(f"incoming.\"{name}\"" for name in columns)} '
+                            f'SELECT {source_names} '
                             f'FROM "{alias}"."{table}" AS incoming '
                             f'WHERE NOT EXISTS (SELECT 1 FROM temp."{temp_table}" AS excluded '
                             f'WHERE excluded.symbol=incoming.symbol '
