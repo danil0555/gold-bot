@@ -35,7 +35,11 @@ from dotenv import load_dotenv
 from scripts.reliability import (
     RETRYABLE_HTTP_STATUS, contiguous_candle_tail, retry_after_seconds,
 )
-from scripts.position_sizing import (\n    calculate_linear_usdtm_position_size, calculate_linear_usdtm_zone_position_size,\n    assess_position_readiness, calculate_zone_reward_risk,\n    parse_bingx_contract_specs, apply_bingx_contract_constraints,\n)
+from scripts.position_sizing import (
+    calculate_linear_usdtm_position_size, calculate_linear_usdtm_zone_position_size,
+    assess_position_readiness, calculate_zone_reward_risk,
+    parse_bingx_contract_specs, apply_bingx_contract_constraints,
+)
 
 from aiogram import Bot, Dispatcher, Router, F
 from aiogram.filters import CommandStart, Command
@@ -1686,6 +1690,8 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
         "<i>Это расчётный ориентир, не ордер. Не учтены комиссии, funding и проскальзывание; "
         "фактическая цена исполнения может изменить риск. Одновременные сигналы суммируют риск.</i>\n"
     )
+
+
 def signal_text(signal, balance_usdt: float | None = None):
     tp1 = safe_float(signal.get("tp1"), 0)
     tp2 = safe_float(signal.get("tp2"), signal.get("tp", 0))
