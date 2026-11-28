@@ -294,3 +294,14 @@ def test_position_readiness_rejects_margin_above_balance_even_if_exchange_valid(
     assert result["ready"] is False
     assert "insufficient_balance_for_margin" in result["reasons"]
     assert result["margin_shortfall_usdt"] == pytest.approx(384.18)
+
+def test_position_readiness_fails_closed_when_exchange_rejects_without_reasons():
+    from scripts.position_sizing import assess_position_readiness
+
+    result = assess_position_readiness(
+        {"margin_usdt": 20},
+        {"validated": False, "reasons": []},
+        balance_usdt=100,
+    )
+    assert result["ready"] is False
+    assert "exchange_validation_failed_without_reason" in result["reasons"]
