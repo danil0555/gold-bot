@@ -35,7 +35,7 @@ from dotenv import load_dotenv
 from scripts.reliability import (
     RETRYABLE_HTTP_STATUS, contiguous_candle_tail, retry_after_seconds,
 )
-from scripts.position_sizing import calculate_linear_usdtm_position_size, parse_bingx_contract_specs, apply_bingx_contract_constraints
+from scripts.position_sizing import (\n    calculate_linear_usdtm_position_size, calculate_linear_usdtm_zone_position_size,\n    assess_position_readiness, calculate_zone_reward_risk,\n    parse_bingx_contract_specs, apply_bingx_contract_constraints,\n)
 
 from aiogram import Bot, Dispatcher, Router, F
 from aiogram.filters import CommandStart, Command
@@ -1585,72 +1585,132 @@ def set_user_balance(user_id: int, balance_usdt: float) -> None:
 def position_size_text(signal, balance_usdt: float | None) -> str:
     if balance_usdt is None:
         return (
-            "<b>РАСЧЁТ ПОЗИЦИИ:</b> не настроен. "
-            "Укажи выделенный для торговли баланс командой <code>/setbalance 1000</code> (USDT).\n"
+            "<b>РАЗМЕР ПОЗИЦИИ:</b> не рассчитан — баланс не настроен. "
+            "Укажи выделенный торговый баланс командой <code>/setbalance 1000</code> (USDT).\\n"
         )
+
     try:
-        sizing = calculate_linear_usdtm_position_size(
-            balance_usdt=balance_usdt,
-            entry_price=safe_float(signal.get("entry")),
-            stop_price=safe_float(signal.get("sl")),
-            side=str(signal.get("side") or ""),
-            risk_percent=RISK_PERCENT,
-            leverage=FUTURES_LEVERAGE,
-        )
-    except (TypeError, ValueError):
-        return "<b>РАСЧЁТ ПОЗИЦИИ:</b> невозможно рассчитать — проверь цену входа и SL.\n"
+        if signal.get("entry_mode") == "level":
+            sizing = calculate_linear_usdtm_zone_position_size(
+                balance_usdt=balance_usdt,
+                zone_low=safe_float(signal.get("entry_zone_low")),
+                zone_high=safe_float(signal.get("entry_zone_high")),
+                stop_price=safe_float(signal.get("sl")),
+                side=str(signal.get("side") or ""),
+                risk_percent=RISK_PERCENT,
+                leverage=FUTURES_LEVERAGE,
+            )
+            zone_rr = calculate_zone_reward_risk(
+                zone_low=sizing["zone_low"], zone_high=sizing["zone_high"],
+                stop_price=safe_float(signal.get("sl")),
+                target_price=safe_float(signal.get("tp2", signal.get("tp"))),
+                side=str(signal.get("side") or ""),
+                spread_pct=safe_float(signal.get("spread_pct"), DEFAULT_SYNTHETIC_SPREAD_PCT),
+                fee_pct=safe_float(signal.get("estimated_fee_pct"), TAKER_FEE_RATE * 200.0),
+                slippage_pct=safe_float(signal.get("estimated_slippage_pct"), DEFAULT_SLIPPAGE_PCT * 2.0),
+            )
+        else:
+            sizing = calculate_linear_usdtm_position_size(
+                balance_usdt=balance_usdt,
+                entry_price=safe_float(signal.get("entry")),
+                stop_price=safe_float(signal.get("sl")),
+                side=str(signal.get("side") or ""),
+                risk_percent=RISK_PERCENT,
+                leverage=FUTURES_LEVERAGE,
+            )
+            zone_rr = None
+    except (TypeError, ValueError, KeyError):
+        return "<b>РАЗМЕР ПОЗИЦИИ:</b> не рассчитан — проверь вход, зону и SL.\\n"
 
     symbol = str(signal.get("symbol") or "").upper()
     spec = contract_specs_cache.get(symbol)
     fresh = bool(spec) and contract_specs_updated_at > 0 and time.time() - contract_specs_updated_at <= CONTRACT_SPECS_MAX_AGE_SEC
-    contract_note = ""
+    checked = None
     if fresh:
-        checked = apply_bingx_contract_constraints(sizing, spec, str(signal.get("side") or ""), FUTURES_LEVERAGE)
+        checked = apply_bingx_contract_constraints(
+            sizing, spec, str(signal.get("side") or ""), FUTURES_LEVERAGE
+        )
         if checked.get("validated"):
             for key in ("quantity", "risk_usdt", "notional_usdt", "margin_usdt"):
-                source = {"quantity": "quantity", "risk_usdt": "risk_usdt", "notional_usdt": "notional_usdt", "margin_usdt": "margin_usdt"}[key]
-                sizing[key] = float(checked[source])
+                sizing[key] = float(checked[key])
             sizing["fits_balance"] = sizing["margin_usdt"] <= balance_usdt
-            contract_note = f"Биржевые ограничения BingX: <b>проверены</b> (точность {checked['quantity_precision']} знаков).\n"
-        else:
-            contract_note = "⛔ <b>Объём не подтверждён биржей:</b> " + html.escape(" / ".join(checked.get("reasons", []))) + ". Не используй расчёт как готовый ордер.\n"
-    else:
-        contract_note = "⛔ <b>Объём не подтверждён биржей:</b> нет свежих данных контракта. Не используй расчёт как готовый ордер.\n"
+    readiness = assess_position_readiness(sizing, checked, balance_usdt)
+
+    rr_reasons = []
+    if zone_rr is not None:
+        if zone_rr["gross_rr"] < MIN_RR:
+            rr_reasons.append("zone_gross_rr_below_minimum")
+        if zone_rr["net_rr"] < MIN_NET_RR:
+            rr_reasons.append("zone_net_rr_below_minimum")
+    if rr_reasons:
+        readiness["ready"] = False
+        readiness["reasons"] = list(readiness["reasons"]) + rr_reasons
+
+    if not readiness["ready"]:
+        reason_text = html.escape(" / ".join(readiness["reasons"]))
+        margin = readiness["margin_usdt"]
+        margin_text = f"{margin:,.2f} USDT" if math.isfinite(margin) else "неизвестна"
+        shortfall = readiness["margin_shortfall_usdt"]
+        shortfall_line = (
+            f"Дефицит маржи: <code>{shortfall:,.2f} USDT</code>\\n"
+            if shortfall is not None and shortfall > 0 else ""
+        )
+        zone_line = (
+            f"Проверяемая зона: <code>{format_price(sizing['zone_low'])} — {format_price(sizing['zone_high'])}</code>\\n"
+            if "zone_low" in sizing else ""
+        )
+        rr_line = (
+            f"Худший RR внутри зоны: <code>{zone_rr['gross_rr']:.2f}</code> | Net RR: <code>{zone_rr['net_rr']:.2f}</code>\\n"
+            if zone_rr is not None else ""
+        )
+        return (
+            "<b>РАЗМЕР ПОЗИЦИИ: ⛔ НЕ ГОТОВА К ПЕРЕНОСУ НА БИРЖУ</b>\\n"
+            f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\\n"
+            f"Бюджет риска до SL ({RISK_PERCENT:.1f}%): <code>{balance_usdt * RISK_PERCENT / 100:,.2f} USDT</code>\\n"
+            f"Оценка требуемой маржи: <code>{margin_text}</code>\\n"
+            f"{shortfall_line}{zone_line}{rr_line}"
+            f"Причина: <code>{reason_text}</code>\\n"
+            "<i>Количество монет скрыто, поскольку баланс и/или биржевые условия не прошли проверку. "
+            "Не переноси расчёт в BingX.</i>\\n"
+        )
+
     quantity = f"{sizing['quantity']:.10f}".rstrip("0").rstrip(".")
-    block = (
-        "<b>РАСЧЁТ ПОЗИЦИИ (ориентир):</b>\n"
-        f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\n"
-        f"Риск до SL ({RISK_PERCENT:.1f}%): <code>{sizing['risk_usdt']:,.2f} USDT</code>\n"
-        f"Объём: <code>{quantity} {html.escape(str(signal.get('symbol', '')).split('-')[0])}</code>\n"
-        f"Номинал позиции: <code>{sizing['notional_usdt']:,.2f} USDT</code>\n"
-        f"Маржа при {FUTURES_LEVERAGE}x: <code>{sizing['margin_usdt']:,.2f} USDT</code>\n"
+    return (
+        "<b>РАЗМЕР ПОЗИЦИИ: ✅ ПРОВЕРКИ ПРОЙДЕНЫ</b>\\n"
+        f"Баланс: <code>{balance_usdt:,.2f} USDT</code>\\n"
+        f"Риск до SL ({RISK_PERCENT:.1f}%): <code>{sizing['risk_usdt']:,.2f} USDT</code>\\n"
+        f"Объём: <code>{quantity} {html.escape(str(signal.get('symbol', '')).split('-')[0])}</code>\\n"
+        f"Номинал позиции: <code>{sizing['notional_usdt']:,.2f} USDT</code>\\n"
+        f"Маржа при {FUTURES_LEVERAGE}x: <code>{sizing['margin_usdt']:,.2f} USDT</code>\\n"
+        "Биржевые ограничения BingX подтверждены; расчёт маржи укладывается в сохранённый баланс.\\n"
+        "<i>Это расчётный ориентир, не ордер. Не учтены комиссии, funding и проскальзывание; "
+        "фактическая цена исполнения может изменить риск. Одновременные сигналы суммируют риск.</i>\\n"
     )
-    block += contract_note
-    if not sizing["fits_balance"]:
-        block += (
-            "⛔ <b>Не хватает баланса под расчётную маржу.</b> "
-            "Не используй этот объём.\n"
-        )
-    elif sizing["margin_usdt"] >= balance_usdt * 0.90:
-        block += (
-            "⚠️ <b>Маржа почти равна всему сохранённому балансу.</b> "
-            "Оставь резерв; комиссии и funding не включены.\n"
-        )
-    block += (
-        "<i>Расчёт от указанной цены входа и SL; не учтены комиссии, funding и проскальзывание. "
-        "Проверка использует последние публичные ограничения контракта BingX (обновление раз в 6 часов). "
-        "фактическая цена исполнения может изменить риск. "
-        "10% применяется отдельно к каждому сигналу: одновременные сделки суммируют риск.</i>\n"
-    )
-    return block
-
-
 def signal_text(signal, balance_usdt: float | None = None):
     tp1 = safe_float(signal.get("tp1"), 0)
     tp2 = safe_float(signal.get("tp2"), signal.get("tp", 0))
     live_price = safe_float(signal.get("live_price"), signal["entry"])
     spread = safe_float(signal.get("spread_pct"), 0.0)
     quality = safe_float(signal.get("quality_score"), 0.0)
+    display_rr = safe_float(signal.get("rr"), 0.0)
+    display_net_rr = safe_float(signal.get("net_rr"), 0.0)
+    if signal.get("entry_mode") == "level":
+        try:
+            zone_rr = calculate_zone_reward_risk(
+                zone_low=safe_float(signal.get("entry_zone_low")),
+                zone_high=safe_float(signal.get("entry_zone_high")),
+                stop_price=safe_float(signal.get("sl")),
+                target_price=tp2,
+                side=str(signal.get("side") or ""),
+                spread_pct=spread,
+                fee_pct=safe_float(signal.get("estimated_fee_pct"), TAKER_FEE_RATE * 200.0),
+                slippage_pct=safe_float(signal.get("estimated_slippage_pct"), DEFAULT_SLIPPAGE_PCT * 2.0),
+            )
+            display_rr = zone_rr["gross_rr"]
+            display_net_rr = zone_rr["net_rr"]
+        except (TypeError, ValueError, KeyError):
+            display_rr = 0.0
+            display_net_rr = 0.0
     reasons = signal.get("reasons", [])
     if not isinstance(reasons, (list, tuple)):
         reasons = [part.strip() for part in str(reasons).split(";") if part.strip()]
