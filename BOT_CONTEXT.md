@@ -244,6 +244,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #36: documentation-only refresh of eight-capture pooled research context; merged to production `main`, exact-head CI run `46150952036` passed; merge SHA `7212bc89e2d4059c3b518a51a0e4f30e044a93cb`.
 - PR #37: documentation-only addition of mandatory continuation-time rule; merged to production `main`, exact-head CI run `46151770963` passed; merge SHA `d4134d0237142bcfc489695898488d9805984183`.
 - PR #38: research-only ten-capture integration; merged only into `research/capture-v2-4h-run`, exact-head CI run `46194337528` passed; merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`; no production `main` change.
+- PR #41: user-authorized safe production formatting/sizing guard fix; exact-head CI run `46197074742` passed; merged to `main` as `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. No FadeHost deployment or live orders.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
