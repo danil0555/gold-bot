@@ -1680,7 +1680,7 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
 
     quantity = f"{sizing['quantity']:.10f}".rstrip("0").rstrip(".")
     reserve_note = (
-        "⚠️ <b>Маржа использует не менее 90% сохранённого баланса.</b> Комиссии и funding не включены; проверь доступную маржу на бирже.\\n"
+        "⚠️ <b>Маржа использует не менее 90% сохранённого баланса.</b> Комиссии и funding не включены; проверь доступную маржу на бирже.\n"
         if sizing["margin_usdt"] >= balance_usdt * 0.90 else ""
     )
     return (
