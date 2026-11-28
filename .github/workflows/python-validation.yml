@@ -212,7 +212,8 @@ jobs:
           python -m scripts.merge_capture_v2_databases \
             --inputs "$first" "$second" "$third" "$fourth" "$fifth" "$sixth" "$seventh" "$eighth" "$ninth" "$tenth" \
             --output /tmp/merged-real-captures.sqlite3 \
-            --report /tmp/real-capture-merge-report.json
+            --report /tmp/real-capture-merge-report.json \
+            --exclude-conflicting-legacy-keys
       - name: Reopen and validate merged database
         run: |
           python -m scripts.validate_capture_db --db /tmp/merged-real-captures.sqlite3
@@ -239,6 +240,11 @@ jobs:
               report = json.load(handle)
           assert report["capture_sessions"] == 10
           assert report["decision"] == "merged_research_data_only_no_strategy_approved"
+          assert report["legacy_conflicting_keys_excluded"] == {
+              "minute_candles": 2,
+              "minute_features": 0,
+              "derivatives_snapshots": 0,
+          }
           assert counts == {
               "capture_observations": 19224,
               "capture_minute_features": 4798,
@@ -259,13 +265,13 @@ jobs:
           import json
           with open("/tmp/ten-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["rows"] == 4796, report["rows"]
+          assert report["rows"] == 4794, report["rows"]
           assert report["continuous_segments"] == 18, report["continuous_segments"]
           for event, result in report["events"].items():
               for horizon, metrics in result["horizons"].items():
                   assert metrics["cluster_count_24h"] == 4, (event, horizon, metrics)
                   assert metrics["mean_net_bps"] < 0, (event, horizon, metrics)
-          print("Ten-capture event study guardrails passed: 4,796 rows, 18 segments, 4 clusters, all net means negative.")
+          print("Ten-capture event study guardrails passed: 4,794 matched rows, 18 segments, 4 clusters, all net means negative; 2 ambiguous boundary candles excluded.")
           PY
       - name: Upload ten-capture merge output, merge report and pooled event study
         uses: actions/upload-artifact@v4
