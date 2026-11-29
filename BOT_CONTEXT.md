@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #42 context refresh; AVAX position-readiness fix; captures #15/#16 checkpoint)  
+> Last updated: 2026-11-29 (PR #44 fail-closed readiness edge-case fix; PR #43 context refresh; captures #15/#16 recheck)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `be1777b1bf4db938e805708ec65393943fc2ac37` (PR #42 documentation-only context refresh). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `22f66477536b07c621fc0e49c201de073115f6b4` (PR #44 fail-closed readiness edge-case fix). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -86,6 +86,9 @@ Production `main` before this documentation refresh: `be1777b1bf4db938e805708ec6
   Refreshed canonical context with verified capture #9/#12 results. Documentation-only; exact-head CI run `46136730496` passed. Squash merge SHA `524397df254238ed6182e1d9c149be7a97dd8da2`. No runtime or deployment changes.
 
 ### Merged production PRs
+
+- PR #44 — https://github.com/danil0555/gold-bot/pull/44  
+  Fail-closed guard for exchange validation results: any result other than explicit `validated: true` blocks position readiness. If BingX rejects validation with an empty or missing reasons list, the code emits `exchange_validation_failed_without_reason` instead of accidentally allowing `ready=True`. Regression test covers `validated: false, reasons: []`. Exact-head CI run `46198482228` passed on `670851ebb1c88a2bb27e141ddfa1172548ebc725`: compile/import, deterministic addon/reliability/API/scan-diagnostics tests, and signal/balance/position-sizing tests. Squash merge SHA `22f66477536b07c621fc0e49c201de073115f6b4`. No Strategy B scoring/filter, risk, leverage, TP/SL, DB, credentials, order execution or deployment changes. Not deployed to FadeHost.
 
 - PR #23 — https://github.com/danil0555/gold-bot/pull/23  
   Exposed scan rejection reasons in Telegram status; no strategy changes. Exact-head CI passed. User deployed it manually.
@@ -150,11 +153,12 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - SQLite integrity `ok`; foreign-key check empty for both. #13 has zero zero-depth feature minutes; #14 has one per symbol. Source feature/candle/derivatives provenance is complete.
 - The two captures fall in the same `2026-11-28` UTC block already represented by capture #12; they add sample size but no additional independent 24-hour cluster.
 
-### Captures #15 and #16 — current status at 2026-11-28 22:47 UTC
+### Captures #15 and #16 — current status at 2026-11-28 23:13 UTC
 
 - Capture #15: Actions run `46194453101`, branch `research/capture-v2-4h-run`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; job `capture` is `in_progress`. The collector step is running; database validation, event-study diagnostics and artifact uploads are still pending. Started `2026-11-28T22:00:47Z`. Workflow has a 270-minute job timeout and collector step timeout 250 minutes; expected capture end is approximately `2026-11-29T02:00:47Z` if it runs normally.
 - Capture #16: Actions run `46194701689`, branch `research/capture-v2-4h-run`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; `pending` behind the four-hour capture concurrency group, with no jobs created yet. Do not cancel either run. Recheck after #15 finishes; #16 should then run as the next queued capture.
-- PR #42 merged only to production `main` (docs-only), so it did not trigger a research-branch capture. Current `main` is `be1777b1bf4db938e805708ec65393943fc2ac37`.
+- PR #42 and PR #43 merged only to production `main` (documentation-only), so neither triggered a research-branch capture. PR #44 merged to `main` after exact-head CI success; it is a small fail-closed readiness guard fix and also did not trigger a research-branch capture. Current `main` is `22f66477536b07c621fc0e49c201de073115f6b4`.
+- Recheck at 2026-11-28 23:13 UTC: capture #15 remains `in_progress` (run `46194453101`); capture #16 remains `pending` behind the concurrency group (run `46194701689`). No completion or artifact claim is made. Do not cancel either run.
 
 ### Ten-capture pooled merge and event study — verified (2026-11-29)
 
@@ -247,6 +251,8 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #38: research-only ten-capture integration; merged only into `research/capture-v2-4h-run`, exact-head CI run `46194337528` passed; merge SHA `395309327d5ae82f502d57ac51e2fd151e68ad31`; no production `main` change.
 - PR #41: user-authorized safe production formatting/sizing guard fix; exact-head CI run `46197074742` passed; merged to `main` as `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. No FadeHost deployment or live orders.
 - PR #42: documentation-only context refresh; exact-head CI run `46197215688` passed; merged to `main` as `be1777b1bf4db938e805708ec65393943fc2ac37`. No runtime or deployment changes.
+- PR #43: documentation-only refresh after PR #42; exact-head CI run `46198451976` passed; merged to `main` as `d2dc22a6deccca6a08c96b35eb685d0668ced10b`. No runtime or deployment changes.
+- PR #44: user-authorized safe fail-closed position-readiness edge-case fix; exact-head CI run `46198482228` passed; merged to `main` as `22f66477536b07c621fc0e49c201de073115f6b4`. No strategy/risk/DB/order/deployment changes; not deployed to FadeHost.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
