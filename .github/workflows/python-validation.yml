@@ -194,7 +194,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 46194701689 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-12 --repo "$GITHUB_REPOSITORY"
-      - name: Run the exact PR merger against all twelve real artifacts
+      - name: Download thirteenth real four-hour capture artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 46244116950 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-13 --repo "$GITHUB_REPOSITORY"
+      - name: Run the exact PR merger against all thirteen real artifacts
         run: |
           set -euo pipefail
           capture_1="$(find /tmp/capture-1 -type f -name '*.sqlite3' -print -quit)"
@@ -209,6 +213,7 @@ jobs:
           capture_10="$(find /tmp/capture-10 -type f -name '*.sqlite3' -print -quit)"
           capture_11="$(find /tmp/capture-11 -type f -name '*.sqlite3' -print -quit)"
           capture_12="$(find /tmp/capture-12 -type f -name '*.sqlite3' -print -quit)"
+          capture_13="$(find /tmp/capture-13 -type f -name '*.sqlite3' -print -quit)"
           test -n "$capture_1"
           test -n "$capture_2"
           test -n "$capture_3"
@@ -221,8 +226,9 @@ jobs:
           test -n "$capture_10"
           test -n "$capture_11"
           test -n "$capture_12"
+          test -n "$capture_13"
           python -m scripts.merge_capture_v2_databases \
-            --inputs "$capture_1" "$capture_2" "$capture_3" "$capture_4" "$capture_5" "$capture_6" "$capture_7" "$capture_8" "$capture_9" "$capture_10" "$capture_11" "$capture_12" \
+            --inputs "$capture_1" "$capture_2" "$capture_3" "$capture_4" "$capture_5" "$capture_6" "$capture_7" "$capture_8" "$capture_9" "$capture_10" "$capture_11" "$capture_12" "$capture_13" \
             --output /tmp/merged-real-captures.sqlite3 \
             --report /tmp/real-capture-merge-report.json \
             --exclude-conflicting-legacy-keys
@@ -238,7 +244,26 @@ jobs:
           with closing(sqlite3.connect(path)) as db:
               assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
               assert db.execute("PRAGMA foreign_key_check").fetchall() == []
-              assert db.execute("SELECT COUNT(*) FROM collector_sessions").fetchone()[0] == 12
+              assert db.execute("SELECT COUNT(*) FROM collector_sessions").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='capture_session_started'").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='capture_session_stopped'").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='ws_subscription_ack'").fetchone()[0] == 78
+              provenance_tables = (
+                  "capture_observations",
+                  "capture_minute_features",
+                  "capture_minute_candles",
+                  "capture_derivatives_snapshots",
+              )
+              for table in provenance_tables:
+                  missing = db.execute(
+                      f'SELECT COUNT(*) FROM "{table}" t LEFT JOIN collector_sessions s '
+                      'ON s.capture_id=t.capture_id WHERE s.capture_id IS NULL'
+                  ).fetchone()[0]
+                  assert missing == 0, (table, missing)
+              depth_gaps = db.execute(
+                  "SELECT COUNT(*) FROM capture_minute_features WHERE depth_samples=0"
+              ).fetchone()[0]
+              assert depth_gaps == 46, depth_gaps
               counts = {
                   table: db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
                   for table in (
@@ -250,7 +275,7 @@ jobs:
               }
           with open("/tmp/real-capture-merge-report.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["capture_sessions"] == 12
+          assert report["capture_sessions"] == 13
           assert report["decision"] == "merged_research_data_only_no_strategy_approved"
           assert report["legacy_conflicting_keys_excluded"] == {
               "minute_candles": 2,
@@ -258,29 +283,32 @@ jobs:
               "derivatives_snapshots": 0,
           }
           assert counts == {
-              "capture_observations": 23068,
-              "capture_minute_features": 5758,
-              "capture_minute_candles": 5778,
-              "capture_derivatives_snapshots": 11520,
+              "capture_observations": 24989,
+              "capture_minute_features": 6238,
+              "capture_minute_candles": 6258,
+              "capture_derivatives_snapshots": 12480,
           }
-          print(json.dumps({"status": "ok", "capture_sessions": 12, "capture_row_counts": counts}, indent=2))
+          print(json.dumps({"status": "ok", "capture_sessions": 13, "capture_row_counts": counts}, indent=2))
           PY
-      - name: Run exploratory event study across all twelve merged captures
+      - name: Run exploratory event study across all thirteen merged captures
         run: |
           python -m scripts.microstructure_event_study \
             --db /tmp/merged-real-captures.sqlite3 \
             --cost-bps 12 \
-            --output /tmp/twelve-capture-microstructure-event-study.json
-      - name: Assert twelve-capture event-study structural guardrails
+            --output /tmp/thirteen-capture-microstructure-event-study.json
+      - name: Assert thirteen-capture event-study structural guardrails
         run: |
           python - <<'PY'
           import json
-          with open("/tmp/twelve-capture-microstructure-event-study.json", encoding="utf-8") as handle:
+          with open("/tmp/thirteen-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["rows"] == 5754, report["rows"]
+          # Two candle rows precede the feature-window start and therefore do not
+          # join into the event-study panel; the validated matched panel is 6,232.
+          assert report["rows"] == 6232, report["rows"]
           # Captures #15 and #16 are consecutive at the minute-feature level,
-          # so they add one continuous segment per symbol, not two per capture.
-          assert report["continuous_segments"] == 22, report["continuous_segments"]
+          # so they add one continuous segment per symbol. Capture #17 is
+          # separated by a multi-hour gap and adds one segment per symbol.
+          assert report["continuous_segments"] == 24, report["continuous_segments"]
           assert report["minimum_independent_24h_clusters"] == 4
           assert report["cost_bps"] == 12.0
           assert len(report["events"]) == 4
@@ -306,12 +334,12 @@ jobs:
               },
           }, indent=2))
           PY
-      - name: Upload twelve-capture merge output, merge report and pooled event study
+      - name: Upload thirteen-capture merge output, merge report and pooled event study
         uses: actions/upload-artifact@v4
         with:
-          name: capture-v2-twelve-artifact-merge-integration
+          name: capture-v2-thirteen-artifact-merge-integration
           path: |
             /tmp/merged-real-captures.sqlite3
             /tmp/real-capture-merge-report.json
-            /tmp/twelve-capture-microstructure-event-study.json
+            /tmp/thirteen-capture-microstructure-event-study.json
           retention-days: 14
