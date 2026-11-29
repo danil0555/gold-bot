@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #45 merged; captures #15/#16 completed and independently inspected; PR #46 twelve-capture integration in CI)  
+> Last updated: 2026-11-29 (PR #48 twelve-capture report merged to research; PR #47 context refresh; 12-session pooled study verified)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `0b85473a74304f2c5de9554e3b8992c2a183e538` (PR #45 documentation-only context refresh after PR #44). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `6c332a5664b1ee2d5ca1508ac3c7b32d021f7acd` (PR #47 documentation-only context refresh with captures #15/#16 and PR #46 results). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -167,6 +167,8 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - Current production `main` after docs PR #45 is `0b85473a74304f2c5de9554e3b8992c2a183e538`. Neither captures nor PR #45 changed FadeHost deployment.
 
 ### Twelve-capture integration — PR #46 merged and independently inspected
+
+- Detailed report: [research/TWELVE_CAPTURE_EVENT_STUDY.md](https://github.com/danil0555/gold-bot/blob/research/capture-v2-4h-run/research/TWELVE_CAPTURE_EVENT_STUDY.md). PR #48 — https://github.com/danil0555/gold-bot/pull/48 — added this full twelve-capture methods/results report; exact-head CI run `46244328352` passed; merged only into `research/capture-v2-4h-run` as `cf859e0ad6403b190db95a4772de6de037d6fe08`. Current research branch head: `cf859e0ad6403b190db95a4772de6de037d6fe08`.
 
 - PR #46 — https://github.com/danil0555/gold-bot/pull/46 — extends the exact real-artifact merge and gap-aware event study from 10 to 12 captures, including runs `46194453101` (#15) and `46194701689` (#16).
 - First exact-head run `46243827474` on `32d49e347b21e236b3f267dc4e480c1d51e62418`: syntax passed; all 12 artifacts downloaded; exact merger succeeded; merged SQLite integrity/FK validation succeeded; event study completed. Only the final structural assertion failed because the forecast panel dimensions were wrong, not because data validation or merging failed.
@@ -277,6 +279,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #44: user-authorized safe fail-closed position-readiness edge-case fix; exact-head CI run `46198482228` passed; merged to `main` as `22f66477536b07c621fc0e49c201de073115f6b4`. No strategy/risk/DB/order/deployment changes; not deployed to FadeHost.
 - PR #45: documentation-only canonical context refresh; exact-head CI run `46200584984` passed; merged to `main` as `0b85473a74304f2c5de9554e3b8992c2a183e538`.
 - PR #46: broad user permission covered routine research-only integration; exact-head CI run `46244011478` passed; merged only into `research/capture-v2-4h-run` as `ad1d51a259719a173afcba8ea1c9a0fe533e735e`. Twelve-capture artifact `15303426432` independently inspected; no production changes.
+- PR #48: broad user permission covered routine research documentation; exact-head CI run `46244328352` passed; merged only into `research/capture-v2-4h-run` as `cf859e0ad6403b190db95a4772de6de037d6fe08`. Adds `research/TWELVE_CAPTURE_EVENT_STUDY.md`; no production changes.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
