@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #49 merged; PR #50/#51 capture-trigger hardening merged to research; follow-on run #17 in progress)  
+> Last updated: 2026-11-29 (PR #53 atomic audit writes merged; PR #50/#51 capture-trigger hardening merged to research; run #17 still collecting)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `5d65fafdf95dfdebfebb273b79a1e6098b0b1471` (PR #49 documentation-only link to the detailed twelve-capture report). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `5d9c60c9fe602ef3f7710ef58082b415af436db9` (PR #53 atomic signal/audit persistence). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -107,16 +107,19 @@ Production `main` before this documentation refresh: `5d65fafdf95dfdebfebb273b79
 - PR #41 — https://github.com/danil0555/gold-bot/pull/41  
   Separates Strategy B setup quality from account-specific position readiness. Quantity/notional are hidden unless fresh BingX public contract constraints and saved-balance margin checks pass. Entry-zone sizing uses the edge with the largest stop distance for quantity and the highest zone price for margin; RR/Net RR are evaluated at the least favorable zone edge. Merge SHA `65851e120c1104d6866e1b06f26e5e9dc0b07e70`. Exact-head CI run `46197074742` passed: compile/import checks, 29 diagnostics tests and 65 signal/balance/position-sizing tests (94 total). Strategy B scoring/filters, risk 10%, leverage 5x, TP1/TP2, DB schema and order execution unchanged. Not deployed to FadeHost.
 
+- PR #53 — https://github.com/danil0555/gold-bot/pull/53  
+  Makes signal creation + `created` audit insertion atomic, and stale-signal expiry + `expired` audit insertion atomic. Fault-injection tests prove a failed audit insert rolls back the paired signal insert/status update. Exact-head CI run `46260676356` passed compile/import/safe-default checks and all configured deterministic tests. Squash merge SHA `5d9c60c9fe602ef3f7710ef58082b415af436db9`. No schema migration, strategy/risk/leverage/TP/SL, credentials, private API, live order, deployment or restart changes. Not deployed to FadeHost.
+
 ## Open PRs requiring review
 
 
 - PR #20 — https://github.com/danil0555/gold-bot/pull/20  
   Merged only into research base `research/capture-v2-4h-run`, merge SHA `3c9abdb9191640676a20a6db5ea0b4460c6860c6`; never merged into production `main`. Implements strict merge of capture-scoped SQLite databases preserving capture/session provenance, v2 features/candles/derivatives/events and separately maintaining legacy convenience tables. Exact-head PR validation run `46061627933` passed. Push integration run `46061621061` passed all six real artifacts; merged artifact `15229047580` independently inspected: 6 sessions, 11,532 observations, 2,878 features, 2,888 candles, 5,760 derivatives snapshots, 66 events; integrity OK, FK check empty, no legacy duplicate rows discarded. Research branch runtime safe-default check uses 2% risk; this is not production and must never be confused with production 10%.
 - PR #21 — https://github.com/danil0555/gold-bot/pull/21  
-  Draft reliability PR: atomic signal + audit writes, stale-signal expiry + audit transaction, fail-closed DB integrity/foreign-key validation before backup/migration. No strategy/risk/order behavior changes. No production DB opened/migrated; no deployment. Verify exact-head CI before further work.
+  Draft reliability PR remains open and intentionally held. Its atomic signal/audit and expiry/audit changes were split out and safely merged as PR #53. The remaining unmerged scope is stricter source/backup `integrity_check` + `foreign_key_check` gating before migration. Do not merge this remaining startup/DB guard until the actual FadeHost production SQLite database is inspected and its integrity/FK results are known; a failure would deliberately stop startup. The old PR head is stale/dirty and its historical exact-head CI (`45880066203`) is not evidence that a rebased/current version is safe. No production DB opened/migrated; no deployment.
 - PR #22 — https://github.com/danil0555/gold-bot/pull/22  
   Merged to production `main`, squash SHA `f7f4c97ed099bef3dc20984fd7793e42c12dda04`. Clears stale BingX API error on valid successful response, records/displays last successful response timestamp. Exact-head CI run `45891145506` passed; 22 addon/reliability/API tests + 59 signal/balance/sizing/portfolio tests (81 total). Safe defaults confirmed: real trading OFF, add-ons OFF, risk 10%, leverage 5x. No DB migration, strategy or risk changes. FadeHost deployment is NOT verified.
-- Check whether any newer PRs exist; this list is a dated snapshot.
+- Check whether any newer PRs exist; this list is a dated snapshot. Current verified `main`: `5d9c60c9fe602ef3f7710ef58082b415af436db9`. Latest deployed FadeHost SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; PR #53 is not deployed.
 
 ## Market-data capture research
 
