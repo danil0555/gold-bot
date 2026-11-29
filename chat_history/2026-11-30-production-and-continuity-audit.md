@@ -34,3 +34,14 @@ Review Trading Bot operation and logic, propose improvements, and verify that th
 4. Validate WS 1m candle completeness before any Strategy B data-source decision.
 5. Request a fresh non-secret FadeHost Console log/SHA to verify the running production version.
 6. Keep PR #21 held pending DB inspection and a clean DB-only rebase.
+
+
+## Continuation in this chat (2026-11-30)
+
+- PR #57 documentation/archive work passed exact-head CI and merged.
+- PR #58 added `tests/test_signal_audit_atomicity.py` to CI; exact-head run `46319694037` passed, including the atomicity test step; merged as `ed51372f0a81d6181b0d530e142547f94f4f8789`.
+- PR #60 fixed Strategy B quality-score inconsistency. Candidate and live validation now use one function; `vol_ratio` is carried with the signal. Four tests cover live validation, missing-volume default, cap and exact 1.5 threshold. Exact-head run `46320061874` passed all steps; merged as `6f80855f780b3fddf7013ece9f15df19afbffea0`. Superseded PR #59 was closed.
+- PR #61 fixed the REST/WS source mismatch: Strategy B now keeps REST 1m klines authoritative. WS frames remain diagnostic until completeness across subscription startup/reconnect is proven. Async test feeds a fresh contiguous WS frame with a deliberately different close and confirms REST close reaches Strategy B. Exact-head run `46320216277` passed; merged as `9d7e5fa9347b946dd7999bb38d90b50a1348cdee`.
+- PR #21 remains draft/open and unsafe to merge as-is; DB integrity work still requires separation and production DB inspection.
+- No FadeHost deployment/restart, real orders, DB mutation, risk/leverage/TP changes or Strategy B filter changes.
+- Current resume point: expand Strategy B decision-path tests; inspect WS reconnect lifecycle; then separately rework DB guard. Request fresh FadeHost logs/SHA for runtime verification.
