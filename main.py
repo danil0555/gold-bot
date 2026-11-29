@@ -1873,15 +1873,20 @@ async def analyze_market_symbol(market, symbol, strategy_version=DEFAULT_STRATEG
             errors[interval] = f"тайм-аут API на {interval}: {exc}"
 
     if "1m" in candles:
+        # Strategy B keeps REST klines authoritative. Trade-built WS frames are
+        # monitored for diagnostics only until subscription completeness across
+        # startup/reconnect boundaries can be proven.
         live_frame = ws_1m_frames.get(symbol)
         if live_frame is not None:
-            ws_usable = _is_usable_ws_1m_frame(live_frame, now_ms())
-            if ws_usable:
-                candles["1m"] = live_frame.copy()
+            if _is_usable_ws_1m_frame(live_frame, now_ms()):
+                log.debug(
+                    "WS_1M_DIAGNOSTIC_ONLY %s: continuous/fresh trade frame observed; "
+                    "Strategy B continues with BingX REST klines", symbol
+                )
             else:
                 log.debug(
-                    "WS_1M_FALLBACK %s: frame is stale, incomplete, or has a gap; "
-                    "using BingX REST klines", symbol
+                    "WS_1M_DIAGNOSTIC_ONLY %s: frame stale/incomplete/has a gap; "
+                    "Strategy B continues with BingX REST klines", symbol
                 )
 
     if frames_out is not None:
