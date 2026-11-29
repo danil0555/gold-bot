@@ -277,11 +277,17 @@ jobs:
           import json
           with open("/tmp/twelve-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["rows"] == 5752, report["rows"]
-          assert report["continuous_segments"] == 24, report["continuous_segments"]
+          assert report["rows"] == 5754, report["rows"]
+          # Captures #15 and #16 are consecutive at the minute-feature level,
+          # so they add one continuous segment per symbol, not two per capture.
+          assert report["continuous_segments"] == 22, report["continuous_segments"]
           assert report["minimum_independent_24h_clusters"] == 4
           assert report["cost_bps"] == 12.0
           assert len(report["events"]) == 4
+          for event, result in report["events"].items():
+              for horizon, metrics in result["horizons"].items():
+                  assert metrics["cluster_count_24h"] == 5, (event, horizon, metrics)
+                  assert metrics["mean_net_bps"] < 0, (event, horizon, metrics)
           print(json.dumps({
               "status": "ok",
               "matched_rows": report["rows"],
