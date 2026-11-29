@@ -283,7 +283,9 @@ jobs:
           import json
           with open("/tmp/twelve-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
-          assert report["rows"] == 6234, report["rows"]
+          # Two candle rows precede the feature-window start and therefore do not
+          # join into the event-study panel; the validated matched panel is 6,232.
+          assert report["rows"] == 6232, report["rows"]
           # Captures #15 and #16 are consecutive at the minute-feature level,
           # so they add one continuous segment per symbol. Capture #17 is
           # separated by a multi-hour gap and adds one segment per symbol.
