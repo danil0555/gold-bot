@@ -1,7 +1,7 @@
 # Strategy B logic and production reliability audit
 
 **Audit date:** 2026-11-30  
-**Source baseline:** `main` at `1a7d652d1bd0de30d47998603ce809ebba0e314c`  
+**Source baseline:** `main` at `b9539579e9bb5d93d6044af8ee274a94ce701009`  
 **Scope:** read-only code review. No production code or strategy changes were made.
 
 ## Findings and proposed work
@@ -27,3 +27,25 @@ The latest FadeHost deployed SHA known from prior verified user evidence is `f07
 ## Safety boundary
 
 Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, production DB, credentials, real-order behavior, or FadeHost deployment as part of this audit. Any code proposal must pass exact-head CI and remain separate from deployment approval.
+
+
+## BCH missed-reversal audit (2026-11-30)
+
+### Verified log evidence
+- Parsed `веб-архив 4.webarchive`: 87 `B_REJECT` rows across scan IDs #1219–#1225, timestamps 22:52:19–23:01:05 Moscow time.
+- Rejection categories: 51 multi-timeframe trend/impulse mismatches; 36 extension/EMA20 or `exhaustion`.
+- BCH failed six complete scans: 1H bullish OK, 15m bullish NO, 5m bullish NO; SHORT 1H bearish NO, 15m bearish NO, 5m bearish NO. 1m bearish was OK only in first three.
+- The log begins about 59 minutes after the 21:53 LONG, so it cannot identify the exact rejection gate at selloff onset.
+
+### Code-level reasons a sharp reversal can be missed
+- Global ADX, ATR%, EMA20-extension and `exhaustion` gates run before side selection.
+- SHORT requires 1H close below EMA200 and EMA20 below EMA50, plus bearish 15m structure, bearish 5m EMA/MACD/RSI (RSI 28–50), bearish 1m EMA/MACD.
+- Then it requires 15m BOS-down or failed upside sweep, price below VWAP, volume >=0.85, raw score >=7, gross RR >=1, net RR >=1.30 and quality >=85.
+- Therefore Strategy B is a strict multi-timeframe continuation filter, not an early reversal detector. This explains a plausible blind spot but does not prove the exact 21:53 BCH event.
+
+### New work queue
+- [ ] Obtain/retrieve timestamp-aligned BCH BingX REST candles for 2026-11-29 21:30–23:05 Moscow time; replay every existing gate at each scan boundary. If the exchange no longer exposes the window, record the data gap rather than infer indicator values.
+- [ ] Build an isolated research-only early-reversal diagnostic candidate (no Telegram delivery, no production signal path). Compare it against Strategy B using lead time, false-positive rate, independent UTC-day/regime coverage, MAE/MFE and net performance after realistic costs.
+- [ ] Add deterministic tests for Strategy B's existing early gates and trend alignment, including: bearish 1m while 1H remains bullish; extension >2.2 ATR; exhaustion regime; bearish 1H but missing 5m RSI/MACD; structural BOS/sweep; VWAP and volume boundaries. Tests must preserve current behavior.
+- [ ] Continue WS startup/reconnect completeness review; REST remains authoritative for Strategy B.
+- [ ] Keep all production Strategy B formulas/thresholds, risk, leverage, TP/SL, DB, order execution and FadeHost deployment unchanged pending evidence and explicit approval.
