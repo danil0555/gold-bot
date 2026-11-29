@@ -64,3 +64,7 @@ def test_strategy_b_live_validation_does_not_award_missing_volume_bonus():
 
 def test_strategy_b_quality_score_caps_at_one_hundred():
     assert main._strategy_b_quality_score(20, 3.0, 2.0, 0.0) == 100.0
+
+def test_strategy_b_volume_bonus_boundary_is_inclusive():
+    assert main._strategy_b_quality_score(8, 2.1, 1.499, 0.01) == 96.8
+    assert main._strategy_b_quality_score(8, 2.1, 1.5, 0.01) == 99.8
