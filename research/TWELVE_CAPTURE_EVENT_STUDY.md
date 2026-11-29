@@ -9,7 +9,7 @@
 
 ## Collection scope
 
-Twelve independent four-hour read-only BingX collection sessions for BTC-USDT and ETH-USDT span 2026-11-25 21:36:49 UTC through 2026-11-29 06:01:27 UTC. This is 48 hours of actual collection over approximately 80 hours 25 minutes elapsed; the windows are discontinuous and must not be treated as one uninterrupted time series.
+Twelve separate four-hour read-only BingX collection sessions for BTC-USDT and ETH-USDT span 2026-11-25 21:36:49 UTC through 2026-11-29 06:01:27 UTC. This is 48 hours of actual collection over approximately 80 hours 25 minutes elapsed; the windows are discontinuous and must not be treated as one uninterrupted time series.
 
 The twelve real capture workflow runs integrated by CI are:
 
@@ -52,7 +52,7 @@ The final legacy convenience tables contain 5,774 candles, 5,758 features, and 1
 - Rolling thresholds, OI deltas, and forward labels reset at every missing/non-consecutive minute.
 - Final panel: 5,754 matched rows across 22 continuous symbol segments.
 
-All reported returns below are basis points. `n` is the number of event observations at that horizon. Standard errors are 24-hour block clustered; each event/horizon has exactly five independent UTC-day clusters.
+All reported returns below are basis points. `n` is the number of event observations at that horizon. Standard errors are 24-hour block clustered; each event/horizon has exactly five distinct UTC-day clusters.
 
 ## Pooled results
 
