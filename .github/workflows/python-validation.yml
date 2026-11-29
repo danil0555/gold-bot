@@ -198,7 +198,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 46244116950 --name bingx-microstructure-v2-four-hour --dir /tmp/capture-13 --repo "$GITHUB_REPOSITORY"
-      - name: Run the exact PR merger against all twelve real artifacts
+      - name: Run the exact PR merger against all thirteen real artifacts
         run: |
           set -euo pipefail
           capture_1="$(find /tmp/capture-1 -type f -name '*.sqlite3' -print -quit)"
@@ -245,6 +245,25 @@ jobs:
               assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
               assert db.execute("PRAGMA foreign_key_check").fetchall() == []
               assert db.execute("SELECT COUNT(*) FROM collector_sessions").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='capture_session_started'").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='capture_session_stopped'").fetchone()[0] == 13
+              assert db.execute("SELECT COUNT(*) FROM collector_events WHERE event_type='ws_subscription_ack'").fetchone()[0] == 78
+              provenance_tables = (
+                  "capture_observations",
+                  "capture_minute_features",
+                  "capture_minute_candles",
+                  "capture_derivatives_snapshots",
+              )
+              for table in provenance_tables:
+                  missing = db.execute(
+                      f'SELECT COUNT(*) FROM "{table}" t LEFT JOIN collector_sessions s '
+                      'ON s.capture_id=t.capture_id WHERE s.capture_id IS NULL'
+                  ).fetchone()[0]
+                  assert missing == 0, (table, missing)
+              depth_gaps = db.execute(
+                  "SELECT COUNT(*) FROM capture_minute_features WHERE depth_samples=0"
+              ).fetchone()[0]
+              assert depth_gaps == 46, depth_gaps
               counts = {
                   table: db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
                   for table in (
@@ -271,17 +290,17 @@ jobs:
           }
           print(json.dumps({"status": "ok", "capture_sessions": 13, "capture_row_counts": counts}, indent=2))
           PY
-      - name: Run exploratory event study across all twelve merged captures
+      - name: Run exploratory event study across all thirteen merged captures
         run: |
           python -m scripts.microstructure_event_study \
             --db /tmp/merged-real-captures.sqlite3 \
             --cost-bps 12 \
-            --output /tmp/twelve-capture-microstructure-event-study.json
-      - name: Assert twelve-capture event-study structural guardrails
+            --output /tmp/thirteen-capture-microstructure-event-study.json
+      - name: Assert thirteen-capture event-study structural guardrails
         run: |
           python - <<'PY'
           import json
-          with open("/tmp/twelve-capture-microstructure-event-study.json", encoding="utf-8") as handle:
+          with open("/tmp/thirteen-capture-microstructure-event-study.json", encoding="utf-8") as handle:
               report = json.load(handle)
           # Two candle rows precede the feature-window start and therefore do not
           # join into the event-study panel; the validated matched panel is 6,232.
@@ -315,12 +334,12 @@ jobs:
               },
           }, indent=2))
           PY
-      - name: Upload twelve-capture merge output, merge report and pooled event study
+      - name: Upload thirteen-capture merge output, merge report and pooled event study
         uses: actions/upload-artifact@v4
         with:
-          name: capture-v2-twelve-artifact-merge-integration
+          name: capture-v2-thirteen-artifact-merge-integration
           path: |
             /tmp/merged-real-captures.sqlite3
             /tmp/real-capture-merge-report.json
-            /tmp/twelve-capture-microstructure-event-study.json
+            /tmp/thirteen-capture-microstructure-event-study.json
           retention-days: 14
