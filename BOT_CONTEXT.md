@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #48 twelve-capture report merged to research; PR #47 context refresh; 12-session pooled study verified)  
+> Last updated: 2026-11-29 (PR #49 merged; PR #50/#51 capture-trigger hardening merged to research; follow-on run #17 in progress)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `6c332a5664b1ee2d5ca1508ac3c7b32d021f7acd` (PR #47 documentation-only context refresh with captures #15/#16 and PR #46 results). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `5d65fafdf95dfdebfebb273b79a1e6098b0b1471` (PR #49 documentation-only link to the detailed twelve-capture report). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -87,6 +87,9 @@ Production `main` before this documentation refresh: `6c332a5664b1ee2d5ca1508ac3
 
 - PR #45 — https://github.com/danil0555/gold-bot/pull/45  
   Documentation-only canonical context refresh after PR #44; exact-head CI run `46200584984` passed; merged to `main` as `0b85473a74304f2c5de9554e3b8992c2a183e538`. No runtime or deployment changes.
+
+- PR #49 — https://github.com/danil0555/gold-bot/pull/49  
+  Documentation-only canonical context update linking the full twelve-capture report. Exact-head CI run `46244466505` passed; merged to `main` as `5d65fafdf95dfdebfebb273b79a1e6098b0b1471`. No runtime or deployment changes.
 
 ### Merged production PRs
 
@@ -166,6 +169,15 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - These two sessions are adjacent with a 26.8-second gap, not a continuous four-hour-plus-four-hour series. Their data remain research-only. The #15/#16 individual event-study cluster counts are not sufficient for inference.
 - Current production `main` after docs PR #45 is `0b85473a74304f2c5de9554e3b8992c2a183e538`. Neither captures nor PR #45 changed FadeHost deployment.
 
+### Follow-on capture workflow runs after research merges (2026-11-29)
+
+- Run #17: Actions run `46244116950`, triggered by PR #46's research-branch merge; started `2026-11-29T08:45:35Z`; currently `in_progress` in the four-hour collector step. If normal, expected finish is approximately `12:45:35Z`. This is a read-only public-data collection; it is not included in the twelve-capture integration yet.
+- Run #18: Actions run `46244432978`, created by PR #48's research-branch merge and queued behind #17. It was cancelled/replaced when another push queued run #21; no collector job completed and no artifact is counted.
+- Run #21: Actions run `46244804884`, queued by PR #50's merge before the job-scoped concurrency fix. It is not a deliberate capture request; after #17 finishes, its commit-message gate should skip the collector job. Do not count it as a capture unless a job actually runs and artifacts validate.
+- Run #22: Actions run `46244952074`, created by PR #51's merge; job was `skipped` as intended. The job-level concurrency change prevents this type of ordinary merge from cancelling a queued capture.
+- PR #50/#51 exact-head CI and merge details are recorded below. Current research branch head: `bb2e79fac2e1caeff32cde82b51c365fafaaa19d`.
+- Do not cancel run #17 or #21. Wait for #17 to finish; inspect artifacts and data quality before deciding whether to integrate it. It is still within the same 2026-11-29 UTC day, so it does not add a sixth 24h cluster.
+
 ### Twelve-capture integration — PR #46 merged and independently inspected
 
 - Detailed report: [research/TWELVE_CAPTURE_EVENT_STUDY.md](https://github.com/danil0555/gold-bot/blob/research/capture-v2-4h-run/research/TWELVE_CAPTURE_EVENT_STUDY.md). PR #48 — https://github.com/danil0555/gold-bot/pull/48 — added this full twelve-capture methods/results report; exact-head CI run `46244328352` passed; merged only into `research/capture-v2-4h-run` as `cf859e0ad6403b190db95a4772de6de037d6fe08`. Current research branch head: `cf859e0ad6403b190db95a4772de6de037d6fe08`.
@@ -182,7 +194,10 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
   - bid support LONG: `-12.311 / -12.085 / -13.585`;
   - OI expansion + sell pressure SHORT: `-11.580 / -10.076 / -8.403`.
 - Five UTC-day clusters are better than the prior four but remain a small sample, not robust multi-regime validation. No event hypothesis is approved for Strategy B or live trading; continue untouched holdouts and realistic spread/slippage/funding/latency/execution simulation.
-- PR #46 changes only the research branch; no production `main`, strategy, risk, leverage, production DB, credentials, FadeHost or order execution changes. Research branch head is now `ad1d51a259719a173afcba8ea1c9a0fe533e735e`.
+- PR #46 changes only the research branch; no production `main`, strategy, risk, leverage, production DB, credentials, FadeHost or order execution changes. Research branch head after PR #48 and capture-trigger hardening is now `bb2e79fac2e1caeff32cde82b51c365fafaaa19d`.
+- PR #50 — https://github.com/danil0555/gold-bot/pull/50 — exact-head CI run `46244728849` passed; merged only into `research/capture-v2-4h-run` as `6bedb950db7657d2ce4e3fb5b41d944ca4c67a93`. It gates the four-hour collector behind an explicit `[run-capture]` commit-message prefix so ordinary code/report merges do not run the collector.
+- PR #51 — https://github.com/danil0555/gold-bot/pull/51 — exact-head CI run `46244875145` passed; merged only into `research/capture-v2-4h-run` as `bb2e79fac2e1caeff32cde82b51c365fafaaa19d`. It moves concurrency from workflow scope to the gated job, so non-capture pushes do not replace queued captures. The push generated run `46244952074`, which was skipped as intended.
+
 
 ### Ten-capture pooled merge and event study — verified (2026-11-29)
 
@@ -280,6 +295,9 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #45: documentation-only canonical context refresh; exact-head CI run `46200584984` passed; merged to `main` as `0b85473a74304f2c5de9554e3b8992c2a183e538`.
 - PR #46: broad user permission covered routine research-only integration; exact-head CI run `46244011478` passed; merged only into `research/capture-v2-4h-run` as `ad1d51a259719a173afcba8ea1c9a0fe533e735e`. Twelve-capture artifact `15303426432` independently inspected; no production changes.
 - PR #48: broad user permission covered routine research documentation; exact-head CI run `46244328352` passed; merged only into `research/capture-v2-4h-run` as `cf859e0ad6403b190db95a4772de6de037d6fe08`. Adds `research/TWELVE_CAPTURE_EVENT_STUDY.md`; no production changes.
+- PR #49: documentation-only link to the twelve-capture report; exact-head CI run `46244466505` passed; merged to `main` as `5d65fafdf95dfdebfebb273b79a1e6098b0b1471`.
+- PR #50: broad user permission covered routine research workflow hardening; exact-head CI run `46244728849` passed; merged only into `research/capture-v2-4h-run` as `6bedb950db7657d2ce4e3fb5b41d944ca4c67a93`; adds explicit `[run-capture]` gate.
+- PR #51: broad user permission covered routine research workflow hardening; exact-head CI run `46244875145` passed; merged only into `research/capture-v2-4h-run` as `bb2e79fac2e1caeff32cde82b51c365fafaaa19d`; job-scoped concurrency prevents ordinary pushes from replacing queued captures.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
