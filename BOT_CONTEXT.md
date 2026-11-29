@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (cross-chat continuity and production logic audit; see `chat_history/` and `planned_tasks/strategy-b-logic-audit.md`)  
+> Last updated: 2026-11-30 (PRs #57, #58, #60, #61 merged; Strategy B scoring consistency and REST candle-source safeguards added; see `chat_history/`)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -356,3 +356,25 @@ Audit baseline:
 5. Rework PR #21 into a DB-integrity-only change after production DB inspection; do not merge/deploy the stale PR.
 6. Obtain a fresh FadeHost runtime log/SHA from the user to verify actual production behavior.
 
+
+
+## 2026-11-30 continuation — CI coverage and Strategy B safeguards
+
+Verified continuation:
+- PR #57 merged; cross-chat archive and restore protocol now exist in `chat_history/`.
+- PR #58 merged as `ed51372f0a81d6181b0d530e142547f94f4f8789`; CI now runs `tests/test_signal_audit_atomicity.py`.
+- PR #60 merged as `6f80855f780b3fddf7013ece9f15df19afbffea0`; Strategy B quality scoring is centralized in `_strategy_b_quality_score`, and candidate `vol_ratio` is preserved for live validation.
+- PR #61 merged as `9d7e5fa9347b946dd7999bb38d90b50a1348cdee`; Strategy B continues to use BingX REST 1m candles. WS trade candles remain collected/diagnostic only until startup/reconnect completeness is proven.
+- Exact-head CI passed for PR #60 (run `46320061874`) and PR #61 (run `46320216277`). PR #60 run executed 29 addon/reliability/API/scan tests, 66 signal/position tests, 2 atomicity tests and 4 Strategy B quality tests; all passed. PR #61 run additionally passed the REST-candle-source regression test.
+- Closed superseded PR #59; its clean replacement is PR #60.
+- Current production GitHub `main`: `9d7e5fa9347b946dd7999bb38d90b50a1348cdee`.
+- Research branch remains `0726b466843e4acfd20c77a1bfea276df6e4c1ef`.
+- Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no current FadeHost runtime verification, deployment or restart occurred.
+- No changes to Strategy B filters/thresholds, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, DB schema/data, credentials or order execution.
+
+Remaining priorities:
+1. Build broader deterministic Strategy B decision-path tests (current new tests cover quality scoring and REST 1m source, not every signal gate).
+2. Inspect trade stream lifecycle/reconnect handling and test completeness before considering WS candles for signal input.
+3. Add cancellation regression for optional C/D/E post-pass if add-ons are reactivated.
+4. Keep PR #21 held; split out DB-only integrity protection, resolve stale base and inspect production DB before any fail-closed startup behavior.
+5. Obtain fresh non-secret FadeHost runtime logs/deployed SHA before making production-health claims.
