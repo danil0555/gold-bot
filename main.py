@@ -892,6 +892,17 @@ def _detect_market_regime(m15_row, m15_prev, atr, price):
         return "trend"
     return "range"
 
+def _strategy_b_quality_score(score: float, net_rr: float, vol_ratio: float, spread_pct: float) -> float:
+    """Single source of truth for Strategy B setup quality at candidate and live validation."""
+    return round(min(
+        100.0,
+        60.0 + safe_float(score) * 4.0
+        + (5.0 if safe_float(net_rr) >= 2.0 else 0.0)
+        + (3.0 if safe_float(vol_ratio) >= 1.5 else 0.0)
+        - safe_float(spread_pct) * 20.0,
+    ), 1)
+
+
 def build_signal_b(market, symbol, frames, quote=None, diagnostics=None):
     """Строгий многотаймфреймовый сетап для USDT-M Futures scalping.
 
@@ -1053,11 +1064,7 @@ def build_signal_b(market, symbol, frames, quote=None, diagnostics=None):
     if gross_rr < MIN_RR or net_rr < MIN_NET_RR:
         return reject("Gross RR или предварительный Net RR ниже порога")
 
-    quality_score = min(100.0, 60.0 + score * 4.0
-                        + (5.0 if net_rr >= 2.0 else 0.0)
-                        + (3.0 if vol_ratio >= 1.5 else 0.0)
-                        - spread_pct * 20.0)
-    quality_score = round(quality_score, 1)
+    quality_score = _strategy_b_quality_score(score, net_rr, vol_ratio, spread_pct)
     if quality_score < MIN_QUALITY_SCORE:
         return reject("качество сетапа ниже минимального порога")
 
@@ -1079,7 +1086,8 @@ def build_signal_b(market, symbol, frames, quote=None, diagnostics=None):
         "entry_zone_high": max(zone_low, zone_high),
         "confirmation_rule": confirmation if entry_mode == "level" else "Вход только пока 5м импульс сохраняется.",
         "spread_pct": spread_pct, "estimated_fee_pct": fee_pct,
-        "estimated_slippage_pct": slip_pct, "reasons": reasons, "atr": atr,
+        "estimated_slippage_pct": slip_pct, "vol_ratio": vol_ratio,
+        "reasons": reasons, "atr": atr,
         "setup_key": f"B:swap:{symbol}:{side}:{int(m15_now['open_time'])}",
     }
 
@@ -1408,9 +1416,12 @@ def enrich_signal_with_live_data(sig: dict[str, Any], snapshot: dict[str, Any] |
                 100.0, 62.0 + base_score * 5.0 - spread_pct * 10.0
             ), 1)
         else:
-            enriched["quality_score"] = round(min(100.0, 60.0 + base_score * 4.0
-                + (5.0 if enriched["net_rr"] >= 2.0 else 0.0)
-                - spread_pct * 20.0), 1)
+            enriched["quality_score"] = _strategy_b_quality_score(
+                base_score,
+                enriched["net_rr"],
+                safe_float(enriched.get("vol_ratio"), 0.0),
+                spread_pct,
+            )
         if enriched["net_rr"] < MIN_NET_RR or enriched["quality_score"] < MIN_QUALITY_SCORE:
             enriched["status"] = "CANCELLED"
             enriched["cancel_reason"] = "Качество или Net RR не прошли проверку по реальной котировке"
