@@ -16,6 +16,9 @@ concurrency:
 
 jobs:
   capture:
+    # Ordinary research PR merges must not silently launch another four-hour collector.
+    # Start a capture only with an explicit [run-capture] commit-message prefix.
+    if: startsWith(github.event.head_commit.message, '[run-capture]')
     runs-on: ubuntu-latest
     timeout-minutes: 270
     steps:
