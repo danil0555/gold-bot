@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PRs #57, #58, #60, #61 merged; Strategy B scoring consistency and REST candle-source safeguards added; see `chat_history/`)  
+> Last updated: 2026-11-30 (PRs #57, #58, #60, #61, #62 merged; BCH missed-reversal log audit recorded in `chat_history/`)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -378,3 +378,42 @@ Remaining priorities:
 3. Add cancellation regression for optional C/D/E post-pass if add-ons are reactivated.
 4. Keep PR #21 held; split out DB-only integrity protection, resolve stale base and inspect production DB before any fail-closed startup behavior.
 5. Obtain fresh non-secret FadeHost runtime logs/deployed SHA before making production-health claims.
+
+
+## 2026-11-30 continuation — BCH signal outcome and FadeHost log audit
+
+Verified GitHub state:
+- PR #62 merged after exact-head Python validation run `46320381678` completed with conclusion `success`; merge commit is `b9539579e9bb5d93d6044af8ee274a94ce701009`.
+- Current `main` at this checkpoint: `b9539579e9bb5d93d6044af8ee274a94ce701009`.
+- FadeHost deployed SHA remains last verified as `f07741335840ff4b22499eec4c5201290adf663b`; this is historical evidence only. No current runtime SHA verification, deployment or restart.
+- Open PR #21 remains draft/held pending production DB integrity inspection; research PRs remain separate from production.
+
+User-reported signal:
+- BCH-USDT LONG, Strategy B, received 2026-11-29 21:53 Moscow time.
+- Entry 212.6000; entry zone 211.3384–212.6000; SL 211.1272; TP1 215.2510 (1.8R); TP2 217.0183 (3R).
+- User reports TP1 was reached, TP2 was not, then BCH sold off sharply. The bot does not place orders or monitor/manage positions; this signal result does not prove realized profit or a closed trade.
+- Signal message showed quality 100/100, but quality is an internal capped filter score, not a win probability.
+
+FadeHost log archive:
+- Located and parsed Library file `веб-архив 4.webarchive` (created 2026-11-29 23:01:36 UTC). It contains logs from 2026-11-29 22:52:18 through 23:01:05 Moscow time.
+- Seven scan IDs appear: #1219–#1225. The first cycle is partial (12 symbol rejections captured); the last cycle is partial (5 rejections captured).
+- Exactly 87 B_REJECT records: 51 due to multi-timeframe trend/impulse disagreement, 36 due to price extension beyond EMA20 or `exhaustion`.
+- BCH was rejected in six complete scans (#1219–#1224), each with `1H_bull=OK`, `4H_not_bear=OK`, `15m_bull=NO`, `5m_bull=NO`; the corresponding SHORT checks had `1H_bear=NO`, `15m_bear=NO`, `5m_bear=NO`. `1m_bear` was OK in the first three of those scans, then NO in the last three. Thus the bot did not see a fully aligned SHORT on those later snapshots.
+- The archive begins roughly 59 minutes after the 21:53 signal. It does NOT contain the signal-time or immediate reversal-time candle/indicator state, so it cannot prove the precise gate that blocked an early SHORT around the selloff.
+- Prior assistant summary stated 87 rejections / 36 extension / 51 trend mismatch; direct archive parsing now independently confirms those counts. The six BCH rejections are the precise per-symbol evidence.
+
+Code-level Strategy B findings from current `main.py`:
+1. Global ATR% and ADX gates run before side selection; ADX must be >=18 and ATR% must remain within 0.08–1.50.
+2. Global extension gate rejects if absolute distance from 15m EMA20 exceeds 2.2 ATR; `exhaustion` also rejects before direction selection. Exhaustion is defined when prior 15m volume ratio >=1.5, current ratio <0.9 and ADX >=18.
+3. SHORT requires a fully bearish 1H state: 1H close below EMA200 AND EMA20 below EMA50. A bearish 1m impulse alone is insufficient.
+4. SHORT additionally requires bearish 15m EMA20/EMA50 structure, 5m bearish EMA ordering + MACD below signal + RSI 28–50, and 1m close below EMA20 + MACD below signal.
+5. After direction selection, SHORT still requires a 15m downside BOS (close below previous swing low) or upside sweep with close back below range high, price below 15m VWAP, minimum volume ratio 0.85, raw score >=7, gross RR >=1, net RR >=1.30 and quality >=85.
+6. This is a conservative continuation/trend-following filter, not an early reversal detector. A fast selloff can be missed while 1H remains bullish, 5m RSI/momentum has not entered the bearish band, or the 15m structure/VWAP checks have not confirmed. If extension/exhaustion triggers first, the function exits before it even evaluates SHORT.
+
+Next work:
+- Keep production Strategy B unchanged. Do NOT lower 1H/15m/5m thresholds or remove exhaustion/extension checks based on this single event.
+- Add a separate, diagnostic-only early reversal candidate evaluator on an isolated research branch (not a signal source and not wired to Telegram). Compare its alerts with Strategy B and measure lead time, false positives, missed moves, max adverse excursion, net returns after fees/slippage and independent day/regime coverage.
+- First reproduce the BCH move with timestamp-aligned BingX REST 1m/5m/15m/1h/4h candles around 21:30–23:05 Moscow time, if retrievable, and run a per-gate replay. The archived FadeHost log is insufficient for this exact historical replay.
+- Add deterministic Strategy B decision-path tests for the existing gates without changing their behavior. Add explicit tests proving a bearish 1m impulse with bullish 1H cannot produce a Strategy B SHORT, and that extension/exhaustion rejection happens before side selection.
+- Continue inspecting WS reconnect/startup completeness; REST remains authoritative for Strategy B.
+- No production code, signal formulas, thresholds, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, DB, credentials, orders or deployment changed in this audit.
