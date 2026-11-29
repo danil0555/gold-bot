@@ -45,3 +45,17 @@ Review Trading Bot operation and logic, propose improvements, and verify that th
 - PR #21 remains draft/open and unsafe to merge as-is; DB integrity work still requires separation and production DB inspection.
 - No FadeHost deployment/restart, real orders, DB mutation, risk/leverage/TP changes or Strategy B filter changes.
 - Current resume point: expand Strategy B decision-path tests; inspect WS reconnect lifecycle; then separately rework DB guard. Request fresh FadeHost logs/SHA for runtime verification.
+
+
+## Continuation — BCH outcome and FadeHost log archive (2026-11-30)
+
+- User reported BCH-USDT Strategy B LONG from 21:53 Moscow time: entry 212.6000, zone 211.3384–212.6000, SL 211.1272, TP1 215.2510 (1.8R), TP2 217.0183 (3R). User says TP1 was reached, TP2 was not, followed by a sharp selloff. Bot places no orders and has no trade-monitoring feature; do not imply that TP1 was realized as profit.
+- Located and parsed Library archive `веб-архив 4.webarchive`, created 2026-11-29 23:01:36 UTC. Log interval: 22:52:18–23:01:05 Moscow time.
+- Direct parse confirms 7 scan IDs (#1219–#1225), 87 B_REJECT records: 51 multi-timeframe trend/impulse mismatches, 36 extension/exhaustion rejections. First and last scan are partial captures.
+- BCH rejected in six full scans #1219–#1224. All six: 1H bullish OK, 4H not bearish OK, 15m bullish NO, 5m bullish NO; SHORT: 1H bearish NO, 15m bearish NO, 5m bearish NO. 1m bearish was OK in the first three scans, then NO in the last three.
+- These logs start roughly 59 minutes after the signal, so they explain why BCH did not qualify as a SHORT in the late snapshots, but cannot prove the gate that blocked a SHORT at the start of the actual selloff.
+- Current code inspection confirms Strategy B rejects ATR% outside 0.08–1.50, ADX <18, extension >2.2 ATR, and `exhaustion` before direction selection. SHORT requires 1H close < EMA200 and EMA20 < EMA50, bearish 15m EMA20/50, 5m bearish EMA ordering + MACD + RSI 28–50, 1m bearish EMA/MACD, then 15m BOS-down or failed upside sweep, below-VWAP price, volume >=0.85, raw score >=7, gross RR >=1, net RR >=1.30 and quality >=85.
+- Interpretation: current Strategy B is deliberately a strict multi-timeframe continuation filter, not an early reversal detector. A fast selloff can be missed while the 1H remains bullish or 5m/15m confirmations have not aligned. This is a code-level mechanism, not proof of the exact 21:53 event.
+- PR #62 was verified merged after exact-head CI run #46320381678 succeeded; merge SHA/current main checkpoint `b9539579e9bb5d93d6044af8ee274a94ce701009`.
+- No runtime code, Strategy B thresholds/formulas, risk, leverage, TP/SL, DB, credentials, order execution or FadeHost deployment changed.
+- Next: if timestamp-aligned candles are available, replay BCH around 21:30–23:05 with per-gate diagnostics. Separately prototype an isolated diagnostic-only early-reversal evaluator on research branch, not connected to production signal delivery. Expand deterministic tests for Strategy B gates and keep REST 1m authoritative.
