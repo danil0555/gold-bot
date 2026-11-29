@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #44 fail-closed readiness edge-case fix; PR #43 context refresh; captures #15/#16 recheck)  
+> Last updated: 2026-11-29 (PR #45 merged; captures #15/#16 completed and independently inspected; PR #46 twelve-capture integration in CI)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `22f66477536b07c621fc0e49c201de073115f6b4` (PR #44 fail-closed readiness edge-case fix). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Production `main` before this documentation refresh: `0b85473a74304f2c5de9554e3b8992c2a183e538` (PR #45 documentation-only context refresh after PR #44). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
 
 ### Merged documentation PRs
 
@@ -84,6 +84,9 @@ Production `main` before this documentation refresh: `22f66477536b07c621fc0e49c2
   Recorded six-capture integration validation, PR #22 merge and the pending capture checkpoint; added API telemetry deployment verification to planned tasks. Documentation-only; exact-head CI run `46062030832` passed. Squash merge SHA `ace34ea42312755c55b7628beab96cf84a9fc8df`. No runtime or deployment changes.
 - PR #33 — https://github.com/danil0555/gold-bot/pull/33  
   Refreshed canonical context with verified capture #9/#12 results. Documentation-only; exact-head CI run `46136730496` passed. Squash merge SHA `524397df254238ed6182e1d9c149be7a97dd8da2`. No runtime or deployment changes.
+
+- PR #45 — https://github.com/danil0555/gold-bot/pull/45  
+  Documentation-only canonical context refresh after PR #44; exact-head CI run `46200584984` passed; merged to `main` as `0b85473a74304f2c5de9554e3b8992c2a183e538`. No runtime or deployment changes.
 
 ### Merged production PRs
 
@@ -110,6 +113,8 @@ Production `main` before this documentation refresh: `22f66477536b07c621fc0e49c2
   Draft reliability PR: atomic signal + audit writes, stale-signal expiry + audit transaction, fail-closed DB integrity/foreign-key validation before backup/migration. No strategy/risk/order behavior changes. No production DB opened/migrated; no deployment. Verify exact-head CI before further work.
 - PR #22 — https://github.com/danil0555/gold-bot/pull/22  
   Merged to production `main`, squash SHA `f7f4c97ed099bef3dc20984fd7793e42c12dda04`. Clears stale BingX API error on valid successful response, records/displays last successful response timestamp. Exact-head CI run `45891145506` passed; 22 addon/reliability/API tests + 59 signal/balance/sizing/portfolio tests (81 total). Safe defaults confirmed: real trading OFF, add-ons OFF, risk 10%, leverage 5x. No DB migration, strategy or risk changes. FadeHost deployment is NOT verified.
+- PR #46 — https://github.com/danil0555/gold-bot/pull/46  
+  Research-only twelve-capture integration, base `research/capture-v2-4h-run`; exact head `32d49e347b21e236b3f267dc4e480c1d51e62418`; CI run `46243827474` was in progress at last check. Do not merge until both exact-head jobs pass.
 - Check whether any newer PRs exist; this list is a dated snapshot.
 
 ## Market-data capture research
@@ -153,12 +158,22 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - SQLite integrity `ok`; foreign-key check empty for both. #13 has zero zero-depth feature minutes; #14 has one per symbol. Source feature/candle/derivatives provenance is complete.
 - The two captures fall in the same `2026-11-28` UTC block already represented by capture #12; they add sample size but no additional independent 24-hour cluster.
 
-### Captures #15 and #16 — current status at 2026-11-28 23:13 UTC
+### Captures #15 and #16 — completed and independently inspected (2026-11-29)
 
-- Capture #15: Actions run `46194453101`, branch `research/capture-v2-4h-run`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; job `capture` is `in_progress`. The collector step is running; database validation, event-study diagnostics and artifact uploads are still pending. Started `2026-11-28T22:00:47Z`. Workflow has a 270-minute job timeout and collector step timeout 250 minutes; expected capture end is approximately `2026-11-29T02:00:47Z` if it runs normally.
-- Capture #16: Actions run `46194701689`, branch `research/capture-v2-4h-run`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; `pending` behind the four-hour capture concurrency group, with no jobs created yet. Do not cancel either run. Recheck after #15 finishes; #16 should then run as the next queued capture.
-- PR #42 and PR #43 merged only to production `main` (documentation-only), so neither triggered a research-branch capture. PR #44 merged to `main` after exact-head CI success; it is a small fail-closed readiness guard fix and also did not trigger a research-branch capture. Current `main` is `22f66477536b07c621fc0e49c201de073115f6b4`.
-- Recheck at 2026-11-28 23:13 UTC: capture #15 remains `in_progress` (run `46194453101`); capture #16 remains `pending` behind the concurrency group (run `46194701689`). No completion or artifact claim is made. Do not cancel either run.
+- Capture #15: Actions run `46194453101`, head `395309327d5ae82f502d57ac51e2fd151e68ad31`; success. Session `2026-11-28T22:01:00.930Z`–`2026-11-29T02:01:00.933Z`; DB artifact `15290409089`; event-study artifact `15290334632`.
+- Capture #16: Actions run `46194701689`, head `35078c671f35e4813a1f604ea3a4962f47d848ff`; success. Session `2026-11-29T02:01:27.705Z`–`2026-11-29T06:01:27.708Z`; DB artifact `15297773664`; event-study artifact `15298601000`.
+- Both jobs completed all stages: read-only collector, capture DB validation, event-study diagnostics and artifact uploads. Six WebSocket subscription acknowledgements and a clean stop event were recorded in each.
+- #15: 1,921 observations (one session marker + 480 feature + 480 candle + 960 derivatives records); 480 features (240 per symbol); 480 closed candles (240 per symbol); 960 derivatives snapshots. SQLite integrity `ok`; foreign-key check empty; no duplicate feature/candle keys; no wrong/null capture IDs. Two zero-depth feature minutes, both BTC-USDT. Event-study panel: 478 matched rows, 2 continuous segments; each hypothesis/horizon has 2 independent 24h clusters, below the configured minimum 4. All 12 mean net returns are negative after fixed 12 bps costs.
+- #16: 1,923 observations (one session marker + 482 candle + 480 feature + 960 derivatives records); 480 features (240 per symbol); 482 closed candles (241 per symbol); 960 derivatives snapshots. SQLite integrity `ok`; foreign-key check empty; no duplicate feature/candle keys; no wrong/null capture IDs. One zero-depth feature minute, BTC-USDT. Event-study panel: 480 matched rows, 2 continuous segments; each hypothesis/horizon has 1 independent 24h cluster. All 12 mean net returns are negative after fixed 12 bps costs.
+- These two sessions are adjacent with a 26.8-second gap, not a continuous four-hour-plus-four-hour series. Their data remain research-only. The #15/#16 individual event-study cluster counts are not sufficient for inference.
+- Current production `main` after docs PR #45 is `0b85473a74304f2c5de9554e3b8992c2a183e538`. Neither captures nor PR #45 changed FadeHost deployment.
+
+### Twelve-capture integration — PR #46 in progress
+
+- PR #46 — https://github.com/danil0555/gold-bot/pull/46 — extends the exact real-artifact merge and gap-aware event study from 10 to 12 captures, including runs `46194453101` and `46194701689`.
+- Head `32d49e347b21e236b3f267dc4e480c1d51e62418`; Actions run `46243827474`; both `syntax` and `real-capture-merge-integration` jobs were in progress at the last check. Expected capture-scoped totals are 12 sessions, 23,068 observations, 5,758 features, 5,778 candles, and 11,520 derivatives snapshots. Expected event-study panel is 5,752 matched rows and 24 continuous symbol segments; CI will verify these rather than assume.
+- The integration preserves the two previously identified conflicting legacy candle keys from captures #13/#14 as excluded legacy rows while retaining both capture-scoped source versions. It does not impose an outcome-based profitability gate; the pooled study will report actual net returns and 24h cluster counts.
+- PR #46 targets only `research/capture-v2-4h-run`; no production `main`, strategy, risk, leverage, DB, credentials, FadeHost or order execution changes. Do not merge until both exact-head checks pass.
 
 ### Ten-capture pooled merge and event study — verified (2026-11-29)
 
@@ -196,7 +211,7 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 
 ## Planned work and next actions
 
-1. Continue collecting independent UTC-day blocks across different volatility/trend regimes. The ten-capture pooled study still has only four 24h clusters (exactly the minimum) and all event hypotheses remain negative after costs; captures #13/#14 add observations within an already represented UTC day, not a fifth independent cluster. Do not promote them into production.
+1. Complete PR #46's twelve-capture exact-artifact integration and inspect the pooled results. The 12-session sample covers five UTC calendar dates, but actual independent clusters must be read from the event-study output; do not infer them from capture count. Continue collecting independent UTC-day blocks across multiple regimes, preserve holdouts and realistic execution costs. Do not promote exploratory events into production.
 2. Keep PR #21 on hold until production SQLite integrity and foreign-key checks can be verified; do not let fail-closed startup guard surprise the running bot.
 3. Verify PR #22's API-success timestamp in Telegram only after the new `main` commit is deployed; merge does not equal deployment.
 4. Confirm FadeHost's deployed SHA and current deploy quota with the user before recommending a redeploy; latest verified deployed SHA remains `f077413...`.
@@ -253,6 +268,8 @@ Capture #5 DB integrity check OK, foreign-key check empty, both symbols had cont
 - PR #42: documentation-only context refresh; exact-head CI run `46197215688` passed; merged to `main` as `be1777b1bf4db938e805708ec65393943fc2ac37`. No runtime or deployment changes.
 - PR #43: documentation-only refresh after PR #42; exact-head CI run `46198451976` passed; merged to `main` as `d2dc22a6deccca6a08c96b35eb685d0668ced10b`. No runtime or deployment changes.
 - PR #44: user-authorized safe fail-closed position-readiness edge-case fix; exact-head CI run `46198482228` passed; merged to `main` as `22f66477536b07c621fc0e49c201de073115f6b4`. No strategy/risk/DB/order/deployment changes; not deployed to FadeHost.
+- PR #45: documentation-only canonical context refresh; exact-head CI run `46200584984` passed; merged to `main` as `0b85473a74304f2c5de9554e3b8992c2a183e538`.
+- PR #46: broad user permission covers routine research-only integration; twelve-capture real-artifact workflow and pooled event-study run are pending exact-head CI. Target is `research/capture-v2-4h-run` only; no production changes.
 - Any future merge, FadeHost redeploy/restart, database migration, credential change, or live order action requires explicit user authorization.
 
 ## End-of-stage handoff
