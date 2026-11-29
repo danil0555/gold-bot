@@ -1,0 +1,15 @@
+# Trading Bot chat history
+
+This folder stores concise, dated project-session summaries so later chats can recover decisions and resume work. It is not a full transcript archive.
+
+## Rules
+
+1. At the start of every recognizable Trading Bot chat, read `BOT_CONTEXT.md`, this index, the newest relevant session summaries, and all relevant files in `planned_tasks/`; then verify current GitHub state.
+2. At the end of each substantial work chat, add a dated summary and update this index and `BOT_CONTEXT.md` in a documentation PR.
+3. Record only project-relevant decisions, permissions, verified commits/PRs/tests, unresolved risks and the next resume point. Never store API keys, tokens, passwords or private credentials.
+4. Do not add a new file for every short “continue” exchange; update the current session summary until the user starts a distinct work session.
+5. This protocol is followed by the assistant when working on this project. It is not a platform-level trigger and cannot force every unrelated new ChatGPT chat to read these files or recover complete old transcripts. Use `/RESTORE_BOT_CONTEXT` when project context is not obvious.
+
+## Sessions
+
+- [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
