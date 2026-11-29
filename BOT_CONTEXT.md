@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-29 (PR #55 merged: capture #17 integrated and thirteen-capture event study verified; research branch current)  
+> Last updated: 2026-11-30 (cross-chat continuity and production logic audit; see `chat_history/` and `planned_tasks/strategy-b-logic-audit.md`)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -318,3 +318,41 @@ At the end of each substantial work stage, report:
 - remaining tasks and any required user permission.
 
 Append a concise `/RESTORE_BOT_CONTEXT` handoff instruction to the conversation. Never claim automatic access to unavailable chat history; use this file plus current repository and verified sources to restore continuity.
+
+
+## 2026-11-30 — production logic and cross-chat continuity audit
+
+Audit baseline:
+- Production GitHub `main`: `1a7d652d1bd0de30d47998603ce809ebba0e314c`.
+- Research branch `research/capture-v2-4h-run`: `0726b466843e4acfd20c77a1bfea276df6e4c1ef`.
+- Latest FadeHost deployed SHA verifiable from prior user-provided evidence remains `f07741335840ff4b22499eec4c5201290adf663b`; current live runtime logs and deployment SHA are not accessible to ChatGPT without a fresh user-provided Console screenshot/log. Do not equate GitHub main with deployed production.
+- No production code, Strategy B formulas, risk, leverage, TP/SL, DB, credentials, or deployment changed during this audit.
+
+### Verified code-review findings
+
+1. **Strategy B test coverage gap.** There is no dedicated `tests/test_strategy_b.py` in current main. Existing tests cover add-ons, API retries, reliability, scan diagnostics, symbol universe, signal formatting, position sizing and portfolio risk, but not the complete Strategy B decision path. Add deterministic tests for each gate, boundary values, BOS/sweep, VWAP, multi-timeframe alignment, RR/cost checks, closed-candle/no-lookahead behavior, and final live-quote revalidation.
+2. **Strategy B quality-score inconsistency.** `build_signal_b()` awards +3 quality points when `vol_ratio >= 1.5`; the Strategy B branch in `enrich_signal_with_live_data()` recomputes quality without that volume bonus. This can lower the score after live-quote validation and reject a candidate that passed the initial quality gate. Centralize the formula or preserve the exact bonus input, with regression tests. Do not change thresholds until the intended formula is verified.
+3. **WebSocket 1m data provenance.** `analyze_market_symbol()` can replace the REST 1m frame with trade-built WebSocket candles when the frame is recent and minute-contiguous. This means Strategy B does not always use the REST 1m source, despite nearby comments describing the original REST path. Continuity and recency alone do not prove all trades were received; reconnects or missed trade messages can create incomplete OHLCV without an obvious minute gap. Validate the feed-completeness assumptions and add reconnect/missed-trade tests before relying on this frame for Strategy B. Conservative option: keep REST candles authoritative for B until completeness is proven.
+4. **Database integrity guard remains incomplete in main.** `backup_and_verify_db()` logs a failed source `integrity_check` but can continue, and it does not run `foreign_key_check` on the source. Draft PR #21 contains a stricter guard but is stale/dirty and includes changes already merged separately in PR #53. Its workflow patch invokes `tests/test_db_atomicity.py`, while the added test file is `tests/test_signal_audit_atomicity.py`. Do not merge PR #21 as-is. Rebase/split only the DB guard, use a correctly named test, run exact-head CI, and inspect the actual FadeHost DB before enabling a fail-closed startup gate.
+5. **CI omits a critical regression file.** Current `.github/workflows/python-validation.yml` does not invoke `tests/test_signal_audit_atomicity.py`, although that file exists and covers the PR #53 atomic signal/audit transaction behavior. Add it to the deterministic test command and verify the exact PR head.
+6. **Scan cancellation edge case to test.** Cancellation during the optional C/D/E post-pass propagates without calling the same scan-finalization helper used for cancellation during per-symbol B analysis. Add a regression test if add-ons are ever enabled; keep C/D/E disabled by default.
+7. **Production logs are not independently verified.** GitHub Actions logs describe research/CI jobs, not the live FadeHost process. Request a fresh non-secret FadeHost Console log/status screenshot before claiming the deployed bot is healthy or that later PRs are running in production.
+
+### Cross-chat continuity and session archive protocol
+
+- `BOT_CONTEXT.md` is the canonical current project state; `planned_tasks/` is for actionable work items, not a chat archive. At this audit, `planned_tasks/` contained only `production-scan-diagnostics.md`.
+- `chat_history/INDEX.md` is the chronological index; each substantial Trading Bot work chat gets a concise dated summary in `chat_history/`. Record decisions, user permissions/constraints, verified changes/SHAs, tests, outstanding issues and the exact resume point. Do not store secrets or claim that a summary is a full transcript.
+- At the start of every recognizable Trading Bot chat, read `BOT_CONTEXT.md`, `chat_history/INDEX.md`, the latest relevant session summaries, and all relevant `planned_tasks/` files; then verify current GitHub branches, PRs and CI rather than trusting stale notes.
+- At the end of each substantial work chat, append/update the session summary and index, then refresh `BOT_CONTEXT.md` through a documentation PR after verifying facts. Do not create a new summary for every trivial exchange.
+- This is an assistant workflow, not a ChatGPT platform hook: GitHub cannot force every new ChatGPT chat to read or update these files, and ChatGPT cannot automatically retrieve every complete old transcript. When a new chat is not clearly connected to this project, use `/RESTORE_BOT_CONTEXT` (or say “Продолжай” with the project context); the assistant must then restore from these files and live repository state.
+- The archive stores concise project-relevant summaries, not private conversation transcripts. The latest explicit user instruction always overrides older summaries.
+
+### Prioritized next work
+
+1. Add `tests/test_signal_audit_atomicity.py` to CI and verify the test actually runs.
+2. Build the Strategy B deterministic test suite before modifying signal formulas or thresholds.
+3. Resolve the Strategy B volume-bonus discrepancy through a tested shared quality-score calculation.
+4. Decide, based on completeness tests, whether trade-built WS 1m candles may safely replace REST 1m candles in Strategy B.
+5. Rework PR #21 into a DB-integrity-only change after production DB inspection; do not merge/deploy the stale PR.
+6. Obtain a fresh FadeHost runtime log/SHA from the user to verify actual production behavior.
+
