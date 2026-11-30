@@ -15,8 +15,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
 - [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
 - [2026-12-01 — scan lifecycle audit](2026-12-01-scan-lifecycle-audit.md): PR #89 merged; exact-head CI passed; tests for early signal-cap finalization and cancellation while waiting for scan lock.
+- [2026-12-01 — WebSocket handshake and delivery audit](2026-12-01-ws-handshake-and-delivery-audit.md): PR #90 archive and PR #91 handshake trade-buffer fix merged; exact-head CI passed.
 
 ## Latest state
-- Latest verified `main`: `928bdc1c49428991fc86f216ce26011146060458`.
-- Latest exact-head CI for PR #89: run `46518260224`, success on `ce7687fe98a712f8a66a6ea004a8ff9766b10d09`.
+- Latest verified `main`: `7cfecf9d3ac0c7ec790ecf476296366d6424adc7`.
+- Latest exact-head CI for PR #91: run `46528409814`, success on `570f92479a7683a3a467468264dc237055f75e04`. PR #90 exact-head CI run `46518582391` also passed.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
