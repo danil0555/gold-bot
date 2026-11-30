@@ -303,3 +303,37 @@ def test_ws_subscription_diagnostics_handle_missing_and_invalid_values():
 
     assert "Подписки WS (подтверждено): 0/0" in rendered
     assert "Поколение потока WS: 0" in rendered
+
+
+
+def test_same_minute_out_of_order_trades_keep_open_close_in_event_time_order(monkeypatch):
+    monkeypatch.setattr(main, "ws_current_minute", {})
+    monkeypatch.setattr(main, "ws_seen_trade_ids", {})
+    monkeypatch.setattr(main, "ws_status", {
+        "trades_received": 0, "candles_closed": 0, "last_trade_symbol": None,
+        "last_message": None,
+    })
+
+    # Later exchange event arrives first, followed by an earlier event.
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-late", "T": 120_050, "p": "101", "q": "1",
+    })
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-early", "T": 120_040, "p": "99", "q": "2",
+    })
+
+    candle = main.ws_current_minute["BTC-USDT"]
+    assert candle["open"] == 99.0
+    assert candle["close"] == 101.0
+    assert candle["high"] == 101.0
+    assert candle["low"] == 99.0
+    assert candle["volume"] == 3.0
+    assert candle["first_trade_time"] == 120_040
+    assert candle["last_trade_time"] == 120_050
+
+    # A still later event must become the close even though it arrives third.
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-last", "T": 120_060, "p": "100", "q": "1",
+    })
+    assert candle["close"] == 100.0
+    assert candle["last_trade_time"] == 120_060
