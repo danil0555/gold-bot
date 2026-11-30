@@ -58,3 +58,17 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [ ] Add further deterministic tests for 5m RSI/MACD boundary, structural BOS vs sweep, VWAP, volume, raw-score and net-RR gates.
 - [ ] WS lifecycle follow-up: subscription acknowledgements are not validated per symbol; reconnect does not explicitly invalidate in-flight minute state or tag a new stream epoch. Add tests for disconnect mid-minute, reconnect with a minute gap, late/out-of-order trade, and missing subscription acknowledgement. Keep WS diagnostic-only; REST remains authoritative.
 - [ ] Build a timestamp-aligned BCH historical replay using BingX public swap klines (1m/5m/15m/1h/4h), closed bars only, and the exact Strategy B code. Required window: 2026-11-29 21:30–23:05 Moscow (18:30–20:05 UTC). Output per-scan values and first rejecting gate. If API history is unavailable, state that explicitly rather than estimate.
+
+
+## PR #66 WebSocket reconnect fix (2026-11-30)
+
+- [x] Clear in-flight `ws_current_minute` state in the WebSocket loop's `finally` block on every disconnect/exit, preventing a partial minute from the old connection being carried into a new stream. Closed diagnostic frames and trade-ID deduplication history are retained.
+- [x] Add `tests/test_websocket_reconnect.py`: partial-minute discard, new partial minute after reconnect, and late/out-of-order trade behavior. Add test to CI.
+- [x] PR #66 merged as `a091c8d1185c036fc048bc3be2a1a2f4029ce493`; exact-head CI #46384806414 passed. The optional 7-day add-on backtest was skipped by its branch condition.
+- [ ] Validate per-symbol subscription acknowledgement behavior against actual BingX response payloads before implementing any ack-state logic.
+- [ ] Consider explicit stream epochs / full-minute completeness markers. WS remains diagnostic-only; REST remains authoritative for Strategy B.
+
+## BCH replay status
+
+- [ ] Obtain 2026-11-29 18:30–20:05 UTC BCH-USDT candles for 1m/5m/15m/1h/4h and run exact per-gate Strategy B replay.
+- Current limitation: no timestamp-aligned candles were retrieved in this session. Do not infer indicator values or exact rejecting gates from the later log archive.
