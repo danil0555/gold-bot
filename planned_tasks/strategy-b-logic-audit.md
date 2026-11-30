@@ -150,3 +150,12 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Async regression test cancels the add-on analyzer after the Strategy B symbol pass and checks finished timestamp, active-state cleanup, completed count, partial diagnostic maps and cancellation summary.
 - [x] PR #80 merged as `e119b8a3c608694e5965ea20aedd6144b285131e`; exact-head CI run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`.
 - C/D/E remain disabled by default; no strategy, risk, DB, order or deployment changes.
+
+
+
+## Scan reliability follow-up — PRs #82/#83 (2026-11-30)
+
+- [x] PR #82: cancellation during per-symbol analysis no longer counts an incomplete symbol as completed; exact-head CI `46454269212` passed; merged as `60087e2aafcdd3860722b363e472114308539acd`.
+- [x] PR #83: stale-signal expiry failure before symbol analysis now finalizes scan status, preserves previous completed diagnostics, and re-raises the original exception; deterministic SQLite OperationalError test; exact-head CI `46463595993` passed; merged as `11cc463af0c1d82049c907227611bb7399db68e1`.
+- [ ] Continue read-only audit of `scan_market()` and `background_scan()` for any other paths that can leave active status stale or mask an underlying exception. Add a deterministic regression test before changing runtime behavior.
+- Safety boundary unchanged: no Strategy B formula/gate/threshold, risk, leverage, TP/SL, DB schema/data, secrets, live orders or deployment changes without explicit approval.

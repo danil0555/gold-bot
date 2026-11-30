@@ -537,3 +537,32 @@ Next work:
 - [x] Exact-head GitHub Actions run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`; compile/import/safe-default and all configured deterministic test groups succeeded. Optional 7-day research/replay/backtest steps were skipped by workflow branch conditions.
 - [x] Only `main.py` and `tests/test_scan_diagnostics.py` changed (49 insertions); no Strategy B formulas/filters, risk, leverage, TP/SL, SQLite, credentials, order execution or deployment behavior changed.
 - C/D/E remain disabled by default. PR #80 is merged to GitHub `main` but not deployed to FadeHost. Last known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b` until user supplies fresh Console evidence.
+
+
+
+## PR #82 — per-symbol cancellation progress accounting (2026-11-30)
+
+- [x] PR #82 merged: https://github.com/danil0555/gold-bot/pull/82; squash merge SHA `60087e2aafcdd3860722b363e472114308539acd`.
+- [x] Fixes scan progress when `asyncio.CancelledError` interrupts analysis of an individual symbol: the attempted symbol remains included in `checked`, but does not increment `completed`.
+- [x] Preserves a per-symbol cancellation reason and finalizes scan state through the existing cancellation helper.
+- [x] Added deterministic async regression coverage for checked=1/completed=0 and the cancelled symbol diagnostic.
+- [x] Exact-head CI run `46454269212` passed on `395b271ba11f71bacdd80533860e812463e466c7`; all configured deterministic validation groups succeeded.
+- [x] No Strategy B formulas/gates/thresholds, risk, leverage, TP/SL, DB schema/data, credentials, signal generation, order execution or deployment behavior changed.
+
+
+## PR #83 — scan preparation failure finalization (2026-11-30)
+
+- [x] PR #83 merged: https://github.com/danil0555/gold-bot/pull/83; squash merge SHA `11cc463af0c1d82049c907227611bb7399db68e1`.
+- [x] If `expire_stale_signals()` raises before symbol analysis begins, the current scan now records a finished timestamp/duration, clears current symbol and active-scan monotonic state, clears only live partial results, and sets a preparation-failed summary.
+- [x] The original exception is re-raised so the background scanner still observes/logs the failure; previous completed scan duration, per-symbol results, rejection counts and stage diagnostics are preserved.
+- [x] Added deterministic regression coverage using `sqlite3.OperationalError("database is locked")`.
+- [x] Exact-head Python validation run `46463595993` passed on `c086df911d8014254ad9783adfe56c2aa3db26cf`; syntax/import/safe-default and all configured deterministic test groups succeeded. Optional network research/replay jobs were skipped by workflow conditions.
+- [x] No Strategy B formulas/gates/thresholds, risk, leverage, TP/SL, DB schema/data, credentials, signal generation, order execution or deployment behavior changed.
+
+
+## Current GitHub and deployment checkpoint (2026-11-30)
+
+- Latest known main merge SHA after PR #83: `11cc463af0c1d82049c907227611bb7399db68e1`.
+- Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no fresh deployment evidence has been supplied.
+- PRs #82 and #83 are merged to GitHub main but have not been confirmed deployed to FadeHost. User must manually redeploy latest main when ready; preserve all existing environment variables and persistent database/disk settings and use Redeploy (pull latest), not Restart.
+- No production DB migration/recreation, secret changes, live order placement or assistant-initiated deployment occurred in these two PRs.

@@ -40,3 +40,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — add-on post-pass cancellation fix](2026-11-30-addon-cancellation-fix.md): PR #80 merged; scan diagnostics now finalize on cancellation during the optional C/D/E post-pass. Exact-head CI passed; add-ons remain disabled.
+
+
+
+- [2026-11-30 — scan cancellation and preparation-failure fixes](2026-11-30-scan-finalization-fixes.md): PRs #82 and #83 merged after exact-head CI; cancellation progress and SQLite preparation-failure status cleanup fixed. FadeHost deployment remains unconfirmed.
