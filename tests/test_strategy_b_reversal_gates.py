@@ -226,11 +226,11 @@ def test_strategy_b_accepts_bos_and_sweep_as_alternative_structure_triggers(monk
     sweep_frames = _aligned_buy_frames(
         monkeypatch,
         m15_previous_overrides={"swing_high_prev": 101.0},
-        m15_overrides={"high": 101.2, "range_high_20": 101.0},
+        m15_overrides={"low": 98.8, "range_low_20": 99.0},
     )
     sweep = main.build_signal_b("swap", "BCH-USDT", sweep_frames)
     assert sweep is not None
-    assert any("sweep вверх" in reason for reason in sweep["reasons"])
+    assert any("sweep вниз" in reason for reason in sweep["reasons"])
 
 
 def test_strategy_b_rejects_when_neither_bos_nor_sweep_is_present(monkeypatch):
