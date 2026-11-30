@@ -21,3 +21,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Latest verified `main`: `7cfecf9d3ac0c7ec790ecf476296366d6424adc7`.
 - Latest exact-head CI for PR #91: run `46528409814`, success on `570f92479a7683a3a467468264dc237055f75e04`. PR #90 exact-head CI run `46518582391` also passed.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
+
+- [2026-12-01 — signal delivery outbox design](signal-delivery-outbox-design.md): read-only audit of current persistence/send boundaries, recipient scopes and idempotent outbox requirements; no production schema or code changes.
