@@ -78,3 +78,48 @@ def test_cancelled_scan_clears_running_state_and_preserves_partial_results(monke
     assert status["last_scan_symbol_results_live"] == partial
     assert status["last_scan_summary"] == "Сканирование отменено; обработано 3/14 пар"
     assert status["last_scan_rejections"] == {"старый отказ": 2}
+
+
+def test_addon_postpass_cancellation_clears_running_state(monkeypatch):
+    import asyncio
+    import pytest
+    import main
+
+    async def scenario():
+        entered_addon = asyncio.Event()
+        status = {}
+
+        async def fake_analyze_market_symbol(market, symbol, strategy, diagnostics=None, frames_out=None):
+            frames_out.update({"1m": object()})
+            diagnostics.update({"stage": "strategy_filter", "reason": "ADX below threshold"})
+            return None
+
+        async def blocked_addon_analysis(symbol, frames, stats):
+            entered_addon.set()
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(main, "_scan_lock", asyncio.Lock())
+        monkeypatch.setattr(main, "system_status", status)
+        monkeypatch.setattr(main, "SYMBOLS", ["BTC-USDT"])
+        monkeypatch.setattr(main, "ENABLE_ADDON_STRATEGIES", True)
+        monkeypatch.setattr(main, "_unavailable_symbols", set())
+        monkeypatch.setattr(main, "expire_stale_signals", lambda: None)
+        monkeypatch.setattr(main, "analyze_market_symbol", fake_analyze_market_symbol)
+        monkeypatch.setattr(main, "analyze_addon_strategies", blocked_addon_analysis)
+        monkeypatch.setattr(main, "utc_text", lambda: "2026-11-30 14:00:00")
+
+        task = asyncio.create_task(main.scan_market())
+        await asyncio.wait_for(entered_addon.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert status["last_scan_finished"] == "2026-11-30 14:00:00"
+        assert status["last_scan_started_monotonic"] is None
+        assert status["last_scan_current_symbol"] is None
+        assert status["last_scan_completed"] == 1
+        assert status["last_scan_symbol_results"] == {"BTC-USDT": "ADX below threshold"}
+        assert status["last_scan_symbol_results_live"] == {"BTC-USDT": "ADX below threshold"}
+        assert status["last_scan_summary"] == "Сканирование отменено; обработано 1/1 пар"
+
+    asyncio.run(scenario())
