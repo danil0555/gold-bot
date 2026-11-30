@@ -19,7 +19,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-01 — signal delivery outbox design](2026-12-01-signal-delivery-outbox-design.md): PR #93 merged; exact-head CI passed; design-only specification, no production schema or code changes.
 
 ## Latest state
-- Latest verified `main`: `43ccabf5312126684929e7e7fcf40fed4b43130a`.
+- Latest verified `main`: `9667b4067daf38307408269cdc906fa8f7e9ab01`.
 - PR #93 exact-head CI run `46530532636` passed on `364b1eaa07b48db74e9404d740f73545ae57d82f`; merge SHA `43ccabf5312126684929e7e7fcf40fed4b43130a`. PR #92 run `46528741618` and PR #91 run `46528409814` also passed on their exact heads.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
 - Next work: resolve the intended semantics of `user_settings.notifications`; then implement a reviewed additive outbox only after production DB backup/integrity/FK evidence and migration review. Preserve background-vs-manual recipient scopes and conservative handling of ambiguous Telegram sends.
