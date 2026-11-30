@@ -59,3 +59,13 @@ Review Trading Bot operation and logic, propose improvements, and verify that th
 - PR #62 was verified merged after exact-head CI run #46320381678 succeeded; merge SHA/current main checkpoint `b9539579e9bb5d93d6044af8ee274a94ce701009`.
 - No runtime code, Strategy B thresholds/formulas, risk, leverage, TP/SL, DB, credentials, order execution or FadeHost deployment changed.
 - Next: if timestamp-aligned candles are available, replay BCH around 21:30–23:05 with per-gate diagnostics. Separately prototype an isolated diagnostic-only early-reversal evaluator on research branch, not connected to production signal delivery. Expand deterministic tests for Strategy B gates and keep REST 1m authoritative.
+
+
+## Continuation — PR #64 and WebSocket lifecycle (2026-11-30)
+
+- PR #64 merged successfully; merge SHA/current main checkpoint 5f48158983f64a4beaef03b916fa099447539ebd.
+- Exact-head CI run #46325734996 passed. Job logs show 29 + 66 + 2 + 4 + 1 + 4 = 106 tests passed; read-only 7d add-on backtest was skipped because its branch condition was not met. Only a Node.js 20 deprecation warning remained.
+- The four new tests lock current Strategy B behavior for bearish lower TFs against bullish 1H, extension, exhaustion and low ADX. They do not loosen filters or create earlier SHORT signals.
+- WebSocket review found no per-symbol subscription-ack validation and no explicit reset/invalidation of in-flight per-symbol minute state on reconnect. Continuity/freshness checks should reject gaps, and REST is authoritative for Strategy B, so this is not currently a production signal-input defect. Add focused reconnect tests before considering WS candles for any signal use.
+- BingX public kline API is documented, and scripts/backtest_addons.py contains a read-only fetch implementation. Direct endpoint retrieval from this session was inaccessible; no historical BCH candles or exact replay were produced.
+- Next work: create a separate replay utility using exact Strategy B logic, fetch 1m/5m/15m/1h/4h data for 2026-11-29 18:30–20:05 UTC, enforce closed-bar timestamp alignment, and report per-gate diagnostics. No production code, strategy thresholds, risk, leverage, TP/SL, DB, secrets, orders or FadeHost deployment changed.
