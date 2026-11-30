@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PRs #57, #58, #60, #61, #62 merged; BCH missed-reversal log audit recorded in `chat_history/`)  
+> Last updated: 2026-11-30 (PRs #72–#74 merged; Telegram WebSocket diagnostics added; see `chat_history/2026-11-30-ws-status-diagnostics.md`)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -487,3 +487,15 @@ Next work:
 - No live BingX WebSocket session was opened in this task; actual wire-level handshake was validated against official protocol documentation and deterministic fixtures, not a production feed.
 - No Strategy B formulas, signal thresholds, risk, leverage, TP/SL, DB, order execution, Telegram delivery, FadeHost or deployment changed. No deployment/restart and no live orders.
 - Next: if user authorizes later, inspect status display and consider exposing acknowledged/expected subscription counts. Keep REST authoritative; do not promote WS candles into Strategy B without end-to-end completeness evidence.
+
+
+## 2026-11-30 — Telegram WebSocket status diagnostics (PR #74)
+
+- PR #74: https://github.com/danil0555/gold-bot/pull/74
+- Merge commit: `b22e774ab49ab7866b61a57fda78a5522a316606`.
+- Exact-head GitHub Actions run #46410421538 passed on `975dce4913ce14745949e354e6b6f2e081259c6b`. Compile, runtime safe-default import, all deterministic test groups and WebSocket lifecycle regression tests passed. Optional research/backtest steps were skipped by workflow branch conditions.
+- Telegram `🖥 Статус системы` now displays confirmed WebSocket subscriptions as acknowledged/expected, the stream epoch, and an explicit caveat that a successful handshake does not guarantee complete market-data delivery.
+- Added deterministic formatting tests for normal counters and missing/invalid values.
+- This is observability only. Strategy B formulas/filters, REST candle authority, database, risk, leverage, TP/SL, credentials, signal generation and order behavior are unchanged.
+- No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; the merged change is not confirmed deployed.
+- Next: continue the Strategy B deterministic gate-test backlog (5m RSI/MACD boundary, BOS vs sweep, VWAP, volume, raw score and net-RR), preserving current production behavior. Do not weaken filters or modify risk/execution.
