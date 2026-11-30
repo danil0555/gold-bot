@@ -16,10 +16,10 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
 - [2026-12-01 — scan lifecycle audit](2026-12-01-scan-lifecycle-audit.md): PR #89 merged; exact-head CI passed; tests for early signal-cap finalization and cancellation while waiting for scan lock.
 - [2026-12-01 — WebSocket handshake and delivery audit](2026-12-01-ws-handshake-and-delivery-audit.md): PR #90 archive and PR #91 handshake trade-buffer fix merged; exact-head CI passed.
+- [2026-12-01 — signal delivery outbox design](2026-12-01-signal-delivery-outbox-design.md): PR #93 merged; exact-head CI passed; design-only specification, no production schema or code changes.
 
 ## Latest state
-- Latest verified `main`: `7cfecf9d3ac0c7ec790ecf476296366d6424adc7`.
-- Latest exact-head CI for PR #91: run `46528409814`, success on `570f92479a7683a3a467468264dc237055f75e04`. PR #90 exact-head CI run `46518582391` also passed.
+- Latest verified `main`: `43ccabf5312126684929e7e7fcf40fed4b43130a`.
+- PR #93 exact-head CI run `46530532636` passed on `364b1eaa07b48db74e9404d740f73545ae57d82f`; merge SHA `43ccabf5312126684929e7e7fcf40fed4b43130a`. PR #92 run `46528741618` and PR #91 run `46528409814` also passed on their exact heads.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
-
-- [2026-12-01 — signal delivery outbox design](signal-delivery-outbox-design.md): read-only audit of current persistence/send boundaries, recipient scopes and idempotent outbox requirements; no production schema or code changes.
+- Next work: resolve the intended semantics of `user_settings.notifications`; then implement a reviewed additive outbox only after production DB backup/integrity/FK evidence and migration review. Preserve background-vs-manual recipient scopes and conservative handling of ambiguous Telegram sends.
