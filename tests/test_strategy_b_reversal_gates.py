@@ -491,14 +491,23 @@ def test_strategy_b_extension_limit_is_strictly_greater_than_threshold(monkeypat
 def test_strategy_b_atr_percent_boundaries_are_inclusive(monkeypatch):
     monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
 
-    for atr in (100.5 * main.MIN_ATR_PCT / 100.0, 100.5 * main.MAX_ATR_PCT / 100.0):
-        frames = _aligned_buy_frames(monkeypatch, m15_overrides={"atr": atr})
+    common = {
+        "close": 100.0, "high": 100.1, "low": 99.9,
+        "ema20": 99.9, "ema50": 99.8, "vwap": 99.9,
+        "swing_high_prev": 99.9,
+    }
+    for atr in (main.MIN_ATR_PCT, main.MAX_ATR_PCT):
+        frames = _aligned_buy_frames(
+            monkeypatch, m15_overrides=(common | {"atr": atr})
+        )
         signal = main.build_signal_b("swap", "BTC-USDT", frames)
         assert signal is not None
         assert signal["side"] == "BUY"
 
-    for atr in (100.5 * (main.MIN_ATR_PCT - 0.001) / 100.0, 100.5 * (main.MAX_ATR_PCT + 0.001) / 100.0):
-        frames = _aligned_buy_frames(monkeypatch, m15_overrides={"atr": atr})
+    for atr in (main.MIN_ATR_PCT - 0.001, main.MAX_ATR_PCT + 0.001):
+        frames = _aligned_buy_frames(
+            monkeypatch, m15_overrides=(common | {"atr": atr})
+        )
         diagnostics = {}
         signal = main.build_signal_b(
             "swap", "BTC-USDT", frames, diagnostics=diagnostics
