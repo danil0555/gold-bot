@@ -57,7 +57,7 @@ jobs:
 
       - name: Replay BCH Strategy B on timestamp-aligned BingX history
         if: startsWith(github.head_ref, 'research/bch-replay-')
-        run: python scripts/replay_strategy_b.py --symbol BCH-USDT --start 2026-11-29T18:30:00Z --end 2026-11-29T20:05:00Z --output artifacts/bch_strategy_b_replay.json
+        run: python scripts/replay_strategy_b.py --symbol BCH-USDT --start 2026-11-29T18:30:00Z --end 2026-11-29T20:30:00Z --output artifacts/bch_strategy_b_replay.json
         timeout-minutes: 15
 
       - name: Upload BCH replay artifact
