@@ -69,3 +69,13 @@ Review Trading Bot operation and logic, propose improvements, and verify that th
 - WebSocket review found no per-symbol subscription-ack validation and no explicit reset/invalidation of in-flight per-symbol minute state on reconnect. Continuity/freshness checks should reject gaps, and REST is authoritative for Strategy B, so this is not currently a production signal-input defect. Add focused reconnect tests before considering WS candles for any signal use.
 - BingX public kline API is documented, and scripts/backtest_addons.py contains a read-only fetch implementation. Direct endpoint retrieval from this session was inaccessible; no historical BCH candles or exact replay were produced.
 - Next work: create a separate replay utility using exact Strategy B logic, fetch 1m/5m/15m/1h/4h data for 2026-11-29 18:30–20:05 UTC, enforce closed-bar timestamp alignment, and report per-gate diagnostics. No production code, strategy thresholds, risk, leverage, TP/SL, DB, secrets, orders or FadeHost deployment changed.
+
+
+## Continuation — PR #65 and #66 (2026-11-30)
+
+- PR #65 merged after exact-head CI success; merge SHA `d8f939432bdb54735f2ef5fa4ea76073403fc457`. Docs-only continuity checkpoint.
+- PR #66 merged after exact-head CI run #46384806414 succeeded; merge SHA/current main checkpoint `a091c8d1185c036fc048bc3be2a1a2f4029ce493`.
+- PR #66 change: discard in-flight partial WebSocket 1m minutes on disconnect/finally; preserve closed diagnostic frames and trade-ID deduplication. Added three deterministic tests and CI invocation. All CI steps passed; optional 7-day addon backtest skipped by workflow branch condition.
+- WS candles remain diagnostic-only; Strategy B continues to use BingX REST candles. Subscription acknowledgements still are not validated per symbol.
+- BCH historical replay was not completed: exact historical candles were not retrieved; do not claim a per-gate replay or infer the missing values.
+- No FadeHost deployment/restart, production strategy changes, DB changes, credentials, or live orders.

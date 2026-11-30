@@ -16,3 +16,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - PR #64 continuation: Strategy B reversal-gate tests merged; WebSocket reconnect audit and BCH replay next steps recorded in BOT_CONTEXT.md and the current session archive.
+
+
+- PR #65 continuation: docs checkpoint merged; PR #66 fixed partial WebSocket minute carry-over across disconnects and passed exact-head CI. BCH timestamp-aligned historical replay remains pending.
