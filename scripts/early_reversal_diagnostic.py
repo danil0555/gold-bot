@@ -215,6 +215,14 @@ def evaluate_event(event, minute_frame, index, horizons=HORIZONS):
         "entry": entry,
         **{key: event[key] for key in ("regime_15m", "adx_15m", "atr_pct_15m") if key in event},
     }
+    lead_window = minute_frame.iloc[entry_index:min(len(minute_frame), entry_index + 60)]
+    lead_time = None
+    for offset, close in enumerate(lead_window["close"].astype(float).tolist(), start=1):
+        if (entry - close) / entry * 10_000.0 - ROUND_TRIP_COST_BPS > 0:
+            lead_time = offset
+            break
+    result["lead_time_to_net_positive_minutes"] = lead_time
+    result["lead_time_observed_minutes"] = len(lead_window)
     for horizon in horizons:
         end_index = entry_index + int(horizon) - 1
         if end_index >= len(minute_frame):
@@ -232,10 +240,20 @@ def summarize(events):
     output = {}
     for event_type in ("baseline", "candidate"):
         group = [row for row in events if row["event_type"] == event_type]
-        stats = {"events": len(group), "independent_utc_days": len({
+        stats = {"events": len(group), "utc_day_clusters": len({
             datetime.fromtimestamp(row["timestamp"] / 1000, tz=timezone.utc).date().isoformat()
             for row in group
         })}
+        lead_times = [int(row["lead_time_to_net_positive_minutes"]) for row in group
+                      if row.get("lead_time_to_net_positive_minutes") is not None]
+        stats["lead_time_60m"] = {
+            "events_with_net_positive_close": len(lead_times),
+            "mean_minutes": round(float(np.mean(lead_times)), 2) if lead_times else None,
+            "median_minutes": round(float(np.median(lead_times)), 2) if lead_times else None,
+            "no_net_positive_close_pct": round(
+                100 * (len(group) - len(lead_times)) / len(group), 2
+            ) if group else None,
+        }
         for horizon in HORIZONS:
             key = f"net_return_{horizon}m_bps"
             valid = [float(row[key]) for row in group if key in row]
@@ -372,7 +390,9 @@ def run(args):
             handle.write(f"Period: {args.days} days; symbols: {args.symbols}\n\n")
             handle.write(f"Cost: {ROUND_TRIP_COST_BPS:.1f} bps round-trip; cooldown: {COOLDOWN_MINUTES}m\n\n")
             for kind, stats in report["summary"].items():
-                handle.write(f"## {kind}: {stats['events']} events / {stats['independent_utc_days']} UTC days\n\n")
+                handle.write(f"## {kind}: {stats['events']} events / {stats['utc_day_clusters']} UTC-date clusters\n\n")
+                lead = stats["lead_time_60m"]
+                handle.write(f"Lead time to first 1m close beyond cost threshold: median {lead['median_minutes']}m; no such close within observed window: {lead['no_net_positive_close_pct']}%\n\n")
                 handle.write("| Horizon | Mean net bps | Win % | False-positive % | MAE bps | MFE bps |\n|---|---:|---:|---:|---:|---:|\n")
                 for horizon in HORIZONS:
                     item = stats[f"{horizon}m"]
