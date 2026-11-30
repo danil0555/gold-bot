@@ -167,6 +167,9 @@ def classify_snapshot(m1, m5, m15, h1):
     bullish_1h = bool(h1["close"] > h1["ema200"] and h1["ema20"] > h1["ema50"])
     weakening_5m = bool(float(m5["rsi"]) < 50.0 and m5["macd"] < m5["macd_signal"])
     candidate = bearish_1m and weakening_5m and bullish_15m and bullish_1h
+    atr_pct_15m = float(m15["atr"]) / float(m15["close"]) * 100.0 if float(m15["close"]) > 0 else 0.0
+    adx_15m = float(m15["adx"])
+    regime_15m = "trend" if adx_15m >= 20.0 and atr_pct_15m >= 0.15 else "range"
     return {
         "baseline_1m_bearish": bearish_1m,
         "candidate_early_reversal": candidate,
@@ -175,6 +178,9 @@ def classify_snapshot(m1, m5, m15, h1):
         "weakening_5m": weakening_5m,
         "rsi_5m": float(m5["rsi"]),
         "macd_delta_5m": float(m5["macd"] - m5["macd_signal"]),
+        "adx_15m": adx_15m,
+        "atr_pct_15m": atr_pct_15m,
+        "regime_15m": regime_15m,
     }
 
 
@@ -328,6 +334,20 @@ def run(args):
         },
         "coverage": coverage,
         "summary": summarize(all_events),
+        "summary_by_symbol": {
+            symbol: summarize([event for event in all_events if event["symbol"] == symbol])
+            for symbol in sorted({event["symbol"] for event in all_events})
+        },
+        "summary_by_15m_regime": {
+            regime: summarize([event for event in all_events if event.get("regime_15m") == regime])
+            for regime in sorted({event.get("regime_15m", "unknown") for event in all_events})
+        },
+        "strategy_b_gate_comparison": {
+            "candidate_event_count": sum(event["event_type"] == "candidate" for event in all_events),
+            "accepted_short_at_candidate_timestamp": 0,
+            "accepted_long_at_candidate_timestamp": 0,
+            "reason": "At each candidate timestamp, bearish 1m invalidates Strategy B's long 1m gate, while bullish 1h/15m invalidates its short 1h/15m gates. This is a directional-gate comparison, not a full Strategy B builder replay.",
+        },
         "events": all_events,
         "limitations": [
             "Research diagnostic only; no order simulation, no fills, no Telegram and no production path.",
