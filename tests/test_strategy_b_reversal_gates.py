@@ -485,3 +485,152 @@ def test_strategy_b_extension_limit_is_strictly_greater_than_threshold(monkeypat
         "цена слишком далеко от EMA20 или режим exhaustion"
     )
     assert "trend_checks" not in above_limit_diagnostics
+
+
+
+def test_strategy_b_atr_percent_boundaries_are_inclusive(monkeypatch):
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+
+    for atr in (main.MIN_ATR_PCT, main.MAX_ATR_PCT):
+        frames = _aligned_buy_frames(monkeypatch, m15_overrides={"atr": atr})
+        signal = main.build_signal_b("swap", "BTC-USDT", frames)
+        assert signal is not None
+        assert signal["side"] == "BUY"
+
+    for atr in (main.MIN_ATR_PCT - 0.001, main.MAX_ATR_PCT + 0.001):
+        frames = _aligned_buy_frames(monkeypatch, m15_overrides={"atr": atr})
+        diagnostics = {}
+        signal = main.build_signal_b(
+            "swap", "BTC-USDT", frames, diagnostics=diagnostics
+        )
+        assert signal is None
+        assert diagnostics["reason"] == "ATR% вне допустимого диапазона"
+
+
+def test_strategy_b_adx_minimum_boundary_is_inclusive(monkeypatch):
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+
+    at_boundary = _aligned_buy_frames(
+        monkeypatch, m15_overrides={"adx": main.MIN_SCALPER_ADX}
+    )
+    signal = main.build_signal_b("swap", "BTC-USDT", at_boundary)
+    assert signal is not None
+    assert signal["side"] == "BUY"
+
+    below_boundary = _aligned_buy_frames(
+        monkeypatch, m15_overrides={"adx": main.MIN_SCALPER_ADX - 0.001}
+    )
+    diagnostics = {}
+    signal = main.build_signal_b(
+        "swap", "BTC-USDT", below_boundary, diagnostics=diagnostics
+    )
+    assert signal is None
+    assert diagnostics["reason"] == "ADX ниже минимального порога"
+
+
+def test_strategy_b_regime_classifier_boundaries_and_precedence():
+    base = _row(open=100.0, close=100.0, adx=20.0, vol_ratio=1.0)
+    previous = _row(vol_ratio=1.0)
+
+    # Impulse takes precedence when current volume and candle body cross
+    # their existing strict/inclusive boundaries.
+    impulse = _row(open=100.0, close=100.221, adx=20.0, vol_ratio=1.6)
+    assert main._detect_market_regime(impulse, previous, 0.2, 100.0) == "impulse"
+
+    at_body_boundary = _row(open=100.0, close=100.22, adx=20.0, vol_ratio=1.6)
+    assert main._detect_market_regime(
+        at_body_boundary, previous, 0.2, 100.0
+    ) == "trend"
+
+    exhaustion_previous = _row(vol_ratio=1.5)
+    exhaustion_current = _row(vol_ratio=0.899, adx=18.0)
+    assert main._detect_market_regime(
+        exhaustion_current, exhaustion_previous, 0.2, 100.0
+    ) == "exhaustion"
+
+    at_exhaustion_volume_boundary = _row(vol_ratio=0.9, adx=18.0)
+    assert main._detect_market_regime(
+        at_exhaustion_volume_boundary, exhaustion_previous, 0.2, 100.0
+    ) == "trend"
+
+    trend_boundary = _row(adx=20.0)
+    assert main._detect_market_regime(
+        trend_boundary, previous, 0.15, 100.0
+    ) == "trend"
+
+    below_trend_boundary = _row(adx=19.999)
+    assert main._detect_market_regime(
+        below_trend_boundary, previous, 0.15, 100.0
+    ) == "range"
+
+    assert main._detect_market_regime(
+        base, previous, 0.149, 100.0
+    ) == "range"
+
+
+def test_strategy_b_stop_and_take_profit_geometry_is_directionally_consistent(monkeypatch):
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+
+    cases = (
+        (_aligned_buy_frames, "BUY", 100.5, 0.3),
+        (_aligned_sell_frames, "SELL", 99.5, 0.3),
+    )
+    for frame_factory, side, entry, atr in cases:
+        frames = frame_factory(monkeypatch)
+        # Keep the fixture's trend/structure values but pin the ATR used by
+        # the risk geometry to an explicit deterministic value.
+        current = frames["15m"]
+        current.attrs["timeframe"] = "15m"
+        signal = main.build_signal_b("swap", "BTC-USDT", frames)
+        assert signal is not None
+        assert signal["side"] == side
+        expected_risk = max(1.35 * atr, entry * 0.0015)
+        assert signal["entry"] == entry
+        if side == "BUY":
+            assert signal["sl"] < entry < signal["tp1"] < signal["tp2"]
+        else:
+            assert signal["tp2"] < signal["tp1"] < entry < signal["sl"]
+        assert abs(abs(entry - signal["sl"]) - expected_risk) < 1e-9
+        assert abs(abs(signal["tp1"] - entry) / expected_risk - main.TP1_R) < 1e-9
+        assert abs(abs(signal["tp2"] - entry) / expected_risk - main.TP2_R) < 1e-9
+        assert abs(signal["rr"] - main.TP2_R) < 1e-9
+
+
+def test_indicator_and_structure_features_do_not_read_future_candles():
+    count = 40
+    rows = []
+    for index in range(count):
+        close = 100.0 + index * 0.05 + (0.1 if index % 2 else -0.1)
+        rows.append({
+            "open_time": index * 60_000,
+            "open": close - 0.02,
+            "high": close + 0.08,
+            "low": close - 0.08,
+            "close": close,
+            "volume": 10.0 + index,
+        })
+    source = pd.DataFrame(rows)
+    cutoff = 30
+
+    prefix = main.enrich_scalper_series(source.iloc[:cutoff].copy())
+    full = main.enrich_scalper_series(source.copy())
+
+    causal_columns = (
+        "ema20", "ema50", "ema200", "rsi", "atr", "adx",
+        "plus_di", "minus_di", "macd", "macd_signal", "vol_ma20",
+        "vol_ratio", "vwap", "swing_high_prev", "swing_low_prev",
+        "range_high_20", "range_low_20",
+    )
+    for column in causal_columns:
+        left = float(prefix.iloc[-1][column])
+        right = float(full.iloc[cutoff - 1][column])
+        assert abs(left - right) < 1e-10, column
+
+    # The current candle must not enter its own prior-structure references.
+    prior = main.enrich_scalper_series(source.iloc[:cutoff].copy()).iloc[-1]
+    changed_current = source.iloc[:cutoff].copy()
+    changed_current.loc[changed_current.index[-1], "high"] += 50.0
+    changed_current.loc[changed_current.index[-1], "low"] -= 50.0
+    changed = main.enrich_scalper_series(changed_current).iloc[-1]
+    for column in ("swing_high_prev", "swing_low_prev", "range_high_20", "range_low_20"):
+        assert float(prior[column]) == float(changed[column]), column
