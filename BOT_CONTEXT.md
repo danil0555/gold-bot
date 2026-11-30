@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PRs #72–#78 merged; Telegram WS status diagnostics and BUY/SELL Strategy B gate/quote tests completed; see latest `chat_history/` summaries)  
+> Last updated: 2026-11-30 (PR #80 merged; add-on cancellation cleanup and regression coverage completed; see latest `chat_history/` summaries)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Production `main` before this documentation refresh: `a08608e3eb776557dff84f9c30e33e0f4d367853` (PR #54 canonical context refresh after PR #53). This refresh is documentation-only. PR #22 code merge remains `f7f4c97ed099bef3dc20984fd7793e42c12dda04`.
+Latest verified `main`: `e119b8a3c608694e5965ea20aedd6144b285131e` (PR #80 cancellation cleanup). The next context/archive refresh is documentation-only.
 
 ### Merged documentation PRs
 
@@ -527,3 +527,13 @@ Next work:
 - Latest main merge SHA: `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`.
 - No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`.
 - Before deployment, manually verify the FadeHost service's configured branch is `main`, keep existing environment variables and persistent disk/database settings unchanged, then use **Redeploy (pull latest)** rather than Restart. Do not edit secrets or DB path.
+
+
+## PR #80 — add-on post-pass cancellation cleanup (2026-11-30)
+
+- [x] PR #80 merged: https://github.com/danil0555/gold-bot/pull/80; squash merge SHA `e119b8a3c608694e5965ea20aedd6144b285131e`.
+- [x] Fixes `asyncio.CancelledError` handling during the optional C/D/E post-pass: call `_finalize_cancelled_scan(system_status, scan_started, symbol_results, utc_text())`, log the cancellation, then re-raise cancellation.
+- [x] Added async regression test cancelling the add-on analyzer after Strategy B symbol processing; verifies completion timestamp, cleared active-scan/current-symbol state, processed count, preserved partial symbol diagnostics and cancelled summary.
+- [x] Exact-head GitHub Actions run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`; compile/import/safe-default and all configured deterministic test groups succeeded. Optional 7-day research/replay/backtest steps were skipped by workflow branch conditions.
+- [x] Only `main.py` and `tests/test_scan_diagnostics.py` changed (49 insertions); no Strategy B formulas/filters, risk, leverage, TP/SL, SQLite, credentials, order execution or deployment behavior changed.
+- C/D/E remain disabled by default. PR #80 is merged to GitHub `main` but not deployed to FadeHost. Last known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b` until user supplies fresh Console evidence.
