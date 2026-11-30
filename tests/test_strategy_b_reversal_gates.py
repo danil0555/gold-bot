@@ -311,7 +311,7 @@ def _aligned_sell_frames(monkeypatch, *, m5_overrides=None, m15_overrides=None,
     enriched["15m"] = pd.DataFrame([
         _row(**({"swing_low_prev": 100.0} | (m15_previous_overrides or {}))),
         _row(**({
-            "close": 99.5, "high": 99.7, "low": 99.3, "atr": 0.2, "adx": 20.0,
+            "close": 99.5, "high": 99.7, "low": 99.3, "atr": 0.3, "adx": 20.0,
             "ema20": 99.8, "ema50": 100.0, "vwap": 99.7, "vol_ratio": 1.3,
             "swing_low_prev": 99.0, "range_high_20": 101.0, "range_low_20": 99.0,
         } | (m15_overrides or {}))),
