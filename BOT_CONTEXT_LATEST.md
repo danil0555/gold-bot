@@ -5,7 +5,8 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `9667b4067daf38307408269cdc906fa8f7e9ab01`.
+- Current `main`: `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`.
+- PR #98 merged: documentation archive for PRs #95/#96 and WS coverage follow-up; exact-head CI run `46537422440` passed all 15 required steps on `2856c0fa429bfaa6ddfe750396af2cb677aa4c09`; optional live/research jobs were skipped. Merge SHA `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`. Docs-only.
 - PR #87 merged: Strategy B boundary tests; exact-head CI `46509486505` passed on `49a4c3e9f511b7152b19d00c0252926345d28ca7`.
 - PR #88 merged: documentation archive; exact-head CI `46514325272` passed on `a46aea337b8896c1176c4d116e306279f25661e2`.
 - PR #89 merged: scan-cap finalization and cancellation-before-lock regression tests; exact-head CI `46518260224` passed on `ce7687fe98a712f8a66a6ea004a8ff9766b10d09`.
@@ -30,6 +31,15 @@
 - BingX USDT-M Futures, Telegram signal generation only; real exchange orders remain disabled.
 - No FadeHost deploy/restart, DB migration/recreation, secret changes or real orders were performed.
 - Last known FadeHost deployed SHA: `f07741335840ff4b22499eec4c5201290adf663b`. Current GitHub main is not verified deployed. User must manually choose Redeploy (pull latest), not Restart, if later authorized; preserve env vars and persistent disk/DB settings.
+
+## WebSocket provider coverage audit (2026-12-01)
+- Current source reviewed at main f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d; main.py blob SHA 2b1460267a78449deb6ed515d413a4e65b95f15c. No runtime edits made.
+- BingX Swap trade WS documents t as a string trade ID and T as trade timestamp in milliseconds; the published schema does not expose a per-symbol sequence number or delivery cursor. Do not treat t as a monotonic sequence without provider confirmation.
+- Runtime deduplicates t in a bounded 5,000-ID per-symbol set, but does not detect missing IDs or quantify per-symbol expected-vs-received coverage. It aggregates same-minute close by arrival order rather than max event timestamp; events from an earlier minute than the current minute are ignored. These behaviors can make diagnostic trade-built OHLCV incomplete or arrival-order-sensitive. They do not affect Strategy B because the signal path uses REST klines.
+- BingX Swap REST lists /openApi/swap/v1/market/historicalTrades with fromId and max limit 100, but the codebase has no reconnect backfill. Before relying on it, empirically verify whether WS t and REST id share the same ID namespace, fromId inclusivity/order, pagination boundaries, retention and rate limits.
+- Candidate reconciliation: compare each completed WS minute against REST 1m OHLCV by symbol/open_time; record exact mismatches and invalidate the affected diagnostic window. A matching candle is a useful check, not proof that every individual trade was delivered. Also evaluate @kline_1m as a provider-built comparison stream; it does not itself establish a sequence/completeness guarantee.
+- Decision: WS remains diagnostic-only; REST remains authoritative for Strategy B. Do not promote WS candles based only on ACKs, stream_epoch, timestamp continuity, or trade-ID deduplication.
+- Official references: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
 
 ## Other verified audit results
 - PR #89 pins B-only signal-cap finalization and cancellation while waiting for `_scan_lock`.

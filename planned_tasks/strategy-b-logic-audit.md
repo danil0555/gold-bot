@@ -193,3 +193,29 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [ ] Worker must claim rows with a lease, rate-limit Telegram requests, classify definite failures vs ambiguous outcomes, and never blindly retry expired `sending` rows as if definitely unsent.
 - [ ] Add crash-window, duplicate-scan, per-user-failure, Telegram 429, blocked-bot, timeout-after-acceptance, lease-expiry, migration and restart tests before enabling the worker.
 - [ ] Exactly-once external delivery cannot be guaranteed by a local SQLite transaction alone. Keep ambiguous sends as `unknown` pending explicit policy; choose at-most-once (possible lost notice) or at-least-once (possible duplicate) deliberately.
+
+## WebSocket provider sequence and reconciliation audit — 2026-12-01
+
+Source: current main after PR #98, f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d; main.py blob 2b1460267a78449deb6ed515d413a4e65b95f15c. Read-only review; no runtime changes.
+
+### Verified provider contract
+- BingX Swap WS trade messages use dataType={symbol}@trade and a data array. Documented fields include t (string trade ID), T (trade timestamp in ms), s, p, q and m. The published schema does not describe a sequence number or delivery cursor. Do not assume t is a gap-detecting monotonic sequence.
+- BingX Swap REST lists /openApi/swap/v1/market/historicalTrades with fromId and limit (maximum 100). This is a possible backfill source, not a proven WS recovery mechanism: verify ID namespace equivalence, inclusive/exclusive cursor semantics, ordering, retention and pagination before implementation.
+- BingX also documents {symbol}@kline_1m with provider OHLCV fields. This can be used as an independent comparison stream, but docs do not establish completeness/sequence guarantees.
+
+### Current implementation findings
+- WS deduplication stores the last 5,000 IDs per symbol. It suppresses repeats in that window but does not detect missing IDs or calculate expected delivery coverage.
+- Trade aggregation updates a same-minute candle close in message-arrival order, not by greatest event timestamp T. If same-minute messages arrive out of event-time order, the close can be arrival-order-sensitive.
+- A trade whose minute is earlier than the current in-flight minute is ignored. A minute jump closes the previous observed minute and starts the newer minute; no synthetic candles are created. The continuity test rejects missing minute timestamps, but cannot detect missing trades inside an otherwise present minute.
+- The current Strategy B path calls REST get_klines() for all five timeframes and only inspects WS frames for diagnostics. No WS-derived candle is passed to build_signal_b().
+
+### Next steps (no production promotion)
+- [ ] Add isolated deterministic tests for same-minute out-of-order trade arrival and minute-boundary late arrivals; decide whether to correct event-time OHLC or mark the symbol/epoch diagnostic window invalid.
+- [ ] Add per-symbol diagnostics: last event timestamp, duplicate count, late-event count, observed minute count, gaps, reconnect invalidations and REST comparison mismatch count. Do not label these as completeness percentages unless the denominator is independently known.
+- [ ] Prototype REST 1m OHLCV reconciliation after each minute closes. Record exact OHLCV deltas and invalidate diagnostic windows on mismatch; keep REST as source of truth.
+- [ ] Probe historicalTrades fromId behavior in a read-only script with small bounded requests; compare REST id against WS t and document actual pagination/retention. Respect endpoint rate limits.
+- [ ] Compare the documented @kline_1m channel against REST 1m candles for a bounded symbol sample. Do not use it as authoritative without explicit finality, gap and reconnect evidence.
+- [ ] Keep WS diagnostic-only and Strategy B REST-authoritative until the above evidence exists and is reviewed.
+
+### Safety
+No Strategy B formula/gate/threshold, risk, leverage, SL/TP, DB schema/data, credentials, real-order behavior or deployment changed.
