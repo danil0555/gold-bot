@@ -53,7 +53,7 @@ def parse_candle(row, step):
     elif isinstance(row, dict):
         open_time = int(float(row.get("openTime", row.get("time", row.get("timestamp", 0)))))
         values = [float(row[k]) for k in ("open", "high", "low", "close", "volume")]
-        close_time = int(float(row.get("closeTime", row.get("close_time", open_time + step - 1)))
+        close_time = int(float(row.get("closeTime", row.get("close_time", open_time + step - 1))))
     else:
         raise ValueError("Unsupported BingX candle format")
     if open_time < 10_000_000_000:
