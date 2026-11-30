@@ -123,7 +123,8 @@ def metric_snapshot(ns, frames):
     rh=float(m15.get("range_high_20",0) or 0); rl=float(m15.get("range_low_20",0) or 0)
     close=float(m15.close); high=float(m15.high); low=float(m15.low); vwap=float(m15.vwap)
     return {
-        "price_15m":price,"atr_15m":atr,"atr_pct":atr/price*100 if price else None,
+        "price_15m":price,"open_15m":float(m15.open),"high_15m":float(m15.high),"low_15m":float(m15.low),"close_15m":float(m15.close),
+        "atr_15m":atr,"atr_pct":atr/price*100 if price else None,
         "adx_15m":float(m15.adx),"regime":regime,
         "extension_atr":abs(price-float(m15.ema20))/atr if atr else None,
         "trend":{"1h_bull":bool(h1b),"1h_bear":bool(h1s),"4h_bull":bool(h4b),"4h_bear":bool(h4s),
@@ -169,6 +170,8 @@ def run(args):
         scans.append({
             "scan_time_utc":dt.isoformat(),"scan_time_moscow":dt.astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
             "first_reject_reason":diag.get("reason"),"trend_checks":diag.get("trend_checks"),
+            "bar_1m":{"open_time":int(bar.open_time),"open":float(bar.open),"high":float(bar.high),
+                      "low":float(bar.low),"close":float(bar.close),"close_time":int(bar.close_time)},
             "signal":({"side":signal["side"],"entry":signal["entry"],"sl":signal["sl"],
                        "tp1":signal["tp1"],"tp2":signal["tp2"],"rr":signal["rr"],
                        "net_rr":signal["net_rr"],"quality_score":signal["quality_score"],
@@ -177,9 +180,42 @@ def run(args):
     counts={}
     for row in scans:
         key=row["first_reject_reason"] or "ACCEPTED"; counts[key]=counts.get(key,0)+1
+    accepted=next((row for row in scans if row["signal"]),None)
+    level_audit=None
+    if accepted:
+        sig=accepted["signal"]
+        accepted_scan=parse_utc(accepted["scan_time_utc"])
+        first_future_open=(accepted_scan//60_000)*60_000
+        future=m1[(m1.open_time>=first_future_open)&(m1.open_time<end)]
+        events=[]
+        for _,candle in future.iterrows():
+            hits=[]
+            if sig["side"]=="BUY":
+                if float(candle.high)>=sig["tp1"]: hits.append("TP1")
+                if float(candle.high)>=sig["tp2"]: hits.append("TP2")
+                if float(candle.low)<=sig["sl"]: hits.append("SL")
+            else:
+                if float(candle.low)<=sig["tp1"]: hits.append("TP1")
+                if float(candle.low)<=sig["tp2"]: hits.append("TP2")
+                if float(candle.high)>=sig["sl"]: hits.append("SL")
+            if hits:
+                events.append({"bar_open_utc":datetime.fromtimestamp(int(candle.open_time)/1000,tz=timezone.utc).isoformat(),
+                               "hits":hits,"open":float(candle.open),"high":float(candle.high),
+                               "low":float(candle.low),"close":float(candle.close)})
+        def first_hit(name):
+            return next((event for event in events if name in event["hits"]),None)
+        level_audit={
+            "candidate_scan_time_utc":accepted["scan_time_utc"],"side":sig["side"],
+            "entry":sig["entry"],"sl":sig["sl"],"tp1":sig["tp1"],"tp2":sig["tp2"],
+            "bars_checked_after_signal":len(future),
+            "first_tp1_touch":first_hit("TP1"),"first_tp2_touch":first_hit("TP2"),
+            "first_sl_touch":first_hit("SL"),"barrier_touch_events":events,
+            "interpretation":"OHLC barrier touches only, not order fills or realized PnL. If multiple levels occur in one 1m bar, intrabar order is unknown."
+        }
     report={
         "status":"completed","symbol":args.symbol,"market":"BingX USDT-M swap",
         "requested_window_utc":{"start":args.start,"end":args.end},"scan_count":len(scans),
+        "level_touch_audit":level_audit,
         "scan_cadence":"one evaluation per closed 1m candle; not proof of exact production scheduler timing",
         "production_source":{"main_path":args.main,"sha256":source_hash,"KLINE_LIMIT":KLINE_LIMIT,
                              "builder":"AST-extracted verbatim build_signal_b and indicator helpers"},
