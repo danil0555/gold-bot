@@ -455,3 +455,33 @@ def test_strategy_b_live_quote_revalidation_rejects_synthetic_spread(monkeypatch
 
     assert final_signal["status"] == "CANCELLED"
     assert "реального bid/ask" in final_signal["cancel_reason"]
+
+
+def test_strategy_b_extension_limit_is_strictly_greater_than_threshold(monkeypatch):
+    # With ATR=0.25 and price=100, EMA20=99.45 gives exactly 2.2 ATR.
+    # Equality must pass the extension gate; only a value above the limit rejects.
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+
+    at_limit = _frames(
+        monkeypatch,
+        m15_current={"atr": 0.25, "ema20": 99.45},
+    )
+    at_limit_diagnostics = {}
+    assert main.build_signal_b(
+        "swap", "BCH-USDT", at_limit, diagnostics=at_limit_diagnostics
+    ) is None
+    assert "trend_checks" in at_limit_diagnostics
+    assert at_limit_diagnostics["reason"].startswith("нет согласования тренда/импульса")
+
+    above_limit = _frames(
+        monkeypatch,
+        m15_current={"atr": 0.25, "ema20": 99.449},
+    )
+    above_limit_diagnostics = {}
+    assert main.build_signal_b(
+        "swap", "BCH-USDT", above_limit, diagnostics=above_limit_diagnostics
+    ) is None
+    assert above_limit_diagnostics["reason"] == (
+        "цена слишком далеко от EMA20 или режим exhaustion"
+    )
+    assert "trend_checks" not in above_limit_diagnostics
