@@ -261,10 +261,10 @@ def test_scan_stops_after_signal_cap_and_finalizes_partial_universe(monkeypatch)
             "BTC-USDT": "принят сигнал BUY",
             "ETH-USDT": "принят сигнал BUY",
         }
-        assert status["last_scan_summary"] == (
+        assert status["last_scan_summary"].startswith(
             "checked=2/4; unavailable_skipped=0; accepted=2; duration="
-            + status["last_scan_summary"].split("duration=", 1)[-1]
         )
+        assert float(status["last_scan_summary"].split("duration=", 1)[1][:-1]) >= 0.0
 
     asyncio.run(scenario())
 
