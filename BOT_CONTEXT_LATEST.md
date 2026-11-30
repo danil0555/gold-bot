@@ -5,7 +5,9 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`.
+- Current `main`: `6a67e52361d04d95e317b7b832f0381e8275293d`.
+- PR #99 merged: WebSocket provider sequence/coverage audit archive; exact-head CI `46539516450` passed all 15 required steps on `733d325b5d23168522cfb58f31ac053f7e317077`; merge SHA `fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15`. Docs-only.
+- PR #100 merged: WS diagnostic minute OHLC now derives open/close from exchange event timestamps within the current minute; deterministic out-of-order regression test; exact-head CI `46539629194` passed all 15 required steps on `425cebd51f215ee8bca9590bbb2558d3f076f425`; merge SHA `6a67e52361d04d95e317b7b832f0381e8275293d`.
 - PR #98 merged: documentation archive for PRs #95/#96 and WS coverage follow-up; exact-head CI run `46537422440` passed all 15 required steps on `2856c0fa429bfaa6ddfe750396af2cb677aa4c09`; optional live/research jobs were skipped. Merge SHA `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`. Docs-only.
 - PR #87 merged: Strategy B boundary tests; exact-head CI `46509486505` passed on `49a4c3e9f511b7152b19d00c0252926345d28ca7`.
 - PR #88 merged: documentation archive; exact-head CI `46514325272` passed on `a46aea337b8896c1176c4d116e306279f25661e2`.
@@ -35,7 +37,7 @@
 ## WebSocket provider coverage audit (2026-12-01)
 - Current source reviewed at main f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d; main.py blob SHA 2b1460267a78449deb6ed515d413a4e65b95f15c. No runtime edits made.
 - BingX Swap trade WS documents t as a string trade ID and T as trade timestamp in milliseconds; the published schema does not expose a per-symbol sequence number or delivery cursor. Do not treat t as a monotonic sequence without provider confirmation.
-- Runtime deduplicates t in a bounded 5,000-ID per-symbol set, but does not detect missing IDs or quantify per-symbol expected-vs-received coverage. It aggregates same-minute close by arrival order rather than max event timestamp; events from an earlier minute than the current minute are ignored. These behaviors can make diagnostic trade-built OHLCV incomplete or arrival-order-sensitive. They do not affect Strategy B because the signal path uses REST klines.
+- Runtime deduplicates t in a bounded 5,000-ID per-symbol set, but does not detect missing IDs or quantify per-symbol expected-vs-received coverage. PR #100 now derives same-minute open/close from earliest/latest event timestamp T; equal-millisecond ties remain arrival-ordered. Events from an earlier minute than the current minute are still ignored. This improves diagnostic OHLCV ordering but does not establish feed completeness and does not affect Strategy B because the signal path uses REST klines.
 - BingX Swap REST lists /openApi/swap/v1/market/historicalTrades with fromId and max limit 100, but the codebase has no reconnect backfill. Before relying on it, empirically verify whether WS t and REST id share the same ID namespace, fromId inclusivity/order, pagination boundaries, retention and rate limits.
 - Candidate reconciliation: compare each completed WS minute against REST 1m OHLCV by symbol/open_time; record exact mismatches and invalidate the affected diagnostic window. A matching candle is a useful check, not proof that every individual trade was delivered. Also evaluate @kline_1m as a provider-built comparison stream; it does not itself establish a sequence/completeness guarantee.
 - Decision: WS remains diagnostic-only; REST remains authoritative for Strategy B. Do not promote WS candles based only on ACKs, stream_epoch, timestamp continuity, or trade-ID deduplication.
