@@ -80,7 +80,7 @@ def test_short_forward_return_and_excursions_are_cost_adjusted():
 def test_history_coverage_uses_last_fully_closed_candle_not_current_open_bar():
     step = MODULE.INTERVAL_MS["1m"]
     expected_start = 10 * step + 17_000
-    expected_end = 200 * step + 41_000
+    expected_end = 500 * step + 41_000
     first_open = (expected_start // step) * step
     last_closed_open = ((expected_end - 2_000) // step) * step - step
     opens = list(range(first_open, last_closed_open + 1, step))
