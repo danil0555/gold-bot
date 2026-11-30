@@ -90,3 +90,11 @@ Do not implement the schema or enable a worker until all gates pass:
 ## 6. Current scope and safety
 
 This document is design-only. No strategy gates/formulas, risk, leverage, SL/TP, production schema, credentials, exchange order execution or deployment changed. Strategy B remains signal-only; REST 1m remains authoritative. PR #21 remains held pending actual production DB evidence.
+
+## 7. Merge and verification record
+
+- PR: https://github.com/danil0555/gold-bot/pull/93
+- Exact tested head: `364b1eaa07b48db74e9404d740f73545ae57d82f`
+- Exact-head GitHub Actions run: `46530532636`, all mandatory steps successful.
+- Merge commit: `43ccabf5312126684929e7e7fcf40fed4b43130a`.
+- The PR changed documentation only. No production code, DB schema, strategy behavior, credentials, exchange orders or deployment changed.
