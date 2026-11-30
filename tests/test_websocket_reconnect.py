@@ -1,6 +1,11 @@
 """WebSocket reconnect boundaries must discard unclosed trade-built minutes."""
 
+import asyncio
+import json
 import os
+from types import SimpleNamespace
+
+import aiohttp
 
 import pandas as pd
 
@@ -76,3 +81,89 @@ def test_late_trade_after_newer_minute_does_not_rewrite_current_minute(monkeypat
     assert main.ws_current_minute["BTC-USDT"]["open_time"] == 180_000
     assert main.ws_current_minute["BTC-USDT"]["close"] == 101.0
     assert main.ws_current_minute["BTC-USDT"]["volume"] == 2.0
+
+
+def test_subscription_ack_requires_matching_request_id_and_success_code():
+    pending = {"req-1": "BTC-USDT@trade"}
+
+    assert main._consume_ws_subscription_ack(
+        {"id": "other", "code": 0}, pending
+    ) is False
+    assert pending == {"req-1": "BTC-USDT@trade"}
+
+    assert main._consume_ws_subscription_ack(
+        {"id": "req-1", "code": 0, "dataType": "BTC-USDT@trade", "msg": ""}, pending
+    ) is True
+    assert pending == {}
+
+
+def test_subscription_ack_rejects_nonzero_code_and_wrong_channel():
+    pending = {"req-1": "BTC-USDT@trade"}
+
+    try:
+        main._consume_ws_subscription_ack(
+            {"id": "req-1", "code": 100400, "msg": "ILLEGAL_ARGUMENT"}, pending
+        )
+    except ConnectionError as exc:
+        assert "100400" in str(exc)
+    else:
+        raise AssertionError("nonzero subscription code must fail")
+
+    try:
+        main._consume_ws_subscription_ack(
+            {"id": "req-1", "code": 0, "dataType": "ETH-USDT@trade"}, pending
+        )
+    except ConnectionError as exc:
+        assert "ETH-USDT@trade" in str(exc)
+    else:
+        raise AssertionError("mismatched subscription channel must fail")
+
+
+class _FakeWs:
+    def __init__(self, acknowledge_symbols=None):
+        self.messages = []
+        self.acknowledge_symbols = set(acknowledge_symbols or [])
+        self.sent_json = []
+        self.sent_text = []
+
+    async def send_json(self, payload):
+        self.sent_json.append(payload.copy())
+        symbol = payload["dataType"].split("@", 1)[0]
+        if symbol in self.acknowledge_symbols:
+            self.messages.append(SimpleNamespace(
+                type=aiohttp.WSMsgType.TEXT,
+                data=json.dumps({"id": payload["id"], "code": 0, "msg": ""}),
+            ))
+
+    async def send_str(self, payload):
+        self.sent_text.append(payload)
+
+    async def receive(self):
+        if not self.messages:
+            await asyncio.sleep(1)
+        return self.messages.pop(0)
+
+
+def test_subscription_handshake_requires_ack_for_every_symbol():
+    ws = _FakeWs({"BTC-USDT", "ETH-USDT"})
+    acknowledged = asyncio.run(
+        main._await_ws_subscription_acks(ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=1)
+    )
+
+    assert acknowledged == 2
+    assert len(ws.sent_json) == 2
+
+
+def test_subscription_handshake_fails_closed_when_one_ack_is_missing():
+    ws = _FakeWs({"BTC-USDT"})
+
+    try:
+        asyncio.run(
+            main._await_ws_subscription_acks(
+                ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=0.01
+            )
+        )
+    except TimeoutError as exc:
+        assert "ETH-USDT@trade" in str(exc)
+    else:
+        raise AssertionError("missing subscription acknowledgement must fail closed")
