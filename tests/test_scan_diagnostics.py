@@ -123,3 +123,44 @@ def test_addon_postpass_cancellation_clears_running_state(monkeypatch):
         assert status["last_scan_summary"] == "Сканирование отменено; обработано 1/1 пар"
 
     asyncio.run(scenario())
+
+
+def test_symbol_analysis_cancellation_does_not_count_incomplete_symbol_as_completed(monkeypatch):
+    import asyncio
+    import pytest
+    import main
+
+    async def scenario():
+        entered_analysis = asyncio.Event()
+        status = {}
+
+        async def blocked_analysis(market, symbol, strategy, diagnostics=None, frames_out=None):
+            diagnostics.update({"stage": "market_data", "reason": "загрузка свечей"})
+            entered_analysis.set()
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(main, "_scan_lock", asyncio.Lock())
+        monkeypatch.setattr(main, "system_status", status)
+        monkeypatch.setattr(main, "SYMBOLS", ["BTC-USDT"])
+        monkeypatch.setattr(main, "ENABLE_ADDON_STRATEGIES", False)
+        monkeypatch.setattr(main, "_unavailable_symbols", set())
+        monkeypatch.setattr(main, "expire_stale_signals", lambda: None)
+        monkeypatch.setattr(main, "analyze_market_symbol", blocked_analysis)
+        monkeypatch.setattr(main, "utc_text", lambda: "2026-11-30 18:00:00")
+
+        task = asyncio.create_task(main.scan_market())
+        await asyncio.wait_for(entered_analysis.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert status["last_scan_checked"] == 1
+        assert status["last_scan_completed"] == 0
+        assert status["last_scan_current_symbol"] is None
+        assert status["last_scan_started_monotonic"] is None
+        assert status["last_scan_symbol_results"] == {
+            "BTC-USDT": "анализ отменён (этап: market_data)"
+        }
+        assert status["last_scan_summary"] == "Сканирование отменено; обработано 0/1 пар"
+
+    asyncio.run(scenario())
