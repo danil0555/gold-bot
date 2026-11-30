@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PR #80 merged; add-on cancellation cleanup and regression coverage completed; see latest `chat_history/` summaries)  
+> Last updated: 2026-11-30 (PR #85 merged; Strategy B EMA20 extension boundary regression added; see latest `chat_history/` summaries)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -70,7 +70,7 @@ Rules for choosing the interval:
 
 ## Main branch — verified state
 
-Latest verified `main`: `e119b8a3c608694e5965ea20aedd6144b285131e` (PR #80 cancellation cleanup). The next context/archive refresh is documentation-only.
+Latest verified `main`: `f1d780d7ca0c05652b4ecb60a68c249f03adc88c` (PR #85 Strategy B EMA20 extension boundary test). PRs #82–#85 are merged; latest runtime changes remain scan-reliability fixes from #82/#83, while #84/#85 are documentation/test-only. The latest merge has not been confirmed deployed to FadeHost.
 
 ### Merged documentation PRs
 
@@ -566,3 +566,13 @@ Next work:
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no fresh deployment evidence has been supplied.
 - PRs #82 and #83 are merged to GitHub main but have not been confirmed deployed to FadeHost. User must manually redeploy latest main when ready; preserve all existing environment variables and persistent database/disk settings and use Redeploy (pull latest), not Restart.
 - No production DB migration/recreation, secret changes, live order placement or assistant-initiated deployment occurred in these two PRs.
+
+
+## Current GitHub and deployment checkpoint (2026-11-30, refreshed after PR #85)
+
+- Latest verified GitHub `main`: `f1d780d7ca0c05652b4ecb60a68c249f03adc88c`.
+- PR #84 documentation archive merged after exact-head CI run `46470669503` passed. It recorded PRs #82/#83 and the scan-finalization follow-up.
+- PR #85 test-only change merged as `f1d780d7ca0c05652b4ecb60a68c249f03adc88c`; exact-head CI run `46480043411` passed. Added a deterministic boundary test: extension exactly `MAX_EXTENSION_ATR` passes that gate; a value just above is rejected by the existing extension gate. No production code or Strategy B threshold changed.
+- Current Strategy B regression coverage includes BUY/SELL direction and structure gates, RSI/MACD, VWAP, volume, raw-score/net-RR branches, live quote revalidation, quality-score consistency, REST 1m source, and the EMA20 extension boundary. Remaining planned coverage includes additional explicit regime/ATR/ADX, SL/TP calculation and broader no-lookahead/closed-candle invariants; do not imply the entire strategy test matrix is complete.
+- Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no fresh deployment evidence. PRs #82–#85 are not confirmed deployed. Do not deploy or restart; user must manually use Redeploy (pull latest) when ready and preserve environment variables and persistent DB/disk settings.
+- No production DB migration/recreation, secret changes, live order placement or assistant-initiated deployment occurred for PRs #84/#85.
