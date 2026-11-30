@@ -167,3 +167,13 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] PR #85 merged to `main` as `f1d780d7ca0c05652b4ecb60a68c249f03adc88c`.
 - [x] Test-only: no production strategy behavior, formulas, thresholds, risk, leverage, SL/TP policy, database, credentials, signal generation, order execution or deployment changed.
 - [x] PR #87 closes the remaining explicit regime/ATR/ADX, SL/TP geometry and no-lookahead matrix described above. See `BOT_CONTEXT_LATEST.md` and `chat_history/2026-12-01-strategy-b-boundary-matrix.md` for exact test cases and CI evidence.
+
+
+## Scan lifecycle audit — PR #89 (2026-12-01)
+
+- [x] Read-only review of `scan_market()` and `background_scan()`: lock acquisition occurs before scan state is marked active; stale-signal preparation errors finalize diagnostics and re-raise; symbol-analysis cancellation is finalized without counting the interrupted symbol as completed; add-on post-pass cancellation is finalized; per-symbol API/internal errors are isolated; B-only signal-cap early exit reaches normal finalization; background cancellation propagates rather than being swallowed.
+- [x] Add deterministic coverage for the two remaining unpinned paths: B-only `MAX_SIGNALS_PER_CYCLE` early exit finalizes accurate partial-universe counts/results, and cancellation while waiting for `_scan_lock` leaves prior status untouched.
+- [x] PR #89 merged as `928bdc1c49428991fc86f216ce26011146060458`; exact-head CI run `46518260224` passed. Only `tests/test_scan_diagnostics.py` changed; no runtime behavior was changed.
+- [ ] Continue WebSocket completeness review. During `_await_ws_subscription_acks()`, messages that are not correlated subscription acknowledgements (including trade payloads) are ignored. Thus the diagnostic WS stream may have a startup gap before all acknowledgements arrive; reconnects also do not backfill missed trades. This is acceptable only while WS remains diagnostic and REST 1m remains authoritative. Do not promote WS candles into Strategy B without a separate completeness design and evidence.
+- [ ] Review whether delivery retries/observability are needed for broadcast interruptions. Current per-user send exceptions are logged and do not roll back saved signals; do not silently introduce repeat-delivery behavior without idempotency design.
+- [ ] Keep PR #21 held pending actual production SQLite integrity/FK evidence; no fail-closed startup guard or DB migration changes.

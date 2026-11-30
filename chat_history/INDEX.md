@@ -14,8 +14,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
 - [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
+- [2026-12-01 — scan lifecycle audit](2026-12-01-scan-lifecycle-audit.md): PR #89 merged; exact-head CI passed; tests for early signal-cap finalization and cancellation while waiting for scan lock.
 
 ## Latest state
-- Latest verified `main`: `fe61b2b237f2ef78cc5f92670c77bba0b1db141f`.
-- Latest exact-head CI for PR #87: run `46509486505`, success on `49a4c3e9f511b7152b19d00c0252926345d28ca7`.
+- Latest verified `main`: `928bdc1c49428991fc86f216ce26011146060458`.
+- Latest exact-head CI for PR #89: run `46518260224`, success on `ce7687fe98a712f8a66a6ea004a8ff9766b10d09`.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
