@@ -75,3 +75,17 @@ def test_short_forward_return_and_excursions_are_cost_adjusted():
     assert round(result["net_return_1m_bps"], 3) == 38.0
     assert round(result["mae_1m_bps"], 3) == 10.0
     assert round(result["mfe_1m_bps"], 3) == 100.0
+
+
+def test_history_coverage_uses_last_fully_closed_candle_not_current_open_bar():
+    step = MODULE.INTERVAL_MS["1m"]
+    expected_start = 10 * step + 17_000
+    expected_end = 200 * step + 41_000
+    first_open = (expected_start // step) * step
+    last_closed_open = ((expected_end - 2_000) // step) * step - step
+    opens = list(range(first_open, last_closed_open + 1, step))
+    frame = pd.DataFrame({
+        "open_time": opens,
+        "close_time": [value + step - 1 for value in opens],
+    })
+    MODULE.validate_history(frame, "1m", expected_start, expected_end)
