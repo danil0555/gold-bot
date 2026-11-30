@@ -6,7 +6,7 @@
 
 ## Findings and proposed work
 
-- [ ] Expand deterministic Strategy B unit tests beyond the new quality-score and REST candle-source regressions. Current test directory has no dedicated Strategy B test module. Cover multi-timeframe direction, regime/ATR/ADX/extension filters, BOS and sweep, VWAP, volume, raw score, SL/TP, gross/net RR, quality threshold, and live quote revalidation.
+- [ ] Complete the remaining deterministic Strategy B matrix: add explicit regime/ATR/ADX boundary cases, SL/TP geometry assertions, and closed-candle/no-lookahead invariants. Existing coverage is already distributed across `tests/test_strategy_b_reversal_gates.py`, `tests/test_strategy_b_quality.py`, and `tests/test_strategy_b_rest_candles.py`; do not describe the Strategy B path as untested.
 - [x] Resolve the quality-score mismatch: `build_signal_b()` awards +3 points for `vol_ratio >= 1.5`, while Strategy B live enrichment recomputes quality without that bonus. Centralize the calculation and test score stability from candidate creation through quote validation.
 - [x] Keep REST 1m candles authoritative for Strategy B until WebSocket startup/reconnect completeness is proven; WS frames are diagnostic only. Full WS completeness verification remains future work. Current analysis can replace REST 1m candles with trade-built WS candles based on recency and minute continuity. Those checks do not prove no trade messages were missed, especially around reconnects. Test gaps, reconnects, late trades and partial minutes. Keep REST authoritative until the WS path is proven complete.
 - [x] Add cancellation regression coverage for cancellation during the optional C/D/E post-pass; keep add-ons disabled by default. PR #80 merged as `e119b8a3c608694e5965ea20aedd6144b285131e`; exact-head CI run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`.
@@ -159,3 +159,12 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] PR #83: stale-signal expiry failure before symbol analysis now finalizes scan status, preserves previous completed diagnostics, and re-raises the original exception; deterministic SQLite OperationalError test; exact-head CI `46463595993` passed; merged as `11cc463af0c1d82049c907227611bb7399db68e1`.
 - [ ] Continue read-only audit of `scan_market()` and `background_scan()` for any other paths that can leave active status stale or mask an underlying exception. Add a deterministic regression test before changing runtime behavior.
 - Safety boundary unchanged: no Strategy B formula/gate/threshold, risk, leverage, TP/SL, DB schema/data, secrets, live orders or deployment changes without explicit approval.
+
+
+## Strategy B EMA20 extension boundary — PR #85 (2026-11-30)
+
+- [x] Added deterministic regression coverage that pins the existing strict extension comparison: exactly `MAX_EXTENSION_ATR` passes the extension gate; a value just above it is rejected by that gate.
+- [x] Exact-head CI run `46480043411` passed on `896a08a04f90f2bcbc186dc740030248118e70ce`; configured deterministic test groups succeeded. Optional live/research jobs were skipped by branch conditions.
+- [x] PR #85 merged to `main` as `f1d780d7ca0c05652b4ecb60a68c249f03adc88c`.
+- [x] Test-only: no production strategy behavior, formulas, thresholds, risk, leverage, SL/TP policy, database, credentials, signal generation, order execution or deployment changed.
+- [ ] Remaining coverage: explicit regime/ATR/ADX boundaries, SL/TP geometry and closed-candle/no-lookahead invariants. Preserve current behavior; do not alter thresholds merely to increase signal frequency.
