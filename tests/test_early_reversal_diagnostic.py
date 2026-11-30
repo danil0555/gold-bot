@@ -77,6 +77,8 @@ def test_short_forward_return_and_excursions_are_cost_adjusted():
     assert round(result["net_return_1m_bps"], 3) == 38.0
     assert round(result["mae_1m_bps"], 3) == 10.0
     assert round(result["mfe_1m_bps"], 3) == 100.0
+    assert result["lead_time_to_net_positive_minutes"] == 1
+    assert result["lead_time_observed_minutes"] == 1
 
 
 def test_history_coverage_uses_last_fully_closed_candle_not_current_open_bar():
