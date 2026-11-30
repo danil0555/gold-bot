@@ -14,6 +14,7 @@ def row(close=100.0, ema20=99.0, ema50=98.0, ema200=95.0, macd=1.0, signal=0.5, 
     return {
         "close": close, "ema20": ema20, "ema50": ema50, "ema200": ema200,
         "macd": macd, "macd_signal": signal, "rsi": rsi,
+        "atr": 0.25, "adx": 25.0,
     }
 
 
@@ -29,6 +30,7 @@ def test_candidate_requires_bearish_one_minute_and_weakening_five_minute_in_bull
     assert result["bullish_15m"] is True
     assert result["bullish_1h"] is True
     assert result["candidate_early_reversal"] is True
+    assert result["regime_15m"] == "trend"
 
 
 def test_candidate_rejects_if_higher_timeframe_context_is_not_bullish():
