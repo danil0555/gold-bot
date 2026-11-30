@@ -19,3 +19,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - PR #65 continuation: docs checkpoint merged; PR #66 fixed partial WebSocket minute carry-over across disconnects and passed exact-head CI. BCH timestamp-aligned historical replay remains pending.
+
+
+- PR #68 continuation: BCH-USDT historical replay completed against BingX closed candles; TP1 and later SL price touches reproduced, while strict 1H/15m SHORT gates remained false. See the 2026-11-30 session archive and \`planned_tasks/strategy-b-logic-audit.md\` for exact timestamps and limitations.

@@ -72,3 +72,18 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 
 - [ ] Obtain 2026-11-29 18:30–20:05 UTC BCH-USDT candles for 1m/5m/15m/1h/4h and run exact per-gate Strategy B replay.
 - Current limitation: no timestamp-aligned candles were retrieved in this session. Do not infer indicator values or exact rejecting gates from the later log archive.
+
+
+## BCH historical replay — completed 2026-11-30
+
+- [x] Add standalone read-only replay utility using AST-extracted production Strategy B builder/helpers, exact 300-bar lookback, closed-bar cutoff, five timeframes, gap rejection, per-minute first-reject metrics and JSON artifact.
+- [x] PR #68 merged as \`b6396475540b1b9527adc3b9e9bbafaae25b86df\`; exact-head CI/replay run #46391081312 passed on head \`a07fefcb21e1a0a07f4df43c83728ddd7dad7cf6\`. Artifact 15364345508 (expires 2026-12-14).
+- [x] 240 closed-1m evaluations over 2026-11-29 18:30–22:30 UTC; all 1m/5m/15m/1h/4h histories contiguous and 300-bar lookbacks available.
+- [x] Reproduced LONG candidate at 21:53:02 Moscow: entry 212.6000, SL 211.1272325, TP1 215.2509815, TP2 217.0183025, quality 100/100. Seven consecutive minute candidate accepts 21:53–21:59; do not interpret as seven delivered alerts.
+- [x] OHLC level touches: TP1 first at 22:17 Moscow Nov 29 (high 215.27); TP2 not reached through 01:30 Moscow Nov 30; SL first touched at 01:02 Moscow Nov 30 (low 210.89). These are price touches, not fills/PnL.
+- [x] TTL qualification: signal expired 22:01:26 Moscow; TP1 touch occurred 15m34s later. Entry validity and post-entry position lifetime are distinct.
+- [x] Reversal diagnosis: 1H bearish and 15m bearish checks were never true during 240 evaluations; 5m bearish first appeared at 01:10 Moscow, after SL touch. First sharp 1m selloff at 00:31–00:32 occurred while 1H/15m remained bullish and 5m bearish confirmation was absent. Strategy B correctly remained silent under its existing strict gates; it is not an early reversal detector.
+- [x] Compared last-known deployed SHA \`f07741335840ff4b22499eec4c5201290adf663b\` with replay source: indicator helpers, thresholds and gate behavior identical; quality formula refactor is mathematically equivalent; current builder adds vol_ratio metadata only.
+- [ ] Resolve time-basis/candle-boundary discrepancy between the previously archived late FadeHost logs and replay snapshots before using those logs as synchronized evidence.
+- [ ] Prototype isolated diagnostic-only early-reversal evaluator; do not wire to production signals or weaken Strategy B. Validate on independent UTC-day blocks and regimes, false positives, lead time, MAE/MFE and realistic fees/spread/slippage/funding.
+- [ ] Continue WebSocket per-symbol subscription-ack and stream-epoch review. REST remains authoritative.
