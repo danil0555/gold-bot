@@ -14,7 +14,7 @@ os.environ.setdefault("BOT_TOKEN", "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi")
 import main
 
 
-def test_disconnect_discards_inflight_minute_but_keeps_closed_diagnostic_frames(monkeypatch):
+def test_disconnect_discards_inflight_minute_and_previous_epoch_frames(monkeypatch):
     closed = pd.DataFrame([{
         "open_time": 60_000,
         "close_time": 119_999,
@@ -39,7 +39,48 @@ def test_disconnect_discards_inflight_minute_but_keeps_closed_diagnostic_frames(
 
     assert discarded == 1
     assert main.ws_current_minute == {}
-    assert main.ws_1m_frames["BTC-USDT"].equals(closed)
+    assert main.ws_1m_frames == {}
+
+
+
+
+def test_ws_diagnostic_buffer_never_inherits_rest_candles(monkeypatch):
+    rest = pd.DataFrame([{
+        "open_time": 0,
+        "close_time": 59_999,
+        "open": 90.0,
+        "high": 91.0,
+        "low": 89.0,
+        "close": 90.5,
+        "volume": 100.0,
+    }])
+    monkeypatch.setattr(main, "candle_cache", {("swap", "BTC-USDT", "1m"): rest})
+    monkeypatch.setattr(main, "ws_1m_frames", {})
+    monkeypatch.setattr(main, "ws_status", {"candles_closed": 0, "last_message": None})
+
+    main._append_closed_ws_candle("BTC-USDT", {
+        "open_time": 60_000,
+        "open": 100.0,
+        "high": 101.0,
+        "low": 99.0,
+        "close": 100.5,
+        "volume": 2.0,
+    })
+
+    frame = main.ws_1m_frames["BTC-USDT"]
+    assert frame["open_time"].tolist() == [60_000]
+    assert len(frame) == 1
+
+
+def test_disconnect_clears_closed_frames_for_all_symbols(monkeypatch):
+    monkeypatch.setattr(main, "ws_1m_frames", {
+        "BTC-USDT": pd.DataFrame([{"open_time": 60_000, "close_time": 119_999}]),
+        "ETH-USDT": pd.DataFrame([{"open_time": 120_000, "close_time": 179_999}]),
+    })
+    monkeypatch.setattr(main, "ws_current_minute", {})
+
+    assert main._reset_ws_connection_state() == 0
+    assert main.ws_1m_frames == {}
 
 
 def test_reconnected_stream_starts_with_new_partial_minute(monkeypatch):
