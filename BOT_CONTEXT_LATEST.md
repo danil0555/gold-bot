@@ -5,7 +5,7 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `43ccabf5312126684929e7e7fcf40fed4b43130a`.
+- Current `main`: `9667b4067daf38307408269cdc906fa8f7e9ab01`.
 - PR #87 merged: Strategy B boundary tests; exact-head CI `46509486505` passed on `49a4c3e9f511b7152b19d00c0252926345d28ca7`.
 - PR #88 merged: documentation archive; exact-head CI `46514325272` passed on `a46aea337b8896c1176c4d116e306279f25661e2`.
 - PR #89 merged: scan-cap finalization and cancellation-before-lock regression tests; exact-head CI `46518260224` passed on `ce7687fe98a712f8a66a6ea004a8ff9766b10d09`.
@@ -13,6 +13,9 @@
 - PR #91 merged: preserve WebSocket trade frames arriving during subscription ACK wait; exact-head CI run `46528409814` passed on `570f92479a7683a3a467468264dc237055f75e04`; merge SHA `7cfecf9d3ac0c7ec790ecf476296366d6424adc7`.
 - PR #92 merged: documentation archive and delivery reliability audit; exact-head CI run `46528741618` passed on `2f3f58cfb98a922a83eb30dff5f000a3399c5f87`; merge SHA `cba6d0e472bf73170d841b36d0d6c44a22b23667`.
 - PR #93 merged: outbox design and migration gates; exact-head CI run `46530532636` passed on `364b1eaa07b48db74e9404d740f73545ae57d82f`; merge SHA `43ccabf5312126684929e7e7fcf40fed4b43130a`. Docs-only: no production code/schema/strategy/credentials/deployment changes.
+- PR #94 merged: documentation archive for the outbox design; exact-head CI run `46535320151` passed on `598f2013afe332b26cfa14e4b24f8246cbb87759`; merge SHA `e64912cb8b2adeea46d7191de08bf044f6ff5b6d`. Docs-only.
+- PR #95 merged: WebSocket diagnostic buffer now contains WS-only candles and is cleared across reconnect boundaries; exact-head CI run `46535892297` passed on `dca5285234ab32bd466a27807a31e8f67437f099`; merge SHA `e878c09911d65b658a9b01e96f4ea6436a01022d`. Strategy B remains REST-authoritative.
+- PR #96 merged: tests minimum contiguous WS minute window, missing-minute gap, stale tail and not-yet-closed tail; exact-head CI run `46536775033` passed on `3e6179d9f10ce2dc6f44b7e107473ece6ddc6301`; merge SHA `9667b4067daf38307408269cdc906fa8f7e9ab01`.
 
 ## Delivery audit and outbox design
 - `broadcast_signal()` selects `users.is_active=1` and does not consult `user_settings.notifications`, despite that preference column existing and defaulting to 1. Manual scan sends directly to the requesting user and bypasses broadcast. Confirm intended preference semantics before implementation.
