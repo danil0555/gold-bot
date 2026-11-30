@@ -142,8 +142,15 @@ def validate_history(frame, timeframe, expected_start, expected_end):
     if len(gaps):
         sample = [(int(opens[i]), int(opens[i + 1])) for i in gaps[:5]]
         raise RuntimeError(f"{timeframe}: {len(gaps)} candle gaps; sample={sample}")
-    if int(opens[0]) > expected_start or int(opens[-1]) < expected_end - step:
-        raise RuntimeError(f"{timeframe}: requested interval not fully covered")
+    expected_first_open = (int(expected_start) // step) * step
+    # The current in-progress candle is excluded by the 2s closed-bar safety cutoff.
+    expected_last_closed_open = ((int(expected_end) - 2_000) // step) * step - step
+    if int(opens[0]) > expected_first_open or int(opens[-1]) < expected_last_closed_open:
+        raise RuntimeError(
+            f"{timeframe}: requested interval not fully covered "
+            f"(first={int(opens[0])}, expected_first<={expected_first_open}, "
+            f"last={int(opens[-1])}, expected_last>={expected_last_closed_open})"
+        )
 
 
 def latest_closed(frame, close_times, cutoff):
@@ -244,7 +251,6 @@ def run(args):
     enrich = load_indicators(args.main)
     end_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     start_ms = end_ms - int(args.days) * 86_400_000
-    warmup_ms = start_ms - 300 * 60_000
     all_events = []
     coverage = {}
     for symbol in [item.strip().upper() for item in args.symbols.split(",") if item.strip()]:
