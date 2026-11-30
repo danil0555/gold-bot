@@ -79,3 +79,16 @@ Review Trading Bot operation and logic, propose improvements, and verify that th
 - WS candles remain diagnostic-only; Strategy B continues to use BingX REST candles. Subscription acknowledgements still are not validated per symbol.
 - BCH historical replay was not completed: exact historical candles were not retrieved; do not claim a per-gate replay or infer the missing values.
 - No FadeHost deployment/restart, production strategy changes, DB changes, credentials, or live orders.
+
+
+## Continuation — PR #68 BCH replay (2026-11-30)
+
+- PR #68 merged as \`b6396475540b1b9527adc3b9e9bbafaae25b86df\`. Added standalone replay utility and offline tests; exact-head CI run #46391081312 succeeded, including the dedicated historical replay and artifact upload (artifact 15364345508, expires 2026-12-14).
+- Replay covers BCH-USDT 2026-11-29 18:30–22:30 UTC / 21:30 Nov 29–01:30 Nov 30 Moscow. 240 closed-1m evaluations; 1m/5m/15m/1h/4h candles contiguous; latest 300 closed candles per timeframe.
+- Reproduced reported LONG candidate at 21:53:02 Moscow with entry 212.6000, SL 211.1272325, TP1 215.2509815, TP2 217.0183025, quality 100/100. Seven consecutive minute candidate accepts 21:53–21:59 are not seven delivered messages. Pre-live-quote replay Net RR differs from final displayed Net RR because replay uses quote=None as production candidate builder does before live quote validation.
+- TP1 first touched at 22:17 Moscow Nov 29 (1m high 215.27); TP2 not touched through 01:30 Moscow Nov 30; SL first touched at 01:02 Moscow Nov 30 (1m low 210.89). OHLC touches do not prove execution. TP1 occurred 15m34s after signal TTL expiry at 22:01:26; user entry before expiry matters.
+- No bearish 1H or bearish 15m state occurred in 240 checks; 5m bearish first appeared at 01:10 Moscow, after the SL touch. At the first sharp 1m selloff around 00:31–00:32, 1m was bearish while 5m/15m/1H confirmation was absent and 1H/15m still bullish. The strict Strategy B continuation filter therefore could not produce a SHORT. Do not loosen production thresholds from one case.
+- Compared last-known deployed SHA \`f07741335840ff4b22499eec4c5201290adf663b\` to replay main: indicator helpers and gate logic/thresholds identical; quality-score refactor has identical math; current builder only adds vol_ratio metadata. Runtime scan timing/delivery still not reproduced.
+- Existing archived FadeHost late-log summary does not fully match replay's lower-timeframe flags at the same interpreted Moscow times; raw log clock basis/candle boundary remains unresolved.
+- Current bot is entry-signal-only and does not monitor user positions or notify TP/SL touches. No production strategy changes, live orders, DB changes or deployment.
+- Next: isolated early-reversal diagnostic research only, plus resolve archived-log time-basis discrepancy and continue WS subscription-ack/epoch review.
