@@ -2,7 +2,9 @@
 
 ## Checkpoint
 - PR #98 merged after exact-head CI run 46537422440 passed all 15 required steps on 2856c0fa429bfaa6ddfe750396af2cb677aa4c09.
-- Merge commit / current main at audit: f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d.
+- PR #99 merged after exact-head CI run 46539516450 passed all 15 required steps on 733d325b5d23168522cfb58f31ac053f7e317077; merge SHA fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15.
+- PR #100 merged after exact-head CI run 46539629194 passed all 15 required steps on 425cebd51f215ee8bca9590bbb2558d3f076f425; merge SHA 6a67e52361d04d95e317b7b832f0381e8275293d.
+- Current main at archive update: 6a67e52361d04d95e317b7b832f0381e8275293d.
 - Current main.py blob: 2b1460267a78449deb6ed515d413a4e65b95f15c.
 - Audit was read-only. No runtime, strategy, DB, credential, order or deployment changes.
 
@@ -30,3 +32,9 @@
 ## References
 - BingX Swap WS: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
 - BingX Swap REST: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+
+## PR #100 follow-up
+- Same-minute open/close now use earliest/latest event timestamps, not arrival order.
+- New regression test passed as part of exact-head CI.
+- Equal-millisecond tie order remains arrival-dependent; late trades from earlier minutes remain discarded. This is still diagnostic-only and not a completeness guarantee.
