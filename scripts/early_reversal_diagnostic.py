@@ -213,6 +213,7 @@ def evaluate_event(event, minute_frame, index, horizons=HORIZONS):
         "symbol": event["symbol"],
         "timestamp": int(event["timestamp"]),
         "entry": entry,
+        **{key: event[key] for key in ("regime_15m", "adx_15m", "atr_pct_15m") if key in event},
     }
     for horizon in horizons:
         end_index = entry_index + int(horizon) - 1
