@@ -138,3 +138,152 @@ def test_low_adx_rejects_before_direction_selection(monkeypatch):
     assert signal is None
     assert diagnostics["reason"] == "ADX ниже минимального порога"
     assert "trend_checks" not in diagnostics
+
+
+
+def _aligned_buy_frames(monkeypatch, *, m5_overrides=None, m15_overrides=None,
+                        m15_previous_overrides=None, m1_overrides=None):
+    raw = {}
+    enriched = {}
+    for timeframe in ("1m", "5m", "15m", "1h", "4h"):
+        frame = pd.DataFrame([{}] * main.MIN_CANDLE_ROWS)
+        frame.attrs["timeframe"] = timeframe
+        raw[timeframe] = frame
+        enriched[timeframe] = pd.DataFrame([_row(), _row()])
+
+    enriched["1h"] = pd.DataFrame([
+        _row(close=110.0, ema200=100.0, ema20=105.0, ema50=103.0),
+        _row(close=110.0, ema200=100.0, ema20=105.0, ema50=103.0),
+    ])
+    enriched["4h"] = pd.DataFrame([
+        _row(close=99.0, ema200=100.0, ema20=101.0, ema50=100.5),
+        _row(close=99.0, ema200=100.0, ema20=101.0, ema50=100.5),
+    ])
+    enriched["15m"] = pd.DataFrame([
+        _row(**({"swing_high_prev": 100.4} | (m15_previous_overrides or {}))),
+        _row(**({
+            "close": 100.5, "high": 100.6, "low": 100.3, "atr": 0.2, "adx": 20.0,
+            "ema20": 100.2, "ema50": 100.0, "vwap": 100.3, "vol_ratio": 1.3,
+            "swing_high_prev": 101.0, "range_high_20": 101.0, "range_low_20": 99.0,
+        } | (m15_overrides or {}))),
+    ])
+    enriched["5m"] = pd.DataFrame([
+        _row(close=100.3, ema20=100.2, ema50=100.0,
+             macd=0.2, macd_signal=0.1, rsi=60.0),
+        _row(**({
+            "close": 100.3, "ema20": 100.2, "ema50": 100.0,
+            "macd": 0.2, "macd_signal": 0.1, "rsi": 60.0,
+        } | (m5_overrides or {}))),
+    ])
+    enriched["1m"] = pd.DataFrame([
+        _row(close=100.3, ema20=100.2, macd=0.2, macd_signal=0.1),
+        _row(**({
+            "close": 100.3, "ema20": 100.2, "macd": 0.2, "macd_signal": 0.1,
+        } | (m1_overrides or {}))),
+    ])
+
+    monkeypatch.setattr(
+        main, "enrich_scalper_series",
+        lambda frame: enriched[frame.attrs["timeframe"]].copy(),
+    )
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+    return raw
+
+
+def test_strategy_b_5m_rsi_boundaries_are_inclusive(monkeypatch):
+    for rsi in (50.0, 72.0):
+        frames = _aligned_buy_frames(monkeypatch, m5_overrides={"rsi": rsi})
+        signal = main.build_signal_b("swap", "BCH-USDT", frames)
+        assert signal is not None
+        assert signal["side"] == "BUY"
+
+
+def test_strategy_b_5m_rsi_outside_boundary_rejects_buy(monkeypatch):
+    for rsi in (49.99, 72.01):
+        frames = _aligned_buy_frames(monkeypatch, m5_overrides={"rsi": rsi})
+        diagnostics = {}
+        signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+        assert signal is None
+        assert "5m_bull=NO" in diagnostics["trend_checks"]
+
+
+def test_strategy_b_5m_macd_equal_to_signal_does_not_confirm_buy(monkeypatch):
+    frames = _aligned_buy_frames(monkeypatch, m5_overrides={"macd": 0.1})
+    diagnostics = {}
+
+    signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+
+    assert signal is None
+    assert "5m_bull=NO" in diagnostics["trend_checks"]
+
+
+def test_strategy_b_accepts_bos_and_sweep_as_alternative_structure_triggers(monkeypatch):
+    bos_frames = _aligned_buy_frames(monkeypatch)
+    bos = main.build_signal_b("swap", "BCH-USDT", bos_frames)
+    assert bos is not None
+    assert any("BOS" in reason for reason in bos["reasons"])
+
+    sweep_frames = _aligned_buy_frames(
+        monkeypatch,
+        m15_previous_overrides={"swing_high_prev": 101.0},
+        m15_overrides={"low": 98.8, "range_low_20": 99.0},
+    )
+    sweep = main.build_signal_b("swap", "BCH-USDT", sweep_frames)
+    assert sweep is not None
+    assert any("sweep вниз" in reason for reason in sweep["reasons"])
+
+
+def test_strategy_b_rejects_when_neither_bos_nor_sweep_is_present(monkeypatch):
+    frames = _aligned_buy_frames(
+        monkeypatch,
+        m15_previous_overrides={"swing_high_prev": 101.0},
+        m15_overrides={"high": 100.8, "range_high_20": 101.0},
+    )
+    diagnostics = {}
+
+    signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+
+    assert signal is None
+    assert diagnostics["reason"] == "нет подтверждения структуры BOS/sweep"
+
+
+def test_strategy_b_vwap_and_volume_boundaries(monkeypatch):
+    wrong_vwap = _aligned_buy_frames(monkeypatch, m15_overrides={"vwap": 100.6})
+    diagnostics = {}
+    assert main.build_signal_b("swap", "BCH-USDT", wrong_vwap, diagnostics=diagnostics) is None
+    assert diagnostics["reason"] == "цена не на нужной стороне VWAP"
+
+    at_volume_floor = _aligned_buy_frames(monkeypatch, m15_overrides={"vol_ratio": main.MIN_VOLUME_RATIO})
+    assert main.build_signal_b("swap", "BCH-USDT", at_volume_floor) is not None
+
+    below_volume_floor = _aligned_buy_frames(
+        monkeypatch, m15_overrides={"vol_ratio": main.MIN_VOLUME_RATIO - 0.001}
+    )
+    diagnostics = {}
+    assert main.build_signal_b("swap", "BCH-USDT", below_volume_floor, diagnostics=diagnostics) is None
+    assert diagnostics["reason"] == "объём ниже минимального порога"
+
+
+def test_strategy_b_rejects_net_rr_below_threshold(monkeypatch):
+    frames = _aligned_buy_frames(monkeypatch)
+    diagnostics = {}
+
+    signal = main.build_signal_b(
+        "swap", "BCH-USDT", frames,
+        quote={"spread_pct": 5.0},
+        diagnostics=diagnostics,
+    )
+
+    assert signal is None
+    assert diagnostics["reason"] == "Gross RR или предварительный Net RR ниже порога"
+
+
+def test_strategy_b_raw_score_threshold_is_applied_after_prior_gates(monkeypatch):
+    frames = _aligned_buy_frames(monkeypatch)
+    diagnostics = {}
+    monkeypatch.setattr(main, "MIN_SCALPER_RAW_SCORE", 10.1)
+
+    signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+
+    assert signal is None
+    assert diagnostics["reason"] == "сырой балл стратегии ниже минимального"
