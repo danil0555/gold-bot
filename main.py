@@ -751,6 +751,7 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
             ws_current_minute[symbol] = {
                 "open_time": minute, "open": price, "high": price,
                 "low": price, "close": price, "volume": qty,
+                "first_trade_time": ts, "last_trade_time": ts,
             }
             return
 
@@ -761,8 +762,19 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
         if minute == current_minute:
             current["high"] = max(safe_float(current["high"]), price)
             current["low"] = min(safe_float(current["low"]), price)
-            current["close"] = price
             current["volume"] = safe_float(current["volume"]) + qty
+
+            # WebSocket delivery order is not a safe proxy for exchange event
+            # order. Build open/close from event timestamps within the minute;
+            # equal-millisecond ties remain arrival-ordered.
+            first_trade_time = int(current.get("first_trade_time", current_minute))
+            last_trade_time = int(current.get("last_trade_time", current_minute))
+            if ts < first_trade_time:
+                current["open"] = price
+                current["first_trade_time"] = ts
+            if ts >= last_trade_time:
+                current["close"] = price
+                current["last_trade_time"] = ts
             return
 
         # Переход в следующую минуту закрывает предыдущую реальными сделками.
@@ -771,6 +783,7 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
         ws_current_minute[symbol] = {
             "open_time": minute, "open": price, "high": price,
             "low": price, "close": price, "volume": qty,
+            "first_trade_time": ts, "last_trade_time": ts,
         }
     except Exception:
         log.exception("Ошибка агрегации WebSocket trade для %s", symbol)
