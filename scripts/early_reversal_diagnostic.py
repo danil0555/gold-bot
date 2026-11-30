@@ -244,15 +244,17 @@ def summarize(events):
             datetime.fromtimestamp(row["timestamp"] / 1000, tz=timezone.utc).date().isoformat()
             for row in group
         })}
-        lead_times = [int(row["lead_time_to_net_positive_minutes"]) for row in group
+        full_lead_windows = [row for row in group if int(row.get("lead_time_observed_minutes", 0)) >= 60]
+        lead_times = [int(row["lead_time_to_net_positive_minutes"]) for row in full_lead_windows
                       if row.get("lead_time_to_net_positive_minutes") is not None]
         stats["lead_time_60m"] = {
+            "events_with_full_60m_observation": len(full_lead_windows),
             "events_with_net_positive_close": len(lead_times),
             "mean_minutes": round(float(np.mean(lead_times)), 2) if lead_times else None,
             "median_minutes": round(float(np.median(lead_times)), 2) if lead_times else None,
             "no_net_positive_close_pct": round(
-                100 * (len(group) - len(lead_times)) / len(group), 2
-            ) if group else None,
+                100 * (len(full_lead_windows) - len(lead_times)) / len(full_lead_windows), 2
+            ) if full_lead_windows else None,
         }
         for horizon in HORIZONS:
             key = f"net_return_{horizon}m_bps"
