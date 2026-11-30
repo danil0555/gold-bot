@@ -110,4 +110,13 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] connected is true only after all symbol acknowledgements; expected/acknowledged counts and stream_epoch are tracked; ack count resets on disconnect.
 - [x] All WebSocket reconnect lifecycle tests passed, including missing-ack timeout. All remaining CI test groups passed; external replay/backtest steps skipped by branch filters.
 - [x] No production strategy, REST candle source, DB, risk, leverage, order behavior, or deployment changed.
-- [ ] Future only: if useful, expose acknowledged/expected counts in the Telegram status panel. Do not treat stream_epoch as proof of full trade-feed completeness.
+- [x] PR #74 exposes acknowledged/expected subscription counts and stream_epoch in the Telegram status panel, with an explicit data-completeness caveat. Exact-head CI run #46410421538 passed on 975dce4913ce14745949e354e6b6f2e081259c6b. This remains observability only; do not treat stream_epoch as proof of full trade-feed completeness.
+
+
+## PR #74 Telegram WebSocket status diagnostics (2026-11-30)
+
+- [x] Show `subscriptions_acknowledged/subscriptions_expected` and `stream_epoch` in the Telegram system status panel.
+- [x] Add an explicit warning that handshake success does not prove complete feed delivery.
+- [x] Add deterministic tests for valid, missing and malformed status values.
+- [x] PR #74 merged as `b22e774ab49ab7866b61a57fda78a5522a316606`; exact-head CI run #46410421538 passed on `975dce4913ce14745949e354e6b6f2e081259c6b`.
+- [x] No Strategy B, REST candle source, DB, risk, leverage, order behavior or deployment changes.
