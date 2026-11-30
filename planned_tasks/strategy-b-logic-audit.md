@@ -55,7 +55,7 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 
 - [x] Add deterministic reversal-gate tests and run them in CI. PR #64 merged as 5f48158983f64a4beaef03b916fa099447539ebd; exact-head CI #46325734996 passed (106 total tests across all workflow pytest steps).
 - [x] Pin current behavior: bearish 1m/5m/15m does not override bullish 1H for Strategy B SHORT; extension, exhaustion and low-ADX global gates reject before direction selection.
-- [ ] Add further deterministic tests for 5m RSI/MACD boundary, structural BOS vs sweep, VWAP, volume, raw-score and net-RR gates.
+- [x] Add deterministic tests for 5m RSI/MACD boundaries, BUY-side BOS/downside sweep, VWAP, volume, raw-score branch and net-RR rejection. PR #76 merged as `5403a29202a8592a906ecc6b0ec9d7f65a701760`; exact-head CI #46411526644 passed on `1281e8ea2b4f963137afb293a938cfbc1c4c068f`. The configured raw-score floor 7.0 is non-binding after preceding gates (minimum 9.5); test-only threshold 10.1 exercises the branch without changing production.
 - [x] WS lifecycle follow-up: partial-minute reset tests were added in PR #66; per-symbol subscription acknowledgements and a connection stream epoch were added in PR #72. Keep WS diagnostic-only; REST remains authoritative.
 - [ ] Build a timestamp-aligned BCH historical replay using BingX public swap klines (1m/5m/15m/1h/4h), closed bars only, and the exact Strategy B code. Required window: 2026-11-29 21:30–23:05 Moscow (18:30–20:05 UTC). Output per-scan values and first rejecting gate. If API history is unavailable, state that explicitly rather than estimate.
 
@@ -120,3 +120,14 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Add deterministic tests for valid, missing and malformed status values.
 - [x] PR #74 merged as `b22e774ab49ab7866b61a57fda78a5522a316606`; exact-head CI run #46410421538 passed on `975dce4913ce14745949e354e6b6f2e081259c6b`.
 - [x] No Strategy B, REST candle source, DB, risk, leverage, order behavior or deployment changes.
+
+
+## PR #76 Strategy B gate-boundary tests (2026-11-30)
+
+- [x] 5m RSI inclusive boundaries 50/72 and out-of-band rejection; strict MACD inequality.
+- [x] BUY-side BOS and downside-sweep alternatives; no-trigger rejection.
+- [x] VWAP side, volume floor, net-RR cost rejection and raw-score rejection branch.
+- [x] Exact-head CI run #46411526644 passed on 1281e8ea2b4f963137afb293a938cfbc1c4c068f; PR #76 merged as 5403a29202a8592a906ecc6b0ec9d7f65a701760.
+- [x] First CI fixture failure was corrected: a BUY setup requires a downside sweep, not an upside sweep. The corrected exact-head run passed.
+- [ ] Add corresponding SHORT-side boundary tests and live quote revalidation cases; preserve all production formulas and thresholds.
+- Note: the configured raw-score minimum 7.0 is non-binding after the existing upstream gates because the minimum possible score is 9.5. The branch test uses a test-only threshold 10.1; no production threshold change is proposed.

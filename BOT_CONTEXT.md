@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PRs #72–#74 merged; Telegram WebSocket diagnostics added; see `chat_history/2026-11-30-ws-status-diagnostics.md`)  
+> Last updated: 2026-11-30 (PRs #72–#76 merged; WebSocket status diagnostics and Strategy B gate tests completed; see latest `chat_history/` summaries)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -499,3 +499,16 @@ Next work:
 - This is observability only. Strategy B formulas/filters, REST candle authority, database, risk, leverage, TP/SL, credentials, signal generation and order behavior are unchanged.
 - No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; the merged change is not confirmed deployed.
 - Next: continue the Strategy B deterministic gate-test backlog (5m RSI/MACD boundary, BOS vs sweep, VWAP, volume, raw score and net-RR), preserving current production behavior. Do not weaken filters or modify risk/execution.
+
+
+## 2026-11-30 — Strategy B gate-boundary regression tests (PR #76)
+
+- PR #76: https://github.com/danil0555/gold-bot/pull/76
+- Merge commit: `5403a29202a8592a906ecc6b0ec9d7f65a701760`.
+- Exact-head GitHub Actions run #46411526644 passed on `1281e8ea2b4f963137afb293a938cfbc1c4c068f`.
+- Added deterministic tests for inclusive 5m RSI boundaries (50 and 72), rejection outside the band, strict MACD direction, BUY-side BOS and downside-sweep alternatives, absence of structure, VWAP side, volume floor, net-RR rejection under excessive spread, and raw-score rejection branch.
+- The first CI attempt failed only in the new sweep fixture because it modeled an upside sweep for a BUY setup. Code review confirmed BUY uses a downside sweep (low below range_low, close back above); the fixture was corrected. The second exact-head CI run passed.
+- Important audit finding: once all preceding directional, structure and VWAP gates pass, the raw score is at least 9.5 (2 + 2 + 2 + 1 + 1.5 + 1) before any optional volume/H4 bonus. The configured production minimum is 7.0, so that threshold is currently non-binding under the existing path. Test-only threshold 10.1 was used to exercise the rejection branch; production threshold was not changed.
+- Tests only; no `main.py`, Strategy B formulas/thresholds, risk, leverage, TP/SL, DB, credentials, signal generation, order behavior or deployment changed.
+- No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`.
+- Next: continue the audit with additional boundary cases (e.g. SHORT-side equivalents and live quote revalidation) or proceed to the remaining cancellation regression. Preserve current Strategy B behavior; any production threshold change requires separate evidence and approval.
