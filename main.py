@@ -781,7 +781,8 @@ def _reset_ws_connection_state() -> int:
 
     A trade-built minute may be partial when the socket drops. It must never
     be carried into the next connection and later published as a closed candle.
-    Previously closed diagnostic frames and deduplication history are retained.
+    Closed diagnostic frames are cleared so a new epoch must establish its own
+    continuous window. Trade-ID deduplication history is retained.
     """
     discarded = len(ws_current_minute)
     ws_current_minute.clear()
