@@ -246,6 +246,42 @@ def test_subscription_handshake_fails_closed_when_one_ack_is_missing():
         raise AssertionError("missing subscription acknowledgement must fail closed")
 
 
+
+
+def _ws_frame(open_times):
+    return pd.DataFrame([{
+        "open_time": ts,
+        "close_time": ts + 59_999,
+    } for ts in open_times])
+
+
+def test_ws_frame_requires_minimum_contiguous_closed_minutes():
+    start = 1_000_000
+    frame = _ws_frame([start + i * 60_000 for i in range(main.MIN_CANDLE_ROWS)])
+    current_ms = int(frame["close_time"].iloc[-1]) + 30_000
+
+    assert main._is_usable_ws_1m_frame(frame, current_ms) is True
+
+
+def test_ws_frame_rejects_one_missing_minute():
+    start = 1_000_000
+    open_times = [start + i * 60_000 for i in range(main.MIN_CANDLE_ROWS)]
+    open_times[main.MIN_CANDLE_ROWS // 2] += 60_000
+    frame = _ws_frame(open_times)
+    current_ms = int(frame["close_time"].iloc[-1]) + 30_000
+
+    assert main._is_usable_ws_1m_frame(frame, current_ms) is False
+
+
+def test_ws_frame_rejects_stale_or_not_yet_closed_tail():
+    start = 1_000_000
+    frame = _ws_frame([start + i * 60_000 for i in range(main.MIN_CANDLE_ROWS)])
+    last_close = int(frame["close_time"].iloc[-1])
+
+    assert main._is_usable_ws_1m_frame(frame, last_close + 90_001) is False
+    assert main._is_usable_ws_1m_frame(frame, last_close - 1) is False
+
+
 def test_ws_subscription_diagnostics_show_ack_counts_and_stream_epoch():
     rendered = main.format_ws_subscription_diagnostics({
         "subscriptions_expected": 14,
