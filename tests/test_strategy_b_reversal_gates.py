@@ -281,7 +281,7 @@ def test_strategy_b_rejects_net_rr_below_threshold(monkeypatch):
 def test_strategy_b_raw_score_threshold_is_applied_after_prior_gates(monkeypatch):
     frames = _aligned_buy_frames(monkeypatch)
     diagnostics = {}
-    monkeypatch.setattr(main, "MIN_SCALPER_RAW_SCORE", 10.0)
+    monkeypatch.setattr(main, "MIN_SCALPER_RAW_SCORE", 10.1)
 
     signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
 
