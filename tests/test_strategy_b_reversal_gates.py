@@ -165,7 +165,7 @@ def _aligned_buy_frames(monkeypatch, *, m5_overrides=None, m15_overrides=None,
             "close": 100.5, "high": 100.6, "low": 100.3, "atr": 0.2, "adx": 20.0,
             "ema20": 100.2, "ema50": 100.0, "vwap": 100.3, "vol_ratio": 1.3,
             "swing_high_prev": 101.0, "range_high_20": 101.0, "range_low_20": 99.0,
-        } | (m15_overrides or {})),
+        } | (m15_overrides or {}))),
     ])
     enriched["5m"] = pd.DataFrame([
         _row(close=100.3, ema20=100.2, ema50=100.0,
@@ -173,13 +173,13 @@ def _aligned_buy_frames(monkeypatch, *, m5_overrides=None, m15_overrides=None,
         _row(**({
             "close": 100.3, "ema20": 100.2, "ema50": 100.0,
             "macd": 0.2, "macd_signal": 0.1, "rsi": 60.0,
-        } | (m5_overrides or {})),
+        } | (m5_overrides or {}))),
     ])
     enriched["1m"] = pd.DataFrame([
         _row(close=100.3, ema20=100.2, macd=0.2, macd_signal=0.1),
         _row(**({
             "close": 100.3, "ema20": 100.2, "macd": 0.2, "macd_signal": 0.1,
-        } | (m1_overrides or {})),
+        } | (m1_overrides or {}))),
     ])
 
     monkeypatch.setattr(
