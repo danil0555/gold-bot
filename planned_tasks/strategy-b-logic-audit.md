@@ -45,7 +45,7 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 
 ### New work queue
 - [ ] Obtain/retrieve timestamp-aligned BCH BingX REST candles for 2026-11-29 21:30–23:05 Moscow time; replay every existing gate at each scan boundary. If the exchange no longer exposes the window, record the data gap rather than infer indicator values.
-- [ ] Build an isolated research-only early-reversal diagnostic candidate (no Telegram delivery, no production signal path). Compare it against Strategy B using lead time, false-positive rate, independent UTC-day/regime coverage, MAE/MFE and net performance after realistic costs.
+- [x] Build and run the isolated research-only early-reversal diagnostic (PR #70, merged as `9e0f887359543b40d9ca19ff4138c139e56abc16`). Four symbols, 7 days, closed 1m/5m/15m/1h bars, 300-bar warm-up, next-1m-open entry, 5/15/30/60m forward returns, MAE/MFE, lead time and fixed 12 bps screening cost. Exact-head CI/replay run #46395806838 passed; artifact 15366021910 (expires 2026-12-14).
 - [ ] Add deterministic tests for Strategy B's existing early gates and trend alignment, including: bearish 1m while 1H remains bullish; extension >2.2 ATR; exhaustion regime; bearish 1H but missing 5m RSI/MACD; structural BOS/sweep; VWAP and volume boundaries. Tests must preserve current behavior.
 - [ ] Continue WS startup/reconnect completeness review; REST remains authoritative for Strategy B.
 - [ ] Keep all production Strategy B formulas/thresholds, risk, leverage, TP/SL, DB, order execution and FadeHost deployment unchanged pending evidence and explicit approval.
@@ -87,3 +87,16 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [ ] Resolve time-basis/candle-boundary discrepancy between the previously archived late FadeHost logs and replay snapshots before using those logs as synchronized evidence.
 - [ ] Prototype isolated diagnostic-only early-reversal evaluator; do not wire to production signals or weaken Strategy B. Validate on independent UTC-day blocks and regimes, false positives, lead time, MAE/MFE and realistic fees/spread/slippage/funding.
 - [ ] Continue WebSocket per-symbol subscription-ack and stream-epoch review. REST remains authoritative.
+
+
+## Early-reversal diagnostic — completed, research-only (2026-11-30)
+
+- [x] PR #70 merged; isolated script, five offline tests, branch-scoped historical replay and artifact. No Telegram, production signal path, DB, account or order access.
+- [x] BCH/BTC/ETH/SOL 7-day event study. Candidate: bearish 1m + weakening 5m (RSI <50 and MACD below signal) while 15m/1h remain bullish. Baseline: bearish 1m only. 60m cooldown per symbol/event type.
+- [x] BCH event caught retrospectively: trigger 21:29:59.999 UTC, entry 214.16 at next 1m open, 2m to first close beyond the fixed 12 bps cost threshold; forward net returns +62.71/+95.40/+92.13/+143.96 bps at 5/15/30/60m.
+- [x] Overall candidate sample: 45 events across 7 UTC-date clusters. Mean net returns -10.874/-10.810/-7.743/+5.584 bps; median -12.000/-10.559/-14.057/-4.507; win rates 13.33/37.78/33.33/46.67%. 60m positive mean is contradicted by negative median and <50% win rate. Do not call UTC-date clusters independent samples.
+- [x] Candidate 60m median time to first net-positive 1m close: 7m; 31.11% had no such close within a fully observed 60m window. This is post-entry time-to-threshold, not pre-reversal lead time.
+- [x] Strategy B directional gates would accept neither LONG nor SHORT at the 45 candidate timestamps. This is a gate-level comparison, not a full builder replay.
+- [x] Decision: no evidence for a generalizable edge; retain research-only. No production Strategy B/risk/leverage/TP-SL/DB/order/deployment changes.
+- [ ] Expand only with longer independent out-of-sample windows, more symbols, untouched holdout, robust trend/range coverage and measured per-symbol spread/fees/funding/slippage. Require improvement in median and win rate, not only mean.
+- [ ] Continue WebSocket per-symbol subscription-ack and stream-epoch review; REST remains authoritative.

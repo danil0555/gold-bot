@@ -22,3 +22,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - PR #68 continuation: BCH-USDT historical replay completed against BingX closed candles; TP1 and later SL price touches reproduced, while strict 1H/15m SHORT gates remained false. See the 2026-11-30 session archive and \`planned_tasks/strategy-b-logic-audit.md\` for exact timestamps and limitations.
+
+
+- [2026-11-30 — early-reversal diagnostic research](2026-11-30-early-reversal-diagnostic.md): PR #70 merged; 7-day BingX replay across BCH/BTC/ETH/SOL caught the BCH selloff retrospectively but did not show a robust cross-symbol edge. Diagnostic remains research-only.
