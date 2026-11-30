@@ -14,7 +14,7 @@ PATH = "/openApi/swap/v3/quote/klines"
 INTERVAL_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
 KLINE_LIMIT = 300
 FUNCTIONS = {"safe_float", "indicators", "enrich_scalper_series", "_detect_market_regime", "_strategy_b_quality_score", "build_signal_b"}
-CONSTANTS = {"STRATEGY_B", "MIN_RR", "MIN_SCALPER_RAW_SCORE", "MIN_QUALITY_SCORE", "MIN_NET_RR", "MIN_SCALPER_ADX", "MIN_VOLUME_RATIO", "MIN_ATR_PCT", "MAX_ATR_PCT", "MAX_EXTENSION_ATR", "TP1_R", "TP2_R", "MIN_CANDLE_ROWS", "TAKER_FEE_RATE", "DEFAULT_SYNTHETIC_SPREAD_PCT", "DEFAULT_SLIPPAGE_PCT"}
+CONSTANTS = {"STRATEGY_B", "MIN_RR", "MIN_SCALPER_RAW_SCORE", "MIN_QUALITY_SCORE", "MIN_NET_RR", "MIN_SCALPER_ADX", "MIN_VOLUME_RATIO", "MIN_ATR_PCT", "MAX_ATR_PCT", "MAX_EXTENSION_ATR", "TP1_R", "TP2_R", "MIN_CANDLE_ROWS", "KLINE_LIMIT", "TAKER_FEE_RATE", "DEFAULT_SYNTHETIC_SPREAD_PCT", "DEFAULT_SLIPPAGE_PCT"}
 LAST_REQUEST = 0.0
 
 def parse_utc(s):
@@ -38,6 +38,8 @@ def load_builder(path="main.py"):
     if missing: raise RuntimeError(f"Strategy B AST extraction incomplete: {sorted(missing)}")
     ns = {"Any": Any, "math": math, "os": os, "np": np, "pd": pd}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), path, "exec"), ns)
+    if int(ns["KLINE_LIMIT"]) != KLINE_LIMIT:
+        raise RuntimeError(f"Replay KLINE_LIMIT={KLINE_LIMIT} differs from production {ns['KLINE_LIMIT']}")
     return ns, digest
 
 def parse_row(row, step):
