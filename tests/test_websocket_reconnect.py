@@ -167,3 +167,26 @@ def test_subscription_handshake_fails_closed_when_one_ack_is_missing():
         assert "ETH-USDT@trade" in str(exc)
     else:
         raise AssertionError("missing subscription acknowledgement must fail closed")
+
+
+def test_ws_subscription_diagnostics_show_ack_counts_and_stream_epoch():
+    rendered = main.format_ws_subscription_diagnostics({
+        "subscriptions_expected": 14,
+        "subscriptions_acknowledged": 14,
+        "stream_epoch": 3,
+    })
+
+    assert "Подписки WS (подтверждено): 14/14" in rendered
+    assert "Поколение потока WS: 3" in rendered
+    assert "не гарантирует полноту потока данных" in rendered
+
+
+def test_ws_subscription_diagnostics_handle_missing_and_invalid_values():
+    rendered = main.format_ws_subscription_diagnostics({
+        "subscriptions_expected": None,
+        "subscriptions_acknowledged": "invalid",
+        "stream_epoch": -2,
+    })
+
+    assert "Подписки WS (подтверждено): 0/0" in rendered
+    assert "Поколение потока WS: 0" in rendered
