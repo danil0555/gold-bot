@@ -502,8 +502,9 @@ def test_strategy_b_atr_percent_boundaries_are_inclusive(monkeypatch):
             m15_overrides=(common | {"atr": atr}),
             m15_previous_overrides={"swing_high_prev": 99.9},
         )
-        signal = main.build_signal_b("swap", "BTC-USDT", frames)
-        assert signal is not None
+        diagnostics = {}
+        signal = main.build_signal_b("swap", "BTC-USDT", frames, diagnostics=diagnostics)
+        assert signal is not None, diagnostics
         assert signal["side"] == "BUY"
 
     for atr in (main.MIN_ATR_PCT - 0.001, main.MAX_ATR_PCT + 0.001):
