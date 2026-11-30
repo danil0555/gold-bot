@@ -2143,7 +2143,25 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
         active_strategies = "B,C,D,E" if ENABLE_ADDON_STRATEGIES else "B"
         log.info("SCAN #%s START market=USDT-M Futures planned=%s strategies=%s",
                  scan_no, len(SYMBOLS), active_strategies)
-        expire_stale_signals()
+        try:
+            expire_stale_signals()
+        except Exception as exc:
+            # Preparation failed before any symbol was attempted. Finalize the
+            # current scan so status diagnostics cannot remain stuck as running.
+            # Keep the previous completed-scan duration/results/rejection data.
+            finished_utc = utc_text()
+            system_status["last_scan_finished"] = finished_utc
+            system_status["last_scan_duration_sec"] = round(
+                max(0.0, time.monotonic() - scan_started), 2
+            )
+            system_status["last_scan_current_symbol"] = None
+            system_status["last_scan_started_monotonic"] = None
+            system_status["last_scan_symbol_results_live"] = {}
+            system_status["last_scan_summary"] = (
+                f"Сканирование не начато: ошибка подготовки ({type(exc).__name__})"
+            )
+            log.exception("SCAN #%s PREPARATION_FAILED during stale-signal expiry", scan_no)
+            raise
 
         for symbol in SYMBOLS:
             key = ("swap", symbol)
