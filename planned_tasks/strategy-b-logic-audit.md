@@ -56,7 +56,7 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Add deterministic reversal-gate tests and run them in CI. PR #64 merged as 5f48158983f64a4beaef03b916fa099447539ebd; exact-head CI #46325734996 passed (106 total tests across all workflow pytest steps).
 - [x] Pin current behavior: bearish 1m/5m/15m does not override bullish 1H for Strategy B SHORT; extension, exhaustion and low-ADX global gates reject before direction selection.
 - [ ] Add further deterministic tests for 5m RSI/MACD boundary, structural BOS vs sweep, VWAP, volume, raw-score and net-RR gates.
-- [ ] WS lifecycle follow-up: subscription acknowledgements are not validated per symbol; reconnect does not explicitly invalidate in-flight minute state or tag a new stream epoch. Add tests for disconnect mid-minute, reconnect with a minute gap, late/out-of-order trade, and missing subscription acknowledgement. Keep WS diagnostic-only; REST remains authoritative.
+- [x] WS lifecycle follow-up: partial-minute reset tests were added in PR #66; per-symbol subscription acknowledgements and a connection stream epoch were added in PR #72. Keep WS diagnostic-only; REST remains authoritative.
 - [ ] Build a timestamp-aligned BCH historical replay using BingX public swap klines (1m/5m/15m/1h/4h), closed bars only, and the exact Strategy B code. Required window: 2026-11-29 21:30–23:05 Moscow (18:30–20:05 UTC). Output per-scan values and first rejecting gate. If API history is unavailable, state that explicitly rather than estimate.
 
 
@@ -65,8 +65,8 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Clear in-flight `ws_current_minute` state in the WebSocket loop's `finally` block on every disconnect/exit, preventing a partial minute from the old connection being carried into a new stream. Closed diagnostic frames and trade-ID deduplication history are retained.
 - [x] Add `tests/test_websocket_reconnect.py`: partial-minute discard, new partial minute after reconnect, and late/out-of-order trade behavior. Add test to CI.
 - [x] PR #66 merged as `a091c8d1185c036fc048bc3be2a1a2f4029ce493`; exact-head CI #46384806414 passed. The optional 7-day add-on backtest was skipped by its branch condition.
-- [ ] Validate per-symbol subscription acknowledgement behavior against actual BingX response payloads before implementing any ack-state logic.
-- [ ] Consider explicit stream epochs / full-minute completeness markers. WS remains diagnostic-only; REST remains authoritative for Strategy B.
+- [x] Validate the documented BingX Swap trade-subscription response shape (correlated request id, code=0 success) and implement fail-closed acknowledgement validation in PR #72. No live socket handshake was run; protocol behavior is covered by deterministic fixtures.
+- [x] Add a diagnostic stream_epoch incremented only after all subscription acknowledgements succeed. This marks a successfully subscribed connection only; it does not prove complete delivery or full-minute integrity. WS remains diagnostic-only; REST remains authoritative for Strategy B.
 
 ## BCH replay status
 
@@ -100,3 +100,14 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Decision: no evidence for a generalizable edge; retain research-only. No production Strategy B/risk/leverage/TP-SL/DB/order/deployment changes.
 - [ ] Expand only with longer independent out-of-sample windows, more symbols, untouched holdout, robust trend/range coverage and measured per-symbol spread/fees/funding/slippage. Require improvement in median and win rate, not only mean.
 - [ ] Continue WebSocket per-symbol subscription-ack and stream-epoch review; REST remains authoritative.
+
+
+## PR #72 WebSocket subscription acknowledgement validation (2026-11-30)
+
+- [x] PR #72 merged as 63f7ad8305d813e51541e7be1e3055ba4de1bd4f; exact-head CI run #46397804123 passed on head 75c0549509acc8f6f7d920941ae67692d89b7c74.
+- [x] BingX official Swap WebSocket reference confirms request id correlation and code=0 success response for subscriptions. No live production socket was opened; deterministic fixtures cover documented response forms.
+- [x] Every configured symbol's ack is correlated by unique request id; malformed, nonzero-code or mismatched-channel responses fail closed; missing ack after 15s causes reconnect.
+- [x] connected is true only after all symbol acknowledgements; expected/acknowledged counts and stream_epoch are tracked; ack count resets on disconnect.
+- [x] All WebSocket reconnect lifecycle tests passed, including missing-ack timeout. All remaining CI test groups passed; external replay/backtest steps skipped by branch filters.
+- [x] No production strategy, REST candle source, DB, risk, leverage, order behavior, or deployment changed.
+- [ ] Future only: if useful, expose acknowledged/expected counts in the Telegram status panel. Do not treat stream_epoch as proof of full trade-feed completeness.
