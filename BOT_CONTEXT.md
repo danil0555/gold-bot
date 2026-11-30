@@ -428,3 +428,14 @@ Next work:
 - BingX public swap kline endpoint is documented as /openApi/swap/v3/quote/klines with symbol/interval/startTime/endTime/limit; project already has a read-only fetch pattern in scripts/backtest_addons.py. Direct API access from this ChatGPT environment was unavailable, so no timestamp-aligned BCH candles were retrieved and no per-gate replay has been claimed.
 - Next: build a standalone, read-only BCH Strategy B replay script that reuses the exact production builder via AST extraction or equivalent, fetches BingX 1m/5m/15m/1h/4h candles, enforces closed bars and timestamp alignment, and emits every gate/reason around 2026-11-29 21:30–23:05 Moscow time. Run it in GitHub Actions only if a safe artifact workflow can be added; otherwise retain it as a tested research utility and report that the data replay is blocked. Do not infer missing candles.
 - Keep production Strategy B, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, DB, credentials, live orders and FadeHost deployment unchanged.
+
+
+## 2026-11-30 continuation — PR #65 and #66
+
+- PR #65 merged as `d8f939432bdb54735f2ef5fa4ea76073403fc457`; docs-only checkpoint records PR #64 and BCH/WebSocket audit.
+- PR #66 merged as `a091c8d1185c036fc048bc3be2a1a2f4029ce493`; exact-head CI run #46384806414 passed. CI covered syntax/import safety, all existing tests, and three new WebSocket reconnect lifecycle tests. The optional 7-day addon backtest was skipped by its branch condition.
+- PR #66 adds `_reset_ws_connection_state()`, called from the WebSocket loop's `finally` block. It discards in-flight per-symbol partial minutes at disconnect while preserving closed diagnostic frames and trade-ID deduplication history. Tests cover partial-minute discard, first trade after reconnect, and late/out-of-order trade behavior.
+- WebSocket candles remain diagnostic-only. Strategy B continues to use BingX REST candles as authoritative. No per-symbol subscription-ack validation or explicit stream-epoch/completeness proof has been implemented; do not promote WS candles into signal input.
+- Historical BCH replay remains incomplete: this session has not obtained timestamp-aligned candles for 2026-11-29 18:30–20:05 UTC. The available archived logs start about 59 minutes after the reported signal, and direct API retrieval was unavailable from this session. No exact replay or first-rejecting-gate claim is made.
+- Current GitHub main checkpoint: `a091c8d1185c036fc048bc3be2a1a2f4029ce493`. Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no deployment/restart was performed.
+- Next: build and validate a read-only BCH historical replay utility with closed-bar alignment and exact Strategy B gate diagnostics; determine whether BingX still serves the requested historical window. Keep production strategy, risk, leverage, TP/SL, DB, credentials, orders and deployment unchanged.
