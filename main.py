@@ -709,13 +709,10 @@ def _append_closed_ws_candle(symbol: str, candle: dict[str, Any]) -> None:
     }
     if min(row["open"], row["high"], row["low"], row["close"]) <= 0:
         return
-    base = candle_cache.get(("swap", symbol, "1m"))
+    # Keep this buffer strictly WS-derived. Mixing REST candles here would
+    # make a REST-filled history look like continuous WebSocket coverage.
     frame = ws_1m_frames.get(symbol)
-    pieces = []
-    if base is not None and not base.empty:
-        pieces.append(base)
-    if frame is not None and not frame.empty:
-        pieces.append(frame)
+    pieces = [frame] if frame is not None and not frame.empty else []
     pieces.append(pd.DataFrame([row]))
     merged = pd.concat(pieces, ignore_index=True)
     merged = (merged.drop_duplicates("open_time", keep="last")
@@ -788,6 +785,10 @@ def _reset_ws_connection_state() -> int:
     """
     discarded = len(ws_current_minute)
     ws_current_minute.clear()
+    # Closed candles from the previous connection cannot prove continuity
+    # across a disconnect. Start the next diagnostic window from an empty
+    # WS-only buffer; REST remains independently authoritative for Strategy B.
+    ws_1m_frames.clear()
     if discarded:
         log.info("BingX WebSocket: discarded %s in-flight partial minute(s) at disconnect", discarded)
     return discarded
