@@ -28,3 +28,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — WebSocket subscription acknowledgement validation](2026-11-30-websocket-subscription-ack.md): PR #72 merged; exact-head CI passed. All configured trade subscriptions must acknowledge before the socket is marked connected; REST remains authoritative.
+
+
+- [2026-11-30 — Telegram WebSocket status diagnostics](2026-11-30-ws-status-diagnostics.md): PR #74 merged; Telegram status now exposes acknowledged/expected subscriptions and stream epoch, with a data-completeness caveat. Exact-head CI passed.
