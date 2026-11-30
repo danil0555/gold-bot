@@ -219,3 +219,13 @@ Source: current main after PR #98, f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d; mai
 
 ### Safety
 No Strategy B formula/gate/threshold, risk, leverage, SL/TP, DB schema/data, credentials, real-order behavior or deployment changed.
+
+
+## PR #100 — WS event-time OHLC ordering (2026-12-01)
+
+- [x] Correct same-minute diagnostic candle open/close ordering: store first/last exchange event timestamps and update open/close by T rather than message-arrival order.
+- [x] Preserve high/low and volume accumulation; equal-millisecond ties remain arrival-ordered. Trades from a prior minute after the current minute has advanced remain ignored.
+- [x] Add deterministic regression test where a later event arrives before an earlier event, then a third event advances close.
+- [x] PR #100 merged as 6a67e52361d04d95e317b7b832f0381e8275293d; exact-head CI run 46539629194 passed all 15 required deterministic/import/compile steps on 425cebd51f215ee8bca9590bbb2558d3f076f425. Optional external research jobs were skipped.
+- [x] Runtime change is diagnostic WS aggregation only. Strategy B continues to use REST 1m; no strategy, risk, leverage, SL/TP, DB, credentials, order execution or deployment changes.
+- [ ] Continue coverage diagnostics and bounded historicalTrades fromId validation; no monotonic sequence or completeness guarantee has been established.
