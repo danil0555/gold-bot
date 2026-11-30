@@ -167,6 +167,8 @@ ws_seen_trade_ids: dict[str, tuple[deque, set[str]]] = {}
 ws_status = {
     "connected": False, "last_message": None, "reconnects": 0,
     "trades_received": 0, "candles_closed": 0, "last_trade_symbol": None,
+    "subscriptions_expected": 0, "subscriptions_acknowledged": 0,
+    "stream_epoch": 0,
 }
 latest_prices: dict[tuple[str, str], float] = {}
 latest_quotes: dict[tuple[str, str], dict[str, Any]] = {}
@@ -778,6 +780,92 @@ def _reset_ws_connection_state() -> int:
     return discarded
 
 
+def _consume_ws_subscription_ack(payload: Any, pending: dict[str, str]) -> bool:
+    """Consume only a correlated BingX subscription acknowledgement.
+
+    BingX documents a response containing the request id and code (0 = success).
+    Some response variants also echo dataType; when present it must match.
+    Unrelated market-data messages and unknown ids are not acknowledgements.
+    """
+    if not isinstance(payload, dict):
+        return False
+    request_id = str(payload.get("id") or "")
+    if not request_id or request_id not in pending:
+        return False
+    try:
+        code = int(payload.get("code"))
+    except (TypeError, ValueError):
+        raise ConnectionError(
+            f"Некорректное подтверждение WebSocket-подписки id={request_id}"
+        )
+    expected_data_type = pending[request_id]
+    returned_data_type = payload.get("dataType")
+    if returned_data_type and str(returned_data_type) != expected_data_type:
+        raise ConnectionError(
+            f"Подтверждение WebSocket id={request_id} относится к "
+            f"{returned_data_type}, ожидалось {expected_data_type}"
+        )
+    if code != 0:
+        message = str(payload.get("msg") or "без описания")
+        raise ConnectionError(
+            f"BingX отклонил WebSocket-подписку {expected_data_type}: "
+            f"code={code}, msg={message}"
+        )
+    pending.pop(request_id, None)
+    return True
+
+
+async def _await_ws_subscription_acks(ws: Any, symbols: list[str],
+                                      timeout_sec: float = 15.0) -> int:
+    """Send all trade subscriptions and require a correlated success ack for each."""
+    pending: dict[str, str] = {}
+    for symbol in symbols:
+        request_id = str(uuid.uuid4())
+        data_type = f"{symbol}@trade"
+        pending[request_id] = data_type
+        await ws.send_json({
+            "id": request_id,
+            "reqType": "sub",
+            "dataType": data_type,
+        })
+
+    deadline = asyncio.get_running_loop().time() + float(timeout_sec)
+    while pending:
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            missing = ", ".join(pending.values())
+            raise TimeoutError(
+                f"Нет подтверждения BingX для {len(pending)} подписок: {missing}"
+            )
+        try:
+            message = await asyncio.wait_for(ws.receive(), timeout=remaining)
+        except asyncio.TimeoutError as exc:
+            missing = ", ".join(pending.values())
+            raise TimeoutError(
+                f"Истёк тайм-аут подтверждения BingX; нет ack: {missing}"
+            ) from exc
+        if message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.CLOSE):
+            raise ConnectionError("BingX WebSocket закрыт до подтверждения подписок")
+        if message.type == aiohttp.WSMsgType.ERROR:
+            raise ConnectionError(f"WebSocket error до подтверждения подписок: {ws.exception()}")
+        if message.type == aiohttp.WSMsgType.BINARY:
+            raw = message.data
+        elif message.type == aiohttp.WSMsgType.TEXT:
+            raw = message.data
+        else:
+            continue
+        decoded = _decode_bingx_ws_message(raw).strip()
+        if decoded.lower() == "ping":
+            await ws.send_str("Pong")
+            continue
+        try:
+            payload = json.loads(decoded)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        _consume_ws_subscription_ack(payload, pending)
+    return len(symbols)
+
+
 async def bingx_kline_websocket_loop() -> None:
     """Публичный read-only trade stream USDT-M Futures; 1m свечи строятся из сделок."""
     delay = 2
@@ -790,15 +878,18 @@ async def bingx_kline_websocket_loop() -> None:
                 BINGX_SWAP_WS_URL, heartbeat=None, autoping=False,
                 receive_timeout=75, max_msg_size=4 * 1024 * 1024
             ) as ws:
+                ws_status["connected"] = False
+                ws_status["subscriptions_expected"] = len(SYMBOLS)
+                ws_status["subscriptions_acknowledged"] = 0
+                acknowledged = await _await_ws_subscription_acks(ws, SYMBOLS)
+                ws_status["subscriptions_acknowledged"] = acknowledged
+                ws_status["stream_epoch"] = int(ws_status.get("stream_epoch", 0)) + 1
                 ws_status["connected"] = True
                 delay = 2
-                log.info("BingX WebSocket подключён; trade-подписок: %s", len(SYMBOLS))
-                for symbol in SYMBOLS:
-                    await ws.send_json({
-                        "id": str(uuid.uuid4()),
-                        "reqType": "sub",
-                        "dataType": f"{symbol}@trade",
-                    })
+                log.info(
+                    "BingX WebSocket подключён; подтверждены подписки: %s/%s; stream epoch: %s",
+                    acknowledged, len(SYMBOLS), ws_status["stream_epoch"]
+                )
                 async for message in ws:
                     if message.type == aiohttp.WSMsgType.BINARY:
                         raw = message.data
@@ -832,12 +923,14 @@ async def bingx_kline_websocket_loop() -> None:
             raise
         except Exception as exc:
             ws_status["connected"] = False
+            ws_status["subscriptions_acknowledged"] = 0
             ws_status["reconnects"] = int(ws_status.get("reconnects", 0)) + 1
             log.warning("BingX WebSocket отключён: %s; повтор через %ss", exc, delay)
             await asyncio.sleep(delay)
             delay = min(delay * 2, WS_RECONNECT_MAX_SEC)
         finally:
             ws_status["connected"] = False
+            ws_status["subscriptions_acknowledged"] = 0
             _reset_ws_connection_state()
 
 
