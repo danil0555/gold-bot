@@ -154,6 +154,42 @@ def test_subscription_handshake_requires_ack_for_every_symbol():
     assert len(ws.sent_json) == 2
 
 
+def test_subscription_handshake_processes_trade_frames_before_final_ack(monkeypatch):
+    class _EarlyTradeWs(_FakeWs):
+        async def send_json(self, payload):
+            self.sent_json.append(payload.copy())
+            if len(self.sent_json) == 1:
+                self.messages.append(SimpleNamespace(
+                    type=aiohttp.WSMsgType.TEXT,
+                    data=json.dumps({
+                        "dataType": "BTC-USDT@trade",
+                        "data": [{"s": "BTC-USDT", "t": "early-1", "T": 120_001,
+                                  "p": "100.5", "q": "2"}],
+                    }),
+                ))
+            self.messages.append(SimpleNamespace(
+                type=aiohttp.WSMsgType.TEXT,
+                data=json.dumps({"id": payload["id"], "code": 0, "msg": ""}),
+            ))
+
+    monkeypatch.setattr(main, "ws_current_minute", {})
+    monkeypatch.setattr(main, "ws_seen_trade_ids", {})
+    monkeypatch.setattr(main, "ws_status", {
+        "trades_received": 0, "candles_closed": 0, "last_trade_symbol": None,
+        "last_message": None,
+    })
+    ws = _EarlyTradeWs()
+    acknowledged = asyncio.run(
+        main._await_ws_subscription_acks(ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=1)
+    )
+
+    assert acknowledged == 2
+    assert main.ws_current_minute["BTC-USDT"]["open_time"] == 120_000
+    assert main.ws_current_minute["BTC-USDT"]["open"] == 100.5
+    assert main.ws_current_minute["BTC-USDT"]["volume"] == 2.0
+    assert main.ws_status["trades_received"] == 1
+
+
 def test_subscription_handshake_fails_closed_when_one_ack_is_missing():
     ws = _FakeWs({"BTC-USDT"})
 
