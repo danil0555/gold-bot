@@ -13,3 +13,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 ## Sessions
 
 - [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
+
+
+- PR #64 continuation: Strategy B reversal-gate tests merged; WebSocket reconnect audit and BCH replay next steps recorded in BOT_CONTEXT.md and the current session archive.
