@@ -14,7 +14,7 @@ def make_frame(opens,step):
 
 def test_asof_closed_uses_only_closed_bars_and_production_lookback():
     frame=make_frame([i*60_000 for i in range(400)],60_000)
-    out=replay.asof_closed(frame,350*60_000+20_000)
+    out=replay.asof_closed(frame,350*60_000+59_999)
     assert len(out)==300
     assert int(out.iloc[-1].close_time)<=350*60_000+20_000
     assert int(out.iloc[-1].open_time)==350*60_000
@@ -37,6 +37,7 @@ def test_contiguous_validation_rejects_missing_candle():
 def test_builder_is_extracted_verbatim_from_current_main():
     ns,digest=replay.load_builder()
     assert len(digest)==64
+    assert ns["KLINE_LIMIT"]==replay.KLINE_LIMIT==300
     assert ns["MIN_CANDLE_ROWS"]==205
     assert ns["MAX_EXTENSION_ATR"]==2.2
     assert ns["MIN_SCALPER_ADX"]==18.0
