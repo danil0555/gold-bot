@@ -764,6 +764,20 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
         log.exception("Ошибка агрегации WebSocket trade для %s", symbol)
 
 
+def _reset_ws_connection_state() -> int:
+    """Discard in-flight minutes at every disconnect/reconnect boundary.
+
+    A trade-built minute may be partial when the socket drops. It must never
+    be carried into the next connection and later published as a closed candle.
+    Previously closed diagnostic frames and deduplication history are retained.
+    """
+    discarded = len(ws_current_minute)
+    ws_current_minute.clear()
+    if discarded:
+        log.info("BingX WebSocket: discarded %s in-flight partial minute(s) at disconnect", discarded)
+    return discarded
+
+
 async def bingx_kline_websocket_loop() -> None:
     """Публичный read-only trade stream USDT-M Futures; 1m свечи строятся из сделок."""
     delay = 2
@@ -824,6 +838,7 @@ async def bingx_kline_websocket_loop() -> None:
             delay = min(delay * 2, WS_RECONNECT_MAX_SEC)
         finally:
             ws_status["connected"] = False
+            _reset_ws_connection_state()
 
 
 
