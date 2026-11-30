@@ -211,3 +211,86 @@ def test_stale_signal_expiry_failure_finalizes_scan_and_preserves_previous_resul
         assert status["last_scan_stages"] == {"previous_stage": 3}
 
     asyncio.run(scenario())
+
+
+def test_scan_stops_after_signal_cap_and_finalizes_partial_universe(monkeypatch):
+    import asyncio
+    import main
+
+    async def scenario():
+        status = {}
+        analyzed = []
+        saved = []
+
+        async def fake_analyze(market, symbol, strategy, diagnostics=None, frames_out=None):
+            analyzed.append(symbol)
+            diagnostics.update({"stage": "accepted", "reason": "accepted"})
+            return {
+                "symbol": symbol,
+                "side": "BUY",
+                "quality_score": 90.0,
+                "net_rr": 2.0,
+            }
+
+        def fake_save(signal):
+            saved.append(signal["symbol"])
+            return len(saved)
+
+        monkeypatch.setattr(main, "_scan_lock", asyncio.Lock())
+        monkeypatch.setattr(main, "system_status", status)
+        monkeypatch.setattr(main, "SYMBOLS", ["BTC-USDT", "ETH-USDT", "SOL-USDT", "XRP-USDT"])
+        monkeypatch.setattr(main, "MAX_SIGNALS_PER_CYCLE", 2)
+        monkeypatch.setattr(main, "ENABLE_ADDON_STRATEGIES", False)
+        monkeypatch.setattr(main, "_unavailable_symbols", set())
+        monkeypatch.setattr(main, "expire_stale_signals", lambda: None)
+        monkeypatch.setattr(main, "analyze_market_symbol", fake_analyze)
+        monkeypatch.setattr(main, "save_signal", fake_save)
+        monkeypatch.setattr(main, "utc_text", lambda: "2026-12-01 10:00:00")
+
+        found = await main.scan_market()
+
+        assert analyzed == ["BTC-USDT", "ETH-USDT"]
+        assert saved == ["BTC-USDT", "ETH-USDT"]
+        assert len(found) == 2
+        assert status["last_scan_finished"] == "2026-12-01 10:00:00"
+        assert status["last_scan_started_monotonic"] is None
+        assert status["last_scan_current_symbol"] is None
+        assert status["last_scan_checked"] == 2
+        assert status["last_scan_completed"] == 2
+        assert status["last_scan_symbol_results"] == {
+            "BTC-USDT": "принят сигнал BUY",
+            "ETH-USDT": "принят сигнал BUY",
+        }
+        assert status["last_scan_summary"].startswith(
+            "checked=2/4; unavailable_skipped=0; accepted=2; duration="
+        )
+        assert float(status["last_scan_summary"].split("duration=", 1)[1][:-1]) >= 0.0
+
+    asyncio.run(scenario())
+
+
+def test_cancellation_while_waiting_for_scan_lock_does_not_start_scan(monkeypatch):
+    import asyncio
+    import pytest
+    import main
+
+    async def scenario():
+        lock = asyncio.Lock()
+        await lock.acquire()
+        status = {"scan_count": 7, "last_scan_summary": "previous completed scan"}
+        monkeypatch.setattr(main, "_scan_lock", lock)
+        monkeypatch.setattr(main, "system_status", status)
+
+        task = asyncio.create_task(main.scan_market())
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert status == {
+            "scan_count": 7,
+            "last_scan_summary": "previous completed scan",
+        }
+        lock.release()
+
+    asyncio.run(scenario())
