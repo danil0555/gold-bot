@@ -2163,6 +2163,7 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
             checked += 1
             diag: dict[str, str] = {"stage": "starting", "reason": "анализ не завершён"}
             shared_frames: dict[str, pd.DataFrame] = {}
+            symbol_cancelled = False
             try:
                 log.info("SCAN #%s %s ANALYSIS_START progress=%s/%s",
                          scan_no, symbol, completed + 1, len(SYMBOLS))
@@ -2202,6 +2203,10 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
                         symbol_results[symbol] = reason
                         log.info("SCAN #%s %s B_NOT_SAVED: %s", scan_no, symbol, reason)
             except asyncio.CancelledError:
+                symbol_cancelled = True
+                symbol_results[symbol] = (
+                    f"анализ отменён (этап: {diag.get('stage', 'unknown')})"
+                )
                 _finalize_cancelled_scan(
                     system_status, scan_started, symbol_results, utc_text()
                 )
@@ -2218,7 +2223,10 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
                 symbol_results[symbol] = reason
                 log.exception("SCAN #%s %s INTERNAL_ERROR", scan_no, symbol)
             finally:
-                completed += 1
+                # An interrupted symbol was attempted but did not complete analysis.
+                # Keep checked inclusive of it, but do not inflate completed progress.
+                if not symbol_cancelled:
+                    completed += 1
                 system_status["last_scan_checked"] = checked
                 system_status["last_scan_completed"] = completed
                 system_status["last_scan_symbol_results_live"] = dict(symbol_results)
