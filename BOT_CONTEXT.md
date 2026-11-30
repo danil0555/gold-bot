@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PRs #72–#76 merged; WebSocket status diagnostics and Strategy B gate tests completed; see latest `chat_history/` summaries)  
+> Last updated: 2026-11-30 (PRs #72–#78 merged; Telegram WS status diagnostics and BUY/SELL Strategy B gate/quote tests completed; see latest `chat_history/` summaries)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -512,3 +512,18 @@ Next work:
 - Tests only; no `main.py`, Strategy B formulas/thresholds, risk, leverage, TP/SL, DB, credentials, signal generation, order behavior or deployment changed.
 - No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`.
 - Next: continue the audit with additional boundary cases (e.g. SHORT-side equivalents and live quote revalidation) or proceed to the remaining cancellation regression. Preserve current Strategy B behavior; any production threshold change requires separate evidence and approval.
+
+
+## 2026-11-30 — Strategy B SHORT gates and live quote validation tests (PR #78)
+
+- PR #78: https://github.com/danil0555/gold-bot/pull/78
+- Merge commit: `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`.
+- Exact-head GitHub Actions run #46413887709 passed on `072080eeec09c758dd3a117b84b803512dc5de28`.
+- Added SELL-side tests for inclusive 5m RSI 28/50 boundaries, out-of-range rejection, strict MACD direction, SELL BOS and upside-sweep alternatives, no-structure rejection, VWAP and volume floor.
+- Added live quote revalidation tests: SELL market-entry uses bid, preserves stop distance when repricing, recalculates net RR, and rejects synthetic bid/ask.
+- Initial CI failure exposed a fixture issue, not a production defect: fixture extension put the signal in `entry_mode=level`, where the correct behavior is not to move entry to bid. The fixture ATR was adjusted to create a market-entry candidate; exact-head CI then passed.
+- Tests only; no `main.py`, strategy formulas/thresholds, risk, leverage, TP/SL policy, DB, credentials, signal generation or order execution changed.
+- PR #74's Telegram status display is present in main: confirmed/expected WS subscriptions and stream epoch, with a data-completeness caveat. This is the runtime change that will become active when main is deployed.
+- Latest main merge SHA: `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`.
+- No FadeHost deployment/restart and no live orders. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`.
+- Before deployment, manually verify the FadeHost service's configured branch is `main`, keep existing environment variables and persistent disk/database settings unchanged, then use **Redeploy (pull latest)** rather than Restart. Do not edit secrets or DB path.

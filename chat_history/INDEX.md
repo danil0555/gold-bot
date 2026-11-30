@@ -34,3 +34,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — Strategy B gate-boundary tests](2026-11-30-strategy-b-gate-tests.md): PR #76 merged; added deterministic coverage for RSI/MACD, BUY-side BOS/sweep, VWAP, volume, raw-score and net-RR gates. Exact-head CI passed after correcting the sweep fixture.
+
+
+- [2026-11-30 — Strategy B SHORT and live quote tests](2026-11-30-strategy-b-short-quote-tests.md): PR #78 merged; added SELL-side gate coverage and live bid/ask revalidation tests. Exact-head CI passed after correcting an entry-mode fixture.

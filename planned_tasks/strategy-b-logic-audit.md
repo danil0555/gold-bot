@@ -129,5 +129,16 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] VWAP side, volume floor, net-RR cost rejection and raw-score rejection branch.
 - [x] Exact-head CI run #46411526644 passed on 1281e8ea2b4f963137afb293a938cfbc1c4c068f; PR #76 merged as 5403a29202a8592a906ecc6b0ec9d7f65a701760.
 - [x] First CI fixture failure was corrected: a BUY setup requires a downside sweep, not an upside sweep. The corrected exact-head run passed.
-- [ ] Add corresponding SHORT-side boundary tests and live quote revalidation cases; preserve all production formulas and thresholds.
+- [x] Add SHORT-side boundary tests and live quote revalidation coverage. PR #78 merged as `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`; exact-head CI #46413887709 passed on `072080eeec09c758dd3a117b84b803512dc5de28`. Covers RSI 28/50, strict MACD, SELL BOS/upside sweep, VWAP, volume, Bid-based market entry repricing, net-RR recalculation and synthetic-spread cancellation. No production code changed.
 - Note: the configured raw-score minimum 7.0 is non-binding after the existing upstream gates because the minimum possible score is 9.5. The branch test uses a test-only threshold 10.1; no production threshold change is proposed.
+
+
+## PR #78 Strategy B SHORT and live quote tests (2026-11-30)
+
+- [x] SHORT RSI 28/50 inclusive boundaries and out-of-range rejection; strict MACD.
+- [x] SELL-side BOS and upside-sweep alternatives; no-trigger rejection.
+- [x] SELL VWAP side and volume floor.
+- [x] Live quote revalidation uses Bid for SELL market entries, preserves stop distance, recalculates Net RR and rejects synthetic spread.
+- [x] Exact-head CI #46413887709 passed on 072080eeec09c758dd3a117b84b803512dc5de28; PR #78 merged as 3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767.
+- [x] No production strategy code changed in PR #78.
+- Next: optional C/D/E post-pass cancellation regression. These add-ons remain disabled by default; no enabling is approved.
