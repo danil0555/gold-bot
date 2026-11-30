@@ -490,6 +490,11 @@ def test_strategy_b_extension_limit_is_strictly_greater_than_threshold(monkeypat
 
 def test_strategy_b_atr_percent_boundaries_are_inclusive(monkeypatch):
     monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+    # Isolate the ATR% gate: fixed execution costs can independently reject
+    # the minimum-ATR fixture because the minimum SL-distance floor dominates.
+    monkeypatch.setattr(main, "DEFAULT_SYNTHETIC_SPREAD_PCT", 0.0)
+    monkeypatch.setattr(main, "TAKER_FEE_RATE", 0.0)
+    monkeypatch.setattr(main, "DEFAULT_SLIPPAGE_PCT", 0.0)
 
     common = {
         "close": 100.0, "high": 100.1, "low": 99.9,
