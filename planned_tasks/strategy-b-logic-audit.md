@@ -179,3 +179,15 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [ ] Continue WebSocket completeness review. During `_await_ws_subscription_acks()`, messages that are not correlated subscription acknowledgements (including trade payloads) are ignored. Thus the diagnostic WS stream may have a startup gap before all acknowledgements arrive; reconnects also do not backfill missed trades. This is acceptable only while WS remains diagnostic and REST 1m remains authoritative. Do not promote WS candles into Strategy B without a separate completeness design and evidence.
 - [ ] Review whether delivery retries/observability are needed for broadcast interruptions. Current per-user send exceptions are logged and do not roll back saved signals; do not silently introduce repeat-delivery behavior without idempotency design.
 - [ ] Keep PR #21 held pending actual production SQLite integrity/FK evidence; no fail-closed startup guard or DB migration changes.
+
+
+## Signal delivery outbox design (2026-12-01)
+
+- [x] Read-only audit of `save_signal()`, `scan_market()`, `background_scan()`, `broadcast_signal()`, manual scan handler and SQLite transaction wrapper.
+- [x] Record delivery semantics and failure modes in `planned_tasks/signal-delivery-outbox-design.md`.
+- [ ] Confirm intended semantics of `user_settings.notifications`: current broadcast ignores it, and manual scan sends directly to requester regardless of the preference.
+- [ ] Implement outbox only after separate migration review and production SQLite backup plus integrity/FK evidence.
+- [ ] Preserve audience: background scan -> eligible active subscribers; manual scan -> only initiating user. Snapshot recipients at scan start and insert per-user delivery intents in the same SQLite transaction as signal + created event.
+- [ ] Worker must claim rows with a lease, rate-limit Telegram requests, classify definite failures vs ambiguous outcomes, and never blindly retry expired `sending` rows as if definitely unsent.
+- [ ] Add crash-window, duplicate-scan, per-user-failure, Telegram 429, blocked-bot, timeout-after-acceptance, lease-expiry, migration and restart tests before enabling the worker.
+- [ ] Exactly-once external delivery cannot be guaranteed by a local SQLite transaction alone. Keep ambiguous sends as `unknown` pending explicit policy; choose at-most-once (possible lost notice) or at-least-once (possible duplicate) deliberately.
