@@ -6,7 +6,7 @@
 
 ## Findings and proposed work
 
-- [ ] Complete the remaining deterministic Strategy B matrix: add explicit regime/ATR/ADX boundary cases, SL/TP geometry assertions, and closed-candle/no-lookahead invariants. Existing coverage is already distributed across `tests/test_strategy_b_reversal_gates.py`, `tests/test_strategy_b_quality.py`, and `tests/test_strategy_b_rest_candles.py`; do not describe the Strategy B path as untested.
+- [x] Complete the current deterministic Strategy B matrix: regime/ATR/ADX boundaries, BUY/SELL SL/TP geometry, and prefix-causal indicator/structure invariants. PR #87 merged as `fe61b2b237f2ef78cc5f92670c77bba0b1db141f`; exact-head CI run `46509486505` passed on `49a4c3e9f511b7152b19d00c0252926345d28ca7`. This closes the listed matrix items but does not mean every Strategy B gate or live execution path is exhaustively tested.
 - [x] Resolve the quality-score mismatch: `build_signal_b()` awards +3 points for `vol_ratio >= 1.5`, while Strategy B live enrichment recomputes quality without that bonus. Centralize the calculation and test score stability from candidate creation through quote validation.
 - [x] Keep REST 1m candles authoritative for Strategy B until WebSocket startup/reconnect completeness is proven; WS frames are diagnostic only. Full WS completeness verification remains future work. Current analysis can replace REST 1m candles with trade-built WS candles based on recency and minute continuity. Those checks do not prove no trade messages were missed, especially around reconnects. Test gaps, reconnects, late trades and partial minutes. Keep REST authoritative until the WS path is proven complete.
 - [x] Add cancellation regression coverage for cancellation during the optional C/D/E post-pass; keep add-ons disabled by default. PR #80 merged as `e119b8a3c608694e5965ea20aedd6144b285131e`; exact-head CI run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`.
@@ -44,9 +44,9 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - Therefore Strategy B is a strict multi-timeframe continuation filter, not an early reversal detector. This explains a plausible blind spot but does not prove the exact 21:53 BCH event.
 
 ### New work queue
-- [ ] Obtain/retrieve timestamp-aligned BCH BingX REST candles for 2026-11-29 21:30–23:05 Moscow time; replay every existing gate at each scan boundary. If the exchange no longer exposes the window, record the data gap rather than infer indicator values.
+- [x] Obtain/retrieve timestamp-aligned BCH BingX REST candles for 2026-11-29 21:30–23:05 Moscow time; replay every existing gate at each scan boundary. Completed replay is documented below; distinguish the exact replay window from later unaligned logs.
 - [x] Build and run the isolated research-only early-reversal diagnostic (PR #70, merged as `9e0f887359543b40d9ca19ff4138c139e56abc16`). Four symbols, 7 days, closed 1m/5m/15m/1h bars, 300-bar warm-up, next-1m-open entry, 5/15/30/60m forward returns, MAE/MFE, lead time and fixed 12 bps screening cost. Exact-head CI/replay run #46395806838 passed; artifact 15366021910 (expires 2026-12-14).
-- [ ] Add deterministic tests for Strategy B's existing early gates and trend alignment, including: bearish 1m while 1H remains bullish; extension >2.2 ATR; exhaustion regime; bearish 1H but missing 5m RSI/MACD; structural BOS/sweep; VWAP and volume boundaries. Tests must preserve current behavior.
+- [x] Add deterministic tests for Strategy B's existing early gates and trend alignment, including: bearish 1m while 1H remains bullish; extension >2.2 ATR; exhaustion regime; bearish 1H but missing 5m RSI/MACD; structural BOS/sweep; VWAP and volume boundaries. Existing gate behavior was pinned in PRs #64/#76/#78/#85; do not treat these as permission to alter thresholds.
 - [ ] Continue WS startup/reconnect completeness review; REST remains authoritative for Strategy B.
 - [ ] Keep all production Strategy B formulas/thresholds, risk, leverage, TP/SL, DB, order execution and FadeHost deployment unchanged pending evidence and explicit approval.
 
@@ -57,7 +57,7 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Pin current behavior: bearish 1m/5m/15m does not override bullish 1H for Strategy B SHORT; extension, exhaustion and low-ADX global gates reject before direction selection.
 - [x] Add deterministic tests for 5m RSI/MACD boundaries, BUY-side BOS/downside sweep, VWAP, volume, raw-score branch and net-RR rejection. PR #76 merged as `5403a29202a8592a906ecc6b0ec9d7f65a701760`; exact-head CI #46411526644 passed on `1281e8ea2b4f963137afb293a938cfbc1c4c068f`. The configured raw-score floor 7.0 is non-binding after preceding gates (minimum 9.5); test-only threshold 10.1 exercises the branch without changing production.
 - [x] WS lifecycle follow-up: partial-minute reset tests were added in PR #66; per-symbol subscription acknowledgements and a connection stream epoch were added in PR #72. Keep WS diagnostic-only; REST remains authoritative.
-- [ ] Build a timestamp-aligned BCH historical replay using BingX public swap klines (1m/5m/15m/1h/4h), closed bars only, and the exact Strategy B code. Required window: 2026-11-29 21:30–23:05 Moscow (18:30–20:05 UTC). Output per-scan values and first rejecting gate. If API history is unavailable, state that explicitly rather than estimate.
+- [x] Build a timestamp-aligned BCH historical replay using BingX public swap klines (1m/5m/15m/1h/4h), closed bars only, and the exact Strategy B code. Required window: 2026-11-29 21:30–23:05 Moscow (18:30–20:05 UTC). Output per-scan values and first rejecting gate. If API history is unavailable, state that explicitly rather than estimate.
 
 
 ## PR #66 WebSocket reconnect fix (2026-11-30)
@@ -70,20 +70,20 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 
 ## BCH replay status
 
-- [ ] Obtain 2026-11-29 18:30–20:05 UTC BCH-USDT candles for 1m/5m/15m/1h/4h and run exact per-gate Strategy B replay.
-- Current limitation: no timestamp-aligned candles were retrieved in this session. Do not infer indicator values or exact rejecting gates from the later log archive.
+- [x] Timestamp-aligned replay completed and recorded below. The earlier “not retrieved” status is superseded by the completed replay section.
+- Do not infer indicator values or exact rejecting gates from later unsynchronized log archives.
 
 
 ## BCH historical replay — completed 2026-11-30
 
 - [x] Add standalone read-only replay utility using AST-extracted production Strategy B builder/helpers, exact 300-bar lookback, closed-bar cutoff, five timeframes, gap rejection, per-minute first-reject metrics and JSON artifact.
-- [x] PR #68 merged as \`b6396475540b1b9527adc3b9e9bbafaae25b86df\`; exact-head CI/replay run #46391081312 passed on head \`a07fefcb21e1a0a07f4df43c83728ddd7dad7cf6\`. Artifact 15364345508 (expires 2026-12-14).
+- [x] PR #68 merged as `b6396475540b1b9527adc3b9e9bbafaae25b86df`; exact-head CI/replay run #46391081312 passed on head `a07fefcb21e1a0a07f4df43c83728ddd7dad7cf6`. Artifact 15364345508 (expires 2026-12-14).
 - [x] 240 closed-1m evaluations over 2026-11-29 18:30–22:30 UTC; all 1m/5m/15m/1h/4h histories contiguous and 300-bar lookbacks available.
 - [x] Reproduced LONG candidate at 21:53:02 Moscow: entry 212.6000, SL 211.1272325, TP1 215.2509815, TP2 217.0183025, quality 100/100. Seven consecutive minute candidate accepts 21:53–21:59; do not interpret as seven delivered alerts.
 - [x] OHLC level touches: TP1 first at 22:17 Moscow Nov 29 (high 215.27); TP2 not reached through 01:30 Moscow Nov 30; SL first touched at 01:02 Moscow Nov 30 (low 210.89). These are price touches, not fills/PnL.
 - [x] TTL qualification: signal expired 22:01:26 Moscow; TP1 touch occurred 15m34s later. Entry validity and post-entry position lifetime are distinct.
 - [x] Reversal diagnosis: 1H bearish and 15m bearish checks were never true during 240 evaluations; 5m bearish first appeared at 01:10 Moscow, after SL touch. First sharp 1m selloff at 00:31–00:32 occurred while 1H/15m remained bullish and 5m bearish confirmation was absent. Strategy B correctly remained silent under its existing strict gates; it is not an early reversal detector.
-- [x] Compared last-known deployed SHA \`f07741335840ff4b22499eec4c5201290adf663b\` with replay source: indicator helpers, thresholds and gate behavior identical; quality formula refactor is mathematically equivalent; current builder adds vol_ratio metadata only.
+- [x] Compared last-known deployed SHA `f07741335840ff4b22499eec4c5201290adf663b` with replay source: indicator helpers, thresholds and gate behavior identical; quality formula refactor is mathematically equivalent; current builder adds vol_ratio metadata only.
 - [ ] Resolve time-basis/candle-boundary discrepancy between the previously archived late FadeHost logs and replay snapshots before using those logs as synchronized evidence.
 - [ ] Prototype isolated diagnostic-only early-reversal evaluator; do not wire to production signals or weaken Strategy B. Validate on independent UTC-day blocks and regimes, false positives, lead time, MAE/MFE and realistic fees/spread/slippage/funding.
 - [ ] Continue WebSocket per-symbol subscription-ack and stream-epoch review. REST remains authoritative.
@@ -127,10 +127,10 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] 5m RSI inclusive boundaries 50/72 and out-of-band rejection; strict MACD inequality.
 - [x] BUY-side BOS and downside-sweep alternatives; no-trigger rejection.
 - [x] VWAP side, volume floor, net-RR cost rejection and raw-score rejection branch.
-- [x] Exact-head CI run #46411526644 passed on 1281e8ea2b4f963137afb293a938cfbc1c4c068f; PR #76 merged as 5403a29202a8592a906ecc6b0ec9d7f65a701760.
-- [x] First CI fixture failure was corrected: a BUY setup requires a downside sweep, not an upside sweep. The corrected exact-head run passed.
-- [x] Add SHORT-side boundary tests and live quote revalidation coverage. PR #78 merged as `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`; exact-head CI #46413887709 passed on `072080eeec09c758dd3a117b84b803512dc5de28`. Covers RSI 28/50, strict MACD, SELL BOS/upside sweep, VWAP, volume, Bid-based market entry repricing, net-RR recalculation and synthetic-spread cancellation. No production code changed.
-- Note: the configured raw-score minimum 7.0 is non-binding after the existing upstream gates because the minimum possible score is 9.5. The branch test uses a test-only threshold 10.1; no production threshold change is proposed.
+- [x] Exact-head CI run #46411526644 passed on `1281e8ea2b4f963137afb293a938cfbc1c4c068f`; PR #76 merged as `5403a29202a8592a906ecc6b0ec9d7f65a701760`.
+- [x] First CI fixture failure was corrected: a BUY setup requires a downside sweep, not an upside sweep. The corrected exact-head CI run passed.
+- [x] Add SHORT-side boundary tests and live quote revalidation coverage. PR #78 merged as `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`; exact-head CI #46413887709 passed on `072080eeec09c758dd3a117b84b803512dc5de28`. Covers RSI 28/50, strict MACD, SELL BOS/upside sweep, VWAP, volume, Bid-based market-entry repricing, net-RR recalculation and synthetic-spread cancellation. No production code changed.
+- Note: the configured raw-score floor 7.0 is non-binding after preceding upstream gates because the minimum possible score is 9.5. The branch test uses a test-only threshold 10.1; no production threshold change is proposed.
 
 
 ## PR #78 Strategy B SHORT and live quote tests (2026-11-30)
@@ -139,7 +139,7 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] SELL-side BOS and upside-sweep alternatives; no-trigger rejection.
 - [x] SELL VWAP side and volume floor.
 - [x] Live quote revalidation uses Bid for SELL market entries, preserves stop distance, recalculates Net RR and rejects synthetic spread.
-- [x] Exact-head CI #46413887709 passed on 072080eeec09c758dd3a117b84b803512dc5de28; PR #78 merged as 3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767.
+- [x] Exact-head CI #46413887709 passed on `072080eeec09c758dd3a117b84b803512dc5de28`; PR #78 merged as `3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767`.
 - [x] No production strategy code changed in PR #78.
 - Next: optional C/D/E post-pass cancellation regression. These add-ons remain disabled by default; no enabling is approved.
 
@@ -152,7 +152,6 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - C/D/E remain disabled by default; no strategy, risk, DB, order or deployment changes.
 
 
-
 ## Scan reliability follow-up — PRs #82/#83 (2026-11-30)
 
 - [x] PR #82: cancellation during per-symbol analysis no longer counts an incomplete symbol as completed; exact-head CI `46454269212` passed; merged as `60087e2aafcdd3860722b363e472114308539acd`.
@@ -163,8 +162,8 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 
 ## Strategy B EMA20 extension boundary — PR #85 (2026-11-30)
 
-- [x] Added deterministic regression coverage that pins the existing strict extension comparison: exactly `MAX_EXTENSION_ATR` passes the extension gate; a value just above it is rejected by that gate.
+- [x] Added deterministic regression coverage that pins the existing strict extension comparison: exactly `MAX_EXTENSION_ATR` passes the extension gate; a value just above is rejected by the existing extension gate.
 - [x] Exact-head CI run `46480043411` passed on `896a08a04f90f2bcbc186dc740030248118e70ce`; configured deterministic test groups succeeded. Optional live/research jobs were skipped by branch conditions.
 - [x] PR #85 merged to `main` as `f1d780d7ca0c05652b4ecb60a68c249f03adc88c`.
 - [x] Test-only: no production strategy behavior, formulas, thresholds, risk, leverage, SL/TP policy, database, credentials, signal generation, order execution or deployment changed.
-- [ ] Remaining coverage: explicit regime/ATR/ADX boundaries, SL/TP geometry and closed-candle/no-lookahead invariants. Preserve current behavior; do not alter thresholds merely to increase signal frequency.
+- [x] PR #87 closes the remaining explicit regime/ATR/ADX, SL/TP geometry and no-lookahead matrix described above. See `BOT_CONTEXT_LATEST.md` and `chat_history/2026-12-01-strategy-b-boundary-matrix.md` for exact test cases and CI evidence.
