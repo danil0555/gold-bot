@@ -12,13 +12,13 @@
 - [x] Exact-head CI run `46535892297` passed on `dca5285234ab32bd466a27807a31e8f67437f099`; PR #95 merged as `e878c09911d65b658a9b01e96f4ea6436a01022d`.
 - [x] No Strategy B gates/formulas, REST source, risk, leverage, SL/TP, database schema/data, credentials, real orders or deployment changed.
 
-## PR #96 — continuity and freshness boundaries (open at archive time)
+## PR #96 — continuity and freshness boundaries (merged)
 
 - [x] Add test for a minimum-length, fresh, contiguous closed WS minute window.
 - [x] Add test that one missing minute makes the diagnostic frame unusable.
 - [x] Add tests that stale and not-yet-closed tails are rejected.
 - [x] Correct reconnect reset docstring: closed diagnostic frames are cleared; trade-ID deduplication history is retained.
-- [ ] Exact-head CI run `46536775033` must pass on `3e6179d9f10ce2dc6f44b7e107473ece6ddc6301` before merge.
+- [x] Exact-head CI run `46536775033` passed on `3e6179d9f10ce2dc6f44b7e107473ece6ddc6301`; PR #96 merged as `9667b4067daf38307408269cdc906fa8f7e9ab01`.
 
 ## Verified architecture
 
