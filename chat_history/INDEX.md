@@ -25,3 +25,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — early-reversal diagnostic research](2026-11-30-early-reversal-diagnostic.md): PR #70 merged; 7-day BingX replay across BCH/BTC/ETH/SOL caught the BCH selloff retrospectively but did not show a robust cross-symbol edge. Diagnostic remains research-only.
+
+
+- [2026-11-30 — WebSocket subscription acknowledgement validation](2026-11-30-websocket-subscription-ack.md): PR #72 merged; exact-head CI passed. All configured trade subscriptions must acknowledge before the socket is marked connected; REST remains authoritative.
