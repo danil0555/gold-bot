@@ -164,3 +164,50 @@ def test_symbol_analysis_cancellation_does_not_count_incomplete_symbol_as_comple
         assert status["last_scan_summary"] == "Сканирование отменено; обработано 0/1 пар"
 
     asyncio.run(scenario())
+
+
+
+def test_stale_signal_expiry_failure_finalizes_scan_and_preserves_previous_results(monkeypatch):
+    import asyncio
+    import sqlite3
+    import pytest
+    import main
+
+    async def scenario():
+        status = {
+            "last_scan_duration_sec": 42.0,
+            "last_scan_symbol_results": {"ETH-USDT": "previous completed result"},
+            "last_scan_rejections": {"previous rejection": 3},
+            "last_scan_stages": {"previous_stage": 3},
+        }
+
+        def fail_expiry():
+            raise sqlite3.OperationalError("database is locked")
+
+        monkeypatch.setattr(main, "_scan_lock", asyncio.Lock())
+        monkeypatch.setattr(main, "system_status", status)
+        monkeypatch.setattr(main, "SYMBOLS", ["BTC-USDT"])
+        monkeypatch.setattr(main, "ENABLE_ADDON_STRATEGIES", False)
+        monkeypatch.setattr(main, "expire_stale_signals", fail_expiry)
+        monkeypatch.setattr(main, "utc_text", lambda: "2026-11-30 19:00:00")
+
+        with pytest.raises(sqlite3.OperationalError, match="database is locked"):
+            await main.scan_market()
+
+        assert status["last_scan_finished"] == "2026-11-30 19:00:00"
+        assert status["last_scan_started_monotonic"] is None
+        assert status["last_scan_current_symbol"] is None
+        assert status["last_scan_checked"] == 0
+        assert status["last_scan_completed"] == 0
+        assert status["last_scan_symbol_results_live"] == {}
+        assert status["last_scan_summary"] == (
+            "Сканирование не начато: ошибка подготовки (OperationalError)"
+        )
+        assert status["last_scan_duration_sec"] >= 0
+        assert status["last_scan_symbol_results"] == {
+            "ETH-USDT": "previous completed result"
+        }
+        assert status["last_scan_rejections"] == {"previous rejection": 3}
+        assert status["last_scan_stages"] == {"previous_stage": 3}
+
+    asyncio.run(scenario())
