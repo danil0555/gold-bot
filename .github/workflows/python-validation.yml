@@ -55,6 +55,23 @@ jobs:
       - name: Run BCH replay utility offline regression tests
         run: python -m pytest -q tests/test_strategy_b_replay.py
 
+      - name: Run early-reversal diagnostic offline regression tests
+        run: python -m pytest -q tests/test_early_reversal_diagnostic.py
+
+      - name: Run read-only BingX early-reversal diagnostic (7 days)
+        if: startsWith(github.head_ref, 'research/early-reversal-')
+        run: python scripts/early_reversal_diagnostic.py --days 7 --symbols BTC-USDT,ETH-USDT,SOL-USDT,BCH-USDT --output artifacts/early_reversal_diagnostic.json
+        timeout-minutes: 25
+
+      - name: Upload early-reversal research artifact
+        if: always() && startsWith(github.head_ref, 'research/early-reversal-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: early-reversal-diagnostic
+          path: artifacts/early_reversal_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Replay BCH Strategy B on timestamp-aligned BingX history
         if: startsWith(github.head_ref, 'research/bch-replay-')
         run: python scripts/replay_strategy_b.py --symbol BCH-USDT --start 2026-11-29T18:30:00Z --end 2026-11-29T22:30:00Z --output artifacts/bch_strategy_b_replay.json
