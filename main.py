@@ -876,7 +876,30 @@ async def _await_ws_subscription_acks(ws: Any, symbols: list[str],
         except (json.JSONDecodeError, TypeError):
             continue
         _consume_ws_subscription_ack(payload, pending)
+        # BingX may deliver subscribed market data before the final ACK arrives.
+        # Preserve those trades instead of silently dropping them during handshake.
+        _consume_ws_trade_payload(payload)
     return len(symbols)
+
+
+def _consume_ws_trade_payload(payload: Any) -> int:
+    """Route a decoded BingX trade payload through the diagnostic trade aggregator."""
+    if not isinstance(payload, dict):
+        return 0
+    data = payload.get("data")
+    if not isinstance(data, list):
+        return 0
+    data_type = str(payload.get("dataType", ""))
+    channel_symbol = data_type.split("@", 1)[0] if "@" in data_type else ""
+    processed = 0
+    for trade in data:
+        if not isinstance(trade, dict):
+            continue
+        symbol = str(trade.get("s") or channel_symbol)
+        if symbol in SYMBOLS:
+            _update_ws_trade(symbol, trade)
+            processed += 1
+    return processed
 
 
 async def bingx_kline_websocket_loop() -> None:
@@ -922,16 +945,7 @@ async def bingx_kline_websocket_loop() -> None:
                         payload = json.loads(decoded)
                     except (json.JSONDecodeError, TypeError):
                         continue
-                    data = payload.get("data")
-                    if not isinstance(data, list):
-                        continue
-                    data_type = str(payload.get("dataType", ""))
-                    channel_symbol = data_type.split("@", 1)[0] if "@" in data_type else ""
-                    for trade in data:
-                        if isinstance(trade, dict):
-                            sym = str(trade.get("s") or channel_symbol)
-                            if sym in SYMBOLS:
-                                _update_ws_trade(sym, trade)
+                    _consume_ws_trade_payload(payload)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
