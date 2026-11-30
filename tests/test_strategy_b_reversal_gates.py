@@ -287,3 +287,171 @@ def test_strategy_b_raw_score_threshold_is_applied_after_prior_gates(monkeypatch
 
     assert signal is None
     assert diagnostics["reason"] == "сырой балл стратегии ниже минимального"
+
+
+
+def _aligned_sell_frames(monkeypatch, *, m5_overrides=None, m15_overrides=None,
+                         m15_previous_overrides=None, m1_overrides=None):
+    raw = {}
+    enriched = {}
+    for timeframe in ("1m", "5m", "15m", "1h", "4h"):
+        frame = pd.DataFrame([{}] * main.MIN_CANDLE_ROWS)
+        frame.attrs["timeframe"] = timeframe
+        raw[timeframe] = frame
+        enriched[timeframe] = pd.DataFrame([_row(), _row()])
+
+    enriched["1h"] = pd.DataFrame([
+        _row(close=90.0, ema200=100.0, ema20=95.0, ema50=97.0),
+        _row(close=90.0, ema200=100.0, ema20=95.0, ema50=97.0),
+    ])
+    enriched["4h"] = pd.DataFrame([
+        _row(close=90.0, ema200=100.0, ema20=95.0, ema50=97.0),
+        _row(close=90.0, ema200=100.0, ema20=95.0, ema50=97.0),
+    ])
+    enriched["15m"] = pd.DataFrame([
+        _row(**({"swing_low_prev": 100.0} | (m15_previous_overrides or {}))),
+        _row(**({
+            "close": 99.5, "high": 99.7, "low": 99.3, "atr": 0.2, "adx": 20.0,
+            "ema20": 99.8, "ema50": 100.0, "vwap": 99.7, "vol_ratio": 1.3,
+            "swing_low_prev": 99.0, "range_high_20": 101.0, "range_low_20": 99.0,
+        } | (m15_overrides or {}))),
+    ])
+    enriched["5m"] = pd.DataFrame([
+        _row(close=99.7, ema20=99.8, ema50=100.0,
+             macd=-0.2, macd_signal=-0.1, rsi=40.0),
+        _row(**({
+            "close": 99.7, "ema20": 99.8, "ema50": 100.0,
+            "macd": -0.2, "macd_signal": -0.1, "rsi": 40.0,
+        } | (m5_overrides or {}))),
+    ])
+    enriched["1m"] = pd.DataFrame([
+        _row(close=99.6, ema20=99.8, macd=-0.2, macd_signal=-0.1),
+        _row(**({
+            "close": 99.6, "ema20": 99.8, "macd": -0.2, "macd_signal": -0.1,
+        } | (m1_overrides or {}))),
+    ])
+
+    monkeypatch.setattr(
+        main, "enrich_scalper_series",
+        lambda frame: enriched[frame.attrs["timeframe"]].copy(),
+    )
+    monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
+    return raw
+
+
+def test_strategy_b_short_5m_rsi_boundaries_are_inclusive(monkeypatch):
+    for rsi in (28.0, 50.0):
+        frames = _aligned_sell_frames(monkeypatch, m5_overrides={"rsi": rsi})
+        signal = main.build_signal_b("swap", "BCH-USDT", frames)
+        assert signal is not None
+        assert signal["side"] == "SELL"
+
+
+def test_strategy_b_short_5m_rsi_outside_boundary_rejects_sell(monkeypatch):
+    for rsi in (27.99, 50.01):
+        frames = _aligned_sell_frames(monkeypatch, m5_overrides={"rsi": rsi})
+        diagnostics = {}
+        signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+        assert signal is None
+        assert "5m_bear=NO" in diagnostics["trend_checks"]
+
+
+def test_strategy_b_short_macd_equal_to_signal_does_not_confirm_sell(monkeypatch):
+    frames = _aligned_sell_frames(monkeypatch, m5_overrides={"macd": -0.1})
+    diagnostics = {}
+
+    signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+
+    assert signal is None
+    assert "5m_bear=NO" in diagnostics["trend_checks"]
+
+
+def test_strategy_b_short_accepts_bos_and_sweep_as_alternative_structure_triggers(monkeypatch):
+    bos_frames = _aligned_sell_frames(monkeypatch)
+    bos = main.build_signal_b("swap", "BCH-USDT", bos_frames)
+    assert bos is not None
+    assert bos["side"] == "SELL"
+    assert any("BOS" in reason for reason in bos["reasons"])
+
+    sweep_frames = _aligned_sell_frames(
+        monkeypatch,
+        m15_previous_overrides={"swing_low_prev": 99.0},
+        m15_overrides={"high": 101.2, "range_high_20": 101.0},
+    )
+    sweep = main.build_signal_b("swap", "BCH-USDT", sweep_frames)
+    assert sweep is not None
+    assert sweep["side"] == "SELL"
+    assert any("sweep вверх" in reason for reason in sweep["reasons"])
+
+
+def test_strategy_b_short_rejects_when_neither_bos_nor_sweep_is_present(monkeypatch):
+    frames = _aligned_sell_frames(
+        monkeypatch,
+        m15_previous_overrides={"swing_low_prev": 99.0},
+        m15_overrides={"high": 100.8, "range_high_20": 101.0},
+    )
+    diagnostics = {}
+
+    signal = main.build_signal_b("swap", "BCH-USDT", frames, diagnostics=diagnostics)
+
+    assert signal is None
+    assert diagnostics["reason"] == "нет подтверждения структуры BOS/sweep"
+
+
+def test_strategy_b_short_vwap_and_volume_boundaries(monkeypatch):
+    wrong_vwap = _aligned_sell_frames(monkeypatch, m15_overrides={"vwap": 99.4})
+    diagnostics = {}
+    assert main.build_signal_b("swap", "BCH-USDT", wrong_vwap, diagnostics=diagnostics) is None
+    assert diagnostics["reason"] == "цена не на нужной стороне VWAP"
+
+    at_volume_floor = _aligned_sell_frames(
+        monkeypatch, m15_overrides={"vol_ratio": main.MIN_VOLUME_RATIO}
+    )
+    assert main.build_signal_b("swap", "BCH-USDT", at_volume_floor) is not None
+
+    below_volume_floor = _aligned_sell_frames(
+        monkeypatch, m15_overrides={"vol_ratio": main.MIN_VOLUME_RATIO - 0.001}
+    )
+    diagnostics = {}
+    assert main.build_signal_b("swap", "BCH-USDT", below_volume_floor, diagnostics=diagnostics) is None
+    assert diagnostics["reason"] == "объём ниже минимального порога"
+
+
+def test_strategy_b_live_quote_revalidation_adjusts_short_entry_and_levels(monkeypatch):
+    frames = _aligned_sell_frames(monkeypatch)
+    signal = main.build_signal_b("swap", "BCH-USDT", frames)
+    assert signal is not None
+    base_risk = signal["sl"] - signal["entry"]
+    snapshot = {
+        "price": signal["entry"],
+        "bid": signal["entry"] - 0.01,
+        "ask": signal["entry"] + 0.01,
+        "spread_pct": 0.02,
+        "is_synthetic_spread": False,
+    }
+
+    final_signal = main.enrich_signal_with_live_data(signal, snapshot)
+
+    assert final_signal["status"] != "CANCELLED"
+    assert final_signal["entry"] == snapshot["bid"]
+    assert final_signal["sl"] == snapshot["bid"] + base_risk
+    assert final_signal["tp1"] < final_signal["entry"]
+    assert final_signal["tp2"] < final_signal["tp1"]
+    assert final_signal["net_rr"] >= main.MIN_NET_RR
+
+
+def test_strategy_b_live_quote_revalidation_rejects_synthetic_spread(monkeypatch):
+    frames = _aligned_sell_frames(monkeypatch)
+    signal = main.build_signal_b("swap", "BCH-USDT", frames)
+    assert signal is not None
+
+    final_signal = main.enrich_signal_with_live_data(signal, {
+        "price": signal["entry"],
+        "bid": signal["entry"] - 0.01,
+        "ask": signal["entry"] + 0.01,
+        "spread_pct": 0.02,
+        "is_synthetic_spread": True,
+    })
+
+    assert final_signal["status"] == "CANCELLED"
+    assert "реального bid/ask" in final_signal["cancel_reason"]
