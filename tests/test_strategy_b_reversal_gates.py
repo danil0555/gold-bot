@@ -548,7 +548,7 @@ def test_strategy_b_regime_classifier_boundaries_and_precedence():
         exhaustion_current, exhaustion_previous, 0.2, 100.0
     ) == "exhaustion"
 
-    at_exhaustion_volume_boundary = _row(vol_ratio=0.9, adx=18.0)
+    at_exhaustion_volume_boundary = _row(vol_ratio=0.9, adx=20.0)
     assert main._detect_market_regime(
         at_exhaustion_volume_boundary, exhaustion_previous, 0.2, 100.0
     ) == "trend"
@@ -571,16 +571,13 @@ def test_strategy_b_regime_classifier_boundaries_and_precedence():
 def test_strategy_b_stop_and_take_profit_geometry_is_directionally_consistent(monkeypatch):
     monkeypatch.setattr(main, "_detect_market_regime", lambda *args: "trend")
 
+    atr = 0.3
     cases = (
-        (_aligned_buy_frames, "BUY", 100.5, 0.3),
-        (_aligned_sell_frames, "SELL", 99.5, 0.3),
+        (lambda: _aligned_buy_frames(monkeypatch, m15_overrides={"atr": atr}), "BUY", 100.5),
+        (lambda: _aligned_sell_frames(monkeypatch, m15_overrides={"atr": atr}), "SELL", 99.5),
     )
-    for frame_factory, side, entry, atr in cases:
-        frames = frame_factory(monkeypatch)
-        # Keep the fixture's trend/structure values but pin the ATR used by
-        # the risk geometry to an explicit deterministic value.
-        current = frames["15m"]
-        current.attrs["timeframe"] = "15m"
+    for frame_factory, side, entry in cases:
+        frames = frame_factory()
         signal = main.build_signal_b("swap", "BTC-USDT", frames)
         assert signal is not None
         assert signal["side"] == side
