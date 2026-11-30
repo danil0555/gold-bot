@@ -120,13 +120,20 @@ def test_subscription_ack_rejects_nonzero_code_and_wrong_channel():
 
 
 class _FakeWs:
-    def __init__(self, messages):
-        self.messages = list(messages)
+    def __init__(self, acknowledge_symbols=None):
+        self.messages = []
+        self.acknowledge_symbols = set(acknowledge_symbols or [])
         self.sent_json = []
         self.sent_text = []
 
     async def send_json(self, payload):
-        self.sent_json.append(payload)
+        self.sent_json.append(payload.copy())
+        symbol = payload["dataType"].split("@", 1)[0]
+        if symbol in self.acknowledge_symbols:
+            self.messages.append(SimpleNamespace(
+                type=aiohttp.WSMsgType.TEXT,
+                data=json.dumps({"id": payload["id"], "code": 0, "msg": ""}),
+            ))
 
     async def send_str(self, payload):
         self.sent_text.append(payload)
@@ -138,23 +145,7 @@ class _FakeWs:
 
 
 def test_subscription_handshake_requires_ack_for_every_symbol():
-    messages = [
-        SimpleNamespace(
-            type=aiohttp.WSMsgType.TEXT,
-            data=json.dumps({"id": "req-btc", "code": 0, "msg": ""}),
-        ),
-        SimpleNamespace(
-            type=aiohttp.WSMsgType.TEXT,
-            data=json.dumps({"id": "req-eth", "code": 0, "msg": ""}),
-        ),
-    ]
-
-    class _DeterministicWs(_FakeWs):
-        async def send_json(self, payload):
-            self.sent_json.append(payload)
-            self.sent_json[-1]["id"] = "req-btc" if payload["dataType"].startswith("BTC") else "req-eth"
-
-    ws = _DeterministicWs(messages)
+    ws = _FakeWs({"BTC-USDT", "ETH-USDT"})
     acknowledged = asyncio.run(
         main._await_ws_subscription_acks(ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=1)
     )
@@ -164,27 +155,14 @@ def test_subscription_handshake_requires_ack_for_every_symbol():
 
 
 def test_subscription_handshake_fails_closed_when_one_ack_is_missing():
-    ws = _FakeWs([
-        SimpleNamespace(
-            type=aiohttp.WSMsgType.TEXT,
-            data=json.dumps({"id": "req-btc", "code": 0}),
-        ),
-    ])
-
-    async def run():
-        # Bind the generated request ids to deterministic test ids.
-        original_send = ws.send_json
-
-        async def send_json(payload):
-            await original_send(payload)
-            payload["id"] = "req-btc" if payload["dataType"].startswith("BTC") else "req-eth"
-        ws.send_json = send_json
-        await main._await_ws_subscription_acks(
-            ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=0.01
-        )
+    ws = _FakeWs({"BTC-USDT"})
 
     try:
-        asyncio.run(run())
+        asyncio.run(
+            main._await_ws_subscription_acks(
+                ws, ["BTC-USDT", "ETH-USDT"], timeout_sec=0.01
+            )
+        )
     except TimeoutError as exc:
         assert "ETH-USDT@trade" in str(exc)
     else:
