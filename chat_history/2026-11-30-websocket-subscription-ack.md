@@ -1,0 +1,12 @@
+## 2026-11-30 — WebSocket subscription acknowledgement validation
+
+- BingX's official Swap WebSocket market-data reference documents trade subscriptions as a request containing id, reqType=sub and dataType=SYMBOL@trade; response code=0 indicates success. Reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
+- PR #72 merged as 63f7ad8305d813e51541e7be1e3055ba4de1bd4f. Exact-head Python validation run #46397804123 passed on 75c0549509acc8f6f7d920941ae67692d89b7c74.
+- Added correlation of every subscription acknowledgement by request ID; require code=0; reject malformed correlated acknowledgements, nonzero error codes and mismatched echoed dataType. Unknown IDs/unrelated market data are not acknowledgements.
+- Added a 15-second overall acknowledgement deadline. If any symbol is unacknowledged, the socket is not marked connected and the existing reconnect path runs.
+- Connection is marked connected only after all configured trade subscriptions acknowledge. Added expected/acknowledged counters and increments a diagnostic stream_epoch only after complete successful handshake. Counters clear on disconnect.
+- Expanded tests/test_websocket_reconnect.py with deterministic tests for correlated success, unknown IDs, nonzero codes, wrong channel, full handshake and missing acknowledgement. The WebSocket regression step passed, as did all other deterministic CI test groups and runtime safety import. Optional external research/backtest steps were skipped by branch conditions.
+- Existing PR #66 still clears in-flight partial minutes in finally. Closed WS frames and deduplication history remain diagnostic-only; REST remains authoritative for Strategy B. Stream epoch is a connection-handshake marker, not proof of every minute's completeness or zero packet loss.
+- No live BingX WebSocket session was opened in this task; actual wire-level handshake was validated against official protocol documentation and deterministic fixtures, not a production feed.
+- No Strategy B formulas, signal thresholds, risk, leverage, TP/SL, DB, order execution, Telegram delivery, FadeHost or deployment changed. No deployment/restart and no live orders.
+- Next: if user authorizes later, inspect status display and consider exposing acknowledged/expected subscription counts. Keep REST authoritative; do not promote WS candles into Strategy B without end-to-end completeness evidence.

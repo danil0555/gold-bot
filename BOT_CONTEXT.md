@@ -454,7 +454,7 @@ Next work:
 - 90/240 evaluations were first rejected by the combined EMA20-extension/exhaustion gate. No production Strategy B filters/formulas, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, DB, credentials, order execution or deployment changed.
 - Existing archived FadeHost log summary for the late 22:52–23:01 interval does not fully line up with the replay's lower-timeframe gate flags at the same interpreted Moscow times. Raw log clock basis/candle boundary has not been independently reconciled; do not merge those observations as if they were synchronized.
 - Bot currently sends entry signals only; it does not monitor a user's open position or notify TP/SL touches. No automatic order placement.
-- Next: keep the early-reversal evaluator research-only and expand only with longer out-of-sample data, more symbols, independent UTC-day blocks and measured execution costs. Do not connect it to Telegram or production signals. Continue WebSocket subscription-ack/stream-epoch review.
+- Next: keep the early-reversal evaluator research-only and expand only with longer out-of-sample data, more symbols, independent UTC-day blocks and measured execution costs. Do not connect it to Telegram or production signals. WebSocket subscription acknowledgements are now validated by PR #72; REST remains authoritative.
 
 
 ## 2026-11-30 — early-reversal diagnostic research completed
@@ -473,3 +473,17 @@ Next work:
 - Decision: keep this diagnostic research-only; do not connect it to Telegram or production signal generation. Despite catching the BCH episode, overall candidate win rate is below 50% at every horizon, false-positive rate exceeds 50% at 15/30/60m, and the positive 60m mean is contradicted by a negative median. Fixed 12 bps cost excludes funding, latency, market impact, partial fills and real execution. No strategy approval.
 - No production Strategy B code, thresholds, risk 10%, leverage 5x, TP1 1.8R, TP2 3R, database, credentials, order execution or FadeHost deployment changed. No deployment/restart. Latest known FadeHost SHA remains `f07741335840ff4b22499eec4c5201290adf663b`.
 - Next research only: expand to longer windows and more symbols, reserve an untouched holdout, stratify by volatility/trend regimes and model measured per-symbol spread/fees/funding/slippage. Require independent UTC-day blocks and robust median/win-rate improvement before considering any production proposal. Continue WebSocket subscription-ack/stream-epoch review; REST remains authoritative.
+
+
+## 2026-11-30 — WebSocket subscription acknowledgement validation
+
+- BingX's official Swap WebSocket market-data reference documents trade subscriptions as a request containing id, reqType=sub and dataType=SYMBOL@trade; response code=0 indicates success. Reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
+- PR #72 merged as 63f7ad8305d813e51541e7be1e3055ba4de1bd4f. Exact-head Python validation run #46397804123 passed on 75c0549509acc8f6f7d920941ae67692d89b7c74.
+- Added correlation of every subscription acknowledgement by request ID; require code=0; reject malformed correlated acknowledgements, nonzero error codes and mismatched echoed dataType. Unknown IDs/unrelated market data are not acknowledgements.
+- Added a 15-second overall acknowledgement deadline. If any symbol is unacknowledged, the socket is not marked connected and the existing reconnect path runs.
+- Connection is marked connected only after all configured trade subscriptions acknowledge. Added expected/acknowledged counters and increments a diagnostic stream_epoch only after complete successful handshake. Counters clear on disconnect.
+- Expanded tests/test_websocket_reconnect.py with deterministic tests for correlated success, unknown IDs, nonzero codes, wrong channel, full handshake and missing acknowledgement. The WebSocket regression step passed, as did all other deterministic CI test groups and runtime safety import. Optional external research/backtest steps were skipped by branch conditions.
+- Existing PR #66 still clears in-flight partial minutes in finally. Closed WS frames and deduplication history remain diagnostic-only; REST remains authoritative for Strategy B. Stream epoch is a connection-handshake marker, not proof of every minute's completeness or zero packet loss.
+- No live BingX WebSocket session was opened in this task; actual wire-level handshake was validated against official protocol documentation and deterministic fixtures, not a production feed.
+- No Strategy B formulas, signal thresholds, risk, leverage, TP/SL, DB, order execution, Telegram delivery, FadeHost or deployment changed. No deployment/restart and no live orders.
+- Next: if user authorizes later, inspect status display and consider exposing acknowledged/expected subscription counts. Keep REST authoritative; do not promote WS candles into Strategy B without end-to-end completeness evidence.
