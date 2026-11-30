@@ -243,6 +243,19 @@ def format_price(value: Any) -> str:
         return f"{price:.4f}"
     return f"{price:.8f}".rstrip("0").rstrip(".")
 
+def format_ws_subscription_diagnostics(status: dict[str, Any]) -> str:
+    """Format acknowledged subscription counters without implying feed completeness."""
+    expected = max(0, int(safe_float(status.get("subscriptions_expected"), 0)))
+    acknowledged = max(0, int(safe_float(status.get("subscriptions_acknowledged"), 0)))
+    epoch = max(0, int(safe_float(status.get("stream_epoch"), 0)))
+    return (
+        f"Подписки WS (подтверждено): {acknowledged}/{expected}\n"
+        f"Поколение потока WS: {epoch}\n"
+        "<i>Поколение растёт после подтверждения всех подписок; "
+        "это не гарантирует полноту потока данных.</i>"
+    )
+
+
 def market_name(market: str) -> str:
     return "USDT-M Futures" if str(market).lower() == "swap" else str(market).upper()
 
@@ -2535,7 +2548,8 @@ async def system_status_handler(message: Message):
         f"Последнее WS-сообщение: {ws_status.get('last_message') or '—'}\n"
         f"Переподключений WS: {ws_status.get('reconnects', 0)}\n"
         f"Получено сделок WS: {ws_status.get('trades_received', 0)}\n"
-        f"Закрыто 1m свечей WS: {ws_status.get('candles_closed', 0)}",
+        f"Закрыто 1m свечей WS: {ws_status.get('candles_closed', 0)}\n"
+        f"{format_ws_subscription_diagnostics(ws_status)}",
         parse_mode="HTML")
 
 
