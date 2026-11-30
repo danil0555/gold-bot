@@ -60,7 +60,7 @@ jobs:
 
       - name: Run read-only BingX early-reversal diagnostic (7 days)
         if: startsWith(github.head_ref, 'research/early-reversal-')
-        run: python scripts/early_reversal_diagnostic.py --days 7 --symbols BTC-USDT,ETH-USDT,SOL-USDT --output artifacts/early_reversal_diagnostic.json
+        run: python scripts/early_reversal_diagnostic.py --days 7 --symbols BTC-USDT,ETH-USDT,SOL-USDT,BCH-USDT --output artifacts/early_reversal_diagnostic.json
         timeout-minutes: 25
 
       - name: Upload early-reversal research artifact
