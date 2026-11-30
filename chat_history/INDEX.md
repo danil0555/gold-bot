@@ -44,3 +44,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — scan cancellation and preparation-failure fixes](2026-11-30-scan-finalization-fixes.md): PRs #82 and #83 merged after exact-head CI; cancellation progress and SQLite preparation-failure status cleanup fixed. FadeHost deployment remains unconfirmed.
+
+
+- [2026-11-30 — Strategy B EMA20 extension boundary](2026-11-30-strategy-b-extension-boundary.md): PR #85 merged; exact-head CI run `46480043411` passed. Added a test-only boundary assertion; no production trading logic changed. Canonical context and audit plan refreshed in PR #86.
