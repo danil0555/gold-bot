@@ -9,7 +9,7 @@
 - [ ] Expand deterministic Strategy B unit tests beyond the new quality-score and REST candle-source regressions. Current test directory has no dedicated Strategy B test module. Cover multi-timeframe direction, regime/ATR/ADX/extension filters, BOS and sweep, VWAP, volume, raw score, SL/TP, gross/net RR, quality threshold, and live quote revalidation.
 - [x] Resolve the quality-score mismatch: `build_signal_b()` awards +3 points for `vol_ratio >= 1.5`, while Strategy B live enrichment recomputes quality without that bonus. Centralize the calculation and test score stability from candidate creation through quote validation.
 - [x] Keep REST 1m candles authoritative for Strategy B until WebSocket startup/reconnect completeness is proven; WS frames are diagnostic only. Full WS completeness verification remains future work. Current analysis can replace REST 1m candles with trade-built WS candles based on recency and minute continuity. Those checks do not prove no trade messages were missed, especially around reconnects. Test gaps, reconnects, late trades and partial minutes. Keep REST authoritative until the WS path is proven complete.
-- [ ] Add cancellation regression coverage for cancellation during the optional C/D/E post-pass; keep add-ons disabled by default.
+- [x] Add cancellation regression coverage for cancellation during the optional C/D/E post-pass; keep add-ons disabled by default. PR #80 merged as `e119b8a3c608694e5965ea20aedd6144b285131e`; exact-head CI run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`.
 - [x] Add `tests/test_signal_audit_atomicity.py` to `.github/workflows/python-validation.yml`; current workflow does not invoke it.
 - [ ] Rework stale draft PR #21 into a DB-integrity-only PR. The atomic signal/audit changes already landed in PR #53. PR #21's workflow references nonexistent `tests/test_db_atomicity.py` while the test file is named `tests/test_signal_audit_atomicity.py`. Its source DB guard must be reviewed and tested separately; inspect production DB integrity/FK state before any fail-closed startup change.
 
@@ -142,3 +142,11 @@ Do not change Strategy B filters, thresholds, ranking, risk 10%, leverage 5x, TP
 - [x] Exact-head CI #46413887709 passed on 072080eeec09c758dd3a117b84b803512dc5de28; PR #78 merged as 3d32fa0149ebd31c1ae81ea920d9ecd5ad01d767.
 - [x] No production strategy code changed in PR #78.
 - Next: optional C/D/E post-pass cancellation regression. These add-ons remain disabled by default; no enabling is approved.
+
+
+## PR #80 — add-on post-pass cancellation (2026-11-30)
+
+- [x] Finalize scan diagnostics on `CancelledError` during the optional C/D/E post-pass, preserve partial per-symbol results, clear active scan/current symbol and re-raise cancellation.
+- [x] Async regression test cancels the add-on analyzer after the Strategy B symbol pass and checks finished timestamp, active-state cleanup, completed count, partial diagnostic maps and cancellation summary.
+- [x] PR #80 merged as `e119b8a3c608694e5965ea20aedd6144b285131e`; exact-head CI run `46434309354` passed on `24ffe8ed42c120e1238ca94061ff5c321292cfa7`.
+- C/D/E remain disabled by default; no strategy, risk, DB, order or deployment changes.

@@ -37,3 +37,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-11-30 — Strategy B SHORT and live quote tests](2026-11-30-strategy-b-short-quote-tests.md): PR #78 merged; added SELL-side gate coverage and live bid/ask revalidation tests. Exact-head CI passed after correcting an entry-mode fixture.
+
+
+- [2026-11-30 — add-on post-pass cancellation fix](2026-11-30-addon-cancellation-fix.md): PR #80 merged; scan diagnostics now finalize on cancellation during the optional C/D/E post-pass. Exact-head CI passed; add-ons remain disabled.
