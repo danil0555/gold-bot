@@ -2257,6 +2257,10 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
                         log.info("SCAN #%s %s ADDON_NOT_SAVED strategy=%s (duplicate/cooldown)",
                                  scan_no, symbol, addon_signal.get("strategy_version"))
             except asyncio.CancelledError:
+                _finalize_cancelled_scan(
+                    system_status, scan_started, symbol_results, utc_text()
+                )
+                log.warning("SCAN #%s CANCELLED during addon post-pass for %s", scan_no, symbol)
                 raise
             except Exception as exc:
                 log.exception("Ошибка дополнительных стратегий для %s: %s", symbol, exc)
