@@ -298,7 +298,10 @@ def test_forward_labels_reject_internal_missing_candles_inside_holding_window():
     # Entry and exit endpoints exist, but the missing candle lies between them.
     four_hour_signal = panel.loc[panel["time"] == base + 98*3_600_000].iloc[0]
     twenty_four_hour_signal = panel.loc[panel["time"] == base + 77*3_600_000].iloc[0]
-    assert pd.notna(four_hour_signal["open"].__class__)  # fixture row is present
+    entry_row = panel.loc[panel["time"] == base + 99*3_600_000].iloc[0]
+    exit_row = panel.loc[panel["time"] == base + 102*3_600_000].iloc[0]
+    assert pd.notna(four_hour_signal["open"])
+    assert pd.notna(entry_row["open"]) and pd.notna(exit_row["close"])
     assert pd.isna(four_hour_signal["fwd_4h"])
     assert pd.isna(four_hour_signal["label_4h"])
     assert pd.isna(twenty_four_hour_signal["fwd_24h"])
