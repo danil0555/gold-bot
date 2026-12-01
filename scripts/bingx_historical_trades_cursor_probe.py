@@ -171,7 +171,7 @@ async def run_probe(symbol: str, ws_seconds: float, limit: int) -> dict[str, Any
         "symbol": symbol,
         "research_only": True,
         "authenticated": False,
-        "rest_request_count": 2 + bool(third_cursor),
+        "rest_request_count": 1 + bool(second_cursor) + bool(third_cursor),
         "rest_request_cap": MAX_REST_REQUESTS,
         "ws_capture_seconds": ws_seconds,
         "ws_trade_count": len(ws_trades),
