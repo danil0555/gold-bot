@@ -5,11 +5,13 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `87fd18db4eaa4290788fc49703049d8d1e18da18` (PR #109 docs archive merged; exact-head Python validation run `46630869248` passed). Current `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`.
+- Current `main`: `896acce31e043e22794453e61113ae2610efa409` (PR #110 docs archive merged; exact-head Python validation run `46642714143` / run #848 passed). Current `main.py` blob remains unchanged at `f7146677f4f59ef624c396e13453cca9236af3a3`.
 - PR #103 merged: documentation archive for PR #102 and updated BingX historicalTrades API notes; exact-head CI run `46600024780` passed all 15 required steps; merge SHA `0ad5a77ac4887b46f434191a2e632f4c19d484f3`. Docs-only.
 - PR #105 merged: documentation-only archive/context sync after PR #104; exact-head CI run `46600743985` passed all 15 required steps; merge SHA `fd70e76b1eefe76f776212dd8eccfcc620913915`.
 - PR #106 merged: added a standalone, public-only historicalTrades cursor probe, deterministic offline tests and a manual `workflow_dispatch` workflow. Exact-head Python validation run `46615919662` (run #844) passed; PR head `2867f356d9d3b0642218416e50a80064eb7208d2`; merge SHA `7f4f9547d583ff8f48ea944ffcbee9a44ef77f12`. No production runtime/strategy/DB/order/deployment changes.
 - PR #108 merged: documentation-only archive/context sync after PR #106; exact-head CI run `46616343162` passed; merge SHA `5999f421297c61316df0b38534a0958977d0859f`. No runtime changes.
+- PR #110 merged: documentation-only checkpoint for PR #109; exact-head Python validation run `46642714143` (run #848) passed on `97ed9097a25d4d80fd87f9cc4ac92a1ac4fbdb8a`; merge SHA `896acce31e043e22794453e61113ae2610efa409`.
+- PR #111 merged into research branch `research/market-walkforward-regimes`: prevents late WS trades/depth snapshots from recreating finalized minute aggregates and overwriting complete research rows; deterministic tests added. Push validation run `46650355005` (run #849) passed on exact head `9b90fe965756f185ba18551d263d57ea39908637`; research-branch merge SHA `d049007f9f729b154a5ed677f894bc9dc8ab91f8`. No production/main changes.
 - PR #104 merged: pure read-only helper compares overlapping WS and REST 1m OHLCV by open_time, reports missing minutes and per-field deltas; offline tests cover exact match, mismatch, missing minute and no-overlap. Exact-head CI run `46600330748` passed all 15 required steps on `88b74622dbf1527c40749e14ac117466f5fc60aa`; merge SHA `50b936b378da6d1c1d648c2ffd408632fbef0f88`.
 - PR #101 merged: documentation archive for PR #100 and WS provider coverage; exact-head CI run `46539871137` passed all required deterministic steps; merge SHA `21a916a5737beff18599c9059de169961c0515f`. Docs-only.
 - PR #102 merged: per-symbol and global WS duplicate-ID, same-minute out-of-order and late-previous-minute counters exposed in system status; exact-head CI run `46599649686` passed all 15 required compile/import/deterministic test steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; optional live/research jobs skipped. Merge SHA `90746707338c4a85d701aa2736505d372e1cb903`.
@@ -64,6 +66,13 @@
 - Signal delivery currently has no durable per-user ledger/retry queue. A crash after signal persistence but before/during broadcast can lose a notification; a blind retry after an ambiguous send can duplicate it.
 - PR #21 remains held pending actual production SQLite integrity/FK evidence; atomicity changes already landed in PR #53.
 - Early-reversal research remains disconnected from live signals; results do not validate a production edge.
+
+## Research collector late-minute integrity — PR #111 (2026-12-01)
+- Audited `scripts/market_data_collector.py` on `research/market-walkforward-regimes` and found that after `flush_before()` persisted a minute, a late trade/depth event could recreate the same `(symbol, minute_ts)` pending window. Its later `INSERT OR REPLACE` could overwrite the complete minute with a partial fragment and corrupt event-study features.
+- PR #111 adds an in-process finalized-minute guard. Late trades and depth snapshots for a flushed minute are discarded and counted in `late_trade_events` / `late_depth_events`; `flush_all()` also marks elapsed windows finalized. Regression tests verify the previously persisted trade/depth aggregate remains unchanged and that elapsed windows finalized by `flush_all()` reject late trades.
+- Exact push validation run `46650355005` (run #849) passed on `9b90fe965756f185ba18551d263d57ea39908637`: compileall, research-branch safe-default import and deterministic strategy/research tests. PR #111 merged into `research/market-walkforward-regimes` as `d049007f9f729b154a5ed677f894bc9dc8ab91f8`.
+- Scope remains isolated to the research collector and its tests. GitHub `main` remains `896acce31e043e22794453e61113ae2610efa409`; production `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`; no FadeHost deployment, production DB, Strategy B, risk, leverage, SL/TP, credentials or orders changed.
+- Limitation to retain: finalized-minute keys are held in memory for the collector process. The current Actions capture uses a fresh temporary DB per run; if a future workflow resumes/reuses a research DB across process restarts, load existing finalized `(symbol, minute_ts)` rows from SQLite before accepting new events.
 
 ## Continuity
 This file and `chat_history/` contain structured project summaries, not full transcripts of every prior ChatGPT conversation. At each new project session, read this supplement, `BOT_CONTEXT.md`, `chat_history/INDEX.md`, the newest session summary and relevant `planned_tasks/` files, then verify GitHub/CI/deployment state.
