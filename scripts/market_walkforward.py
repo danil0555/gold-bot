@@ -57,16 +57,66 @@ def make_walk_forward_folds(start_ms, end_ms, train_days=60, validation_days=30,
     return folds
 
 
-def summarize_hourly_data_quality(frames):
-    """Report missing/off-grid hourly bars before any row-based indicators are built."""
+def summarize_hourly_data_quality(frames, expected_start_ms=None, expected_end_ms=None):
+    """Report internal and requested-window leading/trailing gaps before indicators."""
     report = {}
+    use_expected_window = expected_start_ms is not None and expected_end_ms is not None
+    if use_expected_window:
+        first_expected = ((int(expected_start_ms) + INTERVAL_MS - 1) // INTERVAL_MS) * INTERVAL_MS
+        end_exclusive = (int(expected_end_ms) // INTERVAL_MS) * INTERVAL_MS
+        expected_grid = np.arange(first_expected, max(first_expected, end_exclusive), INTERVAL_MS, dtype=np.int64)
+    else:
+        expected_grid = None
     for symbol, frame in frames.items():
         if frame is None or frame.empty or "time" not in frame:
-            report[symbol] = {"observed_rows": 0, "expected_rows": 0, "missing_hours": None}
+            expected = int(len(expected_grid)) if expected_grid is not None else 0
+            report[symbol] = {
+                "observed_rows": 0, "expected_rows": expected,
+                "missing_hours": None, "missing_hours_total": expected if expected_grid is not None else None,
+                "leading_missing_hours": expected if expected_grid is not None else None,
+                "trailing_missing_hours": 0 if expected_grid is not None else None,
+                "internal_missing_hours": 0 if expected_grid is not None else None,
+            }
             continue
         times = pd.to_numeric(frame["time"], errors="coerce").dropna().astype("int64")
-        aligned = times[times % INTERVAL_MS == 0].drop_duplicates().sort_values()
-        off_grid = int(len(times) - int((times % INTERVAL_MS == 0).sum()))
+        on_grid_mask = times % INTERVAL_MS == 0
+        aligned = times[on_grid_mask].drop_duplicates().sort_values()
+        off_grid = int(len(times) - int(on_grid_mask.sum()))
+        if expected_grid is not None:
+            observed_times = aligned[(aligned >= first_expected) & (aligned < end_exclusive)].to_numpy(dtype=np.int64)
+            observed_set = set(observed_times.tolist())
+            expected_count = int(len(expected_grid))
+            observed_count = len(observed_set)
+            missing_total = max(0, expected_count - observed_count)
+            if observed_count:
+                first_observed = int(observed_times[0])
+                last_observed = int(observed_times[-1])
+                leading = int(max(0, (first_observed - first_expected) // INTERVAL_MS))
+                trailing = int(max(0, (end_exclusive - last_observed) // INTERVAL_MS - 1))
+            else:
+                leading, trailing = expected_count, 0
+            internal = max(0, missing_total - leading - trailing)
+            missing_indices = np.array([i for i, stamp in enumerate(expected_grid) if int(stamp) not in observed_set], dtype=np.int64)
+            if len(missing_indices):
+                breaks = np.where(np.diff(missing_indices) > 1)[0] + 1
+                largest_gap = int(max(np.diff(np.r_[[-1], missing_indices, [expected_count]] ) - 1)) if expected_count else 0
+            else:
+                largest_gap = 0
+            report[symbol] = {
+                "observed_rows": observed_count,
+                "expected_rows": expected_count,
+                "missing_hours": internal,
+                "missing_hours_total": missing_total,
+                "leading_missing_hours": leading,
+                "trailing_missing_hours": trailing,
+                "internal_missing_hours": internal,
+                "missing_pct": round(missing_total / expected_count * 100, 3) if expected_count else 0.0,
+                "off_grid_rows": off_grid,
+                "largest_gap_hours": largest_gap,
+                "expected_start_utc": _time_text(first_expected) if expected_count else None,
+                "expected_end_exclusive_utc": _time_text(end_exclusive) if expected_count else None,
+            }
+            continue
         if aligned.empty:
             report[symbol] = {
                 "observed_rows": 0, "expected_rows": 0,
@@ -85,6 +135,29 @@ def summarize_hourly_data_quality(frames):
             "largest_gap_hours": int(gaps.max()) if len(gaps) else 0,
         }
     return report
+
+
+def top_signal_outliers(scored, label_col, return_col, cost_bps, limit=20):
+    """Return bounded worst/best emitted rows so extreme PnL can be audited."""
+    if scored.empty:
+        return {"worst": [], "best": []}
+    probabilities = scored["probability_up"].to_numpy(dtype=float)
+    thresholds = scored["threshold"].to_numpy(dtype=float)
+    direction = np.where(probabilities >= thresholds, 1, np.where(probabilities <= 1 - thresholds, -1, 0))
+    selected = scored.loc[direction != 0].copy()
+    if selected.empty:
+        return {"worst": [], "best": []}
+    selected["direction"] = np.where(direction[direction != 0] > 0, "LONG", "SHORT")
+    selected["raw_forward_return_pct"] = selected[return_col].astype(float) * 100
+    selected["net_return_pct"] = (
+        direction[direction != 0] * selected[return_col].astype(float).to_numpy() - cost_bps / 10_000
+    ) * 100
+    selected["time_utc"] = selected["time"].map(_time_text)
+    fields = ["symbol", "time_utc", "direction", "probability_up", "threshold",
+              "raw_forward_return_pct", "net_return_pct"]
+    worst = selected.nsmallest(limit, "net_return_pct")[fields].to_dict("records")
+    best = selected.nlargest(limit, "net_return_pct")[fields].to_dict("records")
+    return {"worst": worst, "best": best}
 
 
 def add_cross_sectional_context(panel):
@@ -368,10 +441,14 @@ def run(args):
                     args.cost_bps / 10_000, group["threshold"].to_numpy(),
                     group["time"].to_numpy(),
                 )
+            outlier_rows = top_signal_outliers(
+                scored, label_col, return_col, args.cost_bps, limit=20,
+            )
             model_aggregates[name] = {
                 "cost_sensitivity": aggregate_costs,
                 "regime_breakdown": regime_reports,
                 "symbol_breakdown": symbol_reports,
+                "outlier_signal_rows": outlier_rows,
                 "fold_count": len(chunks),
                 "test_rows": len(scored),
                 "test_signals": int(sum(
@@ -391,7 +468,7 @@ def run(args):
         "universe_requested": args.universe,
         "symbols_used": list(frames),
         "symbol_count": len(frames),
-        "hourly_data_quality": summarize_hourly_data_quality(frames),
+        "hourly_data_quality": summarize_hourly_data_quality(\n            frames, expected_start_ms=fetch_start,\n            expected_end_ms=(now // INTERVAL_MS) * INTERVAL_MS,\n        ),
         "fold_configuration_days": {
             "minimum_training": args.train_days,
             "validation": args.validation_days,
