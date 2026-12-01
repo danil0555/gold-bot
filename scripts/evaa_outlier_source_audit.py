@@ -131,6 +131,24 @@ def detect_price_discontinuities(frame, jump_pct=50.0, range_pct=100.0):
     } for row in hits.itertuples()]
 
 
+def _clean_records(frame, columns):
+    """Convert selected numeric columns to JSON-safe Python scalars."""
+    if frame is None or frame.empty:
+        return []
+    records = []
+    for row in frame[columns].to_dict("records"):
+        clean = {}
+        for key, value in row.items():
+            if pd.isna(value):
+                clean[key] = None
+            elif key == "time":
+                clean[key] = int(value)
+            else:
+                clean[key] = float(value)
+        records.append(clean)
+    return records
+
+
 def _fetch_mark_klines(symbol, start_ms, end_ms):
     payload = get_json(MARK_KLINE_PATH, {
         "symbol": symbol, "interval": "1h",
@@ -203,9 +221,9 @@ def run(args):
             "bingx_mark_price": mark_targets,
             "binance_usdm_archive": binance_targets,
         },
-        "raw_bingx_hourly_ohlc": bingx[["time", "open", "high", "low", "close", "volume"]].to_dict("records"),
-        "raw_mark_hourly_ohlc": mark.to_dict("records"),
-        "raw_binance_hourly_ohlc": binance.to_dict("records"),
+        "raw_bingx_hourly_ohlc": _clean_records(bingx, ["time", "open", "high", "low", "close", "volume"]),
+        "raw_mark_hourly_ohlc": _clean_records(mark, ["time", "open", "high", "low", "close"]),
+        "raw_binance_hourly_ohlc": _clean_records(binance, ["time", "open", "high", "low", "close", "volume"]),
         "limitations": [
             "Current contract metadata is not a historical snapshot and cannot prove past contract terms.",
             "A missing Binance archive may mean EVAA was not listed there; it is not evidence that BingX data is wrong.",
