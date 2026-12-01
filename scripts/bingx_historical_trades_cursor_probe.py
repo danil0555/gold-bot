@@ -144,7 +144,7 @@ async def fetch_rest_page(
 
 async def run_probe(symbol: str, ws_seconds: float, limit: int) -> dict[str, Any]:
     timeout = aiohttp.ClientTimeout(total=max(30, ws_seconds + 20))
-    headers = {"User-Agent": "gold-bot-readonly-cursor-probe/1.0"}
+    headers = {\n        "User-Agent": "gold-bot-readonly-cursor-probe/1.0",\n        "X-SOURCE-KEY": "BX-AI-SKILL",\n    }
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
         ws_trades = await capture_ws_trades(session, symbol, ws_seconds)
         # Three requests maximum, with >1 second between requests to respect
