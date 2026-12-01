@@ -88,22 +88,40 @@ def audit_target(frame, signal_time_ms, horizon=24):
     exit_time = signal_time_ms + horizon * INTERVAL_MS
     required = list(range(entry_time, exit_time + 1, INTERVAL_MS))
     missing = [stamp for stamp in required if stamp not in x.index]
+    signal_present = signal_time_ms in x.index
+    invalid = []
+    for stamp in [signal_time_ms, *required]:
+        if stamp not in x.index:
+            continue
+        values = [x.loc[stamp, key] for key in ("open", "high", "low", "close")]
+        try:
+            if not all(math.isfinite(float(value)) and float(value) > 0 for value in values):
+                invalid.append(stamp)
+        except (TypeError, ValueError):
+            invalid.append(stamp)
     result = {
         "available": True,
         "signal_time_utc": datetime.fromtimestamp(signal_time_ms / 1000, timezone.utc).isoformat(),
-        "signal_close": float(x.loc[signal_time_ms, "close"]) if signal_time_ms in x.index else None,
+        "signal_candle_present": signal_present,
+        "signal_close": float(x.loc[signal_time_ms, "close"]) if signal_present and pd.notna(x.loc[signal_time_ms, "close"]) else None,
         "entry_time_utc": datetime.fromtimestamp(entry_time / 1000, timezone.utc).isoformat(),
-        "entry_open": float(x.loc[entry_time, "open"]) if entry_time in x.index else None,
+        "entry_open": float(x.loc[entry_time, "open"]) if entry_time in x.index and pd.notna(x.loc[entry_time, "open"]) else None,
         "exit_time_utc": datetime.fromtimestamp(exit_time / 1000, timezone.utc).isoformat(),
-        "exit_close": float(x.loc[exit_time, "close"]) if exit_time in x.index else None,
+        "exit_close": float(x.loc[exit_time, "close"]) if exit_time in x.index and pd.notna(x.loc[exit_time, "close"]) else None,
         "required_hourly_bars": len(required),
         "missing_holding_bars": len(missing),
         "missing_bar_times_utc": [
             datetime.fromtimestamp(stamp / 1000, timezone.utc).isoformat()
             for stamp in missing[:10]
         ],
+        "invalid_ohlc_bars": len(invalid),
+        "invalid_bar_times_utc": [
+            datetime.fromtimestamp(stamp / 1000, timezone.utc).isoformat()
+            for stamp in invalid[:10]
+        ],
     }
-    if result["entry_open"] and result["exit_close"] and not missing:
+    if (signal_present and result["entry_open"] and result["exit_close"]
+            and not missing and not invalid):
         result["forward_return_pct"] = (result["exit_close"] / result["entry_open"] - 1) * 100
     else:
         result["forward_return_pct"] = None
