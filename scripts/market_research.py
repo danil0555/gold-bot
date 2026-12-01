@@ -279,6 +279,28 @@ def fetch_binance_klines(symbol, start_ms, end_ms):
     return frame.reset_index(drop=True)
 
 
+def regularize_hourly_frame(frame):
+    """Reindex candles to an exact UTC hourly grid without filling missing bars."""
+    if frame is None or frame.empty:
+        return frame.copy() if frame is not None else pd.DataFrame()
+    x = frame.copy()
+    x["time"] = pd.to_numeric(x["time"], errors="coerce")
+    x = x.dropna(subset=["time"]).copy()
+    if x.empty:
+        return x
+    x["time"] = x["time"].astype("int64")
+    x = x.drop_duplicates("time", keep="last").sort_values("time")
+    # Hourly candles must begin on exact UTC hour boundaries. Off-grid rows
+    # are excluded rather than silently treated as valid hourly observations.
+    x = x.loc[x["time"] % INTERVAL_MS == 0].copy()
+    if x.empty:
+        return x.reset_index(drop=True)
+    start = int(x["time"].iloc[0])
+    end = int(x["time"].iloc[-1])
+    grid = np.arange(start, end + INTERVAL_MS, INTERVAL_MS, dtype=np.int64)
+    return x.set_index("time").reindex(grid).rename_axis("time").reset_index()
+
+
 def add_features(frame, btc_returns=None):
     x = frame.copy()
     close = x["close"].astype(float)
@@ -286,9 +308,9 @@ def add_features(frame, btc_returns=None):
     low = x["low"].astype(float)
     open_ = x["open"].astype(float)
     volume = x["volume"].astype(float)
-    ret = close.pct_change()
+    ret = close.pct_change(fill_method=None)
     for n in (1, 3, 6, 12, 24, 72, 168):
-        x[f"ret_{n}h"] = close.pct_change(n)
+        x[f"ret_{n}h"] = close.pct_change(n, fill_method=None)
     x["rv_24h"] = ret.rolling(24, min_periods=18).std() * math.sqrt(24)
     x["rv_72h"] = ret.rolling(72, min_periods=54).std() * math.sqrt(72)
     x["rv_ratio"] = x["rv_24h"] / x["rv_72h"].replace(0, np.nan)
@@ -297,7 +319,7 @@ def add_features(frame, btc_returns=None):
     ema12 = close.ewm(span=12, adjust=False).mean()
     ema26 = close.ewm(span=26, adjust=False).mean()
     x["ema_gap_12_26"] = (ema12-ema26) / close
-    x["ema_slope_12_6"] = ema12.pct_change(6)
+    x["ema_slope_12_6"] = ema12.pct_change(6, fill_method=None)
     delta = close.diff()
     gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
@@ -394,9 +416,9 @@ def add_cross_venue_features(bingx_frame, binance_frame):
     vol_std = quote_volume.rolling(24, min_periods=18).std()
     trade_mean = trades.rolling(24, min_periods=18).mean()
     trade_std = trades.rolling(24, min_periods=18).std()
-    binance_ret_1h = close.pct_change()
-    binance_ret_4h = close.pct_change(4)
-    bingx_ret_1h = bingx_frame.sort_values("time").set_index("time")["close"].pct_change()
+    binance_ret_1h = close.pct_change(fill_method=None)
+    binance_ret_4h = close.pct_change(4, fill_method=None)
+    bingx_ret_1h = bingx_frame.sort_values("time").set_index("time")["close"].pct_change(fill_method=None)
     features = pd.DataFrame(index=b.index)
     features["binance_ret_1h_lag1"] = binance_ret_1h.shift(1)
     features["binance_ret_4h_lag1"] = binance_ret_4h.shift(1)
@@ -409,14 +431,21 @@ def add_cross_venue_features(bingx_frame, binance_frame):
 
 
 def build_panel(frames, cost, binance_frames):
+    # All row-based indicators must operate on elapsed hours, not merely the
+    # previous available row. Insert explicit NaN bars for every data gap.
+    frames = {symbol: regularize_hourly_frame(frame) for symbol, frame in frames.items()}
+    binance_frames = {
+        symbol: regularize_hourly_frame(frame)
+        for symbol, frame in binance_frames.items()
+    }
     btc = frames.get("BTC-USDT")
     btc_returns = None
     btc_context = None
     if btc is not None:
         btc_indexed = btc.sort_values("time").set_index("time")
-        btc_returns = btc_indexed["close"].pct_change()
+        btc_returns = btc_indexed["close"].pct_change(fill_method=None)
         btc_context = pd.DataFrame(index=btc_indexed.index)
-        btc_context["btc_ret_24h"] = btc_indexed["close"].pct_change(24)
+        btc_context["btc_ret_24h"] = btc_indexed["close"].pct_change(24, fill_method=None)
         btc_context["btc_rv_24h"] = (
             btc_returns.rolling(24, min_periods=18).std() * math.sqrt(24)
         )
