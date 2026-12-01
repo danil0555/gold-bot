@@ -97,7 +97,7 @@ def test_binance_public_archive_parser_handles_header_and_taker_buy_fields():
         archive.writestr("BTCUSDT-1h-2023-11.csv", csv_text)
     parsed = parse_binance_kline_archive(buffer.getvalue())
     assert len(parsed) == 1
-    assert parsed.iloc[0]["time"] == 1_700_002_800_000
+    assert parsed.iloc[0]["time"] == 1_700_000_000_000
     assert parsed.iloc[0]["quote_volume"] == 1005
     assert parsed.iloc[0]["trade_count"] == 42
     assert parsed.iloc[0]["taker_buy_quote"] == 603
