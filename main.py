@@ -164,9 +164,11 @@ candle_cache: dict[tuple[str, str, str], pd.DataFrame] = {}
 ws_1m_frames: dict[str, pd.DataFrame] = {}
 ws_current_minute: dict[str, dict[str, Any]] = {}
 ws_seen_trade_ids: dict[str, tuple[deque, set[str]]] = {}
+ws_symbol_diagnostics: dict[str, dict[str, int]] = {}
 ws_status = {
     "connected": False, "last_message": None, "reconnects": 0,
     "trades_received": 0, "candles_closed": 0, "last_trade_symbol": None,
+    "duplicate_trades": 0, "out_of_order_trades": 0, "late_trades": 0,
     "subscriptions_expected": 0, "subscriptions_acknowledged": 0,
     "stream_epoch": 0,
 }
@@ -254,6 +256,41 @@ def format_ws_subscription_diagnostics(status: dict[str, Any]) -> str:
         "<i>Поколение растёт после подтверждения всех подписок; "
         "это не гарантирует полноту потока данных.</i>"
     )
+
+
+def format_ws_trade_quality_diagnostics(
+    status: dict[str, Any], by_symbol: dict[str, dict[str, int]]
+) -> str:
+    """Show observed duplicate/reordering/late-event counts, never completeness."""
+    duplicates = max(0, int(safe_float(status.get("duplicate_trades"), 0)))
+    reordered = max(0, int(safe_float(status.get("out_of_order_trades"), 0)))
+    late = max(0, int(safe_float(status.get("late_trades"), 0)))
+    lines = [
+        f"Дубликаты WS: {duplicates}",
+        f"Переупорядоченные WS-сделки: {reordered}",
+        f"Опоздавшие сделки (отброшены): {late}",
+    ]
+    ranked = sorted(
+        (by_symbol or {}).items(),
+        key=lambda item: (
+            int(safe_float(item[1].get("late_trades"), 0)),
+            int(safe_float(item[1].get("duplicate_trades"), 0)),
+            int(safe_float(item[1].get("out_of_order_trades"), 0)),
+        ),
+        reverse=True,
+    )
+    details = [
+        f"{html.escape(str(symbol))}: late={max(0, int(safe_float(values.get('late_trades'), 0)))}, "
+        f"dup={max(0, int(safe_float(values.get('duplicate_trades'), 0)))}, "
+        f"reordered={max(0, int(safe_float(values.get('out_of_order_trades'), 0)))}"
+        for symbol, values in ranked[:5]
+        if any(safe_float(values.get(key), 0) > 0 for key in (
+            "late_trades", "duplicate_trades", "out_of_order_trades"
+        ))
+    ]
+    if details:
+        lines.append("По монетам: " + "; ".join(details))
+    return "\n".join(lines)
 
 
 def market_name(market: str) -> str:
@@ -734,8 +771,22 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
         if not trade_id or ts <= 0 or price <= 0 or qty <= 0:
             return
 
+        symbol_diag = ws_symbol_diagnostics.setdefault(symbol, {
+            "duplicate_trades": 0, "out_of_order_trades": 0,
+            "late_trades": 0, "max_event_time_ms": 0,
+        })
+        previous_max_event_time = int(symbol_diag.get("max_event_time_ms", 0))
+        if ts < previous_max_event_time:
+            symbol_diag["out_of_order_trades"] += 1
+            ws_status["out_of_order_trades"] = int(
+                ws_status.get("out_of_order_trades", 0)
+            ) + 1
+        symbol_diag["max_event_time_ms"] = max(previous_max_event_time, ts)
+
         queue, seen = ws_seen_trade_ids.setdefault(symbol, (deque(), set()))
         if trade_id in seen:
+            symbol_diag["duplicate_trades"] += 1
+            ws_status["duplicate_trades"] = int(ws_status.get("duplicate_trades", 0)) + 1
             return
         seen.add(trade_id)
         ws_status["trades_received"] = int(ws_status.get("trades_received", 0)) + 1
@@ -757,7 +808,9 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
 
         current_minute = int(current["open_time"])
         if minute < current_minute:
-            # Поздняя/переупорядоченная сделка: не переписываем закрытую свечу.
+            # Previous-minute events arrive too late to amend a closed candle.
+            symbol_diag["late_trades"] += 1
+            ws_status["late_trades"] = int(ws_status.get("late_trades", 0)) + 1
             return
         if minute == current_minute:
             current["high"] = max(safe_float(current["high"]), price)
@@ -2608,6 +2661,7 @@ async def system_status_handler(message: Message):
         f"Переподключений WS: {ws_status.get('reconnects', 0)}\n"
         f"Получено сделок WS: {ws_status.get('trades_received', 0)}\n"
         f"Закрыто 1m свечей WS: {ws_status.get('candles_closed', 0)}\n"
+        f"{format_ws_trade_quality_diagnostics(ws_status, ws_symbol_diagnostics)}\\n"
         f"{format_ws_subscription_diagnostics(ws_status)}",
         parse_mode="HTML")
 
