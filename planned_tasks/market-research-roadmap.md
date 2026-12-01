@@ -1,6 +1,6 @@
 # Market research roadmap — research-only
 
-**Updated:** 2026-12-01  
+**Updated:** 2026-12-02  
 **Research branch:** `research/market-walkforward-regimes`  
 **Latest research head:** `16bf637b49895d92e5e00d8ae88d52bf141fbe39` (PR #115 merged)  
 **Production boundary:** No changes to Strategy B, production runtime, DB, credentials, order execution or FadeHost deployment.
@@ -35,3 +35,23 @@
 
 ## Release gate
 Research outputs remain disconnected from live signals. No Strategy B filter/risk/SL/TP change, database migration, credential change, real order or FadeHost deployment without separate explicit authorization and evidence.
+
+
+## EVAA outlier source audit — 2026-12-02 checkpoint
+- [x] Run exact-head read-only EVAA source audit on PR #117 head `7369480600f0bf48d7265fff908366282ae33dcf` (run #872) and inspect artifact `15538321664`.
+- [x] Compare BingX last-price and mark-price hourly series; both contain 479 consecutive hourly rows with no gaps in the fetched interval.
+- [x] Reconstruct the 39 anchors in the first audit artifact; all last-price returns match run #867 exactly. Manual reconstruction of the omitted 40th anchor (`2026-11-16T04:00:00Z`) from the same raw hourly arrays also matches run #867 exactly (+41.340909%); mark-price result is +41.492832%.
+- [x] Confirm mark-price return deviations from last-price are small relative to the extreme moves: max absolute difference across 40 anchors 0.879680 percentage points; mean absolute difference approximately 0.241784 pp.
+- [x] Corrected PR #117 includes all 40 anchors and a regression assertion; exact-head run #874 (`46753865352`) passed on `1229549813d407d64c124bdf20f94a70c615fea9`; corrected artifact `15543386986` inspected. PR merged into `research/market-walkforward-regimes` only as `b443382d3675a198e2b669a45a094e920beb4a18`.
+- Evidence interpretation: the extreme EVAA price changes are present in both BingX last and mark series, so a last-price-only data glitch is unlikely. Binance USD-M archive has no EVAA data, so no independent Binance comparison is possible. Current contract metadata is not historical; OHLC is not executable bid/ask fills. Cause of repricing is unresolved; retain all outliers and keep all models research-only.
+- Next: validate corrected PR #117 exact head; merge into research branch only; then create a docs-only archive PR to main. No production changes or deployment.
+
+
+## Final EVAA audit outcome — 2026-12-02
+- Corrected 40-anchor audit exact-head run #874 passed; artifact #15543386986 inspected.
+- 480 consecutive hourly bars each for BingX last and mark series; no hourly gaps. All 40 24h forward labels have complete OHLC windows.
+- BingX last-price returns match all 40 original run #867 EVAA raw returns exactly. Mark-price results corroborate the same extreme price paths (max absolute return delta 0.879680 pp; mean absolute 0.241784 pp).
+- Binance USD-M archive has no EVAA rows; current BingX contract metadata cannot prove historical terms; OHLC is not executable fill data.
+- Interpretation: a last-price-only corruption is unlikely, but the reason for the extreme repricing remains unknown. Retain the observations and reject the 24h model as a production candidate due to EVAA concentration and extreme-tail sensitivity.
+- PR #117 merged research-only at `b443382d3675a198e2b669a45a094e920beb4a18`; no production changes. No model is approved for production.
+- Documentation PR #118 remains open to archive this result to main after exact-head CI.
