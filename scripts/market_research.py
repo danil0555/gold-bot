@@ -477,8 +477,20 @@ def build_panel(frames, cost, binance_frames):
             expected_entry_time = f["time"] + INTERVAL_MS
             expected_exit_time = f["time"] + horizon * INTERVAL_MS
             current_candle_valid = f[["open", "high", "low", "close", "volume"]].notna().all(axis=1)
+            # Every candle from the next-open entry through the horizon close
+            # must exist. Checking only the entry/exit endpoints would bridge
+            # an internal NaN bar after hourly regularization.
+            future_window_valid = (
+                current_candle_valid.iloc[::-1]
+                .rolling(window=horizon, min_periods=horizon)
+                .sum()
+                .iloc[::-1]
+                .shift(-1)
+                .eq(horizon)
+            )
             continuous_target = (
                 current_candle_valid
+                & future_window_valid
                 & (entry_time == expected_entry_time)
                 & (exit_time == expected_exit_time)
             )

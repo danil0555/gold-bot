@@ -9,6 +9,7 @@ from scripts.market_walkforward import (
     make_walk_forward_folds,
     metrics_with_row_thresholds,
     summarize_hourly_data_quality,
+    top_signal_outliers,
 )
 
 
@@ -136,3 +137,47 @@ def test_walkforward_metrics_report_outlier_sensitivity():
     assert result["net_return_max_pct"] == 199.9
     assert result["winsorized_mean_net_return_pct"] < result["mean_net_return_pct"]
     assert result["top_1pct_positive_pnl_share_pct"] > 50
+
+
+
+def test_hourly_data_quality_reports_leading_trailing_and_internal_gaps():
+    frame = pd.DataFrame({"time": [3_600_000, 10_800_000]})
+    result = summarize_hourly_data_quality(
+        {"BTC-USDT": frame}, expected_start_ms=0, expected_end_ms=18_000_000,
+    )["BTC-USDT"]
+    assert result["expected_rows"] == 5
+    assert result["observed_rows"] == 2
+    assert result["leading_missing_hours"] == 1
+    assert result["internal_missing_hours"] == 1
+    assert result["trailing_missing_hours"] == 1
+    assert result["missing_hours_total"] == 3
+    assert result["largest_gap_hours"] == 1
+
+
+def test_hourly_data_quality_all_missing_window_is_reported():
+    result = summarize_hourly_data_quality(
+        {"ETH-USDT": pd.DataFrame(columns=["time"])},
+        expected_start_ms=0, expected_end_ms=10_800_000,
+    )["ETH-USDT"]
+    assert result["expected_rows"] == 3
+    assert result["observed_rows"] == 0
+    assert result["leading_missing_hours"] == 3
+    assert result["missing_hours_total"] == 3
+
+
+def test_outlier_rows_include_symbol_time_direction_and_net_return():
+    frame = pd.DataFrame({
+        "time": [0, 3_600_000, 7_200_000],
+        "symbol": ["EVAA-USDT", "BTC-USDT", "ETH-USDT"],
+        "probability_up": [0.95, 0.05, 0.55],
+        "threshold": [0.7, 0.7, 0.7],
+        "fwd_24h": [7.2, 3.4, 0.01],
+    })
+    result = top_signal_outliers(frame, "label_24h", "fwd_24h", cost_bps=12, limit=5)
+    assert len(result["best"]) == 2
+    assert len(result["worst"]) == 2
+    assert result["best"][0]["symbol"] == "EVAA-USDT"
+    assert result["best"][0]["direction"] == "LONG"
+    assert result["worst"][0]["symbol"] == "BTC-USDT"
+    assert result["worst"][0]["direction"] == "SHORT"
+    assert result["best"][0]["net_return_pct"] == pytest.approx(719.88)
