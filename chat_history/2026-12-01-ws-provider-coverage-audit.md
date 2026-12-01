@@ -38,3 +38,12 @@
 - Same-minute open/close now use earliest/latest event timestamps, not arrival order.
 - New regression test passed as part of exact-head CI.
 - Equal-millisecond tie order remains arrival-dependent; late trades from earlier minutes remain discarded. This is still diagnostic-only and not a completeness guarantee.
+
+
+## PR #102 follow-up — observed trade quality counters
+- Added global/per-symbol counts for duplicate IDs, out-of-order events within the current minute, and late previous-minute trades.
+- A duplicate ID increments only duplicate counters and does not add volume.
+- Out-of-order counter is limited to unique events arriving earlier than the current candle's last event timestamp. Late prior-minute events are counted separately and remain discarded.
+- System status shows counts and top affected symbols. No completeness percentage is claimed.
+- PR #102 exact-head CI run 46599649686 passed all 15 required deterministic/import/compile steps; merge SHA 90746707338c4a85d701aa2736505d372e1cb903.
+- Strategy B remains REST-authoritative. The new counters do not detect trades that never arrive.
