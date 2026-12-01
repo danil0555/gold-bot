@@ -57,6 +57,36 @@ def make_walk_forward_folds(start_ms, end_ms, train_days=60, validation_days=30,
     return folds
 
 
+def summarize_hourly_data_quality(frames):
+    """Report missing/off-grid hourly bars before any row-based indicators are built."""
+    report = {}
+    for symbol, frame in frames.items():
+        if frame is None or frame.empty or "time" not in frame:
+            report[symbol] = {"observed_rows": 0, "expected_rows": 0, "missing_hours": None}
+            continue
+        times = pd.to_numeric(frame["time"], errors="coerce").dropna().astype("int64")
+        aligned = times[times % INTERVAL_MS == 0].drop_duplicates().sort_values()
+        off_grid = int(len(times) - int((times % INTERVAL_MS == 0).sum()))
+        if aligned.empty:
+            report[symbol] = {
+                "observed_rows": 0, "expected_rows": 0,
+                "missing_hours": None, "off_grid_rows": off_grid,
+            }
+            continue
+        expected = int((int(aligned.iloc[-1]) - int(aligned.iloc[0])) // INTERVAL_MS + 1)
+        observed = int(len(aligned))
+        gaps = np.diff(aligned.to_numpy()) // INTERVAL_MS - 1
+        report[symbol] = {
+            "observed_rows": observed,
+            "expected_rows": expected,
+            "missing_hours": max(0, expected - observed),
+            "missing_pct": round(max(0, expected - observed) / expected * 100, 3),
+            "off_grid_rows": off_grid,
+            "largest_gap_hours": int(gaps.max()) if len(gaps) else 0,
+        }
+    return report
+
+
 def add_cross_sectional_context(panel):
     """Cross-sectional breadth/dispersion available at the same completed hour."""
     out = panel.copy()
@@ -94,6 +124,14 @@ def metrics_with_row_thresholds(y_true, probabilities, forward_returns, costs, t
     mask = direction != 0
     net = direction[mask] * r[mask] - costs
     se, clusters = _clustered_standard_error(net, np.asarray(timestamps)[mask], block_hours=72)
+    if len(net):
+        q01, q99 = np.quantile(net, [0.01, 0.99])
+        clipped_mean = float(np.clip(net, q01, q99).mean())
+        positive_sum = float(net[net > 0].sum())
+        top_n = max(1, int(math.ceil(len(net) * 0.01)))
+        top_positive = float(np.sort(net[net > 0])[-top_n:].sum()) if (net > 0).any() else 0.0
+    else:
+        q01 = q99 = clipped_mean = positive_sum = top_positive = None
     return {
         "observations": int(len(y)),
         "signals": int(mask.sum()),
@@ -101,7 +139,13 @@ def metrics_with_row_thresholds(y_true, probabilities, forward_returns, costs, t
         "direction_accuracy_pct": round(float(((p >= 0.5).astype(int) == y).mean() * 100), 2) if len(y) else None,
         "signal_direction_accuracy_pct": round(float((direction[mask] == np.where(r[mask] > 0, 1, -1)).mean() * 100), 2) if mask.any() else None,
         "mean_net_return_pct": round(float(net.mean() * 100), 5) if len(net) else None,
+        "winsorized_mean_net_return_pct": round(clipped_mean * 100, 5) if clipped_mean is not None else None,
         "median_net_return_pct": round(float(np.median(net) * 100), 5) if len(net) else None,
+        "net_return_p01_pct": round(float(q01) * 100, 5) if q01 is not None else None,
+        "net_return_p99_pct": round(float(q99) * 100, 5) if q99 is not None else None,
+        "net_return_min_pct": round(float(net.min()) * 100, 5) if len(net) else None,
+        "net_return_max_pct": round(float(net.max()) * 100, 5) if len(net) else None,
+        "top_1pct_positive_pnl_share_pct": round(top_positive / positive_sum * 100, 3) if positive_sum and positive_sum > 0 else None,
         "positive_net_signal_pct": round(float((net > 0).mean() * 100), 2) if len(net) else None,
         "net_profit_factor": round(float(net[net > 0].sum() / abs(net[net < 0].sum())), 4) if (net < 0).any() and (net > 0).any() else None,
         "uncertainty_method": "72h_time_block_clustered",
@@ -176,7 +220,7 @@ def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps
                 test[label_col].to_numpy(), test_prob, test[return_col].to_numpy(),
                 bps / 10_000, threshold, timestamps=test["time"].to_numpy(),
             )
-        scored = test[["time", "btc_regime", "breadth_regime", label_col, return_col]].copy()
+        scored = test[["time", "symbol", "btc_regime", "breadth_regime", label_col, return_col]].copy()
         scored["probability_up"] = test_prob
         scored["threshold"] = threshold
         results[name] = {
@@ -315,9 +359,19 @@ def run(args):
                         args.cost_bps / 10_000, group["threshold"].to_numpy(),
                         group["time"].to_numpy(),
                     )
+            symbol_reports = {}
+            for symbol, group in scored.groupby("symbol"):
+                symbol_reports[str(symbol)] = metrics_with_row_thresholds(
+                    group[label_col].astype(int).to_numpy(),
+                    group["probability_up"].to_numpy(),
+                    group[return_col].to_numpy(),
+                    args.cost_bps / 10_000, group["threshold"].to_numpy(),
+                    group["time"].to_numpy(),
+                )
             model_aggregates[name] = {
                 "cost_sensitivity": aggregate_costs,
                 "regime_breakdown": regime_reports,
+                "symbol_breakdown": symbol_reports,
                 "fold_count": len(chunks),
                 "test_rows": len(scored),
                 "test_signals": int(sum(
@@ -337,6 +391,7 @@ def run(args):
         "universe_requested": args.universe,
         "symbols_used": list(frames),
         "symbol_count": len(frames),
+        "hourly_data_quality": summarize_hourly_data_quality(frames),
         "fold_configuration_days": {
             "minimum_training": args.train_days,
             "validation": args.validation_days,
