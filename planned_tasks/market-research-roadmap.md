@@ -55,3 +55,13 @@ Research outputs remain disconnected from live signals. No Strategy B filter/ris
 - Interpretation: a last-price-only corruption is unlikely, but the reason for the extreme repricing remains unknown. Retain the observations and reject the 24h model as a production candidate due to EVAA concentration and extreme-tail sensitivity.
 - PR #117 merged research-only at `b443382d3675a198e2b669a45a094e920beb4a18`; no production changes. No model is approved for production.
 - Documentation PR #118 remains open to archive this result to main after exact-head CI.
+
+
+## Repository archive completion — 2026-12-02
+- [x] PR #117 EVAA source audit merged into research branch only; exact-head run #874 passed and artifact #15543386986 verified.
+- [x] PR #119 documentation archive merged to main at `4a239e81c95135fdd34ab83378d0ccd532fbc910`; exact-head CI #879 passed (run #878 duplicate also passed).
+- [x] Canonical `BOT_CONTEXT.md`, latest supplement, session index and dated session summary now record the completed EVAA audit and current repository state. PR #118 closed unmerged as a duplicate.
+- [ ] Run a 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT; only interpret event study after >=60 usable minutes.
+- [ ] Repeat bounded historicalTrades cursor probe on a second symbol/time window (ETH-USDT preferred); do not infer general cursor semantics from one sample.
+- [ ] Continue regime-aware walk-forward research with realistic fees, spread, slippage, funding, contract history and portfolio constraints. No model enters production without separate approval and robust out-of-sample evidence.
+- Production boundary unchanged: no main.py/Strategy B/risk/leverage/SL/TP/DB/credentials/order execution/FadeHost changes; real orders disabled.
