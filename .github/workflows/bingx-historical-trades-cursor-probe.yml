@@ -1,0 +1,50 @@
+name: Bounded BingX historicalTrades cursor probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: "One USDT-M symbol"
+        required: true
+        type: string
+        default: "BTC-USDT"
+      ws_seconds:
+        description: "Public WS observation window (5–30 seconds)"
+        required: true
+        type: number
+        default: 12
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install public-data client
+        run: python -m pip install --disable-pip-version-check aiohttp
+      - name: Run bounded public-only cursor experiment
+        env:
+          SYMBOL: ${{ inputs.symbol }}
+          WS_SECONDS: ${{ inputs.ws_seconds }}
+        run: |
+          python scripts/bingx_historical_trades_cursor_probe.py \
+            --symbol "$SYMBOL" \
+            --ws-seconds "$WS_SECONDS" \
+            --limit 10 \
+            --output historical_trades_cursor_probe.json
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-historical-trades-cursor-probe
+          path: historical_trades_cursor_probe.json
+          if-no-files-found: warn
+          retention-days: 7
