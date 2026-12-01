@@ -1,6 +1,6 @@
 # Market research roadmap — research-only
 
-**Updated:** 2026-12-01  
+**Updated:** 2026-12-02  
 **Research branch:** `research/market-walkforward-regimes`  
 **Latest research head:** `16bf637b49895d92e5e00d8ae88d52bf141fbe39` (PR #115 merged)  
 **Production boundary:** No changes to Strategy B, production runtime, DB, credentials, order execution or FadeHost deployment.
@@ -35,3 +35,13 @@
 
 ## Release gate
 Research outputs remain disconnected from live signals. No Strategy B filter/risk/SL/TP change, database migration, credential change, real order or FadeHost deployment without separate explicit authorization and evidence.
+
+
+## EVAA outlier source audit — 2026-12-02 checkpoint
+- [x] Run exact-head read-only EVAA source audit on PR #117 head `7369480600f0bf48d7265fff908366282ae33dcf` (run #872) and inspect artifact `15538321664`.
+- [x] Compare BingX last-price and mark-price hourly series; both contain 479 consecutive hourly rows with no gaps in the fetched interval.
+- [x] Reconstruct the 39 anchors in the first audit artifact; all last-price returns match run #867 exactly. Manual reconstruction of the omitted 40th anchor (`2026-11-16T04:00:00Z`) from the same raw hourly arrays also matches run #867 exactly (+41.340909%); mark-price result is +41.492832%.
+- [x] Confirm mark-price return deviations from last-price are small relative to the extreme moves: max absolute difference across 40 anchors 0.879680 percentage points; mean absolute difference approximately 0.241784 pp.
+- [ ] Corrected PR #117 now includes all 40 anchors and a regression assertion; latest head `1229549813d407d64c124bdf20f94a70c615fea9`. Exact-head CI and regenerated artifact are still pending. Do not merge until both pass.
+- Evidence interpretation: the extreme EVAA price changes are present in both BingX last and mark series, so a last-price-only data glitch is unlikely. Binance USD-M archive has no EVAA data, so no independent Binance comparison is possible. Current contract metadata is not historical; OHLC is not executable bid/ask fills. Cause of repricing is unresolved; retain all outliers and keep all models research-only.
+- Next: validate corrected PR #117 exact head; merge into research branch only; then create a docs-only archive PR to main. No production changes or deployment.
