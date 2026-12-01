@@ -2659,7 +2659,7 @@ async def system_status_handler(message: Message):
         f"Переподключений WS: {ws_status.get('reconnects', 0)}\n"
         f"Получено сделок WS: {ws_status.get('trades_received', 0)}\n"
         f"Закрыто 1m свечей WS: {ws_status.get('candles_closed', 0)}\n"
-        f"{format_ws_trade_quality_diagnostics(ws_status, ws_symbol_diagnostics)}\\n"
+        f"{format_ws_trade_quality_diagnostics(ws_status, ws_symbol_diagnostics)}\n"
         f"{format_ws_subscription_diagnostics(ws_status)}",
         parse_mode="HTML")
 
