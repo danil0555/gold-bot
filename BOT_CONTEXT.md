@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-11-30 (PR #85 merged; Strategy B EMA20 extension boundary regression added; see latest `chat_history/` summaries)  
+> Last updated: 2026-12-02 (PR #119 merged; EVAA outlier source audit completed and archived; see `BOT_CONTEXT_LATEST.md` and latest `chat_history/` summary)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -576,3 +576,15 @@ Next work:
 - Current Strategy B regression coverage includes BUY/SELL direction and structure gates, RSI/MACD, VWAP, volume, raw-score/net-RR branches, live quote revalidation, quality-score consistency, REST 1m source, and the EMA20 extension boundary. Remaining planned coverage includes additional explicit regime/ATR/ADX, SL/TP calculation and broader no-lookahead/closed-candle invariants; do not imply the entire strategy test matrix is complete.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; no fresh deployment evidence. PRs #82–#85 are not confirmed deployed. Do not deploy or restart; user must manually use Redeploy (pull latest) when ready and preserve environment variables and persistent DB/disk settings.
 - No production DB migration/recreation, secret changes, live order placement or assistant-initiated deployment occurred for PRs #84/#85.
+
+
+## Authoritative repository checkpoint — 2026-12-02 (supersedes older status entries above)
+
+- Verified GitHub `main`: `4a239e81c95135fdd34ab83378d0ccd532fbc910`.
+- PR #119 (documentation-only EVAA audit archive) merged to `main`: https://github.com/danil0555/gold-bot/pull/119. Merge SHA is the current main SHA above. Exact-head CI #879 passed on `593068fa418df2a9ab49879e3d09fba3dc86df65`: https://github.com/danil0555/gold-bot/actions/runs/46754473781. Duplicate exact-head run #878 also passed: https://github.com/danil0555/gold-bot/actions/runs/46754419864.
+- PR #117 merged ONLY into `research/market-walkforward-regimes`: https://github.com/danil0555/gold-bot/pull/117; research merge SHA `b443382d3675a198e2b669a45a094e920beb4a18`. Its exact-head CI #874 passed and corrected artifact #15543386986 was inspected. Do not merge the research branch wholesale into main.
+- EVAA source audit: 480 consecutive hourly OHLC rows each for BingX last and mark; 40/40 24h EVAA outlier returns match run #867 raw last-price returns exactly, with no missing/invalid bars in the target windows. Mark-price results corroborate the extreme moves (maximum absolute return difference 0.879680 percentage points; mean absolute 0.241784 pp). Binance USD-M archive returned no EVAA rows; current contract metadata is not historical, and OHLC is not executable bid/ask fill data. A last-price-only corruption is unlikely; root cause remains unresolved. Preserve outliers; no model is approved for production.
+- Production boundary: no changes from PRs #117/#119 to `main.py`, Strategy B filters, risk, leverage, SL/TP, database, credentials, order execution or FadeHost. Real orders remain disabled. Main has not been confirmed deployed; latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b` unless user supplies newer console evidence.
+- Canonical restore protocol: at each new bot chat, read `BOT_CONTEXT.md`, `BOT_CONTEXT_LATEST.md`, `chat_history/INDEX.md`, latest relevant summaries and unfinished `planned_tasks/`; verify live main, PRs and exact-head CI before resuming. These files are a maintained handoff summary, not a complete archive of every chat transcript. Continue to update context/archive after substantial milestones.
+- Immediate research continuation: 1) run/inspect a 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT (need at least 60 minutes usable data before event-study interpretation); 2) repeat bounded historicalTrades cursor probe on a second symbol/time window such as ETH-USDT; 3) continue regime-aware walk-forward, execution-cost and historical-universe research. Keep all research disconnected from production signals.
+- No deployment, runtime code change, database migration, credential operation, or live order action was performed in this checkpoint.

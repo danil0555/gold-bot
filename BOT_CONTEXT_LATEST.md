@@ -1,7 +1,7 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #117 EVAA source audit merged research-only; PR #118 documentation archive pending)
-> Canonical background: see `BOT_CONTEXT.md`. This supplement supersedes its older GitHub/PR checkpoint where the two conflict.
+> Updated: 2026-12-02 (PR #117 merged research-only; PR #119 docs-only archive merged to main)
+> Canonical background: see `BOT_CONTEXT.md`. The authoritative current GitHub state is recorded at the top of this supplement and in the final checkpoint below; older dated checkpoints are historical.
 
 ## Current repository
 - Current `main` before this documentation archive: `072c5117bb410c7e3a5a173f23816c348c440e5f` (PR #114 docs archive). PR #115 is merged only to research branch as `16bf637b49895d92e5e00d8ae88d52bf141fbe39`; do not confuse it with production main.
@@ -161,3 +161,14 @@ This file and `chat_history/` contain structured project summaries, not full tra
 - Conclusion: last-price-only corruption is unlikely. Root cause of EVAA repricing remains unresolved; could involve thin liquidity or contract-specific market behavior. Preserve all outliers. EVAA concentration/extreme tails make the 24h model result non-robust; no model is approved for production.
 - PR #117 merged into research branch only: `b443382d3675a198e2b669a45a094e920beb4a18`. No main/runtime/Strategy B/DB/credentials/order/deployment changes.
 - Documentation archive PR #118 is the only remaining task in this checkpoint; main remains `b001e633b016a3a24d97938ebb9352f874090cda` until PR #118 is validated and merged.
+
+
+## Authoritative current state — 2026-12-02 (supersedes earlier pending-PR notes in this file)
+
+- Current GitHub `main`: `4a239e81c95135fdd34ab83378d0ccd532fbc910`.
+- PR #119 documentation-only archive merged: https://github.com/danil0555/gold-bot/pull/119. Exact-head CI #879 passed on `593068fa418df2a9ab49879e3d09fba3dc86df65`; run #878 on the same head also passed. Main merge SHA: `4a239e81c95135fdd34ab83378d0ccd532fbc910`.
+- PR #118 was an abandoned duplicate documentation PR; it was closed without merging. Do not treat it as pending.
+- PR #117 merged only into `research/market-walkforward-regimes` as `b443382d3675a198e2b669a45a094e920beb4a18` after exact-head CI #874 passed and corrected artifact #15543386986 was inspected.
+- EVAA final result: 480 consecutive hourly rows each for BingX last and mark; 40/40 last-price reconstructed returns match run #867 exactly; zero missing/invalid OHLC bars across the 40 forward windows. Mark-price corroborates the extreme paths (max absolute return delta 0.879680 pp; mean absolute 0.241784 pp). Binance USD-M archive has no EVAA data. Last-price-only corruption is unlikely, but the root cause remains unknown; retain all outliers and keep models research-only.
+- No production code, Strategy B parameters, risk/leverage/SL/TP, DB, credentials, order execution or FadeHost deployment changes. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; it is not confirmed to match current main.
+- Next: read-only 4h microstructure capture BTC/ETH/SOL (>=60 usable minutes for event-study interpretation), repeat bounded historicalTrades cursor probe on a second symbol/window, then continue regime-aware walk-forward and realistic execution-cost research. No production changes without separate evidence and authorization.
