@@ -5,7 +5,7 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `5999f421297c61316df0b38534a0958977d0859f` (PR #108 docs archive merged after PR #106). Current `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`.
+- Current `main`: `87fd18db4eaa4290788fc49703049d8d1e18da18` (PR #109 docs archive merged; exact-head Python validation run `46630869248` passed). Current `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`.
 - PR #103 merged: documentation archive for PR #102 and updated BingX historicalTrades API notes; exact-head CI run `46600024780` passed all 15 required steps; merge SHA `0ad5a77ac4887b46f434191a2e632f4c19d484f3`. Docs-only.
 - PR #105 merged: documentation-only archive/context sync after PR #104; exact-head CI run `46600743985` passed all 15 required steps; merge SHA `fd70e76b1eefe76f776212dd8eccfcc620913915`.
 - PR #106 merged: added a standalone, public-only historicalTrades cursor probe, deterministic offline tests and a manual `workflow_dispatch` workflow. Exact-head Python validation run `46615919662` (run #844) passed; PR head `2867f356d9d3b0642218416e50a80064eb7208d2`; merge SHA `7f4f9547d583ff8f48ea944ffcbee9a44ef77f12`. No production runtime/strategy/DB/order/deployment changes.
