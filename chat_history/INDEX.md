@@ -56,3 +56,11 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - PR #117 merged only into `research/market-walkforward-regimes` after exact-head run #874 (`46753865352`) passed; corrected 40-anchor artifact `15543386986` inspected. Research merge SHA: `b443382d3675a198e2b669a45a094e920beb4a18`.
 - PR #118: documentation-only archive of the final EVAA audit, base `main`; exact-head CI is pending. Main remains `b001e633b016a3a24d97938ebb9352f874090cda` until this archive PR is validated and merged.
+
+
+## Authoritative current repository state — 2026-12-02
+- GitHub `main` is `4a239e81c95135fdd34ab83378d0ccd532fbc910`. PR #119 docs-only archive merged after exact-head CI #879 passed (run #878 on same SHA also passed). PR #118 was closed unmerged as a duplicate; it is not pending.
+- PR #117 EVAA source audit merged only into `research/market-walkforward-regimes` as `b443382d3675a198e2b669a45a094e920beb4a18` after exact-head run #874 and corrected artifact #15543386986 verification.
+- EVAA: 40/40 last-price 24h returns exactly match run #867; mark-price corroborates (max delta 0.879680 pp); 480 consecutive hourly rows in each BingX series; Binance archive unavailable. Root cause unresolved, preserve outliers, no production model approved.
+- No runtime/main.py, Strategy B, DB, risk, leverage, order-execution or deployment changes. Latest known FadeHost SHA remains `f07741335840ff4b22499eec4c5201290adf663b`, not reverified.
+- Resume from 4h read-only BTC/ETH/SOL microstructure capture and second-symbol historicalTrades cursor probe; use current canonical and latest context files first.
