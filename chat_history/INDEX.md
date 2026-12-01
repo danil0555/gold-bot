@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-01 — full-window label integrity and 180-day walk-forward audit](2026-12-01-full-window-label-integrity-walkforward.md): PR #115 merged only into research branch after exact-head run #867 passed; artifact inspected, no model approved for production.
+
 - [2026-12-01 — hourly candle-gap integrity and walk-forward rerun](2026-12-01-hourly-gap-walkforward.md): PR #113 merged into the research branch after exact-head run #856 passed; 180-day artifact inspected; no production changes.\n- [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
 - [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
 - [2026-12-01 — scan lifecycle audit](2026-12-01-scan-lifecycle-audit.md): PR #89 merged; exact-head CI passed; tests for early signal-cap finalization and cancellation while waiting for scan lock.
@@ -27,7 +29,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 - PR #104 merged: read-only WS/REST 1m OHLCV reconciliation helper and offline tests; exact-head CI `46600330748` passed all 15 required steps; merge SHA `50b936b378da6d1c1d648c2ffd408632fbef0f88`.
 
 ## Latest state
-- Latest verified `main`: `e028f50cabe80d062e35035b6129ffa2ba0d4795` (PR #112 docs archive; exact-head CI run #851 passed); latest `main.py` blob remains unchanged at `f7146677f4f59ef624c396e13453cca9236af3a3`.
+- Latest verified `main` before this documentation PR: `072c5117bb410c7e3a5a173f23816c348c440e5f` (PR #114 docs archive; exact-head CI run #? passed); PR #115 research-only merge is `16bf637b49895d92e5e00d8ae88d52bf141fbe39`, not on main. Main runtime file was not changed by PR #114/#115.
 - PR #100 exact-head CI run `46539629194` passed all 15 required steps on `425cebd51f215ee8bca9590bbb2558d3f076f425`; merge SHA `6a67e52361d04d95e317b7b832f0381e8275293d`. PR #99 exact-head CI run `46539516450` passed all 15 required steps; merge SHA `fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15`. PR #98 exact-head CI run `46537422440` passed all 15 required steps on `2856c0fa429bfaa6ddfe750396af2cb677aa4c09`; merge SHA `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`. PR #93 exact-head CI run `46530532636` passed on `364b1eaa07b48db74e9404d740f73545ae57d82f`; merge SHA `43ccabf5312126684929e7e7fcf40fed4b43130a`. PR #92 run `46528741618` and PR #91 run `46528409814` also passed on their exact heads.
 - PR #106 exact-head Python validation run `46615919662` passed on `2867f356d9d3b0642218416e50a80064eb7208d2`; merge SHA `7f4f9547d583ff8f48ea944ffcbee9a44ef77f12`. PR #105 docs archive exact-head CI run `46600743985` passed; merge SHA `fd70e76b1eefe76f776212dd8eccfcc620913915`.
 - PR #104 exact-head CI run `46600330748` passed all 15 required steps on `88b74622dbf1527c40749e14ac117466f5fc60aa`; merge SHA `50b936b378da6d1c1d648c2ffd408632fbef0f88`. PR #103 exact-head CI run `46600024780` passed all 15 required steps; merge SHA `0ad5a77ac4887b46f434191a2e632f4c19d484f3`. PR #102 exact-head CI run `46599649686` passed all 15 required steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; merge SHA `90746707338c4a85d701aa2736505d372e1cb903`. PR #101 exact-head CI run `46539871137` passed; merge SHA `21a916a5737beff18599c9059de169961c0515f`.
@@ -41,3 +43,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - PR #112 merged to `main`: documentation archive checkpoint for PR #110 and research minute-integrity; exact-head CI run #851 passed; merge SHA `e028f50cabe80d062e35035b6129ffa2ba0d4795`.
 - PR #113 merged only into `research/market-walkforward-regimes`: hourly grid regularization/no-fill feature integrity, missing-candle label guard, data-quality diagnostics and robust walk-forward metrics. Exact-head run #856 (`46677622427`) passed; research merge SHA `aec4d46becb9ffc4cc6ee50535a4aa176c6fbd0e`. The 180-day rerun found one 49-hour gap in NCSINASDAQ1002USD-USDT; 4h logistic remains a candidate only with high uncertainty; no model is approved for production.
+
+
+- PR #115 merged only into `research/market-walkforward-regimes`: full-window hourly coverage, outlier rows, and full future-window candle validation; exact-head run #867 (`46716759790`) passed, artifact `15525326921` inspected; research merge SHA `16bf637b49895d92e5e00d8ae88d52bf141fbe39`. No model approved; production unchanged.
