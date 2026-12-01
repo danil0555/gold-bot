@@ -32,3 +32,12 @@
 
 ## Safety
 No Strategy B gates/formulas, risk, leverage, SL/TP, database schema/data, credentials, real orders or FadeHost deployment changed.
+
+
+## PR #104 — offline WS/REST reconciliation helper
+- Added pure helper in main.py: compare overlapping WS and REST 1m frames keyed by open_time.
+- Returns compared minute count, missing WS timestamps, missing REST timestamps, per-field OHLCV mismatch deltas, overlap bounds and a match flag.
+- Uses explicit tiny float tolerances only for representation noise; does not alter either frame, mutate caches or select the signal data source.
+- Offline tests cover exact equality, close/volume mismatch, a missing minute inside the overlap, empty frames and no overlap.
+- PR #104 exact-head CI run 46600330748 passed all 15 required deterministic/import/compile steps; merge SHA 50b936b378da6d1c1d648c2ffd408632fbef0f88.
+- Helper is not wired into production scanning. Strategy B remains REST-authoritative and WS remains diagnostic-only.
