@@ -154,9 +154,13 @@ async def run_probe(symbol: str, ws_seconds: float, limit: int) -> dict[str, Any
         await asyncio.sleep(1.1)
         ws_cursor = ws_trades[-1]["t"] if ws_trades else None
         first_cursor = latest[0]["id"] if latest else None
-        second = await fetch_rest_page(session, symbol, limit, ws_cursor or first_cursor)
+        last_cursor = latest[-1]["id"] if latest else None
+        second_cursor = ws_cursor or first_cursor
+        second = await fetch_rest_page(session, symbol, limit, second_cursor) if second_cursor else []
         await asyncio.sleep(1.1)
-        third_cursor = latest[-1]["id"] if latest else None
+        # When WS IDs exist, spend the third request on REST's first ID so
+        # inclusivity is still measured independently of the WS namespace.
+        third_cursor = first_cursor if ws_cursor else last_cursor
         third = await fetch_rest_page(session, symbol, limit, third_cursor) if third_cursor else []
 
     rest_ids = {row["id"] for row in latest}
@@ -179,11 +183,15 @@ async def run_probe(symbol: str, ws_seconds: float, limit: int) -> dict[str, Any
         "ws_last_id_used_as_fromId": ws_cursor,
         "ws_cursor_exact_id_returned": bool(ws_cursor and ws_cursor in second_ids),
         "first_rest_id_used_as_fromId": first_cursor,
-        "first_rest_cursor_inclusive_observed": bool(first_cursor and first_cursor in second_ids),
-        "last_rest_id_used_as_fromId": third_cursor,
-        "last_rest_cursor_inclusive_observed": bool(third_cursor and third_cursor in third_ids),
-        "rest_from_ws_cursor_ids": [row["id"] for row in second],
-        "rest_from_first_cursor_ids": [row["id"] for row in second] if ws_cursor is None else None,
+        "first_rest_cursor_inclusive_observed": bool(
+            first_cursor and first_cursor in (third_ids if ws_cursor else second_ids)
+        ),
+        "last_rest_id_used_as_fromId": third_cursor if not ws_cursor else None,
+        "last_rest_cursor_inclusive_observed": bool(
+            not ws_cursor and third_cursor and third_cursor in third_ids
+        ),
+        "rest_from_ws_cursor_ids": [row["id"] for row in second] if ws_cursor else None,
+        "rest_from_first_cursor_ids": [row["id"] for row in (third if ws_cursor else second)],
         "rest_from_last_cursor_ids": [row["id"] for row in third],
         "interpretation": (
             "One bounded observation only. Exact ID overlap supports a shared observed "
