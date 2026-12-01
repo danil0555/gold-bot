@@ -20,7 +20,6 @@ import aiohttp
 REST_URL = "https://open-api.bingx.com/openApi/swap/v1/market/historicalTrades"
 WS_URL = "wss://open-api-swap.bingx.com/swap-market"
 MAX_REST_REQUESTS = 3
-MAX_LIMIT = 100
 
 
 def _trade_id(value: Any) -> str | None:
@@ -192,7 +191,7 @@ async def run_probe(symbol: str, ws_seconds: float, limit: int) -> dict[str, Any
         ),
         "rest_from_ws_cursor_ids": [row["id"] for row in second] if ws_cursor else None,
         "rest_from_first_cursor_ids": [row["id"] for row in (third if ws_cursor else second)],
-        "rest_from_last_cursor_ids": [row["id"] for row in third],
+        "rest_from_last_cursor_ids": [row["id"] for row in third] if not ws_cursor else None,
         "interpretation": (
             "One bounded observation only. Exact ID overlap supports a shared observed "
             "identifier value, but no overlap does not prove different namespaces. "
