@@ -476,8 +476,10 @@ def build_panel(frames, cost, binance_frames):
             exit_time = f["time"].shift(-horizon)
             expected_entry_time = f["time"] + INTERVAL_MS
             expected_exit_time = f["time"] + horizon * INTERVAL_MS
+            current_candle_valid = f[["open", "high", "low", "close", "volume"]].notna().all(axis=1)
             continuous_target = (
-                (entry_time == expected_entry_time)
+                current_candle_valid
+                & (entry_time == expected_entry_time)
                 & (exit_time == expected_exit_time)
             )
             future = (exit_price / entry - 1).where(continuous_target)
