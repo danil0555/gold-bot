@@ -99,7 +99,7 @@ def summarize_hourly_data_quality(frames, expected_start_ms=None, expected_end_m
             missing_indices = np.array([i for i, stamp in enumerate(expected_grid) if int(stamp) not in observed_set], dtype=np.int64)
             if len(missing_indices):
                 breaks = np.where(np.diff(missing_indices) > 1)[0] + 1
-                largest_gap = int(max(np.diff(np.r_[[-1], missing_indices, [expected_count]] ) - 1)) if expected_count else 0
+                largest_gap = int(max(len(run) for run in np.split(missing_indices, breaks)))
             else:
                 largest_gap = 0
             report[symbol] = {
