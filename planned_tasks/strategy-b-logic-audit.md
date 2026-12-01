@@ -250,4 +250,7 @@ No Strategy B formula/gate/threshold, risk, leverage, SL/TP, DB schema/data, cre
 - [x] Offline tests cover exact match, OHLCV mismatch, missing minute inside overlap and no-overlap.
 - [x] PR #104 merged as 50b936b378da6d1c1d648c2ffd408632fbef0f88; exact-head CI run 46600330748 passed all 15 required compile/import/deterministic test steps on 88b74622dbf1527c40749e14ac117466f5fc60aa. Optional external research jobs were skipped.
 - [x] Helper is not wired into live scans. REST remains authoritative; WS remains diagnostic-only.
-- [ ] Next: bounded read-only historicalTrades/fromId cursor experiment and/or compare @kline_1m against REST with a bounded symbol sample.
+- [x] PR #106 adds a standalone bounded public-only historicalTrades probe, offline parser/order tests and a manual workflow. Exact-head Python validation run `46615919662` passed on `2867f356d9d3b0642218416e50a80064eb7208d2`; merge SHA `7f4f9547d583ff8f48ea944ffcbee9a44ef77f12`.
+- [ ] Manually dispatch `.github/workflows/bingx-historical-trades-cursor-probe.yml` once for BTC-USDT (12-second WS sample); inspect artifact for exact WS `t` vs REST `id`, REST ID order and `fromId` inclusivity. A no-match result is inconclusive; one matching ID is only an observed match.
+- [ ] Use PR #104 helper against a bounded captured WS/REST 1m overlap and compare provider `@kline_1m` against REST if capture can be obtained without production load.
+- [ ] Do not implement reconnect backfill or promote WS candles based on this bounded probe alone; REST remains authoritative for Strategy B.
