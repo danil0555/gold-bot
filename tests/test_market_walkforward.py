@@ -8,6 +8,7 @@ from scripts.market_walkforward import (
     enforce_validation_abstention,
     make_walk_forward_folds,
     metrics_with_row_thresholds,
+    summarize_hourly_data_quality,
 )
 
 
@@ -111,3 +112,27 @@ def test_validation_positive_edge_is_only_a_candidate_not_deployment_approval():
     )
     assert threshold == 0.62
     assert report["deployment_decision"] == "validation_candidate_only"
+
+
+def test_hourly_data_quality_reports_missing_and_off_grid_rows():
+    frame = pd.DataFrame({"time": [0, 3_600_000, 10_800_000, 10_900_000]})
+    result = summarize_hourly_data_quality({"BTC-USDT": frame})["BTC-USDT"]
+    assert result["observed_rows"] == 3
+    assert result["expected_rows"] == 4
+    assert result["missing_hours"] == 1
+    assert result["off_grid_rows"] == 1
+    assert result["largest_gap_hours"] == 1
+
+
+def test_walkforward_metrics_report_outlier_sensitivity():
+    result = metrics_with_row_thresholds(
+        y_true=[1, 1, 1, 0],
+        probabilities=[0.9, 0.9, 0.9, 0.1],
+        forward_returns=[0.01, 0.02, 2.0, -0.01],
+        costs=0.001,
+        thresholds=[0.7, 0.7, 0.7, 0.7],
+        timestamps=[0, 3_600_000, 7_200_000, 10_800_000],
+    )
+    assert result["net_return_max_pct"] == 199.9
+    assert result["winsorized_mean_net_return_pct"] < result["mean_net_return_pct"]
+    assert result["top_1pct_positive_pnl_share_pct"] > 50
