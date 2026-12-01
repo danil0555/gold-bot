@@ -1,6 +1,6 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-01 (PR #115 research-only merge and run #867 artifact inspected)
+> Updated: 2026-12-02 (EVAA source audit checkpoint; PR #117 still awaiting exact-head validation)
 > Canonical background: see `BOT_CONTEXT.md`. This supplement supersedes its older GitHub/PR checkpoint where the two conflict.
 
 ## Current repository
@@ -137,3 +137,16 @@ This file and `chat_history/` contain structured project summaries, not full tra
 3. Repeat bounded historicalTrades cursor probe on ETH-USDT or another symbol/time window; no reconnect backfill from one sample.
 4. Evaluate historical universe membership/delisted contracts and later add funding, fees/spread/slippage, sizing, overlap/margin and execution assumptions.
 5. Keep research outputs disconnected from production signals.
+
+
+## EVAA outlier source audit — PR #117 checkpoint (2026-12-02)
+- PR #117: https://github.com/danil0555/gold-bot/pull/117 — research-only, base `research/market-walkforward-regimes`; do not merge to `main`.
+- Initial exact-head run #872: https://github.com/danil0555/gold-bot/actions/runs/46741510534 — success on `7369480600f0bf48d7265fff908366282ae33dcf`. Compile/import, deterministic research tests, EVAA helper regression tests and read-only source audit all passed. Artifact `15538321664` (`evaa-outlier-source-audit`) inspected.
+- Original artifact covered 39 of 40 EVAA rows present in run #867 24h Logistic best/worst outlier lists. Review against original run #867 artifact `15525326921` identified the omitted anchor `2026-11-16T04:00:00Z` (SHORT; raw forward return +41.3409090909%). The underlying last/mark hourly rows were present in the raw arrays; manual reconstruction gives last-price return +41.3409090909% (exact run #867 match) and mark-price +41.4928316772%.
+- Corrected PR #117 branch head is now `1229549813d407d64c124bdf20f94a70c615fea9`. Script commit `20045ea6839d27fc7e8af381d646ed58c5a9b331` adds the missing timestamp; test commit `1229549813d407d64c124bdf20f94a70c615fea9` adds a regression assertion that all 40 run #867 EVAA anchors are represented. The earlier run #872 does NOT validate this corrected head. No matching CI run has yet been observed for `1229549`; do not merge PR #117 until exact-head CI and regenerated artifact pass.
+- Source evidence from artifact #872: BingX last-price and mark-price each returned 479 consecutive hourly OHLC rows (zero non-hourly gaps) across the fetched interval. All 39 original scripted anchors reconstructed with zero missing/invalid bars and zero difference between last-price reconstructed returns and run #867 raw returns. Adding the omitted 40th anchor from the already-downloaded raw OHLC gives 40/40 exact last-price matches to run #867. Across the 40 anchors, mark-price returns differ from last-price by at most 0.879680 percentage points (mean absolute difference about 0.2418 pp); both series show the same extreme directional episodes.
+- Largest BingX discontinuity: 2026-11-14 14:00 UTC, last-price close-to-close +69.33%, intrabar high/low range 74.91%; mark-price +69.52% and 74.74% intrabar range. Later extreme hourly ranges/jumps also appear in both series. This strongly argues against an isolated last-price-only corruption, but does not independently prove executable fills or historical contract terms.
+- Current public contract metadata reported EVAA-USDT active (status 1), contract size 0.001, launchTime present; metadata is current, not a historical snapshot. Binance USD-M archive returned no EVAA candles; absence is not evidence BingX is wrong. Historical OHLC is not bid/ask execution data. Do not remove, clip or winsorize these observations.
+- Interpretation: the 24h EVAA tails appear to be genuine BingX reference-price movements rather than a last-price-only artifact. The underlying cause (thin liquidity, contract-specific repricing, market event or other market microstructure) is not resolved. Treat EVAA concentration and extreme-tail effects as a serious robustness warning; no model is approved for production.
+- Production boundary unchanged: no main.py/Strategy B/risk/leverage/SL/TP/DB/credentials/order-execution/FadeHost changes; real orders remain disabled. Research PR only.
+- Resume: get exact-head CI for `1229549813d407d64c124bdf20f94a70c615fea9`, inspect regenerated 40-anchor artifact, then merge PR #117 into research branch only. Afterwards archive final findings to main via a docs-only PR with exact-head CI.
