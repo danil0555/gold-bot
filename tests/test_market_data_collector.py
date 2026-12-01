@@ -164,5 +164,62 @@ def test_flush_all_persists_elapsed_minutes_but_discards_active_partial_minute(m
             "SELECT minute_ts,trades_count FROM minute_features ORDER BY minute_ts"
         ).fetchall()
         assert rows == [(current_minute - 60_000, 1)]
+
+        # A late event for the already flushed minute must be rejected rather
+        # than replacing the saved full aggregate with a one-event fragment.
+        agg.process_trade({
+            "s": "BTC-USDT", "t": "late-after-flush", "T": current_minute - 5_000,
+            "p": "99", "q": "7", "m": True,
+        })
+        assert agg.late_trade_events == 1
+        agg.flush_before(current_minute + 60_000)
+        rows_after_late_event = agg.db.execute(
+            "SELECT minute_ts,trades_count FROM minute_features ORDER BY minute_ts"
+        ).fetchall()
+        assert rows_after_late_event == [(current_minute - 60_000, 1)]
+    finally:
+        agg.close()
+
+
+def test_late_trade_and_depth_after_flush_do_not_recreate_or_overwrite_minute():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute = 1_800_000_000_000
+        agg.process_trade({
+            "s": "BTC-USDT", "t": "first", "T": minute + 1_000,
+            "p": "100", "q": "2", "m": False,
+        })
+        agg.process_trade({
+            "s": "BTC-USDT", "t": "second", "T": minute + 2_000,
+            "p": "101", "q": "1", "m": True,
+        })
+        agg.process_depth("BTC-USDT", minute + 3_000, {
+            "bids": [["99", "2"]], "asks": [["101", "1"]],
+        })
+        agg.flush_before(minute + 60_000)
+        before = agg.db.execute(
+            "SELECT trades_count,buy_quote_usdt,sell_quote_usdt,depth_samples "
+            "FROM minute_features WHERE symbol='BTC-USDT' AND minute_ts=?",
+            (minute,),
+        ).fetchone()
+        assert before == (2, 200.0, 101.0, 1)
+
+        agg.process_trade({
+            "s": "BTC-USDT", "t": "late-trade", "T": minute + 4_000,
+            "p": "98", "q": "9", "m": True,
+        })
+        agg.process_depth("BTC-USDT", minute + 5_000, {
+            "bids": [["97", "3"]], "asks": [["99", "2"]],
+        })
+        assert agg.late_trade_events == 1
+        assert agg.late_depth_events == 1
+        assert ("BTC-USDT", minute) not in agg.pending
+
+        after = agg.db.execute(
+            "SELECT trades_count,buy_quote_usdt,sell_quote_usdt,depth_samples "
+            "FROM minute_features WHERE symbol='BTC-USDT' AND minute_ts=?",
+            (minute,),
+        ).fetchone()
+        assert after == before
     finally:
         agg.close()
