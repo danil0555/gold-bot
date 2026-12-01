@@ -776,18 +776,17 @@ def _update_ws_trade(symbol: str, trade: dict[str, Any]) -> None:
             "late_trades": 0, "max_event_time_ms": 0,
         })
         previous_max_event_time = int(symbol_diag.get("max_event_time_ms", 0))
+        queue, seen = ws_seen_trade_ids.setdefault(symbol, (deque(), set()))
+        if trade_id in seen:
+            symbol_diag["duplicate_trades"] += 1
+            ws_status["duplicate_trades"] = int(ws_status.get("duplicate_trades", 0)) + 1
+            return
         if ts < previous_max_event_time:
             symbol_diag["out_of_order_trades"] += 1
             ws_status["out_of_order_trades"] = int(
                 ws_status.get("out_of_order_trades", 0)
             ) + 1
         symbol_diag["max_event_time_ms"] = max(previous_max_event_time, ts)
-
-        queue, seen = ws_seen_trade_ids.setdefault(symbol, (deque(), set()))
-        if trade_id in seen:
-            symbol_diag["duplicate_trades"] += 1
-            ws_status["duplicate_trades"] = int(ws_status.get("duplicate_trades", 0)) + 1
-            return
         seen.add(trade_id)
         ws_status["trades_received"] = int(ws_status.get("trades_received", 0)) + 1
         ws_status["last_trade_symbol"] = symbol
