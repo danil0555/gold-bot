@@ -6,6 +6,7 @@ from scripts.evaa_outlier_source_audit import (
     audit_target,
     detect_price_discontinuities,
     parse_mark_klines,
+    OUTLIER_TIMES,
 )
 from scripts.market_research import INTERVAL_MS
 
@@ -64,3 +65,8 @@ def test_detect_price_discontinuities_reports_jump_and_wide_range():
     assert len(hits) == 2
     assert hits[0]["close_change_pct"] > 50
     assert hits[1]["intrabar_range_pct"] > 100
+
+
+def test_outlier_anchor_list_covers_all_run867_evaa_rows():
+    assert len(OUTLIER_TIMES) == 40
+    assert "2026-11-16T04:00:00Z" in OUTLIER_TIMES
