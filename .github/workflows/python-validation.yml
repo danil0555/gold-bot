@@ -78,21 +78,21 @@ jobs:
           path: /tmp/market_microstructure.sqlite3
           if-no-files-found: warn
       - name: Run microstructure event-study pipeline on smoke data
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
         run: python -m scripts.microstructure_event_study --db /tmp/market_microstructure.sqlite3 --output research-output/microstructure_event_study.json
       - name: Upload microstructure event-study report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
         uses: actions/upload-artifact@v4
         with:
           name: microstructure-event-study-smoke
           path: research-output/microstructure_event_study.json
           if-no-files-found: warn
       - name: Run 180-day BingX walk-forward regime research
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
         run: python -m scripts.market_walkforward --days 180 --universe 30 --min-quote-volume 5000000 --cost-bps 12 --threshold 0.58 --train-days 60 --validation-days 30 --test-days 30 --step-days 30
         timeout-minutes: 70
       - name: Upload walk-forward regime report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
         uses: actions/upload-artifact@v4
         with:
           name: market-walkforward-regimes-180d
