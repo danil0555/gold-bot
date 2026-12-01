@@ -468,7 +468,10 @@ def run(args):
         "universe_requested": args.universe,
         "symbols_used": list(frames),
         "symbol_count": len(frames),
-        "hourly_data_quality": summarize_hourly_data_quality(\n            frames, expected_start_ms=fetch_start,\n            expected_end_ms=(now // INTERVAL_MS) * INTERVAL_MS,\n        ),
+        "hourly_data_quality": summarize_hourly_data_quality(
+            frames, expected_start_ms=fetch_start,
+            expected_end_ms=(now // INTERVAL_MS) * INTERVAL_MS,
+        ),
         "fold_configuration_days": {
             "minimum_training": args.train_days,
             "validation": args.validation_days,
