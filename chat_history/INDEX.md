@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-02 — EVAA outlier source audit checkpoint](2026-12-02-evaa-outlier-source-audit.md): PR #117 exact-head run #872 passed on prior head; raw BingX last/mark series corroborate extreme price moves; one omitted 40th anchor was found and fixed in PR head `1229549`, which still needs exact-head CI and artifact verification. No production changes.
+
 - [2026-12-01 — full-window label integrity and 180-day walk-forward audit](2026-12-01-full-window-label-integrity-walkforward.md): PR #115 merged only into research branch after exact-head run #867 passed; artifact inspected, no model approved for production.
 
 - [2026-12-01 — hourly candle-gap integrity and walk-forward rerun](2026-12-01-hourly-gap-walkforward.md): PR #113 merged into the research branch after exact-head run #856 passed; 180-day artifact inspected; no production changes.\n- [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
@@ -46,3 +48,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - PR #115 merged only into `research/market-walkforward-regimes`: full-window hourly coverage, outlier rows, and full future-window candle validation; exact-head run #867 (`46716759790`) passed, artifact `15525326921` inspected; research merge SHA `16bf637b49895d92e5e00d8ae88d52bf141fbe39`. No model approved; production unchanged.
+
+
+- Current main before this documentation checkpoint: `b001e633b016a3a24d97938ebb9352f874090cda` (PR #116 docs archive). Current PR #117 head: `1229549813d407d64c124bdf20f94a70c615fea9`, base `research/market-walkforward-regimes`; exact-head CI is pending. Previous run #872 succeeded only on `7369480600f0bf48d7265fff908366282ae33dcf` and must not be treated as validation of the corrected head.
+- EVAA source evidence: 479 consecutive hourly rows each for BingX last and mark price; 40/40 run #867 EVAA outlier returns match last-price OHLC exactly after manual reconstruction of the omitted 2026-11-16 04:00 UTC anchor; mark-price outcomes agree within 0.88 percentage points. Binance archive unavailable. No outliers dropped; no production strategy/model approved.
