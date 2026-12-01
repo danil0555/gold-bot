@@ -240,3 +240,14 @@ No Strategy B formula/gate/threshold, risk, leverage, SL/TP, DB schema/data, cre
 - [x] PR #102 merged as 90746707338c4a85d701aa2736505d372e1cb903; exact-head CI run 46599649686 passed all 15 required compile/import/deterministic test steps on 0ac5cf1102ac31c74f01291eb083944d31914d80. Optional external research jobs were skipped.
 - [x] Diagnostics only. Strategy B remains REST-authoritative; no strategy, risk, leverage, SL/TP, DB schema/data, credentials, real-order behavior or deployment changed.
 - [ ] Continue with REST 1m OHLCV reconciliation and bounded historicalTrades/fromId cursor experiments. Do not interpret these counters as a completeness measure.
+
+
+## PR #104 — read-only WS/REST 1m reconciliation helper (2026-12-01)
+
+- [x] Add pure comparison of overlapping closed WS/REST 1m frames keyed by open_time.
+- [x] Report missing minute timestamps on either side and per-field OHLCV deltas; use explicit float tolerances only to avoid representation noise.
+- [x] Return non-match for empty/non-overlapping inputs. Do not mutate frames or choose a source for Strategy B.
+- [x] Offline tests cover exact match, OHLCV mismatch, missing minute inside overlap and no-overlap.
+- [x] PR #104 merged as 50b936b378da6d1c1d648c2ffd408632fbef0f88; exact-head CI run 46600330748 passed all 15 required compile/import/deterministic test steps on 88b74622dbf1527c40749e14ac117466f5fc60aa. Optional external research jobs were skipped.
+- [x] Helper is not wired into live scans. REST remains authoritative; WS remains diagnostic-only.
+- [ ] Next: bounded read-only historicalTrades/fromId cursor experiment and/or compare @kline_1m against REST with a bounded symbol sample.
