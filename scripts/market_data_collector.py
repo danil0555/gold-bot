@@ -142,6 +142,11 @@ class MarketMinuteAggregator:
         """)
         self.db.commit()
         self.pending = {}
+        # A flushed minute is immutable: late WS events must not recreate it
+        # and replace the complete aggregate with a partial one.
+        self.finalized_minutes = set()
+        self.late_trade_events = 0
+        self.late_depth_events = 0
         self.seen_trade_ids = set()
         self.trade_id_order = deque(maxlen=50_000)
         self.kline_diagnostics_seen = set()
@@ -149,6 +154,8 @@ class MarketMinuteAggregator:
     def _window(self, symbol, timestamp_ms):
         minute_ts = int(timestamp_ms // 60_000 * 60_000)
         key = (symbol, minute_ts)
+        if key in self.finalized_minutes:
+            return minute_ts, None
         if key not in self.pending:
             self.pending[key] = {
                 "trades_count": 0, "buy_trades": 0, "sell_trades": 0,
@@ -176,6 +183,9 @@ class MarketMinuteAggregator:
             if price <= 0 or qty <= 0 or timestamp <= 0:
                 return
             _, window = self._window(symbol, timestamp)
+            if window is None:
+                self.late_trade_events += 1
+                return
             quote = price*qty
             window["trades_count"] += 1
             # BingX m=true means buyer is maker, so seller was the taker.
@@ -194,6 +204,9 @@ class MarketMinuteAggregator:
             if not features:
                 return
             _, window = self._window(str(symbol).upper(), int(timestamp_ms))
+            if window is None:
+                self.late_depth_events += 1
+                return
             for source, target in (
                 ("spread_bps", "spreads"), ("bid5", "bid5"), ("ask5", "ask5"),
                 ("bid20", "bid20"), ("ask20", "ask20"),
@@ -234,7 +247,9 @@ class MarketMinuteAggregator:
         cutoff = int(timestamp_ms // 60_000 * 60_000)
         ready = [key for key in self.pending if key[1] < cutoff]
         for symbol, minute_ts in sorted(ready, key=lambda item: item[1]):
-            self._save(symbol, minute_ts, self.pending.pop((symbol, minute_ts)))
+            key = (symbol, minute_ts)
+            self._save(symbol, minute_ts, self.pending.pop(key))
+            self.finalized_minutes.add(key)
         if ready:
             self.db.commit()
 
@@ -249,6 +264,7 @@ class MarketMinuteAggregator:
         ]
         for symbol, minute_ts, window in sorted(ready, key=lambda item: item[1]):
             self._save(symbol, minute_ts, window)
+            self.finalized_minutes.add((symbol, minute_ts))
         self.pending.clear()
         if ready:
             self.db.commit()
