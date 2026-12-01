@@ -380,3 +380,82 @@ def test_ws_trade_diagnostics_count_duplicates_reordering_and_late_events(monkey
     assert "Дубликаты WS: 1" in rendered
     assert "Опоздавшие сделки (отброшены): 1" in rendered
     assert "BTC-USDT" in rendered
+
+
+
+def _reconciliation_frame(rows):
+    return pd.DataFrame(rows, columns=[
+        "open_time", "open", "high", "low", "close", "volume",
+    ])
+
+
+def test_ws_rest_reconciliation_accepts_exact_overlapping_ohlcv():
+    start = 1_800_000
+    rows = [
+        (start, 100, 102, 99, 101, 12.5),
+        (start + 60_000, 101, 103, 100, 102, 10.0),
+        (start + 120_000, 102, 104, 101, 103, 8.0),
+    ]
+    result = main.reconcile_ws_rest_1m(
+        _reconciliation_frame(rows), _reconciliation_frame(rows)
+    )
+
+    assert result["matched"] is True
+    assert result["compared_minutes"] == 3
+    assert result["missing_ws_minutes"] == []
+    assert result["missing_rest_minutes"] == []
+    assert result["value_mismatches"] == []
+
+
+def test_ws_rest_reconciliation_reports_ohlcv_deltas():
+    start = 1_800_000
+    ws_rows = [
+        (start, 100, 102, 99, 101, 12.5),
+        (start + 60_000, 101, 103, 100, 102.5, 11.0),
+    ]
+    rest_rows = [
+        (start, 100, 102, 99, 101, 12.5),
+        (start + 60_000, 101, 103, 100, 102.0, 10.0),
+    ]
+    result = main.reconcile_ws_rest_1m(
+        _reconciliation_frame(ws_rows), _reconciliation_frame(rest_rows)
+    )
+
+    assert result["matched"] is False
+    assert result["compared_minutes"] == 2
+    assert result["value_mismatches"] == [{
+        "open_time": start + 60_000,
+        "fields": {
+            "close": {"ws": 102.5, "rest": 102.0, "delta": 0.5},
+            "volume": {"ws": 11.0, "rest": 10.0, "delta": 1.0},
+        },
+    }]
+
+
+def test_ws_rest_reconciliation_reports_missing_minutes_inside_overlap():
+    start = 1_800_000
+    rest_rows = [
+        (start, 100, 102, 99, 101, 12.5),
+        (start + 60_000, 101, 103, 100, 102, 10.0),
+        (start + 120_000, 102, 104, 101, 103, 8.0),
+    ]
+    ws_rows = [rest_rows[0], rest_rows[2]]
+    result = main.reconcile_ws_rest_1m(
+        _reconciliation_frame(ws_rows), _reconciliation_frame(rest_rows)
+    )
+
+    assert result["matched"] is False
+    assert result["missing_ws_minutes"] == [start + 60_000]
+    assert result["missing_rest_minutes"] == []
+
+
+def test_ws_rest_reconciliation_handles_empty_and_nonoverlapping_frames():
+    empty = pd.DataFrame()
+    assert main.reconcile_ws_rest_1m(empty, empty)["reason"] == "empty_frame"
+
+    ws = _reconciliation_frame([(1_800_000, 100, 102, 99, 101, 12.5)])
+    rest = _reconciliation_frame([(1_920_000, 101, 103, 100, 102, 10.0)])
+    result = main.reconcile_ws_rest_1m(ws, rest)
+
+    assert result["matched"] is False
+    assert result["reason"] == "no_overlap"
