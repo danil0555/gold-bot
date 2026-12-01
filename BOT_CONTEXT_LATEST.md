@@ -5,7 +5,9 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `90746707338c4a85d701aa2736505d372e1cb903`.
+- Current `main`: `50b936b378da6d1c1d648c2ffd408632fbef0f88`.
+- PR #103 merged: documentation archive for PR #102 and updated BingX historicalTrades API notes; exact-head CI run `46600024780` passed all 15 required steps; merge SHA `0ad5a77ac4887b46f434191a2e632f4c19d484f3`. Docs-only.
+- PR #104 merged: pure read-only helper compares overlapping WS and REST 1m OHLCV by open_time, reports missing minutes and per-field deltas; offline tests cover exact match, mismatch, missing minute and no-overlap. Exact-head CI run `46600330748` passed all 15 required steps on `88b74622dbf1527c40749e14ac117466f5fc60aa`; merge SHA `50b936b378da6d1c1d648c2ffd408632fbef0f88`.
 - PR #101 merged: documentation archive for PR #100 and WS provider coverage; exact-head CI run `46539871137` passed all required deterministic steps; merge SHA `21a916a5737beff18599c9059de169961c0515f`. Docs-only.
 - PR #102 merged: per-symbol and global WS duplicate-ID, same-minute out-of-order and late-previous-minute counters exposed in system status; exact-head CI run `46599649686` passed all 15 required compile/import/deterministic test steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; optional live/research jobs skipped. Merge SHA `90746707338c4a85d701aa2736505d372e1cb903`.
 - PR #99 merged: WebSocket provider sequence/coverage audit archive; exact-head CI `46539516450` passed all 15 required steps on `733d325b5d23168522cfb58f31ac053f7e317077`; merge SHA `fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15`. Docs-only.
