@@ -170,7 +170,7 @@ def test_outlier_rows_include_symbol_time_direction_and_net_return():
         "symbol": ["EVAA-USDT", "BTC-USDT", "ETH-USDT"],
         "probability_up": [0.95, 0.05, 0.55],
         "threshold": [0.7, 0.7, 0.7],
-        "fwd_24h": [7.2, -3.4, 0.01],
+        "fwd_24h": [7.2, 3.4, 0.01],
     })
     result = top_signal_outliers(frame, "label_24h", "fwd_24h", cost_bps=12, limit=5)
     assert len(result["best"]) == 2
