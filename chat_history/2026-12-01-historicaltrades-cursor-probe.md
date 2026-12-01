@@ -20,11 +20,19 @@
 - Official docs do not guarantee that WS `t` and REST `id` share a namespace. A matching value is only an observed match; no match is inconclusive. A single sample does not establish retention, ordering guarantees or reconnect completeness.
 - Sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
 
+## Live bounded probe result — run 46620755687
+- Manually dispatched on `main` SHA `5999f421297c61316df0b38534a0958977d0859f`; completed successfully. Artifact ID `15473081453`, retained until 2026-12-08.
+- Exact ZIP independently inspected. BTC-USDT; 12.0-second WS capture; 59 WS trades; 1,000 IDs in each REST response; exactly 3 REST requests.
+- All 59 WS `t` values appeared in the first REST `id` page (59/59). REST latest-page order was `mixed`.
+- WS cursor `771208080` was found in the REST response requested with `fromId=771208080`, at index 989 of 1,000. `ws_cursor_exact_id_returned=true` matches the serialized `rest_from_ws_cursor_ids` list.
+- First REST cursor `771207084` was not found in the later response requested with that cursor; `first_rest_cursor_inclusive_observed=false` also matches the serialized list. The response windows differ because the market continued moving between requests.
+- Offline invariant checks all passed: both cursor flags match exact membership in their corresponding arrays; all 59 WS IDs are included in the initial REST page; REST request count is within the 3-request cap.
+- Correction: a prior assistant-side inspection incorrectly reported that the WS cursor was absent from the returned array. The original ZIP is internally consistent; no probe-code bug was found and no code fix is warranted.
+
 ## Next steps
-1. Manually run GitHub Actions workflow `Bounded BingX historicalTrades cursor probe` using default BTC-USDT and 12 seconds.
-2. Inspect the JSON artifact. Do not infer different ID namespaces solely from a no-match result.
+1. Keep WS diagnostic-only and Strategy B REST-authoritative; do not implement reconnect backfill from this single sample.
+2. If useful, repeat a bounded probe in another time window/symbol to test reproducibility of namespace and cursor behavior.
 3. Use the PR #104 helper against a bounded WS/REST closed-1m overlap; compare provider `@kline_1m` to REST if a low-load capture is available.
-4. Keep WS diagnostic-only and Strategy B REST-authoritative. No reconnect backfill implementation from this experiment alone.
 
 ## Safety
 - Public endpoints only; no API keys, private account endpoints, production DB, Telegram messages, real orders, strategy changes or deployment.
