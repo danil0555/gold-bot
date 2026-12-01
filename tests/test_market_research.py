@@ -3,11 +3,11 @@ import zipfile
 import numpy as np
 import pandas as pd
 
-from scripts.market_research import add_features, build_panel, parse_binance_kline_archive, _select_threshold, add_bingx_flow_features, BASE_FEATURES, BINGX_FLOW_FEATURES, CROSS_VENUE_FEATURES, _select_available_features
+from scripts.market_research import add_features, build_panel, parse_binance_kline_archive, _select_threshold, add_bingx_flow_features, BASE_FEATURES, BINGX_FLOW_FEATURES, CROSS_VENUE_FEATURES, _select_available_features, regularize_hourly_frame
 
 
 def sample_frame(periods=260, offset=0.0):
-    times = np.arange(periods, dtype=np.int64) * 3_600_000 + 1_700_000_000_000
+    times = np.arange(periods, dtype=np.int64) * 3_600_000 + 1_700_002_800_000
     close = 100 + np.arange(periods) * 0.08 + np.sin(np.arange(periods) / 5) + offset
     return pd.DataFrame({
         "time": times,
@@ -210,7 +210,7 @@ def test_forward_labels_reject_missing_hourly_candles():
     btc = sample_frame(periods=260)
     btc = btc.drop(index=101).reset_index(drop=True)
     panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
-    row_before_gap = panel.loc[panel["time"] == 1_700_000_000_000 + 100*3_600_000].iloc[0]
+    row_before_gap = panel.loc[panel["time"] == 1_700_002_800_000 + 100*3_600_000].iloc[0]
     # The next available row is not the next hour, so an executable entry is unknown.
     assert pd.isna(row_before_gap["fwd_1h"])
     assert pd.isna(row_before_gap["fwd_4h"])
@@ -264,3 +264,27 @@ def test_threshold_selection_reports_time_block_uncertainty_when_timestamps_exis
     assert report["uncertainty_method"] == "72h_time_block_clustered"
     assert report["validation_cluster_count"] == 6
     assert report["validation_clustered_standard_error_pct"] is not None
+
+
+def test_hourly_regularization_inserts_missing_bars_without_forward_filling():
+    frame = sample_frame(periods=40).drop(index=10).reset_index(drop=True)
+    regular = regularize_hourly_frame(frame)
+    assert len(regular) == 40
+    missing = regular.loc[regular["time"] == 1_700_002_800_000 + 10*3_600_000].iloc[0]
+    assert pd.isna(missing["open"])
+    assert pd.isna(missing["close"])
+
+
+def test_panel_features_do_not_bridge_missing_hourly_candles():
+    btc = sample_frame(periods=260).drop(index=101).reset_index(drop=True)
+    panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
+    base = 1_700_002_800_000
+    after_gap = panel.loc[panel["time"] == base + 102*3_600_000].iloc[0]
+    twenty_four_after_gap = panel.loc[panel["time"] == base + 125*3_600_000].iloc[0]
+    missing_bar = panel.loc[panel["time"] == base + 101*3_600_000].iloc[0]
+    assert pd.isna(after_gap["ret_1h"])
+    assert pd.isna(after_gap["bingx_taker_imbalance_lag1"])
+    assert pd.isna(twenty_four_after_gap["ret_24h"])
+    # A missing signal candle itself cannot become a labeled training example.
+    assert pd.isna(missing_bar["label_1h"])
+    assert pd.isna(missing_bar["label_24h"])
