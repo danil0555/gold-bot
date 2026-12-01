@@ -2030,6 +2030,102 @@ def _is_usable_ws_1m_frame(frame: pd.DataFrame | None, current_ms: int,
     return 0 <= age_ms <= 90_000
 
 
+def reconcile_ws_rest_1m(
+    ws_frame: pd.DataFrame | None,
+    rest_frame: pd.DataFrame | None,
+    rel_tol: float = 1e-9,
+    abs_tol: float = 1e-12,
+) -> dict[str, Any]:
+    """Compare overlapping closed WS/REST 1m OHLCV; diagnostic only, never a source selector."""
+    fields = ("open", "high", "low", "close", "volume")
+    required = ("open_time", *fields)
+    result: dict[str, Any] = {
+        "matched": False,
+        "compared_minutes": 0,
+        "missing_ws_minutes": [],
+        "missing_rest_minutes": [],
+        "value_mismatches": [],
+        "overlap_start": None,
+        "overlap_end": None,
+        "reason": None,
+    }
+    if ws_frame is None or rest_frame is None or ws_frame.empty or rest_frame.empty:
+        result["reason"] = "empty_frame"
+        return result
+
+    def indexed(frame: pd.DataFrame) -> dict[int, dict[str, float]]:
+        if any(column not in frame.columns for column in required):
+            raise ValueError("Frame must contain open_time and OHLCV columns")
+        output: dict[int, dict[str, float]] = {}
+        for row in frame.loc[:, list(required)].itertuples(index=False, name=None):
+            try:
+                open_time = int(row[0])
+                values = {field: float(value) for field, value in zip(fields, row[1:])}
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("Invalid timestamp or OHLCV value in frame") from exc
+            if open_time <= 0 or not all(math.isfinite(value) for value in values.values()):
+                raise ValueError("Non-finite or non-positive timestamp in frame")
+            output[open_time] = values
+        return output
+
+    ws_rows = indexed(ws_frame)
+    rest_rows = indexed(rest_frame)
+    if not ws_rows or not rest_rows:
+        result["reason"] = "empty_valid_rows"
+        return result
+
+    overlap_start = max(min(ws_rows), min(rest_rows))
+    overlap_end = min(max(ws_rows), max(rest_rows))
+    if overlap_start > overlap_end:
+        result["reason"] = "no_overlap"
+        return result
+
+    first_minute = ((overlap_start + 59_999) // 60_000) * 60_000
+    last_minute = (overlap_end // 60_000) * 60_000
+    if first_minute > last_minute:
+        result["reason"] = "no_aligned_minutes"
+        return result
+
+    expected = range(first_minute, last_minute + 1, 60_000)
+    mismatches = []
+    missing_ws = []
+    missing_rest = []
+    compared = 0
+    for open_time in expected:
+        ws_row = ws_rows.get(open_time)
+        rest_row = rest_rows.get(open_time)
+        if ws_row is None:
+            missing_ws.append(open_time)
+        if rest_row is None:
+            missing_rest.append(open_time)
+        if ws_row is None or rest_row is None:
+            continue
+        compared += 1
+        deltas = {}
+        for field in fields:
+            ws_value = ws_row[field]
+            rest_value = rest_row[field]
+            if not math.isclose(ws_value, rest_value, rel_tol=rel_tol, abs_tol=abs_tol):
+                deltas[field] = {
+                    "ws": ws_value,
+                    "rest": rest_value,
+                    "delta": ws_value - rest_value,
+                }
+        if deltas:
+            mismatches.append({"open_time": open_time, "fields": deltas})
+
+    result.update({
+        "matched": bool(compared) and not missing_ws and not missing_rest and not mismatches,
+        "compared_minutes": compared,
+        "missing_ws_minutes": missing_ws,
+        "missing_rest_minutes": missing_rest,
+        "value_mismatches": mismatches,
+        "overlap_start": first_minute,
+        "overlap_end": last_minute,
+    })
+    return result
+
+
 async def analyze_market_symbol(market, symbol, strategy_version=DEFAULT_STRATEGY,
                                 diagnostics=None, frames_out=None):
     # Стратегия B сохраняет прежние пять таймфреймов и прежние фильтры.
