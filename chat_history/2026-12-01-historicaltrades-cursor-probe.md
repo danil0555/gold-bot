@@ -37,3 +37,7 @@
 ## Safety
 - Public endpoints only; no API keys, private account endpoints, production DB, Telegram messages, real orders, strategy changes or deployment.
 - No FadeHost redeploy/restart. Last known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`, not re-verified.
+
+
+## Archive follow-up
+- PR #109 merged as `87fd18db4eaa4290788fc49703049d8d1e18da18`; exact-head Python validation run `46630869248` (run #847) passed. Documentation-only; production code unchanged.
