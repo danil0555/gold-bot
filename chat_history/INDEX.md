@@ -19,9 +19,12 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-01 — signal delivery outbox design](2026-12-01-signal-delivery-outbox-design.md): PR #93 merged; exact-head CI passed; design-only specification, no production schema or code changes.
 - [2026-12-01 — WebSocket provider coverage audit](2026-12-01-ws-provider-coverage-audit.md): PR #99 archive merged; reviewed trade IDs, event timestamps, missing sequence guarantees, reconnect backfill and REST reconciliation.
 - PR #100 merged: same-minute diagnostic WS OHLC open/close now use exchange event timestamps; exact-head CI passed.
+- PR #101 merged: documentation archive for PR #100/provider coverage audit; exact-head CI passed.
+- PR #102 merged: WS duplicate, same-minute reordering and late-trade counters shown in system status; exact-head CI run `46599649686` passed all 15 required steps; merge SHA `90746707338c4a85d701aa2736505d372e1cb903`.
 
 ## Latest state
-- Latest verified `main`: `6a67e52361d04d95e317b7b832f0381e8275293d`.
+- Latest verified `main`: `90746707338c4a85d701aa2736505d372e1cb903`.
 - PR #100 exact-head CI run `46539629194` passed all 15 required steps on `425cebd51f215ee8bca9590bbb2558d3f076f425`; merge SHA `6a67e52361d04d95e317b7b832f0381e8275293d`. PR #99 exact-head CI run `46539516450` passed all 15 required steps; merge SHA `fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15`. PR #98 exact-head CI run `46537422440` passed all 15 required steps on `2856c0fa429bfaa6ddfe750396af2cb677aa4c09`; merge SHA `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`. PR #93 exact-head CI run `46530532636` passed on `364b1eaa07b48db74e9404d740f73545ae57d82f`; merge SHA `43ccabf5312126684929e7e7fcf40fed4b43130a`. PR #92 run `46528741618` and PR #91 run `46528409814` also passed on their exact heads.
+- PR #102 exact-head CI run `46599649686` passed all 15 required steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; merge SHA `90746707338c4a85d701aa2736505d372e1cb903`. PR #101 exact-head CI run `46539871137` passed; merge SHA `21a916a5737beff18599c9059de169961c0515f`.
 - Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; current main deployment is unverified and no redeploy was performed.
-- Next work: add diagnostics for WS late trades, design REST 1m reconciliation and bounded historicalTrades cursor experiments. Keep WS diagnostic-only and Strategy B REST-authoritative. Separately resolve `user_settings.notifications` semantics before outbox implementation; require production DB backup/integrity/FK evidence and migration review.
+- Next work: prototype REST 1m reconciliation and bounded historicalTrades cursor experiments. WS late/duplicate/reordering diagnostics are now merged. Keep WS diagnostic-only and Strategy B REST-authoritative. Separately resolve `user_settings.notifications` semantics before outbox implementation; require production DB backup/integrity/FK evidence and migration review.
