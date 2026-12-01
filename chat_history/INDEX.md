@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-02 — EVAA outlier source audit checkpoint](2026-12-02-evaa-outlier-source-audit.md): PR #117 exact-head run #872 passed on prior head; raw BingX last/mark series corroborate extreme price moves; one omitted 40th anchor was found and fixed in PR head `1229549`, which still needs exact-head CI and artifact verification. No production changes.
+- [2026-12-02 — EVAA outlier source audit](2026-12-02-evaa-outlier-source-audit.md): corrected PR #117 exact-head run #874 passed; all 40 run #867 EVAA anchors match BingX last-price returns exactly, mark-price corroborates the extreme moves; PR #117 merged into research branch only. PR #118 is the docs-only archive pending main CI.
 
 - [2026-12-01 — full-window label integrity and 180-day walk-forward audit](2026-12-01-full-window-label-integrity-walkforward.md): PR #115 merged only into research branch after exact-head run #867 passed; artifact inspected, no model approved for production.
 
@@ -51,4 +51,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - Current main before this documentation checkpoint: `b001e633b016a3a24d97938ebb9352f874090cda` (PR #116 docs archive). Current PR #117 head: `1229549813d407d64c124bdf20f94a70c615fea9`, base `research/market-walkforward-regimes`; exact-head CI is pending. Previous run #872 succeeded only on `7369480600f0bf48d7265fff908366282ae33dcf` and must not be treated as validation of the corrected head.
-- EVAA source evidence: 479 consecutive hourly rows each for BingX last and mark price; 40/40 run #867 EVAA outlier returns match last-price OHLC exactly after manual reconstruction of the omitted 2026-11-16 04:00 UTC anchor; mark-price outcomes agree within 0.88 percentage points. Binance archive unavailable. No outliers dropped; no production strategy/model approved.
+- EVAA source evidence from corrected artifact #15543386986: 480 consecutive hourly rows each for BingX last and mark price; 40/40 run #867 EVAA outlier returns match last-price OHLC exactly; mark-price outcomes agree within 0.88 percentage points. Binance archive unavailable. No outliers dropped; no production strategy/model approved. PR #117 merged research-only as `b443382d3675a198e2b669a45a094e920beb4a18` after exact-head run #874 passed.
+
+
+- PR #117 merged only into `research/market-walkforward-regimes` after exact-head run #874 (`46753865352`) passed; corrected 40-anchor artifact `15543386986` inspected. Research merge SHA: `b443382d3675a198e2b669a45a094e920beb4a18`.
+- PR #118: documentation-only archive of the final EVAA audit, base `main`; exact-head CI is pending. Main remains `b001e633b016a3a24d97938ebb9352f874090cda` until this archive PR is validated and merged.
