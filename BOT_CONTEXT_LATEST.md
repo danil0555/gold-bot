@@ -5,10 +5,11 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `8c89d24a1fc1076ac77cee855a3472d53eefb290` (PR #106 merged; a dated session summary was committed directly to main as a docs-only file). Current `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`.
+- Current `main`: `5999f421297c61316df0b38534a0958977d0859f` (PR #108 docs archive merged after PR #106). Current `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`.
 - PR #103 merged: documentation archive for PR #102 and updated BingX historicalTrades API notes; exact-head CI run `46600024780` passed all 15 required steps; merge SHA `0ad5a77ac4887b46f434191a2e632f4c19d484f3`. Docs-only.
 - PR #105 merged: documentation-only archive/context sync after PR #104; exact-head CI run `46600743985` passed all 15 required steps; merge SHA `fd70e76b1eefe76f776212dd8eccfcc620913915`.
 - PR #106 merged: added a standalone, public-only historicalTrades cursor probe, deterministic offline tests and a manual `workflow_dispatch` workflow. Exact-head Python validation run `46615919662` (run #844) passed; PR head `2867f356d9d3b0642218416e50a80064eb7208d2`; merge SHA `7f4f9547d583ff8f48ea944ffcbee9a44ef77f12`. No production runtime/strategy/DB/order/deployment changes.
+- PR #108 merged: documentation-only archive/context sync after PR #106; exact-head CI run `46616343162` passed; merge SHA `5999f421297c61316df0b38534a0958977d0859f`. No runtime changes.
 - PR #104 merged: pure read-only helper compares overlapping WS and REST 1m OHLCV by open_time, reports missing minutes and per-field deltas; offline tests cover exact match, mismatch, missing minute and no-overlap. Exact-head CI run `46600330748` passed all 15 required steps on `88b74622dbf1527c40749e14ac117466f5fc60aa`; merge SHA `50b936b378da6d1c1d648c2ffd408632fbef0f88`.
 - PR #101 merged: documentation archive for PR #100 and WS provider coverage; exact-head CI run `46539871137` passed all required deterministic steps; merge SHA `21a916a5737beff18599c9059de169961c0515f`. Docs-only.
 - PR #102 merged: per-symbol and global WS duplicate-ID, same-minute out-of-order and late-previous-minute counters exposed in system status; exact-head CI run `46599649686` passed all 15 required compile/import/deterministic test steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; optional live/research jobs skipped. Merge SHA `90746707338c4a85d701aa2736505d372e1cb903`.
@@ -43,9 +44,10 @@
 ## Bounded historicalTrades probe — PR #106 (2026-12-01)
 - Added `scripts/bingx_historical_trades_cursor_probe.py`: captures one 5–30 second public Swap `@trade` sample, then makes at most three public REST historicalTrades calls for one symbol, with 1.1-second spacing and limit 10. It compares exact WS `t` and REST `id` strings, observes returned ordering and cursor inclusion, and emits a JSON artifact.
 - Added offline tests in `tests/test_bingx_historical_trades_cursor_probe.py`; exact-head CI passed in run `46615919662` (run #844), including compile/import and the full deterministic suite. One earlier compile failure from an escaped newline was corrected before the passing exact-head run.
-- Manual workflow: `.github/workflows/bingx-historical-trades-cursor-probe.yml`; it is available in GitHub Actions after PR #106 merge. No workflow dispatch/live endpoint probe has yet been run; do not claim empirical cursor behavior.
+- Manual workflow: `.github/workflows/bingx-historical-trades-cursor-probe.yml`; run `46620755687` completed successfully on main SHA `5999f421297c61316df0b38534a0958977d0859f`. Artifact `15473081453` (`bingx-historical-trades-cursor-probe`) was downloaded and independently parsed.
 - Official docs: REST `fromId` is a starting trade ID, timestamp is required, response `id` is a string, max limit 100 and rate limit 1/s/IP; WS trade `t` is a string ID and `T` is event time. The docs do not guarantee WS/REST ID namespace equivalence. See https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
-- Next: manually run the bounded workflow once (default BTC-USDT, 12 seconds) and inspect its 7-day artifact. A no-match result is inconclusive; one matching ID is only an observed match. Do not implement reconnect backfill from one sample.
+- Observed BTC-USDT result (2026-12-01 09:52:21 UTC; 12-second WS sample): 59 WS trades; all 59 WS `t` values appear in the first REST `id` page (59/59 overlap). REST response order was `mixed`. The WS cursor `771208080` was returned in the REST page requested with `fromId` (at zero-based index 989 of 1,000); the report flag agrees with the serialized ID list. The first REST-page ID `771207084` was not present in the subsequent page requested with that cursor (`first_rest_cursor_inclusive_observed=false`). All report invariants checked against the exact ZIP: WS cursor flag/list membership, first REST cursor flag/list membership, WS IDs subset of latest REST IDs, and request cap (3/3) all agree.
+- Interpretation: this single sample supports a shared observed WS/REST ID namespace and shows that this particular `fromId` request returned its WS cursor near the end of the page. It does not establish a stable ordering, universal inclusive/exclusive rule, pagination direction, retention, or safe reconnect backfill. Do not implement backfill or promote WS candles from one sample. An earlier assistant-side list-membership check was mistaken; the raw artifact itself is internally consistent.
 
 ## WebSocket provider coverage audit (2026-12-01)
 - Current source reviewed at main f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d; main.py blob SHA 2b1460267a78449deb6ed515d413a4e65b95f15c. No runtime edits made.
@@ -65,3 +67,7 @@
 
 ## Continuity
 This file and `chat_history/` contain structured project summaries, not full transcripts of every prior ChatGPT conversation. At each new project session, read this supplement, `BOT_CONTEXT.md`, `chat_history/INDEX.md`, the newest session summary and relevant `planned_tasks/` files, then verify GitHub/CI/deployment state.
+
+
+## Current probe decision
+- The run `46620755687` resolves the manual-dispatch task for PR #106. Do not create a code fix for the previously suspected cursor-report inconsistency: reinspection of the original ZIP confirms the flag and serialized list agree. Keep WS diagnostic-only and Strategy B REST-authoritative. The next useful evidence is a second bounded run (ideally another symbol or time window) plus closed-minute WS/REST OHLCV reconciliation, not production backfill.
