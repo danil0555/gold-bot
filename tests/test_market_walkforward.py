@@ -8,7 +8,8 @@ from scripts.market_walkforward import (
     enforce_validation_abstention,
     make_walk_forward_folds,
     metrics_with_row_thresholds,
-    summarize_hourly_data_quality,\n    top_signal_outliers,
+    summarize_hourly_data_quality,
+    top_signal_outliers,
 )
 
 
