@@ -229,3 +229,14 @@ No Strategy B formula/gate/threshold, risk, leverage, SL/TP, DB schema/data, cre
 - [x] PR #100 merged as 6a67e52361d04d95e317b7b832f0381e8275293d; exact-head CI run 46539629194 passed all 15 required deterministic/import/compile steps on 425cebd51f215ee8bca9590bbb2558d3f076f425. Optional external research jobs were skipped.
 - [x] Runtime change is diagnostic WS aggregation only. Strategy B continues to use REST 1m; no strategy, risk, leverage, SL/TP, DB, credentials, order execution or deployment changes.
 - [ ] Continue coverage diagnostics and bounded historicalTrades fromId validation; no monotonic sequence or completeness guarantee has been established.
+
+
+## PR #102 — WS event quality counters (2026-12-01)
+
+- [x] Add global and per-symbol counters for duplicate trade IDs, same-minute event-time reordering and late trades from a prior minute.
+- [x] Keep late prior-minute trades discarded; never amend a closed candle with them.
+- [x] Expose observed counters in the Telegram system-status panel. The display explicitly reports counts, not a feed completeness percentage.
+- [x] Deterministic test verifies duplicate does not add volume, out-of-order same-minute trade is counted, and prior-minute late trade is counted/rejected.
+- [x] PR #102 merged as 90746707338c4a85d701aa2736505d372e1cb903; exact-head CI run 46599649686 passed all 15 required compile/import/deterministic test steps on 0ac5cf1102ac31c74f01291eb083944d31914d80. Optional external research jobs were skipped.
+- [x] Diagnostics only. Strategy B remains REST-authoritative; no strategy, risk, leverage, SL/TP, DB schema/data, credentials, real-order behavior or deployment changed.
+- [ ] Continue with REST 1m OHLCV reconciliation and bounded historicalTrades/fromId cursor experiments. Do not interpret these counters as a completeness measure.

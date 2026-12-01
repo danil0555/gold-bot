@@ -5,7 +5,9 @@
 
 ## Current repository
 - Repository: https://github.com/danil0555/gold-bot
-- Current `main`: `6a67e52361d04d95e317b7b832f0381e8275293d`.
+- Current `main`: `90746707338c4a85d701aa2736505d372e1cb903`.
+- PR #101 merged: documentation archive for PR #100 and WS provider coverage; exact-head CI run `46539871137` passed all required deterministic steps; merge SHA `21a916a5737beff18599c9059de169961c0515f`. Docs-only.
+- PR #102 merged: per-symbol and global WS duplicate-ID, same-minute out-of-order and late-previous-minute counters exposed in system status; exact-head CI run `46599649686` passed all 15 required compile/import/deterministic test steps on `0ac5cf1102ac31c74f01291eb083944d31914d80`; optional live/research jobs skipped. Merge SHA `90746707338c4a85d701aa2736505d372e1cb903`.
 - PR #99 merged: WebSocket provider sequence/coverage audit archive; exact-head CI `46539516450` passed all 15 required steps on `733d325b5d23168522cfb58f31ac053f7e317077`; merge SHA `fc7a622e7ffb03e7a1b835b99e4a27dfe5f81e15`. Docs-only.
 - PR #100 merged: WS diagnostic minute OHLC now derives open/close from exchange event timestamps within the current minute; deterministic out-of-order regression test; exact-head CI `46539629194` passed all 15 required steps on `425cebd51f215ee8bca9590bbb2558d3f076f425`; merge SHA `6a67e52361d04d95e317b7b832f0381e8275293d`.
 - PR #98 merged: documentation archive for PRs #95/#96 and WS coverage follow-up; exact-head CI run `46537422440` passed all 15 required steps on `2856c0fa429bfaa6ddfe750396af2cb677aa4c09`; optional live/research jobs were skipped. Merge SHA `f48768e691a7df4b59f26f78a8bcd1ef85ba8f3d`. Docs-only.
