@@ -7,7 +7,7 @@ from scripts.market_research import add_features, build_panel, parse_binance_kli
 
 
 def sample_frame(periods=260, offset=0.0):
-    times = np.arange(periods, dtype=np.int64) * 3_600_000 + 1_700_000_000_000
+    times = np.arange(periods, dtype=np.int64) * 3_600_000 + 1_700_002_800_000
     close = 100 + np.arange(periods) * 0.08 + np.sin(np.arange(periods) / 5) + offset
     return pd.DataFrame({
         "time": times,
@@ -97,7 +97,7 @@ def test_binance_public_archive_parser_handles_header_and_taker_buy_fields():
         archive.writestr("BTCUSDT-1h-2023-11.csv", csv_text)
     parsed = parse_binance_kline_archive(buffer.getvalue())
     assert len(parsed) == 1
-    assert parsed.iloc[0]["time"] == 1_700_000_000_000
+    assert parsed.iloc[0]["time"] == 1_700_002_800_000
     assert parsed.iloc[0]["quote_volume"] == 1005
     assert parsed.iloc[0]["trade_count"] == 42
     assert parsed.iloc[0]["taker_buy_quote"] == 603
@@ -210,7 +210,7 @@ def test_forward_labels_reject_missing_hourly_candles():
     btc = sample_frame(periods=260)
     btc = btc.drop(index=101).reset_index(drop=True)
     panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
-    row_before_gap = panel.loc[panel["time"] == 1_700_000_000_000 + 100*3_600_000].iloc[0]
+    row_before_gap = panel.loc[panel["time"] == 1_700_002_800_000 + 100*3_600_000].iloc[0]
     # The next available row is not the next hour, so an executable entry is unknown.
     assert pd.isna(row_before_gap["fwd_1h"])
     assert pd.isna(row_before_gap["fwd_4h"])
@@ -270,7 +270,7 @@ def test_hourly_regularization_inserts_missing_bars_without_forward_filling():
     frame = sample_frame(periods=40).drop(index=10).reset_index(drop=True)
     regular = regularize_hourly_frame(frame)
     assert len(regular) == 40
-    missing = regular.loc[regular["time"] == 1_700_000_000_000 + 10*3_600_000].iloc[0]
+    missing = regular.loc[regular["time"] == 1_700_002_800_000 + 10*3_600_000].iloc[0]
     assert pd.isna(missing["open"])
     assert pd.isna(missing["close"])
 
@@ -278,7 +278,7 @@ def test_hourly_regularization_inserts_missing_bars_without_forward_filling():
 def test_panel_features_do_not_bridge_missing_hourly_candles():
     btc = sample_frame(periods=260).drop(index=101).reset_index(drop=True)
     panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
-    base = 1_700_000_000_000
+    base = 1_700_002_800_000
     after_gap = panel.loc[panel["time"] == base + 102*3_600_000].iloc[0]
     twenty_four_after_gap = panel.loc[panel["time"] == base + 125*3_600_000].iloc[0]
     missing_bar = panel.loc[panel["time"] == base + 101*3_600_000].iloc[0]
