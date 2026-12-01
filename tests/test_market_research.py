@@ -288,3 +288,26 @@ def test_panel_features_do_not_bridge_missing_hourly_candles():
     # A missing signal candle itself cannot become a labeled training example.
     assert pd.isna(missing_bar["label_1h"])
     assert pd.isna(missing_bar["label_24h"])
+
+
+
+def test_forward_labels_reject_internal_missing_candles_inside_holding_window():
+    btc = sample_frame(periods=280).drop(index=101).reset_index(drop=True)
+    panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
+    base = 1_700_002_800_000
+    # Entry and exit endpoints exist, but the missing candle lies between them.
+    four_hour_signal = panel.loc[panel["time"] == base + 98*3_600_000].iloc[0]
+    twenty_four_hour_signal = panel.loc[panel["time"] == base + 77*3_600_000].iloc[0]
+    assert pd.notna(four_hour_signal["open"].__class__)  # fixture row is present
+    assert pd.isna(four_hour_signal["fwd_4h"])
+    assert pd.isna(four_hour_signal["label_4h"])
+    assert pd.isna(twenty_four_hour_signal["fwd_24h"])
+    assert pd.isna(twenty_four_hour_signal["label_24h"])
+
+
+def test_forward_labels_resume_after_missing_bar_leaves_holding_window():
+    btc = sample_frame(periods=280).drop(index=101).reset_index(drop=True)
+    panel = build_panel({"BTC-USDT": btc}, cost=0.0012, binance_frames={})
+    base = 1_700_002_800_000
+    after_gap = panel.loc[panel["time"] == base + 102*3_600_000].iloc[0]
+    assert pd.notna(after_gap["fwd_4h"])
