@@ -337,3 +337,45 @@ def test_same_minute_out_of_order_trades_keep_open_close_in_event_time_order(mon
     })
     assert candle["close"] == 100.0
     assert candle["last_trade_time"] == 120_060
+
+
+
+def test_ws_trade_diagnostics_count_duplicates_reordering_and_late_events(monkeypatch):
+    monkeypatch.setattr(main, "ws_current_minute", {})
+    monkeypatch.setattr(main, "ws_seen_trade_ids", {})
+    monkeypatch.setattr(main, "ws_symbol_diagnostics", {})
+    monkeypatch.setattr(main, "ws_status", {
+        "trades_received": 0, "candles_closed": 0, "last_trade_symbol": None,
+        "last_message": None, "duplicate_trades": 0,
+        "out_of_order_trades": 0, "late_trades": 0,
+    })
+
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-1", "T": 120_050, "p": "101", "q": "1",
+    })
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-2", "T": 120_040, "p": "99", "q": "1",
+    })
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-2", "T": 120_040, "p": "99", "q": "1",
+    })
+    main._update_ws_trade("BTC-USDT", {
+        "t": "trade-old-minute", "T": 119_999, "p": "98", "q": "5",
+    })
+
+    candle = main.ws_current_minute["BTC-USDT"]
+    assert candle["open"] == 99.0
+    assert candle["close"] == 101.0
+    assert candle["volume"] == 2.0
+    assert main.ws_status["duplicate_trades"] == 1
+    assert main.ws_status["out_of_order_trades"] == 2
+    assert main.ws_status["late_trades"] == 1
+    assert main.ws_symbol_diagnostics["BTC-USDT"]["duplicate_trades"] == 1
+    assert main.ws_symbol_diagnostics["BTC-USDT"]["late_trades"] == 1
+
+    rendered = main.format_ws_trade_quality_diagnostics(
+        main.ws_status, main.ws_symbol_diagnostics
+    )
+    assert "Дубликаты WS: 1" in rendered
+    assert "Опоздавшие сделки (отброшены): 1" in rendered
+    assert "BTC-USDT" in rendered
