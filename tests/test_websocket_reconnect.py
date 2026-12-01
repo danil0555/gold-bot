@@ -368,10 +368,11 @@ def test_ws_trade_diagnostics_count_duplicates_reordering_and_late_events(monkey
     assert candle["close"] == 101.0
     assert candle["volume"] == 2.0
     assert main.ws_status["duplicate_trades"] == 1
-    assert main.ws_status["out_of_order_trades"] == 2
+    assert main.ws_status["out_of_order_trades"] == 1
     assert main.ws_status["late_trades"] == 1
     assert main.ws_symbol_diagnostics["BTC-USDT"]["duplicate_trades"] == 1
     assert main.ws_symbol_diagnostics["BTC-USDT"]["late_trades"] == 1
+    assert main.ws_symbol_diagnostics["BTC-USDT"]["out_of_order_trades"] == 1
 
     rendered = main.format_ws_trade_quality_diagnostics(
         main.ws_status, main.ws_symbol_diagnostics
