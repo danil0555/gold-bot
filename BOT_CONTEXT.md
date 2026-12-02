@@ -721,3 +721,10 @@ Read-only review of current main.py:
 - Current PR #129 head and exact-head CI status are tracked in BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-trader-skills-adaptation.md.
 - Production \`main.py\` at \`e19e4bf7063606f36aae1a697b43a65e2a3481c2\` differs from the research branch copy at \`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`. Production risk is 10%; research branch risk is 2%. The inspected Strategy B decision logic is substantially aligned, but do not use research branch sizing as production behavior. Pin exact production source for any baseline replay.
 - Trader Skills signal audit uses complete future 1m bars and records actual elapsed seconds; do not describe these as exact minute horizons.
+
+
+## Trader Skills scan-log adapter
+
+- PR #129 also contains a partial read-only parser for existing bot logs: B_REJECT, B_ACCEPT, B_NOT_SAVED, SKIP, API_ERROR and INTERNAL_ERROR events.
+- It does not infer a timezone. Naive log timestamps require an explicit IANA timezone before UTC joins; source offsets are accepted; ambiguous/nonexistent DST times remain unnormalized.
+- This is not a full decision ledger because it lacks complete decision-time feature snapshots and actual trade fills/outcomes.
