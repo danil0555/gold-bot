@@ -1,6 +1,6 @@
 # Trader Skills adaptation for gold-bot
 
-Status: research-only, upstream audit and two adapter prototypes. No production integration.
+Status: research-only, upstream audit and three adapter prototypes. No production integration.
 
 ## Sources audited
 
@@ -96,6 +96,29 @@ and hashes the source log before/after. It does not infer missing events, featur
 vectors, fills or trade outcomes. This is a useful partial candidate/rejection
 journal, not the complete immutable decision ledger required for autonomous
 research.
+
+
+## Third adapter: CEX spread/depth cost profile
+
+`scripts/trader_skills_cex_cost_profile.py` reads the existing
+`market_data_collector.py` SQLite schema and produces a descriptive report
+from closed candles joined to minute-level spread/depth features. It reports
+data coverage/gaps, spread percentiles, top-5/top-20 bid/ask depth percentiles,
+book imbalance, microprice offset and notional-to-displayed-depth ratios.
+
+An optional `--taker-fee-bps-per-side` must be supplied only when the fee
+assumption is verified. The report's spread-plus-fee proxy is explicitly not
+an executable cost estimate. The collector stores aggregated depth values,
+not individual price levels; therefore the adapter cannot calculate a book
+walk, market impact, fill probability or actual slippage. Funding and latency
+are also excluded. It never writes to the collector DB and refuses to
+overwrite an existing report.
+
+Example:
+
+```bash
+python -m scripts.trader_skills_cex_cost_profile --db /path/to/copied/microstructure.sqlite --output research-output/cex_cost_profile.json --notionals 100,500,1000,1500 --taker-fee-bps-per-side 5
+```
 
 ## Promotion and safety gates
 
