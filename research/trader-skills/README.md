@@ -74,6 +74,29 @@ Never point this tool at a production DB mounted read/write. It deliberately has
 5. **Microstructure:** event studies using the existing collector and provenance-safe multi-capture pipeline; require independent event clusters and adequate coverage.
 6. **News / sentiment:** only if a licensed, timestamped and auditable crypto source is identified; point-in-time joins only.
 
+
+## Second adapter: scan-log candidate journal
+
+\`scripts/trader_skills_scan_log_ledger.py\` parses existing bot logs without
+changing them. It extracts scan starts/finishes, per-symbol analysis starts,
+Strategy B rejections and acceptance, duplicate/cooldown non-saves, unavailable
+symbol skips, API failures and internal errors. It preserves raw log timestamps
+and only normalizes them when an explicit IANA timezone is supplied. Ambiguous
+or nonexistent daylight-saving timestamps are left unnormalized.
+
+Example, only if the host log timezone has been verified:
+
+\`\`\`bash
+python -m scripts.trader_skills_scan_log_ledger --log /path/to/copied/bot.log --output research-output/scan_ledger.jsonl --timezone UTC
+\`\`\`
+
+If the timezone is unknown, omit \`--timezone\`; timestamps remain raw and must
+not be joined to candles or outcome labels. The parser records incomplete scans
+and hashes the source log before/after. It does not infer missing events, feature
+vectors, fills or trade outcomes. This is a useful partial candidate/rejection
+journal, not the complete immutable decision ledger required for autonomous
+research.
+
 ## Promotion and safety gates
 
 - Research branch only; no changes to `main.py`, production DB, secrets, FadeHost or deployment.
