@@ -32,7 +32,8 @@ def test_parses_accept_reject_skip_and_scan_summary_with_explicit_utc(tmp_path):
     assert scan["symbol_outcomes"]["ETH-USDT"]["side"] == "LONG"
     assert scan["symbol_outcomes"]["ETH-USDT"]["quality_score"] == 91.5
     assert scan["symbol_outcomes"]["SOL-USDT"]["event_type"] == "symbol_skipped"
-    assert scan["events"][0]["timestamp_utc"] == "2026-12-03T00:00:00+00:00"
+    assert scan["started_at_utc"] == "2026-12-03T00:00:00+00:00"
+    assert scan["events"][0]["timestamp_utc"] == "2026-12-03T00:00:01+00:00"
     assert source.read_bytes() == before
 
 
