@@ -75,3 +75,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-02 — PR #126 archive merge and validation](2026-12-02-pr126-merge-checkpoint.md): PR #126 docs-only merged to main at `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; exact-head CI #46914373716 passed all required deterministic/offline tests. Optional online research stages skipped. Main production runtime and deployment unchanged. Next: manual 4h read-only BTC/ETH/SOL microstructure capture.
+
+
+- [2026-12-02 — critical development mandate and self-improvement roadmap](2026-12-02-critical-development-mandate.md): user requires independent project-wide reasoning, strategy research beyond B, a research-only self-improvement loop, more GitHub Actions/artifact automation, and Moscow-time handoffs. Current bot does not yet demonstrably learn from its own signal outcomes or self-modify production.
