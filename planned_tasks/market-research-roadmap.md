@@ -65,3 +65,19 @@ Research outputs remain disconnected from live signals. No Strategy B filter/ris
 - [ ] Repeat bounded historicalTrades cursor probe on a second symbol/time window (ETH-USDT preferred); do not infer general cursor semantics from one sample.
 - [ ] Continue regime-aware walk-forward research with realistic fees, spread, slippage, funding, contract history and portfolio constraints. No model enters production without separate approval and robust out-of-sample evidence.
 - Production boundary unchanged: no main.py/Strategy B/risk/leverage/SL/TP/DB/credentials/order execution/FadeHost changes; real orders disabled.
+
+
+## Directional event-study correction — 2026-12-02
+- [x] Corrected a material evaluator defect: all four event families were previously scored as LONG. PR #121 now declares direction per hypothesis and negates SHORT forward returns before costs.
+- [x] Added regression tests for SHORT and LONG scoring and explicit inference status requiring at least four independent 24h clusters.
+- [x] Exact-head CI #46848013993 passed on PR head `7bd05864f9d2d33f0c50f4b052c9bc348047ef0a`; PR #121 merged research-only at `adeefafa6687e64a505868c55d94345af44f8dc5`.
+- [ ] Verify post-merge research workflow #46848242685 on merge SHA before considering the research branch fully green.
+
+## Revised evidence requirements and next execution sequence
+1. [ ] Implement provenance-safe aggregation of multiple capture artifacts. Preserve exact capture/session identity; do not treat repeated observations of the same symbol/minute as independent outcomes; audit SQLite integrity, foreign keys, missing/off-grid candles, feature coverage, session overlaps and reconnect gaps.
+2. [ ] Build chronological multi-day holdout over at least four independent 24h clusters (prefer more than four) with a purge gap and no training/validation leakage. A single 4h capture is only collector/feature smoke and exploratory association analysis, not a strategy validation.
+3. [ ] After aggregation workflow is ready, run first 4h read-only BTC/ETH/SOL capture, inspect artifact, then schedule separate UTC-day captures as required by coverage. Current workflow uploads per-run artifacts but does not yet merge them.
+4. [ ] Compare corrected directional event hypotheses and event-agnostic features after fees, spread, slippage and realistic entry assumptions. Require cross-symbol breadth and regime-specific results; account for multiple testing.
+5. [ ] Only after a robust out-of-sample candidate exists, compare it against production Strategy B in a separate read-only backtest. No production changes or real orders without separate explicit approval.
+
+**Important:** do not call the 4h sample a profitable strategy result. Four independent 24h clusters are a minimum inference gate, not a guarantee of statistical power or profitability.
