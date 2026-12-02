@@ -684,3 +684,13 @@ The following is an explicit user instruction for every future Trading Bot work 
 - Express clock times explicitly in Moscow time (Europe/Moscow, UTC+3); use the current time source when calculating relative times. Do not infer Moscow time from the user's device timezone.
 - Give both a relative interval and the corresponding Moscow clock time when a wait is useful, e.g. “через 20 минут — в 21:20 МСК”.
 - If user action is required, say exactly what to click/send and when; if no action is required, say so. Never imply background work continues or that ChatGPT will proactively message the user.
+
+
+## Latest research checkpoint — 2026-12-02 (capture #46935600634 / PR #128)
+
+- The user supplied run #46935600634. It is the read-only BingX microstructure capture on research/market-walkforward-regimes, pinned to 1afec1539267147bfb11c156f9ff225460e3cb33. Latest verified state: setup and input validation succeeded; data capture remained in progress; no artifacts yet. Workflow run metadata does not expose inputs, so 4h BTC/ETH/SOL is the expected request, not independently verified metadata.
+- Draft PR #128 (research/legacy-capture-quality-audit) adds a read-only legacy capture quality audit, deterministic tests and a JSON artifact step. Exact head 76a1241759be69287dfbf7b8360a22162b21cd4f. Tests are authored; exact-head CI is not yet verified. Do not merge until validated.
+- The active capture is pinned to the earlier commit and does not include PR #128's audit step.
+- Several dormant capture-v2 branches contain data-quality/pre-move discovery tools but are 92 commits behind main and modify main.py/workflows. Do not merge wholesale; inspect and port isolated research-only tools after compatibility review.
+- Current main.py uses RISK_PERCENT=10.0 and main validation asserts 10.0; older research-branch validation asserts 2.0. Keep branch state distinct; no production risk setting was changed in this checkpoint.
+- No production code, Strategy B settings, DB, secrets, order execution, FadeHost or deployment changed. See BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-capture-quality-audit.md.
