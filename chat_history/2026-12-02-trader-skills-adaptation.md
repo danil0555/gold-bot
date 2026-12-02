@@ -70,3 +70,12 @@ Safety semantics:
 - PR #129 latest head 925cd02498d907b7ec4713d8e75d07ea5fcc27d6. Exact-head run #46976217879: compile/runtime safe defaults/deterministic tests/EVAA tests pass so far; long read-only 180d spot-perpetual backtest was still running. Entire run not yet complete.
 - Previous one-test failure on explicit-offset timestamp without timezone was fixed; later exact-head deterministic test step passed.
 - Three research-only adapters now in PR: signal outcome markouts, scan-log partial candidate/rejection journal, CEX spread/depth profile. Production remains untouched.
+
+
+## Continuation 2026-12-03 — latest checkpoint
+
+- PR #127 docs-only merge completed at main SHA f636e433f6e9e57404f7c6e3ea5effdc9df5dfc7; production main.py blob unchanged.
+- PR #129 latest head 1c187f96ff36732a05d4653269b702f5bf33a41c includes three research-only adapters and a capture workflow integration for CEX spread/depth profiling.
+- Exact-head run #46976515009: compile, runtime safe-default import, deterministic tests, EVAA tests and public BingX spot/perpetual smoke passed; long 180d spot-perpetual backtest remained in progress.
+- Latest adapter changes include OHLC open/range validation. Earlier explicit-offset timestamp test failure was fixed; latest exact-head test step passed.
+- 4h capture #46935600634 expected to complete around 01:05:54 Moscow; still running/no artifact at last check.
