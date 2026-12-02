@@ -46,7 +46,7 @@ def test_readonly_spread_depth_cost_proxy_and_missing_feature_coverage(tmp_path)
     btc = report["symbols"]["BTC-USDT"]
     eth = report["symbols"]["ETH-USDT"]
     assert btc["spread_bps"]["p50"] == 6.0
-    assert btc["cost_proxy"]["round_trip_p50_bps"] == 16.0
+    assert btc["cost_proxy"]["spread_fee_proxy_p50_bps"] == 16.0
     assert btc["notional_depth_ratios"]["1000.0"]["buy_notional_to_ask_depth5_p50"] == 0.125
     assert eth["feature_coverage_pct"] == 0.0
     assert db.read_bytes() == before
