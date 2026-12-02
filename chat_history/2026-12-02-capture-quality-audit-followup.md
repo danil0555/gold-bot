@@ -10,15 +10,15 @@
 ## PR #128 — read-only legacy capture quality audit
 - PR: https://github.com/danil0555/gold-bot/pull/128
 - Branch: `research/legacy-capture-quality-audit`; base `research/market-walkforward-regimes`.
-- Latest exact head: `35694f786ece46fb8590973fe2cb4f9a07d09f14`; draft, open, 10 commits, 4 files.
+- Latest exact head: `f0db2b56b0834d4f9c7991b91b928543bd24b373`; draft, open, 10 commits, 4 files.
 - Added read-only SQLite integrity/FK/schema checks, candle gaps/alignment, depth/trade/derivatives coverage, collector event and WebSocket subscription-ACK diagnostics, JSON artifact upload and deterministic tests.
 - Review identified two defects: partial depth/trade coverage could still return `no_warnings_detected`; feature-only timestamps were not checked against closed candles.
-- Fixed in PR branch: explicit partial-coverage metrics/warnings, reverse feature/candle mismatch diagnostics and regression test. Expanded the PR's Python validation pull_request base filter to include `research/market-walkforward-regimes`.
-- Review comment #6156416585 posted. Initial syntax-only check #46937246939 passed on earlier head `76a1241759be69287dfbf7b8360a22162b21cd4f`; no check runs exist on latest exact head. Do not treat syntax-only pass as deterministic test validation. Keep PR draft/open until exact-head CI is verified.
+- Fixed in PR branch: explicit partial-coverage metrics/warnings, reverse feature/candle mismatch diagnostics and regression test. Expanded the PR's Python validation pull_request base filter to include `research/market-walkforward-regimes`; also attempted a research-branch trigger adjustment in commit `2c6df3c17e01ef0ed712e86248218f4baa27bc22`, but no exact-head check has appeared and the PR API still reports base SHA `1afec153...`.
+- Review comment #6156416585 posted. Initial syntax-only check #46937246939 passed on earlier head `76a1241759be69287dfbf7b8360a22162b21cd4f`; no check runs exist on latest exact head `f0db2b56...`. Do not treat syntax-only pass as deterministic test validation. Keep PR draft/open until exact-head CI is verified.
 - No production code, runtime, DB, strategy, credentials, order execution, FadeHost or deployment changed.
 
 ## PR #127 and continuity
-- PR #127 remains open against main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; latest head `8b341030fe4b176b24b3110786185745d314c6a2`; no checks on that exact head.
+- PR #127 remains open against main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; latest head after this archive update is `6a4f6fba8ec30229dbe1b349ac8895782a559a02`; no checks on that exact head.
 - Updated PR #127's `BOT_CONTEXT_LATEST.md` and `chat_history/INDEX.md` with this checkpoint. The documentation branch now includes the latest capture/PR #128 findings.
 - Main and production settings unchanged: risk 10%, leverage 5x, manual-only, `REAL_TRADING_ENABLED=False`. Latest known FadeHost SHA `f07741335840ff4b22499eec4c5201290adf663b` remains unverified against main.
 
