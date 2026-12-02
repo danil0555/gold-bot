@@ -129,3 +129,35 @@ def test_short_markout_and_excursions_are_directional(tmp_path):
     assert label["close_markout_bps"] == 50.0
     assert label["mfe_bps"] == 100.0
     assert label["mae_bps"] == -100.0
+
+
+def test_missing_event_query_column_fails_with_schema_error(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    con = sqlite3.connect(db)
+    con.execute("ALTER TABLE signal_events DROP COLUMN reason")
+    con.commit()
+    con.close()
+    with pytest.raises(ValueError, match="Required columns missing from signal_events: reason"):
+        export_ledger(db, output)
+    assert not output.exists()
+
+
+def test_invalid_ohlc_is_not_labelled(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    con = sqlite3.connect(db)
+    con.execute(
+        "UPDATE market_candles SET low=105.0 "
+        "WHERE market='swap' AND symbol='BTC-USDT' AND interval='1m' "
+        "AND open_time=?",
+        (1796126400000 + 60_000,),
+    )
+    con.commit()
+    con.close()
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    assert row["labels"]["1m"]["status"] == "unavailable"
+    assert row["labels"]["1m"]["reason"] == "invalid_ohlc_value"
