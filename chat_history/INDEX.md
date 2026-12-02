@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): continuation through 2026-12-03; PR #127 merged docs-only; PR #129 has three research-only adapters, latest exact-head tests passed but long backtest remains in progress.
+
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): third adapter adds CEX spread/depth cost profile and capture-workflow artifact; PR #129 exact-head deterministic tests passed, longer 180d backtest still running at 00:38 Moscow.
 
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): second read-only scan-log journal adapter added to draft PR #129; parses per-symbol accept/reject/skip/error events without guessing timestamps; latest exact-head CI pending.
