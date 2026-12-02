@@ -51,3 +51,13 @@ Safety semantics:
 3. Build the missing decision/rejection ledger as a separate research-only capture path, not by altering production schema.
 4. Add empirical execution-cost calibration and expand regime/strategy comparisons on common samples.
 5. Keep B frozen as control; research C/D/E and independent candidates without production promotion.
+
+
+## Continuation 2026-12-03 00:30 Moscow
+
+- PR #129 latest head: 62c4dd34541957f5efb8c03c1affb1206e0ad004. Exact-head CI for this latest commit not yet visible at checkpoint; run #46974747844 was still in progress on older head c7bcc2d... .
+- Added scripts/trader_skills_scan_log_ledger.py and tests/test_trader_skills_scan_log_ledger.py. Parses actual bot scan events and preserves per-symbol rejections, accepts, duplicate/cooldown non-saves, unavailable skips and API/internal errors. It requires an explicit timezone for naive log timestamps, supports explicit offsets, rejects ambiguous/nonexistent DST local times, records incomplete scans and never writes to the source log.
+- This is a partial log-derived candidate journal, not a complete decision ledger: no full feature vectors, no synthesized missing events and no actual fills/outcomes.
+- First signal audit adapter now uses complete future 1m bars and stores actual elapsed seconds, validates SQL columns and OHLC values, and has LONG/SHORT and no-lookahead tests.
+- Production-vs-research main.py divergence documented: production e19e4bf... / 10% risk vs research base 2c6df3c... / 2% risk. Future replay must pin production source. Production remains unchanged.
+- 4h capture #46935600634 expected to finish around 01:05:54 Moscow; still no artifact at last check.
