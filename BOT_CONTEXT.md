@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
- > Last updated: 2026-12-02 (PR #122 docs archive on main; PR #123 multi-capture aggregation/holdout merged research-only; see latest context supplement and chat summary)  
+> Last updated: 2026-12-02 (PR #122 docs archive on main; PR #123 multi-capture aggregation/holdout merged research-only; see latest context supplement and chat summary)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
