@@ -1,3 +1,15 @@
+## Trader Skills continuation — 2026-12-03 00:25 Moscow
+
+- User said "Продолжай" after authorizing Trader Skills both for assistant analysis and as research-only gold-bot modules.
+- PR #129 remains draft/open: https://github.com/danil0555/gold-bot/pull/129. Research branch \`research/trader-skills-adaptation\`; latest head \`899082e83720094bafe4dd958181dcac0bed3d4d\`. Latest exact-head CI run #46974074669 was pending/queued at checkpoint. Prior exact-head run #46968045848 passed 98 strategy/research tests + 5 EVAA tests, safe runtime import/defaults, BingX public spot-perpetual smoke and 180d spot-futures backtest; that success was on older head \`499fe9a...\`, not latest head.
+- PR #129 adapter now labels N complete future 1m bars (1/5/15/60/240 bars) and records actual elapsed seconds from signal creation. These are bar-count horizons, not exact wall-clock minute horizons, because signal timestamps are not minute-aligned. Regression tests cover the elapsed-time semantics.
+- Additional fail-closed checks: required SQL columns are validated before query; malformed OHLC range/close is rejected; tests added for missing event schema and invalid OHLC.
+- README Markdown code formatting fixed; slippage-modeling upstream is explicitly DEX/AMM-focused, while \`market-microstructure-traditional\` covers CEX LOB, spread, price impact and execution-quality concepts. Do not port AMM/constant-product/MEV formulas to BingX.
+- Critical baseline discovery: production \`main\` remains \`e19e4bf7063606f36aae1a697b43a65e2a3481c2\`, \`main.py\` blob \`f7146677f4f59ef624c396e13453cca9236af3a3\`; research base \`research/market-walkforward-regimes\` is \`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`, \`main.py\` blob \`c9583c3d9857d544e3898e8444fe061f07d3435d\`. The files differ. At inspected \`build_signal_b\`, decision logic is substantially aligned and quality formula equivalent, but production centralizes quality calculation and returns an extra \`vol_ratio\`; crucially production \`RISK_PERCENT=10.0\`, research copy \`RISK_PERCENT=2.0\`. Future production-baseline replay must pin production source; never use research branch sizing as production proxy.
+- Upstream license files verified at exact pinned commits: both AGIPro and Jake repositories have MIT LICENSE. No upstream code copied or executed.
+- Capture #46935600634 still needs status recheck; it was in progress at last checkpoint, old research SHA \`1afec153...\`, expected 4h end ~01:06 Moscow 2026-12-03; no artifacts at last check.
+- No production code, DB/schema, B, C/D/E, risk/leverage/SL/TP, secrets, FadeHost or deployment changed. No orders. PR #129 remains draft and research-only.
+
 ## Trader Skills exact-head update — 2026-12-02 23:52 Moscow
 
 - PR #129 latest branch head is now 499fe9a49c888e68eb46b95a69b0a4b96f8a2355 (PR head must be rechecked before merge). It includes strict next-minute no-lookahead alignment, source DB/WAL fingerprinting, directional SHORT/ LONG markouts, MFE/MAE clamping, OHLC sanity checks, and five regression tests.
