@@ -113,7 +113,9 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
             max(0, (right - left) // 60_000 - 1)
             for left, right in zip(stamps, stamps[1:])
         )
-        unmatched = set(stamps) - feature_stamps
+        candle_stamps = set(stamps)
+        unmatched = candle_stamps - feature_stamps
+        feature_only = feature_stamps - candle_stamps
         # The first kline may be a REST/WS warm-up bar before aggregation starts.
         initial_warmup = int(bool(stamps and rows and stamps[0] not in feature_stamps
             and min(feature_stamps) == stamps[0] + 60_000 and unmatched == {stamps[0]}))
@@ -134,11 +136,15 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
                 if expected_minutes else None,
             "feature_minutes": len(rows),
             "candle_minutes_without_features": candle_without_features,
+            "feature_minutes_without_closed_candles": len(feature_only),
             "initial_warmup_candles_without_features": initial_warmup,
             "depth_minutes": depth_minutes,
+            "depth_minutes_without_samples": len(rows) - depth_minutes,
             "depth_minute_coverage_pct": round(100 * depth_minutes / len(rows), 2) if rows else None,
             "depth_samples": depth_samples,
             "trade_minutes": trade_minutes,
+            "trade_minutes_without_messages": len(rows) - trade_minutes,
+            "trade_minute_coverage_pct": round(100 * trade_minutes / len(rows), 2) if rows else None,
             "trade_count": trade_count,
             "trade_quote_volume_usdt": round(quote_volume, 2),
             "derivatives_snapshots": len(deriv),
@@ -157,10 +163,25 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         if candle_without_features:
             warnings.append({"symbol": symbol, "code": "candle_minutes_missing_features",
                              "missing_minutes": candle_without_features})
-        if rows and not depth_minutes:
-            warnings.append({"symbol": symbol, "code": "no_depth_minutes"})
-        if rows and not trade_count:
-            warnings.append({"symbol": symbol, "code": "no_trade_messages"})
+        if feature_only:
+            warnings.append({"symbol": symbol, "code": "feature_minutes_without_closed_candles",
+                             "extra_minutes": len(feature_only)})
+        if rows and depth_minutes < len(rows):
+            warnings.append({
+                "symbol": symbol,
+                "code": "partial_depth_coverage" if depth_minutes else "no_depth_minutes",
+                "covered_minutes": depth_minutes,
+                "total_feature_minutes": len(rows),
+                "coverage_pct": metrics["depth_minute_coverage_pct"],
+            })
+        if rows and trade_minutes < len(rows):
+            warnings.append({
+                "symbol": symbol,
+                "code": "partial_trade_coverage" if trade_minutes else "no_trade_messages",
+                "covered_minutes": trade_minutes,
+                "total_feature_minutes": len(rows),
+                "coverage_pct": metrics["trade_minute_coverage_pct"],
+            })
         if expected and not deriv:
             warnings.append({"symbol": symbol, "code": "no_derivatives_snapshots"})
 
