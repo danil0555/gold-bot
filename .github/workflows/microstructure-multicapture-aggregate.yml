@@ -1,0 +1,102 @@
+name: Aggregate read-only BingX microstructure captures
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: "Comma-separated successful capture workflow run IDs (each must have bingx-microstructure-capture artifact)"
+        required: true
+        type: string
+      require_clusters:
+        description: "Minimum qualifying UTC-day clusters per symbol (hard minimum 4)"
+        required: true
+        type: number
+        default: 4
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate run IDs and download original capture artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_IDS: ${{ inputs.run_ids }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, re
+          ids = [x.strip() for x in os.environ["RUN_IDS"].split(",") if x.strip()]
+          if len(ids) < 2 or len(ids) != len(set(ids)):
+              raise SystemExit("Provide at least two unique successful capture run IDs")
+          if any(not re.fullmatch(r"[0-9]{5,20}", x) for x in ids):
+              raise SystemExit("Run IDs must contain digits only")
+          print("\n".join(ids))
+          PY
+          mkdir -p captures
+          IFS=',' read -ra IDS <<< "$RUN_IDS"
+          for id in "${IDS[@]}"; do
+            id="$(echo "$id" | xargs)"
+            conclusion="$(gh run view "$id" --repo "$GH_REPO" --json conclusion --jq .conclusion)"
+            if [ "$conclusion" != "success" ]; then
+              echo "Run $id is not successful (conclusion=$conclusion)" >&2
+              exit 1
+            fi
+            gh run download "$id" --repo "$GH_REPO" --name bingx-microstructure-capture --dir "captures/$id"
+          done
+          mapfile -t DBS < <(find captures -type f \( -name '*.sqlite3' -o -name '*.db' \) | sort)
+          if [ "${#DBS[@]}" -lt 2 ]; then
+            echo "Expected at least two downloaded SQLite databases" >&2
+            exit 1
+          fi
+          printf '%s\n' "${DBS[@]}" > /tmp/capture-inputs.txt
+      - name: Merge, validate provenance and enforce independent-day coverage
+        env:
+          REQUIRE_CLUSTERS: ${{ inputs.require_clusters }}
+        run: |
+          set -euo pipefail
+          mapfile -t DBS < /tmp/capture-inputs.txt
+          python -m scripts.merge_microstructure_captures \
+            --inputs "${DBS[@]}" \
+            --output /tmp/merged_microstructure.sqlite3 \
+            --require-clusters "$REQUIRE_CLUSTERS" \
+            --min-minutes-per-day 60 \
+            | tee /tmp/merge_report.json
+      - name: Run corrected event study on merged captures
+        run: |
+          python -m scripts.microstructure_event_study \
+            --db /tmp/merged_microstructure.sqlite3 \
+            --cost-bps 12 \
+            --output /tmp/merged_event_study.json
+      - name: Run chronological purged holdout evaluation
+        run: |
+          python -m scripts.microstructure_holdout \
+            --db /tmp/merged_microstructure.sqlite3 \
+            --cost-bps 12 \
+            --holdout-days 1 \
+            --purge-minutes 15 \
+            --min-minutes-per-day 60 \
+            --output /tmp/microstructure_holdout.json
+      - name: Upload merged database and audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-microstructure-multicapture-aggregate
+          path: |
+            /tmp/merged_microstructure.sqlite3
+            /tmp/merge_report.json
+            /tmp/merged_event_study.json
+            /tmp/microstructure_holdout.json
+          retention-days: 30
+          if-no-files-found: warn

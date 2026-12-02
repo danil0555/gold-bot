@@ -60,8 +60,13 @@ def load_panel(db_path: str) -> pd.DataFrame:
 
 def add_past_only_events(panel: pd.DataFrame, lookback: int = 120, min_periods: int = 60) -> pd.DataFrame:
     out = panel.copy()
-    out["ret_1m"] = out.groupby("symbol", sort=False)["close"].pct_change()
-    grouped = out.groupby("symbol", sort=False)
+    # A capture boundary or missing minute starts a new segment. Rolling
+    # thresholds and returns must never bridge an unobserved time gap.
+    by_symbol_time = out.groupby("symbol", sort=False)["minute_ts"]
+    time_delta = by_symbol_time.diff()
+    out["_segment_id"] = time_delta.ne(MINUTE_MS).groupby(out["symbol"], sort=False).cumsum()
+    grouped = out.groupby(["symbol", "_segment_id"], sort=False)
+    out["ret_1m"] = grouped["close"].pct_change()
     for col in ("taker_imbalance", "avg_book_imbalance20", "avg_microprice_offset_bps",
                 "avg_spread_bps", "open_interest_base"):
         if col not in out:
