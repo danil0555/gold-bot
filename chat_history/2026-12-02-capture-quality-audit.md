@@ -19,3 +19,14 @@
 ## Safety and next actions
 - No production code, Strategy B settings, DB, secrets, order execution, FadeHost or deployment changed.
 - Next: wait for run #46935600634 to finish, inspect its DB and event-study artifact, then validate PR #128's exact head. Do not merge PR #128 or old divergent branches without passing tests and compatibility review.
+
+## Additional work: production persistence audit (read-only)
+
+Reviewed current main.py and found:
+- signals records accepted, non-cancelled candidates; save_signal skips CANCELLED, setup_key duplicate and cooldown candidates.
+- scan_market rejection reasons/stages remain in system_status and runtime logs; they are not durable decision rows.
+- signal_events has verified writers for creation and TTL expiry only. No verified outcome writer or signal.result update exists, although the column is present.
+- market_candles retains only the latest 1,500 rows per market/symbol/interval, insufficient as a durable 180-day decision-time archive.
+- Therefore the current DB is not a complete self-learning dataset. Next step is a separate research-only immutable decision/candidate ledger with rejected candidates, decision-time features and later no-lookahead outcome labels. Do not alter production schema or DB as part of this design.
+- This was a source review only; the live production DB was not accessed.
+
