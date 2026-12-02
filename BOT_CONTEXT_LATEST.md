@@ -1,3 +1,12 @@
+## Trader Skills exact-head validation update — 2026-12-03 00:43 Moscow
+
+- PR #129 exact-head run #46976515009 completed successfully on head \`1c187f96ff36732a05d4653269b702f5bf33a41c\`.
+- Validation: compile/import and safe defaults passed; 111 deterministic strategy/research tests passed (including all three Trader Skills adapter suites); 5 EVAA helper tests passed; read-only BingX spot/perpetual smoke scan passed; 180-day read-only spot/perpetual historical backtest stage completed successfully.
+- Optional 7-day backtest, $100 futures portfolio backtest, cross-sectional research, BingX-only research, microstructure capture/event-study and walk-forward steps were skipped by workflow conditions. Do not claim they ran. The 180d backtest stage ran, but no separate report artifact was returned in this run; no strategy edge conclusion or promotion is justified.
+- PR #129 remains draft/open, research-only. The latest exact-head code is validated, but the new CEX cost profile has not yet been run against the pending 4h capture artifact. Keep draft until artifact-level review.
+- Capture #46935600634 still in progress at last check, started 18:05:54 UTC; expected 4h end 22:05:54 UTC / 01:05:54 Moscow. No artifact yet.
+- PR #127 merged docs-only at main SHA \`f636e433f6e9e57404f7c6e3ea5effdc9df5dfc7\`; production main.py blob remains unchanged. PR #130 is the current documentation checkpoint PR.
+
 ## Current Trader Skills integration checkpoint — 2026-12-03
 
 - PR #127 documentation-only continuity/roadmap PR merged into main at \`f636e433f6e9e57404f7c6e3ea5effdc9df5dfc7\`; production main.py blob remains \`f7146677f4f59ef624c396e13453cca9236af3a3\` (unchanged).
