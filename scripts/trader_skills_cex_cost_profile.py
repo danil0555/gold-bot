@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED_COLUMNS = {
-    "minute_candles": {"symbol", "minute_ts", "close_ts", "close", "is_closed"},
+    "minute_candles": {"symbol", "minute_ts", "is_closed"},
     "minute_features": {
         "symbol", "minute_ts", "trades_count", "avg_spread_bps",
         "avg_bid_depth5_usdt", "avg_ask_depth5_usdt",
