@@ -30,3 +30,10 @@
 
 ## Resume protocol
 At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history/INDEX.md`, the latest session summary and `planned_tasks/`; then recheck current GitHub PRs, branch heads, exact-head CI, capture artifacts and deployment evidence. Treat facts above as a checkpoint, not a substitute for live verification.
+
+
+## Follow-up verification — 2026-12-03 01:17 Moscow
+- PR #131 (docs-only capture archive) merged into main at `c30c2f3cf4037e4cebffcbb85e87e11a1421feda`; exact-head Python validation run #46983312389 completed successfully. Compile/import, safe-default checks, all deterministic strategy/reliability/API/scan/position/audit/Strategy B/WebSocket/historicalTrades/replay/early-reversal tests passed. Conditional 7d diagnostics, BCH replay and 7d backtest were skipped; no live data research stage was run.
+- PR #131 changed only `BOT_CONTEXT_LATEST.md` and the dated capture summary. No production code or runtime change.
+- The current ChatGPT GitHub integration exposes run inspection/artifact download but no workflow-dispatch action. Therefore another capture cannot be launched through this session. A second independent capture must be manually dispatched by the user; use 2.5–4.5 hours and preferably a different UTC window. The existing aggregate workflow requires at least two successful capture run IDs and at least four qualifying UTC-day clusters per symbol, so two short runs alone may still fail its coverage gate.
+- Repository contains no `planned_tasks/ROADMAP.md` at current main; do not assume that path exists. Continuity index and latest supplement are the maintained current references.
