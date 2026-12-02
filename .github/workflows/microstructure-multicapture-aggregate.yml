@@ -55,7 +55,7 @@ jobs:
             fi
             gh run download "$id" --repo "$GH_REPO" --name bingx-microstructure-capture --dir "captures/$id"
           done
-          mapfile -t DBS < <(find captures -type f -name '*.sqlite3' -o -name '*.db' | sort)
+          mapfile -t DBS < <(find captures -type f \\( -name '*.sqlite3' -o -name '*.db' \\) | sort)
           if [ "${#DBS[@]}" -lt 2 ]; then
             echo "Expected at least two downloaded SQLite databases" >&2
             exit 1
