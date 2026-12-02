@@ -20,7 +20,7 @@ LINE_RE = re.compile(
     r"\s*\|\s*(?P<level>[A-Z]+)\s*\|\s*(?P<message>.*)$"
 )
 START_RE = re.compile(
-    r"^SCAN #(?P<scan>\d+) START market=(?P<market>\S+) "
+    r"^SCAN #(?P<scan>\d+) START market=(?P<market>.+?) "
     r"planned=(?P<planned>\d+) strategies=(?P<strategies>\S+)$"
 )
 FINISH_RE = re.compile(
