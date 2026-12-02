@@ -91,3 +91,19 @@ def test_existing_output_is_never_overwritten(tmp_path):
     with pytest.raises(FileExistsError):
         export_ledger(db, output)
     assert output.read_text() == "keep me"
+
+
+def test_exact_decision_minute_is_excluded_from_forward_labels(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    con = sqlite3.connect(db)
+    con.execute(
+        "UPDATE signals SET created_at=? WHERE id=1",
+        ("2026-12-01T12:01:00+00:00",),
+    )
+    con.commit()
+    con.close()
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    assert row["labels"]["1m"]["first_candle_open_time_ms"] == 1796126400000 + 2 * 60_000
