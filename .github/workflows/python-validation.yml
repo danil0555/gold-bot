@@ -6,7 +6,8 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/legacy-capture-quality-audit]
+  # Keep the research-base PR target enabled in the base branch workflow too.
   pull_request:
     branches: [main, research/market-walkforward-regimes]
   workflow_dispatch:
@@ -33,7 +34,7 @@ jobs:
           BACKUP_DIR: /tmp/trading_bot_ci_backups
         run: python -c "import main; assert main.REAL_TRADING_ENABLED is False; assert main.ENABLE_ADDON_STRATEGIES is False; assert main.RISK_PERCENT == 2.0; assert main.FUTURES_LEVERAGE == 5; print('runtime import OK; real orders OFF; add-ons OFF')"
       - name: Run deterministic strategy and research tests
-        run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py
+        run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py tests/test_microstructure_data_quality.py
       - name: Run EVAA source-audit helper regression tests
         run: python -m pytest -q tests/test_evaa_outlier_source_audit.py
       - name: Run read-only EVAA historical price-source audit
