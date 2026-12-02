@@ -68,3 +68,14 @@ def test_incomplete_scan_and_no_overwrite(tmp_path):
     assert row["scan_complete"] is False
     with pytest.raises(FileExistsError):
         parse_log(source, output, "UTC")
+
+
+def test_source_timestamp_with_explicit_offset_needs_no_timezone_guess(tmp_path):
+    source = tmp_path / "bot.log"
+    output = tmp_path / "ledger.jsonl"
+    write_log(source, "2026-12-03T00:00:03+00:00 | INFO | SCAN #4 BTC-USDT B_REJECT stage=strategy_filter reason=test\n")
+    parse_log(source, output)
+    row = json.loads(output.read_text(encoding="utf-8").splitlines()[1])
+    event = row["events"][0]
+    assert event["timestamp_utc"] == "2026-12-03T00:00:03+00:00"
+    assert event["timestamp_status"] == "source_timestamp_has_offset"
