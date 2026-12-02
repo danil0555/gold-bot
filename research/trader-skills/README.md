@@ -4,8 +4,8 @@ Status: research-only, initial audit and adapter prototype. No production integr
 
 ## Sources audited
 
-- [AGIPro Claude Trading Skills](https://github.com/agiprolabs/claude-trading-skills), upstream tree pinned for this audit to \`981e1d736cdc02bdc1c55c74ec9224e956414706\`. MIT repository; individual scripts/dependencies still require per-module review.
-- [Jake Schincariol day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), upstream tree pinned for this audit to \`3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd\`. MIT repository; equity-specific assumptions are not portable as-is.
+- [AGIPro Claude Trading Skills](https://github.com/agiprolabs/claude-trading-skills), upstream tree pinned for this audit to `981e1d736cdc02bdc1c55c74ec9224e956414706`. MIT repository; individual scripts/dependencies still require per-module review.
+- [Jake Schincariol day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), upstream tree pinned for this audit to `3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd`. MIT repository; equity-specific assumptions are not portable as-is.
 
 Do not vendor either repository wholesale. Preserve upstream attribution and license notices if code is ever copied. Prefer independently implementing only the required crypto-futures logic, while retaining links and commit pins.
 
@@ -13,29 +13,29 @@ Do not vendor either repository wholesale. Preserve upstream attribution and lic
 
 | Capability | Existing gold-bot component | Upstream skill concept | Decision |
 |---|---|---|---|
-| OHLCV quality / gaps | \`market_research.py\`, \`market_walkforward.py\`, collector audits | \`ohlcv-processing\` | Reuse; add no second resampler |
-| Market regimes | \`market_walkforward.py:assign_regimes\` | \`regime-detection\` | Extend after checking regime labels are past-only and stable |
-| ML feature construction | \`market_research.py:add_features\`, \`build_panel\` | \`feature-engineering\` | Reuse; enforce point-in-time availability |
-| Walk-forward / overfit | \`market_walkforward.py\`, holdout helpers | \`walk-forward-validation\`, \`signal-classification\` | Reuse; strengthen purging, untouched holdout and uncertainty |
-| CEX order flow / book | \`market_data_collector.py\`, \`microstructure_event_study.py\` | \`market-microstructure-traditional\` | Reuse; require feed-quality and event-cluster gates |
-| Costs / execution quality | fixed-bps research scenarios; signal estimated fee/slippage fields | \`slippage-modeling\` | Gap: calibrate fee, spread, impact, funding and fill uncertainty |
-| Trade journal / outcome feedback | production \`signals\` + \`signal_events\`; no complete no-lookahead outcome ledger verified | \`trade-journal\` | New isolated read-only exporter added; labels are hypothetical markouts |
-| Risk management | production sizing / quality gates | \`risk-management\`, \`position-sizing\` | Use as analysis checklist only; never write production risk settings |
-| Entry/exit / time machine | production B signal and existing offline backtests | \`trader-entry\`, \`trader-exit\`, \`trader-timemachine\` | Borrow closed-bar and replay hygiene; discard US-equity opening-range/session assumptions |
-| News / sentiment | no verified crypto-specific validated feed in this branch | \`sentiment-analysis\`, \`trader-news\` | Research-only candidate; no external feed dependency yet |
-| Broker / execution | bot is manual-signal-only; real orders disabled | \`trader-broker\` | Explicitly excluded |
+| OHLCV quality / gaps | `market_research.py`, `market_walkforward.py`, collector audits | `ohlcv-processing` | Reuse; add no second resampler |
+| Market regimes | `market_walkforward.py:assign_regimes` | `regime-detection` | Extend after checking regime labels are past-only and stable |
+| ML feature construction | `market_research.py:add_features`, `build_panel` | `feature-engineering` | Reuse; enforce point-in-time availability |
+| Walk-forward / overfit | `market_walkforward.py`, holdout helpers | `walk-forward-validation`, `signal-classification` | Reuse; strengthen purging, untouched holdout and uncertainty |
+| CEX order flow / book | `market_data_collector.py`, `microstructure_event_study.py` | `market-microstructure-traditional` | Reuse; require feed-quality and event-cluster gates |
+| Costs / execution quality | fixed-bps research scenarios; signal estimated fee/slippage fields | `slippage-modeling` | Gap: calibrate fee, spread, impact, funding and fill uncertainty |
+| Trade journal / outcome feedback | production `signals` + `signal_events`; no complete no-lookahead outcome ledger verified | `trade-journal` | New isolated read-only exporter added; labels are hypothetical markouts |
+| Risk management | production sizing / quality gates | `risk-management`, `position-sizing` | Use as analysis checklist only; never write production risk settings |
+| Entry/exit / time machine | production B signal and existing offline backtests | `trader-entry`, `trader-exit`, `trader-timemachine` | Borrow closed-bar and replay hygiene; discard US-equity opening-range/session assumptions |
+| News / sentiment | no verified crypto-specific validated feed in this branch | `sentiment-analysis`, `trader-news` | Research-only candidate; no external feed dependency yet |
+| Broker / execution | bot is manual-signal-only; real orders disabled | `trader-broker` | Explicitly excluded |
 
 ## First adapter
 
-\`scripts/trader_skills_signal_audit.py\` opens an explicitly supplied SQLite database in read-only mode and exports a new JSONL research artifact. It reads \`signals\`, \`signal_events\`, and 1m \`market_candles\`; it does not write to the source DB or add schema.
+`scripts/trader_skills_signal_audit.py` opens an explicitly supplied SQLite database in read-only mode and exports a new JSONL research artifact. It reads `signals`, `signal_events`, and 1m `market_candles`; it does not write to the source DB or add schema.
 
-Labels are decision-time hypothetical markouts at 1/5/15/60/240 minutes, with MFE/MAE and stop/target first-touch diagnostics. It refuses to interpolate missing candles, marks same-candle stop/target touches ambiguous, hashes the source before/after, and refuses to overwrite an existing artifact. It does **not** model actual fills, fees, funding, spread, slippage, liquidation, portfolio overlap or actual user trades. Signal entry is not evidence of a fill.
+Labels are decision-time hypothetical markouts at 1/5/15/60/240 minutes, with MFE/MAE and stop/target first-touch diagnostics. It refuses to interpolate missing candles, marks same-candle stop/target touches ambiguous, hashes the database and WAL before/after, and refuses to overwrite an existing artifact. It does **not** model actual fills, fees, funding, spread, slippage, liquidation, portfolio overlap or actual user trades. Signal entry is not evidence of a fill.
 
 Example (only after a local copy of the DB has been obtained safely):
 
-\`\`\`bash
+```bash
 python -m scripts.trader_skills_signal_audit --db /path/to/copied/trading_bot_v9.db --output research-output/signal_markouts.jsonl
-\`\`\`
+```
 
 Never point this tool at a production DB mounted read/write. It deliberately has no default DB path.
 
@@ -50,7 +50,7 @@ Never point this tool at a production DB mounted read/write. It deliberately has
 
 ## Promotion and safety gates
 
-- Research branch only; no changes to \`main.py\`, production DB, secrets, FadeHost or deployment.
+- Research branch only; no changes to `main.py`, production DB, secrets, FadeHost or deployment.
 - No exchange order placement or modification. No broker adapter.
 - Strategy B remains frozen; C/D/E/addons remain disabled in production.
 - No auto-learning or auto-promotion. Every candidate must beat frozen B and simple baselines after realistic costs on purged walk-forward and untouched holdout, with uncertainty, sample counts, concentration and regime breakdowns.
