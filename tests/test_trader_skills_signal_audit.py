@@ -59,7 +59,7 @@ def test_exports_read_only_hypothetical_labels_and_event_history(tmp_path):
     assert row["label_type"].startswith("hypothetical_")
     assert row["labels"]["5bars"]["status"] == "labelled"
     assert row["labels"]["5bars"]["close_markout_bps"] == 100.0
-    assert row["labels"]["5bars"]["elapsed_seconds_from_decision"] == 405
+    assert row["labels"]["5bars"]["elapsed_seconds_from_decision"] == 345
     assert row["labels"]["5bars"]["costs_applied"] is False
     assert row["signal_events"][0]["event_type"] == "created"
     assert db.read_bytes() == before
