@@ -34,6 +34,22 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def source_fingerprint(path: Path) -> dict[str, dict[str, Any]]:
+    # Include SQLite WAL/SHM sidecars when present; a copied live DB may have
+    # committed pages in the WAL rather than in the main database file.
+    files = [path, Path(str(path) + "-wal"), Path(str(path) + "-shm")]
+    result = {}
+    for candidate in files:
+        if candidate.is_file():
+            stat = candidate.stat()
+            result[candidate.name] = {
+                "sha256": sha256_file(candidate),
+                "size_bytes": stat.st_size,
+                "mtime_ns": stat.st_mtime_ns,
+            }
+    return result
+
+
 def open_read_only(path: Path) -> sqlite3.Connection:
     quoted = urllib.parse.quote(str(path.resolve()), safe="/:")
     con = sqlite3.connect(f"file:{quoted}?mode=ro", uri=True)
@@ -124,6 +140,12 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
         "target": _finite(signal["tp"]) if "tp" in signal.keys() else None,
         "quality_score": signal["quality_score"] if "quality_score" in signal.keys() else None,
         "market_regime": signal["market_regime"] if "market_regime" in signal.keys() else None,
+        "estimated_fee_pct": signal["estimated_fee_pct"] if "estimated_fee_pct" in signal.keys() else None,
+        "estimated_slippage_pct": signal["estimated_slippage_pct"] if "estimated_slippage_pct" in signal.keys() else None,
+        "net_rr": signal["net_rr"] if "net_rr" in signal.keys() else None,
+        "entry_mode": signal["entry_mode"] if "entry_mode" in signal.keys() else None,
+        "reasons": signal["reasons"] if "reasons" in signal.keys() else None,
+        "cancel_reason": signal["cancel_reason"] if "cancel_reason" in signal.keys() else None,
         "status_at_export": signal["status"] if "status" in signal.keys() else None,
         "label_type": "hypothetical_decision_to_future_close_markout_not_executable_pnl",
         "labels": {},
@@ -197,8 +219,8 @@ def export_ledger(db_path: Path, output_path: Path) -> dict[str, Any]:
         raise FileNotFoundError(f"Source SQLite database not found: {db_path}")
     if db_path == output_path:
         raise ValueError("Output path must differ from the source database")
-    source_hash_before = sha256_file(db_path)
-    stat_before = db_path.stat()
+    fingerprint_before = source_fingerprint(db_path)
+    source_hash_before = fingerprint_before[db_path.name]["sha256"]
     con = open_read_only(db_path)
     try:
         validate_schema(con)
@@ -228,19 +250,17 @@ def export_ledger(db_path: Path, output_path: Path) -> dict[str, Any]:
     finally:
         con.close()
 
-    source_hash_after = sha256_file(db_path)
-    stat_after = db_path.stat()
-    if source_hash_before != source_hash_after or (
-        stat_before.st_size, stat_before.st_mtime_ns
-    ) != (stat_after.st_size, stat_after.st_mtime_ns):
-        raise RuntimeError("Source database changed during read-only export; output refused")
+    fingerprint_after = source_fingerprint(db_path)
+    if fingerprint_before != fingerprint_after:
+        raise RuntimeError("Source database or SQLite sidecar changed during export; output refused")
 
     metadata = {
         "record_type": "metadata",
         "schema_version": 1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_db_sha256": source_hash_before,
-        "source_db_size_bytes": stat_before.st_size,
+        "source_db_size_bytes": fingerprint_before[db_path.name]["size_bytes"],
+        "source_files": fingerprint_before,
         "source_tables": ["signals", "signal_events", "market_candles"],
         "signals_exported": len(output_rows),
         "one_minute_candles_loaded": len(candle_rows),
