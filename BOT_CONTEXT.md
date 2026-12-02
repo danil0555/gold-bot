@@ -705,3 +705,12 @@ Read-only review of current main.py:
 - market_candles is pruned to the latest 1,500 rows per market/symbol/interval, not a durable 180-day archive.
 - Current persistence cannot support a complete learning loop. Plan a separate research-only immutable candidate/decision ledger, including rejected candidates, decision-time features and later no-lookahead outcomes. No production schema or DB change is authorized by this audit.
 - This is a static code review; no live production DB was accessed.
+
+
+## Trader Skills integration — 2026-12-02
+
+- User authorized using Trader Skills as both the assistant's analytical method and research-only modules in gold-bot.
+- Upstream audits are pinned in the research session record. AGIPro crypto/quant methods are more applicable; Jake's day-trader package is US-equity/session-specific and must not be blindly ported.
+- Research-only draft PR #129 adds a crypto perpetual analysis protocol and read-only signal markout exporter. It is not a full self-learning ledger and is not production-integrated.
+- New-chat continuation must inspect PR #129, its exact-head CI and research/trader-skills/README.md + SKILL.md before extending modules.
+- Do not install or execute upstream code wholesale; preserve licenses if code is ever copied. No broker, exchange order, production DB/schema, Strategy B, risk, leverage, credentials, FadeHost or deployment changes.
