@@ -1,3 +1,19 @@
+## Current Trader Skills integration checkpoint — 2026-12-03
+
+- PR #127 documentation-only continuity/roadmap PR merged into main at \`f636e433f6e9e57404f7c6e3ea5effdc9df5dfc7\`; production main.py blob remains \`f7146677f4f59ef624c396e13453cca9236af3a3\` (unchanged).
+- PR #129 remains draft/open and research-only: https://github.com/danil0555/gold-bot/pull/129. Branch \`research/trader-skills-adaptation\`, latest head \`1c187f96ff36732a05d4653269b702f5bf33a41c\`.
+- Three adapters are prepared in PR #129:
+  1. Read-only SQLite signal audit with no-lookahead complete-future-bar labels, actual elapsed seconds, SQL/OHLC validation, source DB/WAL fingerprint and no-overwrite.
+  2. Read-only scan-log candidate/rejection journal for B_REJECT/B_ACCEPT/B_NOT_SAVED/SKIP/API_ERROR/INTERNAL_ERROR/cancellation. Explicit timezone required for naive timestamps; explicit offsets supported; DST ambiguity/nonexistence rejected; incomplete scans retained. Partial log journal only, not a complete decision ledger.
+  3. Read-only CEX spread/depth profile using existing collector DB: coverage/gaps, spread/depth percentiles, notional-to-displayed-depth ratios, optional explicitly verified fee proxy. No fill/impact/slippage prediction because individual depth price levels are not retained.
+- PR #129 also modifies the research microstructure-capture workflow to run the CEX profile and upload a separate artifact. Optional fee input defaults blank; existing event study still uses fixed 12 bps scenario, not an empirically measured cost.
+- Exact-head CI run #46976515009 targets latest PR #129 head \`1c187f96...\`: compile, runtime safe-default import, deterministic tests and EVAA tests passed; public BingX spot/perpetual smoke passed. The 180-day read-only spot/perpetual backtest remained in progress at the last check. Do not mark the entire run successful until complete.
+- One earlier parser test failed on explicit-offset timestamps when timezone option was omitted; corrected. A later test run passed all deterministic tests on the prior head. Latest head added one additional OHLC-open validation test and is under exact-head CI.
+- Production/research branch divergence: production main \`e19e4bf...\` before docs merge, risk 10%; research base \`2c6df3c...\`, risk 2%. Decision logic substantially aligned but code blobs differ. Pin production source for future baseline replay; never use research sizing as production behavior.
+- 4-hour capture run #46935600634 is still in progress at last check, started 18:05:54 UTC; expected finish 22:05:54 UTC / 01:05:54 Moscow on 2026-12-03. No artifacts yet.
+- No production code, DB/schema, Strategy B, C/D/E, risk/leverage/SL/TP, secrets, FadeHost or deployment changed. No exchange orders.
+- Next: wait for latest exact-head CI and capture artifacts; review PR #129; only then consider merging into research base. Do not merge into production main.
+
 ## Trader Skills continuation — 2026-12-03 00:38 Moscow
 
 - PR #129 latest head \`925cd02498d907b7ec4713d8e75d07ea5fcc27d6\`, still draft/open and research-only.
