@@ -694,3 +694,14 @@ The following is an explicit user instruction for every future Trading Bot work 
 - Several dormant capture-v2 branches contain data-quality/pre-move discovery tools but are 92 commits behind main and modify main.py/workflows. Do not merge wholesale; inspect and port isolated research-only tools after compatibility review.
 - Current main.py uses RISK_PERCENT=10.0 and main validation asserts 10.0; older research-branch validation asserts 2.0. Keep branch state distinct; no production risk setting was changed in this checkpoint.
 - No production code, Strategy B settings, DB, secrets, order execution, FadeHost or deployment changed. See BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-capture-quality-audit.md.
+
+
+## Production persistence audit — 2026-12-02
+
+Read-only review of current main.py:
+- signals stores accepted, non-cancelled candidates only; save_signal does not persist CANCELLED, setup_key duplicate or cooldown candidates.
+- scan_market rejection reasons/stages are held in runtime system_status/logs, not a durable decision ledger.
+- signal_events has verified writers for creation and TTL expiry; no verified SL/TP/outcome event writer or result updater was found. signals.result exists but no writer was found.
+- market_candles is pruned to the latest 1,500 rows per market/symbol/interval, not a durable 180-day archive.
+- Current persistence cannot support a complete learning loop. Plan a separate research-only immutable candidate/decision ledger, including rejected candidates, decision-time features and later no-lookahead outcomes. No production schema or DB change is authorized by this audit.
+- This is a static code review; no live production DB was accessed.
