@@ -1,6 +1,19 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #125 docs archive merged; main `890efc1e519bcf2da5e64d6c24663fc536bca1bd`)
+> Updated: 2026-12-02 (PR #126 docs archive merged; main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`)
+
+## Latest verified repository state — 2026-12-02
+
+- GitHub `main`: `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; PR #126 docs-only archive merged successfully.
+- PR #126 exact head: `4d876bfb7d64fca73523d9616683d6b82898c480`; exact-head Actions run #46914373716 succeeded. Compile/import, safe defaults, deterministic production regressions, Strategy B REST/reversal/quality, WebSocket reconnect, bounded historicalTrades unit tests, BCH replay offline tests and early-reversal offline tests passed. Optional online diagnostic/replay/backtest stages were skipped.
+- PR #126 merge commit: `e19e4bf7063606f36aae1a697b43a65e2a3481c2`. Changes are documentation-only; no production runtime, Strategy B parameters, DB, credentials, order execution, FadeHost or deployment changes.
+- Research branch remains `1afec1539267147bfb11c156f9ff225460e3cb33`; 180-day walk-forward has no production-approved model. Multi-capture aggregation is implemented but has not yet been run on real multi-day captures.
+- Next: user-started 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT from Actions UI on `research/market-walkforward-regimes`; then inspect artifact before further captures. The connector currently cannot dispatch workflows. No capture is verified running.
+- Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; it is not confirmed to match current GitHub main. Do not deploy/restart without separate explicit authorization.
+- Production Strategy B, 10% risk setting, 5x leverage, SL/TP, production DB, secrets, signal delivery and manual-only execution remain unchanged; real exchange orders remain disabled.
+
+## Previous checkpoints (historical; superseded by the verified state above)
+
 
 ## Latest verified repository state — 2026-12-02
 
