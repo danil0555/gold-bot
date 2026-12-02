@@ -1,3 +1,11 @@
+## Trader Skills exact-head update — 2026-12-02 23:52 Moscow
+
+- PR #129 latest branch head is now 499fe9a49c888e68eb46b95a69b0a4b96f8a2355 (PR head must be rechecked before merge). It includes strict next-minute no-lookahead alignment, source DB/WAL fingerprinting, directional SHORT/ LONG markouts, MFE/MAE clamping, OHLC sanity checks, and five regression tests.
+- The research Python validation workflow now explicitly includes tests/test_trader_skills_signal_audit.py. Latest exact-head run #46968045848 targets 499fe9a49c888e68eb46b95a69b0a4b96f8a2355 and is pending; run #46967994678 is on older head caf832b5... and should not be used as final validation.
+- Upstream audit nuance: AGIPro's slippage-modeling skill is DEX/AMM-first. Constant-product, priority-fee and MEV formulas are not ported to BingX CEX. Only total-cost accounting is retained; CEX costs must be calibrated from bid/ask, effective spread, depth impact, fees, funding and fill uncertainty.
+- The trade-journal skill concerns actual executed trades; gold-bot signal records are not proof of fills. The new exporter produces hypothetical signal markouts only.
+- No production change. PR #129 remains draft and research-only.
+
 ## Trader Skills adaptation checkpoint — 2026-12-02 23:50 Moscow
 
 - User explicitly authorized using Trader Skills both as the assistant's analysis method and as research-only modules in gold-bot.
