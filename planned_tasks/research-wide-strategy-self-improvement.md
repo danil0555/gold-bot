@@ -23,11 +23,21 @@ Develop a research-only system that can discover and compare strategies across t
 - [ ] Add/verify historical universe membership and delisted-contract coverage where sources permit.
 
 ### P1 — build the decision and outcome ledger (research-only first)
-- [ ] Audit existing signal persistence/audit tables and available rejection diagnostics before adding schema or duplicating data.
+- [x] Audit existing signal persistence/audit tables and rejection diagnostics in current main.py (read-only source review, 2026-12-02). Findings are documented below.
 - [ ] Define immutable decision snapshots for every evaluated candidate: symbol, timestamp, direction, strategy/version, input candle IDs/timestamps, features, scores, rejection reasons, entry/SL/TP assumptions and data-quality flags.
 - [ ] Record accepted and rejected candidates so missed opportunities can be evaluated without hindsight leaking into decisions.
 - [ ] Define forward outcome labels at fixed horizons with closed-candle/no-lookahead rules; preserve the original decision-time feature snapshot.
 - [ ] Separate prediction/setup errors from execution errors, spread/slippage/funding/fees and unavailable/missing data.
+
+### Existing persistence audit findings (2026-12-02)
+
+- The production SQLite schema has signals, signal_events and market_candles.
+- signals stores accepted, non-cancelled candidates only. save_signal() returns without persistence for CANCELLED candidates, setup_key duplicates and cooldown rejections.
+- scan_market() accumulates rejected candidate reasons and stages in system_status and runtime logs; these are not written to a durable candidate ledger.
+- signal_events currently records signal creation and TTL expiry. No call site for log_signal_event() beyond its definition was found; no verified SL/TP/outcome event writer was found.
+- signals.result exists as a column, but no UPDATE/write to result was found in current main.py. Do not treat it as populated outcome history.
+- market_candles persists REST candles, but save_closed_candles() prunes each market/symbol/interval to the latest 1,500 rows. It is not a durable 180-day decision-time feature archive.
+- Therefore current persistence is insufficient for the planned self-improvement loop. The next design should add a separate research-only immutable decision/candidate ledger, including rejected candidates, without changing production schema or duplicating the existing accepted-signal records blindly. Link accepted signals by stable ID where possible; preserve original decision-time inputs and reason codes. Outcome labels must be generated later at fixed horizons with no-lookahead rules.
 
 ### P2 — strategy discovery across the full candidate set
 - [ ] Freeze a reproducible Strategy B baseline and compare it with B ablations/variants, C/D/E hypotheses, existing addons and new rule-based/statistical/ML candidates.
