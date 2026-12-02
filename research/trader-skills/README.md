@@ -25,6 +25,32 @@ Do not vendor either repository wholesale. Preserve upstream attribution and lic
 | News / sentiment | no verified crypto-specific validated feed in this branch | `sentiment-analysis`, `trader-news` | Research-only candidate; no external feed dependency yet |
 | Broker / execution | bot is manual-signal-only; real orders disabled | `trader-broker` | Explicitly excluded |
 
+
+## Frozen production baseline pin
+
+The production \`main\` branch at audit time is pinned to commit
+\`e19e4bf7063606f36aae1a697b43a65e2a3481c2\`; its \`main.py\` blob is
+\`f7146677f4f59ef624c396e13453cca9236af3a3\`.
+
+The research base branch \`research/market-walkforward-regimes\` is pinned to
+\`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`; its \`main.py\` blob is
+\`c9583c3d9857d544e3898e8444fe061f07d3435d\`. These files are not identical.
+The inspected \`build_signal_b\` decision logic is substantially aligned, and
+the quality-score expression is numerically equivalent at the inspected call
+site, but production centralizes it in \`_strategy_b_quality_score\` and returns
+an additional \`vol_ratio\` field. More importantly, the production risk setting
+is 10%, while the research-branch copy is 2%.
+
+Therefore:
+- Never use the research-branch \`main.py\` risk setting or sizing output as a
+  proxy for production.
+- Any future Strategy B replay must explicitly pin the production \`main.py\`
+  commit and verify the decision function, constants, candle closure rules and
+  output schema before it is called a production-baseline replay.
+- Research-branch validation that asserts 2% risk is a test of that branch's
+  safe defaults, not a statement about current production risk.
+- No production setting is changed by this PR.
+
 ## First adapter
 
 `scripts/trader_skills_signal_audit.py` opens an explicitly supplied SQLite database in read-only mode and exports a new JSONL research artifact. It reads `signals`, `signal_events`, and 1m `market_candles`; it does not write to the source DB or add schema.
