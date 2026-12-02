@@ -183,11 +183,15 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
                 label = {"status": "unavailable", "reason": "missing_or_duplicate_1m_candles"}
             else:
                 close = _finite(window[-1]["close"])
+                opens = [_finite(c["open"]) for c in window]
                 highs = [_finite(c["high"]) for c in window]
                 lows = [_finite(c["low"]) for c in window]
                 invalid_ohlc = (
-                    close is None or any(v is None for v in highs + lows)
+                    close is None or any(v is None for v in opens + highs + lows)
+                    or any(float(v) <= 0 for v in opens + highs + lows)
                     or any(float(lo) > float(hi) for lo, hi in zip(lows, highs))
+                    or any(float(lo) > float(op) or float(op) > float(hi)
+                           for lo, op, hi in zip(lows, opens, highs))
                     or close < float(lows[-1]) or close > float(highs[-1])
                 )
                 if invalid_ohlc:
