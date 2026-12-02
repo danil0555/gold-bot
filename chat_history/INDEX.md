@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): second read-only scan-log journal adapter added to draft PR #129; parses per-symbol accept/reject/skip/error events without guessing timestamps; latest exact-head CI pending.
+
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): continued through 2026-12-03 00:25 Moscow. PR #129 adapter now uses complete future 1m bars with actual elapsed time, validates SQL schema/OHLC and pins production baseline divergence; latest exact-head CI pending.
 
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): upstream skill repositories audited and pinned; draft PR #129 adds a crypto-futures research protocol and a read-only hypothetical signal-markout exporter; exact-head CI #46967658840 is running. PR #128 exact-head validation passed; capture #46935600634 still running without artifacts. Production untouched.
