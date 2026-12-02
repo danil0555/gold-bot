@@ -22,7 +22,7 @@ Draft PR #129: https://github.com/danil0555/gold-bot/pull/129
 
 Branch: research/trader-skills-adaptation
 Base: research/market-walkforward-regimes at 2c6df3c17e01ef0ed712e86248218f4baa27bc22
-Latest exact head at checkpoint: a4c10279b54c675c2c0fe58383742b4f3068f843
+Latest exact head at checkpoint: 499fe9a49c888e68eb46b95a69b0a4b96f8a2355
 
 Files:
 - research/trader-skills/README.md — compatibility map and roadmap.
@@ -39,7 +39,7 @@ Safety semantics:
 - No exchange order, broker adapter, private endpoint, secret or deployment change.
 
 ## Validation / unresolved
-- PR #129 exact-head workflow #46967658840 was in_progress at checkpoint on a4c10279...; do not call tests passed until exact head completes.
+- PR #129 latest exact-head workflow #46968045848 was pending at checkpoint on 499fe9a...; workflow explicitly includes the new test file. Earlier runs on older heads were cancelled or superseded; do not call tests passed until exact head completes.
 - PR #128 exact-head validation #46940487665 passed on a355b0e...; PR remains draft/open and unmerged.
 - PR #127 exact-head docs validation #46940740568 passed on bbd6348...; PR remains open.
 - Capture #46935600634 remained in_progress, pinned to old research SHA 1afec153..., no artifacts at last check. Expected 4h finish ~01:06 Moscow on 2026-12-03; run metadata does not expose the requested symbols/duration.
