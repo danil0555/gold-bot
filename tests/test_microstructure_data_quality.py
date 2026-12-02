@@ -26,7 +26,7 @@ def make_db(path, *, gaps=False, depth=True):
         for stamp in stamps:
             db.execute("INSERT INTO minute_candles VALUES (?,?,100,1)", ("BTC-USDT", stamp))
             db.execute(
-                "INSERT INTO minute_features VALUES (?,?,10,?,?,500,400)",
+                "INSERT INTO minute_features VALUES (?,?,10,?,500,400)",
                 ("BTC-USDT", stamp, 4 if depth else 0),
             )
             db.execute(
