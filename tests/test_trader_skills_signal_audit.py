@@ -107,3 +107,25 @@ def test_exact_decision_minute_is_excluded_from_forward_labels(tmp_path):
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
     assert row["labels"]["1m"]["first_candle_open_time_ms"] == 1796126400000 + 2 * 60_000
+
+
+def test_short_markout_and_excursions_are_directional(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    con = sqlite3.connect(db)
+    con.execute(
+        "UPDATE signals SET side='SHORT', sl=102.0, tp=98.0 WHERE id=1"
+    )
+    con.execute(
+        "UPDATE market_candles SET high=101.0, low=99.0, close=99.5 "
+        "WHERE market='swap' AND symbol='BTC-USDT' AND interval='1m'"
+    )
+    con.commit()
+    con.close()
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    label = row["labels"]["1m"]
+    assert label["close_markout_bps"] == 50.0
+    assert label["mfe_bps"] == 100.0
+    assert label["mae_bps"] == -100.0
