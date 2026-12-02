@@ -79,6 +79,15 @@ jobs:
             --db /tmp/merged_microstructure.sqlite3 \
             --cost-bps 12 \
             --output /tmp/merged_event_study.json
+      - name: Run chronological purged holdout evaluation
+        run: |
+          python -m scripts.microstructure_holdout \
+            --db /tmp/merged_microstructure.sqlite3 \
+            --cost-bps 12 \
+            --holdout-days 1 \
+            --purge-minutes 15 \
+            --min-minutes-per-day 60 \
+            --output /tmp/microstructure_holdout.json
       - name: Upload merged database and audit reports
         if: always()
         uses: actions/upload-artifact@v4
