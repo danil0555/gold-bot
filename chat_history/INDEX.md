@@ -64,3 +64,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - EVAA: 40/40 last-price 24h returns exactly match run #867; mark-price corroborates (max delta 0.879680 pp); 480 consecutive hourly rows in each BingX series; Binance archive unavailable. Root cause unresolved, preserve outliers, no production model approved.
 - No runtime/main.py, Strategy B, DB, risk, leverage, order-execution or deployment changes. Latest known FadeHost SHA remains `f07741335840ff4b22499eec4c5201290adf663b`, not reverified.
 - Resume from 4h read-only BTC/ETH/SOL microstructure capture and second-symbol historicalTrades cursor probe; use current canonical and latest context files first.
+
+- [2026-12-02 — directional microstructure scoring correction](2026-12-02-directional-microstructure-scoring-correction.md): PR #121 merged research-only; event evaluator now scores SHORT hypotheses with inverted returns, adds a four-independent-24h-cluster gate. Single 4h capture is exploratory only; multi-capture provenance/holdout workflow is now the next blocker.
