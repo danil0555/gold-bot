@@ -15,6 +15,16 @@
 - PR #127 remains the open documentation/roadmap PR. This checkpoint is being added to its docs branch; PR #127 is not merged.
 - Production Strategy B, risk/leverage/SL/TP, production DB, secrets, order execution, FadeHost and deployment remain untouched. No real orders; no deployment authorized.
 
+## Production signal-persistence audit — 2026-12-02
+
+Read-only review of current main.py found:
+- signals persists accepted, non-cancelled candidates; save_signal returns without a row for CANCELLED, setup_key duplicate and cooldown candidates.
+- scan_market rejection reasons/stages are held in system_status and runtime logs, not a durable decision ledger.
+- signal_events currently records creation and TTL expiry. No verified SL/TP/outcome event writer or result updater was found; signals.result exists but no writer was found.
+- market_candles stores REST candles but prunes each market/symbol/interval to the latest 1,500 rows, so it is not a durable 180-day decision-time archive.
+- Consequence: the production DB cannot currently support a complete learning loop for accepted and rejected decisions/outcomes. Design a separate research-only immutable candidate/decision ledger; do not modify production schema or duplicate accepted signal records without stable linkage and migration review.
+- This is a static source review, not a live production DB inspection. No production DB was accessed or changed.
+
 ## Current open documentation PR — PR #127
 
 - PR: https://github.com/danil0555/gold-bot/pull/127
