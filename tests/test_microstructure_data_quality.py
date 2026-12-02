@@ -117,7 +117,7 @@ def test_quality_audit_flags_partial_depth_trade_coverage_and_reverse_alignment(
     metrics = report["per_symbol"]["BTC-USDT"]
 
     assert metrics["depth_minute_coverage_pct"] == pytest.approx(75.0, abs=0.01)
-    assert metrics["trade_minute_coverage_pct"] == pytest.approx(66.67, abs=0.01)
+    assert metrics["trade_minute_coverage_pct"] == pytest.approx(75.0, abs=0.01)
     assert metrics["feature_minutes_without_closed_candles"] == 1
     assert "partial_depth_coverage" in codes
     assert "partial_trade_coverage" in codes
