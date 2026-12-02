@@ -172,3 +172,13 @@ This file and `chat_history/` contain structured project summaries, not full tra
 - EVAA final result: 480 consecutive hourly rows each for BingX last and mark; 40/40 last-price reconstructed returns match run #867 exactly; zero missing/invalid OHLC bars across the 40 forward windows. Mark-price corroborates the extreme paths (max absolute return delta 0.879680 pp; mean absolute 0.241784 pp). Binance USD-M archive has no EVAA data. Last-price-only corruption is unlikely, but the root cause remains unknown; retain all outliers and keep models research-only.
 - No production code, Strategy B parameters, risk/leverage/SL/TP, DB, credentials, order execution or FadeHost deployment changes. Latest known deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; it is not confirmed to match current main.
 - Next: read-only 4h microstructure capture BTC/ETH/SOL (>=60 usable minutes for event-study interpretation), repeat bounded historicalTrades cursor probe on a second symbol/window, then continue regime-aware walk-forward and realistic execution-cost research. No production changes without separate evidence and authorization.
+
+
+## Authoritative checkpoint — 2026-12-02 (after PR #121)
+- Main remains `bfd60b52a83debad85888efa380f2d97b52610d2`; no production files were changed.
+- PR #121 merged only into research branch `research/market-walkforward-regimes`: https://github.com/danil0555/gold-bot/pull/121. Merge SHA `adeefafa6687e64a505868c55d94345af44f8dc5`. Exact-head CI #46848013993 passed on `7bd05864f9d2d33f0c50f4b052c9bc348047ef0a`. Post-merge branch workflow #46848242685 was still running at checkpoint.
+- Material fix: event-study evaluator previously scored all four microstructure event families as LONG. It now applies explicit LONG/SHORT hypothesis direction, negating SHORT forward returns before costs, and adds a four-independent-24h-cluster inference gate plus regression tests.
+- A single 4-hour capture is exploratory/collector validation only; at most one 24h cluster. Need at least four independent 24h clusters and a provenance-safe multi-capture merge/chronological holdout before inferential claims.
+- Current capture workflow accepts 2.5–4.5h and uploads per-run artifacts separately; it does not yet aggregate multi-day runs. Next: verify #46848242685, implement safe multi-capture aggregation, then ask user to launch the first 4h capture. Do not request repeated runs until aggregation exists.
+- Old PR #10 directional branch was divergent; only the narrow correction was ported. Do not merge old research lineages wholesale.
+- Production Strategy B, risk/leverage/SL/TP, DB, credentials, signal delivery, orders and FadeHost remain untouched; no model approved for production.
