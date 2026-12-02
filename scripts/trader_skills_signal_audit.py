@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-HORIZONS_MINUTES = (1, 5, 15, 60, 240)
+HORIZON_BAR_COUNTS = (1, 5, 15, 60, 240)
 MINUTE_MS = 60_000
 REQUIRED_COLUMNS = {
     "signals": {"id", "created_at", "market", "symbol", "side", "entry"},
@@ -170,14 +170,14 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
     first_open = (decision_ms // MINUTE_MS + 1) * MINUTE_MS
     stamps = [int(c["open_time"]) for c in candles]
     start = bisect.bisect_left(stamps, first_open)
-    for horizon in HORIZONS_MINUTES:
-        end = start + horizon
+    for horizon_bars in HORIZON_BAR_COUNTS:
+        end = start + horizon_bars
         label: dict[str, Any]
         if start >= len(candles) or end > len(candles):
             label = {"status": "unavailable", "reason": "insufficient_future_candles"}
         else:
             window = candles[start:end]
-            expected = [first_open + i * MINUTE_MS for i in range(horizon)]
+            expected = [first_open + i * MINUTE_MS for i in range(horizon_bars)]
             observed = [int(c["open_time"]) for c in window]
             if observed != expected:
                 label = {"status": "unavailable", "reason": "missing_or_duplicate_1m_candles"}
@@ -206,7 +206,10 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
                     )
                     label = {
                         "status": "labelled",
-                        "horizon_minutes": horizon,
+                        "horizon_bars": horizon_bars,
+                        "elapsed_seconds_from_decision": int(
+                            (observed[-1] + MINUTE_MS - decision_ms) / 1000
+                        ),
                         "first_candle_open_time_ms": first_open,
                         "last_candle_open_time_ms": observed[-1],
                         "close_markout_bps": round(direction_return * 10_000, 4),
@@ -217,7 +220,7 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
                         ),
                         "costs_applied": False,
                     }
-        base["labels"][f"{horizon}m"] = label
+        base["labels"][f"{horizon_bars}bar" if horizon_bars == 1 else f"{horizon_bars}bars"] = label
     return base
 
 
@@ -273,11 +276,13 @@ def export_ledger(db_path: Path, output_path: Path) -> dict[str, Any]:
         "source_tables": ["signals", "signal_events", "market_candles"],
         "signals_exported": len(output_rows),
         "one_minute_candles_loaded": len(candle_rows),
-        "horizons_minutes": list(HORIZONS_MINUTES),
+        "horizon_bar_counts": list(HORIZON_BAR_COUNTS),
         "interpretation": (
-            "Decision-time hypothetical markouts only; signal entry is not a confirmed fill. "
-            "No fees, funding, spread, slippage, liquidation, portfolio overlap or order execution "
-            "are simulated. Missing candles are reported, never interpolated."
+            "Decision-time hypothetical markouts over N complete future 1m bars, beginning at "
+            "the first minute boundary strictly after the signal timestamp. Actual elapsed seconds "
+            "are recorded per label because signal timestamps are not minute-aligned. Signal entry "
+            "is not a confirmed fill. No fees, funding, spread, slippage, liquidation, portfolio "
+            "overlap or order execution are simulated. Missing candles are never interpolated."
         ),
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
