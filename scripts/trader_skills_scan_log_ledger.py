@@ -50,7 +50,7 @@ SYMBOL_PATTERNS = (
         r"^SCAN #(?P<scan>\d+) (?P<symbol>\S+) INTERNAL_ERROR(?: (?P<reason>.*))?$"
     )),
     ("scan_cancelled", re.compile(
-        r"^SCAN #(?P<scan>\d+) CANCELLED while analyzing (?P<symbol>\S+)$"
+        r"^SCAN #(?P<scan>\d+) CANCELLED (?:while analyzing |during addon post-pass for )(?P<symbol>\S+)$"
     )),
 )
 SCAN_TERMINAL_EVENTS = {
