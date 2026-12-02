@@ -1,3 +1,14 @@
+## Trader Skills adapter update — 2026-12-03 00:30 Moscow
+
+- PR #129 latest head: \`62c4dd34541957f5efb8c03c1affb1206e0ad004\`; latest exact-head CI had not yet appeared at checkpoint. Previous run #46974747844 targeted earlier head \`c7bcc2d...\` and was in progress; don't treat it as validation of latest head.
+- Added second research-only adapter \`scripts/trader_skills_scan_log_ledger.py\` and tests \`tests/test_trader_skills_scan_log_ledger.py\`. It parses actual production log events: scan start/finish, per-symbol analysis start, B_REJECT, B_ACCEPT, B_NOT_SAVED (duplicate/cooldown), SKIP, API_ERROR, INTERNAL_ERROR and cancellation/preparation failure.
+- Parser preserves raw timestamps; UTC conversion only with an explicit IANA timezone, supports timestamps that already contain offsets, and abstains on ambiguous/nonexistent DST local times. Incomplete scans remain marked incomplete. It hashes the source log before/after, refuses output overwrite, and does not infer missing events/features/fills/outcomes. This is a partial log-derived journal, not a full immutable decision ledger.
+- The parser test workflow list now includes its test file. Test cases cover real "USDT-M Futures" scan-start syntax, rejection/acceptance/skips, explicit UTC, no guessed timezone, DST ambiguity, incomplete scans, source immutability and no-overwrite.
+- First adapter was hardened: complete future-bar horizons (1/5/15/60/240 bars) with actual elapsed seconds, required SQL column validation, invalid OHLC rejection, directional LONG/SHORT tests and no-lookahead boundary.
+- Production/research branch divergence is documented in README/SKILL/PR: production main \`e19e4bf...\`, risk 10%; research base \`2c6df3c...\`, risk 2%. Decision logic mostly aligned, but exact production source pin required for future replay.
+- Latest production-capture run #46935600634 still in_progress at last check (started 18:05:54 UTC; expected 4h completion 22:05:54 UTC / 01:05:54 Moscow). No artifact visible yet. Recheck after expected completion.
+- Production remains untouched. PR #129 is draft and research-only.
+
 ## Trader Skills continuation — 2026-12-03 00:25 Moscow
 
 - User said "Продолжай" after authorizing Trader Skills both for assistant analysis and as research-only gold-bot modules.
