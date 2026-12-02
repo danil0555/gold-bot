@@ -19,6 +19,7 @@ Develop a research-only system that can discover and compare strategies across t
 - [x] Create draft PR #129 with a project-local research workflow and a read-only accepted-signal markout exporter.
 - [ ] Validate PR #129 exact-head run #46967658840; latest head 499fe9a49c888e68eb46b95a69b0a4b96f8a2355; exact-head run #46968045848 was pending at 2026-12-02 23:52 Moscow. The workflow now explicitly includes the adapter's five tests.
 - [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
+- [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
 - [ ] Build a complete immutable decision/rejection ledger with decision-time feature snapshots. The SQLite exporter and log parser in PR #129 are partial inputs and must not be mistaken for this complete ledger.
 - [x] Add a read-only descriptive CEX spread/depth profile and optional explicitly configured spread-plus-fee proxy in PR #129; capture workflow uploads it as a separate artifact.
 - [ ] Add empirical execution-cost calibration beyond aggregated spread/depth (full order-book price levels, fill/latency/impact and funding cashflows) and strategy/regime comparisons after the ledger and data coverage are reliable.
