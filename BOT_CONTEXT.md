@@ -736,3 +736,11 @@ Read-only review of current main.py:
 - It reports spread and displayed depth coverage/percentiles and notional-to-depth ratios. An optional explicitly verified taker fee yields only a spread-plus-fee proxy.
 - It cannot estimate market impact, fill probability, actual slippage or funding cashflows because collector data aggregates depth rather than retaining individual price levels. Do not describe it as a complete execution-cost model.
 - The capture workflow uploads this profile as a separate artifact; the existing event study's fixed 12 bps scenario remains a separate assumption.
+
+
+## Current Trader Skills status — 2026-12-03
+
+- PR #127 is merged into main at f636e433f6e9e57404f7c6e3ea5effdc9df5dfc7; this merge is documentation-only. Production main.py blob is unchanged.
+- PR #129 remains a draft research-only PR. It contains three adapters: signal markout audit, scan-log partial candidate/rejection journal, and CEX spread/depth profile with a capture-workflow artifact.
+- Exact-head CI for PR #129 must finish before merging into the research base. Production main must not receive these research adapters unless separately reviewed and explicitly authorized.
+- Production B baseline and research-branch main.py differ; production risk 10%, research-branch risk 2%. Future B replay must pin exact production code and settings.
