@@ -79,3 +79,14 @@ def test_source_timestamp_with_explicit_offset_needs_no_timezone_guess(tmp_path)
     event = row["events"][0]
     assert event["timestamp_utc"] == "2026-12-03T00:00:03+00:00"
     assert event["timestamp_status"] == "source_timestamp_has_offset"
+
+
+def test_nonexistent_dst_timestamp_is_not_normalized(tmp_path):
+    source = tmp_path / "bot.log"
+    output = tmp_path / "ledger.jsonl"
+    write_log(source, "2026-03-29 02:30:00,000 | INFO | SCAN #5 BTC-USDT B_REJECT stage=strategy_filter reason=test\n")
+    parse_log(source, output, "Europe/Berlin")
+    row = json.loads(output.read_text(encoding="utf-8").splitlines()[1])
+    event = row["events"][0]
+    assert event["timestamp_utc"] is None
+    assert event["timestamp_status"] == "nonexistent_local_time"
