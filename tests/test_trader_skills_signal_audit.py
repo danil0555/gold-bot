@@ -32,8 +32,7 @@ def make_db(path: Path, *, gap_at=None, both_hit=False):
     for minute in range(1, 242):
         if minute == gap_at:
             continue
-        stamp = 1_796_? 
-        # replaced below with an exact UTC epoch in the fixture builder
+        # 2026-12-01 12:00:00 UTC in milliseconds.
         stamp = 1796126400000 + minute * 60_000
         open_price = 100.0
         high = 104.0 if both_hit and minute == 1 else 101.0
