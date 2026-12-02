@@ -57,9 +57,10 @@ def test_exports_read_only_hypothetical_labels_and_event_history(tmp_path):
     assert records[0]["record_type"] == "metadata"
     row = records[1]
     assert row["label_type"].startswith("hypothetical_")
-    assert row["labels"]["5m"]["status"] == "labelled"
-    assert row["labels"]["5m"]["close_markout_bps"] == 100.0
-    assert row["labels"]["5m"]["costs_applied"] is False
+    assert row["labels"]["5bars"]["status"] == "labelled"
+    assert row["labels"]["5bars"]["close_markout_bps"] == 100.0
+    assert row["labels"]["5bars"]["elapsed_seconds_from_decision"] == 405
+    assert row["labels"]["5bars"]["costs_applied"] is False
     assert row["signal_events"][0]["event_type"] == "created"
     assert db.read_bytes() == before
 
@@ -70,8 +71,8 @@ def test_missing_minute_is_not_interpolated(tmp_path):
     make_db(db, gap_at=3)
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
-    assert row["labels"]["5m"]["status"] == "unavailable"
-    assert row["labels"]["5m"]["reason"] == "missing_or_duplicate_1m_candles"
+    assert row["labels"]["5bars"]["status"] == "unavailable"
+    assert row["labels"]["5bars"]["reason"] == "missing_or_duplicate_1m_candles"
 
 
 def test_same_candle_stop_and_target_touch_is_ambiguous(tmp_path):
@@ -80,7 +81,7 @@ def test_same_candle_stop_and_target_touch_is_ambiguous(tmp_path):
     make_db(db, both_hit=True)
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
-    assert row["labels"]["1m"]["first_level_touch"] == "ambiguous_same_candle"
+    assert row["labels"]["1bar"]["first_level_touch"] == "ambiguous_same_candle"
 
 
 def test_existing_output_is_never_overwritten(tmp_path):
@@ -106,7 +107,8 @@ def test_exact_decision_minute_is_excluded_from_forward_labels(tmp_path):
     con.close()
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
-    assert row["labels"]["1m"]["first_candle_open_time_ms"] == 1796126400000 + 2 * 60_000
+    assert row["labels"]["1bar"]["first_candle_open_time_ms"] == 1796126400000 + 2 * 60_000
+    assert row["labels"]["1bar"]["elapsed_seconds_from_decision"] == 120
 
 
 def test_short_markout_and_excursions_are_directional(tmp_path):
@@ -125,7 +127,7 @@ def test_short_markout_and_excursions_are_directional(tmp_path):
     con.close()
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
-    label = row["labels"]["1m"]
+    label = row["labels"]["1bar"]
     assert label["close_markout_bps"] == 50.0
     assert label["mfe_bps"] == 100.0
     assert label["mae_bps"] == -100.0
@@ -159,5 +161,5 @@ def test_invalid_ohlc_is_not_labelled(tmp_path):
     con.close()
     export_ledger(db, output)
     row = json.loads(output.read_text().splitlines()[1])
-    assert row["labels"]["1m"]["status"] == "unavailable"
-    assert row["labels"]["1m"]["reason"] == "invalid_ohlc_value"
+    assert row["labels"]["1bar"]["status"] == "unavailable"
+    assert row["labels"]["1bar"]["reason"] == "invalid_ohlc_value"
