@@ -98,3 +98,28 @@ def test_quality_audit_opens_database_read_only(tmp_path):
     with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
         with pytest.raises(sqlite3.OperationalError):
             db.execute("CREATE TABLE should_not_exist (id INTEGER)")
+
+def test_quality_audit_flags_partial_depth_trade_coverage_and_reverse_alignment(tmp_path):
+    path = tmp_path / "capture_partial.sqlite3"
+    make_db(path)
+    with sqlite3.connect(path) as db:
+        # Keep subscription ACKs successful, but remove usable samples in one
+        # minute and add a feature minute with no corresponding closed candle.
+        db.execute(
+            "UPDATE minute_features SET depth_samples=0, trades_count=0 "
+            "WHERE minute_ts=120000"
+        )
+        db.execute(
+            "INSERT INTO minute_features VALUES ('BTC-USDT',240000,1,1,10,5)"
+        )
+    report = audit_database(path, ["BTC-USDT"])
+    codes = {item["code"] for item in report["warnings"]}
+    metrics = report["per_symbol"]["BTC-USDT"]
+
+    assert metrics["depth_minute_coverage_pct"] == pytest.approx(66.67, abs=0.01)
+    assert metrics["trade_minute_coverage_pct"] == pytest.approx(66.67, abs=0.01)
+    assert metrics["feature_minutes_without_closed_candles"] == 1
+    assert "partial_depth_coverage" in codes
+    assert "partial_trade_coverage" in codes
+    assert "feature_minutes_without_closed_candles" in codes
+    assert report["overall_status"] == "warning"
