@@ -68,8 +68,6 @@ def sha256_file(path: Path) -> str:
 
 
 def normalize_log_timestamp(raw: str, zone: ZoneInfo | None) -> tuple[str | None, str]:
-    if zone is None:
-        return None, "timezone_not_supplied"
     normalized = raw.replace(",", ".").replace("T", " ")
     try:
         naive = datetime.fromisoformat(normalized)
@@ -77,6 +75,8 @@ def normalize_log_timestamp(raw: str, zone: ZoneInfo | None) -> tuple[str | None
         return None, "invalid_timestamp"
     if naive.tzinfo is not None:
         return naive.astimezone(timezone.utc).isoformat(), "source_timestamp_has_offset"
+    if zone is None:
+        return None, "timezone_not_supplied"
 
     first = naive.replace(tzinfo=zone, fold=0)
     second = naive.replace(tzinfo=zone, fold=1)
