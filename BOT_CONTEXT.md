@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-02 (PR #119 merged; EVAA outlier source audit completed and archived; see `BOT_CONTEXT_LATEST.md` and latest `chat_history/` summary)  
+> Last updated: 2026-12-02 (PR #122 docs archive on main; PR #123 multi-capture aggregation/holdout merged research-only; see latest context supplement and chat summary)  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -602,3 +602,17 @@ Next work:
 - PR #10 on the old directional branch contained the same directional-scoring correction but was divergent from the current research branch. Only the minimal evaluator/test correction was ported; do not merge the old branch wholesale. Multiple old draft PRs are separate research lineages and must be reviewed selectively.
 - No production `main.py`, Strategy B, risk, leverage, SL/TP, production DB, credentials, signal generation, Telegram delivery, order execution or FadeHost deployment changes. Real orders remain disabled.
 - Immediate next work: (1) verify post-merge run #46848242685; (2) design and implement multi-capture aggregation with exact capture provenance, UTC-day coverage, gaps, no duplicated independent outcomes and chronological holdout; (3) then ask user to start the first 4-hour read-only capture. Do not ask for repeated daily captures until the aggregation workflow is ready.
+
+
+## Authoritative current checkpoint — 2026-12-02 (after PR #123)
+
+- GitHub main includes docs-only PR #122 at `4932b35b48cddf6e09fe47be8d5970a9847c09e3`. Research-only PR #123 merged into `research/market-walkforward-regimes` at `1afec1539267147bfb11c156f9ff225460e3cb33`.
+- PR #123 exact head `2392342f3a99cf75379f7a983af66387e7e1124b`; exact-head CI #46889841218 passed compile/import, 92 deterministic strategy/research tests and 5 EVAA tests. First expanded run #46889508224 failed one new holdout fixture because it omitted the derivatives table; the fixture was corrected and the exact-head rerun passed.
+- Post-merge research workflow #46890032085 on merge SHA `1afec153...` was still running at checkpoint. Verify before claiming research branch post-merge CI green.
+- Multi-capture implementation is documented in `docs/microstructure-multicapture-aggregation.md` and `chat_history/2026-12-02-multicapture-aggregation.md`. The current legacy SQLite schema is supported; capture-v2 schema is not.
+- Merger is read-only and provenance-preserving: SHA-256 per capture, source path/size/time bounds, per-row source provenance, original collector event IDs; exact duplicates deduplicate, conflicts fail closed, WAL sidecars and output overwrite are rejected, gaps are reported, source databases are not modified, and output is atomically created only after validation.
+- Coverage gate is four common qualifying UTC dates per symbol with >=60 paired closed candle/feature minutes each. This is a minimum screening gate, not four full 24-hour captures and not proof of statistical independence or profitability.
+- Event-study rolling windows reset across missing-minute/capture boundaries. Chronological holdout reserves latest common qualifying date, requires >=3 earlier dates and purges >=15 minutes before holdout; forward labels are clipped to holdout window.
+- New manual workflow `.github/workflows/microstructure-multicapture-aggregate.yml` takes successful capture workflow run IDs, downloads original artifacts, aggregates them and generates corrected event-study/holdout reports. It has not yet been run on real multi-day captures.
+- Next: verify post-merge CI, run first 4-hour read-only BTC/ETH/SOL capture, inspect artifact, then collect separate UTC-day runs as needed and aggregate. Do not request repeated sessions before confirming the first artifact.
+- No production `main.py`, Strategy B filters, risk, leverage, SL/TP, production DB, credentials, signal delivery, real-order execution, FadeHost or deployment changes. No model approved for production.
