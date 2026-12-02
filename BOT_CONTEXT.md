@@ -714,3 +714,10 @@ Read-only review of current main.py:
 - Research-only draft PR #129 adds a crypto perpetual analysis protocol and read-only signal markout exporter. It is not a full self-learning ledger and is not production-integrated.
 - New-chat continuation must inspect PR #129, its exact-head CI and research/trader-skills/README.md + SKILL.md before extending modules.
 - Do not install or execute upstream code wholesale; preserve licenses if code is ever copied. No broker, exchange order, production DB/schema, Strategy B, risk, leverage, credentials, FadeHost or deployment changes.
+
+
+## Trader Skills continuation — production baseline guard
+
+- Current PR #129 head and exact-head CI status are tracked in BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-trader-skills-adaptation.md.
+- Production \`main.py\` at \`e19e4bf7063606f36aae1a697b43a65e2a3481c2\` differs from the research branch copy at \`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`. Production risk is 10%; research branch risk is 2%. The inspected Strategy B decision logic is substantially aligned, but do not use research branch sizing as production behavior. Pin exact production source for any baseline replay.
+- Trader Skills signal audit uses complete future 1m bars and records actual elapsed seconds; do not describe these as exact minute horizons.
