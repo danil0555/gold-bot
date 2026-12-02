@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-02 (main `890efc1e519bcf2da5e64d6c24663fc536bca1bd`; PR #125 docs archive merged; see latest supplement).  
+> Last updated: 2026-12-02 (main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; PR #126 docs archive merged; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -639,3 +639,100 @@ Next work:
 - PR #125 updated the canonical prompt/context archive and the roadmap with the completed 180d results. This checkpoint supersedes the older main SHA `ac41310734f15a31940ff4206672527fa06a8027` referenced in earlier dated records.
 - Next operational step remains one 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT, SOL-USDT via GitHub Actions UI, branch `research/market-walkforward-regimes`. Current GitHub connector exposes workflow inspection/artifact download but no workflow_dispatch action; no capture has been started by this session. User may initiate it manually and share only the run URL.
 - No production runtime/main.py/Strategy B parameters/risk/leverage/SL/TP/DB/secrets/order execution/FadeHost/deployment changed. Real orders remain disabled.
+
+
+## User's standing development mandate — 2026-12-02 (PR #127 update)
+
+The following is an explicit user instruction for every future Trading Bot work session. It supplements the restore protocol above.
+
+### Critical thinking and project-wide review
+- Do not agree reflexively with the user's proposed diagnosis, strategy, parameter change or implementation. Treat each as a hypothesis; independently test assumptions, identify counterarguments, failure modes, opportunity costs and evidence needed.
+- Do not optimize only for the last message. Reconstruct the end-to-end project objective and review the canonical context, latest supplement, archive index, recent summaries, unfinished task files, current code, open PRs, CI and verified deployment state before deciding what to do.
+- Explain clearly when the user's assumption is unsupported or when a requested change would increase risk, overfit, create leakage, duplicate existing functionality or slow the project. Offer the safer/better alternative and rationale.
+- Separate facts, measured findings, hypotheses, proposals and unverified assumptions. Never describe a planned capability as implemented or a passing pipeline test as evidence of trading edge.
+
+### Strategy discovery must not be limited to Strategy B
+- Keep Strategy B as the production baseline unless explicitly authorized otherwise. C/D/E and addons remain disabled in production by default.
+- Research independently across the full candidate strategy space: Strategy B baseline and variants, C/D/E hypotheses, existing addons, new rule-based and statistical/ML hypotheses, LONG and SHORT, trend/range/volatility/liquidity/funding regimes, multiple holding horizons and market conditions. Do not assume a strategy is active simply because it is being researched.
+- Compare candidates against a frozen B baseline and simple baselines using the same universe, timestamps, labels, costs and walk-forward splits. Report per-strategy, per-symbol and per-regime results, including sample counts and uncertainty.
+- Avoid current-universe survivorship bias; preserve delisted/renamed contracts where historical data is available. Preserve outliers and data gaps, and investigate rather than silently deleting them.
+
+### Honest definition of learning and the self-improvement loop
+- Current capability is research/data collection and offline evaluation, not autonomous online learning. The bot does not yet demonstrably learn from its own live signal outcomes, diagnose every loss, update weights, or improve its production strategy automatically.
+- Build a research-only feedback loop in stages: (1) immutable signal/decision ledger including accepted and rejected candidates and the inputs/reason codes available at decision time; (2) outcome attribution at predefined horizons with no-lookahead labels; (3) classify false positives, missed opportunities, late/early entries, invalidation, regime mismatch and data/execution-quality failures; (4) compare candidate changes to the frozen baseline; (5) shadow evaluation; (6) purged chronological walk-forward and untouched holdout; (7) promotion review.
+- Record every signal's later outcome whether profitable or not, but never let future outcome data leak into the original decision features. Distinguish market prediction error from execution/cost error and from a setup that was correctly rejected.
+- Do not automatically rewrite production rules, thresholds, weights, risk, leverage or code from recent losses. First require adequate independent samples, realistic fees/spread/slippage/funding, regime robustness, uncertainty bounds, reproducible tests and explicit approval. A profitable backtest or high setup score alone is not sufficient.
+- Research should analyze why price moved around events using synchronized trades, depth/order-book snapshots, OHLCV, mark/index prices, funding, open interest and liquidations where reliable historical sources exist. Measure data coverage, gaps, event timestamps, source provenance and execution feasibility.
+
+### Faster development with less user effort
+- Prefer a single prioritized queue and end-to-end vertical slices over many parallel speculative branches. Before writing code, search for existing scripts/workflows/helpers/tests and reuse them; avoid duplicate collectors, analyzers and competing roadmaps.
+- Work autonomously on safe, bounded tasks: inspect code, write research-only tools, add deterministic regression tests, run offline checks, inspect artifacts, update docs and open focused PRs. Batch work and report only material checkpoints.
+- Automate reproducible stages with GitHub Actions where safe: validate inputs, collect read-only public data, upload artifacts, validate schemas/coverage, run event studies, walk-forward/holdout, cost sensitivity and produce concise reports. Prefer event-driven artifact chaining and reusable workflows over asking the user to download/upload ZIPs or copy logs.
+- Do not claim a workflow was started if the available integration cannot dispatch it. If a manual workflow_dispatch click remains necessary, ask for only that one action and then accept the run URL; do not ask for screenshots, ZIPs or pasted logs when artifact access is available.
+- Use one research branch for coherent research work where possible, keep production main isolated, and create small PRs with explicit scope, exact-head CI and evidence. Avoid unnecessary docs-only PRs for every tiny exchange; batch context/archive changes into a meaningful checkpoint.
+- After each substantial milestone, synchronize BOT_CONTEXT.md, BOT_CONTEXT_LATEST.md, chat_history/INDEX.md, one concise dated chat summary and relevant planned_tasks entries. Do not create a new chat summary for every short “Продолжай”.
+- At each return, resume from the last verified commit/run/artifact; do not ask the user to repeat known facts. If blocked by a manual action, make the next action singular and explain why it is unavoidable.
+
+### Safety and production promotion gates
+- Research collectors and analysis remain read-only and isolated from production DB/runtime.
+- No live orders, private trading endpoints, production deployment/restart, DB migration, strategy/risk/leverage/SL/TP change or secret operation without separate explicit current authorization.
+- Never relax B filters or promote C/D/E/addons just to increase signal count. Require out-of-sample, multi-regime, realistic net-of-cost evidence and deterministic regression coverage.
+- Keep a clear champion/challenger record: frozen production baseline, candidate version, dataset/provenance, split boundaries, costs, metrics, uncertainty, failure modes and promotion decision. Default decision is NO-GO when evidence is weak or incomplete.
+
+### Mandatory Moscow-time handoff
+- Every user-facing Trading Bot response ends with two practical items: what single action (if any) the user should take, and when to return/write again.
+- Express clock times explicitly in Moscow time (Europe/Moscow, UTC+3); use the current time source when calculating relative times. Do not infer Moscow time from the user's device timezone.
+- Give both a relative interval and the corresponding Moscow clock time when a wait is useful, e.g. “через 20 минут — в 21:20 МСК”.
+- If user action is required, say exactly what to click/send and when; if no action is required, say so. Never imply background work continues or that ChatGPT will proactively message the user.
+
+
+## Latest research checkpoint — 2026-12-02 (capture #46935600634 / PR #128)
+
+- The user supplied run #46935600634. It is the read-only BingX microstructure capture on research/market-walkforward-regimes, pinned to 1afec1539267147bfb11c156f9ff225460e3cb33. Latest verified state: setup and input validation succeeded; data capture remained in progress; no artifacts yet. Workflow run metadata does not expose inputs, so 4h BTC/ETH/SOL is the expected request, not independently verified metadata.
+- Draft PR #128 (research/legacy-capture-quality-audit) adds a read-only legacy capture quality audit, deterministic tests and a JSON artifact step. Exact head 76a1241759be69287dfbf7b8360a22162b21cd4f. Tests are authored; exact-head CI is not yet verified. Do not merge until validated.
+- The active capture is pinned to the earlier commit and does not include PR #128's audit step.
+- Several dormant capture-v2 branches contain data-quality/pre-move discovery tools but are 92 commits behind main and modify main.py/workflows. Do not merge wholesale; inspect and port isolated research-only tools after compatibility review.
+- Current main.py uses RISK_PERCENT=10.0 and main validation asserts 10.0; older research-branch validation asserts 2.0. Keep branch state distinct; no production risk setting was changed in this checkpoint.
+- No production code, Strategy B settings, DB, secrets, order execution, FadeHost or deployment changed. See BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-capture-quality-audit.md.
+
+
+## Production persistence audit — 2026-12-02
+
+Read-only review of current main.py:
+- signals stores accepted, non-cancelled candidates only; save_signal does not persist CANCELLED, setup_key duplicate or cooldown candidates.
+- scan_market rejection reasons/stages are held in runtime system_status/logs, not a durable decision ledger.
+- signal_events has verified writers for creation and TTL expiry; no verified SL/TP/outcome event writer or result updater was found. signals.result exists but no writer was found.
+- market_candles is pruned to the latest 1,500 rows per market/symbol/interval, not a durable 180-day archive.
+- Current persistence cannot support a complete learning loop. Plan a separate research-only immutable candidate/decision ledger, including rejected candidates, decision-time features and later no-lookahead outcomes. No production schema or DB change is authorized by this audit.
+- This is a static code review; no live production DB was accessed.
+
+
+## Trader Skills integration — 2026-12-02
+
+- User authorized using Trader Skills as both the assistant's analytical method and research-only modules in gold-bot.
+- Upstream audits are pinned in the research session record. AGIPro crypto/quant methods are more applicable; Jake's day-trader package is US-equity/session-specific and must not be blindly ported.
+- Research-only draft PR #129 adds a crypto perpetual analysis protocol and read-only signal markout exporter. It is not a full self-learning ledger and is not production-integrated.
+- New-chat continuation must inspect PR #129, its exact-head CI and research/trader-skills/README.md + SKILL.md before extending modules.
+- Do not install or execute upstream code wholesale; preserve licenses if code is ever copied. No broker, exchange order, production DB/schema, Strategy B, risk, leverage, credentials, FadeHost or deployment changes.
+
+
+## Trader Skills continuation — production baseline guard
+
+- Current PR #129 head and exact-head CI status are tracked in BOT_CONTEXT_LATEST.md and chat_history/2026-12-02-trader-skills-adaptation.md.
+- Production \`main.py\` at \`e19e4bf7063606f36aae1a697b43a65e2a3481c2\` differs from the research branch copy at \`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`. Production risk is 10%; research branch risk is 2%. The inspected Strategy B decision logic is substantially aligned, but do not use research branch sizing as production behavior. Pin exact production source for any baseline replay.
+- Trader Skills signal audit uses complete future 1m bars and records actual elapsed seconds; do not describe these as exact minute horizons.
+
+
+## Trader Skills scan-log adapter
+
+- PR #129 also contains a partial read-only parser for existing bot logs: B_REJECT, B_ACCEPT, B_NOT_SAVED, SKIP, API_ERROR and INTERNAL_ERROR events.
+- It does not infer a timezone. Naive log timestamps require an explicit IANA timezone before UTC joins; source offsets are accepted; ambiguous/nonexistent DST times remain unnormalized.
+- This is not a full decision ledger because it lacks complete decision-time feature snapshots and actual trade fills/outcomes.
+
+
+## Trader Skills CEX cost profile
+
+- PR #129 adds a read-only descriptive CEX spread/depth profile over the existing microstructure collector schema.
+- It reports spread and displayed depth coverage/percentiles and notional-to-depth ratios. An optional explicitly verified taker fee yields only a spread-plus-fee proxy.
+- It cannot estimate market impact, fill probability, actual slippage or funding cashflows because collector data aggregates depth rather than retaining individual price levels. Do not describe it as a complete execution-cost model.
+- The capture workflow uploads this profile as a separate artifact; the existing event study's fixed 12 bps scenario remains a separate assumption.

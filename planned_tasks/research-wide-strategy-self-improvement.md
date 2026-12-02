@@ -1,0 +1,74 @@
+# Research-wide strategy discovery and evidence-gated self-improvement
+
+Updated: 2026-12-02
+
+## Objective
+Develop a research-only system that can discover and compare strategies across the full market/strategy space, learn from the outcomes of the bot's own decisions, and produce reproducible evidence for human-reviewed promotion. Do not constrain research to Strategy B, and do not imply that self-learning is already implemented.
+
+## Current verified status
+- Production Strategy B remains the baseline; C/D/E/addons are disabled by default.
+- Microstructure collection, event-study, provenance-safe multi-capture aggregation and chronological holdout tooling exist on research/market-walkforward-regimes.
+- Multi-capture aggregation has not yet been run on real multi-day captures.
+- 180-day walk-forward results did not approve any candidate model for production; the best cited 24h HGB result had PF 0.8732 and mean net return -0.16013% at 12 bps.
+- There is no verified automated loop that records every live decision/outcome, attributes bot errors, learns weights and safely improves production.
+
+## Trader Skills compatibility audit — 2026-12-02
+
+- [x] Audit AGIPro Claude Trading Skills (tree pin 981e1d736cdc02bdc1c55c74ec9224e956414706) and Jake Schincariol day-trader-skill (tree pin 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd); both identify MIT licensing. No upstream code copied or executed.
+- [x] Map reusable methods against existing scripts. Regime detection, feature engineering, walk-forward, CEX microstructure and trade-journal concepts map to existing or planned research components. Avoid duplicate scanners/backtest engines.
+- [x] Create draft PR #129 with a project-local research workflow and a read-only accepted-signal markout exporter.
+- [ ] Validate PR #129 exact-head run #46967658840; latest head 499fe9a49c888e68eb46b95a69b0a4b96f8a2355; exact-head run #46968045848 was pending at 2026-12-02 23:52 Moscow. The workflow now explicitly includes the adapter's five tests.
+- [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
+- [ ] Build a complete immutable decision/rejection ledger with decision-time feature snapshots. The SQLite exporter and log parser in PR #129 are partial inputs and must not be mistaken for this complete ledger.
+- [x] Add a read-only descriptive CEX spread/depth profile and optional explicitly configured spread-plus-fee proxy in PR #129; capture workflow uploads it as a separate artifact.
+- [ ] Add empirical execution-cost calibration beyond aggregated spread/depth (full order-book price levels, fill/latency/impact and funding cashflows) and strategy/regime comparisons after the ledger and data coverage are reliable.
+
+## Prioritized implementation plan
+
+### P0 — finish trustworthy data foundation
+- [x] Start one 4h read-only BTC/ETH/SOL capture: run #46935600634 is in progress on the pinned legacy research commit; inspect its artifacts after completion. API metadata does not independently expose the dispatched input values.
+- [ ] Validate DB integrity, schema, per-symbol minute coverage, depth/trade coverage, timestamp alignment, collector events and gaps. Draft PR #128 adds a read-only legacy-schema audit and a JSON artifact step for subsequent captures; tests are authored but exact-head CI is not yet verified.
+- [ ] Repeat bounded historicalTrades cursor probe on a second symbol/time window; do not design REST/WS backfill from one sample.
+- [ ] Collect separate UTC-day captures until the existing minimum coverage gate is met; run the provenance-safe multi-capture merger and inspect the holdout/event-study outputs.
+- [ ] Review older capture-v2/data-quality/pre-move discovery branches selectively. They contain potentially reusable research tools but are 92 commits behind main and have runtime/workflow divergence; do not merge wholesale.
+- [ ] Add/verify historical universe membership and delisted-contract coverage where sources permit.
+
+### P1 — build the decision and outcome ledger (research-only first)
+- [x] Audit existing signal persistence/audit tables and rejection diagnostics in current main.py (read-only source review, 2026-12-02). Findings are documented below.
+- [ ] Define immutable decision snapshots for every evaluated candidate: symbol, timestamp, direction, strategy/version, input candle IDs/timestamps, features, scores, rejection reasons, entry/SL/TP assumptions and data-quality flags.
+- [ ] Record accepted and rejected candidates so missed opportunities can be evaluated without hindsight leaking into decisions.
+- [ ] Define forward outcome labels at fixed horizons with closed-candle/no-lookahead rules; preserve the original decision-time feature snapshot.
+- [ ] Separate prediction/setup errors from execution errors, spread/slippage/funding/fees and unavailable/missing data.
+
+### Existing persistence audit findings (2026-12-02)
+
+- The production SQLite schema has signals, signal_events and market_candles.
+- signals stores accepted, non-cancelled candidates only. save_signal() returns without persistence for CANCELLED candidates, setup_key duplicates and cooldown rejections.
+- scan_market() accumulates rejected candidate reasons and stages in system_status and runtime logs; these are not written to a durable candidate ledger.
+- signal_events currently records signal creation and TTL expiry. No call site for log_signal_event() beyond its definition was found; no verified SL/TP/outcome event writer was found.
+- signals.result exists as a column, but no UPDATE/write to result was found in current main.py. Do not treat it as populated outcome history.
+- market_candles persists REST candles, but save_closed_candles() prunes each market/symbol/interval to the latest 1,500 rows. It is not a durable 180-day decision-time feature archive.
+- Therefore current persistence is insufficient for the planned self-improvement loop. The next design should add a separate research-only immutable decision/candidate ledger, including rejected candidates, without changing production schema or duplicating the existing accepted-signal records blindly. Link accepted signals by stable ID where possible; preserve original decision-time inputs and reason codes. Outcome labels must be generated later at fixed horizons with no-lookahead rules.
+
+### P2 — strategy discovery across the full candidate set
+- [ ] Freeze a reproducible Strategy B baseline and compare it with B ablations/variants, C/D/E hypotheses, existing addons and new rule-based/statistical/ML candidates.
+- [ ] Test LONG and SHORT symmetrically; evaluate trend, range, volatility, liquidity, funding and other supportable regimes and multiple holding horizons.
+- [ ] Use identical time boundaries, universe rules, features and realistic costs for fair comparisons.
+- [ ] Report per-fold, per-symbol and per-regime sample counts, net returns, PF, drawdown, turnover, tail concentration, confidence/uncertainty and failure modes.
+- [ ] Prevent survivorship bias, look-ahead leakage, overlapping-label leakage, repeated tuning on the holdout and overfit to extreme symbols/events.
+
+### P3 — error attribution and shadow/champion-challenger
+- [ ] Classify false positives, missed moves, early/late entries, stop/target geometry failures, regime mismatch, stale/invalid market data and execution-cost overruns.
+- [ ] Run candidates in shadow mode without changing user-facing signals or placing orders.
+- [ ] Compare candidate vs frozen B on purged chronological walk-forward folds and a final untouched holdout; include cost sensitivity and market-regime stress tests.
+- [ ] Retain a versioned experiment registry with dataset provenance, code SHA, parameters, split boundaries, metrics and GO/NO-GO decision.
+
+### P4 — automate the research pipeline
+- [ ] Reuse existing collectors, scripts and workflows; inspect before creating duplicates.
+- [ ] Where safe, chain GitHub Actions on successful artifact completion: schema/coverage validation -> aggregation -> event study -> walk-forward/holdout -> cost sensitivity -> concise report/artifacts.
+- [ ] Make workflows idempotent, bounded, read-only and explicit about skipped stages; never claim skipped stages ran.
+- [ ] Reduce user work to a single manual workflow_dispatch only where current integrations cannot start it; accept the run URL instead of ZIP/screenshots/pasted logs.
+- [ ] Add scheduled collection only after resource/retention limits, symbol scope and cadence are reviewed; do not create uncontrolled Actions usage.
+
+## Promotion gate
+No candidate is promoted to production solely because it wins a backtest, has a high setup score, or performs well on recent data. Require independent sample sufficiency, realistic net-of-cost performance, regime robustness, stable walk-forward/holdout, uncertainty assessment, reproducible tests and explicit user approval. Production Strategy B, risk, leverage, SL/TP, database, deployment and real-order settings remain unchanged until separately authorized.

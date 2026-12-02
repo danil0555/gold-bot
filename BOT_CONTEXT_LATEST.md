@@ -1,6 +1,150 @@
+## Trader Skills continuation — 2026-12-03 00:38 Moscow
+
+- PR #129 latest head \`925cd02498d907b7ec4713d8e75d07ea5fcc27d6\`, still draft/open and research-only.
+- Three adapters now exist:
+  1. \`trader_skills_signal_audit.py\`: read-only SQLite accepted-signal markouts over 1/5/15/60/240 complete future 1m bars, actual elapsed seconds, no-lookahead boundary, no interpolation, SQL/OHLC validation, source DB/WAL fingerprint and no-overwrite.
+  2. \`trader_skills_scan_log_ledger.py\`: read-only scan-log parser for per-symbol B_REJECT/B_ACCEPT/B_NOT_SAVED/SKIP/API_ERROR/INTERNAL_ERROR/cancellation. Explicit timezone only; source offsets supported; DST ambiguous/nonexistent local times remain unnormalized; incomplete scans retained. Partial log journal only, not a full decision ledger.
+  3. \`trader_skills_cex_cost_profile.py\`: read-only CEX spread/depth coverage report from existing collector DBs; spread/depth percentiles, gaps, bid/ask depth ratios for configurable notionals, optional verified taker fee proxy. No market-impact/fill/slippage inference because collector stores aggregated depth, not full price levels.
+- Research capture workflow in PR #129 now runs the CEX profile after collection and uploads a separate artifact. Optional fee input defaults blank; existing event study still uses fixed 12 bps scenario, clearly separate from observed profile. No production changes.
+- Exact-head run #46976217879 targets \`925cd024...\`. Compile, runtime safe-default import, deterministic research tests and EVAA regression tests are being validated; deterministic test step has passed. Long read-only 180-day spot-perpetual backtest was still in progress at 00:38 Moscow. Do not mark the entire workflow successful until it finishes.
+- Earlier failure on run #46974844838 was one parser test: explicit source timestamp offset was rejected when no timezone flag was supplied. Fixed normalizer to parse source offsets before requiring timezone; later exact-head test run passed that test, DST and scan tests.
+- Production baseline guard remains: production main \`e19e4bf...\`, risk 10%; research base \`2c6df3c...\`, risk 2%. Exact production source must be pinned for future B replay.
+- 4h capture #46935600634 still needs artifact/status recheck; expected finish around 01:05:54 Moscow. At last check it remained in progress and had no artifacts.
+- No production code, DB/schema, B, C/D/E, risk/leverage/SL/TP, secrets, FadeHost or deployment changed. No orders.
+
+## Trader Skills adapter update — 2026-12-03 00:30 Moscow
+
+- PR #129 latest head: \`62c4dd34541957f5efb8c03c1affb1206e0ad004\`; latest exact-head CI had not yet appeared at checkpoint. Previous run #46974747844 targeted earlier head \`c7bcc2d...\` and was in progress; don't treat it as validation of latest head.
+- Added second research-only adapter \`scripts/trader_skills_scan_log_ledger.py\` and tests \`tests/test_trader_skills_scan_log_ledger.py\`. It parses actual production log events: scan start/finish, per-symbol analysis start, B_REJECT, B_ACCEPT, B_NOT_SAVED (duplicate/cooldown), SKIP, API_ERROR, INTERNAL_ERROR and cancellation/preparation failure.
+- Parser preserves raw timestamps; UTC conversion only with an explicit IANA timezone, supports timestamps that already contain offsets, and abstains on ambiguous/nonexistent DST local times. Incomplete scans remain marked incomplete. It hashes the source log before/after, refuses output overwrite, and does not infer missing events/features/fills/outcomes. This is a partial log-derived journal, not a full immutable decision ledger.
+- The parser test workflow list now includes its test file. Test cases cover real "USDT-M Futures" scan-start syntax, rejection/acceptance/skips, explicit UTC, no guessed timezone, DST ambiguity, incomplete scans, source immutability and no-overwrite.
+- First adapter was hardened: complete future-bar horizons (1/5/15/60/240 bars) with actual elapsed seconds, required SQL column validation, invalid OHLC rejection, directional LONG/SHORT tests and no-lookahead boundary.
+- Production/research branch divergence is documented in README/SKILL/PR: production main \`e19e4bf...\`, risk 10%; research base \`2c6df3c...\`, risk 2%. Decision logic mostly aligned, but exact production source pin required for future replay.
+- Latest production-capture run #46935600634 still in_progress at last check (started 18:05:54 UTC; expected 4h completion 22:05:54 UTC / 01:05:54 Moscow). No artifact visible yet. Recheck after expected completion.
+- Production remains untouched. PR #129 is draft and research-only.
+
+## Trader Skills continuation — 2026-12-03 00:25 Moscow
+
+- User said "Продолжай" after authorizing Trader Skills both for assistant analysis and as research-only gold-bot modules.
+- PR #129 remains draft/open: https://github.com/danil0555/gold-bot/pull/129. Research branch \`research/trader-skills-adaptation\`; latest head \`899082e83720094bafe4dd958181dcac0bed3d4d\`. Latest exact-head CI run #46974074669 was pending/queued at checkpoint. Prior exact-head run #46968045848 passed 98 strategy/research tests + 5 EVAA tests, safe runtime import/defaults, BingX public spot-perpetual smoke and 180d spot-futures backtest; that success was on older head \`499fe9a...\`, not latest head.
+- PR #129 adapter now labels N complete future 1m bars (1/5/15/60/240 bars) and records actual elapsed seconds from signal creation. These are bar-count horizons, not exact wall-clock minute horizons, because signal timestamps are not minute-aligned. Regression tests cover the elapsed-time semantics.
+- Additional fail-closed checks: required SQL columns are validated before query; malformed OHLC range/close is rejected; tests added for missing event schema and invalid OHLC.
+- README Markdown code formatting fixed; slippage-modeling upstream is explicitly DEX/AMM-focused, while \`market-microstructure-traditional\` covers CEX LOB, spread, price impact and execution-quality concepts. Do not port AMM/constant-product/MEV formulas to BingX.
+- Critical baseline discovery: production \`main\` remains \`e19e4bf7063606f36aae1a697b43a65e2a3481c2\`, \`main.py\` blob \`f7146677f4f59ef624c396e13453cca9236af3a3\`; research base \`research/market-walkforward-regimes\` is \`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`, \`main.py\` blob \`c9583c3d9857d544e3898e8444fe061f07d3435d\`. The files differ. At inspected \`build_signal_b\`, decision logic is substantially aligned and quality formula equivalent, but production centralizes quality calculation and returns an extra \`vol_ratio\`; crucially production \`RISK_PERCENT=10.0\`, research copy \`RISK_PERCENT=2.0\`. Future production-baseline replay must pin production source; never use research branch sizing as production proxy.
+- Upstream license files verified at exact pinned commits: both AGIPro and Jake repositories have MIT LICENSE. No upstream code copied or executed.
+- Capture #46935600634 still needs status recheck; it was in progress at last checkpoint, old research SHA \`1afec153...\`, expected 4h end ~01:06 Moscow 2026-12-03; no artifacts at last check.
+- No production code, DB/schema, B, C/D/E, risk/leverage/SL/TP, secrets, FadeHost or deployment changed. No orders. PR #129 remains draft and research-only.
+
+## Trader Skills exact-head update — 2026-12-02 23:52 Moscow
+
+- PR #129 latest branch head is now 499fe9a49c888e68eb46b95a69b0a4b96f8a2355 (PR head must be rechecked before merge). It includes strict next-minute no-lookahead alignment, source DB/WAL fingerprinting, directional SHORT/ LONG markouts, MFE/MAE clamping, OHLC sanity checks, and five regression tests.
+- The research Python validation workflow now explicitly includes tests/test_trader_skills_signal_audit.py. Latest exact-head run #46968045848 targets 499fe9a49c888e68eb46b95a69b0a4b96f8a2355 and is pending; run #46967994678 is on older head caf832b5... and should not be used as final validation.
+- Upstream audit nuance: AGIPro's slippage-modeling skill is DEX/AMM-first. Constant-product, priority-fee and MEV formulas are not ported to BingX CEX. Only total-cost accounting is retained; CEX costs must be calibrated from bid/ask, effective spread, depth impact, fees, funding and fill uncertainty.
+- The trade-journal skill concerns actual executed trades; gold-bot signal records are not proof of fills. The new exporter produces hypothetical signal markouts only.
+- No production change. PR #129 remains draft and research-only.
+
+## Trader Skills adaptation checkpoint — 2026-12-02 23:50 Moscow
+
+- User explicitly authorized using Trader Skills both as the assistant's analysis method and as research-only modules in gold-bot.
+- Audited public upstreams: AGIPro claude-trading-skills pinned to 981e1d736cdc02bdc1c55c74ec9224e956414706; Jake Schincariol day-trader-skill pinned to 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd. Both identify MIT licensing. No upstream code has been copied or executed.
+- Compatibility finding: AGIPro regime detection, feature engineering, walk-forward, CEX microstructure, slippage and trade-journal methods are more applicable. Jake's scanner/entry/time-machine/risk workflow is mostly equity-session/Yahoo/Nasdaq oriented; only general closed-bar, replay and risk-check principles are portable. No blind port.
+- Created draft research-only PR #129: https://github.com/danil0555/gold-bot/pull/129. Branch research/trader-skills-adaptation, base research/market-walkforward-regimes at 2c6df3c17e01ef0ed712e86248218f4baa27bc22, latest exact head a4c10279b54c675c2c0fe58383742b4f3068f843.
+- PR #129 adds research/trader-skills/README.md (compatibility map), research/trader-skills/SKILL.md (assistant/research analysis protocol), scripts/trader_skills_signal_audit.py and deterministic tests. Exporter opens an explicitly supplied SQLite copy read-only; includes accepted signals/events and hypothetical 1/5/15/60/240m markouts from later 1m candles; no interpolation; ambiguous same-candle stop/target; hashes DB/WAL before/after; refuses overwrite. It is not a full decision ledger: rejected candidates are not persisted by production, market_candles are pruned, and this exporter does not model fills/costs/funding.
+- Exact-head PR #129 workflow run #46967658840 is in_progress on a4c10279...; no pass claim until completed. Earlier run #46967595256 was on the previous head a1dae650....
+- PR #128 exact-head validation run #46940487665 completed successfully on a355b0e531e23eb2bff12c7c0ae4040b55346b47; PR #128 remains draft/open pending review, not merged.
+- PR #127 exact-head docs validation run #46940740568 passed on bbd63481fb3dcec9293ff4ae66650af46e1162ef; PR #127 remains open.
+- Capture #46935600634 is still in_progress, pinned to older research SHA 1afec153..., no artifacts at last check. Start 18:05:54 UTC (21:05:54 Moscow); 4h expected window ends about 01:06 Moscow on 2026-12-03. Inputs are not exposed by run API; BTC/ETH/SOL is expected but not independently verified.
+- Production main remains e19e4bf7063606f36aae1a697b43a65e2a3481c2; no main.py, production DB/schema, Strategy B, C/D/E, risk/leverage/SL/TP, credentials, FadeHost or deployment changes. No orders. Keep PR #129 research-only and draft until exact-head tests and code review pass.
+
+## Latest CI/capture checkpoint — 2026-12-02 21:28 Moscow
+
+- Capture #46935600634 is still `in_progress`; its only job remains the read-only capture step. No artifacts yet. Started 21:05:54 Moscow, so the planned 4h window ends around 01:06 Moscow on 2026-12-03. Inputs are not exposed by the run API; BTC/ETH/SOL for 4h remains expected, not independently verified.
+- PR #128 latest exact head: `a355b0e531e23eb2bff12c7c0ae4040b55346b47`; draft/open, based on research branch. The first full validation on earlier exact head `f0db2b56...` failed: 96 passed, 1 failed. Failure was a test expectation (trade coverage should be 75%, not 66.67%) in the new partial-coverage regression test. Corrected the assertion in `a355b0e...`.
+- New full validation run #46940487665 is queued for exact head `a355b0e...`. A second run #46940357315 is in progress on older head `0bb9d4f...` and is pre-fix; do not treat it as final. Earlier failed run #46940244084 is the 96/1 result. Wait for #46940487665 before calling PR #128 green.
+- The full validation job is labelled `syntax` by the repo workflow but logs show it does compileall, install requirements, import `main` with research-branch safety assertions (`REAL_TRADING_ENABLED=False`, add-ons disabled, research branch risk 2%, leverage 5), and run the deterministic strategy/research suite including `test_microstructure_data_quality.py`. Do not confuse this branch's 2% assertion with production main's 10% setting.
+- PR #127 latest exact head at the last API check: `5fe10b9dd1da9aa5804c8bd00fa2dbaaf1e5fbf2`; open, based on main `e19e4bf...`. Validation run #46940438260 was in progress on the previous docs head `5fe10b9...`; further context updates may supersede/cancel it. Do not merge until a current exact-head result is verified.
+- Research base workflow trigger adjustment commit `2c6df3c17e01ef0ed712e86248218f4baa27bc22` now appears in the merge checkout used by PR #128 (merge commit `76d0d5d...`); this enabled the PR validation workflow to run. The PR API's base SHA field still showed `1afec153...`, so verify current refs before further branch changes.
+- Production main `e19e4bf...`, risk 10%, leverage 5x, manual-only, `REAL_TRADING_ENABLED=False`; no production code/DB/strategy/credentials/order/FadeHost/deployment change. Latest known FadeHost SHA remains `f077413...`, not verified against main.
+
+## Latest continuation state — 2026-12-02 21:27 Moscow
+
+- Capture #46935600634 remains `in_progress`; started 21:05:54 Moscow on `research/market-walkforward-regimes`, pinned to `1afec1539267147bfb11c156f9ff225460e3cb33`. Latest check 21:27:32 Moscow: no conclusion, no artifacts; capture step remains active. Run duration/symbol inputs are not exposed by the API, so 4h BTC/ETH/SOL is expected but not independently verified. Do not expect any assistant background polling; user can provide the run URL again after the expected completion time.
+- PR #128 latest exact head: `f0db2b56b0834d4f9c7991b91b928543bd24b373`, base ref `research/market-walkforward-regimes`, base SHA reported by PR API `1afec1539267147bfb11c156f9ff225460e3cb33`; draft/open. It now includes explicit partial depth/trade coverage warnings and metrics, reverse feature-minute/closed-candle mismatch diagnostics, a regression test, and a validation-workflow pull_request filter change. Review comment #6156416585 plus follow-up comment #7354589436 document findings/fixes. No check runs on the latest exact head; do not merge. Earlier syntax-only run #46937246939 passed on old head `76a124...` only.
+- An attempt was made to widen research-branch PR validation triggers (commit `2c6df3c17e01ef0ed712e86248218f4baa27bc22`); however, no PR workflow run or exact-head check has appeared, and the PR API still reports base SHA `1afec153...`. Treat CI triggering as unresolved; do not claim the validation path works.
+- PR #127 documentation/continuity PR latest exact head is `daea33db425e06378e3dd6946168e5f030b3fd54`, base main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`, open; no exact-head checks reported. Latest context/index/follow-up archive have been added to this branch. Do not merge without a suitable validation path.
+- Main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; production risk 10%, leverage 5x, manual-only, `REAL_TRADING_ENABLED=False`; latest known FadeHost SHA `f07741335840ff4b22499eec4c5201290adf663b` remains unverified against main. No production runtime/DB/strategy/credentials/order/deployment changes.
+- Continue by checking the capture after its expected 4h window, downloading/inspecting raw SQLite and applying the quality audit separately (the running workflow predates PR #128). Then exact-head test PR #128 via a confirmed trigger path; repeat bounded historicalTrades probe on a second symbol/time window. The production database still lacks a verified complete rejected-candidate ledger and SL/TP outcome writer; self-learning remains a research roadmap, not a finished production capability.
+
+## Continuation checkpoint — 2026-12-02 21:25 Moscow
+
+- Read-only capture run #46935600634: https://github.com/danil0555/gold-bot/actions/runs/46935600634. Started 18:05:54Z (21:05:54 Moscow), run 8, pinned to research commit 1afec1539267147bfb11c156f9ff225460e3cb33. Latest API check at 18:24:47Z still reports `in_progress`; capture step is active, event-study/artifact steps have not completed, and artifact list is empty. The run API does not expose the dispatched duration/symbol inputs; 4h BTC/ETH/SOL is expected but not independently verified. Earlier user-facing estimate of 01:10 Moscow is appropriate; do not state capture has completed.
+- Draft PR #128: https://github.com/danil0555/gold-bot/pull/128; head `35694f786ece46fb8590973fe2cb4f9a07d09f14`, base research branch `1afec1539267147bfb11c156f9ff225460e3cb33`, 10 commits, 4 files. Read-only legacy capture quality audit. Static review found that partial depth/trade coverage could incorrectly yield `no_warnings_detected`, and feature-only timestamps were not checked against closed candles. Added explicit partial-coverage warnings/metrics, reverse feature-candle mismatch diagnostics and a regression test. Also expanded pull_request base filters in the PR's python-validation workflow to include `research/market-walkforward-regimes`.
+- PR #128 has no check runs on its latest exact head; Actions run list for the feature branch returned zero. Initial syntax-only check run #46937246939 passed on the earlier head `76a1241759be69287dfbf7b8360a22162b21cd4f`; it is not full Python validation and does not validate the current head. Review comment #6156416585 records the original issues; code fixes are now committed, but tests remain unverified. Keep PR draft/open; do not merge until exact-head deterministic tests pass.
+- A read-only review comment was posted to PR #128; no code was merged. Current capture run checks out the older commit and therefore does not include PR #128 audit changes. Its eventual raw DB must be audited with the current script after artifact retrieval, or a later capture can use the updated workflow.
+- PR #127 remains open against main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; latest head `8b341030fe4b176b24b3110786185745d314c6a2`, 22 commits, no check runs on that exact head. Do not merge without a suitable validation path. This continuation checkpoint is being appended to the PR #127 docs branch.
+- Main remains `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; current production risk remains 10%, leverage 5x, manual-only signal workflow, `REAL_TRADING_ENABLED=False`. Latest known FadeHost SHA remains `f07741335840ff4b22499eec4c5201290adf663b`, not reverified against main. No production runtime, Strategy B, DB, credentials, orders, FadeHost or deployment changed.
+- Current key research gap: production DB has no verified durable ledger of all rejected candidates and no verified SL/TP outcome writer. Build a separate immutable research ledger with no-lookahead labels before claiming autonomous self-learning.
+- Next: wait for run #46935600634 to finish, inspect raw DB, data-quality audit, event-study and per-symbol coverage; then decide whether more UTC-day captures are needed. Re-run exact-head CI for PR #128 once a triggerable validation path is available. Repeat bounded historicalTrades probe on a second symbol/window after capture review.
+
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #125 docs archive merged; main `890efc1e519bcf2da5e64d6c24663fc536bca1bd`)
+> Updated: 2026-12-02 after capture run #46935600634 started and research PR #128 was opened. See verified details below.
+
+## Latest checkpoint — read-only capture and quality audit (2026-12-02)
+
+- User supplied run URL: https://github.com/danil0555/gold-bot/actions/runs/46935600634.
+- Run #46935600634 is the legacy Read-only BingX microstructure capture, run 8, on research/market-walkforward-regimes, pinned to 1afec1539267147bfb11c156f9ff225460e3cb33. At the latest check the job was still in progress at the capture step; preparation, dependency installation and input validation succeeded; event study and artifact uploads were pending; no artifacts existed yet.
+- The API run object does not expose workflow input values. The expected user-selected parameters are 4 hours and BTC-USDT, ETH-USDT, SOL-USDT, but do not describe them as independently confirmed from the run metadata.
+- The running capture is pinned to the old commit and is unaffected by subsequent research changes. It remains read-only, writes a separate SQLite database and does not place orders or modify production.
+- New draft PR #128: https://github.com/danil0555/gold-bot/pull/128, branch research/legacy-capture-quality-audit, based on research/market-walkforward-regimes. Latest head after regex fix: 76a1241759be69287dfbf7b8360a22162b21cd4f. It adds a read-only legacy capture audit, tests, a capture workflow step/artifact and a research validation test entry. Audit covers SQLite integrity/FK checks, required schema, per-symbol closed-candle gaps, candle-feature alignment, trade/depth/derivatives coverage, collector reconnect/errors and expected WebSocket subscription acknowledgements. Tests are authored but no CI run has yet been verified for this draft PR. Do not call it validated or merge before exact-head tests.
+- The current capture run #46935600634 does not contain PR #128's quality-audit step because its checkout is pinned to 1afec153...; apply the audit to a later capture or audit its downloaded DB separately.
+- Repository-wide audit found numerous old draft PRs and divergent research branches. Some capture-v2 branches contain useful data-quality and pre-move discovery work, but are 92 commits behind main and touch main.py/workflows; do not merge wholesale. Salvage isolated research-only tools only after schema and provenance review.
+- Current main main.py has RISK_PERCENT = 10.0, and main's Python validation asserts 10.0. An older research branch's validation asserts 2.0; do not confuse that stale research snapshot with current main or alter production settings during this research task.
+- PR #127 remains the open documentation/roadmap PR. This checkpoint is being added to its docs branch; PR #127 is not merged.
+- Production Strategy B, risk/leverage/SL/TP, production DB, secrets, order execution, FadeHost and deployment remain untouched. No real orders; no deployment authorized.
+
+## Production signal-persistence audit — 2026-12-02
+
+Read-only review of current main.py found:
+- signals persists accepted, non-cancelled candidates; save_signal returns without a row for CANCELLED, setup_key duplicate and cooldown candidates.
+- scan_market rejection reasons/stages are held in system_status and runtime logs, not a durable decision ledger.
+- signal_events currently records creation and TTL expiry. No verified SL/TP/outcome event writer or result updater was found; signals.result exists but no writer was found.
+- market_candles stores REST candles but prunes each market/symbol/interval to the latest 1,500 rows, so it is not a durable 180-day decision-time archive.
+- Consequence: the production DB cannot currently support a complete learning loop for accepted and rejected decisions/outcomes. Design a separate research-only immutable candidate/decision ledger; do not modify production schema or duplicate accepted signal records without stable linkage and migration review.
+- This is a static source review, not a live production DB inspection. No production DB was accessed or changed.
+
+## Current open documentation PR — PR #127
+
+- PR: https://github.com/danil0555/gold-bot/pull/127
+- Title: Update bot continuity prompt and research self-improvement roadmap.
+- Base: main at e19e4bf7063606f36aae1a697b43a65e2a3481c2.
+- Adds the user's critical-thinking/project-wide review mandate, strategy discovery beyond B, a research-only self-improvement roadmap, Moscow-time handoff format, and planned_tasks/research-wide-strategy-self-improvement.md.
+- No production code, strategy parameters, DB, credentials, order execution, FadeHost or deployment changes.
+
+> Updated: 2026-12-02 (PR #126 docs archive merged; main e19e4bf7063606f36aae1a697b43a65e2a3481c2)
+
+## Current open documentation PR — PR #127
+
+- PR: https://github.com/danil0555/gold-bot/pull/127
+- Title: Update bot continuity prompt and research self-improvement roadmap.
+- Base: main at e19e4bf7063606f36aae1a697b43a65e2a3481c2.
+- Current exact head: 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; 9 commits, 6 changed files; documentation/roadmap only.
+- PR is open and mergeable. At the latest check, no workflow runs and no commit status checks were returned for this exact head. Do not merge until the configured exact-head validation requirement is satisfied or the reason no CI is triggered is established and a safe alternative is documented.
+- Adds the user's critical-thinking/project-wide review mandate, strategy discovery beyond B, a research-only self-improvement roadmap, Moscow-time handoff format, and planned_tasks/research-wide-strategy-self-improvement.md.
+- No production code, strategy parameters, DB, credentials, order execution, FadeHost or deployment changes.
+
+## Latest verified repository state — 2026-12-02
+
+- GitHub `main`: `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; PR #126 docs-only archive merged successfully.
+- PR #126 exact head: `4d876bfb7d64fca73523d9616683d6b82898c480`; exact-head Actions run #46914373716 succeeded. Compile/import, safe defaults, deterministic production regressions, Strategy B REST/reversal/quality, WebSocket reconnect, bounded historicalTrades unit tests, BCH replay offline tests and early-reversal offline tests passed. Optional online diagnostic/replay/backtest stages were skipped.
+- PR #126 merge commit: `e19e4bf7063606f36aae1a697b43a65e2a3481c2`. Changes are documentation-only; no production runtime, Strategy B parameters, DB, credentials, order execution, FadeHost or deployment changes.
+- Research branch remains `1afec1539267147bfb11c156f9ff225460e3cb33`; 180-day walk-forward has no production-approved model. Multi-capture aggregation is implemented but has not yet been run on real multi-day captures.
+- Next: user-started 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT from Actions UI on `research/market-walkforward-regimes`; then inspect artifact before further captures. The connector currently cannot dispatch workflows. No capture is verified running.
+- Latest known FadeHost deployed SHA remains `f07741335840ff4b22499eec4c5201290adf663b`; it is not confirmed to match current GitHub main. Do not deploy/restart without separate explicit authorization.
+- Production Strategy B, 10% risk setting, 5x leverage, SL/TP, production DB, secrets, signal delivery and manual-only execution remain unchanged; real exchange orders remain disabled.
+
+## Previous checkpoints (historical; superseded by the verified state above)
+
 
 ## Latest verified repository state — 2026-12-02
 
@@ -221,3 +365,15 @@ This file and `chat_history/` contain structured project summaries, not full tra
 - New manual aggregation workflow accepts successful capture workflow run IDs, downloads `bingx-microstructure-capture` artifacts, merges them and outputs corrected event-study and chronological holdout reports. It is not yet run on real multi-day captures.
 - Next: verify post-merge CI; then first 4h read-only BTC/ETH/SOL capture. Inspect one artifact before requesting more sessions; later collect separate UTC-day runs and aggregate. Four dates are a minimum gate, not evidence of profitability.
 - Production Strategy B, risk/leverage/SL/TP, main.py, production DB, credentials, Telegram signal delivery, real-order settings, FadeHost and deployment remain untouched. No model approved for production.
+
+
+## User's standing development mandate — 2026-12-02
+
+- The user explicitly requires independent critical judgement: do not reflexively agree; challenge unsupported assumptions, assess the whole project rather than only the last message, and explain safer/better alternatives. Separate facts, evidence, hypotheses and plans.
+- Research is not Strategy-B-only. Keep Strategy B as frozen production baseline; research B, C/D/E hypotheses, addons and new independent strategies, LONG/SHORT, multiple market regimes/horizons. C/D/E/addons remain production-disabled until separately approved.
+- Current self-learning status: data collection and offline research tools exist, but no proven autonomous loop currently learns from every live signal outcome and automatically improves production. Build this as a research-only pipeline: immutable decision/rejection ledger; no-lookahead outcome labels; error attribution (false positives, missed moves, timing, regime, data/execution); champion/challenger comparison; shadow mode; purged chronological walk-forward and untouched holdout; realistic fees, spread, slippage and funding; promotion gate. Never self-modify production rules from recent outcomes.
+- Market-event research should combine provenance-checked trades, order-book/depth, candles, mark/index prices, funding, OI and liquidations when historical coverage supports it. Keep gaps/outliers visible; avoid survivorship and look-ahead bias.
+- Faster/low-effort workflow: reuse existing scripts; one prioritized roadmap; research-only vertical slices; deterministic tests; one coherent research branch; automate safe GitHub Actions stages and artifact chaining; report only milestones; ask the user for one manual action only when the current connector cannot do it (e.g. workflow_dispatch), then use the run URL rather than ZIP/screenshots/log dumps.
+- At each substantial milestone, synchronize BOT_CONTEXT.md, BOT_CONTEXT_LATEST.md, chat_history/INDEX.md, a concise dated summary and relevant planned_tasks entries. Do not create a summary for every short “Продолжай”.
+- Never claim unstarted workflows or unverified learning. No production strategy/risk/leverage/SL/TP/DB/secrets/order/deployment changes without separate current approval.
+- Every bot response must finish with the user's next action (or explicitly none) and a next-contact interval plus the corresponding exact Europe/Moscow (UTC+3) clock time, calculated from the current time source. No claim of background work or proactive messaging.

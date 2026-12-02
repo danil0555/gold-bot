@@ -12,6 +12,17 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): third adapter adds CEX spread/depth cost profile and capture-workflow artifact; PR #129 exact-head deterministic tests passed, longer 180d backtest still running at 00:38 Moscow.
+
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): second read-only scan-log journal adapter added to draft PR #129; parses per-symbol accept/reject/skip/error events without guessing timestamps; latest exact-head CI pending.
+
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): continued through 2026-12-03 00:25 Moscow. PR #129 adapter now uses complete future 1m bars with actual elapsed time, validates SQL schema/OHLC and pins production baseline divergence; latest exact-head CI pending.
+
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): upstream skill repositories audited and pinned; draft PR #129 adds a crypto-futures research protocol and a read-only hypothetical signal-markout exporter; exact-head CI #46967658840 is running. PR #128 exact-head validation passed; capture #46935600634 still running without artifacts. Production untouched.
+
+- [2026-12-02 — capture audit follow-up](2026-12-02-capture-quality-audit-followup.md): capture #46935600634 still running; PR #128 reviewed and hardened for partial depth/trade coverage and reverse candle-feature alignment, but exact-head CI remains unavailable; PR #127 exact head has no checks. Production untouched.
+- [2026-12-02 — capture run, legacy quality audit and decision-ledger review](2026-12-02-capture-quality-audit.md): read-only capture #46935600634 is running; draft PR #128 adds legacy-schema quality audit and awaits exact-head validation; read-only main.py review found accepted-only signal persistence, non-durable rejection reasons and no verified outcome writer. Older capture-v2 branches are divergent and must not be merged wholesale.
+
 - [2026-12-02 — EVAA outlier source audit](2026-12-02-evaa-outlier-source-audit.md): corrected PR #117 exact-head run #874 passed; all 40 run #867 EVAA anchors match BingX last-price returns exactly, mark-price corroborates the extreme moves; PR #117 merged into research branch only. PR #118 is the docs-only archive pending main CI.
 
 - [2026-12-01 — full-window label integrity and 180-day walk-forward audit](2026-12-01-full-window-label-integrity-walkforward.md): PR #115 merged only into research branch after exact-head run #867 passed; artifact inspected, no model approved for production.
@@ -72,3 +83,11 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-02 — post-merge multi-capture research checkpoint](2026-12-02-postmerge-research-checkpoint.md): PR #124 docs-only archive merged to main at `ac41310734f15a31940ff4206672527fa06a8027`; exact-head CI #46890496408 passed. PR #123 post-merge workflow #46890032085 passed; smoke/event study completed but had zero events and insufficient clusters. Inspected 180d report: 28 symbols, all model families fail or produce no signals; best 24h HGB PF 0.8732 with mean net -0.16013% at 12 bps. No production model approved. Next: manually start one 4h read-only BTC/ETH/SOL capture.
 
 - [2026-12-02 — PR #125 archive merge and validation](2026-12-02-pr125-merge-checkpoint.md): PR #125 docs-only merged to main at `890efc1e519bcf2da5e64d6c24663fc536bca1bd`; exact-head CI #46906747859 passed compile/import, safe defaults, deterministic production regression suites, WS reconnect, historicalTrades unit tests and offline replay/diagnostics. Optional online stages skipped. Next: manually start 4h read-only BTC/ETH/SOL capture.
+
+
+- [2026-12-02 — PR #126 archive merge and validation](2026-12-02-pr126-merge-checkpoint.md): PR #126 docs-only merged to main at `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; exact-head CI #46914373716 passed all required deterministic/offline tests. Optional online research stages skipped. Main production runtime and deployment unchanged. Next: manual 4h read-only BTC/ETH/SOL microstructure capture.
+
+
+- [2026-12-02 — critical development mandate and self-improvement roadmap](2026-12-02-critical-development-mandate.md): user requires independent project-wide reasoning, strategy research beyond B, a research-only self-improvement loop, more GitHub Actions/artifact automation, and Moscow-time handoffs. Current bot does not yet demonstrably learn from its own signal outcomes or self-modify production.
+
+- PR #127 is open: critical project-wide reasoning mandate, full strategy-space research, research-only self-improvement and automation roadmap, Moscow-time continuation format. Exact head 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; no exact-head CI/status checks visible at latest verification.
