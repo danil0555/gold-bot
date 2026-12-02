@@ -1,6 +1,6 @@
 # Trader Skills adaptation for gold-bot
 
-Status: research-only, initial audit and adapter prototype. No production integration.
+Status: research-only, upstream audit and two adapter prototypes. No production integration.
 
 ## Sources audited
 
@@ -28,23 +28,23 @@ Do not vendor either repository wholesale. Preserve upstream attribution and lic
 
 ## Frozen production baseline pin
 
-The production \`main\` branch at audit time is pinned to commit
-\`e19e4bf7063606f36aae1a697b43a65e2a3481c2\`; its \`main.py\` blob is
-\`f7146677f4f59ef624c396e13453cca9236af3a3\`.
+The production `main` branch at audit time is pinned to commit
+`e19e4bf7063606f36aae1a697b43a65e2a3481c2`; its `main.py` blob is
+`f7146677f4f59ef624c396e13453cca9236af3a3`.
 
-The research base branch \`research/market-walkforward-regimes\` is pinned to
-\`2c6df3c17e01ef0ed712e86248218f4baa27bc22\`; its \`main.py\` blob is
-\`c9583c3d9857d544e3898e8444fe061f07d3435d\`. These files are not identical.
-The inspected \`build_signal_b\` decision logic is substantially aligned, and
+The research base branch `research/market-walkforward-regimes` is pinned to
+`2c6df3c17e01ef0ed712e86248218f4baa27bc22`; its `main.py` blob is
+`c9583c3d9857d544e3898e8444fe061f07d3435d`. These files are not identical.
+The inspected `build_signal_b` decision logic is substantially aligned, and
 the quality-score expression is numerically equivalent at the inspected call
-site, but production centralizes it in \`_strategy_b_quality_score\` and returns
-an additional \`vol_ratio\` field. More importantly, the production risk setting
+site, but production centralizes it in `_strategy_b_quality_score` and returns
+an additional `vol_ratio` field. More importantly, the production risk setting
 is 10%, while the research-branch copy is 2%.
 
 Therefore:
-- Never use the research-branch \`main.py\` risk setting or sizing output as a
+- Never use the research-branch `main.py` risk setting or sizing output as a
   proxy for production.
-- Any future Strategy B replay must explicitly pin the production \`main.py\`
+- Any future Strategy B replay must explicitly pin the production `main.py`
   commit and verify the decision function, constants, candle closure rules and
   output schema before it is called a production-baseline replay.
 - Research-branch validation that asserts 2% risk is a test of that branch's
@@ -77,7 +77,7 @@ Never point this tool at a production DB mounted read/write. It deliberately has
 
 ## Second adapter: scan-log candidate journal
 
-\`scripts/trader_skills_scan_log_ledger.py\` parses existing bot logs without
+`scripts/trader_skills_scan_log_ledger.py` parses existing bot logs without
 changing them. It extracts scan starts/finishes, per-symbol analysis starts,
 Strategy B rejections and acceptance, duplicate/cooldown non-saves, unavailable
 symbol skips, API failures and internal errors. It preserves raw log timestamps
@@ -86,11 +86,11 @@ or nonexistent daylight-saving timestamps are left unnormalized.
 
 Example, only if the host log timezone has been verified:
 
-\`\`\`bash
+```bash
 python -m scripts.trader_skills_scan_log_ledger --log /path/to/copied/bot.log --output research-output/scan_ledger.jsonl --timezone UTC
-\`\`\`
+```
 
-If the timezone is unknown, omit \`--timezone\`; timestamps remain raw and must
+If the timezone is unknown, omit `--timezone`; timestamps remain raw and must
 not be joined to candles or outcome labels. The parser records incomplete scans
 and hashes the source log before/after. It does not infer missing events, feature
 vectors, fills or trade outcomes. This is a useful partial candidate/rejection
