@@ -10,7 +10,6 @@ import argparse
 import bisect
 import hashlib
 import json
-import os
 import sqlite3
 import urllib.parse
 from datetime import datetime, timezone
@@ -35,9 +34,9 @@ def sha256_file(path: Path) -> str:
 
 
 def source_fingerprint(path: Path) -> dict[str, dict[str, Any]]:
-    # Include SQLite WAL/SHM sidecars when present; a copied live DB may have
-    # committed pages in the WAL rather than in the main database file.
-    files = [path, Path(str(path) + "-wal"), Path(str(path) + "-shm")]
+    # Include the WAL when present; committed pages may not yet be checkpointed
+    # into the main database file. The transient SHM index is not data content.
+    files = [path, Path(str(path) + "-wal")]
     result = {}
     for candidate in files:
         if candidate.is_file():
@@ -160,9 +159,9 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
         base["label_error"] = "invalid_entry_price"
         return base
 
-    # A signal created during a minute cannot use that minute's already-started
-    # candle. Start at the first minute boundary at or after decision time.
-    first_open = ((decision_ms + MINUTE_MS - 1) // MINUTE_MS) * MINUTE_MS
+    # Always skip the candle whose open timestamp is equal to the decision
+    # timestamp: the signal may be created after that candle has started.
+    first_open = (decision_ms // MINUTE_MS + 1) * MINUTE_MS
     stamps = [int(c["open_time"]) for c in candles]
     start = bisect.bisect_left(stamps, first_open)
     for horizon in HORIZONS_MINUTES:
