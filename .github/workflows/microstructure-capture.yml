@@ -13,6 +13,11 @@ on:
         required: true
         type: string
         default: "BTC-USDT,ETH-USDT,SOL-USDT,XRP-USDT,ADA-USDT,DOGE-USDT,LINK-USDT"
+      taker_fee_bps_per_side:
+        description: "Optional verified taker fee in bps per side; leave blank to omit fee proxy"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,16 +39,23 @@ jobs:
         env:
           DURATION_HOURS: ${{ inputs.duration_hours }}
           SYMBOLS: ${{ inputs.symbols }}
+          TAKER_FEE_BPS_PER_SIDE: ${{ inputs.taker_fee_bps_per_side }}
         run: |
           python - <<'PY'
+          import math
           import os
           hours = float(os.environ["DURATION_HOURS"])
           symbols = [s.strip() for s in os.environ["SYMBOLS"].split(",") if s.strip()]
+          fee_raw = os.environ.get("TAKER_FEE_BPS_PER_SIDE", "").strip()
           if not 2.5 <= hours <= 4.5:
               raise SystemExit("duration_hours must be between 2.5 and 4.5")
           if not 2 <= len(symbols) <= 20 or any(not s.endswith("-USDT") for s in symbols):
               raise SystemExit("Provide 2 to 20 USDT-M symbols")
-          print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols")
+          if fee_raw:
+              fee = float(fee_raw)
+              if not math.isfinite(fee) or fee < 0:
+                  raise SystemExit("taker_fee_bps_per_side must be finite and non-negative")
+          print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols; fee assumption {'provided' if fee_raw else 'omitted'}")
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
         run: |
@@ -52,12 +64,35 @@ jobs:
             --duration-hours "${{ inputs.duration_hours }}" \
             --derivatives-interval 30 \
             --db-path /tmp/market_microstructure.sqlite3
+      - name: Build CEX spread/depth cost profile
+        continue-on-error: true
+        env:
+          TAKER_FEE_BPS_PER_SIDE: ${{ inputs.taker_fee_bps_per_side }}
+        run: |
+          if [ -n "$TAKER_FEE_BPS_PER_SIDE" ]; then
+            python -m scripts.trader_skills_cex_cost_profile \
+              --db /tmp/market_microstructure.sqlite3 \
+              --output /tmp/cex_cost_profile.json \
+              --taker-fee-bps-per-side "$TAKER_FEE_BPS_PER_SIDE"
+          else
+            python -m scripts.trader_skills_cex_cost_profile \
+              --db /tmp/market_microstructure.sqlite3 \
+              --output /tmp/cex_cost_profile.json
+          fi
       - name: Build event-study report
         run: |
           python -m scripts.microstructure_event_study \
             --db /tmp/market_microstructure.sqlite3 \
             --cost-bps 12 \
             --output /tmp/microstructure_event_study.json
+      - name: Upload CEX spread/depth cost profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-cex-cost-profile
+          path: /tmp/cex_cost_profile.json
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload raw research database
         if: always()
         uses: actions/upload-artifact@v4
