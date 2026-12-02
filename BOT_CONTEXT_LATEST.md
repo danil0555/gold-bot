@@ -1,6 +1,6 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #117 merged research-only; PR #119 docs-only archive merged to main)
+ > Updated: 2026-12-02 (PR #122 docs archive merged to main; PR #123 aggregation/holdout merged research-only; exact-head CI passed)
 > Canonical background: see `BOT_CONTEXT.md`. The authoritative current GitHub state is recorded at the top of this supplement and in the final checkpoint below; older dated checkpoints are historical.
 
 ## Current repository
@@ -182,3 +182,19 @@ This file and `chat_history/` contain structured project summaries, not full tra
 - Current capture workflow accepts 2.5–4.5h and uploads per-run artifacts separately; it does not yet aggregate multi-day runs. Next: verify #46848242685, implement safe multi-capture aggregation, then ask user to launch the first 4h capture. Do not request repeated runs until aggregation exists.
 - Old PR #10 directional branch was divergent; only the narrow correction was ported. Do not merge old research lineages wholesale.
 - Production Strategy B, risk/leverage/SL/TP, DB, credentials, signal delivery, orders and FadeHost remain untouched; no model approved for production.
+
+
+## Authoritative checkpoint — 2026-12-02 (after PR #123)
+
+- Current main includes PR #122 docs-only archive at `4932b35b48cddf6e09fe47be8d5970a9847c09e3`; no production files were changed by PR #122.
+- PR #123 merged only into `research/market-walkforward-regimes` as `1afec1539267147bfb11c156f9ff225460e3cb33`; exact PR head `2392342f3a99cf75379f7a983af66387e7e1124b`. Exact-head CI run #46889841218 passed: compile/import, 92 deterministic strategy/research tests and 5 EVAA tests.
+- First expanded CI run #46889508224 caught a missing `derivatives_snapshots` table in the new holdout test fixture; fixture was corrected and exact-head CI passed. Do not hide this initial failure when auditing the change history.
+- Post-merge research workflow #46890032085 on merge SHA `1afec153...` was still running at this checkpoint; verify final result before saying the research branch is fully green.
+- PR #123 adds `scripts/merge_microstructure_captures.py`, `scripts/microstructure_holdout.py`, regression tests, `.github/workflows/microstructure-multicapture-aggregate.yml` and `docs/microstructure-multicapture-aggregation.md`.
+- Merger is specific to the current legacy schema from `scripts/market_data_collector.py`; it is not the capture-v2 merger. Inputs are read-only; exact schema/PK, SQLite integrity and FK checks; non-empty WAL sidecars are rejected; duplicate file contents/paths, conflicting natural-key rows and existing output paths are rejected. Identical overlaps deduplicate while retaining per-source row provenance. Output is atomically created only after checks pass.
+- Source manifest records source SHA-256, path, byte size and table time bounds; collector events retain source ID and original event ID. Gaps are reported, not interpolated.
+- Coverage gate requires each symbol to have at least four common qualifying UTC dates with >=60 paired closed candle/feature minutes per date. This is not four full continuous 24-hour captures and is only a minimum screening gate.
+- Event-study rolling thresholds/returns now reset at missing-minute/capture boundaries. Holdout evaluator reserves latest common qualifying date, uses at least three earlier dates for training summaries, purges at least 15 minutes before holdout and clips labels to the holdout window.
+- New manual aggregation workflow accepts successful capture workflow run IDs, downloads `bingx-microstructure-capture` artifacts, merges them and outputs corrected event-study and chronological holdout reports. It is not yet run on real multi-day captures.
+- Next: verify post-merge CI; then first 4h read-only BTC/ETH/SOL capture. Inspect one artifact before requesting more sessions; later collect separate UTC-day runs and aggregate. Four dates are a minimum gate, not evidence of profitability.
+- Production Strategy B, risk/leverage/SL/TP, main.py, production DB, credentials, Telegram signal delivery, real-order settings, FadeHost and deployment remain untouched. No model approved for production.
