@@ -179,21 +179,25 @@ def label_signal(signal: sqlite3.Row, candles: list[sqlite3.Row]) -> dict[str, A
                 close = _finite(window[-1]["close"])
                 highs = [_finite(c["high"]) for c in window]
                 lows = [_finite(c["low"]) for c in window]
-                if close is None or any(v is None for v in highs + lows):
+                invalid_ohlc = (
+                    close is None or any(v is None for v in highs + lows)
+                    or any(float(lo) > float(hi) for lo, hi in zip(lows, highs))
+                    or close < float(lows[-1]) or close > float(highs[-1])
+                )
+                if invalid_ohlc:
                     label = {"status": "unavailable", "reason": "invalid_ohlc_value"}
                 else:
                     direction_return = ((close / entry) - 1.0) * side
-                    favourable = (
-                        (max(highs) / entry - 1.0) * side if side == 1
-                        else (entry - min(lows)) / entry
+                    favourable = max(
+                        0.0,
+                        (max(highs) / entry - 1.0) if side == 1
+                        else (entry - min(lows)) / entry,
                     )
-                    adverse = (
+                    adverse = min(
+                        0.0,
                         (min(lows) / entry - 1.0) if side == 1
-                        else (entry - max(highs)) / entry
+                        else (entry - max(highs)) / entry,
                     )
-                    # For SHORT, adverse is negative when price rises above entry.
-                    if side == -1:
-                        adverse = (entry - max(highs)) / entry
                     label = {
                         "status": "labelled",
                         "horizon_minutes": horizon,
