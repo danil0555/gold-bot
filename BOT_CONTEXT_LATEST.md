@@ -1,6 +1,17 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #124 docs archive merged; main `ac41310734f15a31940ff4206672527fa06a8027`; PR #123 post-merge research validation passed)
+> Updated: 2026-12-02 (PR #125 docs archive merged; main `890efc1e519bcf2da5e64d6c24663fc536bca1bd`)
+
+## Latest verified repository state — 2026-12-02
+
+- Main: `890efc1e519bcf2da5e64d6c24663fc536bca1bd`; PR #125 merged docs-only. Exact-head CI #46906747859 passed on `3a04efd41083a990fce9e700cfb9f97f0dc28357`.
+- CI passed compile/import, safe defaults, deterministic production regressions, Strategy B REST/reversal/quality checks, WS reconnect, historicalTrades probe unit tests and offline BCH/early-reversal tools. Optional online diagnostic/replay/backtest stages were skipped.
+- Research branch `1afec1539267147bfb11c156f9ff225460e3cb33`; post-merge run #46890032085 passed. 180d report: 28 symbols, no model approved; best 24h HGB PF 0.8732 / mean net -0.16013% at 12 bps. 3m microstructure smoke: 6 rows, zero events, insufficient clusters.
+- Next: manually start one 4h read-only BTC/ETH/SOL microstructure capture from Actions UI. The current connector cannot dispatch workflows; no capture is running. Then inspect artifact before further sessions.
+- Production main.py, Strategy B, risk/leverage/SL/TP, DB, credentials, signal delivery, order execution, FadeHost and deployment remain untouched.
+
+## Previous checkpoints (historical; superseded by the verified state above)
+
 
 ## Current verified checkpoint — 2026-12-02
 

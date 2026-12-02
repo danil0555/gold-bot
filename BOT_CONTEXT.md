@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-02 (main `ac41310734f15a31940ff4206672527fa06a8027`; PR #124 docs archive merged; PR #123 post-merge research workflow passed; see latest supplement).  
+> Last updated: 2026-12-02 (main `890efc1e519bcf2da5e64d6c24663fc536bca1bd`; PR #125 docs archive merged; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -629,3 +629,13 @@ Next work:
 - Next: start one 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT using the existing manual GitHub Actions workflow; inspect the artifact/schema and collector coverage before requesting further sessions. A single 4h run is exploratory only. Then gather separate UTC-day captures, run the provenance-safe multi-capture workflow, and evaluate holdout/event-study only after the coverage gate. Repeat the bounded historicalTrades cursor probe on a second symbol/time window when the manual workflow is available.
 - Current GitHub integration exposes read-only workflow inspection but no workflow_dispatch action in this session; the user must start the capture from GitHub Actions UI. No capture is running as of this checkpoint.
 - Production boundary unchanged: no main.py/Strategy B filter, risk/leverage/SL/TP, production DB, credentials, signal delivery, real-order execution, FadeHost or deployment changes. Real orders remain disabled; no model is approved for production.
+
+
+## Authoritative checkpoint — 2026-12-02 after PR #125
+
+- Current `main`: `890efc1e519bcf2da5e64d6c24663fc536bca1bd`. PR #125 (docs-only research checkpoint) merged successfully; merge commit `890efc1e519bcf2da5e64d6c24663fc536bca1bd`.
+- PR #125 exact head `3a04efd41083a990fce9e700cfb9f97f0dc28357`; CI run #46906747859 completed successfully. Compile/import, safe-default checks, deterministic addon/reliability/API/scan-diagnostics tests, signal/balance/position-sizing, atomic persistence, Strategy B score/REST/reversal gates, WebSocket reconnect lifecycle, bounded historicalTrades probe unit tests, BCH replay utility and early-reversal offline tests all passed. Optional online diagnostic/replay/backtest steps were skipped by workflow conditions; do not claim they ran.
+- Research branch remains `1afec1539267147bfb11c156f9ff225460e3cb33`; post-merge workflow #46890032085 passed. Artifact conclusions and 180d negative/insufficient results remain as documented below; no production model approved.
+- PR #125 updated the canonical prompt/context archive and the roadmap with the completed 180d results. This checkpoint supersedes the older main SHA `ac41310734f15a31940ff4206672527fa06a8027` referenced in earlier dated records.
+- Next operational step remains one 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT, SOL-USDT via GitHub Actions UI, branch `research/market-walkforward-regimes`. Current GitHub connector exposes workflow inspection/artifact download but no workflow_dispatch action; no capture has been started by this session. User may initiate it manually and share only the run URL.
+- No production runtime/main.py/Strategy B parameters/risk/leverage/SL/TP/DB/secrets/order execution/FadeHost/deployment changed. Real orders remain disabled.
