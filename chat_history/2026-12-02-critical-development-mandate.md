@@ -9,3 +9,6 @@
 - Added mandatory Moscow-time response footer: specify user's next action and next-contact interval plus exact Europe/Moscow (UTC+3) clock time calculated from current time source.
 - Production runtime, Strategy B parameters, DB, credentials, real orders, FadeHost and deployment remain unchanged.
 - This update is documentation/roadmap only and is being added to PR #127; exact-head CI must pass before merge.
+
+- PR #127: https://github.com/danil0555/gold-bot/pull/127; current exact head 0fc1f2557d1a12425b79116e2d1b71d45cd776ce (9 commits, 6 files), open and mergeable.
+- No exact-head Actions workflow runs or commit statuses were returned at the latest check; keep PR open pending validation or an explained docs-only CI path.
