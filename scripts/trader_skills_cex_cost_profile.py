@@ -134,8 +134,8 @@ def _summarize_symbol(rows: list[sqlite3.Row], notionals: list[float],
         result["cost_proxy"] = {
             "formula": "observed spread percentile + 2 * configured taker fee per side",
             "taker_fee_bps_per_side_assumed": fee_bps_per_side,
-            "round_trip_p50_bps": round(_quantile(spread, 0.50) + 2 * fee_bps_per_side, 4),
-            "round_trip_p90_bps": round(_quantile(spread, 0.90) + 2 * fee_bps_per_side, 4),
+            "spread_fee_proxy_p50_bps": round(_quantile(spread, 0.50) + 2 * fee_bps_per_side, 4),
+            "spread_fee_proxy_p90_bps": round(_quantile(spread, 0.90) + 2 * fee_bps_per_side, 4),
             "excludes_market_impact_and_funding": True,
         }
     for notional in notionals:
