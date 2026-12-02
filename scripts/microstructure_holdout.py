@@ -72,6 +72,10 @@ def evaluate(db_path: str, output: str, cost_bps: float = 12.0,
         (panel["minute_ts"] >= holdout_start)
         & (panel["minute_ts"] < holdout_end)
     ].copy()
+    # Keep every forward label inside the reserved holdout window.
+    for horizon in (1, 5, 15):
+        crosses_end = test["minute_ts"] + horizon * MINUTE_MS >= holdout_end
+        test.loc[crosses_end, f"fwd_{horizon}m"] = float("nan")
     if train.empty or test.empty:
         raise ValueError("chronological split produced an empty train or holdout panel")
 
