@@ -15,6 +15,10 @@ def make_panel_db(path, days=4, minutes_per_day=70):
           avg_book_imbalance20 REAL, avg_microprice_offset_bps REAL,
           avg_spread_bps REAL
         );
+        CREATE TABLE derivatives_snapshots (
+          symbol TEXT, ts_ms INTEGER, open_interest_base REAL,
+          funding_rate REAL, mark_price REAL, index_price REAL
+        );
         """)
         for day in range(days):
             for minute in range(minutes_per_day):
