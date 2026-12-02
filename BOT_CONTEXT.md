@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-02 (PR #122 docs archive on main; PR #123 multi-capture aggregation/holdout merged research-only; see latest context supplement and chat summary)  
+> Last updated: 2026-12-02 (main `ac41310734f15a31940ff4206672527fa06a8027`; PR #124 docs archive merged; PR #123 post-merge research workflow passed; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -616,3 +616,16 @@ Next work:
 - New manual workflow `.github/workflows/microstructure-multicapture-aggregate.yml` takes successful capture workflow run IDs, downloads original artifacts, aggregates them and generates corrected event-study/holdout reports. It has not yet been run on real multi-day captures.
 - Next: verify post-merge CI, run first 4-hour read-only BTC/ETH/SOL capture, inspect artifact, then collect separate UTC-day runs as needed and aggregate. Do not request repeated sessions before confirming the first artifact.
 - No production `main.py`, Strategy B filters, risk, leverage, SL/TP, production DB, credentials, signal delivery, real-order execution, FadeHost or deployment changes. No model approved for production.
+
+
+## Authoritative checkpoint — 2026-12-02 (after PR #124 and completed PR #123 research validation)
+
+- GitHub `main` is `ac41310734f15a31940ff4206672527fa06a8027`. PR #124 (documentation-only context/archive) merged successfully as this SHA. Exact-head CI run #46890496408 passed on `5a961565b530abd525d6f5e0ea1c7932ee3f02a7`; all production regression steps completed successfully. PR #124 changed documentation only.
+- PR #123 remains research-only on `research/market-walkforward-regimes`, merge SHA `1afec1539267147bfb11c156f9ff225460e3cb33`. Post-merge workflow #46890032085 completed successfully (run updated 2026-12-02 13:27:52 UTC); compile/import, deterministic research tests, EVAA helper tests, 3-minute read-only BingX microstructure smoke, event-study pipeline and 180-day walk-forward report all completed.
+- Inspected artifacts from #46890032085: `market-walkforward-regimes-180d` (artifact 15609575702), `microstructure-event-study-smoke` (15609081265), and `bingx-microstructure-smoke` (15607514127). The smoke event study had only 6 rows across BTC/ETH, zero detected events, and insufficient independent clusters; this validates pipeline execution only, not a market edge.
+- 180-day BingX-only walk-forward report: 28 symbols, three expanding train/validation/test folds, 12 bps baseline round-trip cost. No model is approved. At 12 bps, 24h Logistic produced 1,451 signals, mean net return -0.53862%, PF 0.7716; 24h HGB produced 3,122 signals, mean net return -0.16013%, PF 0.8732. 4h HGB produced 690 signals, mean net return -0.55411%, PF 0.4712; 4h Logistic and both 1h/12h model families produced no signals. Raising modeled costs to 20/30 bps worsened results. These are directional research screens, not executable portfolio backtests.
+- Data limitations remain: current listed universe and current quote-volume selection create survivorship/universe bias; funding cashflows, bid/ask execution, spread/slippage calibration, liquidation/OI history, portfolio sizing, overlap and margin are not fully simulated. Some symbols had missing hourly intervals (including a 49-hour gap in NCSINASDAQ1002USD-USDT and 50 hours in NCSISP5002USD-USDT); BTW-USDT had 256 leading missing hours. Do not silently drop outliers or gaps.
+- PR #123 merger/holdout implementation has passed exact-head CI #46889841218 (92 deterministic strategy/research tests + 5 EVAA tests) and post-merge workflow #46890032085. The real multi-capture aggregation workflow has not yet been run on multi-day captures.
+- Next: start one 4-hour read-only microstructure capture for BTC-USDT, ETH-USDT and SOL-USDT using the existing manual GitHub Actions workflow; inspect the artifact/schema and collector coverage before requesting further sessions. A single 4h run is exploratory only. Then gather separate UTC-day captures, run the provenance-safe multi-capture workflow, and evaluate holdout/event-study only after the coverage gate. Repeat the bounded historicalTrades cursor probe on a second symbol/time window when the manual workflow is available.
+- Current GitHub integration exposes read-only workflow inspection but no workflow_dispatch action in this session; the user must start the capture from GitHub Actions UI. No capture is running as of this checkpoint.
+- Production boundary unchanged: no main.py/Strategy B filter, risk/leverage/SL/TP, production DB, credentials, signal delivery, real-order execution, FadeHost or deployment changes. Real orders remain disabled; no model is approved for production.
