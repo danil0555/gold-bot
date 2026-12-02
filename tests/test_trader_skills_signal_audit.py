@@ -163,3 +163,22 @@ def test_invalid_ohlc_is_not_labelled(tmp_path):
     row = json.loads(output.read_text().splitlines()[1])
     assert row["labels"]["1bar"]["status"] == "unavailable"
     assert row["labels"]["1bar"]["reason"] == "invalid_ohlc_value"
+
+
+def test_open_outside_ohlc_range_is_not_labelled(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    con = sqlite3.connect(db)
+    con.execute(
+        "UPDATE market_candles SET open=105.0 "
+        "WHERE market='swap' AND symbol='BTC-USDT' AND interval='1m' "
+        "AND open_time=?",
+        (1796126400000 + 60_000,),
+    )
+    con.commit()
+    con.close()
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    assert row["labels"]["1bar"]["status"] == "unavailable"
+    assert row["labels"]["1bar"]["reason"] == "invalid_ohlc_value"
