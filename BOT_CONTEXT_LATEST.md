@@ -1,6 +1,18 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #122 docs archive merged to main; PR #123 aggregation/holdout merged research-only; exact-head CI passed)
+> Updated: 2026-12-02 (PR #124 docs archive merged; main `ac41310734f15a31940ff4206672527fa06a8027`; PR #123 post-merge research validation passed)
+
+## Current verified checkpoint — 2026-12-02
+
+- Main: `ac41310734f15a31940ff4206672527fa06a8027` (PR #124 docs-only merge). PR #124 exact-head CI #46890496408 passed on `5a961565b530abd525d6f5e0ea1c7932ee3f02a7`.
+- Research branch: PR #123 merge `1afec1539267147bfb11c156f9ff225460e3cb33`; post-merge workflow #46890032085 passed, including the microstructure smoke/event-study pipeline and 180d walk-forward report.
+- 180d/28-symbol results at 12 bps: 24h Logistic 1,451 signals, mean net -0.53862%, PF 0.7716; 24h HGB 3,122 signals, mean net -0.16013%, PF 0.8732; 4h HGB 690 signals, mean net -0.55411%, PF 0.4712. No model approved. 1h and 12h families produced no signals; 4h Logistic also produced none. Costs of 20/30 bps worsened results.
+- Three-minute smoke produced 6 BTC/ETH rows, zero event detections and insufficient clusters: pipeline validation only, not evidence of an edge.
+- Next: one 4h read-only BTC/ETH/SOL capture, inspect artifact, then separate UTC-day captures and provenance-safe aggregation/holdout. Current GitHub integration has no workflow_dispatch action, so user must start the capture manually from Actions. No capture currently running.
+- Production Strategy B, main.py, risk/leverage/SL/TP, DB, credentials, order execution, FadeHost and deployment remain untouched. No real orders; no production model.
+
+## Previous checkpoints (historical; superseded by the verified state above)
+
 > Canonical background: see `BOT_CONTEXT.md`. The authoritative current GitHub state is recorded at the top of this supplement and in the final checkpoint below; older dated checkpoints are historical.
 
 ## Current repository
