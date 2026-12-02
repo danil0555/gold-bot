@@ -18,7 +18,7 @@ Do not vendor either repository wholesale. Preserve upstream attribution and lic
 | ML feature construction | `market_research.py:add_features`, `build_panel` | `feature-engineering` | Reuse; enforce point-in-time availability |
 | Walk-forward / overfit | `market_walkforward.py`, holdout helpers | `walk-forward-validation`, `signal-classification` | Reuse; strengthen purging, untouched holdout and uncertainty |
 | CEX order flow / book | `market_data_collector.py`, `microstructure_event_study.py` | `market-microstructure-traditional` | Reuse; require feed-quality and event-cluster gates |
-| Costs / execution quality | fixed-bps research scenarios; signal estimated fee/slippage fields | `slippage-modeling` | Gap: calibrate fee, spread, impact, funding and fill uncertainty |
+| Costs / execution quality | fixed-bps research scenarios; signal estimated fee/slippage fields | `slippage-modeling` | Upstream skill is DEX/AMM-first; do not port constant-product, priority-fee or MEV formulas to BingX CEX. Adapt only total-cost accounting; calibrate CEX bid/ask, effective spread, depth impact, fees, funding and fill uncertainty |
 | Trade journal / outcome feedback | production `signals` + `signal_events`; no complete no-lookahead outcome ledger verified | `trade-journal` | New isolated read-only exporter added; labels are hypothetical markouts |
 | Risk management | production sizing / quality gates | `risk-management`, `position-sizing` | Use as analysis checklist only; never write production risk settings |
 | Entry/exit / time machine | production B signal and existing offline backtests | `trader-entry`, `trader-exit`, `trader-timemachine` | Borrow closed-bar and replay hygiene; discard US-equity opening-range/session assumptions |
@@ -29,7 +29,7 @@ Do not vendor either repository wholesale. Preserve upstream attribution and lic
 
 `scripts/trader_skills_signal_audit.py` opens an explicitly supplied SQLite database in read-only mode and exports a new JSONL research artifact. It reads `signals`, `signal_events`, and 1m `market_candles`; it does not write to the source DB or add schema.
 
-Labels are decision-time hypothetical markouts at 1/5/15/60/240 minutes, with MFE/MAE and stop/target first-touch diagnostics. It refuses to interpolate missing candles, marks same-candle stop/target touches ambiguous, hashes the database and WAL before/after, and refuses to overwrite an existing artifact. It does **not** model actual fills, fees, funding, spread, slippage, liquidation, portfolio overlap or actual user trades. Signal entry is not evidence of a fill.
+Labels are decision-time hypothetical markouts over 1/5/15/60/240 complete future one-minute bars, with MFE/MAE, stop/target first-touch diagnostics and actual elapsed seconds from signal creation. Because signals are not necessarily minute-aligned, these are bar-count horizons, not exact wall-clock minute horizons. It refuses to interpolate missing candles, marks same-candle stop/target touches ambiguous, hashes the database and WAL before/after, and refuses to overwrite an existing artifact. It does **not** model actual fills, fees, funding, spread, slippage, liquidation, portfolio overlap or actual user trades. Signal entry is not evidence of a fill.
 
 Example (only after a local copy of the DB has been obtained safely):
 
