@@ -15,10 +15,11 @@ Develop a research-only system that can discover and compare strategies across t
 ## Prioritized implementation plan
 
 ### P0 — finish trustworthy data foundation
-- [ ] Start and inspect one 4h read-only BTC/ETH/SOL microstructure capture.
-- [ ] Validate DB integrity, schema, per-symbol minute coverage, depth/trade coverage, timestamp alignment, collector events and gaps.
+- [x] Start one 4h read-only BTC/ETH/SOL capture: run #46935600634 is in progress on the pinned legacy research commit; inspect its artifacts after completion. API metadata does not independently expose the dispatched input values.
+- [ ] Validate DB integrity, schema, per-symbol minute coverage, depth/trade coverage, timestamp alignment, collector events and gaps. Draft PR #128 adds a read-only legacy-schema audit and a JSON artifact step for subsequent captures; tests are authored but exact-head CI is not yet verified.
 - [ ] Repeat bounded historicalTrades cursor probe on a second symbol/time window; do not design REST/WS backfill from one sample.
 - [ ] Collect separate UTC-day captures until the existing minimum coverage gate is met; run the provenance-safe multi-capture merger and inspect the holdout/event-study outputs.
+- [ ] Review older capture-v2/data-quality/pre-move discovery branches selectively. They contain potentially reusable research tools but are 92 commits behind main and have runtime/workflow divergence; do not merge wholesale.
 - [ ] Add/verify historical universe membership and delisted-contract coverage where sources permit.
 
 ### P1 — build the decision and outcome ledger (research-only first)
