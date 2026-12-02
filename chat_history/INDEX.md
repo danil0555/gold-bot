@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-02 — capture run and legacy quality audit](2026-12-02-capture-quality-audit.md): read-only capture #46935600634 is running; draft PR #128 adds legacy-schema quality audit and is awaiting exact-head validation. Older capture-v2 branches are divergent and must not be merged wholesale.
+- [2026-12-02 — capture run, legacy quality audit and decision-ledger review](2026-12-02-capture-quality-audit.md): read-only capture #46935600634 is running; draft PR #128 adds legacy-schema quality audit and awaits exact-head validation; read-only main.py review found accepted-only signal persistence, non-durable rejection reasons and no verified outcome writer. Older capture-v2 branches are divergent and must not be merged wholesale.
 
 - [2026-12-02 — EVAA outlier source audit](2026-12-02-evaa-outlier-source-audit.md): corrected PR #117 exact-head run #874 passed; all 40 run #867 EVAA anchors match BingX last-price returns exactly, mark-price corroborates the extreme moves; PR #117 merged into research branch only. PR #118 is the docs-only archive pending main CI.
 
