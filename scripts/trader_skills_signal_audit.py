@@ -20,8 +20,14 @@ HORIZONS_MINUTES = (1, 5, 15, 60, 240)
 MINUTE_MS = 60_000
 REQUIRED_COLUMNS = {
     "signals": {"id", "created_at", "market", "symbol", "side", "entry"},
-    "signal_events": {"signal_id", "event_type", "created_at"},
-    "market_candles": {"market", "symbol", "interval", "open_time", "open", "high", "low", "close"},
+    "signal_events": {
+        "id", "signal_id", "event_type", "old_status", "new_status",
+        "price", "reason", "created_at",
+    },
+    "market_candles": {
+        "market", "symbol", "interval", "open_time", "open", "high",
+        "low", "close", "volume",
+    },
 }
 
 
