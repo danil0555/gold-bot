@@ -61,3 +61,12 @@ Safety semantics:
 - First signal audit adapter now uses complete future 1m bars and stores actual elapsed seconds, validates SQL columns and OHLC values, and has LONG/SHORT and no-lookahead tests.
 - Production-vs-research main.py divergence documented: production e19e4bf... / 10% risk vs research base 2c6df3c... / 2% risk. Future replay must pin production source. Production remains unchanged.
 - 4h capture #46935600634 expected to finish around 01:05:54 Moscow; still no artifact at last check.
+
+
+## Continuation 2026-12-03 00:38 Moscow
+
+- Added third adapter scripts/trader_skills_cex_cost_profile.py and tests/test_trader_skills_cex_cost_profile.py. It reads existing microstructure collector SQLite DB read-only and reports spread/depth percentiles, gaps, sample coverage, displayed top-5/top-20 depth and notional-to-depth ratios. Optional verified taker fee creates a spread-plus-fee proxy; no impact, fill or actual slippage claim.
+- Updated microstructure-capture.yml to run this profile after capture and upload a separate artifact. Optional taker fee input defaults blank; existing event study retains fixed 12 bps scenario, which is not an empirically measured cost.
+- PR #129 latest head 925cd02498d907b7ec4713d8e75d07ea5fcc27d6. Exact-head run #46976217879: compile/runtime safe defaults/deterministic tests/EVAA tests pass so far; long read-only 180d spot-perpetual backtest was still running. Entire run not yet complete.
+- Previous one-test failure on explicit-offset timestamp without timezone was fixed; later exact-head deterministic test step passed.
+- Three research-only adapters now in PR: signal outcome markouts, scan-log partial candidate/rejection journal, CEX spread/depth profile. Production remains untouched.
