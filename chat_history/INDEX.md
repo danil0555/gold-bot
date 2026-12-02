@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): exact-head PR #129 CI passed on 1c187f96; 111 deterministic tests + 5 EVAA tests, public BingX smoke and 180d spot-perpetual backtest stage passed. PR #129 remains draft pending 4h capture artifact review.
+
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): continuation through 2026-12-03; PR #127 merged docs-only; PR #129 has three research-only adapters, latest exact-head tests passed but long backtest remains in progress.
 
 - [2026-12-02 — Trader Skills adaptation and audit](2026-12-02-trader-skills-adaptation.md): third adapter adds CEX spread/depth cost profile and capture-workflow artifact; PR #129 exact-head deterministic tests passed, longer 180d backtest still running at 00:38 Moscow.
