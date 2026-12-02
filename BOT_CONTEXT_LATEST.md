@@ -1,5 +1,28 @@
 # Trading Bot — latest verified context supplement
 
+> Updated: 2026-12-02 after capture run #46935600634 started and research PR #128 was opened. See verified details below.
+
+## Latest checkpoint — read-only capture and quality audit (2026-12-02)
+
+- User supplied run URL: https://github.com/danil0555/gold-bot/actions/runs/46935600634.
+- Run #46935600634 is the legacy Read-only BingX microstructure capture, run 8, on research/market-walkforward-regimes, pinned to 1afec1539267147bfb11c156f9ff225460e3cb33. At the latest check the job was still in progress at the capture step; preparation, dependency installation and input validation succeeded; event study and artifact uploads were pending; no artifacts existed yet.
+- The API run object does not expose workflow input values. The expected user-selected parameters are 4 hours and BTC-USDT, ETH-USDT, SOL-USDT, but do not describe them as independently confirmed from the run metadata.
+- The running capture is pinned to the old commit and is unaffected by subsequent research changes. It remains read-only, writes a separate SQLite database and does not place orders or modify production.
+- New draft PR #128: https://github.com/danil0555/gold-bot/pull/128, branch research/legacy-capture-quality-audit, based on research/market-walkforward-regimes. Latest head after regex fix: 76a1241759be69287dfbf7b8360a22162b21cd4f. It adds a read-only legacy capture audit, tests, a capture workflow step/artifact and a research validation test entry. Audit covers SQLite integrity/FK checks, required schema, per-symbol closed-candle gaps, candle-feature alignment, trade/depth/derivatives coverage, collector reconnect/errors and expected WebSocket subscription acknowledgements. Tests are authored but no CI run has yet been verified for this draft PR. Do not call it validated or merge before exact-head tests.
+- The current capture run #46935600634 does not contain PR #128's quality-audit step because its checkout is pinned to 1afec153...; apply the audit to a later capture or audit its downloaded DB separately.
+- Repository-wide audit found numerous old draft PRs and divergent research branches. Some capture-v2 branches contain useful data-quality and pre-move discovery work, but are 92 commits behind main and touch main.py/workflows; do not merge wholesale. Salvage isolated research-only tools only after schema and provenance review.
+- Current main main.py has RISK_PERCENT = 10.0, and main's Python validation asserts 10.0. An older research branch's validation asserts 2.0; do not confuse that stale research snapshot with current main or alter production settings during this research task.
+- PR #127 remains the open documentation/roadmap PR. This checkpoint is being added to its docs branch; PR #127 is not merged.
+- Production Strategy B, risk/leverage/SL/TP, production DB, secrets, order execution, FadeHost and deployment remain untouched. No real orders; no deployment authorized.
+
+## Current open documentation PR — PR #127
+
+- PR: https://github.com/danil0555/gold-bot/pull/127
+- Title: Update bot continuity prompt and research self-improvement roadmap.
+- Base: main at e19e4bf7063606f36aae1a697b43a65e2a3481c2.
+- Adds the user's critical-thinking/project-wide review mandate, strategy discovery beyond B, a research-only self-improvement roadmap, Moscow-time handoff format, and planned_tasks/research-wide-strategy-self-improvement.md.
+- No production code, strategy parameters, DB, credentials, order execution, FadeHost or deployment changes.
+
 > Updated: 2026-12-02 (PR #126 docs archive merged; main e19e4bf7063606f36aae1a697b43a65e2a3481c2)
 
 ## Current open documentation PR — PR #127
