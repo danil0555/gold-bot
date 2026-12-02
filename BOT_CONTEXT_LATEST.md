@@ -1,6 +1,6 @@
 # Trading Bot — latest verified context supplement
 
- > Updated: 2026-12-02 (PR #122 docs archive merged to main; PR #123 aggregation/holdout merged research-only; exact-head CI passed)
+> Updated: 2026-12-02 (PR #122 docs archive merged to main; PR #123 aggregation/holdout merged research-only; exact-head CI passed)
 > Canonical background: see `BOT_CONTEXT.md`. The authoritative current GitHub state is recorded at the top of this supplement and in the final checkpoint below; older dated checkpoints are historical.
 
 ## Current repository
