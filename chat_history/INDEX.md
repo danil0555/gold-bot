@@ -66,3 +66,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Resume from 4h read-only BTC/ETH/SOL microstructure capture and second-symbol historicalTrades cursor probe; use current canonical and latest context files first.
 
 - [2026-12-02 — directional microstructure scoring correction](2026-12-02-directional-microstructure-scoring-correction.md): PR #121 merged research-only; event evaluator now scores SHORT hypotheses with inverted returns, adds a four-independent-24h-cluster gate. Single 4h capture is exploratory only; multi-capture provenance/holdout workflow is now the next blocker.
+
+- [2026-12-02 — provenance-safe microstructure multi-capture aggregation](2026-12-02-multicapture-aggregation.md): PR #123 merged research-only; provenance-preserving SQLite merger, four-UTC-date coverage gate, gap-reset event windows and purged chronological holdout added; exact-head CI #46889841218 passed (92 + 5 tests); post-merge CI #46890032085 pending.
