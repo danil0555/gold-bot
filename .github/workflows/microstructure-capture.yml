@@ -42,6 +42,7 @@ jobs:
           TAKER_FEE_BPS_PER_SIDE: ${{ inputs.taker_fee_bps_per_side }}
         run: |
           python - <<'PY'
+          import math
           import os
           hours = float(os.environ["DURATION_HOURS"])
           symbols = [s.strip() for s in os.environ["SYMBOLS"].split(",") if s.strip()]
@@ -50,8 +51,10 @@ jobs:
               raise SystemExit("duration_hours must be between 2.5 and 4.5")
           if not 2 <= len(symbols) <= 20 or any(not s.endswith("-USDT") for s in symbols):
               raise SystemExit("Provide 2 to 20 USDT-M symbols")
-          if fee_raw and float(fee_raw) < 0:
-              raise SystemExit("taker_fee_bps_per_side must be non-negative")
+          if fee_raw:
+              fee = float(fee_raw)
+              if not math.isfinite(fee) or fee < 0:
+                  raise SystemExit("taker_fee_bps_per_side must be finite and non-negative")
           print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols; fee assumption {'provided' if fee_raw else 'omitted'}")
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
