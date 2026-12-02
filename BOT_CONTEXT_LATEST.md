@@ -1,6 +1,16 @@
 # Trading Bot — latest verified context supplement
 
-> Updated: 2026-12-02 (PR #126 docs archive merged; main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`)
+> Updated: 2026-12-02 (PR #126 docs archive merged; main e19e4bf7063606f36aae1a697b43a65e2a3481c2)
+
+## Current open documentation PR — PR #127
+
+- PR: https://github.com/danil0555/gold-bot/pull/127
+- Title: Update bot continuity prompt and research self-improvement roadmap.
+- Base: main at e19e4bf7063606f36aae1a697b43a65e2a3481c2.
+- Current exact head: 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; 9 commits, 6 changed files; documentation/roadmap only.
+- PR is open and mergeable. At the latest check, no workflow runs and no commit status checks were returned for this exact head. Do not merge until the configured exact-head validation requirement is satisfied or the reason no CI is triggered is established and a safe alternative is documented.
+- Adds the user's critical-thinking/project-wide review mandate, strategy discovery beyond B, a research-only self-improvement roadmap, Moscow-time handoff format, and planned_tasks/research-wide-strategy-self-improvement.md.
+- No production code, strategy parameters, DB, credentials, order execution, FadeHost or deployment changes.
 
 ## Latest verified repository state — 2026-12-02
 
