@@ -728,3 +728,11 @@ Read-only review of current main.py:
 - PR #129 also contains a partial read-only parser for existing bot logs: B_REJECT, B_ACCEPT, B_NOT_SAVED, SKIP, API_ERROR and INTERNAL_ERROR events.
 - It does not infer a timezone. Naive log timestamps require an explicit IANA timezone before UTC joins; source offsets are accepted; ambiguous/nonexistent DST times remain unnormalized.
 - This is not a full decision ledger because it lacks complete decision-time feature snapshots and actual trade fills/outcomes.
+
+
+## Trader Skills CEX cost profile
+
+- PR #129 adds a read-only descriptive CEX spread/depth profile over the existing microstructure collector schema.
+- It reports spread and displayed depth coverage/percentiles and notional-to-depth ratios. An optional explicitly verified taker fee yields only a spread-plus-fee proxy.
+- It cannot estimate market impact, fill probability, actual slippage or funding cashflows because collector data aggregates depth rather than retaining individual price levels. Do not describe it as a complete execution-cost model.
+- The capture workflow uploads this profile as a separate artifact; the existing event study's fixed 12 bps scenario remains a separate assumption.
