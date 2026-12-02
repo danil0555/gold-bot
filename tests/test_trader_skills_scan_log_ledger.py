@@ -13,7 +13,7 @@ def write_log(path: Path, text: str):
 def test_parses_accept_reject_skip_and_scan_summary_with_explicit_utc(tmp_path):
     source = tmp_path / "bot.log"
     output = tmp_path / "ledger.jsonl"
-    write_log(source, """2026-12-03 00:00:00,000 | INFO | SCAN #7 START market=USDT-M planned=3 strategies=B
+    write_log(source, """2026-12-03 00:00:00,000 | INFO | SCAN #7 START market=USDT-M Futures planned=3 strategies=B
 2026-12-03 00:00:01,000 | INFO | SCAN #7 BTC-USDT ANALYSIS_START progress=1/3
 2026-12-03 00:00:03,000 | INFO | SCAN #7 BTC-USDT B_REJECT stage=strategy_filter reason=ADX ниже минимального порога
 2026-12-03 00:00:04,000 | INFO | SCAN #7 ETH-USDT B_ACCEPT side=LONG quality=91.5 net_rr=1.42
