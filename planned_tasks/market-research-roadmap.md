@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-02  
 **Research branch:** `research/market-walkforward-regimes`  
-**Latest research head:** `16bf637b49895d92e5e00d8ae88d52bf141fbe39` (PR #115 merged)  
+**Latest research head:** `1afec1539267147bfb11c156f9ff225460e3cb33` (PR #123 merged; post-merge CI #46890032085 pending)  
 **Production boundary:** No changes to Strategy B, production runtime, DB, credentials, order execution or FadeHost deployment.
 
 ## Completed
@@ -13,7 +13,7 @@
 - [x] Extend diagnostics to the full requested fetch window and add bounded best/worst signal attribution (PR #115).
 - [x] Require every candle from next-open entry through horizon close to be present before creating forward labels; add 4h/24h internal-gap regression tests (PR #115).
 - [x] Stabilize the collector's minute-boundary fixture race (PR #115).
-- [x] Complete exact-head run #867 and inspect its 180-day artifact.
+- [x] Complete exact-head run #867 and inspect its 180-day artifact.\n- [x] Implement provenance-safe aggregation for current legacy microstructure captures (PR #123).\n- [x] Preserve source hashes, time bounds, per-row provenance and collector-event origins; fail closed on conflicts, duplicate artifacts, incompatible schemas, WAL sidecars and output overwrite.\n- [x] Add four-UTC-date/60-paired-minute coverage gate per symbol and gap diagnostics; do not interpolate missing minutes.\n- [x] Reset rolling event-study windows across missing-minute/capture boundaries.\n- [x] Add chronological latest-date holdout with >=3 earlier dates and 15-minute training purge.
 
 ## Current evidence and decisions — run #867
 - 30 symbols / 4,559 expected hourly rows each. 28 have complete coverage; NCSINASDAQ1002USD-USDT has 49 internal missing hours (1.075%); NCSKANTHROPIC2USD-USDT has 2 (0.044%); no leading/trailing gaps. EVAA has complete hourly coverage.
@@ -73,11 +73,14 @@ Research outputs remain disconnected from live signals. No Strategy B filter/ris
 - [x] Exact-head CI #46848013993 passed on PR head `7bd05864f9d2d33f0c50f4b052c9bc348047ef0a`; PR #121 merged research-only at `adeefafa6687e64a505868c55d94345af44f8dc5`.
 - [ ] Verify post-merge research workflow #46848242685 on merge SHA before considering the research branch fully green.
 
-## Revised evidence requirements and next execution sequence
-1. [ ] Implement provenance-safe aggregation of multiple capture artifacts. Preserve exact capture/session identity; do not treat repeated observations of the same symbol/minute as independent outcomes; audit SQLite integrity, foreign keys, missing/off-grid candles, feature coverage, session overlaps and reconnect gaps.
-2. [ ] Build chronological multi-day holdout over at least four independent 24h clusters (prefer more than four) with a purge gap and no training/validation leakage. A single 4h capture is only collector/feature smoke and exploratory association analysis, not a strategy validation.
-3. [ ] After aggregation workflow is ready, run first 4h read-only BTC/ETH/SOL capture, inspect artifact, then schedule separate UTC-day captures as required by coverage. Current workflow uploads per-run artifacts but does not yet merge them.
-4. [ ] Compare corrected directional event hypotheses and event-agnostic features after fees, spread, slippage and realistic entry assumptions. Require cross-symbol breadth and regime-specific results; account for multiple testing.
-5. [ ] Only after a robust out-of-sample candidate exists, compare it against production Strategy B in a separate read-only backtest. No production changes or real orders without separate explicit approval.
+## Revised evidence requirements and next execution sequence — after PR #123
 
-**Important:** do not call the 4h sample a profitable strategy result. Four independent 24h clusters are a minimum inference gate, not a guarantee of statistical power or profitability.
+1. [x] Implement provenance-safe aggregation for the current capture schema. PR #123 merged research-only at `1afec1539267147bfb11c156f9ff225460e3cb33`; exact-head CI #46889841218 passed on `2392342f3a99cf75379f7a983af66387e7e1124b` (92 deterministic tests + 5 EVAA tests). The merger is read-only, preserves source and row provenance, deduplicates exact overlaps, rejects conflicting overlaps and never overwrites source/output files.
+2. [x] Add a minimum coverage gate (four common qualifying UTC dates per symbol, >=60 paired closed candle/feature minutes per date), gap reporting, gap-reset rolling windows and chronological holdout with >=3 earlier dates plus 15-minute purge. This is a minimum screening gate, not four full continuous days and not proof of edge.
+3. [ ] Verify post-merge research workflow #46890032085 on merge SHA `1afec1539267147bfb11c156f9ff225460e3cb33`.
+4. [ ] After post-merge CI succeeds, run first 4-hour read-only BTC/ETH/SOL capture. Inspect the artifact and schema before requesting additional sessions.
+5. [ ] Collect independent UTC-day sessions until all symbols pass the gate; prefer materially more coverage than the minimum. Then launch the multi-capture aggregation workflow using successful capture run IDs and inspect provenance, overlaps, gaps, event study and holdout report.
+6. [ ] Compare corrected directional event hypotheses and event-agnostic features after fees, spread, slippage and realistic entry assumptions. Require cross-symbol breadth and multiple market regimes; account for multiple testing.
+7. [ ] Only after a robust out-of-sample candidate exists, compare it against production Strategy B in a separate read-only backtest. No production changes or real orders without separate explicit authorization.
+
+**Important:** a 4-hour sample remains exploratory. Four qualifying UTC dates with 60 paired minutes each are a minimum screening threshold, not a guarantee of statistical power, full-day coverage, independence or profitability.
