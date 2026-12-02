@@ -16,7 +16,7 @@ description: >-
 3. Classify regime using only information available at decision time: trend/range, realized volatility, liquidity/spread, funding and (where measured) open-interest state. Keep missing/uncertain regime explicit.
 4. Analyze LONG and SHORT symmetrically. Explain the structural thesis, invalidation, entry trigger, stop, target, time horizon and what evidence would falsify the idea.
 5. Assess execution feasibility: bid/ask, spread, fee tier assumptions, expected slippage, funding over holding time, depth and stop-gap risk. A chart price is not a fill.
-6. Compare the candidate against frozen Strategy B and simple baselines on identical decision timestamps, symbols, labels and costs. Keep C/D/E and experimental methods research-only.
+6. Compare the candidate against frozen production Strategy B and simple baselines on identical decision timestamps, symbols, labels and costs. Pin the exact production commit and verify the Strategy B function/constants before replay; never substitute a divergent research-branch copy. Keep C/D/E and experimental methods research-only.
 7. Evaluate at multiple horizons. Use purged chronological walk-forward, an untouched holdout, event-clustered uncertainty, sample counts, regime/symbol breakdowns and cost sensitivity.
 8. For past signals, distinguish no signal, rejected candidate, emitted signal, expired/cancelled signal and actual user-confirmed trade. Never infer an actual fill from a signal record.
 9. Attribute outcomes: direction error, timing error, regime mismatch, missed move, stale data, quote/cost error, stop/target ambiguity or insufficient data.
