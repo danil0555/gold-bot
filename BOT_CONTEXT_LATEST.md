@@ -1,3 +1,17 @@
+## Trader Skills continuation — 2026-12-03 00:38 Moscow
+
+- PR #129 latest head \`925cd02498d907b7ec4713d8e75d07ea5fcc27d6\`, still draft/open and research-only.
+- Three adapters now exist:
+  1. \`trader_skills_signal_audit.py\`: read-only SQLite accepted-signal markouts over 1/5/15/60/240 complete future 1m bars, actual elapsed seconds, no-lookahead boundary, no interpolation, SQL/OHLC validation, source DB/WAL fingerprint and no-overwrite.
+  2. \`trader_skills_scan_log_ledger.py\`: read-only scan-log parser for per-symbol B_REJECT/B_ACCEPT/B_NOT_SAVED/SKIP/API_ERROR/INTERNAL_ERROR/cancellation. Explicit timezone only; source offsets supported; DST ambiguous/nonexistent local times remain unnormalized; incomplete scans retained. Partial log journal only, not a full decision ledger.
+  3. \`trader_skills_cex_cost_profile.py\`: read-only CEX spread/depth coverage report from existing collector DBs; spread/depth percentiles, gaps, bid/ask depth ratios for configurable notionals, optional verified taker fee proxy. No market-impact/fill/slippage inference because collector stores aggregated depth, not full price levels.
+- Research capture workflow in PR #129 now runs the CEX profile after collection and uploads a separate artifact. Optional fee input defaults blank; existing event study still uses fixed 12 bps scenario, clearly separate from observed profile. No production changes.
+- Exact-head run #46976217879 targets \`925cd024...\`. Compile, runtime safe-default import, deterministic research tests and EVAA regression tests are being validated; deterministic test step has passed. Long read-only 180-day spot-perpetual backtest was still in progress at 00:38 Moscow. Do not mark the entire workflow successful until it finishes.
+- Earlier failure on run #46974844838 was one parser test: explicit source timestamp offset was rejected when no timezone flag was supplied. Fixed normalizer to parse source offsets before requiring timezone; later exact-head test run passed that test, DST and scan tests.
+- Production baseline guard remains: production main \`e19e4bf...\`, risk 10%; research base \`2c6df3c...\`, risk 2%. Exact production source must be pinned for future B replay.
+- 4h capture #46935600634 still needs artifact/status recheck; expected finish around 01:05:54 Moscow. At last check it remained in progress and had no artifacts.
+- No production code, DB/schema, B, C/D/E, risk/leverage/SL/TP, secrets, FadeHost or deployment changed. No orders.
+
 ## Trader Skills adapter update — 2026-12-03 00:30 Moscow
 
 - PR #129 latest head: \`62c4dd34541957f5efb8c03c1affb1206e0ad004\`; latest exact-head CI had not yet appeared at checkpoint. Previous run #46974747844 targeted earlier head \`c7bcc2d...\` and was in progress; don't treat it as validation of latest head.
