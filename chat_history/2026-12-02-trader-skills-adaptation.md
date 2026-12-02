@@ -1,0 +1,53 @@
+# Trader Skills adaptation and audit — 2026-12-02
+
+## User authorization
+The user authorized using Trader Skills both as the assistant's analysis method and as research-only modules in gold-bot.
+
+## Upstream audit
+- agiprolabs/claude-trading-skills, audited tree pinned to 981e1d736cdc02bdc1c55c74ec9224e956414706.
+- Jakeschincariol/day-trader-skill, audited tree pinned to 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd.
+- Both upstream repositories identify MIT licensing. No upstream source code was copied or executed.
+- AGIPro's regime detection, feature engineering, walk-forward, CEX microstructure, slippage and trade-journal methods map better to BingX futures.
+- Jake's scanner, entry timer, time machine and risk manager are built around US equities, Yahoo/Nasdaq data and US market sessions. Only general methodology (closed-bar confirmation, replay, explicit risk gates) is portable without substantial adaptation.
+- ChatGPT cannot install Claude's slash commands natively. The repo now contains an Agent-Skill-style analysis protocol that can be used as the project checklist.
+
+## Repository audit
+- Existing research tools already cover OHLCV research, market features, walk-forward folds/regimes, BingX WS/depth collection, microstructure event study, provenance-safe capture aggregation and holdout evaluation.
+- Production main.py has signals, signal_events and market_candles.
+- Current accepted-signal persistence is not a complete learning ledger: rejected candidates are not durably stored; signals.result has no verified writer; no verified SL/TP outcome writer exists; market_candles is pruned to the latest 1,500 rows per market/symbol/interval.
+- Therefore a complete self-learning feedback loop still does not exist. The new exporter is a first, limited historical-signal audit adapter, not a complete candidate ledger.
+
+## Initial safe integration
+Draft PR #129: https://github.com/danil0555/gold-bot/pull/129
+
+Branch: research/trader-skills-adaptation
+Base: research/market-walkforward-regimes at 2c6df3c17e01ef0ed712e86248218f4baa27bc22
+Latest exact head at checkpoint: a4c10279b54c675c2c0fe58383742b4f3068f843
+
+Files:
+- research/trader-skills/README.md — compatibility map and roadmap.
+- research/trader-skills/SKILL.md — research-only crypto perpetual analysis workflow, usable as the assistant's checklist.
+- scripts/trader_skills_signal_audit.py — explicit-path, read-only SQLite exporter for accepted signals, lifecycle events and hypothetical 1/5/15/60/240-minute markouts from later 1m candles.
+- tests/test_trader_skills_signal_audit.py — tests for read-only behavior, missing-candle abstention, same-candle SL/TP ambiguity, no-overwrite and strict decision-minute exclusion.
+
+Safety semantics:
+- No production DB writes or schema migration.
+- Signal entry is a hypothetical reference, not a confirmed fill.
+- No fees, funding, spread, slippage, liquidation or portfolio allocation modeled.
+- No missing-minute interpolation; labels are unavailable across gaps.
+- Source DB and WAL are fingerprinted before/after; existing output is never overwritten.
+- No exchange order, broker adapter, private endpoint, secret or deployment change.
+
+## Validation / unresolved
+- PR #129 exact-head workflow #46967658840 was in_progress at checkpoint on a4c10279...; do not call tests passed until exact head completes.
+- PR #128 exact-head validation #46940487665 passed on a355b0e...; PR remains draft/open and unmerged.
+- PR #127 exact-head docs validation #46940740568 passed on bbd6348...; PR remains open.
+- Capture #46935600634 remained in_progress, pinned to old research SHA 1afec153..., no artifacts at last check. Expected 4h finish ~01:06 Moscow on 2026-12-03; run metadata does not expose the requested symbols/duration.
+- Production main remains e19e4bf... No production code, DB, strategy, risk, leverage, SL/TP, credentials, FadeHost or deployment changes.
+
+## Next steps
+1. Inspect PR #129 exact-head CI and correct any failures before further modules.
+2. Review label time alignment and exporter output semantics; only use a copied, checkpointed DB when available.
+3. Build the missing decision/rejection ledger as a separate research-only capture path, not by altering production schema.
+4. Add empirical execution-cost calibration and expand regime/strategy comparisons on common samples.
+5. Keep B frozen as control; research C/D/E and independent candidates without production promotion.
