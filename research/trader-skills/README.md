@@ -112,7 +112,10 @@ an executable cost estimate. The collector stores aggregated depth values,
 not individual price levels; therefore the adapter cannot calculate a book
 walk, market impact, fill probability or actual slippage. Funding and latency
 are also excluded. It never writes to the collector DB and refuses to
-overwrite an existing report.
+overwrite an existing report. The capture workflow now runs this profile after
+collection and uploads a separate artifact; a taker-fee assumption is optional
+and must be verified by the operator. The existing event study still uses its
+fixed 12 bps scenario, which is not an empirically measured execution cost.
 
 Example:
 
