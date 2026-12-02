@@ -80,12 +80,14 @@ def normalize_log_timestamp(raw: str, zone: ZoneInfo | None) -> tuple[str | None
 
     first = naive.replace(tzinfo=zone, fold=0)
     second = naive.replace(tzinfo=zone, fold=1)
-    if first.utcoffset() != second.utcoffset():
-        return None, "ambiguous_local_time"
-    roundtrip = first.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
-    if roundtrip != naive:
+    first_valid = first.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) == naive
+    second_valid = second.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) == naive
+    if not first_valid and not second_valid:
         return None, "nonexistent_local_time"
-    return first.astimezone(timezone.utc).isoformat(), "normalized_from_explicit_timezone"
+    if first_valid and second_valid and first.utcoffset() != second.utcoffset():
+        return None, "ambiguous_local_time"
+    chosen = first if first_valid else second
+    return chosen.astimezone(timezone.utc).isoformat(), "normalized_from_explicit_timezone"
 
 
 def _number(value: str | None) -> float | None:
