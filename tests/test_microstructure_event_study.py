@@ -133,3 +133,16 @@ def test_event_summary_keeps_long_hypotheses_in_forward_direction():
     assert long["hypothesis_direction"] == "LONG"
     assert long["horizons"]["15m"]["mean_gross_bps"] == 20.0
     assert long["horizons"]["15m"]["mean_net_bps"] == 8.0
+
+
+def test_past_only_windows_reset_after_capture_gap():
+    panel = synthetic_panel(220)
+    panel.loc[100:, "minute_ts"] += 3_600_000
+    panel.loc[40:99, "taker_imbalance"] = -0.9
+    result = add_past_only_events(panel, lookback=60, min_periods=60)
+    assert np.isnan(result.loc[100, "ret_1m"])
+    assert np.isnan(result.loc[100, "taker_q20"])
+    # The rolling threshold becomes available only after 60 contiguous
+    # observations have accumulated inside the new segment.
+    assert np.isnan(result.loc[159, "taker_q20"])
+    assert np.isfinite(result.loc[160, "taker_q20"])
