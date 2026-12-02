@@ -1,0 +1,94 @@
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from scripts.trader_skills_signal_audit import export_ledger
+
+
+def make_db(path: Path, *, gap_at=None, both_hit=False):
+    con = sqlite3.connect(path)
+    con.executescript("""
+    CREATE TABLE signals (
+        id INTEGER PRIMARY KEY, created_at TEXT, market TEXT, symbol TEXT, side TEXT,
+        entry REAL, sl REAL, tp REAL, strategy_version TEXT, quality_score REAL,
+        market_regime TEXT, status TEXT, result TEXT
+    );
+    CREATE TABLE signal_events (
+        id INTEGER PRIMARY KEY, signal_id INTEGER, event_type TEXT, old_status TEXT,
+        new_status TEXT, price REAL, reason TEXT, created_at TEXT
+    );
+    CREATE TABLE market_candles (
+        market TEXT, symbol TEXT, interval TEXT, open_time INTEGER, open REAL,
+        high REAL, low REAL, close REAL, volume REAL
+    );
+    INSERT INTO signals VALUES
+      (1, '2026-12-01T12:00:15+00:00', 'swap', 'BTC-USDT', 'LONG',
+       100.0, 98.0, 103.0, 'B', 90.0, 'trend', 'EXPIRED', NULL);
+    INSERT INTO signal_events VALUES
+      (1, 1, 'created', NULL, 'ACTIVE', 100.0, 'Strategy B', '2026-12-01T12:00:15+00:00');
+    """)
+    for minute in range(1, 242):
+        if minute == gap_at:
+            continue
+        stamp = 1_796_? 
+        # replaced below with an exact UTC epoch in the fixture builder
+        stamp = 1796126400000 + minute * 60_000
+        open_price = 100.0
+        high = 104.0 if both_hit and minute == 1 else 101.0
+        low = 97.0 if both_hit and minute == 1 else 99.0
+        close = 101.0 if minute >= 5 else 100.5
+        con.execute(
+            "INSERT INTO market_candles VALUES (?, ?, '1m', ?, ?, ?, ?, ?, ?)",
+            ('swap', 'BTC-USDT', stamp, open_price, high, low, close, 10.0),
+        )
+    con.commit()
+    con.close()
+
+
+def test_exports_read_only_hypothetical_labels_and_event_history(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    before = db.read_bytes()
+    meta = export_ledger(db, output)
+    records = [json.loads(line) for line in output.read_text().splitlines()]
+    assert meta["signals_exported"] == 1
+    assert records[0]["record_type"] == "metadata"
+    row = records[1]
+    assert row["label_type"].startswith("hypothetical_")
+    assert row["labels"]["5m"]["status"] == "labelled"
+    assert row["labels"]["5m"]["close_markout_bps"] == 100.0
+    assert row["labels"]["5m"]["costs_applied"] is False
+    assert row["signal_events"][0]["event_type"] == "created"
+    assert db.read_bytes() == before
+
+
+def test_missing_minute_is_not_interpolated(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db, gap_at=3)
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    assert row["labels"]["5m"]["status"] == "unavailable"
+    assert row["labels"]["5m"]["reason"] == "missing_or_duplicate_1m_candles"
+
+
+def test_same_candle_stop_and_target_touch_is_ambiguous(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db, both_hit=True)
+    export_ledger(db, output)
+    row = json.loads(output.read_text().splitlines()[1])
+    assert row["labels"]["1m"]["first_level_touch"] == "ambiguous_same_candle"
+
+
+def test_existing_output_is_never_overwritten(tmp_path):
+    db = tmp_path / "source.sqlite"
+    output = tmp_path / "ledger.jsonl"
+    make_db(db)
+    output.write_text("keep me")
+    with pytest.raises(FileExistsError):
+        export_ledger(db, output)
+    assert output.read_text() == "keep me"
