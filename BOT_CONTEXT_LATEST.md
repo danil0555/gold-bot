@@ -1,3 +1,16 @@
+## Trader Skills adaptation checkpoint — 2026-12-02 23:50 Moscow
+
+- User explicitly authorized using Trader Skills both as the assistant's analysis method and as research-only modules in gold-bot.
+- Audited public upstreams: AGIPro claude-trading-skills pinned to 981e1d736cdc02bdc1c55c74ec9224e956414706; Jake Schincariol day-trader-skill pinned to 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd. Both identify MIT licensing. No upstream code has been copied or executed.
+- Compatibility finding: AGIPro regime detection, feature engineering, walk-forward, CEX microstructure, slippage and trade-journal methods are more applicable. Jake's scanner/entry/time-machine/risk workflow is mostly equity-session/Yahoo/Nasdaq oriented; only general closed-bar, replay and risk-check principles are portable. No blind port.
+- Created draft research-only PR #129: https://github.com/danil0555/gold-bot/pull/129. Branch research/trader-skills-adaptation, base research/market-walkforward-regimes at 2c6df3c17e01ef0ed712e86248218f4baa27bc22, latest exact head a4c10279b54c675c2c0fe58383742b4f3068f843.
+- PR #129 adds research/trader-skills/README.md (compatibility map), research/trader-skills/SKILL.md (assistant/research analysis protocol), scripts/trader_skills_signal_audit.py and deterministic tests. Exporter opens an explicitly supplied SQLite copy read-only; includes accepted signals/events and hypothetical 1/5/15/60/240m markouts from later 1m candles; no interpolation; ambiguous same-candle stop/target; hashes DB/WAL before/after; refuses overwrite. It is not a full decision ledger: rejected candidates are not persisted by production, market_candles are pruned, and this exporter does not model fills/costs/funding.
+- Exact-head PR #129 workflow run #46967658840 is in_progress on a4c10279...; no pass claim until completed. Earlier run #46967595256 was on the previous head a1dae650....
+- PR #128 exact-head validation run #46940487665 completed successfully on a355b0e531e23eb2bff12c7c0ae4040b55346b47; PR #128 remains draft/open pending review, not merged.
+- PR #127 exact-head docs validation run #46940740568 passed on bbd63481fb3dcec9293ff4ae66650af46e1162ef; PR #127 remains open.
+- Capture #46935600634 is still in_progress, pinned to older research SHA 1afec153..., no artifacts at last check. Start 18:05:54 UTC (21:05:54 Moscow); 4h expected window ends about 01:06 Moscow on 2026-12-03. Inputs are not exposed by run API; BTC/ETH/SOL is expected but not independently verified.
+- Production main remains e19e4bf7063606f36aae1a697b43a65e2a3481c2; no main.py, production DB/schema, Strategy B, C/D/E, risk/leverage/SL/TP, credentials, FadeHost or deployment changes. No orders. Keep PR #129 research-only and draft until exact-head tests and code review pass.
+
 ## Latest CI/capture checkpoint — 2026-12-02 21:28 Moscow
 
 - Capture #46935600634 is still `in_progress`; its only job remains the read-only capture step. No artifacts yet. Started 21:05:54 Moscow, so the planned 4h window ends around 01:06 Moscow on 2026-12-03. Inputs are not exposed by the run API; BTC/ETH/SOL for 4h remains expected, not independently verified.
