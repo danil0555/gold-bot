@@ -17,7 +17,7 @@ Develop a research-only system that can discover and compare strategies across t
 - [x] Audit AGIPro Claude Trading Skills (tree pin 981e1d736cdc02bdc1c55c74ec9224e956414706) and Jake Schincariol day-trader-skill (tree pin 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd); both identify MIT licensing. No upstream code copied or executed.
 - [x] Map reusable methods against existing scripts. Regime detection, feature engineering, walk-forward, CEX microstructure and trade-journal concepts map to existing or planned research components. Avoid duplicate scanners/backtest engines.
 - [x] Create draft PR #129 with a project-local research workflow and a read-only accepted-signal markout exporter.
-- [ ] Validate PR #129 exact-head run #46967658840; latest head a4c10279b54c675c2c0fe58383742b4f3068f843 was in progress at 2026-12-02 23:50 Moscow.
+- [ ] Validate PR #129 exact-head run #46967658840; latest head 499fe9a49c888e68eb46b95a69b0a4b96f8a2355; exact-head run #46968045848 was pending at 2026-12-02 23:52 Moscow. The workflow now explicitly includes the adapter's five tests.
 - [ ] Build a complete immutable decision/rejection ledger. The exporter in PR #129 is deliberately limited to accepted signals/events and must not be mistaken for this ledger.
 - [ ] Add empirical execution-cost calibration and strategy/regime comparisons after the ledger and data coverage are reliable.
 
