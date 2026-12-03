@@ -218,3 +218,15 @@ def test_candle_requires_source_identity_or_hash():
     events = [row, envelope("e-2", "candidate_rejected", sequence=1), envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
     report = validate_events(events)
     assert any("requires source_id or source_hash" in item for item in report["errors"])
+
+
+def test_lifecycle_events_cannot_precede_acceptance_or_persistence():
+    events = [evaluated(), envelope("e-2", "signal_persisted", sequence=1, signal_id=42), envelope("e-3", "candidate_accepted", sequence=2), envelope("e-4", "signal_delivery_result", sequence=3), envelope("e-5", "scan_finished", decision_id=None, sequence=0)]
+    report = validate_events(events)
+    assert any("signal_persisted occurs before candidate_accepted" in item for item in report["errors"])
+
+
+def test_candidate_evaluated_must_be_first_event():
+    events = [envelope("e-2", "candidate_rejected", sequence=0), evaluated(sequence=1), envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
+    report = validate_events(events)
+    assert any("candidate_evaluated must be the first event" in item for item in report["errors"])
