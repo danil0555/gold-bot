@@ -178,7 +178,7 @@ def test_decision_cannot_cross_scan_ids():
     events = [evaluated(), envelope("e-2", "candidate_rejected", sequence=1)]
     events[1]["scan_id"] = "scan-other"
     report = validate_events(events)
-    assert any("multiple scan_id" in item for item in report["errors"])
+    assert any("multiple or invalid scan_id" in item for item in report["errors"])
 
 
 def test_candidate_cannot_be_both_suppressed_and_persisted():
