@@ -1,6 +1,6 @@
 # Research-wide strategy discovery and evidence-gated self-improvement
 
-Updated: 2026-12-02
+Updated: 2026-12-03
 
 ## Objective
 Develop a research-only system that can discover and compare strategies across the full market/strategy space, learn from the outcomes of the bot's own decisions, and produce reproducible evidence for human-reviewed promotion. Do not constrain research to Strategy B, and do not imply that self-learning is already implemented.
@@ -79,3 +79,10 @@ No candidate is promoted to production solely because it wins a backtest, has a 
 - Production source audit re-confirmed: accepted non-cancelled signals are persisted; duplicate/cooldown suppressions and rejected candidates are not represented by a complete durable candidate ledger. Runtime log records are partial and omit decision-time feature vectors.
 - PR #133 proposes a research-only contract at `research/decision-ledger/README.md`: append-only events, scan/decision identities, exact point-in-time feature/candle provenance, explicit incomplete states, separate decision/persistence/delivery lifecycle, no-lookahead outcome labels, integrity checks and human-reviewed promotion gates.
 - PR #133 does not implement instrumentation, database changes or production behavior. After exact-head CI and review, next work is fixture-level contract tests and an offline importer for the two existing read-only adapters. Production instrumentation/storage requires separate explicit approval and a backup/integrity/FK review.
+
+
+## Decision Ledger validator — 2026-12-03
+- [x] Define immutable event contract in PR #133; merged research-only at `5f474ab301ba06183b11ea0a5e8b89521855a4fc` after exact-head CI #46989948525 passed.
+- [ ] Validate and merge PR #135: offline JSONL structural/lifecycle validator, no-lookahead provenance checks, fixture tests and CI integration. Exact-head CI #47105830052 on `36e0ee694565c7e330cef5db1aa6ea56dd3b8a9c` is in progress.
+- [ ] After validator merge, add a read-only offline importer that combines existing partial scan-log and accepted-signal markout artifacts without falsely presenting them as complete coverage.
+- [ ] Production candidate instrumentation, persistence or DB migration requires a separate explicit authorization and reviewed backup/integrity/FK/rollback plan.
