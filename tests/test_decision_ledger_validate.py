@@ -42,6 +42,7 @@ def evaluated(**overrides):
             "open_time_utc": "2026-12-03T09:59:00+00:00",
             "close_time_utc": "2026-12-03T10:00:00+00:00",
             "is_closed": True,
+            "source_id": "BTC-1m-20261203T0959Z",
         }],
     )
     row.update(overrides)
@@ -133,7 +134,7 @@ def test_sequence_must_be_unique_and_increasing():
 
 def test_file_validation_is_read_only(tmp_path):
     source = tmp_path / "events.jsonl"
-    rows = [evaluated(), envelope("e-2", "candidate_rejected", sequence=1)]
+    rows = [evaluated(), envelope("e-2", "candidate_rejected", sequence=1), envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
     source.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
     before = source.read_bytes()
     report = validate_file(source)
@@ -188,3 +189,31 @@ def test_candidate_cannot_be_both_suppressed_and_persisted():
     ]
     report = validate_events(events)
     assert any("both candidate_not_saved and signal_persisted" in item for item in report["errors"])
+
+
+def test_boolean_schema_version_is_rejected():
+    row = evaluated()
+    row["schema_version"] = True
+    report = validate_events([row])
+    assert any("schema_version" in item for item in report["errors"])
+
+
+def test_empty_ledger_is_not_reported_complete():
+    report = validate_events([])
+    assert report["structurally_valid"] is False
+    assert report["complete_for_research"] is False
+
+
+def test_scan_without_scan_finished_is_incomplete():
+    report = validate_events([evaluated(), envelope("e-2", "candidate_rejected", sequence=1)])
+    assert report["structurally_valid"] is True
+    assert report["complete_for_research"] is False
+    assert report["incomplete_scan_ids"] == ["scan-1"]
+
+
+def test_candle_requires_source_identity_or_hash():
+    row = evaluated()
+    row["input_candles"][0].pop("source_id")
+    events = [row, envelope("e-2", "candidate_rejected", sequence=1), envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
+    report = validate_events(events)
+    assert any("requires source_id or source_hash" in item for item in report["errors"])
