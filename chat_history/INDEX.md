@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-04 — validator merge, partial-ledger importer and continuity refresh](2026-12-04-validator-importer-continuity.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed. PR #136 docs-only merged into main at `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` after CI #47208808743 passed. PR #138 importer is open; push CI #47209697798 passed (148 deterministic tests + 5 EVAA tests), PR CI #47209894566 has passed core tests and BingX smoke while the 180d backtest runs. Production unchanged.
+
 - [2026-12-04 — Decision Ledger validator hardening and partial importer](2026-12-04-ledger-validator-and-partial-importer.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed (141 deterministic tests, 5 EVAA tests). New partial-ledger bundle merger is in a separate research branch, pending refreshed-base CI. PR #136 docs update remains open. Production unchanged.
 
 - [2026-12-03 — PR #134 merge and decision-ledger validator](2026-12-03-decision-ledger-validator.md): PR #134 documentation-only update passed exact-head CI #47105367049 and merged into main at `8661e736591b9841bb30df762d665afc359db4e4`. PR #133 decision-ledger contract merged to research at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. PR #135 adds an offline JSONL validator and fixture tests; exact-head CI #47105830052 is in progress. Production unchanged.
