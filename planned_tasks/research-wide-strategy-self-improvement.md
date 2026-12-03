@@ -21,7 +21,7 @@ Develop a research-only system that can discover and compare strategies across t
 - [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
 - [x] Define the research-only immutable decision/rejection ledger contract in PR #133; merged to `research/market-walkforward-regimes` at `5f474ab301ba06183b11ea0a5e8b89521855a4fc` after exact-head CI #46989948525 passed. This is a design specification only, not implementation. The SQLite exporter and log parser in PR #129 remain partial inputs and must not be mistaken for a complete ledger.
 - [x] Add fixture-level contract tests and offline structural validator for the Decision Ledger v1 contract; PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed (141 deterministic tests + 5 EVAA tests). The validator is not a production event writer or proof of authentic events.
-- [ ] Complete and merge the read-only partial-ledger bundle merger in `research/partial-ledger-importer`; refresh its branch on the post-PR135 research base, run exact-head CI and review. It preserves the scan-log and signal-markout streams separately and does not infer a join.
+- [x] Merge read-only partial-ledger bundle merger PR #138 into research at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`. Exact-head push CI #47209697798 and PR CI #47209894566 passed (148 deterministic tests + 5 EVAA tests, BingX smoke and 180d spot-perpetual backtest stage). The merger preserves scan-log and signal-markout streams separately with hashes/stable keys and does not infer a join. It is not a complete ledger or self-learning system. PR #137 was closed unmerged due to a stale base.
 - [x] Add a read-only descriptive CEX spread/depth profile and optional explicitly configured spread-plus-fee proxy in PR #129; capture workflow uploads it as a separate artifact.
 - [ ] Add empirical execution-cost calibration beyond aggregated spread/depth (full order-book price levels, fill/latency/impact and funding cashflows) and strategy/regime comparisons after the ledger and data coverage are reliable.
 
@@ -37,7 +37,7 @@ Develop a research-only system that can discover and compare strategies across t
 
 ### P1 — build the decision and outcome ledger (research-only first)
 - [x] Audit existing signal persistence/audit tables and rejection diagnostics in current main.py (read-only source review, 2026-12-02). Findings are documented below.
-- [ ] Define immutable decision snapshots for every evaluated candidate: symbol, timestamp, direction, strategy/version, input candle IDs/timestamps, features, scores, rejection reasons, entry/SL/TP assumptions and data-quality flags. Production instrumentation remains unimplemented and requires separate explicit approval.
+- [ ] Define immutable decision snapshots for every evaluated candidate: symbol, timestamp, direction, strategy/version, input candle IDs/timestamps, features, scores, rejection reasons, entry/SL/TP assumptions and data-quality flags. Production instrumentation remains unimplemented and requires separate explicit approval. The validator and partial-ledger merger only process supplied files; they do not capture every live candidate.
 - [ ] Record accepted and rejected candidates so missed opportunities can be evaluated without hindsight leaking into decisions.
 - [ ] Define forward outcome labels at fixed horizons with closed-candle/no-lookahead rules; preserve the original decision-time feature snapshot.
 - [ ] Separate prediction/setup errors from execution errors, spread/slippage/funding/fees and unavailable/missing data.
@@ -84,6 +84,6 @@ No candidate is promoted to production solely because it wins a backtest, has a 
 
 ## Decision Ledger validator — 2026-12-03
 - [x] Define immutable event contract in PR #133; merged research-only at `5f474ab301ba06183b11ea0a5e8b89521855a4fc` after exact-head CI #46989948525 passed.
-- [ ] Validate and merge PR #135: offline JSONL structural/lifecycle validator, no-lookahead provenance checks, fixture tests and CI integration. Exact-head CI #47105830052 on `36e0ee694565c7e330cef5db1aa6ea56dd3b8a9c` is in progress.
+- [x] Validate and merge PR #135: offline JSONL structural/lifecycle validator, no-lookahead provenance checks, fixture tests and CI integration. Merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed on `7cc4685ef07e83ae943106982216319d1d043f2a` (141 deterministic tests + 5 EVAA tests).
 - [ ] After validator merge, add a read-only offline importer that combines existing partial scan-log and accepted-signal markout artifacts without falsely presenting them as complete coverage.
 - [ ] Production candidate instrumentation, persistence or DB migration requires a separate explicit authorization and reviewed backup/integrity/FK/rollback plan.

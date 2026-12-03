@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-04 (main `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; PR #135 validator merged research-only; see latest supplement).  
+> Last updated: 2026-12-04 (main `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d`; PR #136 continuity docs merged; PR #135 validator merged research-only; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -8,12 +8,12 @@
 
 ## Latest authoritative checkpoint — 2026-12-04
 
-- Current verified GitHub `main`: `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
-- Current research base `research/market-walkforward-regimes`: `b223fe0e15e3614325b38ce96d3aa2f388443b30` (PR #133 contract and PR #135 offline validator merged research-only; PR #135 exact-head CI #47208082707 passed).
+- Current verified GitHub `main`: `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` (PR #136 documentation-only continuity update; exact-head CI #47208808743 passed; merged after validation).
+- Current research base `research/market-walkforward-regimes`: `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48` (PR #133 contract, PR #135 validator and PR #138 partial-ledger merger merged research-only; PR #138 exact-head CI #47209894566 passed).
 - PR #135 merged research-only into `research/market-walkforward-regimes` at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed on head `7cc4685ef07e83ae943106982216319d1d043f2a`: compile/import, safe-default checks, 141 deterministic tests and 5 EVAA helper tests passed. This push-triggered run skipped optional BingX/live research stages. The validator is offline structural validation only; it is not a production event writer or proof of edge.
 - Production `main.py` remains blob `f7146677f4f59ef624c396e13453cca9236af3a3`. No production code, DB/schema, strategy/risk/leverage/SL/TP, credentials, FadeHost or deployment changes were made. Last known deployed SHA remains historical and unverified.
 - The 4-hour capture #46935600634 is complete and audited, but it covers one UTC date only. At least three more qualifying UTC dates are needed for the four-date aggregation gate; capture dispatch remains a manual user action.
-- A new research-only branch `research/partial-ledger-importer` is building a provenance-preserving bundle merger for the existing scan-log and signal-markout JSONL artifacts. It keeps sources separate and does not infer a scan-to-signal join. Exact-head CI is pending; inspect current branch state before merging.
+- PR #138 merged research-only at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48` after exact-head PR CI #47209894566 passed: 148 deterministic tests + 5 EVAA tests, public BingX spot-perpetual smoke and 180-day spot-perpetual historical backtest stage. The backtest itself produced only 13 closed trades across 8 symbols (10 ADA, 2 LINK, 1 LTC; 5 symbols had zero), all 13 net positive but too few observations for edge inference; profit factor is undefined because no losses. Synthetic slippage and no historical order book were used. This is a separate 1h basis-arbitrage research stage, not the core futures-scalping Strategy B. PR #137 was closed unmerged because its branch diverged one commit behind the research base.
 - Read `BOT_CONTEXT_LATEST.md`, `chat_history/INDEX.md` and the research roadmap for current evidence and next actions.
 
 ## How to resume work
