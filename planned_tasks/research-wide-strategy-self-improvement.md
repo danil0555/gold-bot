@@ -17,20 +17,20 @@ Develop a research-only system that can discover and compare strategies across t
 - [x] Audit AGIPro Claude Trading Skills (tree pin 981e1d736cdc02bdc1c55c74ec9224e956414706) and Jake Schincariol day-trader-skill (tree pin 3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd); both identify MIT licensing. No upstream code copied or executed.
 - [x] Map reusable methods against existing scripts. Regime detection, feature engineering, walk-forward, CEX microstructure and trade-journal concepts map to existing or planned research components. Avoid duplicate scanners/backtest engines.
 - [x] Create draft PR #129 with a project-local research workflow and a read-only accepted-signal markout exporter.
-- [ ] Validate PR #129 exact-head run #46967658840; latest head 499fe9a49c888e68eb46b95a69b0a4b96f8a2355; exact-head run #46968045848 was pending at 2026-12-02 23:52 Moscow. The workflow now explicitly includes the adapter's five tests.
+- [x] Validate PR #129 exact-head run #46976515009 on head `1c187f96ff36732a05d4653269b702f5bf33a41c`; 111 deterministic tests, 5 EVAA tests, safe defaults, public BingX spot/perpetual smoke and 180d spot-perpetual backtest stage passed. Optional research stages were skipped; no profitability conclusion is justified.
 - [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
-- [x] Add a partial read-only scan-log candidate journal in PR #129; it parses B_REJECT/B_ACCEPT/B_NOT_SAVED and operational outcomes with explicit timezone handling.
-- [ ] Build a complete immutable decision/rejection ledger with decision-time feature snapshots. The SQLite exporter and log parser in PR #129 are partial inputs and must not be mistaken for this complete ledger.
+- [x] Define the research-only immutable decision/rejection ledger contract in PR #133; merged to `research/market-walkforward-regimes` at `5f474ab301ba06183b11ea0a5e8b89521855a4fc` after exact-head CI #46989948525 passed. This is a design specification only, not implementation. The SQLite exporter and log parser in PR #129 remain partial inputs and must not be mistaken for a complete ledger.
+- [ ] Add fixture-level contract tests and an offline importer for the existing partial read-only adapters; preserve provenance and incomplete-record states.
 - [x] Add a read-only descriptive CEX spread/depth profile and optional explicitly configured spread-plus-fee proxy in PR #129; capture workflow uploads it as a separate artifact.
 - [ ] Add empirical execution-cost calibration beyond aggregated spread/depth (full order-book price levels, fill/latency/impact and funding cashflows) and strategy/regime comparisons after the ledger and data coverage are reliable.
 
 ## Prioritized implementation plan
 
 ### P0 — finish trustworthy data foundation
-- [x] Start one 4h read-only BTC/ETH/SOL capture: run #46935600634 is in progress on the pinned legacy research commit; inspect its artifacts after completion. API metadata does not independently expose the dispatched input values.
+- [x] Complete and inspect one four-hour read-only BingX microstructure capture: run #46935600634; artifact #15660041942 and event-study artifact #15659428745. One UTC date only; not sufficient for the four-date coverage gate.
 - [ ] Validate DB integrity, schema, per-symbol minute coverage, depth/trade coverage, timestamp alignment, collector events and gaps. Draft PR #128 adds a read-only legacy-schema audit and a JSON artifact step for subsequent captures; tests are authored but exact-head CI is not yet verified.
 - [ ] Repeat bounded historicalTrades cursor probe on a second symbol/time window; do not design REST/WS backfill from one sample.
-- [ ] Collect separate UTC-day captures until the existing minimum coverage gate is met; run the provenance-safe multi-capture merger and inspect the holdout/event-study outputs.
+- [ ] Collect at least three additional qualifying UTC-day captures (same seven symbols, varied UTC windows) to reach the existing minimum of four common qualifying UTC dates per symbol; then run the provenance-safe merger and inspect holdout/event-study outputs. Dispatch remains manual.
 - [ ] Review older capture-v2/data-quality/pre-move discovery branches selectively. They contain potentially reusable research tools but are 92 commits behind main and have runtime/workflow divergence; do not merge wholesale.
 - [ ] Add/verify historical universe membership and delisted-contract coverage where sources permit.
 
@@ -73,3 +73,9 @@ Develop a research-only system that can discover and compare strategies across t
 
 ## Promotion gate
 No candidate is promoted to production solely because it wins a backtest, has a high setup score, or performs well on recent data. Require independent sample sufficiency, realistic net-of-cost performance, regime robustness, stable walk-forward/holdout, uncertainty assessment, reproducible tests and explicit user approval. Production Strategy B, risk, leverage, SL/TP, database, deployment and real-order settings remain unchanged until separately authorized.
+
+
+## Decision Ledger contract progress — 2026-12-03
+- Production source audit re-confirmed: accepted non-cancelled signals are persisted; duplicate/cooldown suppressions and rejected candidates are not represented by a complete durable candidate ledger. Runtime log records are partial and omit decision-time feature vectors.
+- PR #133 proposes a research-only contract at `research/decision-ledger/README.md`: append-only events, scan/decision identities, exact point-in-time feature/candle provenance, explicit incomplete states, separate decision/persistence/delivery lifecycle, no-lookahead outcome labels, integrity checks and human-reviewed promotion gates.
+- PR #133 does not implement instrumentation, database changes or production behavior. After exact-head CI and review, next work is fixture-level contract tests and an offline importer for the two existing read-only adapters. Production instrumentation/storage requires separate explicit approval and a backup/integrity/FK review.

@@ -1,9 +1,18 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-02 (main `e19e4bf7063606f36aae1a697b43a65e2a3481c2`; PR #126 docs archive merged; see latest supplement).  
+> Last updated: 2026-12-03 (main `2f73d56a750ced6cf744b6db7f9871a4528b353c`; PR #132 continuity archive merged; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
+
+
+## Latest authoritative checkpoint — 2026-12-03
+
+- Current verified GitHub `main`: `2f73d56a750ced6cf744b6db7f9871a4528b353c` (PR #132 documentation-only continuity/index update; exact-head syntax check #46986695512 passed; merged after validation).
+- Research base `research/market-walkforward-regimes`: `126301e92eabbd3db4591b0c4b692b1ac854562e` at last verified read. PR #133 is open against this research branch and adds only `research/decision-ledger/README.md`, an immutable decision-ledger design contract. Exact-head workflow #46989948525 is currently in progress; do not treat it as validated until it completes on the exact head.
+- Production `main.py` remains blob `f7146677f4f59ef624c396e13453cca9236af3a3`. No production code, DB/schema, strategy/risk/leverage/SL/TP, credentials, FadeHost or deployment changes were made. Last known deployed SHA remains historical and unverified.
+- The 4-hour capture #46935600634 is complete and audited, but it covers only one UTC date. The four-UTC-date aggregation gate still requires at least three additional qualifying UTC dates; capture dispatch remains a manual user action.
+- Read `BOT_CONTEXT_LATEST.md` for the detailed current checkpoint, PR/CI evidence, capture metrics and next steps.
 
 ## How to resume work
 
@@ -23,7 +32,7 @@ At the start of every new Trading Bot conversation:
    - unapproved proposals.
 7. Continue from the last verified stopping point. When the user says «Продолжай», do useful concrete repository/testing/research work and inspect planned tasks as part of the workflow.
 8. Never claim access to every past chat. Use available conversation context, this file, GitHub and connected sources; if something cannot be retrieved, say so and do not invent it.
-9. After every substantial milestone, update this file in a branch/PR with verified facts, changed files, commits, tests, remaining tasks, and permissions. Do not write secrets, API keys, tokens, or private credentials here.
+9. At the end of every distinct Trading Bot work chat, refresh `BOT_CONTEXT_LATEST.md` with the verified stopping point and next action. After every substantial milestone, also add a concise dated summary and update `chat_history/INDEX.md`; short continuation exchanges may update the latest supplement without creating a duplicate summary. Keep this canonical file accurate through a branch/PR when its durable rules or top-level checkpoint change. Do not write secrets, API keys, tokens, or private credentials here.
 
 ## Mandatory continuation-time rule for ChatGPT
 
