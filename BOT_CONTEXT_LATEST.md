@@ -1,10 +1,14 @@
-# Latest project checkpoint — 2026-12-03
+# Latest project checkpoint — 2026-12-04
 
-## Verified GitHub state
-- PR #130 (documentation-only continuity checkpoint) merged into `main`; squash merge commit: `14f78877b892bc14a02845476387e2ec3668779f`.
-- PR #129 (Trader Skills research adapters) merged **only** into `research/market-walkforward-regimes`; squash merge commit: `126301e92eabbd3db4591b0c4b692b1ac854562e`. It did not target production `main`.
-- PR #129 exact-head CI run #46976515009 passed on head `1c187f96ff36732a05d4653269b702f5bf33a41c`: compile/import and safe defaults, 111 deterministic strategy/research tests, 5 EVAA helper tests, public BingX spot/perpetual smoke, and 180-day spot-perpetual backtest stage. Optional 7d, $100 futures portfolio, cross-sectional, BingX-only, microstructure and walk-forward steps were skipped. No separate backtest report artifact was returned; no edge claim is justified.
-- PR #129 changed only research workflows, research documentation, three read-only scripts and tests. No `main.py`, production DB/schema, secrets, Strategy B settings, risk, leverage, SL/TP, FadeHost or deployment changes.
+## Verified GitHub state — 2026-12-04
+
+- Production GitHub main remains `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; production `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`. Last known FadeHost SHA is historical and not reverified. No deployment/restart was performed.
+- Research base `research/market-walkforward-regimes` now includes PR #135 at squash merge commit `b223fe0e15e3614325b38ce96d3aa2f388443b30`. PR #133 contract and PR #135 validator are research-only; neither changed production.
+- PR #135 exact-head CI #47208082707 passed on `7cc4685ef07e83ae943106982216319d1d043f2a`: compile/import and safe defaults passed; 141 deterministic tests and 5 EVAA helper tests passed. Optional BingX smoke, historical backtest, microstructure and walk-forward stages were skipped in this push-triggered run.
+- Validator `scripts/decision_ledger_validate.py` is offline structural validation only. It rejects duplicate JSON keys/non-standard NaN/Infinity, malformed schema and IDs, invalid event ordering, incomplete scan lifecycles, missing feature provenance, non-UTC timestamps and look-ahead candle/feature inputs. It does not collect production events, prove source authenticity, model fills or establish strategy edge.
+- A separate research-only branch `research/partial-ledger-importer` contains a new adapter to bundle existing scan-log and accepted-signal markout JSONL artifacts. It preserves source hashes and records separately, deliberately makes no scan-to-signal join, and refuses to overwrite inputs/output. Its workflow file was refreshed from the post-PR135 research base and exact-head push CI #47208683996 is running; inspect tests and review before opening/merging its PR.
+- PR #136 remains an open documentation-only PR against main. Canonical context, latest checkpoint, index, session summary and roadmap have been refreshed to record PR #135 and the importer branch. Exact-head PR CI #47208638410 is running; do not merge until it passes.
+- No production code, DB/schema, Strategy B parameters, C/D/E activation, risk/leverage/SL/TP, credentials, FadeHost or deployment changes. Real order placement remains disabled.
 
 ## Four-hour BingX capture — run #46935600634
 - Completed successfully on research commit `1afec1539267147bfb11c156f9ff225460e3cb33`.
@@ -53,3 +57,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #133 merged research-only into `research/market-walkforward-regimes` at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. It adds the decision-ledger contract document only; no runtime implementation or production change.
 - PR #134 exact-head CI run #46990066628 completed successfully on `56f8ebdd9872161e64d9c672388b4ec97cc4cb0e`: Python compile/import, safe defaults, addon/reliability/API/scan diagnostics, signal/balance/position sizing, atomic signal/audit persistence, Strategy B score/REST/reversal, WebSocket reconnect, historicalTrades probe, BCH replay and early-reversal offline tests passed. Optional live diagnostics/replays/backtest were skipped. This is a docs PR but CI ran production regression tests; no deployment occurred.
 - PR #134 still needs a fresh exact-head check after this context update before merge.
+
+
+## PR #134 merge and Decision Ledger validator prototype — 2026-12-03 15:24 Moscow
+- PR #134 documentation-only continuity update passed exact-head CI #47105367049 on head `025891db5b63db2e9089a025ff57e0a8654113da` and merged into `main` at `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`. Its regression workflow passed compile/import, safe-default checks, deterministic addon/reliability/API/scan, signal/balance/position, persistence, Strategy B, WebSocket, historicalTrades, BCH replay and early-reversal offline tests; optional live diagnostics/replays/backtest were skipped.
+- PR #133 merged into research branch at `5f474ab301ba06183b11ea0a5e8b89521855a4fc` after exact-head CI #46989948525 passed. The run included compile/import, safe defaults, deterministic tests, EVAA helper tests, public BingX spot-perpetual smoke and 180d spot-perpetual backtest stage; optional EVAA historical source audit, 7d/futures portfolio/cross-sectional/BingX-only/microstructure/walk-forward stages were skipped. This is not a strategy-profitability result.
+- PR #135 opened: https://github.com/danil0555/gold-bot/pull/135. Branch `research/decision-ledger-validator`, exact head `36e0ee694565c7e330cef5db1aa6ea56dd3b8a9c`, base `research/market-walkforward-regimes` at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. Adds `scripts/decision_ledger_validate.py`, deterministic tests and CI inclusion, plus validator documentation. Exact-head workflow #47105830052 is running. It validates proposed JSONL event structure and lifecycle/no-lookahead invariants; it is not a production writer, DB migration, importer or proof of authentic events.
+- Code review focus for PR #135: verify malformed input never crashes, per-decision sequence is checked in file order, event lifecycle reconciliation is strict, and tests are included in CI. Do not merge before exact-head CI and review pass.
+- Production `main.py` remains unchanged at blob `f7146677f4f59ef624c396e13453cca9236af3a3`; no DB/schema, Strategy B, C/D/E, risk, leverage, SL/TP, secrets, private API, FadeHost or deployment changes.
+- Capture #46935600634 remains one qualifying UTC date; at least three more separate qualifying dates are needed. No capture workflow dispatch action is available through the connected GitHub tools in this session; do not claim new collection has started.
+
+- A dated session summary `chat_history/2026-12-03-decision-ledger-validator.md` was added to `main` in docs-only commit `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; this is the current `main` head at this checkpoint. PR #136 brings the remaining context/index/roadmap updates into the same canonical checkpoint.

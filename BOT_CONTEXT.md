@@ -1,18 +1,20 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-03 (main `2f73d56a750ced6cf744b6db7f9871a4528b353c`; PR #132 continuity archive merged; see latest supplement).  
+> Last updated: 2026-12-04 (main `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; PR #135 validator merged research-only; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
 
 
-## Latest authoritative checkpoint — 2026-12-03
+## Latest authoritative checkpoint — 2026-12-04
 
-- Current verified GitHub `main`: `2f73d56a750ced6cf744b6db7f9871a4528b353c` (PR #132 documentation-only continuity/index update; exact-head syntax check #46986695512 passed; merged after validation).
-- Research base `research/market-walkforward-regimes`: `126301e92eabbd3db4591b0c4b692b1ac854562e` at last verified read. PR #133 is open against this research branch and adds only `research/decision-ledger/README.md`, an immutable decision-ledger design contract. Exact-head workflow #46989948525 is currently in progress; do not treat it as validated until it completes on the exact head.
+- Current verified GitHub `main`: `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
+- Current research base `research/market-walkforward-regimes`: `b223fe0e15e3614325b38ce96d3aa2f388443b30` (PR #133 contract and PR #135 offline validator merged research-only; PR #135 exact-head CI #47208082707 passed).
+- PR #135 merged research-only into `research/market-walkforward-regimes` at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed on head `7cc4685ef07e83ae943106982216319d1d043f2a`: compile/import, safe-default checks, 141 deterministic tests and 5 EVAA helper tests passed. This push-triggered run skipped optional BingX/live research stages. The validator is offline structural validation only; it is not a production event writer or proof of edge.
 - Production `main.py` remains blob `f7146677f4f59ef624c396e13453cca9236af3a3`. No production code, DB/schema, strategy/risk/leverage/SL/TP, credentials, FadeHost or deployment changes were made. Last known deployed SHA remains historical and unverified.
-- The 4-hour capture #46935600634 is complete and audited, but it covers only one UTC date. The four-UTC-date aggregation gate still requires at least three additional qualifying UTC dates; capture dispatch remains a manual user action.
-- Read `BOT_CONTEXT_LATEST.md` for the detailed current checkpoint, PR/CI evidence, capture metrics and next steps.
+- The 4-hour capture #46935600634 is complete and audited, but it covers one UTC date only. At least three more qualifying UTC dates are needed for the four-date aggregation gate; capture dispatch remains a manual user action.
+- A new research-only branch `research/partial-ledger-importer` is building a provenance-preserving bundle merger for the existing scan-log and signal-markout JSONL artifacts. It keeps sources separate and does not infer a scan-to-signal join. Exact-head CI is pending; inspect current branch state before merging.
+- Read `BOT_CONTEXT_LATEST.md`, `chat_history/INDEX.md` and the research roadmap for current evidence and next actions.
 
 ## How to resume work
 
