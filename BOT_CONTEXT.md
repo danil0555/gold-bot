@@ -1,18 +1,19 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-03 (main `2f73d56a750ced6cf744b6db7f9871a4528b353c`; PR #132 continuity archive merged; see latest supplement).  
+> Last updated: 2026-12-03 (main `8661e736591b9841bb30df762d665afc359db4e4`; PR #134 continuity archive merged; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
 
 
-## Latest authoritative checkpoint — 2026-12-03
+## Latest authoritative checkpoint — 2026-12-03 (refreshed)
 
-- Current verified GitHub `main`: `2f73d56a750ced6cf744b6db7f9871a4528b353c` (PR #132 documentation-only continuity/index update; exact-head syntax check #46986695512 passed; merged after validation).
-- Research base `research/market-walkforward-regimes`: `126301e92eabbd3db4591b0c4b692b1ac854562e` at last verified read. PR #133 is open against this research branch and adds only `research/decision-ledger/README.md`, an immutable decision-ledger design contract. Exact-head workflow #46989948525 is currently in progress; do not treat it as validated until it completes on the exact head.
+- Current verified GitHub `main`: `8661e736591b9841bb30df762d665afc359db4e4` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
+- Current research base `research/market-walkforward-regimes`: `5f474ab301ba06183b11ea0a5e8b89521855a4fc` (PR #133 decision-ledger contract merged research-only after exact-head CI #46989948525 passed).
+- PR #135 is open against the research base. It adds offline decision-ledger JSONL validation, deterministic fixtures and a CI test entry. Exact head `36e0ee694565c7e330cef5db1aa6ea56dd3b8a9c`; workflow #47105830052 is in progress. Do not merge until exact-head CI passes and code review is complete.
 - Production `main.py` remains blob `f7146677f4f59ef624c396e13453cca9236af3a3`. No production code, DB/schema, strategy/risk/leverage/SL/TP, credentials, FadeHost or deployment changes were made. Last known deployed SHA remains historical and unverified.
-- The 4-hour capture #46935600634 is complete and audited, but it covers only one UTC date. The four-UTC-date aggregation gate still requires at least three additional qualifying UTC dates; capture dispatch remains a manual user action.
-- Read `BOT_CONTEXT_LATEST.md` for the detailed current checkpoint, PR/CI evidence, capture metrics and next steps.
+- The 4-hour capture #46935600634 is complete and audited, but it covers one UTC date only. At least three more qualifying UTC dates are needed for the four-date aggregation gate; capture dispatch remains a manual user action.
+- Read `BOT_CONTEXT_LATEST.md`, `chat_history/INDEX.md` and the research roadmap for current evidence and next actions.
 
 ## How to resume work
 
