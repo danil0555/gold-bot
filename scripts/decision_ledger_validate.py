@@ -188,11 +188,20 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, rows[0][0], f"decision {decision_id} is linked to multiple scan_id values")
         if kinds.count("candidate_evaluated") != 1:
             _issue(errors, rows[0][0], f"decision {decision_id} must have exactly one candidate_evaluated event")
+        elif kinds[0] != "candidate_evaluated":
+            _issue(errors, rows[0][0], f"decision {decision_id} candidate_evaluated must be the first event")
         terminal_count = sum(kind in TERMINAL_EVENTS for kind in kinds)
         if terminal_count == 0:
             incomplete.append(decision_id)
         elif terminal_count > 1:
             _issue(errors, rows[0][0], f"decision {decision_id} has multiple terminal evaluation outcomes")
+        if "candidate_accepted" in kinds:
+            accepted_pos = kinds.index("candidate_accepted")
+            for lifecycle_kind in ("candidate_not_saved", "signal_persisted", "signal_delivery_result"):
+                if lifecycle_kind in kinds and kinds.index(lifecycle_kind) < accepted_pos:
+                    _issue(errors, rows[0][0], f"decision {decision_id} {lifecycle_kind} occurs before candidate_accepted")
+        if "signal_persisted" in kinds and "signal_delivery_result" in kinds and kinds.index("signal_delivery_result") < kinds.index("signal_persisted"):
+            _issue(errors, rows[0][0], f"decision {decision_id} delivery result occurs before signal_persisted")
         if "candidate_not_saved" in kinds and "candidate_accepted" not in kinds:
             _issue(errors, rows[0][0], f"decision {decision_id} candidate_not_saved without candidate_accepted")
         if "candidate_not_saved" in kinds and "signal_persisted" in kinds:
