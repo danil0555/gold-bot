@@ -67,6 +67,16 @@ def _read_jsonl(path: Path, expected_record_type: str) -> tuple[dict[str, Any], 
             raise ValueError(
                 f"{path.name}: line {index} expected record_type={expected_record_type!r}"
             )
+        if expected_record_type == "scan":
+            scan_number, instance = row.get("scan_number"), row.get("instance")
+            if not (isinstance(scan_number, int) and not isinstance(scan_number, bool) and
+                    isinstance(instance, int) and not isinstance(instance, bool) and instance > 0):
+                raise ValueError(f"{path.name}: line {index} requires integer scan_number and positive instance")
+        if expected_record_type == "signal":
+            signal_id = row.get("signal_id")
+            if not ((isinstance(signal_id, int) and not isinstance(signal_id, bool)) or
+                    (isinstance(signal_id, str) and signal_id.strip())):
+                raise ValueError(f"{path.name}: line {index} requires a non-empty signal_id")
     return metadata, records
 
 
