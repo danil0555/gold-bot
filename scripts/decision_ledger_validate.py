@@ -167,14 +167,19 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     accepted_without_lifecycle: list[str] = []
     for decision_id, rows in decisions.items():
         sequences_in_file = [row.get("sequence") for _, row in rows]
-        if len(sequences_in_file) != len(set(sequences_in_file)):
-            _issue(errors, rows[0][0], f"decision {decision_id} has duplicate sequence numbers")
-        if any(not isinstance(value, int) or isinstance(value, bool) for value in sequences_in_file):
+        valid_sequences = [value for value in sequences_in_file if isinstance(value, int) and not isinstance(value, bool)]
+        if len(valid_sequences) != len(sequences_in_file):
             _issue(errors, rows[0][0], f"decision {decision_id} sequence ordering is invalid")
-        elif sequences_in_file != sorted(sequences_in_file):
-            _issue(errors, rows[0][0], f"decision {decision_id} sequence numbers are not increasing in file order")
+        else:
+            if len(valid_sequences) != len(set(valid_sequences)):
+                _issue(errors, rows[0][0], f"decision {decision_id} has duplicate sequence numbers")
+            if valid_sequences != sorted(valid_sequences):
+                _issue(errors, rows[0][0], f"decision {decision_id} sequence numbers are not increasing in file order")
         ordered = rows
         kinds = [row.get("event_type") for _, row in ordered]
+        scan_ids = {row.get("scan_id") for _, row in ordered}
+        if len(scan_ids) != 1:
+            _issue(errors, rows[0][0], f"decision {decision_id} is linked to multiple scan_id values")
         if kinds.count("candidate_evaluated") != 1:
             _issue(errors, rows[0][0], f"decision {decision_id} must have exactly one candidate_evaluated event")
         terminal_count = sum(kind in TERMINAL_EVENTS for kind in kinds)
@@ -184,6 +189,8 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, rows[0][0], f"decision {decision_id} has multiple terminal evaluation outcomes")
         if "candidate_not_saved" in kinds and "candidate_accepted" not in kinds:
             _issue(errors, rows[0][0], f"decision {decision_id} candidate_not_saved without candidate_accepted")
+        if "candidate_not_saved" in kinds and "signal_persisted" in kinds:
+            _issue(errors, rows[0][0], f"decision {decision_id} cannot be both candidate_not_saved and signal_persisted")
         if "signal_persisted" in kinds and "candidate_accepted" not in kinds:
             _issue(errors, rows[0][0], f"decision {decision_id} signal_persisted without candidate_accepted")
         if "signal_persisted" in kinds:
