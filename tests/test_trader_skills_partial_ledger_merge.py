@@ -86,3 +86,27 @@ def test_merge_rejects_duplicate_json_keys(tmp_path):
 
     with pytest.raises(ValueError, match="duplicate JSON key"):
         merge_artifacts(scan, signal, output)
+
+
+def test_merge_rejects_scan_without_stable_record_key(tmp_path):
+    scan = tmp_path / "scan.jsonl"
+    signal = tmp_path / "signals.jsonl"
+    output = tmp_path / "merged.jsonl"
+    write_jsonl(scan, [{"record_type": "metadata", "schema_version": 1},
+                       {"record_type": "scan", "scan_number": 12}])
+    write_jsonl(signal, [{"record_type": "metadata", "schema_version": 1}])
+
+    with pytest.raises(ValueError, match="scan_number and positive instance"):
+        merge_artifacts(scan, signal, output)
+
+
+def test_merge_rejects_signal_without_stable_record_key(tmp_path):
+    scan = tmp_path / "scan.jsonl"
+    signal = tmp_path / "signals.jsonl"
+    output = tmp_path / "merged.jsonl"
+    write_jsonl(scan, [{"record_type": "metadata", "schema_version": 1}])
+    write_jsonl(signal, [{"record_type": "metadata", "schema_version": 1},
+                         {"record_type": "signal", "labels": {}}])
+
+    with pytest.raises(ValueError, match="non-empty signal_id"):
+        merge_artifacts(scan, signal, output)
