@@ -140,7 +140,7 @@ A coverage percentage is not statistical independence or adequate sample size. S
 
 ## 8. Implementation sequence
 
-1. **Research contract and fixture tests:** validate schema/event examples, ordering, incomplete scans, missing feature values, timezone handling, duplicate IDs and provenance hashes without touching production.
+1. **Research contract and fixture tests:** contract v1 and an offline structural validator are now implemented on a research-only branch. The validator checks envelope/schema, unique IDs, per-decision event order, exactly one terminal decision outcome, accepted-to-persisted/not-saved reconciliation, explicit null reasons, timezone-aware feature/candle provenance and no-lookahead timestamps. Deterministic fixtures cover valid/rejected/incomplete decisions, duplicates, malformed JSON and future data. It is not a production event collector and does not verify source authenticity or strategy edge.
 2. **Offline importer:** combine existing read-only scan-log ledger and signal markout adapters as partial sources. Preserve their limitations; do not promote them to a complete ledger.
 3. **Instrumentation proposal:** only after explicit user approval, implement candidate snapshots in an isolated branch; review payload size, data retention, latency, disk growth, rollback and failure behavior.
 4. **Storage/atomicity review:** choose same-DB transactional journaling versus sidecar/reconciliation only after production DB backup, integrity and foreign-key evidence.
@@ -158,3 +158,11 @@ A coverage percentage is not statistical independence or adequate sample size. S
 ## 10. Explicit non-goals
 
 This contract does not authorize or implement: Strategy B changes; C/D/E activation; threshold/weight tuning; risk/leverage/SL/TP changes; production DB migration; private API or order execution; FadeHost deployment/restart; scheduled capture expansion; or autonomous production model promotion.
+
+
+## Offline validator prototype (research-only)
+
+- Script: `python -m scripts.decision_ledger_validate --input path/to/events.jsonl`.
+- Input is newline-delimited v1 event JSON. The script opens the source read-only and writes only its JSON report to stdout; exit code 2 means structural errors, 3 means structurally valid but incomplete, and 0 means structurally valid and lifecycle-complete.
+- The prototype is a contract/fixture validator, not a producer, immutable storage layer, production importer or proof that source events are authentic. It deliberately refuses to infer missing events or feature values.
+- Tests: `tests/test_decision_ledger_validate.py`; included in the deterministic research CI test command.
