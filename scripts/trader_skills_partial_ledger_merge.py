@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -57,7 +56,10 @@ def _read_jsonl(path: Path, expected_record_type: str) -> tuple[dict[str, Any], 
     if not rows:
         raise ValueError(f"{path.name}: empty artifact")
     metadata = rows[0]
-    if metadata.get("record_type") != "metadata" or metadata.get("schema_version") != 1:
+    if (metadata.get("record_type") != "metadata" or
+            isinstance(metadata.get("schema_version"), bool) or
+            not isinstance(metadata.get("schema_version"), int) or
+            metadata.get("schema_version") != 1):
         raise ValueError(f"{path.name}: first row must be metadata schema_version=1")
     records = rows[1:]
     for index, row in enumerate(records, 2):
