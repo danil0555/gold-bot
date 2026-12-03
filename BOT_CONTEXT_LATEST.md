@@ -1,10 +1,14 @@
-# Latest project checkpoint — 2026-12-03
+# Latest project checkpoint — 2026-12-04
 
-## Verified GitHub state
-- PR #130 (documentation-only continuity checkpoint) merged into `main`; squash merge commit: `14f78877b892bc14a02845476387e2ec3668779f`.
-- PR #129 (Trader Skills research adapters) merged **only** into `research/market-walkforward-regimes`; squash merge commit: `126301e92eabbd3db4591b0c4b692b1ac854562e`. It did not target production `main`.
-- PR #129 exact-head CI run #46976515009 passed on head `1c187f96ff36732a05d4653269b702f5bf33a41c`: compile/import and safe defaults, 111 deterministic strategy/research tests, 5 EVAA helper tests, public BingX spot/perpetual smoke, and 180-day spot-perpetual backtest stage. Optional 7d, $100 futures portfolio, cross-sectional, BingX-only, microstructure and walk-forward steps were skipped. No separate backtest report artifact was returned; no edge claim is justified.
-- PR #129 changed only research workflows, research documentation, three read-only scripts and tests. No `main.py`, production DB/schema, secrets, Strategy B settings, risk, leverage, SL/TP, FadeHost or deployment changes.
+## Verified GitHub state — 2026-12-04
+
+- Production GitHub main remains `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; production `main.py` blob remains `f7146677f4f59ef624c396e13453cca9236af3a3`. Last known FadeHost SHA is historical and not reverified. No deployment/restart was performed.
+- Research base `research/market-walkforward-regimes` now includes PR #135 at squash merge commit `b223fe0e15e3614325b38ce96d3aa2f388443b30`. PR #133 contract and PR #135 validator are research-only; neither changed production.
+- PR #135 exact-head CI #47208082707 passed on `7cc4685ef07e83ae943106982216319d1d043f2a`: compile/import and safe defaults passed; 141 deterministic tests and 5 EVAA helper tests passed. Optional BingX smoke, historical backtest, microstructure and walk-forward stages were skipped in this push-triggered run.
+- Validator `scripts/decision_ledger_validate.py` is offline structural validation only. It rejects duplicate JSON keys/non-standard NaN/Infinity, malformed schema and IDs, invalid event ordering, incomplete scan lifecycles, missing feature provenance, non-UTC timestamps and look-ahead candle/feature inputs. It does not collect production events, prove source authenticity, model fills or establish strategy edge.
+- A separate research-only branch `research/partial-ledger-importer` contains a new adapter to bundle existing scan-log and accepted-signal markout JSONL artifacts. It preserves source hashes and records separately, deliberately makes no scan-to-signal join, and refuses to overwrite inputs/output. Its exact-head CI and review are pending; branch must be refreshed against the latest research base because PR #135 merged after it was created.
+- PR #136 remains an open documentation-only PR against main. Its canonical context/index/roadmap must be refreshed to record the PR #135 merge and partial-ledger importer work, then exact-head CI checked before merge.
+- No production code, DB/schema, Strategy B parameters, C/D/E activation, risk/leverage/SL/TP, credentials, FadeHost or deployment changes. Real order placement remains disabled.
 
 ## Four-hour BingX capture — run #46935600634
 - Completed successfully on research commit `1afec1539267147bfb11c156f9ff225460e3cb33`.
