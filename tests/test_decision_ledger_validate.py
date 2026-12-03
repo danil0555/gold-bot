@@ -146,3 +146,20 @@ def test_malformed_json_is_rejected_with_line_number(tmp_path):
     source.write_text('{"event_id":"ok"}\n{bad json}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="line 2"):
         validate_file(source)
+
+def test_sequence_must_increase_in_source_file_order():
+    events = [
+        evaluated(),
+        envelope("e-3", "signal_persisted", sequence=2, signal_id=42),
+        envelope("e-2", "candidate_accepted", sequence=1),
+    ]
+    report = validate_events(events)
+    assert any("not increasing in file order" in item for item in report["errors"])
+
+
+def test_invalid_non_string_event_type_is_reported_not_crashed():
+    row = evaluated()
+    row["event_type"] = ["candidate_evaluated"]
+    report = validate_events([row])
+    assert report["structurally_valid"] is False
+    assert any("invalid event_type" in item for item in report["errors"])
