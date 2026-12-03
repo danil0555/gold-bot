@@ -39,7 +39,7 @@ def _utc(value: Any) -> datetime | None:
         parsed = datetime.fromisoformat(raw[:-1] + "+00:00" if raw.endswith("Z") else raw)
     except ValueError:
         return None
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
+    if parsed.tzinfo is None or parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0:
         return None
     return parsed
 
@@ -66,7 +66,7 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     event_ids: set[str] = set()
     decisions: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     scans: set[str] = set()
-    scan_finished: set[str] = set()
+    scan_finished_count = 0
 
     for line, event in enumerate(events, 1):
         if not isinstance(event, dict):
@@ -105,7 +105,9 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, line, "sequence must be a non-negative integer")
 
         if kind == "scan_finished":
-            scan_finished.add(event.get("scan_id"))
+            scan_finished_count += 1
+            if event.get("decision_id") is not None:
+                _issue(errors, line, "scan_finished must not have a decision_id")
             continue
 
         decision_id = event.get("decision_id")
@@ -138,11 +140,13 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                         _issue(errors, line, f"feature {name} requires unit")
                     if not isinstance(feature.get("calculation_version"), str) or not feature["calculation_version"]:
                         _issue(errors, line, f"feature {name} requires calculation_version")
+                    if "source_time_utc" not in feature:
+                        _issue(errors, line, f"feature {name} requires source_time_utc (use null only when unavailable)")
                     source_time = feature.get("source_time_utc")
                     if source_time is not None:
                         parsed_source = _utc(source_time)
                         if parsed_source is None:
-                            _issue(errors, line, f"feature {name} source_time_utc must include timezone")
+                            _issue(errors, line, f"feature {name} source_time_utc must be an explicit UTC timestamp")
                         elif decision_time and parsed_source > decision_time:
                             _issue(errors, line, f"feature {name} source timestamp is after decision time (look-ahead)")
                     if feature["value"] is None and not (
@@ -190,6 +194,15 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, rows[0][0], f"decision {decision_id} must have exactly one candidate_evaluated event")
         elif kinds[0] != "candidate_evaluated":
             _issue(errors, rows[0][0], f"decision {decision_id} candidate_evaluated must be the first event")
+        event_times = [_utc(row.get("event_time_utc")) for _, row in rows]
+        if all(value is not None for value in event_times) and event_times != sorted(event_times):
+            _issue(errors, rows[0][0], f"decision {decision_id} event timestamps are not increasing in file order")
+        evaluated_row = next((row for _, row in rows if row.get("event_type") == "candidate_evaluated"), None)
+        if evaluated_row is not None:
+            decision_time = _utc(evaluated_row.get("decision_time_utc"))
+            event_time = _utc(evaluated_row.get("event_time_utc"))
+            if decision_time is not None and event_time is not None and event_time < decision_time:
+                _issue(errors, rows[0][0], f"decision {decision_id} candidate_evaluated event predates decision_time_utc")
         terminal_count = sum(kind in TERMINAL_EVENTS for kind in kinds)
         if terminal_count == 0:
             incomplete.append(decision_id)
@@ -210,8 +223,10 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, rows[0][0], f"decision {decision_id} signal_persisted without candidate_accepted")
         if "signal_persisted" in kinds:
             persisted = next(row for _, row in ordered if row.get("event_type") == "signal_persisted")
-            if not isinstance(persisted.get("signal_id"), (str, int)) or isinstance(persisted.get("signal_id"), bool):
-                _issue(errors, rows[0][0], f"decision {decision_id} signal_persisted requires signal_id")
+            signal_id = persisted.get("signal_id")
+            if not ((isinstance(signal_id, str) and signal_id.strip()) or
+                    (isinstance(signal_id, int) and not isinstance(signal_id, bool))):
+                _issue(errors, rows[0][0], f"decision {decision_id} signal_persisted requires a non-empty signal_id")
         if "signal_delivery_result" in kinds and "signal_persisted" not in kinds:
             _issue(errors, rows[0][0], f"decision {decision_id} delivery result without persisted signal")
         if "candidate_accepted" in kinds and not ({"candidate_not_saved", "signal_persisted"} & set(kinds)):
@@ -236,7 +251,7 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         "schema_version": 1,
         "events": len(events),
         "scans": len(scans),
-        "scan_finished_events": len(scan_finished),
+        "scan_finished_events": scan_finished_count,
         "incomplete_scan_ids": sorted(incomplete_scans),
         "decisions": len(decisions),
         "incomplete_decision_ids": sorted(incomplete),
@@ -249,6 +264,20 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_nonfinite_json_constant(value: str) -> Any:
+    raise ValueError(f"non-standard non-finite JSON constant: {value}")
+
+
 def validate_file(path: Path) -> dict[str, Any]:
     path = path.expanduser().resolve()
     if not path.is_file():
@@ -259,8 +288,9 @@ def validate_file(path: Path) -> dict[str, Any]:
             if not raw.strip():
                 continue
             try:
-                value = json.loads(raw)
-            except json.JSONDecodeError as exc:
+                value = json.loads(raw, object_pairs_hook=_reject_duplicate_json_keys,
+                                   parse_constant=_reject_nonfinite_json_constant)
+            except (json.JSONDecodeError, ValueError) as exc:
                 raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
             if not isinstance(value, dict):
                 events.append(value)
