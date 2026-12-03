@@ -230,3 +230,49 @@ def test_candidate_evaluated_must_be_first_event():
     events = [envelope("e-2", "candidate_rejected", sequence=0), evaluated(sequence=1), envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
     report = validate_events(events)
     assert any("candidate_evaluated must be the first event" in item for item in report["errors"])
+
+
+def test_feature_requires_explicit_source_timestamp_field():
+    row = evaluated()
+    row["features"]["rsi14"].pop("source_time_utc")
+    report = validate_events([row, envelope("e-2", "candidate_rejected", sequence=1),
+                              envelope("e-3", "scan_finished", decision_id=None, sequence=0)])
+    assert any("requires source_time_utc" in item for item in report["errors"])
+
+
+def test_utc_fields_reject_nonzero_timezone_offsets():
+    row = evaluated()
+    row["decision_time_utc"] = "2026-12-03T11:00:00+01:00"
+    report = validate_events([row, envelope("e-2", "candidate_rejected", sequence=1),
+                              envelope("e-3", "scan_finished", decision_id=None, sequence=0)])
+    assert any("decision_time_utc" in item for item in report["errors"])
+
+
+def test_malformed_scan_id_does_not_crash_validator():
+    row = evaluated()
+    row["scan_id"] = []
+    report = validate_events([row])
+    assert report["structurally_valid"] is False
+    assert any("scan_id" in item for item in report["errors"])
+
+
+def test_scan_finished_cannot_predate_decision_event():
+    events = [evaluated(), envelope("e-2", "candidate_rejected", sequence=1),
+              envelope("e-3", "scan_finished", decision_id=None, sequence=0)]
+    events[-1]["event_time_utc"] = "2026-12-03T09:59:59+00:00"
+    report = validate_events(events)
+    assert any("scan_finished timestamp predates" in item for item in report["errors"])
+
+
+def test_duplicate_json_object_keys_are_rejected(tmp_path):
+    source = tmp_path / "events.jsonl"
+    source.write_text('{"event_id":"a","event_id":"b"}\\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate JSON object key"):
+        validate_file(source)
+
+
+def test_nonstandard_nan_json_constant_is_rejected(tmp_path):
+    source = tmp_path / "events.jsonl"
+    source.write_text('{"event_id":"a","value":NaN}\\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="non-standard non-finite"):
+        validate_file(source)
