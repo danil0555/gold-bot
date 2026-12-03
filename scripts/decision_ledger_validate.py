@@ -89,8 +89,8 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         else:
             scans.add(event["scan_id"])
         kind = event.get("event_type")
-        if kind not in EVENT_TYPES:
-            _issue(errors, line, f"unknown event_type: {kind}")
+        if not isinstance(kind, str) or kind not in EVENT_TYPES:
+            _issue(errors, line, f"unknown or invalid event_type: {kind}")
             continue
         if _utc(event.get("event_time_utc")) is None:
             _issue(errors, line, "event_time_utc must be ISO-8601 with explicit timezone")
@@ -166,12 +166,14 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     incomplete: list[str] = []
     accepted_without_lifecycle: list[str] = []
     for decision_id, rows in decisions.items():
-        ordered = sorted(rows, key=lambda pair: pair[1].get("sequence", -1))
-        sequences = [row.get("sequence") for _, row in ordered]
-        if len(sequences) != len(set(sequences)):
+        sequences_in_file = [row.get("sequence") for _, row in rows]
+        if len(sequences_in_file) != len(set(sequences_in_file)):
             _issue(errors, rows[0][0], f"decision {decision_id} has duplicate sequence numbers")
-        if any(not isinstance(value, int) for value in sequences) or sequences != sorted(sequences):
+        if any(not isinstance(value, int) or isinstance(value, bool) for value in sequences_in_file):
             _issue(errors, rows[0][0], f"decision {decision_id} sequence ordering is invalid")
+        elif sequences_in_file != sorted(sequences_in_file):
+            _issue(errors, rows[0][0], f"decision {decision_id} sequence numbers are not increasing in file order")
+        ordered = rows
         kinds = [row.get("event_type") for _, row in ordered]
         if kinds.count("candidate_evaluated") != 1:
             _issue(errors, rows[0][0], f"decision {decision_id} must have exactly one candidate_evaluated event")
