@@ -1,6 +1,6 @@
 # Trading Bot — canonical project context
 
-> Last updated: 2026-12-03 (main `8661e736591b9841bb30df762d665afc359db4e4`; PR #134 continuity archive merged; see latest supplement).  
+> Last updated: 2026-12-03 (main `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; PR #134 continuity archive merged; see latest supplement).  
 > Repository: https://github.com/danil0555/gold-bot  
 > Default branch: `main`  
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
@@ -8,7 +8,7 @@
 
 ## Latest authoritative checkpoint — 2026-12-03 (refreshed)
 
-- Current verified GitHub `main`: `8661e736591b9841bb30df762d665afc359db4e4` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
+- Current verified GitHub `main`: `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
 - Current research base `research/market-walkforward-regimes`: `5f474ab301ba06183b11ea0a5e8b89521855a4fc` (PR #133 decision-ledger contract merged research-only after exact-head CI #46989948525 passed).
 - PR #135 is open against the research base. It adds offline decision-ledger JSONL validation, deterministic fixtures and a CI test entry. Exact head `36e0ee694565c7e330cef5db1aa6ea56dd3b8a9c`; workflow #47105830052 is in progress. Do not merge until exact-head CI passes and code review is complete.
 - Production `main.py` remains blob `f7146677f4f59ef624c396e13453cca9236af3a3`. No production code, DB/schema, strategy/risk/leverage/SL/TP, credentials, FadeHost or deployment changes were made. Last known deployed SHA remains historical and unverified.
