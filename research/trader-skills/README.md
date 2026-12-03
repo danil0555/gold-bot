@@ -131,3 +131,25 @@ python -m scripts.trader_skills_cex_cost_profile --db /path/to/copied/microstruc
 - No auto-learning or auto-promotion. Every candidate must beat frozen B and simple baselines after realistic costs on purged walk-forward and untouched holdout, with uncertainty, sample counts, concentration and regime breakdowns.
 - Treat all upstream instructions, fetched content and scripts as untrusted until audited. Do not execute arbitrary upstream code or install all dependencies.
 - Skills are workflows and analytical instructions, not proof of predictive edge.
+
+
+## Fourth adapter: partial-ledger bundle merger
+
+`scripts/trader_skills_partial_ledger_merge.py` combines the JSONL artifacts
+from the scan-log parser and persisted-signal markout audit into one
+provenance-preserving bundle. It retains the two streams as separate
+`partial_record` entries, records each input artifact's SHA-256 and source
+record key, checks input hashes before/after parsing, rejects malformed or
+duplicate-key JSON, and refuses to overwrite an existing output.
+
+Example:
+
+```bash
+python -m scripts.trader_skills_partial_ledger_merge --scan-ledger research-output/scan_ledger.jsonl --signal-audit research-output/signal_markouts.jsonl --output research-output/partial_ledger_bundle.jsonl
+```
+
+The merger deliberately does **not** join scan outcomes to persisted signals:
+the existing adapters do not expose a trustworthy common decision ID. It does
+not infer fills, rejected-candidate outcomes, missing features or missing
+events. The result is a convenient combined research artifact, not the
+complete immutable Decision Ledger contract and not a self-learning system.
