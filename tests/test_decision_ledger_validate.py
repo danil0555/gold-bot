@@ -68,6 +68,7 @@ def test_rejected_candidate_is_complete_without_signal_persistence():
     events = [
         evaluated(),
         envelope("e-2", "candidate_rejected", sequence=1, reason_codes=["adx_below_minimum"]),
+        envelope("e-3", "scan_finished", decision_id=None, sequence=0),
     ]
     report = validate_events(events)
     assert report["complete_for_research"] is True
