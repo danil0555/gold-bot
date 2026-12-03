@@ -143,6 +143,8 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                     if "source_time_utc" not in feature:
                         _issue(errors, line, f"feature {name} requires source_time_utc (use null only when unavailable)")
                     source_time = feature.get("source_time_utc")
+                    if feature["value"] is not None and source_time is None:
+                        _issue(errors, line, f"feature {name} non-null value requires source_time_utc")
                     if source_time is not None:
                         parsed_source = _utc(source_time)
                         if parsed_source is None:
@@ -253,7 +255,7 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 _issue(errors, finish_line, f"scan {scan_id} scan_finished timestamp predates a prior event")
 
     errors_count = len(errors)
-    complete = not incomplete and not accepted_without_lifecycle and not incomplete_scans
+    complete = bool(decisions) and not incomplete and not accepted_without_lifecycle and not incomplete_scans
     return {
         "schema_version": 1,
         "events": len(events),
@@ -261,6 +263,7 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         "scan_finished_events": scan_finished_count,
         "incomplete_scan_ids": sorted(incomplete_scans),
         "decisions": len(decisions),
+        "no_decisions": not bool(decisions),
         "incomplete_decision_ids": sorted(incomplete),
         "accepted_missing_persistence_or_not_saved_event": sorted(accepted_without_lifecycle),
         "errors": errors,
