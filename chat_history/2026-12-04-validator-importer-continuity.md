@@ -9,6 +9,10 @@
 - PR #138 exact-head push CI #47209697798 passed on `6896dcee6e2e268df513803a1512ed3d2cc54e22`: 148 deterministic tests + 5 EVAA helper tests. PR-triggered exact-head run #47209894566 is still running; compile/import, safe defaults, deterministic tests, EVAA tests and public BingX spot-perpetual smoke have passed; 180-day spot-perpetual historical backtest is in progress.
 - Documentation follow-up PR is updating canonical context/index/roadmap to the latest main SHA and PR #138 status.
 
+## 180-day spot-perpetual backtest caveat
+- Coverage was 99.93%; only 13 closed trades were recorded across 8 symbols (ADA 10, LINK 2, LTC 1; BTC/ETH/SOL/XRP/DOGE zero). All 13 net trades were positive, but the sample is too small to infer an edge; profit factor is undefined because no losses occurred.
+- Assumptions: 1h basis entry 0.45%, target 0.05%, 72h max hold, $1,000 notional, spot taker fee 0.10%, swap taker fee 0.05%, synthetic slippage 0.02% per fill; historical order book unavailable. This is separate basis-arbitrage research, not core futures-scalping Strategy B.
+
 ## Research interpretation and boundaries
 - The merger is a convenience bundle of two partial evidence streams, not a complete immutable decision ledger. Scan logs may be truncated and lack feature snapshots; signal markouts cover persisted signals only and are hypothetical, not confirmed fills.
 - The offline validator validates supplied JSONL structure; it does not collect production events, prove source authenticity, model execution or establish strategy edge.
@@ -17,6 +21,6 @@
 ## Next steps
 1. Wait for exact-head PR CI #47209894566 to complete; inspect the 180-day backtest stage and its limits.
 2. Review and merge PR #138 only if exact-head CI succeeds and the PR remains mergeable.
-3. Refresh canonical context after PR #138 merge and verify the resulting research base.
+3. Refresh canonical context after PR #138 merge and verify the resulting research base; current docs follow-up PR #139 is open against main and requires exact-head CI.
 4. Continue multi-day microstructure captures only when manually dispatched by the user; capture #46935600634 still covers one UTC date, and three more qualifying UTC dates are needed.
 5. Keep production instrumentation, schema/DB changes, risk settings and deployment behind separate explicit approval.
