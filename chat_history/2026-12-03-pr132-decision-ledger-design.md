@@ -31,3 +31,9 @@
 
 ## Safety
 No production code, database/schema, Strategy B, C/D/E activation, risk, leverage, SL/TP, secrets, private order endpoints, FadeHost or deployment changed.
+
+
+## CI / merge outcome — 2026-12-03
+- PR #133 exact-head CI #46989948525 passed. Compile/import, safe defaults, deterministic tests, EVAA helper tests, public BingX spot/perpetual smoke and 180d spot-perpetual historical backtest stage succeeded. Optional EVAA source audit, 7d/futures portfolio/cross-sectional/BingX-only/microstructure/walk-forward stages were skipped. This is not a profitability conclusion.
+- PR #133 merged into research branch at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`; the merge contains only the research decision-ledger design document.
+- PR #134 exact-head CI #46990066628 passed the compile/import/safe-default and deterministic regression stages, including signal/balance/position sizing, persistence, Strategy B, WebSocket, historicalTrades and offline BCH/early-reversal tests. Optional live/replay/backtest steps were skipped. PR #134 remains open until its updated exact head passes.
