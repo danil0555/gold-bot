@@ -266,14 +266,14 @@ def test_scan_finished_cannot_predate_decision_event():
 
 def test_duplicate_json_object_keys_are_rejected(tmp_path):
     source = tmp_path / "events.jsonl"
-    source.write_text('{"event_id":"a","event_id":"b"}\\n', encoding="utf-8")
+    source.write_text('{"event_id":"a","event_id":"b"}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate JSON object key"):
         validate_file(source)
 
 
 def test_nonstandard_nan_json_constant_is_rejected(tmp_path):
     source = tmp_path / "events.jsonl"
-    source.write_text('{"event_id":"a","value":NaN}\\n', encoding="utf-8")
+    source.write_text('{"event_id":"a","value":NaN}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="non-standard non-finite"):
         validate_file(source)
 
