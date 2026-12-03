@@ -6,7 +6,7 @@
 > Purpose: persistent handoff record across ChatGPT conversations. This file is a project-state snapshot, not a substitute for checking the live repository, open PRs, CI, deployment console, or the latest user instructions.
 
 
-## Latest authoritative checkpoint — 2026-12-03 (refreshed)
+## Latest authoritative checkpoint — 2026-12-04
 
 - Current verified GitHub `main`: `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e` (PR #134 documentation-only continuity/archive update; exact-head CI #47105367049 passed; merged after validation).
 - Current research base `research/market-walkforward-regimes`: `b223fe0e15e3614325b38ce96d3aa2f388443b30` (PR #133 contract and PR #135 offline validator merged research-only; PR #135 exact-head CI #47208082707 passed).
