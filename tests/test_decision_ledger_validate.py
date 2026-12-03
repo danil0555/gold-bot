@@ -276,3 +276,18 @@ def test_nonstandard_nan_json_constant_is_rejected(tmp_path):
     source.write_text('{"event_id":"a","value":NaN}\\n', encoding="utf-8")
     with pytest.raises(ValueError, match="non-standard non-finite"):
         validate_file(source)
+
+
+def test_non_null_feature_requires_source_timestamp():
+    row = evaluated()
+    row["features"]["rsi14"]["source_time_utc"] = None
+    report = validate_events([row, envelope("e-2", "candidate_rejected", sequence=1),
+                              envelope("e-3", "scan_finished", decision_id=None, sequence=0)])
+    assert any("non-null value requires source_time_utc" in item for item in report["errors"])
+
+
+def test_scan_without_any_decisions_is_not_research_complete():
+    report = validate_events([envelope("e-1", "scan_finished", decision_id=None)])
+    assert report["structurally_valid"] is True
+    assert report["complete_for_research"] is False
+    assert report["no_decisions"] is True
