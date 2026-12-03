@@ -187,9 +187,10 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 _issue(errors, rows[0][0], f"decision {decision_id} sequence numbers are not increasing in file order")
         ordered = rows
         kinds = [row.get("event_type") for _, row in ordered]
-        scan_ids = {row.get("scan_id") for _, row in ordered}
-        if len(scan_ids) != 1:
-            _issue(errors, rows[0][0], f"decision {decision_id} is linked to multiple scan_id values")
+        scan_ids = [row.get("scan_id") for _, row in ordered]
+        valid_scan_ids = [value for value in scan_ids if isinstance(value, str)]
+        if len(valid_scan_ids) != len(scan_ids) or len(set(valid_scan_ids)) != 1:
+            _issue(errors, rows[0][0], f"decision {decision_id} is linked to multiple or invalid scan_id values")
         if kinds.count("candidate_evaluated") != 1:
             _issue(errors, rows[0][0], f"decision {decision_id} must have exactly one candidate_evaluated event")
         elif kinds[0] != "candidate_evaluated":
@@ -240,10 +241,16 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         elif len(finish_rows) > 1:
             _issue(errors, finish_rows[1][0], f"scan {scan_id} has multiple scan_finished events")
         else:
-            finish_line = finish_rows[0][0]
+            finish_line, finish_event = finish_rows[0]
             later_decisions = [line for line, event in enumerate(events, 1) if isinstance(event, dict) and event.get("scan_id") == scan_id and event.get("event_type") != "scan_finished" and line > finish_line]
             if later_decisions:
                 _issue(errors, later_decisions[0], f"scan {scan_id} has decision events after scan_finished")
+            finish_time = _utc(finish_event.get("event_time_utc"))
+            earlier_times = [_utc(event.get("event_time_utc")) for event in events
+                             if isinstance(event, dict) and event.get("scan_id") == scan_id
+                             and event.get("event_type") != "scan_finished"]
+            if finish_time is not None and any(value is not None and value > finish_time for value in earlier_times):
+                _issue(errors, finish_line, f"scan {scan_id} scan_finished timestamp predates a prior event")
 
     errors_count = len(errors)
     complete = not incomplete and not accepted_without_lifecycle and not incomplete_scans
