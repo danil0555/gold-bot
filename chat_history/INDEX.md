@@ -12,7 +12,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-03 — continuity PR #132 and decision-ledger design](2026-12-03-pr132-decision-ledger-design.md): PR #132 docs-only merged to main at `2f73d56a750ced6cf744b6db7f9871a4528b353c` after exact-head syntax check #46986695512 passed. Audited production persistence/log adapters and opened research-only PR #133 for an immutable decision-ledger contract; exact-head workflow #46989948525 passed and PR #133 merged to the research branch at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. PR #134 archive update is pending exact-head CI. Production unchanged.
+- [2026-12-03 — PR #134 merge and decision-ledger validator](2026-12-03-decision-ledger-validator.md): PR #134 documentation-only update passed exact-head CI #47105367049 and merged into main at `8661e736591b9841bb30df762d665afc359db4e4`. PR #133 decision-ledger contract merged to research at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. PR #135 adds an offline JSONL validator and fixture tests; exact-head CI #47105830052 is in progress. Production unchanged.
+
+- [2026-12-03 — continuity PR #132 and decision-ledger design](2026-12-03-pr132-decision-ledger-design.md): PR #132 docs-only merged to main at `2f73d56a750ced6cf744b6db7f9871a4528b353c` after exact-head syntax check #46986695512 passed. Audited production persistence/log adapters and opened research-only PR #133 for an immutable decision-ledger contract; exact-head workflow #46989948525 passed and PR #133 merged to the research branch at `5f474ab301ba06183b11ea0a5e8b89521855a4fc`. PR #134 passed exact-head CI #47105367049 and merged into main at `8661e736591b9841bb30df762d665afc359db4e4`. PR #135 now proposes an offline validator and fixture suite; exact-head CI #47105830052 is running. Production unchanged.
 
 - [2026-12-03 — four-hour microstructure capture results](2026-12-03-microstructure-capture-results.md): run #46935600634 completed; read-only CEX profile and event study inspected; PR #129 merged research-only; PR #131 docs-only archive merged after exact-head CI #46983312389 passed. Production unchanged.
 
