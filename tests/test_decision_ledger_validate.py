@@ -163,3 +163,28 @@ def test_invalid_non_string_event_type_is_reported_not_crashed():
     report = validate_events([row])
     assert report["structurally_valid"] is False
     assert any("invalid event_type" in item for item in report["errors"])
+
+def test_malformed_sequence_type_is_reported_without_crashing():
+    row = evaluated()
+    row["sequence"] = []
+    report = validate_events([row])
+    assert report["structurally_valid"] is False
+    assert any("sequence ordering is invalid" in item for item in report["errors"])
+
+
+def test_decision_cannot_cross_scan_ids():
+    events = [evaluated(), envelope("e-2", "candidate_rejected", sequence=1)]
+    events[1]["scan_id"] = "scan-other"
+    report = validate_events(events)
+    assert any("multiple scan_id" in item for item in report["errors"])
+
+
+def test_candidate_cannot_be_both_suppressed_and_persisted():
+    events = [
+        evaluated(),
+        envelope("e-2", "candidate_accepted", sequence=1),
+        envelope("e-3", "candidate_not_saved", sequence=2),
+        envelope("e-4", "signal_persisted", sequence=3, signal_id=42),
+    ]
+    report = validate_events(events)
+    assert any("both candidate_not_saved and signal_persisted" in item for item in report["errors"])
