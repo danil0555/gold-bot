@@ -61,6 +61,8 @@ def _issue(errors: list[str], line: int, message: str) -> None:
 def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     """Validate event structure and lifecycle without repairing or guessing."""
     errors: list[str] = []
+    if not events:
+        _issue(errors, 1, "ledger must contain at least one event")
     event_ids: set[str] = set()
     decisions: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     scans: set[str] = set()
@@ -82,7 +84,7 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         else:
             event_ids.add(event_id)
 
-        if event.get("schema_version") != 1:
+        if isinstance(event.get("schema_version"), bool) or not isinstance(event.get("schema_version"), int) or event.get("schema_version") != 1:
             _issue(errors, line, "unsupported schema_version; expected 1")
         if not isinstance(event.get("scan_id"), str) or not event["scan_id"].strip():
             _issue(errors, line, "scan_id must be a non-empty string")
@@ -162,6 +164,10 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                         _issue(errors, line, f"input_candles[{index}] closes after decision time (look-ahead)")
                     if candle.get("is_closed") is not True:
                         _issue(errors, line, f"input_candles[{index}] must be explicitly closed")
+                    source_id = candle.get("source_id")
+                    source_hash = candle.get("source_hash")
+                    if not ((isinstance(source_id, str) and source_id.strip()) or (isinstance(source_hash, str) and source_hash.strip())):
+                        _issue(errors, line, f"input_candles[{index}] requires source_id or source_hash")
 
     incomplete: list[str] = []
     accepted_without_lifecycle: list[str] = []
@@ -202,13 +208,27 @@ def validate_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         if "candidate_accepted" in kinds and not ({"candidate_not_saved", "signal_persisted"} & set(kinds)):
             accepted_without_lifecycle.append(decision_id)
 
+    incomplete_scans: list[str] = []
+    for scan_id in scans:
+        finish_rows = [(line, event) for line, event in enumerate(events, 1) if isinstance(event, dict) and event.get("scan_id") == scan_id and event.get("event_type") == "scan_finished"]
+        if len(finish_rows) == 0:
+            incomplete_scans.append(scan_id)
+        elif len(finish_rows) > 1:
+            _issue(errors, finish_rows[1][0], f"scan {scan_id} has multiple scan_finished events")
+        else:
+            finish_line = finish_rows[0][0]
+            later_decisions = [line for line, event in enumerate(events, 1) if isinstance(event, dict) and event.get("scan_id") == scan_id and event.get("event_type") != "scan_finished" and line > finish_line]
+            if later_decisions:
+                _issue(errors, later_decisions[0], f"scan {scan_id} has decision events after scan_finished")
+
     errors_count = len(errors)
-    complete = not incomplete and not accepted_without_lifecycle
+    complete = not incomplete and not accepted_without_lifecycle and not incomplete_scans
     return {
         "schema_version": 1,
         "events": len(events),
         "scans": len(scans),
         "scan_finished_events": len(scan_finished),
+        "incomplete_scan_ids": sorted(incomplete_scans),
         "decisions": len(decisions),
         "incomplete_decision_ids": sorted(incomplete),
         "accepted_missing_persistence_or_not_saved_event": sorted(accepted_without_lifecycle),
