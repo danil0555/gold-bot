@@ -40,3 +40,11 @@
 - PR #142 design diff reviewed: the SQLite `INSERT OR REPLACE` trigger-bypass risk is addressed in the specification via `recursive_triggers=ON`, plain INSERT only, conflict rejection, scan-level partial uniqueness and atomic no-clobber JSONL export. This is still a design document, not a writer implementation.
 - All three PRs remain Draft/unmerged; no reviews or inline threads found. PR #142 is mergeable. No production runtime/DB/config/deployment changes. FadeHost deployed SHA remains unverified.
 - Next bounded step: create a separate research-only writer prototype branch and test it independently; do not add production hooks or alter Strategy B. Three additional qualifying UTC capture dates are still needed; none started in this session.
+
+
+## 2026-12-05 01:10 Moscow — isolated writer prototype
+- Draft PR #143 created on `research/decision-ledger-writer-prototype`; current head `dbda8ed65819a71aaf68f8a353e3098af45c6baf`.
+- Writer stores only caller-supplied event envelopes in a separate SQLite sidecar; append-only triggers, per-connection recursive triggers, schema checks, contiguous decision sequences, canonical payload hashes, integrity verification and atomic no-overwrite JSONL export.
+- The writer reuses `decision_ledger_validate.validate_events` on affected scan history before commit. This allows structurally valid but incomplete in-progress scans while rejecting invalid lifecycle order, malformed point-in-time snapshots and post-`scan_finished` events.
+- Initial CI #1076 on old head failed three tests; all three issues were corrected. Intermediate CI #1084 passed the deterministic test group on `7563114...`; later commits added transaction rollback and full scan-contract validation. Current head has not yet been tested by CI.
+- No production instrumentation, database, Strategy B, risk, leverage, deployment or trading changes. Keep PR #143 Draft.
