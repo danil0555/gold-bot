@@ -165,9 +165,11 @@ def test_quality_audit_preserves_repeated_ack_failures_after_later_success(tmp_p
             "VALUES (3,'ws_subscription_ack','dataType=BTC-USDT@trade code=0 msg=OK')"
         )
     report = audit_database(path, ["BTC-USDT"])
-    assert report["websocket_subscription_ack_failed"]["BTC-USDT@trade"] == ["100400", "0"]
+    assert report["websocket_subscription_ack_failed"]["BTC-USDT@trade"] == ["100400"]
+    assert report["websocket_subscription_acks"]["BTC-USDT@trade"] == "0"
     assert report["websocket_subscription_ack_counts"]["BTC-USDT@trade"] == 3
+    assert report["websocket_subscription_ack_repeated"]["BTC-USDT@trade"] == 3
     assert any(item["code"] == "websocket_subscription_rejected"
                for item in report["warnings"])
-    assert any(item["code"] == "websocket_subscription_ack_repeated"
-               for item in report["warnings"])
+    assert not any(item["code"] == "websocket_subscription_ack_repeated"
+                   for item in report["warnings"])
