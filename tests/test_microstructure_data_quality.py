@@ -150,3 +150,24 @@ def test_quality_audit_detects_duplicate_minutes_without_inflating_coverage_or_t
     assert "duplicate_closed_candle_rows" in codes
     assert "duplicate_feature_minutes" in codes
     assert report["overall_status"] == "warning"
+
+
+def test_quality_audit_preserves_repeated_ack_failures_after_later_success(tmp_path):
+    path = tmp_path / "capture_repeated_ack.sqlite3"
+    make_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "INSERT INTO collector_events (ts_ms,event_type,detail) "
+            "VALUES (2,'ws_subscription_ack','dataType=BTC-USDT@trade code=100400 msg=Rejected')"
+        )
+        db.execute(
+            "INSERT INTO collector_events (ts_ms,event_type,detail) "
+            "VALUES (3,'ws_subscription_ack','dataType=BTC-USDT@trade code=0 msg=OK')"
+        )
+    report = audit_database(path, ["BTC-USDT"])
+    assert report["websocket_subscription_ack_failed"]["BTC-USDT@trade"] == ["100400", "0"]
+    assert report["websocket_subscription_ack_counts"]["BTC-USDT@trade"] == 3
+    assert any(item["code"] == "websocket_subscription_rejected"
+               for item in report["warnings"])
+    assert any(item["code"] == "websocket_subscription_ack_repeated"
+               for item in report["warnings"])
