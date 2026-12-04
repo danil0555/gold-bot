@@ -376,3 +376,17 @@ def test_open_rejects_schema_objects_with_modified_definitions(tmp_path, tamper_
 
     with pytest.raises(LedgerSchemaError, match="definitions do not match"):
         open_ledger(path)
+
+
+def test_open_rejects_unexpected_schema_objects(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path):
+        pass
+    raw = sqlite3.connect(path)
+    try:
+        raw.execute("CREATE TABLE shadow_events (id INTEGER PRIMARY KEY)")
+        raw.commit()
+    finally:
+        raw.close()
+    with pytest.raises(LedgerSchemaError, match="unexpected"):
+        open_ledger(path)
