@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-04 — PR #140 capture audit review and schema hardening](2026-12-04-pr140-capture-audit-review.md): schema validation now explicitly requires `collector_events.id`; ACK parser regex corrected; regression test added. Latest PR exact-head CI #1060 was in progress after deterministic tests and BingX smoke passed. Production main risk 10% differs from research-base CI risk 2%; deployed FadeHost SHA unverified. PR remains Draft.
+- [2026-12-04 — PR #140 capture audit review and hardening](2026-12-04-pr140-capture-audit-review.md): audit now validates `collector_events.id`; ACK parser regex corrected; funding partial-coverage warning now reports the actual non-null count, with regression tests. PR #140 head `a79c051...`; exact-head CI #1063 pending after compile. Earlier exact-head #1060 passed 159 research tests + 5 EVAA tests, BingX smoke and 180d spot-perpetual backtest. Main risk 10% vs research-base 2%; FadeHost SHA unverified. PR remains Draft.
 
 - [2026-12-04 — validator merge, partial-ledger importer and continuity refresh](2026-12-04-validator-importer-continuity.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed. PR #136 docs-only merged into main at `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` after CI #47208808743 passed. PR #138 importer merged research-only at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; exact-head CI #47209697798 and #47209894566 passed (148 deterministic tests + 5 EVAA tests, BingX smoke, 180d spot-perpetual backtest stage). The 180d basis backtest had only 13 closed trades, too few for edge inference. Docs follow-up PR #139 is open. Production unchanged.
 
