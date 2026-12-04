@@ -52,3 +52,12 @@
 
 ### CI status correction — 2026-12-05 01:13 Moscow
 - CI #1084 (`47435868346`) on intermediate writer head `7563114...` ended `cancelled` after the deterministic strategy/research test group had passed; the EVAA helper step did not complete. CI #1083 was also cancelled. Current PR #143 head remains `dbda8ed65819a71aaf68f8a353e3098af45c6baf`; no workflow run is associated with that exact head. Do not describe the current writer as CI-validated.
+
+
+## 2026-12-05 01:32 Moscow — Decision Ledger writer CI and chart mockup
+- PR #143 exact-head CI #1092 (`47436419158`) ran on `dbda8ed65819a71aaf68f8a353e3098af45c6baf`: compile/import and safe defaults passed; deterministic suite had 175 passed and one failed because the test expected the word `contract` while the strict JSON guard correctly rejected `Infinity` earlier with `non-finite number`. All optional research/live stages were skipped.
+- Fixed only the test expectation in commit `d5524671bbc84dfc4699782ad7514c97b970bca1`: assert the strict non-finite JSON rejection and retain the rollback assertion. Writer implementation and production code were not weakened or changed.
+- Exact-head push CI #1093 (`47438900652`) passed on `d5524671bbc84dfc4699782ad7514c97b970bca1`: Python compile, import/safe-default check, 176 deterministic strategy/research tests, and 5 EVAA helper regression tests. All optional/live/research stages (EVAA historical audit, BingX smoke/backtests, futures portfolio, cross-sectional/BingX-only research, microstructure and walk-forward) were skipped. This validates the tested code paths, not profitability or production integration.
+- PR #143 remains Draft/unmerged. The writer is still isolated research-only SQLite sidecar code; no production hooks, DB/schema, Strategy B, risk/leverage/SL/TP, credentials, FadeHost or deployment changed. Production deployment SHA remains unverified.
+- Generated an illustrative multi-panel chart mockup (candles, EMA20/50, example entry/SL/TP, RSI14 and ADX14). It uses synthetic prices and must never be represented as actual bot analysis or live BingX data. A real chart requires real OHLCV and the bot's decision-time feature/signal records.
+- Next: continue static review of PR #143 atomicity/export/lifecycle paths; then verify the updated docs PR #141 exact-head CI. Do not merge any draft PR without final review and user authorization.
