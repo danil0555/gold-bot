@@ -193,15 +193,15 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         if feature_only:
             warnings.append({"symbol": symbol, "code": "feature_minutes_without_closed_candles",
                              "extra_minutes": len(feature_only)})
-        if rows and depth_minutes < len(rows):
+        if feature_stamps and depth_minutes < len(feature_stamps):
             warnings.append({
                 "symbol": symbol,
                 "code": "partial_depth_coverage" if depth_minutes else "no_depth_minutes",
                 "covered_minutes": depth_minutes,
-                "total_feature_minutes": len(rows),
+                "total_feature_minutes": len(feature_stamps),
                 "coverage_pct": metrics["depth_minute_coverage_pct"],
             })
-        if rows and trade_minutes < len(rows):
+        if feature_stamps and trade_minutes < len(feature_stamps):
             warnings.append({
                 "symbol": symbol,
                 "code": "partial_trade_coverage" if trade_minutes else "no_trade_messages",
