@@ -253,7 +253,7 @@ def test_export_refuses_database_and_source_aliases(tmp_path):
         with pytest.raises(LedgerExportError, match="aliases"):
             ledger.export_jsonl(path)
         with pytest.raises(LedgerExportError, match="aliases"):
-            ledger.export_jsonl(tmp_path / "copy.jsonl", source_paths=[source])
+            ledger.export_jsonl(source, source_paths=[source])
         assert source.read_text(encoding="utf-8") == "immutable"
 
 
@@ -278,3 +278,33 @@ def test_closed_writer_rejects_operations(tmp_path):
     ledger.close()
     with pytest.raises(Exception, match="closed"):
         ledger.verify_integrity()
+
+
+
+def test_database_conflict_on_final_batch_row_rolls_back_earlier_rows(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([finished(scan_id="another-scan", event_id="e-3")])
+        with pytest.raises(LedgerAppendConflict, match="duplicate event_id"):
+            ledger.append_events([
+                evaluated(),
+                terminal(),
+                finished(scan_id="s-1", event_id="e-3"),
+            ])
+        assert ledger._db.execute(
+            "SELECT COUNT(*) FROM ledger_events WHERE scan_id='s-1'"
+        ).fetchone()[0] == 0
+        assert ledger._db.execute(
+            "SELECT COUNT(*) FROM ledger_events"
+        ).fetchone()[0] == 1
+
+
+def test_integrity_detects_indexed_column_tampering(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        ledger._db.execute("DROP TRIGGER ledger_events_no_update")
+        ledger._db.execute("UPDATE ledger_events SET scan_id='forged-scan'")
+        report = ledger.verify_integrity()
+        assert report["ok"] is False
+        assert report["payload_hash_errors"] == ["e-1"]
