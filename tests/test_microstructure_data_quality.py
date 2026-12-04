@@ -221,3 +221,27 @@ def test_quality_audit_rejects_invalid_derivatives_interval(tmp_path):
     for invalid in (0, -1, True, float("nan"), float("inf")):
         with pytest.raises(ValueError, match="finite positive number"):
             audit_database(path, ["BTC-USDT"], derivatives_interval_seconds=invalid)
+
+
+
+def test_quality_audit_reports_missing_collector_event_ordering_key(tmp_path):
+    path = tmp_path / "capture_missing_event_id.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE minute_candles (
+                symbol TEXT, minute_ts INTEGER, close REAL, is_closed INTEGER
+            );
+            CREATE TABLE minute_features (
+                symbol TEXT, minute_ts INTEGER, trades_count INTEGER,
+                depth_samples INTEGER, buy_quote_usdt REAL, sell_quote_usdt REAL
+            );
+            CREATE TABLE derivatives_snapshots (
+                symbol TEXT, ts_ms INTEGER, open_interest_base REAL, funding_rate REAL
+            );
+            CREATE TABLE collector_events (
+                ts_ms INTEGER, event_type TEXT, detail TEXT
+            );
+        """)
+
+    with pytest.raises(ValueError, match=r"collector_events missing required columns: id"):
+        audit_database(path, ["BTC-USDT"])
