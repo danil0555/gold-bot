@@ -130,11 +130,9 @@ class DecisionLedger:
             connection.execute("PRAGMA recursive_triggers=ON")
             if connection.execute("PRAGMA recursive_triggers").fetchone()[0] != 1:
                 raise LedgerSchemaError("SQLite recursive_triggers could not be enabled")
-            mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-            if str(mode).lower() != "wal":
-                raise LedgerSchemaError("SQLite WAL mode is unavailable")
-            connection.execute("PRAGMA synchronous=FULL")
             if existed:
+                # Inspect first: changing journal mode rewrites SQLite header bytes.
+                # An unknown/malformed existing database must remain untouched.
                 quick = connection.execute("PRAGMA quick_check").fetchone()[0]
                 if quick != "ok":
                     raise LedgerSchemaError(f"existing database failed quick_check: {quick}")
@@ -144,7 +142,11 @@ class DecisionLedger:
                         f"existing database schema version {version}; expected {SCHEMA_VERSION}"
                     )
                 cls._verify_schema(connection)
-            else:
+            mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if str(mode).lower() != "wal":
+                raise LedgerSchemaError("SQLite WAL mode is unavailable")
+            connection.execute("PRAGMA synchronous=FULL")
+            if not existed:
                 cls._initialize_schema(connection)
             return cls(db_path, connection)
         except Exception:
@@ -262,6 +264,10 @@ class DecisionLedger:
             db_last: dict[str, int] = {}
             db_scan: dict[str, str] = {}
             for event_id, scan_id, decision_id, sequence, kind, event, canonical, digest in normalized:
+                if self._db.execute(
+                    "SELECT 1 FROM ledger_events WHERE event_id=?", (event_id,)
+                ).fetchone():
+                    raise LedgerAppendConflict(f"duplicate event_id already stored: {event_id}")
                 if decision_id is not None:
                     if decision_id not in db_last:
                         row = self._db.execute(
@@ -310,10 +316,25 @@ class DecisionLedger:
         foreign_keys = [tuple(row) for row in self._db.execute("PRAGMA foreign_key_check")]
         hash_errors = []
         for row in self._db.execute(
-            "SELECT event_id,payload_json,payload_sha256 FROM ledger_events ORDER BY rowid"
+            """SELECT event_id,scan_id,decision_id,sequence,event_type,event_time_utc,
+                      producer_version,producer_code_sha,payload_json,payload_sha256
+               FROM ledger_events ORDER BY rowid"""
         ):
             actual = hashlib.sha256(row["payload_json"].encode("utf-8")).hexdigest()
-            if actual != row["payload_sha256"]:
+            try:
+                payload = json.loads(row["payload_json"])
+            except (TypeError, ValueError):
+                payload = None
+            indexed = {
+                "event_id": row["event_id"], "scan_id": row["scan_id"],
+                "decision_id": row["decision_id"], "sequence": row["sequence"],
+                "event_type": row["event_type"], "event_time_utc": row["event_time_utc"],
+                "producer_version": row["producer_version"],
+                "producer_code_sha": row["producer_code_sha"],
+            }
+            if actual != row["payload_sha256"] or not isinstance(payload, dict) or any(
+                payload.get(key) != value for key, value in indexed.items()
+            ):
                 hash_errors.append(row["event_id"])
         return {
             "integrity_check": integrity,
