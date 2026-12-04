@@ -308,3 +308,16 @@ def test_integrity_detects_indexed_column_tampering(tmp_path):
         report = ledger.verify_integrity()
         assert report["ok"] is False
         assert report["payload_hash_errors"] == ["e-1"]
+
+
+
+def test_non_string_json_object_keys_and_tuples_are_rejected(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    row = evaluated()
+    row["extra"] = {1: "not a JSON object key"}
+    with open_ledger(path) as ledger:
+        with pytest.raises(LedgerValidationError, match="non-string object key"):
+            ledger.append_events([row])
+        row["extra"] = ("tuple",)
+        with pytest.raises(LedgerValidationError, match="non-JSON value"):
+            ledger.append_events([row])
