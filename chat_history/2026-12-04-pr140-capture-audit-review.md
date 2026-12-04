@@ -48,3 +48,7 @@
 - The writer reuses `decision_ledger_validate.validate_events` on affected scan history before commit. This allows structurally valid but incomplete in-progress scans while rejecting invalid lifecycle order, malformed point-in-time snapshots and post-`scan_finished` events.
 - Initial CI #1076 on old head failed three tests; all three issues were corrected. Intermediate CI #1084 passed the deterministic test group on `7563114...`; later commits added transaction rollback and full scan-contract validation. Current head has not yet been tested by CI.
 - No production instrumentation, database, Strategy B, risk, leverage, deployment or trading changes. Keep PR #143 Draft.
+
+
+### CI status correction — 2026-12-05 01:13 Moscow
+- CI #1084 (`47435868346`) on intermediate writer head `7563114...` ended `cancelled` after the deterministic strategy/research test group had passed; the EVAA helper step did not complete. CI #1083 was also cancelled. Current PR #143 head remains `dbda8ed65819a71aaf68f8a353e3098af45c6baf`; no workflow run is associated with that exact head. Do not describe the current writer as CI-validated.
