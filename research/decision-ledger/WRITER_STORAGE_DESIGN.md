@@ -43,7 +43,7 @@ Indexes:
 - `(decision_id, sequence)`
 - `(event_type, event_time_utc)`
 
-Use a partial unique index on `(decision_id, sequence)` where `decision_id IS NOT NULL`, plus a scan-level uniqueness rule for scan events. Event timestamps are audit metadata; explicit sequence numbers define lifecycle order.
+Use a partial unique index on `(decision_id, sequence)` where `decision_id IS NOT NULL`. For scan-level events (`decision_id IS NULL`), use a separate partial unique index on `(scan_id, event_type, sequence)`; this prevents duplicate scan lifecycle events at the same sequence while allowing distinct scan-level event types. Event timestamps are audit metadata; explicit sequence numbers define lifecycle order. The writer validates that each decision's sequence starts at zero or the contract-defined first value and strictly increases without reuse; it also validates scan-level sequence uniqueness before insert.
 
 ### Append-only enforcement
 Create triggers that abort every `UPDATE` or `DELETE` on `ledger_events`. Set `PRAGMA recursive_triggers=ON` on every connection before any write, and verify the setting at connection initialization. This matters because SQLite's delete triggers for rows removed by `INSERT OR REPLACE` fire only when recursive triggers are enabled. The writer must use plain `INSERT` (never `REPLACE`, `INSERT OR REPLACE`, or conflict-update clauses) and treat every uniqueness conflict as a typed append failure. Corrections are new events linked to the original `event_id`, with a correction reason and source provenance. The writer must not expose update/delete APIs.
@@ -57,7 +57,7 @@ The writer accepts already-computed event envelopes. It does not call BingX, cal
 Proposed interface:
 - `open_ledger(path, expected_schema_version=1)`
 - `append_events(events)` — validate the whole batch, then insert it in one `BEGIN IMMEDIATE` transaction.
-- `export_jsonl(output_path)` — create a new file exclusively; never overwrite.
+- `export_jsonl(output_path)` — create a new file atomically without overwriting an existing path.
 - `verify_integrity()` — run SQLite integrity/FK checks and verify stored payload hashes.
 - `close()` — close cleanly; caller records flush/close failures.
 
@@ -68,6 +68,14 @@ Batch behavior:
 4. Reject duplicate `event_id` values, even if payloads appear identical. Do not silently turn a repeated event into an update or a no-op.
 5. Commit before acknowledging success to the caller.
 6. On disk-full, I/O, lock-timeout or integrity failure, return a typed failure and preserve the original error. Never report the scan as ledger-complete.
+
+### Atomic export protocol
+1. Resolve the destination and create a uniquely named temporary file in the same directory using exclusive creation.
+2. Stream canonical JSONL records, flush and `fsync` the temporary file, then run the existing structural validator against that completed temporary artifact.
+3. Publish without clobbering: use an atomic same-filesystem no-overwrite operation (for example, hard-link temp to destination and fail if destination exists), then remove the temporary name.
+4. `fsync` the containing directory where supported; record a typed durability warning if the platform cannot provide it.
+5. On any failure before publication, remove only the temporary file created by this invocation. Never truncate, replace or delete a pre-existing destination.
+6. Reject output paths that alias the ledger database, its WAL/SHM files, or any source artifact.
 
 The writer does not promise exactly-once capture across process crashes. A process can crash after a production decision but before the sidecar event is committed. That gap must be reported as incomplete and reconciled; it must not be reconstructed from later candles or logs.
 
@@ -126,6 +134,10 @@ Hypothetical markouts must remain separate from verified fills, fees, funding ca
 - append-only UPDATE/DELETE trigger enforcement;
 - `INSERT OR REPLACE` cannot replace an existing event when recursive triggers are enabled; the plain writer API rejects all conflict/replace modes;
 - connection initialization verifies `PRAGMA recursive_triggers=ON`;
+- scan-level partial unique index rejects duplicate lifecycle event type/sequence within a scan;
+- export uses a same-directory temporary file, fsync and atomic no-overwrite publication;
+- export failure cleans only its own temporary file and never changes an existing destination;
+- export rejects aliases to DB/WAL/SHM/source paths;
 - canonical payload hashing and tamper detection;
 - invalid timezone, NaN/Infinity, bool-as-integer and null-without-reason rejection;
 - export to JSONL and successful round-trip through the existing validator;
