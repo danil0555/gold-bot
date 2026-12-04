@@ -317,6 +317,23 @@ class DecisionLedger:
                     (event_id, scan_id, decision_id, sequence, kind, event["event_time_utc"],
                      event["producer_version"], event["producer_code_sha"], canonical, digest, inserted),
                 )
+            # Reuse the canonical contract validator on each affected scan before
+            # commit. Incomplete lifecycles are allowed; structurally invalid order,
+            # missing point-in-time fields, or events after scan_finished are not.
+            from scripts.decision_ledger_validate import validate_events
+            affected_scans = sorted({row[1] for row in normalized})
+            placeholders = ",".join("?" for _ in affected_scans)
+            history = [
+                json.loads(row["payload_json"])
+                for row in self._db.execute(
+                    f"SELECT payload_json FROM ledger_events WHERE scan_id IN ({placeholders}) ORDER BY rowid",
+                    affected_scans,
+                )
+            ]
+            report = validate_events(history)
+            if not report["structurally_valid"]:
+                details = "; ".join(report["errors"][:5])
+                raise LedgerValidationError(f"batch violates Decision Ledger contract: {details}")
             self._db.execute("COMMIT")
         except (LedgerValidationError, LedgerAppendConflict):
             if self._db.in_transaction:
