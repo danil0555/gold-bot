@@ -233,10 +233,20 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
 
     # Preserve every ACK result: a later successful ACK must not hide an
     # earlier rejection (or vice versa) for the same channel.
+    # Separate the current subscription state from transient historical
+    # failures. A later successful ACK means the channel is currently accepted.
     failed_acks = {
+        channel: code for channel, code in ack_by_channel.items()
+        if code not in {"0", "0.0"}
+    }
+    historical_ack_failures = {
         channel: [code for code in codes if code not in {"0", "0.0"}]
         for channel, codes in ack_codes_by_channel.items()
         if any(code not in {"0", "0.0"} for code in codes)
+    }
+    recovered_ack_channels = {
+        channel: codes for channel, codes in historical_ack_failures.items()
+        if ack_by_channel.get(channel) in {"0", "0.0"}
     }
     repeated_ack_channels = {
         channel: len(codes) for channel, codes in ack_codes_by_channel.items()
@@ -274,6 +284,8 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         "websocket_subscription_ack_unknown": ack_unknown,
         "websocket_subscription_ack_missing": missing_acks,
         "websocket_subscription_ack_failed": failed_acks,
+        "websocket_subscription_ack_historical_failures": historical_ack_failures,
+        "websocket_subscription_ack_recovered": recovered_ack_channels,
         "websocket_subscription_ack_counts": {
             channel: len(codes) for channel, codes in ack_codes_by_channel.items()
         },
