@@ -24,7 +24,9 @@ REQUIRED_COLUMNS = {
     "derivatives_snapshots": {
         "symbol", "ts_ms", "open_interest_base", "funding_rate",
     },
-    "collector_events": {"ts_ms", "event_type", "detail"},
+    # The audit orders ACK events by (ts_ms, id) to resolve same-ms ties.
+    # Validate that ordering key explicitly instead of leaking an SQL error.
+    "collector_events": {"id", "ts_ms", "event_type", "detail"},
 }
 CHANNEL_SUFFIXES = ("@depth20@500ms", "@trade", "@kline_1m")
 
@@ -44,8 +46,8 @@ def _columns(db: sqlite3.Connection, table: str) -> set[str]:
 
 
 def _parse_ack(detail: str) -> tuple[str | None, str | None]:
-    channel = re.search(r"(?:^|\s)dataType=([^\s]+)", detail or "")
-    code = re.search(r"(?:^|\s)code=([^\s]+)", detail or "")
+    channel = re.search(r"(?:^|\\s)dataType=([^\\s]+)", detail or "")
+    code = re.search(r"(?:^|\\s)code=([^\\s]+)", detail or "")
     return (channel.group(1) if channel else None,
             code.group(1) if code else None)
 
@@ -236,7 +238,7 @@ def audit_database(
             if oi_non_null < len(deriv):
                 warnings.append({"symbol": symbol, "code": "partial_open_interest_coverage", "covered_snapshots": oi_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["open_interest_coverage_pct"]})
             if funding_non_null < len(deriv):
-                warnings.append({"symbol": symbol, "code": "partial_funding_coverage", "covered_snapshots": funding_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["funding_coverage_pct"]})
+                warnings.append({"symbol": symbol, "code": "partial_funding_coverage", "covered_snapshots": len(deriv), "total_snapshots": len(deriv), "coverage_pct": metrics["funding_coverage_pct"]})
             gap_limit_seconds = derivatives_interval_seconds * 3
             if max_derivatives_gap_seconds is not None and max_derivatives_gap_seconds > gap_limit_seconds:
                 warnings.append({"symbol": symbol, "code": "derivatives_snapshot_gap", "max_gap_seconds": max_derivatives_gap_seconds, "warning_threshold_seconds": round(gap_limit_seconds, 1)})
