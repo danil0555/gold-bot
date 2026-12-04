@@ -280,7 +280,6 @@ def test_closed_writer_rejects_operations(tmp_path):
         ledger.verify_integrity()
 
 
-
 def test_database_conflict_on_final_batch_row_rolls_back_earlier_rows(tmp_path):
     path = tmp_path / "ledger.sqlite3"
     with open_ledger(path) as ledger:
@@ -310,7 +309,6 @@ def test_integrity_detects_indexed_column_tampering(tmp_path):
         assert report["payload_hash_errors"] == ["e-1"]
 
 
-
 def test_non_string_json_object_keys_and_tuples_are_rejected(tmp_path):
     path = tmp_path / "ledger.sqlite3"
     row = evaluated()
@@ -321,7 +319,6 @@ def test_non_string_json_object_keys_and_tuples_are_rejected(tmp_path):
         row["extra"] = ("tuple",)
         with pytest.raises(LedgerValidationError, match="non-JSON value"):
             ledger.append_events([row])
-
 
 
 def test_terminal_event_cannot_be_written_before_candidate_evaluated(tmp_path):
@@ -351,6 +348,7 @@ def test_invalid_point_in_time_snapshot_rolls_back(tmp_path):
     row = evaluated()
     row["features"] = {"rsi14": {"value": float("inf")}}
     with open_ledger(path) as ledger:
-        with pytest.raises(LedgerValidationError, match="contract"):
+        # The strict JSON-value guard rejects infinity before contract validation.
+        with pytest.raises(LedgerValidationError, match="non-finite number"):
             ledger.append_events([row])
         assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
