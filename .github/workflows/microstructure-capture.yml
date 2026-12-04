@@ -68,9 +68,9 @@ jobs:
         if: always()
         run: |
           if [ -f /tmp/market_microstructure.sqlite3 ]; then
-            python -m scripts.microstructure_data_quality \\
-              --db /tmp/market_microstructure.sqlite3 \\
-              --expected-symbols "${{ inputs.symbols }}" \\
+            python -m scripts.microstructure_data_quality \
+              --db /tmp/market_microstructure.sqlite3 \
+              --expected-symbols "${{ inputs.symbols }}" \
               --output /tmp/microstructure_data_quality.json
           else
             echo "Capture database is missing; data-quality audit cannot run."
