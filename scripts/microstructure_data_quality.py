@@ -238,7 +238,7 @@ def audit_database(
             if oi_non_null < len(deriv):
                 warnings.append({"symbol": symbol, "code": "partial_open_interest_coverage", "covered_snapshots": oi_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["open_interest_coverage_pct"]})
             if funding_non_null < len(deriv):
-                warnings.append({"symbol": symbol, "code": "partial_funding_coverage", "covered_snapshots": len(deriv), "total_snapshots": len(deriv), "coverage_pct": metrics["funding_coverage_pct"]})
+                warnings.append({"symbol": symbol, "code": "partial_funding_coverage", "covered_snapshots": funding_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["funding_coverage_pct"]})
             gap_limit_seconds = derivatives_interval_seconds * 3
             if max_derivatives_gap_seconds is not None and max_derivatives_gap_seconds > gap_limit_seconds:
                 warnings.append({"symbol": symbol, "code": "derivatives_snapshot_gap", "max_gap_seconds": max_derivatives_gap_seconds, "warning_threshold_seconds": round(gap_limit_seconds, 1)})
