@@ -218,5 +218,6 @@ def test_quality_audit_flags_derivatives_gaps_and_partial_snapshot_fields(tmp_pa
 def test_quality_audit_rejects_invalid_derivatives_interval(tmp_path):
     path = tmp_path / "capture_invalid_interval.sqlite3"
     make_db(path)
-    with pytest.raises(ValueError, match="finite and positive"):
-        audit_database(path, ["BTC-USDT"], derivatives_interval_seconds=0)
+    for invalid in (0, -1, True, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite positive number"):
+            audit_database(path, ["BTC-USDT"], derivatives_interval_seconds=invalid)
