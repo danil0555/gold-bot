@@ -212,6 +212,9 @@ def test_quality_audit_flags_derivatives_gaps_and_partial_snapshot_fields(tmp_pa
     assert metrics["max_derivatives_gap_seconds"] == 180.0
     assert "partial_open_interest_coverage" in codes
     assert "partial_funding_coverage" in codes
+    funding_warning = next(item for item in report["warnings"] if item["code"] == "partial_funding_coverage")
+    assert funding_warning["covered_snapshots"] == 3
+    assert funding_warning["total_snapshots"] == 4
     assert "derivatives_snapshot_gap" in codes
 
 
