@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import math
 import re
 import sqlite3
 from pathlib import Path
@@ -54,8 +55,13 @@ def audit_database(
     expected_symbols: list[str] | None = None,
     derivatives_interval_seconds: float = 30.0,
 ) -> dict:
-    if not isinstance(derivatives_interval_seconds, (int, float)) or not 0 < derivatives_interval_seconds < float("inf"):
-        raise ValueError("derivatives_interval_seconds must be finite and positive")
+    if (
+        isinstance(derivatives_interval_seconds, bool)
+        or not isinstance(derivatives_interval_seconds, (int, float))
+        or not math.isfinite(derivatives_interval_seconds)
+        or derivatives_interval_seconds <= 0
+    ):
+        raise ValueError("derivatives_interval_seconds must be a finite positive number")
     expected = sorted({s.strip().upper() for s in (expected_symbols or []) if s.strip()})
     db = _readonly_connection(db_path)
     try:
