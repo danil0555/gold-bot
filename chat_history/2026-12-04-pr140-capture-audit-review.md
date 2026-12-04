@@ -18,3 +18,10 @@
 - No production code/DB/schema/secrets/Strategy B/add-on/risk/leverage/SL/TP/FadeHost/deployment changes.
 - No manual capture was started; workflow-dispatch action is unavailable in this session. Existing four-hour capture remains one UTC date, below the four-date aggregation gate.
 - Next: verify #1063 against exact head `a79c051...`; refresh and validate this documentation PR; then continue Decision Ledger as research-only design/prototype. Production instrumentation remains separately gated by explicit approval and backup/atomicity/rollback review.
+
+## Decision Ledger storage design follow-up
+- Read-only review of production `main.py` confirms rejected-candidate features are not available at the `scan_market()` wrapper: `analyze_market_symbol()` exposes stage/reason only, while most indicator/filter calculations occur inside `build_signal_b()`. `B_ACCEPT` is logged after persistence; `B_NOT_SAVED` is a separate duplicate/cooldown outcome.
+- Draft PR #142 adds `research/decision-ledger/WRITER_STORAGE_DESIGN.md`, a research-only proposal for an append-only SQLite sidecar, JSONL export, exact capture boundary, failure/reconciliation policy, shadow non-interference and test plan. No writer implementation or production instrumentation.
+- PR #142 head `6c71734da16760eecdd0c8c7bbaa5b30ffa0f04c`, base `research/market-walkforward-regimes` at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; keep Draft pending exact-head CI/review.
+- Read both current `planned_tasks/` files: WS completeness and signal-delivery outbox remain distinct unfinished work. Outbox still requires a decision on `user_settings.notifications` and verified production DB backup/integrity/FK evidence.
+- No production code/DB/schema/risk/strategy/deployment changes.
