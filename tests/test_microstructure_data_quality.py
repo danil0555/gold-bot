@@ -86,7 +86,7 @@ def test_quality_audit_flags_nonzero_subscription_ack_code(tmp_path):
         )
     report = audit_database(path, ["BTC-USDT"])
 
-    assert report["websocket_subscription_ack_failed"]["BTC-USDT@trade"] == "100400"
+    assert report["websocket_subscription_ack_failed"]["BTC-USDT@trade"] == ["100400"]
     assert any(item["code"] == "websocket_subscription_rejected"
                for item in report["warnings"])
 
