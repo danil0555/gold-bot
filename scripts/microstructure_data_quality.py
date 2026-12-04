@@ -49,7 +49,13 @@ def _parse_ack(detail: str) -> tuple[str | None, str | None]:
             code.group(1) if code else None)
 
 
-def audit_database(db_path: str | Path, expected_symbols: list[str] | None = None) -> dict:
+def audit_database(
+    db_path: str | Path,
+    expected_symbols: list[str] | None = None,
+    derivatives_interval_seconds: float = 30.0,
+) -> dict:
+    if not isinstance(derivatives_interval_seconds, (int, float)) or not 0 < derivatives_interval_seconds < float("inf"):
+        raise ValueError("derivatives_interval_seconds must be finite and positive")
     expected = sorted({s.strip().upper() for s in (expected_symbols or []) if s.strip()})
     db = _readonly_connection(db_path)
     try:
@@ -150,6 +156,9 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         )
         deriv_stamps = sorted(int(row["ts_ms"]) for row in deriv)
         deriv_gaps = [b-a for a, b in zip(deriv_stamps, deriv_stamps[1:])]
+        oi_non_null = sum(row["open_interest_base"] is not None for row in deriv)
+        funding_non_null = sum(row["funding_rate"] is not None for row in deriv)
+        max_derivatives_gap_seconds = round(max(deriv_gaps) / 1000, 1) if deriv_gaps else None
         metrics = {
             "closed_candles": len(stamps),
             "expected_candle_minutes_in_observed_span": expected_minutes,
@@ -172,9 +181,11 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
             "trade_count": trade_count,
             "trade_quote_volume_usdt": round(quote_volume, 2),
             "derivatives_snapshots": len(deriv),
-            "open_interest_non_null": sum(row["open_interest_base"] is not None for row in deriv),
-            "funding_non_null": sum(row["funding_rate"] is not None for row in deriv),
-            "max_derivatives_gap_seconds": round(max(deriv_gaps) / 1000, 1) if deriv_gaps else None,
+            "open_interest_non_null": oi_non_null,
+            "open_interest_coverage_pct": round(100 * oi_non_null / len(deriv), 2) if deriv else None,
+            "funding_non_null": funding_non_null,
+            "funding_coverage_pct": round(100 * funding_non_null / len(deriv), 2) if deriv else None,
+            "max_derivatives_gap_seconds": max_derivatives_gap_seconds,
             "first_candle_minute_ts": stamps[0] if stamps else None,
             "last_candle_minute_ts": stamps[-1] if stamps else None,
         }
@@ -215,6 +226,14 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
             })
         if expected and not deriv:
             warnings.append({"symbol": symbol, "code": "no_derivatives_snapshots"})
+        elif deriv:
+            if oi_non_null < len(deriv):
+                warnings.append({"symbol": symbol, "code": "partial_open_interest_coverage", "covered_snapshots": oi_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["open_interest_coverage_pct"]})
+            if funding_non_null < len(deriv):
+                warnings.append({"symbol": symbol, "code": "partial_funding_coverage", "covered_snapshots": funding_non_null, "total_snapshots": len(deriv), "coverage_pct": metrics["funding_coverage_pct"]})
+            gap_limit_seconds = derivatives_interval_seconds * 3
+            if max_derivatives_gap_seconds is not None and max_derivatives_gap_seconds > gap_limit_seconds:
+                warnings.append({"symbol": symbol, "code": "derivatives_snapshot_gap", "max_gap_seconds": max_derivatives_gap_seconds, "warning_threshold_seconds": round(gap_limit_seconds, 1)})
 
     event_counts: dict[str, int] = {}
     ack_by_channel: dict[str, str] = {}
@@ -269,6 +288,8 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         "report_type": "microstructure_data_quality",
         "read_only": True,
         "expected_symbols": expected,
+        "derivatives_interval_seconds_assumed": derivatives_interval_seconds,
+        "derivatives_gap_warning_threshold_seconds": round(derivatives_interval_seconds * 3, 1),
         "observed_symbols": sorted(set(candle_map) | set(feature_map) | set(deriv_map)),
         "symbol_count": len(symbols),
         "totals": {
@@ -304,10 +325,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", required=True)
     parser.add_argument("--expected-symbols", default="")
+    parser.add_argument("--derivatives-interval-seconds", type=float, default=30.0)
     parser.add_argument("--output", default="research-output/microstructure_data_quality.json")
     args = parser.parse_args()
     expected = [s.strip() for s in args.expected_symbols.split(",") if s.strip()]
-    report = audit_database(args.db, expected)
+    report = audit_database(args.db, expected, args.derivatives_interval_seconds)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2), encoding="utf-8")
