@@ -196,3 +196,27 @@ def test_quality_audit_orders_same_timestamp_acks_by_collector_event_id(tmp_path
     assert report["websocket_subscription_acks"]["BTC-USDT@trade"] == "0"
     assert report["websocket_subscription_ack_failed"] == {}
     assert report["websocket_subscription_ack_historical_failures"]["BTC-USDT@trade"] == ["100400"]
+
+
+def test_quality_audit_flags_derivatives_gaps_and_partial_snapshot_fields(tmp_path):
+    path = tmp_path / "capture_derivatives_partial.sqlite3"
+    make_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE derivatives_snapshots SET open_interest_base=NULL, funding_rate=NULL WHERE ts_ms=120000")
+        db.execute("INSERT INTO derivatives_snapshots VALUES ('BTC-USDT',360000,1000,0.0001)")
+    report = audit_database(path, ["BTC-USDT"], derivatives_interval_seconds=30)
+    metrics = report["per_symbol"]["BTC-USDT"]
+    codes = {item["code"] for item in report["warnings"]}
+    assert metrics["open_interest_coverage_pct"] == pytest.approx(75.0)
+    assert metrics["funding_coverage_pct"] == pytest.approx(75.0)
+    assert metrics["max_derivatives_gap_seconds"] == 180.0
+    assert "partial_open_interest_coverage" in codes
+    assert "partial_funding_coverage" in codes
+    assert "derivatives_snapshot_gap" in codes
+
+
+def test_quality_audit_rejects_invalid_derivatives_interval(tmp_path):
+    path = tmp_path / "capture_invalid_interval.sqlite3"
+    make_db(path)
+    with pytest.raises(ValueError, match="finite and positive"):
+        audit_database(path, ["BTC-USDT"], derivatives_interval_seconds=0)
