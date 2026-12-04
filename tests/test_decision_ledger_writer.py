@@ -142,7 +142,7 @@ def test_duplicate_sequence_and_nonconsecutive_sequence_fail(tmp_path):
         ledger.append_events([evaluated()])
         with pytest.raises(LedgerValidationError, match="expected sequence 1"):
             ledger.append_events([terminal(sequence=2)])
-        with pytest.raises(LedgerAppendConflict):
+        with pytest.raises(LedgerValidationError, match="expected sequence 1"):
             ledger.append_events([terminal(sequence=0, event_id="e-other")])
 
 
