@@ -214,6 +214,7 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
 
     event_counts: dict[str, int] = {}
     ack_by_channel: dict[str, str] = {}
+    ack_codes_by_channel: dict[str, list[str]] = {}
     ack_unknown: list[str] = []
     for event in events:
         kind = str(event["event_type"])
@@ -224,12 +225,26 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
                 ack_unknown.append(str(event["detail"] or "")[:300])
             else:
                 ack_by_channel[channel] = code
+                ack_codes_by_channel.setdefault(channel, []).append(code)
 
-    failed_acks = {channel: code for channel, code in ack_by_channel.items() if code not in {"0", "0.0"}}
+    # Preserve every ACK result: a later successful ACK must not hide an
+    # earlier rejection (or vice versa) for the same channel.
+    failed_acks = {
+        channel: codes for channel, codes in ack_codes_by_channel.items()
+        if any(code not in {"0", "0.0"} for code in codes)
+    }
+    duplicate_ack_channels = {
+        channel: len(codes) for channel, codes in ack_codes_by_channel.items()
+        if len(codes) > 1
+    }
     expected_channels = {symbol + suffix for symbol in expected for suffix in CHANNEL_SUFFIXES}
     missing_acks = sorted(expected_channels - set(ack_by_channel))
-    for channel, code in failed_acks.items():
-        warnings.append({"code": "websocket_subscription_rejected", "channel": channel, "exchange_code": code})
+    for channel, codes in failed_acks.items():
+        warnings.append({"code": "websocket_subscription_rejected", "channel": channel,
+                         "exchange_codes": codes})
+    for channel, count in duplicate_ack_channels.items():
+        warnings.append({"code": "websocket_subscription_ack_repeated", "channel": channel,
+                         "ack_count": count})
     for channel in missing_acks:
         warnings.append({"code": "websocket_subscription_ack_missing", "channel": channel})
     if ack_unknown:
@@ -257,6 +272,9 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         "websocket_subscription_ack_unknown": ack_unknown,
         "websocket_subscription_ack_missing": missing_acks,
         "websocket_subscription_ack_failed": failed_acks,
+        "websocket_subscription_ack_counts": {
+            channel: len(codes) for channel, codes in ack_codes_by_channel.items()
+        },
         "per_symbol": per_symbol,
         "warnings": warnings,
         "overall_status": "warning" if warnings else "no_warnings_detected",
