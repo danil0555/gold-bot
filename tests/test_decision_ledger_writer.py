@@ -321,3 +321,36 @@ def test_non_string_json_object_keys_and_tuples_are_rejected(tmp_path):
         row["extra"] = ("tuple",)
         with pytest.raises(LedgerValidationError, match="non-JSON value"):
             ledger.append_events([row])
+
+
+
+def test_terminal_event_cannot_be_written_before_candidate_evaluated(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        with pytest.raises(LedgerValidationError, match="candidate_evaluated"):
+            ledger.append_events([terminal(sequence=0)])
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
+
+
+def test_scan_finished_is_terminal_for_later_appends(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated(), terminal(), finished()])
+        next_decision = evaluated(
+            decision_id="d-2", sequence=0, event_id="e-next"
+        )
+        with pytest.raises(LedgerValidationError, match="after scan_finished"):
+            ledger.append_events([next_decision])
+        assert ledger._db.execute(
+            "SELECT COUNT(*) FROM ledger_events WHERE event_id='e-next'"
+        ).fetchone()[0] == 0
+
+
+def test_invalid_point_in_time_snapshot_rolls_back(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    row = evaluated()
+    row["features"] = {"rsi14": {"value": float("inf")}}
+    with open_ledger(path) as ledger:
+        with pytest.raises(LedgerValidationError, match="contract"):
+            ledger.append_events([row])
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
