@@ -31,3 +31,12 @@
 - PR #142 exact-head CI #1067 passed on original design head `6c71734...`: 148 deterministic tests + 5 EVAA tests, public BingX spot-perpetual smoke and 180-day spot-perpetual backtest; optional 7d/futures/cross-sectional/BingX-only/microstructure/event-study/walk-forward skipped.
 - SQLite review identified `INSERT OR REPLACE` trigger bypass risk when recursive triggers are off. Updated PR #142 design at `7e35ef6de0dd7eeb07f631bfc586e41dd12171d0`: require `PRAGMA recursive_triggers=ON` per connection, plain INSERT only, reject all conflict/replace modes, and add corresponding test requirements. New exact-head CI pending; this is design only, no writer or runtime integration.
 - PR #142 remains Draft; no reviews. No production changes or FadeHost deployment. Deployed SHA remains unknown.
+
+
+## 2026-12-05 00:18 Moscow — exact-head verification
+- PR #140 latest head `a79c051c0693007279275e1dcdc11dc33e31f484`: exact-head push CI #1063 / run `47416986700` passed. PR remains Draft and unmerged.
+- PR #141 latest head `af7ad38ceff38836f23b58a15f319fac66932c84`: exact-head pull_request CI #1072 / run `47424608428` passed. Compile/import, safe-default and deterministic regression groups passed; optional live diagnostics/replays/backtests skipped. PR remains Draft and unmerged.
+- PR #142 latest head `9b0d47925fa82aa23d103dd650e167fa511242a3`: exact-head pull_request CI #1073 / run `47424684093` passed on merge ref `c9329a472b1a824fa61c380f2c1e4c61522003c2`. Passed 148 deterministic research tests, 5 EVAA tests, public BingX spot-perpetual smoke and 180-day spot-perpetual backtest. Optional EVAA historical audit, 7d/futures/cross-sectional/BingX-only/microstructure/event-study/walk-forward stages skipped. Earlier #1070 on intermediate head was cancelled and superseded.
+- PR #142 design diff reviewed: the SQLite `INSERT OR REPLACE` trigger-bypass risk is addressed in the specification via `recursive_triggers=ON`, plain INSERT only, conflict rejection, scan-level partial uniqueness and atomic no-clobber JSONL export. This is still a design document, not a writer implementation.
+- All three PRs remain Draft/unmerged; no reviews or inline threads found. PR #142 is mergeable. No production runtime/DB/config/deployment changes. FadeHost deployed SHA remains unverified.
+- Next bounded step: create a separate research-only writer prototype branch and test it independently; do not add production hooks or alter Strategy B. Three additional qualifying UTC capture dates are still needed; none started in this session.
