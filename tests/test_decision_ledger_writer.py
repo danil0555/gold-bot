@@ -1,0 +1,280 @@
+import json
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from scripts.decision_ledger_writer import (
+    LedgerAppendConflict,
+    LedgerExportError,
+    LedgerSchemaError,
+    LedgerValidationError,
+    open_ledger,
+)
+
+
+def evaluated(decision_id="d-1", scan_id="s-1", sequence=0, event_id="e-1"):
+    return {
+        "event_id": event_id,
+        "schema_version": 1,
+        "scan_id": scan_id,
+        "decision_id": decision_id,
+        "event_type": "candidate_evaluated",
+        "event_time_utc": "2026-12-05T00:00:00Z",
+        "producer_version": "test-v1",
+        "producer_code_sha": "abcdef1234567",
+        "sequence": sequence,
+        "market": "USDT-M Futures",
+        "symbol": "BTC-USDT",
+        "strategy_id": "B",
+        "strategy_version": "frozen-test",
+        "decision_time_utc": "2026-12-05T00:00:00Z",
+        "features": {
+            "rsi14": {
+                "value": 54.2,
+                "unit": "index",
+                "source_time_utc": "2026-12-04T23:59:00Z",
+                "calculation_version": "rsi-v1",
+            }
+        },
+        "input_candles": [{
+            "open_time_utc": "2026-12-04T23:59:00Z",
+            "close_time_utc": "2026-12-05T00:00:00Z",
+            "is_closed": True,
+            "source_id": "BTC-1m-20261204T2359Z",
+        }],
+    }
+
+
+def terminal(kind="candidate_rejected", decision_id="d-1", scan_id="s-1",
+             sequence=1, event_id="e-2"):
+    return {
+        "event_id": event_id,
+        "schema_version": 1,
+        "scan_id": scan_id,
+        "decision_id": decision_id,
+        "event_type": kind,
+        "event_time_utc": "2026-12-05T00:00:01Z",
+        "producer_version": "test-v1",
+        "producer_code_sha": "abcdef1234567",
+        "sequence": sequence,
+        "reason_codes": ["test_reason"],
+    }
+
+
+def finished(scan_id="s-1", event_id="e-3"):
+    return {
+        "event_id": event_id,
+        "schema_version": 1,
+        "scan_id": scan_id,
+        "decision_id": None,
+        "event_type": "scan_finished",
+        "event_time_utc": "2026-12-05T00:00:02Z",
+        "producer_version": "test-v1",
+        "producer_code_sha": "abcdef1234567",
+        "sequence": 0,
+    }
+
+
+def test_create_append_integrity_and_reopen(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ids = ledger.append_events([evaluated(), terminal(), finished()])
+        assert ids == ["e-1", "e-2", "e-3"]
+        assert ledger.verify_integrity()["ok"] is True
+    with open_ledger(path) as reopened:
+        assert reopened.verify_integrity()["ok"] is True
+        assert reopened._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 3
+
+
+def test_reject_unknown_schema_version_without_recreating(tmp_path):
+    path = tmp_path / "future.sqlite3"
+    db = sqlite3.connect(path)
+    db.execute("PRAGMA user_version=99")
+    db.commit()
+    db.close()
+    before = path.read_bytes()
+    with pytest.raises(LedgerSchemaError, match="schema version"):
+        open_ledger(path)
+    assert path.read_bytes() == before
+
+
+def test_reject_empty_existing_file_instead_of_initializing_it(tmp_path):
+    path = tmp_path / "empty.sqlite3"
+    path.touch()
+    with pytest.raises(LedgerSchemaError):
+        open_ledger(path)
+
+
+def test_reject_malformed_existing_database(tmp_path):
+    path = tmp_path / "not-sqlite.db"
+    path.write_text("not a sqlite database", encoding="utf-8")
+    with pytest.raises((LedgerSchemaError, sqlite3.DatabaseError)):
+        open_ledger(path)
+
+
+def test_batch_validation_happens_before_any_write(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        bad = terminal(sequence=2)
+        with pytest.raises(LedgerValidationError):
+            ledger.append_events([evaluated(), bad])
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
+
+
+def test_duplicate_event_id_is_rejected_without_overwrite(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        changed = evaluated()
+        changed["symbol"] = "ETH-USDT"
+        with pytest.raises(LedgerAppendConflict):
+            ledger.append_events([changed])
+        stored = json.loads(ledger._db.execute(
+            "SELECT payload_json FROM ledger_events WHERE event_id='e-1'"
+        ).fetchone()[0])
+        assert stored["symbol"] == "BTC-USDT"
+
+
+def test_duplicate_sequence_and_nonconsecutive_sequence_fail(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        with pytest.raises(LedgerValidationError, match="expected sequence 1"):
+            ledger.append_events([terminal(sequence=2)])
+        with pytest.raises(LedgerAppendConflict):
+            ledger.append_events([terminal(sequence=0, event_id="e-other")])
+
+
+def test_decision_cannot_change_scan_id(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        with pytest.raises(LedgerValidationError, match="another scan_id"):
+            ledger.append_events([terminal(scan_id="s-other")])
+
+
+@pytest.mark.parametrize("mutator", [
+    lambda row: row.update(sequence=True),
+    lambda row: row.update(schema_version=True),
+    lambda row: row.update(event_time_utc="2026-12-05T03:00:00+03:00"),
+    lambda row: row.update(producer_code_sha="abc"),
+    lambda row: row.update(event_type="not_a_real_event"),
+])
+def test_invalid_envelopes_fail_closed(tmp_path, mutator):
+    path = tmp_path / "ledger.sqlite3"
+    row = evaluated()
+    mutator(row)
+    with open_ledger(path) as ledger:
+        with pytest.raises(LedgerValidationError):
+            ledger.append_events([row])
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
+
+
+def test_nan_and_non_json_values_are_rejected(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    row = evaluated()
+    row["features"]["bad"] = float("nan")
+    with open_ledger(path) as ledger:
+        with pytest.raises(LedgerValidationError):
+            ledger.append_events([row])
+
+
+def test_scan_level_duplicate_identity_is_rejected(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([finished()])
+        duplicate = finished(event_id="e-new")
+        with pytest.raises(LedgerAppendConflict):
+            ledger.append_events([duplicate])
+
+
+def test_update_and_delete_triggers_enforce_append_only(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            ledger._db.execute("UPDATE ledger_events SET event_type='candidate_error'")
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            ledger._db.execute("DELETE FROM ledger_events")
+
+
+def test_recursive_triggers_block_replace_semantics(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+    raw = sqlite3.connect(path)
+    try:
+        raw.execute("PRAGMA recursive_triggers=ON")
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            raw.execute(
+                "INSERT OR REPLACE INTO ledger_events "
+                "SELECT event_id,scan_id,decision_id,sequence,event_type,event_time_utc,"
+                "producer_version,producer_code_sha,payload_json,payload_sha256,inserted_at_utc "
+                "FROM ledger_events WHERE event_id='e-1'"
+            )
+    finally:
+        raw.close()
+
+
+def test_payload_tampering_is_detected(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        # Simulate privileged tampering by dropping the guard and changing bytes.
+        ledger._db.execute("DROP TRIGGER ledger_events_no_update")
+        ledger._db.execute("UPDATE ledger_events SET payload_json='{}'")
+        report = ledger.verify_integrity()
+        assert report["ok"] is False
+        assert report["payload_hash_errors"] == ["e-1"]
+
+
+def test_export_round_trips_through_existing_validator_and_never_overwrites(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    output = tmp_path / "events.jsonl"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated(), terminal(), finished()])
+        report = ledger.export_jsonl(output)
+        assert report["structurally_valid"] is True
+        assert report["complete_for_research"] is True
+        assert report["events"] == 3
+        before = output.read_bytes()
+        with pytest.raises(FileExistsError):
+            ledger.export_jsonl(output)
+        assert output.read_bytes() == before
+
+
+def test_export_refuses_database_and_source_aliases(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    source = tmp_path / "source.jsonl"
+    source.write_text("immutable", encoding="utf-8")
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        with pytest.raises(LedgerExportError, match="aliases"):
+            ledger.export_jsonl(path)
+        with pytest.raises(LedgerExportError, match="aliases"):
+            ledger.export_jsonl(tmp_path / "copy.jsonl", source_paths=[source])
+        assert source.read_text(encoding="utf-8") == "immutable"
+
+
+def test_export_failure_leaves_no_destination_or_temp_file(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+    output = tmp_path / "events.jsonl"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        import scripts.decision_ledger_validate as validator
+        monkeypatch.setattr(validator, "validate_file", lambda _: {
+            "structurally_valid": False, "error_count": 1
+        })
+        with pytest.raises(LedgerExportError, match="structural validation"):
+            ledger.export_jsonl(output)
+        assert not output.exists()
+        assert list(tmp_path.glob(".events.jsonl.*.tmp")) == []
+
+
+def test_closed_writer_rejects_operations(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    ledger = open_ledger(path)
+    ledger.close()
+    with pytest.raises(Exception, match="closed"):
+        ledger.verify_integrity()
