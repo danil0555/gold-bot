@@ -86,7 +86,7 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         """).fetchall()
         events = db.execute("""
             SELECT ts_ms, event_type, detail FROM collector_events
-            ORDER BY ts_ms
+            ORDER BY ts_ms, id
         """).fetchall()
     finally:
         db.close()
