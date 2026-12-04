@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import tempfile
@@ -60,7 +61,28 @@ def _utc(value: Any) -> bool:
     return parsed.tzinfo is not None and parsed.utcoffset() == timezone.utc.utcoffset(parsed)
 
 
+def _assert_json_value(value: Any, path: str = "event") -> None:
+    if value is None or isinstance(value, (str, bool, int)):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise LedgerValidationError(f"{path} contains a non-finite number")
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _assert_json_value(item, f"{path}[{index}]")
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise LedgerValidationError(f"{path} contains a non-string object key")
+            _assert_json_value(item, f"{path}.{key}")
+        return
+    raise LedgerValidationError(f"{path} contains a non-JSON value: {type(value).__name__}")
+
+
 def _canonical_json(value: dict[str, Any]) -> str:
+    _assert_json_value(value)
     try:
         return json.dumps(
             value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
@@ -296,7 +318,7 @@ class DecisionLedger:
                      event["producer_version"], event["producer_code_sha"], canonical, digest, inserted),
                 )
             self._db.execute("COMMIT")
-        except LedgerValidationError:
+        except (LedgerValidationError, LedgerAppendConflict):
             if self._db.in_transaction:
                 self._db.execute("ROLLBACK")
             raise
