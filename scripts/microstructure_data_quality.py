@@ -206,7 +206,7 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
                 "symbol": symbol,
                 "code": "partial_trade_coverage" if trade_minutes else "no_trade_messages",
                 "covered_minutes": trade_minutes,
-                "total_feature_minutes": len(rows),
+                "total_feature_minutes": len(feature_stamps),
                 "coverage_pct": metrics["trade_minute_coverage_pct"],
             })
         if expected and not deriv:
