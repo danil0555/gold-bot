@@ -143,8 +143,9 @@ def test_quality_audit_detects_duplicate_minutes_without_inflating_coverage_or_t
     assert metrics["duplicate_candle_rows"] == 1
     assert metrics["feature_minutes"] == 3
     assert metrics["duplicate_feature_minutes"] == 1
-    assert metrics["trade_minute_coverage_pct"] == pytest.approx(100.0)
-    assert metrics["depth_minute_coverage_pct"] == pytest.approx(100.0)
+    # The duplicate minute is ambiguous and must not count as covered.
+    assert metrics["trade_minute_coverage_pct"] == pytest.approx(66.67, abs=0.01)
+    assert metrics["depth_minute_coverage_pct"] == pytest.approx(66.67, abs=0.01)
     assert metrics["trade_count"] == 20
     assert metrics["depth_samples"] == 8
     assert "duplicate_closed_candle_rows" in codes
