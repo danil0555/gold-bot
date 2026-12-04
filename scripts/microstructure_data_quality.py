@@ -230,10 +230,11 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
     # Preserve every ACK result: a later successful ACK must not hide an
     # earlier rejection (or vice versa) for the same channel.
     failed_acks = {
-        channel: codes for channel, codes in ack_codes_by_channel.items()
+        channel: [code for code in codes if code not in {"0", "0.0"}]
+        for channel, codes in ack_codes_by_channel.items()
         if any(code not in {"0", "0.0"} for code in codes)
     }
-    duplicate_ack_channels = {
+    repeated_ack_channels = {
         channel: len(codes) for channel, codes in ack_codes_by_channel.items()
         if len(codes) > 1
     }
@@ -242,9 +243,6 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
     for channel, codes in failed_acks.items():
         warnings.append({"code": "websocket_subscription_rejected", "channel": channel,
                          "exchange_codes": codes})
-    for channel, count in duplicate_ack_channels.items():
-        warnings.append({"code": "websocket_subscription_ack_repeated", "channel": channel,
-                         "ack_count": count})
     for channel in missing_acks:
         warnings.append({"code": "websocket_subscription_ack_missing", "channel": channel})
     if ack_unknown:
@@ -275,6 +273,7 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         "websocket_subscription_ack_counts": {
             channel: len(codes) for channel, codes in ack_codes_by_channel.items()
         },
+        "websocket_subscription_ack_repeated": repeated_ack_channels,
         "per_symbol": per_symbol,
         "warnings": warnings,
         "overall_status": "warning" if warnings else "no_warnings_detected",
