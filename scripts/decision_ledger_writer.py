@@ -269,11 +269,14 @@ class DecisionLedger:
         ).fetchall()
         actual = {(row["type"], row["name"]): row["sql"] for row in rows}
         missing = sorted(set(expected) - set(actual))
-        if missing:
-            raise LedgerSchemaError(
-                "existing ledger is missing required schema objects: "
-                + ", ".join(f"{kind}.{name}" for kind, name in missing)
-            )
+        extra = sorted(set(actual) - set(expected))
+        if missing or extra:
+            details = []
+            if missing:
+                details.append("missing: " + ", ".join(f"{kind}.{name}" for kind, name in missing))
+            if extra:
+                details.append("unexpected: " + ", ".join(f"{kind}.{name}" for kind, name in extra))
+            raise LedgerSchemaError("existing ledger schema object set differs from v1 contract (" + "; ".join(details) + ")")
 
         def normalize(sql: str) -> str:
             return "".join(sql.lower().split()).rstrip(";")
