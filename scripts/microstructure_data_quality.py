@@ -6,6 +6,7 @@ This audits collection quality only. It does not evaluate strategy profitability
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import re
 import sqlite3
@@ -104,10 +105,21 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
     per_symbol: dict[str, dict] = {}
     warnings: list[dict] = []
     for symbol in symbols:
-        stamps = sorted(set(candle_map.get(symbol, [])))
+        raw_candle_stamps = candle_map.get(symbol, [])
+        candle_counts = Counter(raw_candle_stamps)
+        stamps = sorted(candle_counts)
+        duplicate_candle_rows = sum(count - 1 for count in candle_counts.values())
         rows = feature_map.get(symbol, [])
         deriv = deriv_map.get(symbol, [])
-        feature_stamps = {int(row["minute_ts"]) for row in rows}
+        feature_counts = Counter(int(row["minute_ts"]) for row in rows)
+        feature_stamps = set(feature_counts)
+        duplicate_feature_minutes = sorted(
+            stamp for stamp, count in feature_counts.items() if count > 1
+        )
+        # Duplicate aggregate rows are ambiguous; exclude their values from sums.
+        unique_feature_rows = [
+            row for row in rows if feature_counts[int(row["minute_ts"])] == 1
+        ]
         expected_minutes = ((stamps[-1] - stamps[0]) // 60_000 + 1) if len(stamps) > 1 else len(stamps)
         missing_candle_minutes = sum(
             max(0, (right - left) // 60_000 - 1)
@@ -120,12 +132,18 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         initial_warmup = int(bool(stamps and rows and stamps[0] not in feature_stamps
             and min(feature_stamps) == stamps[0] + 60_000 and unmatched == {stamps[0]}))
         candle_without_features = len(unmatched) - initial_warmup
-        depth_minutes = sum(int(row["depth_samples"] or 0) > 0 for row in rows)
-        trade_minutes = sum(int(row["trades_count"] or 0) > 0 for row in rows)
-        trade_count = sum(int(row["trades_count"] or 0) for row in rows)
-        depth_samples = sum(int(row["depth_samples"] or 0) for row in rows)
-        quote_volume = sum(float(row["buy_quote_usdt"] or 0) +
-                           float(row["sell_quote_usdt"] or 0) for row in rows)
+        depth_minutes = len({
+            int(row["minute_ts"]) for row in rows if int(row["depth_samples"] or 0) > 0
+        })
+        trade_minutes = len({
+            int(row["minute_ts"]) for row in rows if int(row["trades_count"] or 0) > 0
+        })
+        trade_count = sum(int(row["trades_count"] or 0) for row in unique_feature_rows)
+        depth_samples = sum(int(row["depth_samples"] or 0) for row in unique_feature_rows)
+        quote_volume = sum(
+            float(row["buy_quote_usdt"] or 0) + float(row["sell_quote_usdt"] or 0)
+            for row in unique_feature_rows
+        )
         deriv_stamps = sorted(int(row["ts_ms"]) for row in deriv)
         deriv_gaps = [b-a for a, b in zip(deriv_stamps, deriv_stamps[1:])]
         metrics = {
@@ -134,17 +152,19 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
             "missing_candle_minutes": missing_candle_minutes,
             "candle_gap_pct": round(100 * missing_candle_minutes / expected_minutes, 2)
                 if expected_minutes else None,
-            "feature_minutes": len(rows),
+            "feature_minutes": len(feature_stamps),
+            "duplicate_candle_rows": duplicate_candle_rows,
+            "duplicate_feature_minutes": len(duplicate_feature_minutes),
             "candle_minutes_without_features": candle_without_features,
             "feature_minutes_without_closed_candles": len(feature_only),
             "initial_warmup_candles_without_features": initial_warmup,
             "depth_minutes": depth_minutes,
-            "depth_minutes_without_samples": len(rows) - depth_minutes,
-            "depth_minute_coverage_pct": round(100 * depth_minutes / len(rows), 2) if rows else None,
+            "depth_minutes_without_samples": len(feature_stamps) - depth_minutes,
+            "depth_minute_coverage_pct": round(100 * depth_minutes / len(feature_stamps), 2) if feature_stamps else None,
             "depth_samples": depth_samples,
             "trade_minutes": trade_minutes,
-            "trade_minutes_without_messages": len(rows) - trade_minutes,
-            "trade_minute_coverage_pct": round(100 * trade_minutes / len(rows), 2) if rows else None,
+            "trade_minutes_without_messages": len(feature_stamps) - trade_minutes,
+            "trade_minute_coverage_pct": round(100 * trade_minutes / len(feature_stamps), 2) if feature_stamps else None,
             "trade_count": trade_count,
             "trade_quote_volume_usdt": round(quote_volume, 2),
             "derivatives_snapshots": len(deriv),
@@ -157,6 +177,13 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         per_symbol[symbol] = metrics
         if not stamps:
             warnings.append({"symbol": symbol, "code": "no_closed_candles"})
+        if duplicate_candle_rows:
+            warnings.append({"symbol": symbol, "code": "duplicate_closed_candle_rows",
+                             "duplicate_rows": duplicate_candle_rows})
+        if duplicate_feature_minutes:
+            warnings.append({"symbol": symbol, "code": "duplicate_feature_minutes",
+                             "duplicate_minutes": len(duplicate_feature_minutes),
+                             "excluded_from_aggregate_sums": True})
         if missing_candle_minutes:
             warnings.append({"symbol": symbol, "code": "candle_gaps_detected",
                              "missing_minutes": missing_candle_minutes})
