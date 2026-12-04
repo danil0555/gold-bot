@@ -46,8 +46,8 @@ def _columns(db: sqlite3.Connection, table: str) -> set[str]:
 
 
 def _parse_ack(detail: str) -> tuple[str | None, str | None]:
-    channel = re.search(r"(?:^|\\s)dataType=([^\\s]+)", detail or "")
-    code = re.search(r"(?:^|\\s)code=([^\\s]+)", detail or "")
+    channel = re.search(r"(?:^|\s)dataType=([^\s]+)", detail or "")
+    code = re.search(r"(?:^|\s)code=([^\s]+)", detail or "")
     return (channel.group(1) if channel else None,
             code.group(1) if code else None)
 
