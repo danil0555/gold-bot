@@ -123,3 +123,30 @@ def test_quality_audit_flags_partial_depth_trade_coverage_and_reverse_alignment(
     assert "partial_trade_coverage" in codes
     assert "feature_minutes_without_closed_candles" in codes
     assert report["overall_status"] == "warning"
+
+
+def test_quality_audit_detects_duplicate_minutes_without_inflating_coverage_or_totals(tmp_path):
+    path = tmp_path / "capture_duplicates.sqlite3"
+    make_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "INSERT INTO minute_candles VALUES ('BTC-USDT',120000,100,1)"
+        )
+        db.execute(
+            "INSERT INTO minute_features VALUES ('BTC-USDT',120000,10,4,500,400)"
+        )
+    report = audit_database(path, ["BTC-USDT"])
+    metrics = report["per_symbol"]["BTC-USDT"]
+    codes = {item["code"] for item in report["warnings"]}
+
+    assert metrics["closed_candles"] == 3
+    assert metrics["duplicate_candle_rows"] == 1
+    assert metrics["feature_minutes"] == 3
+    assert metrics["duplicate_feature_minutes"] == 1
+    assert metrics["trade_minute_coverage_pct"] == pytest.approx(100.0)
+    assert metrics["depth_minute_coverage_pct"] == pytest.approx(100.0)
+    assert metrics["trade_count"] == 20
+    assert metrics["depth_samples"] == 8
+    assert "duplicate_closed_candle_rows" in codes
+    assert "duplicate_feature_minutes" in codes
+    assert report["overall_status"] == "warning"
