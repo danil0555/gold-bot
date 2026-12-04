@@ -132,11 +132,15 @@ def audit_database(db_path: str | Path, expected_symbols: list[str] | None = Non
         initial_warmup = int(bool(stamps and rows and stamps[0] not in feature_stamps
             and min(feature_stamps) == stamps[0] + 60_000 and unmatched == {stamps[0]}))
         candle_without_features = len(unmatched) - initial_warmup
+        # Ambiguous duplicate feature minutes are excluded from coverage as
+        # well as aggregate sums; otherwise one duplicate could mask a gap.
         depth_minutes = len({
-            int(row["minute_ts"]) for row in rows if int(row["depth_samples"] or 0) > 0
+            int(row["minute_ts"]) for row in unique_feature_rows
+            if int(row["depth_samples"] or 0) > 0
         })
         trade_minutes = len({
-            int(row["minute_ts"]) for row in rows if int(row["trades_count"] or 0) > 0
+            int(row["minute_ts"]) for row in unique_feature_rows
+            if int(row["trades_count"] or 0) > 0
         })
         trade_count = sum(int(row["trades_count"] or 0) for row in unique_feature_rows)
         depth_samples = sum(int(row["depth_samples"] or 0) for row in unique_feature_rows)
