@@ -46,7 +46,7 @@ Indexes:
 Use a partial unique index on `(decision_id, sequence)` where `decision_id IS NOT NULL`, plus a scan-level uniqueness rule for scan events. Event timestamps are audit metadata; explicit sequence numbers define lifecycle order.
 
 ### Append-only enforcement
-Create triggers that abort every `UPDATE` or `DELETE` on `ledger_events`. Corrections are new events linked to the original `event_id`, with a correction reason and source provenance. The writer must not expose update/delete APIs.
+Create triggers that abort every `UPDATE` or `DELETE` on `ledger_events`. Set `PRAGMA recursive_triggers=ON` on every connection before any write, and verify the setting at connection initialization. This matters because SQLite's delete triggers for rows removed by `INSERT OR REPLACE` fire only when recursive triggers are enabled. The writer must use plain `INSERT` (never `REPLACE`, `INSERT OR REPLACE`, or conflict-update clauses) and treat every uniqueness conflict as a typed append failure. Corrections are new events linked to the original `event_id`, with a correction reason and source provenance. The writer must not expose update/delete APIs.
 
 A database administrator can still drop triggers or replace the file; therefore this is application-level immutability, not cryptographic proof against a privileged operator. Preserve periodic file hashes and immutable exported artifacts for external audit.
 
@@ -124,6 +124,8 @@ Hypothetical markouts must remain separate from verified fills, fees, funding ca
 - transaction rollback when the final record in a batch is invalid;
 - duplicate event ID and duplicate decision sequence rejection;
 - append-only UPDATE/DELETE trigger enforcement;
+- `INSERT OR REPLACE` cannot replace an existing event when recursive triggers are enabled; the plain writer API rejects all conflict/replace modes;
+- connection initialization verifies `PRAGMA recursive_triggers=ON`;
 - canonical payload hashing and tamper detection;
 - invalid timezone, NaN/Infinity, bool-as-integer and null-without-reason rejection;
 - export to JSONL and successful round-trip through the existing validator;
