@@ -115,3 +115,7 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #143 remains Draft/unmerged. Do not merge until current-head CI and review pass. No production runtime, DB/schema, Strategy B, risk/leverage/SL/TP, secrets, FadeHost or deployment changes.
 - PR #140 exact-head CI #1063 passed; PR #142 exact-head CI #1073 passed. PR #141 latest docs head `d53313d...` still needs its own exact-head CI.
 - Next: trigger `Python validation and market research` for branch `research/decision-ledger-writer-prototype` from GitHub Actions so current head `dbda8ed...` is validated; then review any failures before considering merge. Keep production integration out of scope.
+
+
+### CI status correction — 2026-12-05 01:13 Moscow
+- CI #1084 (`47435868346`) on intermediate writer head `7563114...` ended `cancelled` after the deterministic strategy/research test group had passed; the EVAA helper step did not complete. CI #1083 was also cancelled. Current PR #143 head remains `dbda8ed65819a71aaf68f8a353e3098af45c6baf`; no workflow run is associated with that exact head. Do not describe the current writer as CI-validated.
