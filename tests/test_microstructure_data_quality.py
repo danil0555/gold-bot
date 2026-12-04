@@ -178,3 +178,21 @@ def test_quality_audit_preserves_repeated_ack_failures_after_later_success(tmp_p
                    for item in report["warnings"])
     assert not any(item["code"] == "websocket_subscription_ack_repeated"
                    for item in report["warnings"])
+
+
+def test_quality_audit_orders_same_timestamp_acks_by_collector_event_id(tmp_path):
+    path = tmp_path / "capture_same_timestamp_ack.sqlite3"
+    make_db(path)
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "INSERT INTO collector_events (ts_ms,event_type,detail) "
+            "VALUES (1,'ws_subscription_ack','dataType=BTC-USDT@trade code=100400 msg=Rejected')"
+        )
+        db.execute(
+            "INSERT INTO collector_events (ts_ms,event_type,detail) "
+            "VALUES (1,'ws_subscription_ack','dataType=BTC-USDT@trade code=0 msg=OK')"
+        )
+    report = audit_database(path, ["BTC-USDT"])
+    assert report["websocket_subscription_acks"]["BTC-USDT@trade"] == "0"
+    assert report["websocket_subscription_ack_failed"] == {}
+    assert report["websocket_subscription_ack_historical_failures"]["BTC-USDT@trade"] == ["100400"]
