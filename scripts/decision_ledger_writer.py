@@ -223,28 +223,71 @@ class DecisionLedger:
 
     @staticmethod
     def _verify_schema(db: sqlite3.Connection) -> None:
-        tables = {r[0] for r in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-        )}
-        indexes = {r[0] for r in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='index'"
-        )}
-        triggers = {r[0] for r in db.execute(
-            "SELECT name FROM sqlite_master WHERE type='trigger'"
-        )}
-        required_tables = {"ledger_meta", "ledger_events"}
-        required_indexes = {
-            "ledger_events_scan_time", "ledger_events_decision_sequence",
-            "ledger_events_type_time", "ledger_events_decision_seq_unique",
-            "ledger_events_scan_seq_unique",
+        # Names alone are not a schema contract: a malicious or accidental
+        # replacement can preserve an object name while weakening its behavior.
+        # Compare normalized stored DDL for every object created by v1.
+        expected = {
+            ("table", "ledger_meta"): (
+                "CREATE TABLE ledger_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            ),
+            ("table", "ledger_events"): (
+                """CREATE TABLE ledger_events (
+                    event_id TEXT PRIMARY KEY, scan_id TEXT NOT NULL, decision_id TEXT NULL,
+                    sequence INTEGER NOT NULL CHECK(sequence >= 0), event_type TEXT NOT NULL,
+                    event_time_utc TEXT NOT NULL, producer_version TEXT NOT NULL,
+                    producer_code_sha TEXT NOT NULL, payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL, inserted_at_utc TEXT NOT NULL
+                )"""
+            ),
+            ("index", "ledger_events_scan_time"):
+                "CREATE INDEX ledger_events_scan_time ON ledger_events(scan_id, event_time_utc)",
+            ("index", "ledger_events_decision_sequence"):
+                "CREATE INDEX ledger_events_decision_sequence ON ledger_events(decision_id, sequence)",
+            ("index", "ledger_events_type_time"):
+                "CREATE INDEX ledger_events_type_time ON ledger_events(event_type, event_time_utc)",
+            ("index", "ledger_events_decision_seq_unique"): (
+                "CREATE UNIQUE INDEX ledger_events_decision_seq_unique "
+                "ON ledger_events(decision_id, sequence) WHERE decision_id IS NOT NULL"
+            ),
+            ("index", "ledger_events_scan_seq_unique"): (
+                "CREATE UNIQUE INDEX ledger_events_scan_seq_unique "
+                "ON ledger_events(scan_id, event_type, sequence) WHERE decision_id IS NULL"
+            ),
+            ("trigger", "ledger_events_no_update"): (
+                "CREATE TRIGGER ledger_events_no_update BEFORE UPDATE ON ledger_events "
+                "BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END"
+            ),
+            ("trigger", "ledger_events_no_delete"): (
+                "CREATE TRIGGER ledger_events_no_delete BEFORE DELETE ON ledger_events "
+                "BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END"
+            ),
         }
-        required_triggers = {"ledger_events_no_update", "ledger_events_no_delete"}
-        if not required_tables.issubset(tables):
-            raise LedgerSchemaError("existing ledger is missing required tables")
-        if not required_indexes.issubset(indexes):
-            raise LedgerSchemaError("existing ledger is missing required indexes")
-        if not required_triggers.issubset(triggers):
-            raise LedgerSchemaError("existing ledger is missing append-only triggers")
+
+        rows = db.execute(
+            "SELECT type, name, sql FROM sqlite_master "
+            "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL"
+        ).fetchall()
+        actual = {(row["type"], row["name"]): row["sql"] for row in rows}
+        missing = sorted(set(expected) - set(actual))
+        if missing:
+            raise LedgerSchemaError(
+                "existing ledger is missing required schema objects: "
+                + ", ".join(f"{kind}.{name}" for kind, name in missing)
+            )
+
+        def normalize(sql: str) -> str:
+            return "".join(sql.lower().split()).rstrip(";")
+
+        mismatched = [
+            f"{kind}.{name}" for (kind, name), ddl in expected.items()
+            if normalize(actual[(kind, name)]) != normalize(ddl)
+        ]
+        if mismatched:
+            raise LedgerSchemaError(
+                "existing ledger schema definitions do not match v1 contract: "
+                + ", ".join(mismatched)
+            )
+
         meta = dict(db.execute("SELECT key,value FROM ledger_meta").fetchall())
         if meta.get("schema_version") != str(SCHEMA_VERSION):
             raise LedgerSchemaError("ledger_meta schema_version is missing or inconsistent")
