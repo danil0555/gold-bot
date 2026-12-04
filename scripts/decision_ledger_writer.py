@@ -164,43 +164,29 @@ class DecisionLedger:
     def _initialize_schema(db: sqlite3.Connection) -> None:
         db.execute("BEGIN IMMEDIATE")
         try:
-            db.executescript("""
-                CREATE TABLE ledger_meta (
-                    key TEXT PRIMARY KEY,
-                    value TEXT NOT NULL
-                );
-                CREATE TABLE ledger_events (
-                    event_id TEXT PRIMARY KEY,
-                    scan_id TEXT NOT NULL,
-                    decision_id TEXT NULL,
-                    sequence INTEGER NOT NULL CHECK(sequence >= 0),
-                    event_type TEXT NOT NULL,
-                    event_time_utc TEXT NOT NULL,
-                    producer_version TEXT NOT NULL,
-                    producer_code_sha TEXT NOT NULL,
-                    payload_json TEXT NOT NULL,
-                    payload_sha256 TEXT NOT NULL,
-                    inserted_at_utc TEXT NOT NULL
-                );
-                CREATE INDEX ledger_events_scan_time
-                    ON ledger_events(scan_id, event_time_utc);
-                CREATE INDEX ledger_events_decision_sequence
-                    ON ledger_events(decision_id, sequence);
-                CREATE INDEX ledger_events_type_time
-                    ON ledger_events(event_type, event_time_utc);
-                CREATE UNIQUE INDEX ledger_events_decision_seq_unique
-                    ON ledger_events(decision_id, sequence)
-                    WHERE decision_id IS NOT NULL;
-                CREATE UNIQUE INDEX ledger_events_scan_seq_unique
-                    ON ledger_events(scan_id, event_type, sequence)
-                    WHERE decision_id IS NULL;
-                CREATE TRIGGER ledger_events_no_update
-                    BEFORE UPDATE ON ledger_events
-                    BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END;
-                CREATE TRIGGER ledger_events_no_delete
-                    BEFORE DELETE ON ledger_events
-                    BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END;
-            """)
+            statements = [
+                "CREATE TABLE ledger_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+                """CREATE TABLE ledger_events (
+                    event_id TEXT PRIMARY KEY, scan_id TEXT NOT NULL, decision_id TEXT NULL,
+                    sequence INTEGER NOT NULL CHECK(sequence >= 0), event_type TEXT NOT NULL,
+                    event_time_utc TEXT NOT NULL, producer_version TEXT NOT NULL,
+                    producer_code_sha TEXT NOT NULL, payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL, inserted_at_utc TEXT NOT NULL
+                )""",
+                "CREATE INDEX ledger_events_scan_time ON ledger_events(scan_id, event_time_utc)",
+                "CREATE INDEX ledger_events_decision_sequence ON ledger_events(decision_id, sequence)",
+                "CREATE INDEX ledger_events_type_time ON ledger_events(event_type, event_time_utc)",
+                """CREATE UNIQUE INDEX ledger_events_decision_seq_unique
+                   ON ledger_events(decision_id, sequence) WHERE decision_id IS NOT NULL""",
+                """CREATE UNIQUE INDEX ledger_events_scan_seq_unique
+                   ON ledger_events(scan_id, event_type, sequence) WHERE decision_id IS NULL""",
+                """CREATE TRIGGER ledger_events_no_update BEFORE UPDATE ON ledger_events
+                   BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END""",
+                """CREATE TRIGGER ledger_events_no_delete BEFORE DELETE ON ledger_events
+                   BEGIN SELECT RAISE(ABORT, 'ledger_events is append-only'); END""",
+            ]
+            for statement in statements:
+                db.execute(statement)
             db.execute("INSERT INTO ledger_meta(key,value) VALUES(?,?)",
                        ("created_at_utc", datetime.now(timezone.utc).isoformat()))
             db.execute("INSERT INTO ledger_meta(key,value) VALUES(?,?)",
