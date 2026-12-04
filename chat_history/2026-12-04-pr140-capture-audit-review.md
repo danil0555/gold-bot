@@ -25,3 +25,9 @@
 - PR #142 head `6c71734da16760eecdd0c8c7bbaa5b30ffa0f04c`, base `research/market-walkforward-regimes` at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; keep Draft pending exact-head CI/review.
 - Read both current `planned_tasks/` files: WS completeness and signal-delivery outbox remain distinct unfinished work. Outbox still requires a decision on `user_settings.notifications` and verified production DB backup/integrity/FK evidence.
 - No production code/DB/schema/risk/strategy/deployment changes.
+
+## 2026-12-05 — follow-up CI and SQLite append-only hardening
+- PR #141 latest known exact-head CI #1069 passed on `b6eac16...`; 169 deterministic tests across ten groups, production-main safe defaults 10% risk/5x leverage, add-ons and real orders off. Optional live diagnostics/replays/backtests skipped.
+- PR #142 exact-head CI #1067 passed on original design head `6c71734...`: 148 deterministic tests + 5 EVAA tests, public BingX spot-perpetual smoke and 180-day spot-perpetual backtest; optional 7d/futures/cross-sectional/BingX-only/microstructure/event-study/walk-forward skipped.
+- SQLite review identified `INSERT OR REPLACE` trigger bypass risk when recursive triggers are off. Updated PR #142 design at `7e35ef6de0dd7eeb07f631bfc586e41dd12171d0`: require `PRAGMA recursive_triggers=ON` per connection, plain INSERT only, reject all conflict/replace modes, and add corresponding test requirements. New exact-head CI pending; this is design only, no writer or runtime integration.
+- PR #142 remains Draft; no reviews. No production changes or FadeHost deployment. Deployed SHA remains unknown.
