@@ -70,7 +70,8 @@ jobs:
           if [ -f /tmp/market_microstructure.sqlite3 ]; then
             python -m scripts.microstructure_data_quality \
               --db /tmp/market_microstructure.sqlite3 \
-              --expected-symbols "${{ inputs.symbols }}" \
+              --expected-symbols "${{ inputs.symbols }}" \\
+              --derivatives-interval-seconds 30 \
               --output /tmp/microstructure_data_quality.json
           else
             echo "Capture database is missing; data-quality audit cannot run."
