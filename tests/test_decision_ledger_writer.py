@@ -352,3 +352,27 @@ def test_invalid_point_in_time_snapshot_rolls_back(tmp_path):
         with pytest.raises(LedgerValidationError, match="non-finite number"):
             ledger.append_events([row])
         assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("tamper_sql", [
+    "DROP TRIGGER ledger_events_no_update; "
+    "CREATE TRIGGER ledger_events_no_update BEFORE UPDATE ON ledger_events "
+    "BEGIN SELECT 1; END",
+    "DROP INDEX ledger_events_decision_seq_unique; "
+    "CREATE UNIQUE INDEX ledger_events_decision_seq_unique "
+    "ON ledger_events(event_type, sequence)",
+    "ALTER TABLE ledger_events ADD COLUMN injected TEXT",
+])
+def test_open_rejects_schema_objects_with_modified_definitions(tmp_path, tamper_sql):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path):
+        pass
+    raw = sqlite3.connect(path)
+    try:
+        raw.executescript(tamper_sql)
+        raw.commit()
+    finally:
+        raw.close()
+
+    with pytest.raises(LedgerSchemaError, match="definitions do not match"):
+        open_ledger(path)
