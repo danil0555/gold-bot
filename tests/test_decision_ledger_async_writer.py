@@ -310,3 +310,33 @@ def test_outstanding_byte_budget_rejects_without_enqueuing(tmp_path):
         assert metrics["pending_bytes"] == 0
     finally:
         worker.close(timeout=5)
+
+
+
+def test_startup_timeout_sends_shutdown_marker_to_late_worker(tmp_path, monkeypatch):
+    import scripts.decision_ledger_async_writer as worker_module
+
+    started = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    class FakeLedger:
+        def close(self):
+            closed.set()
+
+    def delayed_open(_path):
+        started.set()
+        assert release.wait(timeout=5)
+        return FakeLedger()
+
+    monkeypatch.setattr(worker_module, "open_ledger", delayed_open)
+    try:
+        with pytest.raises(LedgerWorkerStartupError, match="timed out"):
+            AsyncDecisionLedgerWriter(
+                tmp_path / "ledger.sqlite3",
+                startup_timeout=0.01,
+            )
+        assert started.is_set()
+    finally:
+        release.set()
+    assert closed.wait(timeout=3)
