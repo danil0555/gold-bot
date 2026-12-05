@@ -169,3 +169,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - This is static GitHub main-source evidence only. FadeHost deployed SHA remains unverified, so do not claim deployed runtime has these exact changes.
 - Remaining core gap: rejected candidates and complete point-in-time decision features are not durably recorded; current production persistence is insufficient for a complete self-learning loop. No production instrumentation authorized or performed.
 - Documentation-only correction is being added to PR #141. Verify the newest exact-head CI after the final docs commit; do not merge the Draft PR without explicit approval.
+
+
+## Follow-up — PR #141 exact-head CI #1116 passed — 2026-12-05 12:56 Moscow
+- CI #1116, run `47501477284`, checked the updated documentation PR head after the previous run was cancelled by a newer commit. Final job conclusion: success.
+- Production-main runtime import assertion passed with `REAL_TRADING_ENABLED=False`, `ENABLE_ADDON_STRATEGIES=False`, `RISK_PERCENT=10.0`, `FUTURES_LEVERAGE=5`. This is the production-main-based PR #141 workflow and is distinct from research-branch PR #143 CI #1109, which asserted `RISK_PERCENT=2.0`.
+- Exact pytest group counts in CI #1116: addon/reliability/API/scan diagnostics/symbol universe 34; signal header/position sizing/portfolio risk 66; signal/audit atomicity 2; Strategy B quality 4; REST candle source 1; reversal gates 26; WebSocket reconnect 21; historicalTrades cursor probe 5; BCH replay 4; early-reversal diagnostic 6. Total **169 deterministic tests passed**.
+- Optional live/history stages skipped: read-only 7-day BingX early-reversal diagnostic, timestamp-aligned BCH replay on BingX history, and 7-day historical backtest. CI #1116 is code regression evidence, not market-performance evidence.
+- PR #143 current inspected head `df4f0bbb7afb47b6ea604dee983cde08a1b229bc`: writer uses `BEGIN IMMEDIATE`, re-reads sequence while holding write lock, validates the affected scan before commit, and the new two-connection race test verifies exactly one contender can commit sequence 1. No new defect established in this review.
+- Export path review: one ordered SELECT cursor is streamed to a same-directory temporary file, fsynced and validated before atomic no-clobber hard-link publication; destination alias checks cover DB/WAL/SHM and caller-provided protected sources. The SELECT cursor provides a consistent SQLite read snapshot while it is consumed. Directory fsync is attempted and surfaced as a warning when unsupported.
+- PR #141 remains Draft. No merge/deployment. FadeHost deployed SHA remains unverified. No production Decision Ledger integration, autonomous learning, Strategy B changes or risk changes.
