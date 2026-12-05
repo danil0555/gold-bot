@@ -258,3 +258,55 @@ def test_startup_refuses_malformed_existing_database(tmp_path):
     path.write_text("not a sqlite database", encoding="utf-8")
     with pytest.raises(LedgerWorkerStartupError, match="could not open"):
         AsyncDecisionLedgerWriter(path)
+
+
+
+def test_submit_freezes_nested_event_snapshot_before_return(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+    entered = threading.Event()
+    release = threading.Event()
+    original = DecisionLedger.append_events
+
+    def delayed_append(self, events):
+        entered.set()
+        assert release.wait(timeout=5)
+        return original(self, events)
+
+    monkeypatch.setattr(DecisionLedger, "append_events", delayed_append)
+    worker = AsyncDecisionLedgerWriter(path)
+    batch = scan_batch()
+    try:
+        ticket = worker.submit(batch)
+        assert entered.wait(timeout=5)
+        batch[0]["symbol"] = "ETH-USDT"
+        batch[0]["features"]["rsi14"]["value"] = 1.0
+        release.set()
+        assert ticket.wait(timeout=5) == ["eval-1", "reject-1", "finish-1"]
+    finally:
+        release.set()
+        worker.close(timeout=5)
+
+    with open_ledger(path) as ledger:
+        stored = ledger._db.execute(
+            "SELECT payload_json FROM ledger_events WHERE event_id='eval-1'"
+        ).fetchone()[0]
+        import json
+        payload = json.loads(stored)
+        assert payload["symbol"] == "BTC-USDT"
+        assert payload["features"]["rsi14"]["value"] == 54.2
+
+
+def test_outstanding_byte_budget_rejects_without_enqueuing(tmp_path):
+    worker = AsyncDecisionLedgerWriter(
+        tmp_path / "ledger.sqlite3",
+        max_outstanding_bytes=1,
+    )
+    try:
+        with pytest.raises(LedgerQueueFull, match="byte budget"):
+            worker.submit(scan_batch())
+        metrics = worker.metrics()
+        assert metrics["queue_full"] == 1
+        assert metrics["pending_tickets"] == 0
+        assert metrics["pending_bytes"] == 0
+    finally:
+        worker.close(timeout=5)
