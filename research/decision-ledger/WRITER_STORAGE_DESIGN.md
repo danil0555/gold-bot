@@ -170,3 +170,51 @@ This proposal does not authorize or implement:
 - changes to risk, leverage, entry, SL/TP or signal delivery.
 
 Before production instrumentation: obtain explicit approval for the specific hook points and failure policy; verify a fresh production DB backup with `integrity_check` and `foreign_key_check`; review storage growth, retention, privacy, rollback and restart behavior; then deploy only after exact-head CI and shadow non-interference evidence.
+
+
+## 9. Bounded async writer queue — proposed v2 contract
+
+The first writer prototype is intentionally synchronous. Do not wrap its current SQLite connection in arbitrary `asyncio.to_thread` calls: SQLite connections are thread-affine by default, and a generic executor may run successive calls on different threads. If a non-blocking producer interface is later required, use one queue consumer and one dedicated single-thread executor. Open, append, integrity-check and close the SQLite connection only on that executor thread.
+
+### 9.1 Queue and acknowledgment semantics
+
+- Use an `asyncio.Queue(maxsize=N)` with a conservative configurable capacity. The queue is in-memory and is **not** a durable buffer.
+- Each queued item is an immutable snapshot of the event batch plus a request/ticket ID and an acknowledgment future. Deep-copy/canonicalize at enqueue time so caller mutation cannot change queued evidence.
+- One consumer processes items FIFO and calls `append_events(batch)` on the dedicated single-thread executor. Acknowledgment is resolved only after SQLite `COMMIT` succeeds; enqueue success is not a durability acknowledgment.
+- Do not use `put()` that waits indefinitely in the strategy scan path. The observer uses `put_nowait()`; a full queue returns a typed `LedgerQueueFull` result. Never silently discard, overwrite, coalesce, or reorder a batch.
+- The producer records the failure in per-scan instrumentation state and increments attempted-but-not-enqueued counters. A queue-full event must never be treated as a strategy rejection or change the candidate's trading outcome.
+- A submitted batch that has not received a durable acknowledgment has an unknown outcome after cancellation/process loss. Retain its ticket while the process is alive so the caller can await/reconcile it. Do not blindly retry with new event IDs. A restart reconciliation must distinguish committed IDs from unacknowledged IDs using the immutable event IDs and an export/integrity check.
+- Worker exceptions are delivered to the corresponding ticket and surfaced in health counters. A failed worker is not silently restarted while pending items are lost; the writer transitions to failed/closed and rejects new submissions until an explicit restart/reopen procedure completes.
+
+### 9.2 Scan completeness: explicit loss accounting
+
+A bounded in-memory queue cannot guarantee complete capture under overload or process crash. The event contract therefore needs a versioned scan lifecycle extension before this queue can be used:
+
+1. Add a durable `scan_started` scan-level event before any candidate is evaluated. If this initial commit fails, mark the scan as uninstrumented; do not claim a complete ledger for it.
+2. Record expected/planned symbols and the producer build/config fingerprint in that start event.
+3. Keep counters in memory for attempted, enqueued, committed, queue-full, append-failed, cancelled, API-error, internal-error, early-cap-not-scanned and completed candidate events. Counters are telemetry, not inferred candidate outcomes.
+4. At scan end, stop accepting candidate events, drain all accepted queue items and await their durable acknowledgments. Then append exactly one `scan_finished` event with the full counters, a completeness flag and explicit reason codes.
+5. If any candidate event was not enqueued or any append failed, `scan_finished` must say `ledger_complete=false`; it must not be labelled complete just because the queue drained.
+6. If the process crashes before `scan_finished`, the durable `scan_started` remains without a finish event and the validator classifies the scan as incomplete. If the start event was never committed, external scan logs are needed to identify the missing scan; no internal queue can solve a crash before its first durable write.
+
+Add `scan_started` and a typed gap/overload event (or an equivalent structured loss summary in `scan_finished`) through an explicit schema/contract version change. Update the validator to verify: one start and at most one finish per scan; finish counters reconcile with durable candidate-event counts; no candidate event follows finish; and `ledger_complete=true` is rejected if any drop, append failure, cancellation, unscanned symbol or unresolved ticket exists. A structurally valid but incomplete scan remains exportable for diagnosis, but is never eligible for strategy training or performance metrics.
+
+### 9.3 Shutdown, cancellation and restart
+
+- Graceful shutdown: stop accepting submissions; drain the queue; wait for all durable acknowledgments; write/acknowledge final scan events; run integrity check; close SQLite on the executor thread; then shut down the executor. A shutdown timeout is an explicit incomplete/failed status, not a successful flush.
+- Cancellation of a producer coroutine must not cancel an already-enqueued database write. The ticket remains queryable until resolved. If the caller cannot await the ticket, the scan is marked incomplete.
+- Worker crash or SQLite error: fail outstanding tickets, stop accepting new events, preserve the original exception, and expose queue depth/oldest age/pending count. Reopen only through an explicit recovery path that runs quick/integrity checks and reconciles event IDs.
+- Process kill: queued in-memory items may be lost. Durable committed rows survive according to SQLite WAL/FULL guarantees; unacknowledged queued items do not. On restart, every durable `scan_started` without `scan_finished` is incomplete. Never synthesize missing candidate snapshots from logs or later market data.
+- Do not claim exactly-once capture. The realistic contract is durable acknowledgment for committed batches, explicit incomplete scans for all known loss, and reconciliation of unknown outcomes by immutable event IDs.
+
+### 9.4 Backpressure and non-interference decision
+
+There is an unavoidable trade-off between lossless capture and zero impact on strategy timing. Blocking the market scan until the writer catches up can delay later symbols, alter scan completion order, or cause stale-signal/TTL effects. Silently dropping events preserves latency but destroys completeness. Therefore the first shadow prototype must prefer **non-blocking fail-open for trading plus explicit ledger incompleteness**:
+
+- Queue-full and writer failures never block or alter Strategy B decisions, signal persistence or delivery.
+- No dropped event is represented as a rejected candidate.
+- The scan is marked incomplete, excluded from all training/evaluation datasets, and accompanied by counters when finalization remains possible.
+- Measure queue depth, oldest queued age, enqueue-to-commit latency, append batch size, queue-full rate, append failures, shutdown drain time and scan latency delta (p50/p95/p99).
+- If overload is frequent, increase capacity or reduce event volume only after evidence; do not switch to blocking backpressure without a new non-interference review.
+
+This is a research-only design. It does not authorize a queue implementation, production hook, production database write, deployment or any change to Strategy B.
