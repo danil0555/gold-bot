@@ -141,6 +141,13 @@ class AsyncDecisionLedgerWriter:
         if not self._ready.wait(timeout=startup_timeout):
             with self._state_lock:
                 self._accepting = False
+            # If open_ledger is still initializing, let the worker consume a
+            # shutdown marker immediately after it becomes ready.
+            try:
+                self._queue.put_nowait(_SENTINEL)
+            except queue.Full:
+                pass
+            self._thread.join(timeout=1.0)
             raise LedgerWorkerStartupError("timed out opening the research ledger")
         if self._startup_error is not None:
             self._thread.join(timeout=1.0)
