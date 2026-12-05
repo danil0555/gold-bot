@@ -390,3 +390,53 @@ def test_open_rejects_unexpected_schema_objects(tmp_path):
         raw.close()
     with pytest.raises(LedgerSchemaError, match="unexpected"):
         open_ledger(path)
+
+
+
+def test_two_connections_cannot_commit_the_same_decision_sequence_concurrently(tmp_path):
+    import threading
+
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+
+    barrier = threading.Barrier(2)
+    outcomes = []
+    outcome_lock = threading.Lock()
+
+    def contender(event_id):
+        result = "unexpected"
+        try:
+            with open_ledger(path) as ledger:
+                barrier.wait(timeout=5)
+                ledger.append_events([
+                    terminal(sequence=1, event_id=event_id)
+                ])
+            result = "committed"
+        except LedgerValidationError:
+            result = "rejected_stale_sequence"
+        except Exception as exc:  # surfaced in the assertion below
+            result = f"unexpected_error:{type(exc).__name__}:{exc}"
+        with outcome_lock:
+            outcomes.append(result)
+
+    threads = [
+        threading.Thread(target=contender, args=("e-race-a",)),
+        threading.Thread(target=contender, args=("e-race-b",)),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+
+    assert all(not thread.is_alive() for thread in threads)
+    assert sorted(outcomes) == ["committed", "rejected_stale_sequence"]
+    with open_ledger(path) as ledger:
+        assert ledger.verify_integrity()["ok"] is True
+        rows = ledger._db.execute(
+            "SELECT event_id, sequence FROM ledger_events "
+            "WHERE decision_id='d-1' ORDER BY sequence"
+        ).fetchall()
+        assert [(row["event_id"], row["sequence"]) for row in rows] == [
+            ("e-1", 0), (next(row["event_id"] for row in rows if row["sequence"] == 1), 1)
+        ]
