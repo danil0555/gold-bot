@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-05 — PR #141 CI and Decision Ledger writer failure-path tests](2026-12-05-decision-ledger-failure-path-review.md): PR #141 exact-head CI #47522532962 passed; PR #143 gained SQLite busy/locked, export fsync and atomic-publication failure tests at e8f4ca4..., with exact-head CI #47547833876 still running at checkpoint. All PRs remain Draft; production untouched.
+
 - [2026-12-05 — isolated Decision Ledger writer prototype](2026-12-04-pr140-capture-audit-review.md): Draft PR #143 adds an SQLite append-only research sidecar, canonical hashing, atomic no-clobber JSONL export and contract validation. Initial CI failures were fixed; intermediate deterministic suite passed, but latest head `dbda8ed...` still needs exact-head CI. Production remains untouched.
 
 - [2026-12-05 — exact-head CI and Decision Ledger storage hardening](2026-12-04-pr140-capture-audit-review.md): PR #140 latest exact-head CI #1063 passed; PR #141 exact-head CI #1072 passed on `af7ad38...`; PR #142 exact-head CI #1073 passed on merge ref `c9329a4...` (148 + 5 tests, BingX smoke, 180d basis backtest). All remain Draft/unmerged; no production changes. Decision Ledger remains design-only; next safe step is isolated research-only writer prototype.
