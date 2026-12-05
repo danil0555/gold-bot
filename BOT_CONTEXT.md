@@ -762,3 +762,12 @@ Read-only review of current main.py:
 - PR #129 exact-head run #46976515009 passed on 1c187f96ff36732a05d4653269b702f5bf33a41c: 111 deterministic tests and 5 EVAA helper tests passed; runtime safe-default import, BingX public spot/perpetual smoke and 180d spot-perpetual backtest stage passed.
 - Optional research stages skipped by workflow conditions are not to be described as run.
 - Keep PR #129 draft until the 4h capture artifact is inspected and the CEX profile has been exercised on real capture data. No production integration yet.
+
+
+## Audit correction — current production-main Strategy B and WebSocket provenance — 2026-12-05
+- Re-inspected production `main.py` at main SHA `d3108b63cf8e99f46282dca93288198654487f54` (blob `f7146677f4f59ef624c396e13453cca9236af3a3`). Two older open-risk notes in this context are now superseded by current source:
+  1. Strategy B quality scoring is centralized in `_strategy_b_quality_score(score, net_rr, vol_ratio, spread_pct)`. `build_signal_b()` and `enrich_signal_with_live_data()` both call this helper; the volume-ratio bonus is therefore shared in the inspected source. The old warning about candidate/live quality-score formula drift must not be repeated as a current defect. Preserve regression tests if this helper changes.
+  2. `analyze_market_symbol()` keeps BingX REST klines authoritative for Strategy B. A fresh/continuous trade-built WebSocket 1m frame is logged as `WS_1M_DIAGNOSTIC_ONLY` and is not substituted into B. The old warning that WS trade-built candles may silently replace REST candles is superseded for this inspected main revision.
+- These are static source findings only; they do not prove the FadeHost deployed SHA or live runtime matches this main commit. The user has no verified deployed SHA in the current checkpoint.
+- Other production persistence limitations remain: accepted signal rows are persisted, while rejected candidates and complete point-in-time feature snapshots are not yet durably recorded; no complete live outcome attribution or autonomous learning loop exists.
+- Do not change Strategy B, risk, leverage, add-on activation, DB/schema or deployment as part of this documentation correction.
