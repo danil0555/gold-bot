@@ -14,7 +14,7 @@
   1. SQLite busy/locked failure leaves no partial row; append succeeds after lock release.
   2. Export fsync failure does not publish an artifact or leave a temporary file.
   3. Atomic hard-link publication failure does not publish an artifact or leave a temporary file.
-- Exact-head push CI #47547833876 was running at checkpoint. Compile and dependency installation passed; safe runtime import was in progress. Do not report the new tests as passed until the run is terminal and confirms success.
+- Exact-head push CI #47547833876 completed successfully on e8f4ca490a62ef7d833a406daf44d849b16012f9. Logs confirm 184 deterministic tests passed in 5.17s and 5 EVAA tests passed in 0.25s. Conditional EVAA historical audit, BingX smoke/backtests, futures portfolio, microstructure and walk-forward stages were skipped.
 - Prior exact-head CI #1109 / run #47453963753 passed 181 deterministic tests + 5 EVAA tests on earlier head df4f0bbb7afb47b6ea604dee983cde08a1b229bc. All conditional/live research stages were skipped.
 
 ## Remaining limitations
@@ -28,3 +28,5 @@
 2. Continue bounded queue/durability design and failure tests in the research branch.
 3. Keep all PRs Draft/unmerged; no production instrumentation without explicit authorization.
 4. Preserve current four-hour capture and multi-day coverage limitations; no strategy-edge claim.
+
+- Docs-only archive PR #141 was advanced to 85e97ea8a8bc2f81dbde471c5af423d6babf8980; exact-head CI #47547970346 is in progress. Compile passed; dependency installation was running at last check.
