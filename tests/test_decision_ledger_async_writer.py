@@ -1,7 +1,5 @@
 import asyncio
-import sqlite3
 import threading
-import time
 
 import pytest
 
@@ -136,7 +134,7 @@ def test_bounded_queue_rejects_without_silent_drop(tmp_path, monkeypatch):
 
 def test_close_drains_all_accepted_batches_before_return(tmp_path):
     path = tmp_path / "ledger.sqlite3"
-    worker = AsyncDecisionLedgerWriter(path, max_queue_size=2)
+    worker = AsyncDecisionLedgerWriter(path, max_queue_size=8)
     tickets = [worker.submit(scan_batch(str(i))) for i in range(5)]
     worker.close(timeout=10)
     assert all(ticket.done for ticket in tickets)
