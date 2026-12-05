@@ -437,6 +437,7 @@ def test_two_connections_cannot_commit_the_same_decision_sequence_concurrently(t
             "SELECT event_id, sequence FROM ledger_events "
             "WHERE decision_id='d-1' ORDER BY sequence"
         ).fetchall()
-        assert [(row["event_id"], row["sequence"]) for row in rows] == [
-            ("e-1", 0), (next(row["event_id"] for row in rows if row["sequence"] == 1), 1)
-        ]
+        assert len(rows) == 2
+        assert [row["sequence"] for row in rows] == [0, 1]
+        assert rows[0]["event_id"] == "e-1"
+        assert rows[1]["event_id"] in {"e-race-a", "e-race-b"}
