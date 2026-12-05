@@ -165,7 +165,7 @@ class AsyncDecisionLedgerWriter:
                         return
                     try:
                         committed_ids = ledger.append_events(item.events)
-                    except BaseException as exc:
+                    except Exception as exc:
                         if not item.ticket._future.done():
                             item.ticket._future.set_exception(exc)
                         with self._state_lock:
@@ -227,9 +227,10 @@ class AsyncDecisionLedgerWriter:
         for index, event in enumerate(batch):
             if not isinstance(event, dict):
                 raise LedgerError(f"event[{index}] must be an object")
-            canonical = _canonical_json(event)
+            frozen = copy.deepcopy(event)
+            canonical = _canonical_json(frozen)
             byte_size += len(canonical.encode("utf-8")) + 1
-            snapshot.append(copy.deepcopy(event))
+            snapshot.append(frozen)
         if byte_size > self.max_batch_bytes:
             with self._state_lock:
                 self._stats["oversize_rejected"] += 1
