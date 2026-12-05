@@ -161,3 +161,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Integrity scope remains limited to SQLite integrity/FK checks, payload SHA-256 and indexed-column consistency. It does not re-run the full lifecycle/no-lookahead contract or re-check schema DDL on every call; schema DDL is checked on open. Treat this as a documented boundary, not a proven exploit.
 - PR #143 remains Draft/unmerged. No production `main.py` hooks, DB/schema, Strategy B settings, add-on activation, risk/leverage/SL/TP, credentials, FadeHost or deployment changes. No autonomous learning loop or production Decision Ledger exists yet.
 - Next: broaden independent writer tests only where they materially increase confidence; then finish PR #143 review and separately plan additional UTC-day microstructure captures. Keep PRs #140–#143 Draft pending final review and explicit user authorization.
+
+
+## Follow-up — production-main static audit correction — 2026-12-05 11:51 Moscow
+- Re-read current production main.py (main SHA `d3108b63cf8e99f46282dca93288198654487f54`, blob `f7146677f4f59ef624c396e13453cca9236af3a3`) rather than relying only on older audit bullets. The Strategy B quality-score discrepancy warning is stale for this revision: both `build_signal_b()` and `enrich_signal_with_live_data()` call the shared `_strategy_b_quality_score()`, which includes the same volume-ratio bonus input. Preserve tests if modified.
+- The old WebSocket substitution warning is also superseded for this revision: `analyze_market_symbol()` keeps REST klines authoritative for Strategy B and only logs the trade-built WS frame as `WS_1M_DIAGNOSTIC_ONLY`; it does not substitute WS candles into B.
+- This is static GitHub main-source evidence only. FadeHost deployed SHA remains unverified, so do not claim deployed runtime has these exact changes.
+- Remaining core gap: rejected candidates and complete point-in-time decision features are not durably recorded; current production persistence is insufficient for a complete self-learning loop. No production instrumentation authorized or performed.
+- Documentation-only correction is being added to PR #141. Verify the newest exact-head CI after the final docs commit; do not merge the Draft PR without explicit approval.
