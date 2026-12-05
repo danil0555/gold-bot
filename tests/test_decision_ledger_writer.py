@@ -6,6 +6,7 @@ import pytest
 
 from scripts.decision_ledger_writer import (
     LedgerAppendConflict,
+    LedgerError,
     LedgerExportError,
     LedgerSchemaError,
     LedgerValidationError,
@@ -441,3 +442,55 @@ def test_two_connections_cannot_commit_the_same_decision_sequence_concurrently(t
         assert [row["sequence"] for row in rows] == [0, 1]
         assert rows[0]["event_id"] == "e-1"
         assert rows[1]["event_id"] in {"e-race-a", "e-race-b"}
+
+
+
+def test_sqlite_busy_lock_fails_append_without_partial_commit(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        blocker = sqlite3.connect(path, timeout=0.1, isolation_level=None)
+        try:
+            blocker.execute("BEGIN IMMEDIATE")
+            with pytest.raises(LedgerError, match="database is locked"):
+                ledger.append_events([evaluated()])
+            assert ledger._db.execute(
+                "SELECT COUNT(*) FROM ledger_events"
+            ).fetchone()[0] == 0
+            blocker.execute("ROLLBACK")
+        finally:
+            blocker.close()
+        assert ledger.append_events([evaluated()]) == ["e-1"]
+
+
+def test_export_fsync_failure_does_not_publish_or_leave_temp_file(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+    output = tmp_path / "events.jsonl"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        import scripts.decision_ledger_writer as writer
+
+        def fail_fsync(_fd):
+            raise OSError("simulated disk-full durability failure")
+
+        monkeypatch.setattr(writer.os, "fsync", fail_fsync)
+        with pytest.raises(LedgerExportError, match="export failed"):
+            ledger.export_jsonl(output)
+        assert not output.exists()
+        assert list(tmp_path.glob(".events.jsonl.*.tmp")) == []
+
+
+def test_export_atomic_publication_failure_does_not_leave_temp_file(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+    output = tmp_path / "events.jsonl"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        import scripts.decision_ledger_writer as writer
+
+        def fail_link(_source, _destination):
+            raise OSError("simulated atomic publication failure")
+
+        monkeypatch.setattr(writer.os, "link", fail_link)
+        with pytest.raises(LedgerExportError, match="export failed"):
+            ledger.export_jsonl(output)
+        assert not output.exists()
+        assert list(tmp_path.glob(".events.jsonl.*.tmp")) == []
