@@ -138,3 +138,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-06 — single-TP production presentation PR](2026-12-06-single-tp-production-pr.md): PR #144 v2 validator exact-head CI #1195 passed; PR #141 docs CI #1199 passed. Created Draft PR #145 against production main to show one final TP (existing TP2/3R) instead of TP1/TP2; only Telegram presentation and tests changed. Exact-head PR CI #1200 pending at checkpoint; no merge or deployment yet.
+
+
+- [2026-12-06 — single-TP production change merged](2026-12-06-single-tp-merge-checkpoint.md): PR #145 passed exact-head CI #1200 (`47650812596`) and merged to production `main` at `3f5c599319b72bfce5c8c758a52d47ccaab59742`. Only Telegram presentation/settings and regression tests changed; one TP now displays at the existing final TP2/3R target. FadeHost redeploy remains a manual user action; deployed SHA is unverified. No DB/schema, strategy, risk, leverage or execution changes.
