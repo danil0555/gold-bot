@@ -47,7 +47,7 @@ def evaluated(wid, decision_id, sequence=0, **extra):
         strategy_id=item["strategy_id"], strategy_version=item["strategy_version"],
         attempt=item["attempt"],
         decision_time_utc="2026-12-01T12:00:00Z",
-        features={"rsi": {"value": 55.0, "source_time_utc": "2026-12-01T11:59:00Z"}},
+        features={"rsi": {"value": 55.0, "unit": "index", "calculation_version": "rsi14-v1", "source_time_utc": "2026-12-01T11:59:00Z"}},
         input_candles=[{
             "open_time_utc": "2026-12-01T11:58:00Z",
             "close_time_utc": "2026-12-01T11:59:00Z",
