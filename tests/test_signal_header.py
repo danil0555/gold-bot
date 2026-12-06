@@ -165,3 +165,21 @@ def test_init_db_refuses_migration_when_backup_returns_none(tmp_path, monkeypatc
         value = con.execute('SELECT value FROM legacy_marker').fetchone()[0]
     assert value == 'keep'
     assert 'user_risk_profiles' not in names
+
+
+
+def test_signal_displays_one_final_tp_and_hides_legacy_tp1_tp2_labels():
+    rendered = signal_text(make_signal("LONG"))
+    assert "<b>TP:</b> <code>106.0000</code>  (3.0R)" in rendered
+    assert "<b>TP1:</b>" not in rendered
+    assert "<b>TP2:</b>" not in rendered
+
+
+def test_single_tp_uses_final_target_not_legacy_intermediate_target():
+    signal = make_signal("SHORT")
+    signal["tp1"] = 98.2
+    signal["tp2"] = 94.0
+    signal["tp"] = 94.0
+    rendered = signal_text(signal)
+    assert "<b>TP:</b> <code>94.0000</code>  (3.0R)" in rendered
+    assert "98.2000" not in rendered
