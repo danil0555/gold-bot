@@ -306,3 +306,8 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Exact-head PR run #1195 (`47644743026`) on the same SHA: compile/import/safe-default, deterministic tests and EVAA helper tests passed; public BingX spot-perpetual smoke was still running at last inspection. 180-day spot-perpetual backtest and remaining conditional stages were pending. Do not mark the entire PR run complete yet.
 - PR #141 docs checkpoint update created a new exact-head docs PR run #1197 (`47644807587`), queued at last inspection.
 - PR #144 changed files are limited to workflow, v2 validator, its tests and prototype documentation; no runtime/production files.
+
+
+## Latest run state — 2026-12-06
+- PR #144 run #1194 push is completed successfully on exact head `ea521043...`; PR run #1195 remains in progress. Deterministic suite and EVAA helpers passed; public BingX spot-perpetual smoke passed; 180-day spot-perpetual backtest is currently in progress. No outcome from that backtest yet.
+- PR #141 run #1197 was cancelled after the docs branch advanced again; latest exact-head PR run #1198 (`47644859475`) is now in progress on head `98fedcc29c12556f87a214a6d2ec3a4c9012580c`. Do not treat cancelled run #1197 as a validation failure or as a pass; check #1198.
