@@ -375,24 +375,34 @@ def test_startup_timeout_rejects_non_finite_or_non_positive_values(tmp_path, tim
 
 
 
-def test_fatal_worker_error_resolves_inflight_ticket_and_clears_pending(tmp_path, monkeypatch):
+def test_fatal_worker_error_resolves_inflight_and_queued_tickets(tmp_path, monkeypatch):
     path = tmp_path / "ledger.sqlite3"
+    entered = threading.Event()
+    release = threading.Event()
 
     def fatal_append(self, events):
+        entered.set()
+        assert release.wait(timeout=5)
         raise SystemExit("simulated fatal worker exit")
 
     monkeypatch.setattr(DecisionLedger, "append_events", fatal_append)
     worker = AsyncDecisionLedgerWriter(path)
-    ticket = worker.submit(scan_batch("fatal"))
+    first = worker.submit(scan_batch("fatal-1"))
+    assert entered.wait(timeout=5)
+    second = worker.submit(scan_batch("fatal-2"))
+    release.set()
     try:
-        with pytest.raises(LedgerWorkerFailed, match="simulated fatal worker exit"):
-            ticket.wait(timeout=5)
+        for ticket in (first, second):
+            with pytest.raises(LedgerWorkerFailed, match="simulated fatal worker exit"):
+                ticket.wait(timeout=5)
         metrics = worker.metrics()
         assert metrics["worker_failed"] is True
+        assert metrics["worker_failed_requests"] == 2
         assert metrics["pending_tickets"] == 0
         assert metrics["pending_bytes"] == 0
         with pytest.raises(LedgerWorkerFailed):
             worker.close(timeout=5)
     finally:
+        release.set()
         if worker._thread.is_alive():
             worker._thread.join(timeout=5)
