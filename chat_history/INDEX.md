@@ -132,3 +132,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - [2026-12-05 — scan completeness and asynchronous writer trade-offs](2026-12-04-pr140-capture-audit-review.md): early scan cap, preparation failures and cancellations require distinct terminal accounting; synchronous SQLite vs bounded async writer has a durability/latency trade-off. No production changes. PR #141 latest docs CI #47522455026 was in progress at checkpoint.
 - [2026-12-05 — Async Decision Ledger queue prototype](2026-12-05-async-ledger-queue-prototype.md): PR #143 added bounded single-thread SQLite worker and 11 failure/queue tests; exact-head push CI #47551645239 passed 195 deterministic + 5 EVAA tests. PR #141 exact-head CI #47551143387 passed 169 tests; PR #142 design CI #47551061528 passed, including public spot-perpetual smoke and 180d backtest. PR #143 PR run #47551649977 had deterministic suite and smoke passed, 180d backtest still running at checkpoint.
+
+
+- [2026-12-06 — PR #144 v2 validator CI and boundary review](2026-12-06-pr144-v2-validator-checkpoint.md): prior exact-head CI #1190/#1191 passed on `e48366d`; review fixed malformed `event_type` handling and blank abort reason, with five boundary tests added. New exact-head push/PR runs #1194/#1195 on `ea52104` were pending at checkpoint; PR #144 remains Draft. No production changes.
