@@ -384,3 +384,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #141 docs branch latest head `29283c31c0f40d49d88a03b2587c6d8d376bc4a5` passed exact-head CI #1211 (run `47691795781`): compile, dependencies, safe-default import, all required deterministic runtime/strategy regressions and offline replay/diagnostic tests passed. Optional live/research jobs skipped.
 - PR #141 remains Draft. GitHub reports mergeable true, but branch graph still needs deliberate base reconciliation/review; do not merge based on mergeability alone. PR body and archive now distinguish the latest exact-head result from skipped online market research.
 - Current production main/FadeHost SHA remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes, no DB/schema changes, no strategy/risk/SL/TP changes, no FadeHost redeploy. User action: none.
+
+
+## 2026-12-06 — Decision Ledger v2 incremental lifecycle fix
+
+- Opened Draft PR #148: https://github.com/danil0555/gold-bot/pull/148. It is correctly targeted as a dependent PR onto PR #144 branch `research/decision-ledger-v2-validator`, so its diff is only 2 commits / 2 files (validator + tests), not a duplicate copy of the validator PR.
+- Change on head `deeb61e9265b91aaf80c93a6d3120818a63b016a`: accepted work item with no persistence reconciliation is now pending/incomplete in open or aborted scans; multiple reconciliation events remain invalid; finished scans still require exactly one reconciliation. Added tests for open accepted-pending, open missing work item and finished-scan strictness.
+- Exact-head CI #1215 (run `47696063323`) is in progress. Python compilation passed; dependency installation was still running at last poll. No test result is claimed yet.
+- Important: PR #148 is dependent on PR #144; do not merge #148 before #144. PR #147 remains design-only and separate. No writer implementation yet.
+- Production `main` and FadeHost remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production code, DB/schema, Strategy B, add-on activation, risk/leverage, SL/TP, exchange behavior or deployment changed. User action: none; no server redeploy.
