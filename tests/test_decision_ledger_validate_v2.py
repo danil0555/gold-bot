@@ -1,0 +1,203 @@
+from __future__ import annotations
+
+from copy import deepcopy
+
+from scripts.decision_ledger_validate_v2 import validate_events_v2
+
+
+def envelope(event_id, scan_id, kind, sequence, **payload):
+    return {
+        "event_id": event_id,
+        "schema_version": 2,
+        "scan_id": scan_id,
+        "event_type": kind,
+        "event_time_utc": "2026-12-01T12:00:00Z",
+        "producer_version": "test-v2",
+        "producer_code_sha": "abcdef123456",
+        "sequence": sequence,
+        **payload,
+    }
+
+
+def work_item(wid, symbol="BTC-USDT", strategy="B"):
+    return {
+        "work_item_id": wid,
+        "market": "USDT-M",
+        "symbol": symbol,
+        "strategy_id": strategy,
+        "strategy_version": "1",
+        "attempt": 1,
+    }
+
+
+def start(items, scan_id="scan-1"):
+    return envelope(
+        "start-" + scan_id, scan_id, "scan_started", 0,
+        planned_count=len(items), planned_work_items=deepcopy(items),
+        manifest_version=1,
+    )
+
+
+def evaluated(wid, decision_id, sequence=0, **extra):
+    item = next(x for x in ITEMS if x["work_item_id"] == wid)
+    return envelope(
+        f"eval-{wid}", "scan-1", "candidate_evaluated", sequence,
+        work_item_id=wid, decision_id=decision_id,
+        market=item["market"], symbol=item["symbol"],
+        strategy_id=item["strategy_id"], strategy_version=item["strategy_version"],
+        attempt=item["attempt"],
+        decision_time_utc="2026-12-01T12:00:00Z",
+        features={"rsi": {"value": 55.0, "source_time_utc": "2026-12-01T11:59:00Z"}},
+        input_candles=[{
+            "open_time_utc": "2026-12-01T11:58:00Z",
+            "close_time_utc": "2026-12-01T11:59:00Z",
+            "is_closed": True,
+            "source_id": "candle-1",
+        }],
+        **extra,
+    )
+
+
+ITEMS = [
+    work_item("w-accept"),
+    work_item("w-reject", "ETH-USDT"),
+    work_item("w-skip", "SOL-USDT"),
+    work_item("w-api", "XRP-USDT"),
+    work_item("w-internal", "ADA-USDT"),
+    work_item("w-cancel", "DOGE-USDT"),
+]
+
+
+def finish(counts, scan_id="scan-1"):
+    return envelope("finish-" + scan_id, scan_id, "scan_finished", 1, counts=counts)
+
+
+def complete_fixture():
+    events = [start(ITEMS)]
+    events += [
+        evaluated("w-accept", "d-accept"),
+        envelope("accept", "scan-1", "candidate_accepted", 1, work_item_id="w-accept", decision_id="d-accept"),
+        envelope("persist", "scan-1", "signal_persisted", 2, work_item_id="w-accept", decision_id="d-accept", signal_id="signal-1"),
+        envelope("delivery", "scan-1", "signal_delivery_result", 3, work_item_id="w-accept", decision_id="d-accept", result="sent"),
+        evaluated("w-reject", "d-reject"),
+        envelope("reject", "scan-1", "candidate_rejected", 1, work_item_id="w-reject", decision_id="d-reject", reason_code="ADX_LOW"),
+        envelope("skip", "scan-1", "candidate_skipped", 0, work_item_id="w-skip", decision_id="d-skip", reason_code="UNSUPPORTED_CONTRACT"),
+        envelope("api", "scan-1", "candidate_error", 0, work_item_id="w-api", decision_id="d-api", error_category="api"),
+        envelope("internal", "scan-1", "candidate_error", 0, work_item_id="w-internal", decision_id="d-internal", error_category="internal"),
+        envelope("cancel", "scan-1", "candidate_cancelled", 0, work_item_id="w-cancel", decision_id="d-cancel", reason_code="SHUTDOWN"),
+    ]
+    events.append(finish({
+        "planned": 6, "evaluated": 2, "accepted": 1, "rejected": 1,
+        "skipped": 1, "api_errors": 1, "internal_errors": 1,
+        "cancelled": 1, "missing": 0,
+    }))
+    return events
+
+
+def test_complete_manifest_reconciles_every_terminal_category():
+    result = validate_events_v2(complete_fixture())
+    assert result["valid"] is True
+    assert result["scans"][0]["complete"] is True
+    assert result["scans"][0]["counts"]["planned"] == 6
+
+
+def test_missing_manifest_item_is_missing_not_synthesized_as_rejection():
+    events = complete_fixture()
+    events = [e for e in events if e.get("work_item_id") != "w-cancel"]
+    events[-1]["counts"]["cancelled"] = 0
+    events[-1]["counts"]["missing"] = 1
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert "w-cancel" in result["scans"][0]["missing_work_item_ids"]
+
+
+def test_unplanned_work_item_is_rejected():
+    events = complete_fixture()
+    events.insert(-1, envelope(
+        "rogue", "scan-1", "candidate_skipped", 0,
+        work_item_id="not-planned", decision_id="d-rogue", reason_code="NO",
+    ))
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("unplanned work_item_id" in error for error in result["errors"])
+
+
+def test_duplicate_terminal_outcomes_are_rejected():
+    events = complete_fixture()
+    events.insert(-1, envelope(
+        "second-reject", "scan-1", "candidate_rejected", 2,
+        work_item_id="w-reject", decision_id="d-reject", reason_code="OTHER",
+    ))
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("multiple terminal outcomes" in error for error in result["errors"])
+
+
+def test_finish_count_mismatch_is_rejected():
+    events = complete_fixture()
+    events[-1]["counts"]["accepted"] = 2
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("counts.accepted mismatch" in error for error in result["errors"])
+
+
+def test_accepted_candidate_requires_persistence_reconciliation():
+    events = complete_fixture()
+    events = [e for e in events if e["event_id"] != "persist"]
+    events = [e for e in events if e["event_id"] != "delivery"]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("requires exactly one persistence reconciliation" in error for error in result["errors"])
+
+
+def test_delivery_without_persistence_is_rejected():
+    events = complete_fixture()
+    events = [e for e in events if e["event_id"] != "persist"]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("delivery for w-accept is forbidden" in error for error in result["errors"])
+
+
+def test_aborted_scan_is_never_reported_complete():
+    events = complete_fixture()
+    events[-1] = envelope("abort-scan", "scan-1", "scan_aborted", 1, reason_code="PROCESS_STOP")
+    result = validate_events_v2(events)
+    assert result["valid"] is True
+    assert result["scans"][0]["status"] == "aborted"
+    assert result["scans"][0]["complete"] is False
+
+
+def test_lookahead_feature_is_rejected():
+    events = complete_fixture()
+    events[1]["features"]["rsi"]["source_time_utc"] = "2026-12-01T12:01:00Z"
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("look-ahead" in error for error in result["errors"])
+
+
+def test_duplicate_work_item_in_manifest_is_rejected():
+    items = [work_item("same"), work_item("same", "ETH-USDT")]
+    events = [start(items)]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("duplicate work_item_id in manifest" in error for error in result["errors"])
+
+
+def test_v1_envelope_is_not_silently_accepted_as_v2():
+    event = envelope("old", "scan-1", "scan_started", 0, planned_count=0, planned_work_items=[])
+    event["schema_version"] = 1
+    result = validate_events_v2([event])
+    assert result["valid"] is False
+    assert any("expected 2" in error for error in result["errors"])
+
+
+def test_scan_without_start_event_is_rejected():
+    event = envelope(
+        "orphan-finish", "scan-1", "scan_finished", 0,
+        counts={"planned": 0, "evaluated": 0, "accepted": 0, "rejected": 0,
+                "skipped": 0, "api_errors": 0, "internal_errors": 0,
+                "cancelled": 0, "missing": 0},
+    )
+    result = validate_events_v2([event])
+    assert result["valid"] is False
+    assert any("exactly one scan_started" in error for error in result["errors"])
