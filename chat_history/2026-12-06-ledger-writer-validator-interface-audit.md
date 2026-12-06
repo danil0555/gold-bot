@@ -1,0 +1,26 @@
+# Decision Ledger writer/validator interface audit — 2026-12-06
+
+## Exact-head documentation validation
+- PR #141 head before this update: `2bd9ec9610c3e9887269e78fb943467716c6bb39`.
+- Exact-head pull_request CI #1205 (run `47672791670`) passed. The syntax job completed compilation, dependency installation, safe runtime import/default checks, deterministic addon/reliability/API/scan-diagnostics tests, signal/balance/sizing tests, atomic signal/audit persistence tests, Strategy B quality/REST/reversal tests, WebSocket reconnect tests, historicalTrades probe unit tests, BCH replay offline tests and early-reversal diagnostic offline tests. Optional live/research jobs were skipped.
+- PR #141 remains Draft/open. It targets production main, currently `3f5c599319b72bfce5c8c758a52d47ccaab59742`; docs branch is one commit behind main and 75 commits ahead of merge base. GitHub reports mergeable, but keep Draft until refreshed/retested against current main and the complete 11-file documentation diff is reviewed.
+
+## Cross-prototype interface finding
+The two independently passing research prototypes are not yet interoperable:
+
+- PR #143 writer is schema v1. Its `EVENT_TYPES` includes `scan_finished` but excludes `scan_started`. Its JSONL export invokes the v1 validator `scripts.decision_ledger_validate.validate_file`.
+- PR #144 completeness validator is schema v2. It requires `scan_started` carrying an immutable `planned_work_items` manifest, followed by one explicit terminal outcome for every planned work item, plus reconciled counts and accepted-candidate persistence/delivery lifecycle.
+
+As a result, PR #143's current writer cannot create/export the complete v2 scan ledger that PR #144 validates. Passing each PR's CI independently does not prove interoperability.
+
+## Recommended research-only correction
+1. Freeze a single versioned event contract shared by writer and validator; use the v2 manifest/completeness semantics for the full scan ledger.
+2. Add writer support for `scan_started`, its manifest, and v2 per-work-item terminal events.
+3. Route export through the matching v2 validator, not v1.
+4. Add cross-module round-trip tests: multi-scan export, exact replay, interrupted and aborted scans, missing work-item reconciliation, accepted persistence lifecycle, and delivery only after persistence.
+5. Keep production Strategy B, `main.py`, database, risk/leverage and add-on settings untouched. Production instrumentation requires a separate explicit approval and a DB backup/atomicity/rollback review.
+
+## CI and evidence boundary
+PR #143 exact-head CI #1180 (run `47630928770`) passed deterministic tests, EVAA helpers, public BingX spot-perpetual smoke and 180-day spot-perpetual backtest. Optional futures, microstructure and walk-forward stages were skipped. This is code/pipeline validation, not futures Strategy B profitability evidence.
+
+No production code, runtime, database, schema, risk, leverage, strategy, exchange behavior or FadeHost deployment changed during this audit.
