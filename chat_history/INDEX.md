@@ -141,3 +141,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-06 — single-TP production change merged](2026-12-06-single-tp-merge-checkpoint.md): PR #145 passed exact-head CI #1200 (`47650812596`) and merged to production `main` at `3f5c599319b72bfce5c8c758a52d47ccaab59742`. Only Telegram presentation/settings and regression tests changed; one TP now displays at the existing final TP2/3R target. FadeHost redeploy remains a manual user action; deployed SHA is unverified. No DB/schema, strategy, risk, leverage or execution changes.
+
+
+- [2026-12-06 — FadeHost deployment and live scan audit](2026-12-06-fadehost-deploy-and-scan-audit.md): user-provided runtime archive confirms deployed SHA `3f5c599` from PR #145, startup backup and 14/14 WS acknowledgements. Five completed scans checked 14 symbols each and accepted zero; dominant Strategy B rejections were multi-timeframe alignment and EMA20 extension/exhaustion. Add-ons C/D/E were disabled. Strategy B remains frozen; no production code changes.
