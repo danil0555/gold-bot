@@ -40,3 +40,10 @@ No production code, runtime, database, schema, risk, leverage, strategy, exchang
 - Design includes separate sequence scopes, atomic transactions, exact replay/conflict semantics, append-only DDL verification, WAL/FULL durability, no-clobber fsync export, and comprehensive writer-validator round-trip tests.
 - PR #146 exact-head CI #1210 (run #47691737341) started; compile passed, dependencies were installing at last poll. Not yet green.
 - No production or deployment changes.
+
+
+## Clean PR separation and CI checkpoint — 2026-12-06
+- Closed initial PR #146 unmerged: its branch inherited PR #144 validator implementation commits, so it was not design-only. No code was merged.
+- Recreated the design on a clean branch from research base `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`. Draft PR #147 has exactly one file and one commit `aeb1b16187bd1011fe4773352e34aa3cc0f78ee2`: `research/decision-ledger/v2-writer-storage-contract.md`. PR #147 mergeability resolved true. No CI run was returned for its exact commit at checkpoint, so no CI pass is claimed.
+- PR #141 latest docs head `29283c31c0f40d49d88a03b2587c6d8d376bc4a5` passed exact-head CI #1211 (run `47691795781`): all required compile/dependency/safe-default and deterministic/offline tests passed; optional online/research stages skipped.
+- PR #141 remains Draft; mergeability is true, but do not merge until branch/base relationship and full docs diff are reviewed. Main and FadeHost remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes or redeploy.
