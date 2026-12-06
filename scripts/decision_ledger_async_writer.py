@@ -134,6 +134,7 @@ class AsyncDecisionLedgerWriter:
             "submitted": 0,
             "committed": 0,
             "append_failed": 0,
+            "worker_failed_requests": 0,
             "queue_full": 0,
             "oversize_rejected": 0,
         }
@@ -203,6 +204,7 @@ class AsyncDecisionLedgerWriter:
             if current_item is not None:
                 failure = LedgerWorkerFailed(f"writer worker stopped unexpectedly: {exc}")
                 with self._state_lock:
+                    self._stats["worker_failed_requests"] += 1
                     self._record_latency(current_item)
                     self._finish_pending(current_item)
                 if not current_item.ticket._future.done():
@@ -237,11 +239,12 @@ class AsyncDecisionLedgerWriter:
                 break
             try:
                 if item is not _SENTINEL:
-                    if not item.ticket._future.done():
-                        item.ticket._future.set_exception(failure)
                     with self._state_lock:
+                        self._stats["worker_failed_requests"] += 1
                         self._record_latency(item)
                         self._finish_pending(item)
+                    if not item.ticket._future.done():
+                        item.ticket._future.set_exception(failure)
             finally:
                 self._queue.task_done()
 
