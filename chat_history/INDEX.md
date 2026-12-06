@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-06 — clean v2 writer contract PR and docs CI](2026-12-06-ledger-writer-validator-interface-audit.md): initial mixed-scope PR #146 closed unmerged; clean design-only PR #147 contains one Markdown file. PR #141 exact-head CI #1211 passed; no production changes.
+
 - [2026-12-06 — v2 Decision Ledger writer/storage contract](2026-12-06-ledger-writer-validator-interface-audit.md): Draft PR #146 specifies separate v2 sidecar/writer/export and identifies open-scan accepted-lifecycle semantics missing in current validator; exact-head CI #1210 started, not yet complete. Research-only; production unchanged.
 
 - [2026-12-06 — follow-up CI and Decision Ledger compatibility audit](2026-12-06-ledger-writer-validator-interface-audit.md): PR #141 exact-head CI #1207 passed on `2f689b9`; confirmed PR #143 v1 writer and PR #144 v2 validator mismatch extends through envelope validation and export path. Current main/FadeHost SHA remains `3f5c599`; no production changes.
