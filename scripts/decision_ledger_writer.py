@@ -300,6 +300,13 @@ class DecisionLedger:
             raise LedgerError("ledger is closed")
 
     def append_events(self, events: Iterable[dict[str, Any]]) -> list[str]:
+        """Append atomically; exact replays of already committed event IDs are no-ops.
+
+        Reuse the same IDs and canonical payloads after an uncertain acknowledgment.
+        An ID collision with different content is a hard conflict; rows are never
+        updated or replaced. Returned IDs are all durable after this call, whether
+        newly inserted or verified as already committed.
+        """
         self._ensure_open()
         batch = list(events)
         if not batch:
@@ -332,10 +339,29 @@ class DecisionLedger:
             db_last: dict[str, int] = {}
             db_scan: dict[str, str] = {}
             for event_id, scan_id, decision_id, sequence, kind, event, canonical, digest in normalized:
-                if self._db.execute(
-                    "SELECT 1 FROM ledger_events WHERE event_id=?", (event_id,)
-                ).fetchone():
-                    raise LedgerAppendConflict(f"duplicate event_id already stored: {event_id}")
+                existing = self._db.execute(
+                    """SELECT scan_id,decision_id,sequence,event_type,event_time_utc,
+                              producer_version,producer_code_sha,payload_json,payload_sha256
+                       FROM ledger_events WHERE event_id=?""",
+                    (event_id,),
+                ).fetchone()
+                if existing is not None:
+                    # A lost acknowledgement can cause an exact batch replay.
+                    # Treat only byte-identical canonical content and matching
+                    # indexed columns as already durable; never overwrite it.
+                    expected_indexed = (
+                        scan_id, decision_id, sequence, kind, event["event_time_utc"],
+                        event["producer_version"], event["producer_code_sha"], canonical, digest,
+                    )
+                    stored_indexed = tuple(existing[key] for key in (
+                        "scan_id", "decision_id", "sequence", "event_type", "event_time_utc",
+                        "producer_version", "producer_code_sha", "payload_json", "payload_sha256",
+                    ))
+                    if stored_indexed != expected_indexed:
+                        raise LedgerAppendConflict(
+                            f"event_id already stored with different content: {event_id}"
+                        )
+                    continue
                 if decision_id is not None:
                     if decision_id not in db_last:
                         row = self._db.execute(
