@@ -406,3 +406,41 @@ def test_fatal_worker_error_resolves_inflight_and_queued_tickets(tmp_path, monke
         release.set()
         if worker._thread.is_alive():
             worker._thread.join(timeout=5)
+
+def test_retry_resolves_lost_ack_after_commit_without_duplicate_rows(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+    original = DecisionLedger.append_events
+    calls = {"count": 0}
+
+    def commit_then_die_once(self, events):
+        calls["count"] += 1
+        result = original(self, events)
+        if calls["count"] == 1:
+            # Simulate the worker dying after COMMIT but before ticket success.
+            raise SystemExit("simulated post-commit acknowledgement loss")
+        return result
+
+    monkeypatch.setattr(DecisionLedger, "append_events", commit_then_die_once)
+    first_worker = AsyncDecisionLedgerWriter(path)
+    first_ticket = first_worker.submit(scan_batch("lost-ack"))
+    with pytest.raises(LedgerWorkerFailed, match="post-commit acknowledgement loss"):
+        first_ticket.wait(timeout=5)
+    with pytest.raises(LedgerWorkerFailed):
+        first_worker.close(timeout=5)
+
+    # Re-submit the exact same immutable batch with the same event IDs.
+    second_worker = AsyncDecisionLedgerWriter(path)
+    try:
+        retry_ticket = second_worker.submit(scan_batch("lost-ack"))
+        assert retry_ticket.wait(timeout=5) == [
+            "eval-lost-ack", "reject-lost-ack", "finish-lost-ack"
+        ]
+        metrics = second_worker.metrics()
+        assert metrics["committed"] == 1
+        with open_ledger(path) as ledger:
+            assert ledger.verify_integrity()["ok"] is True
+            assert ledger._db.execute(
+                "SELECT COUNT(*) FROM ledger_events"
+            ).fetchone()[0] == 3
+    finally:
+        second_worker.close(timeout=5)
