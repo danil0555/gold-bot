@@ -12,6 +12,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-07 — critical feedback rule and AI news-analysis proposal](2026-12-07-critical-feedback-news-ai.md): challenge user proposals rather than agree by default; competitive bot benchmark; free-first RSS + optional quota-limited LLM architecture; shadow-only/no-hot-loop/no-live-trading guardrails. News integration not yet implemented. Production unchanged.
+
+
 - [2026-12-06 — Decision Ledger v2 incremental lifecycle fix](2026-12-06-ledger-writer-validator-interface-audit.md): dependent Draft PR #148 updates open/aborted scan semantics; exact-head CI #1215 in progress, compile passed, dependency installation pending. Production unchanged.
 
 - [2026-12-06 — clean v2 writer contract PR and docs CI](2026-12-06-ledger-writer-validator-interface-audit.md): initial mixed-scope PR #146 closed unmerged; clean design-only PR #147 contains one Markdown file. PR #141 exact-head CI #1211 passed; no production changes.
