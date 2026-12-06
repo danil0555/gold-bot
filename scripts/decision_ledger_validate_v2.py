@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -189,6 +190,10 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 decision_time = _utc(event.get("decision_time_utc"))
                 if decision_time is None:
                     _issue(errors, line, "candidate_evaluated requires UTC decision_time_utc")
+                else:
+                    event_time = _utc(event.get("event_time_utc"))
+                    if event_time is not None and decision_time > event_time:
+                        _issue(errors, line, "decision_time_utc is after event_time_utc")
                 features = event.get("features")
                 if not isinstance(features, dict):
                     _issue(errors, line, "candidate_evaluated requires features object")
@@ -198,6 +203,15 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                             _issue(errors, line, f"feature {name} must be an object containing value")
                             continue
                         value = feature["value"]
+                        if value is not None and not (
+                            isinstance(value, (str, bool, int, float))
+                            and not (isinstance(value, float) and not math.isfinite(value))
+                        ):
+                            _issue(errors, line, f"feature {name} value must be a finite JSON scalar or null")
+                        if not _nonempty(feature.get("unit")):
+                            _issue(errors, line, f"feature {name} requires unit")
+                        if not _nonempty(feature.get("calculation_version")):
+                            _issue(errors, line, f"feature {name} requires calculation_version")
                         if value is None and not _nonempty(feature.get("missing_reason")):
                             _issue(errors, line, f"feature {name} null value requires missing_reason")
                         source_time = feature.get("source_time_utc")
