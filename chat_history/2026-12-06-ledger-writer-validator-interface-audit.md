@@ -47,3 +47,10 @@ No production code, runtime, database, schema, risk, leverage, strategy, exchang
 - Recreated the design on a clean branch from research base `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`. Draft PR #147 has exactly one file and one commit `aeb1b16187bd1011fe4773352e34aa3cc0f78ee2`: `research/decision-ledger/v2-writer-storage-contract.md`. PR #147 mergeability resolved true. No CI run was returned for its exact commit at checkpoint, so no CI pass is claimed.
 - PR #141 latest docs head `29283c31c0f40d49d88a03b2587c6d8d376bc4a5` passed exact-head CI #1211 (run `47691795781`): all required compile/dependency/safe-default and deterministic/offline tests passed; optional online/research stages skipped.
 - PR #141 remains Draft; mergeability is true, but do not merge until branch/base relationship and full docs diff are reviewed. Main and FadeHost remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes or redeploy.
+
+
+## Incremental lifecycle validator fix — 2026-12-06
+- Draft PR #148: https://github.com/danil0555/gold-bot/pull/148. It is a dependent PR targeting PR #144's validator branch; current diff is only 2 commits / 2 files (validator and tests).
+- In open/aborted scans, accepted work items without persistence reconciliation remain pending/incomplete instead of invalid; duplicate/multiple reconciliation remains invalid. Finished scans still require exactly one persistence reconciliation. Tests cover open accepted-pending, open missing work item, and finished-scan strictness.
+- Exact-head CI #1215 (run #47696063323) in progress; compilation passed, dependency installation was in progress at last poll. No test pass claimed.
+- PR #147 remains independent design-only proposal. No writer implementation or production instrumentation. Main/FadeHost unchanged at `3f5c599319b72bfce5c8c758a52d47ccaab59742`.
