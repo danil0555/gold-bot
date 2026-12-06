@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-06 — Decision Ledger v2 incremental lifecycle fix](2026-12-06-ledger-writer-validator-interface-audit.md): dependent Draft PR #148 updates open/aborted scan semantics; exact-head CI #1215 in progress, compile passed, dependency installation pending. Production unchanged.
+
 - [2026-12-06 — clean v2 writer contract PR and docs CI](2026-12-06-ledger-writer-validator-interface-audit.md): initial mixed-scope PR #146 closed unmerged; clean design-only PR #147 contains one Markdown file. PR #141 exact-head CI #1211 passed; no production changes.
 
 - [2026-12-06 — v2 Decision Ledger writer/storage contract](2026-12-06-ledger-writer-validator-interface-audit.md): Draft PR #146 specifies separate v2 sidecar/writer/export and identifies open-scan accepted-lifecycle semantics missing in current validator; exact-head CI #1210 started, not yet complete. Research-only; production unchanged.
