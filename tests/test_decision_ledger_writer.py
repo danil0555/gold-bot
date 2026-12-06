@@ -285,7 +285,7 @@ def test_database_conflict_on_final_batch_row_rolls_back_earlier_rows(tmp_path):
     path = tmp_path / "ledger.sqlite3"
     with open_ledger(path) as ledger:
         ledger.append_events([finished(scan_id="another-scan", event_id="e-3")])
-        with pytest.raises(LedgerAppendConflict, match="duplicate event_id"):
+        with pytest.raises(LedgerAppendConflict, match="already stored with different content"):
             ledger.append_events([
                 evaluated(),
                 terminal(),
@@ -551,7 +551,7 @@ def test_mixed_exact_replay_and_new_event_preserves_atomicity(tmp_path):
         conflicting_terminal = terminal()
         conflicting_terminal["event_id"] = "e-other"
         conflicting_terminal["sequence"] = 2
-        with pytest.raises(LedgerValidationError, match="expected sequence"):
+        with pytest.raises(LedgerValidationError, match="sequence must increase by exactly one"):
             ledger.append_events([evaluated(), conflicting_terminal])
         assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 1
         assert ledger._db.execute(
