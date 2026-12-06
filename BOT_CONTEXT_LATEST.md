@@ -374,3 +374,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #146 exact-head CI #1210 (run `47691737341`) started. Compile passed; dependency installation was running at last poll. No exact-head test result yet.
 - PR #141 exact-head CI #1209 (run `47686900695`) passed all required deterministic/offline checks; optional online/research jobs skipped. PR #141 remains Draft. Current main/FadeHost SHA remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`; docs branch still requires base reconciliation/review before merge.
 - No production code, database/schema, Strategy B, add-on activation, risk/leverage, SL/TP calculations, exchange calls or FadeHost deployment changed. User action: none; no server redeploy.
+
+
+## 2026-12-06 — isolated v2 contract PR and refreshed documentation CI
+
+- Initial PR #146 was closed unmerged because it inherited PR #144 validator implementation commits; that mixed a design-only proposal with validator code and was not an acceptable review boundary.
+- Recreated the proposal on a clean branch from research base `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`. Clean Draft PR #147 contains exactly one file, `research/decision-ledger/v2-writer-storage-contract.md`, one commit `aeb1b16187bd1011fe4773352e34aa3cc0f78ee2`. PR #146 remains closed; no code was merged.
+- PR #147 is design-only and isolated from PR #144 implementation. Its mergeability has resolved true. No workflow run was returned for the PR #147 commit at this checkpoint; do not claim CI validation for it.
+- PR #141 docs branch latest head `29283c31c0f40d49d88a03b2587c6d8d376bc4a5` passed exact-head CI #1211 (run `47691795781`): compile, dependencies, safe-default import, all required deterministic runtime/strategy regressions and offline replay/diagnostic tests passed. Optional live/research jobs skipped.
+- PR #141 remains Draft. GitHub reports mergeable true, but branch graph still needs deliberate base reconciliation/review; do not merge based on mergeability alone. PR body and archive now distinguish the latest exact-head result from skipped online market research.
+- Current production main/FadeHost SHA remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes, no DB/schema changes, no strategy/risk/SL/TP changes, no FadeHost redeploy. User action: none.
