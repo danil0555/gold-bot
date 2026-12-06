@@ -494,3 +494,67 @@ def test_export_atomic_publication_failure_does_not_leave_temp_file(tmp_path, mo
             ledger.export_jsonl(output)
         assert not output.exists()
         assert list(tmp_path.glob(".events.jsonl.*.tmp")) == []
+
+def test_exact_batch_replay_after_lost_ack_is_idempotent(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    batch = [evaluated(), terminal(), finished()]
+    with open_ledger(path) as ledger:
+        first = ledger.append_events(batch)
+        before = ledger._db.execute(
+            "SELECT event_id, inserted_at_utc FROM ledger_events ORDER BY rowid"
+        ).fetchall()
+        replay = ledger.append_events(batch)
+        after = ledger._db.execute(
+            "SELECT event_id, inserted_at_utc FROM ledger_events ORDER BY rowid"
+        ).fetchall()
+        assert replay == first == ["e-1", "e-2", "e-3"]
+        assert [tuple(row) for row in after] == [tuple(row) for row in before]
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 3
+        assert ledger.verify_integrity()["ok"] is True
+
+
+def test_exact_replay_can_be_extended_with_new_events(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    first_two = [evaluated(), terminal()]
+    with open_ledger(path) as ledger:
+        ledger.append_events(first_two)
+        result = ledger.append_events([evaluated(), terminal(), finished()])
+        assert result == ["e-1", "e-2", "e-3"]
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 3
+        assert ledger.verify_integrity()["ok"] is True
+
+
+def test_replay_same_event_id_with_changed_payload_is_hard_conflict(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    original = evaluated()
+    changed = evaluated()
+    changed["symbol"] = "ETH-USDT"
+    with open_ledger(path) as ledger:
+        ledger.append_events([original])
+        with pytest.raises(LedgerAppendConflict, match="different content"):
+            ledger.append_events([changed, terminal(), finished()])
+        rows = ledger._db.execute(
+            "SELECT event_id, payload_json FROM ledger_events ORDER BY rowid"
+        ).fetchall()
+        assert len(rows) == 1
+        assert rows[0]["event_id"] == "e-1"
+        assert '"symbol":"BTC-USDT"' in rows[0]["payload_json"]
+        assert ledger.verify_integrity()["ok"] is True
+
+
+def test_mixed_exact_replay_and_new_event_preserves_atomicity(tmp_path):
+    path = tmp_path / "ledger.sqlite3"
+    with open_ledger(path) as ledger:
+        ledger.append_events([evaluated()])
+        # A conflicting terminal event must roll back the new row while
+        # leaving the exact replayed evaluation untouched.
+        conflicting_terminal = terminal()
+        conflicting_terminal["event_id"] = "e-other"
+        conflicting_terminal["sequence"] = 2
+        with pytest.raises(LedgerValidationError, match="expected sequence"):
+            ledger.append_events([evaluated(), conflicting_terminal])
+        assert ledger._db.execute("SELECT COUNT(*) FROM ledger_events").fetchone()[0] == 1
+        assert ledger._db.execute(
+            "SELECT event_id FROM ledger_events ORDER BY rowid"
+        ).fetchall()[0]["event_id"] == "e-1"
+
