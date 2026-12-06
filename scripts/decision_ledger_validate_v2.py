@@ -154,6 +154,7 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, start_line, "planned_count must equal the number of unique valid manifest items")
 
         work_rows: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+        decision_to_work: dict[str, str] = {}
         scan_sequences: list[tuple[int, int]] = []
         for line, event in rows:
             kind = event.get("event_type")
@@ -173,6 +174,11 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
             if not _nonempty(event.get("decision_id")):
                 _issue(errors, line, f"{kind} requires decision_id")
             work_rows.setdefault(wid, []).append((line, event))
+            decision_id = event.get("decision_id")
+            if _nonempty(decision_id):
+                previous_work = decision_to_work.setdefault(decision_id, wid)
+                if previous_work != wid:
+                    _issue(errors, line, f"decision_id {decision_id} is shared by work items {previous_work} and {wid}")
             if wid in manifest_by_id and kind == "candidate_evaluated":
                 item = manifest_by_id[wid]
                 for field in ("market", "symbol", "strategy_id", "strategy_version"):
@@ -260,6 +266,10 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 counts["evaluated"] += 1
                 if len(evaluated) != 1:
                     _issue(errors, lines[0], f"evaluated work item {wid} requires exactly one candidate_evaluated")
+                elif evaluated[0].get("sequence", -1) >= terminal.get("sequence", -1):
+                    _issue(errors, lines[0], f"candidate_evaluated must precede terminal outcome for {wid}")
+                if kind == "candidate_rejected" and not _nonempty(terminal.get("reason_code")):
+                    _issue(errors, lines[0], f"rejected work item {wid} requires reason_code")
             else:
                 if evaluated:
                     _issue(errors, lines[0], f"pre-evaluation terminal work item {wid} must not have candidate_evaluated")
@@ -285,13 +295,20 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 if len(lifecycle) != 1:
                     lifecycle_incomplete.append(wid)
                     _issue(errors, lines[0], f"accepted work item {wid} requires exactly one persistence reconciliation")
+                elif lifecycle[0].get("sequence", -1) <= terminal.get("sequence", -1):
+                    _issue(errors, lines[0], f"persistence reconciliation must follow acceptance for {wid}")
                 elif lifecycle[0].get("event_type") == "signal_persisted":
+                    if not _nonempty(lifecycle[0].get("signal_id")):
+                        _issue(errors, lines[0], f"signal_persisted for {wid} requires signal_id")
                     persisted_seq = lifecycle[0].get("sequence")
                     for delivery in (ev for ev in ordered if ev.get("event_type") == "signal_delivery_result"):
                         if not isinstance(persisted_seq, int) or delivery.get("sequence", -1) <= persisted_seq:
                             _issue(errors, lines[0], f"delivery for {wid} must follow signal_persisted")
-                elif any(ev.get("event_type") == "signal_delivery_result" for ev in ordered):
-                    _issue(errors, lines[0], f"delivery for {wid} is forbidden without signal_persisted")
+                else:
+                    if not _nonempty(lifecycle[0].get("reason_code")):
+                        _issue(errors, lines[0], f"candidate_not_saved for {wid} requires reason_code")
+                    if any(ev.get("event_type") == "signal_delivery_result" for ev in ordered):
+                        _issue(errors, lines[0], f"delivery for {wid} is forbidden without signal_persisted")
             else:
                 if any(ev.get("event_type") in LIFECYCLE_EVENTS for ev in ordered):
                     _issue(errors, lines[0], f"non-accepted work item {wid} cannot have persistence/delivery events")
