@@ -169,12 +169,14 @@ class AsyncDecisionLedgerWriter:
             self._ready.set()
             return
         self._ready.set()
+        current_item: _AppendRequest | None = None
         try:
             while True:
                 item = self._queue.get()
                 try:
                     if item is _SENTINEL:
                         return
+                    current_item = item
                     try:
                         committed_ids = ledger.append_events(item.events)
                     except Exception as exc:
@@ -191,12 +193,20 @@ class AsyncDecisionLedgerWriter:
                             self._finish_pending(item)
                         if not item.ticket._future.done():
                             item.ticket._future.set_result(committed_ids)
+                    current_item = None
                 finally:
                     self._queue.task_done()
         except BaseException as exc:
             with self._state_lock:
                 self._worker_error = exc
                 self._accepting = False
+            if current_item is not None:
+                failure = LedgerWorkerFailed(f"writer worker stopped unexpectedly: {exc}")
+                with self._state_lock:
+                    self._record_latency(current_item)
+                    self._finish_pending(current_item)
+                if not current_item.ticket._future.done():
+                    current_item.ticket._future.set_exception(failure)
             self._fail_waiting_requests(exc)
         finally:
             try:
@@ -212,8 +222,11 @@ class AsyncDecisionLedgerWriter:
                 del self._latency_samples[:-512]
 
     def _finish_pending(self, item: _AppendRequest) -> None:
-        self._pending.pop(item.ticket.request_id, None)
-        self._pending_bytes = max(0, self._pending_bytes - item.byte_size)
+        # Idempotent so an exceptional exit while resolving a ticket cannot
+        # subtract the same request's byte budget twice.
+        submitted_at = self._pending.pop(item.ticket.request_id, None)
+        if submitted_at is not None:
+            self._pending_bytes = max(0, self._pending_bytes - item.byte_size)
 
     def _fail_waiting_requests(self, cause: BaseException) -> None:
         failure = LedgerWorkerFailed(f"writer worker stopped unexpectedly: {cause}")
