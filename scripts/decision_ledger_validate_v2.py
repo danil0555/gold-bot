@@ -323,6 +323,10 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                         _issue(errors, lines[0], f"candidate_not_saved for {wid} requires reason_code")
                     if any(ev.get("event_type") == "signal_delivery_result" for ev in ordered):
                         _issue(errors, lines[0], f"delivery for {wid} is forbidden without signal_persisted")
+                if any(ev.get("event_type") == "signal_delivery_result" for ev in ordered) and not any(
+                    ev.get("event_type") == "signal_persisted" for ev in ordered
+                ):
+                    _issue(errors, lines[0], f"delivery for {wid} is forbidden without signal_persisted")
             else:
                 if any(ev.get("event_type") in LIFECYCLE_EVENTS for ev in ordered):
                     _issue(errors, lines[0], f"non-accepted work item {wid} cannot have persistence/delivery events")
