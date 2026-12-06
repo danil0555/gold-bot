@@ -144,3 +144,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-06 — FadeHost deployment and live scan audit](2026-12-06-fadehost-deploy-and-scan-audit.md): user-provided runtime archive confirms deployed SHA `3f5c599` from PR #145, startup backup and 14/14 WS acknowledgements. Five completed scans checked 14 symbols each and accepted zero; dominant Strategy B rejections were multi-timeframe alignment and EMA20 extension/exhaustion. Add-ons C/D/E were disabled. Strategy B remains frozen; no production code changes.
+
+
+- [2026-12-06 — Decision Ledger writer/validator interface audit](2026-12-06-ledger-writer-validator-interface-audit.md): PR #141 exact-head CI #1205 passed. Cross-review found PR #143 writer v1 cannot export PR #144 v2 scan-manifest contract; require one shared v2 contract and round-trip tests before any integration. Research-only; no production changes.
