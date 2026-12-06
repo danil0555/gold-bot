@@ -234,3 +234,68 @@ def test_decision_id_cannot_be_shared_by_two_work_items():
     result = validate_events_v2(events)
     assert result["valid"] is False
     assert any("shared by work items" in error for error in result["errors"])
+
+
+
+def test_multiple_scans_can_share_one_jsonl_export():
+    zero = {
+        "planned": 0, "evaluated": 0, "accepted": 0, "rejected": 0,
+        "skipped": 0, "api_errors": 0, "internal_errors": 0,
+        "cancelled": 0, "missing": 0,
+    }
+    events = [
+        start([], "scan-a"),
+        envelope("finish-scan-a", "scan-a", "scan_finished", 1, counts=deepcopy(zero)),
+        start([], "scan-b"),
+        envelope("finish-scan-b", "scan-b", "scan_finished", 1, counts=deepcopy(zero)),
+    ]
+    result = validate_events_v2(events)
+    assert result["valid"] is True
+    assert [scan["complete"] for scan in result["scans"]] == [True, True]
+
+
+def test_duplicate_event_ids_across_scans_are_rejected():
+    events = [
+        start([], "scan-a"),
+        envelope("shared-finish", "scan-a", "scan_finished", 1, counts={
+            "planned": 0, "evaluated": 0, "accepted": 0, "rejected": 0,
+            "skipped": 0, "api_errors": 0, "internal_errors": 0,
+            "cancelled": 0, "missing": 0,
+        }),
+        start([], "scan-b"),
+        envelope("shared-finish", "scan-b", "scan_finished", 1, counts={
+            "planned": 0, "evaluated": 0, "accepted": 0, "rejected": 0,
+            "skipped": 0, "api_errors": 0, "internal_errors": 0,
+            "cancelled": 0, "missing": 0,
+        }),
+    ]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("duplicate event_id" in error for error in result["errors"])
+
+
+def test_event_after_scan_finish_is_rejected():
+    events = complete_fixture()
+    events.append(envelope(
+        "late-event", "scan-1", "candidate_skipped", 0,
+        work_item_id="w-skip", decision_id="d-skip", reason_code="LATE",
+    ))
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("events appear after scan terminal event" in error for error in result["errors"])
+
+
+def test_aborted_scan_requires_non_empty_reason_code():
+    events = complete_fixture()
+    events[-1] = envelope("abort-scan", "scan-1", "scan_aborted", 1, reason_code=" ")
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("non-empty reason_code" in error for error in result["errors"])
+
+
+def test_malformed_non_string_event_type_is_rejected_without_crashing():
+    events = complete_fixture()
+    events[1]["event_type"] = []
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("unknown or invalid event_type" in error for error in result["errors"])
