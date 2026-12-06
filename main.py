@@ -1921,8 +1921,8 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
 
 
 def signal_text(signal, balance_usdt: float | None = None):
-    tp1 = safe_float(signal.get("tp1"), 0)
-    tp2 = safe_float(signal.get("tp2"), signal.get("tp", 0))
+    # TP2 remains the single final target; TP1 is retained internally for compatibility.
+    tp = safe_float(signal.get("tp2"), signal.get("tp", 0))
     live_price = safe_float(signal.get("live_price"), signal["entry"])
     spread = safe_float(signal.get("spread_pct"), 0.0)
     quality = safe_float(signal.get("quality_score"), 0.0)
@@ -1934,7 +1934,7 @@ def signal_text(signal, balance_usdt: float | None = None):
                 zone_low=safe_float(signal.get("entry_zone_low")),
                 zone_high=safe_float(signal.get("entry_zone_high")),
                 stop_price=safe_float(signal.get("sl")),
-                target_price=tp2,
+                target_price=tp,
                 side=str(signal.get("side") or ""),
                 spread_pct=spread,
                 fee_pct=safe_float(signal.get("estimated_fee_pct"), TAKER_FEE_RATE * 200.0),
@@ -1972,8 +1972,7 @@ def signal_text(signal, balance_usdt: float | None = None):
         f"<b>ВХОД:</b> <code>{format_price(signal['entry'])}</code>\n"
         f"{zone_block}"
         f"<b>SL:</b> <code>{format_price(signal['sl'])}</code>\n"
-        f"<b>TP1:</b> <code>{format_price(tp1)}</code>  ({TP1_R}R)\n"
-        f"<b>TP2:</b> <code>{format_price(tp2)}</code>  ({TP2_R}R)\n"
+        f"<b>TP:</b> <code>{format_price(tp)}</code>  ({TP2_R}R)\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"{position_size_text(signal, balance_usdt)}"
         f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\n"
@@ -2638,7 +2637,7 @@ async def settings_handler(message: Message):
         f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}x</b>\n"
         f"Сохранённый торговый баланс: <b>{(get_user_balance(message.from_user.id) or 0):,.2f} USDT</b> "
         "(0 — не задан)\n"
-        f"TP1: <b>{TP1_R}R</b>  |  TP2: <b>{TP2_R}R</b>\n"
+        f"Единая цель TP: <b>{TP2_R}R</b>\n"
         f"Минимальное качество: <b>{MIN_QUALITY_SCORE}/100</b>\n"
         f"Минимальный Net RR: <b>{MIN_NET_RR:.2f}</b>\n"
         f"Цикл сканирования: примерно каждые {MARKET_SCAN_INTERVAL_SEC // 60} мин после завершения предыдущего цикла.\n\n"
