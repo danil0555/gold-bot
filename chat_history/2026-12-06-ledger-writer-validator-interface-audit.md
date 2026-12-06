@@ -24,3 +24,10 @@ As a result, PR #143's current writer cannot create/export the complete v2 scan 
 PR #143 exact-head CI #1180 (run `47630928770`) passed deterministic tests, EVAA helpers, public BingX spot-perpetual smoke and 180-day spot-perpetual backtest. Optional futures, microstructure and walk-forward stages were skipped. This is code/pipeline validation, not futures Strategy B profitability evidence.
 
 No production code, runtime, database, schema, risk, leverage, strategy, exchange behavior or FadeHost deployment changed during this audit.
+
+
+## Follow-up verification — 2026-12-06
+- PR #141 exact-head CI #1207 (run `47682229238`) completed successfully on `2f689b9cbe71956d774f543f4f4128051b732af6`; all required syntax, dependency, safe-default and deterministic regression steps passed. Optional live/research stages were skipped.
+- Current GitHub `main` remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`, also confirmed in the latest FadeHost runtime archive. No new production commit or redeploy is required.
+- Deeper interface audit: PR #143 writer v1 not only omits `scan_started`/`scan_aborted`; its envelope validation requires `decision_id` except for `scan_finished`, its append-time structural validation imports the v1 validator, and its export path calls v1 `validate_file`. PR #144 v2 requires schema_version 2, a first `scan_started` with a work manifest, scan-level sequence, explicit per-item terminal outcomes, and v2 accepted/persistence/delivery reconciliation. The async writer is coupled to the same v1 writer. Adding one event type alone would be insufficient.
+- Keep PRs #143/#144 Draft. Next implementation should be an explicitly versioned v2 writer/storage/export path and cross-module tests, with v1 compatibility/migration handled deliberately. Do not integrate into `main.py` or the production DB.
