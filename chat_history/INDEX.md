@@ -172,3 +172,10 @@ This folder stores concise, dated project-session summaries so later chats can r
 - PR #149 remains Draft, base research/decision-ledger-v2-open-scan-lifecycle; dependency chain is PR #144 -> PR #148 -> PR #149. Do not merge out of order. Rebase and rerun exact-head CI after each base merge.
 - Tests cover incremental accepted->persisted lifecycle, writer->JSONL->validator round-trip, v1 DB refusal without file mutation, unknown schema object refusal, append-only triggers, exact replay/conflict, transaction rollback, independent scan/work-item sequence namespaces, cross-scan event ID uniqueness, no-clobber export, aborted incomplete export, clean DB reopen and empty-file initialization.
 - Known limits: embedded manifest remains unauthenticated; filesystem must honor SQLite/WAL/fsync semantics; this proves no strategy edge or profitability. No production code, DB, strategy, risk/leverage/SL/TP, exchange behavior or FadeHost deployment changed. No Redeploy is required.
+
+
+## CI completion — Decision Ledger v2 writer current head — 2026-12-07 00:36 Moscow
+- Update to the prior pending checkpoint: PR #149 current head e1e4c6c94c4e099d28e1110eb933a866c193133f passed exact-head CI #1222, run 47704518896.
+- Executed deterministic strategy/research suite passed: 183 tests; EVAA helper regression suite passed: 5 tests. Python compile and safe-default import passed. Additional reopen/strict-DDL and pre-created empty-file initialization tests are included in the 183 passing tests.
+- Conditional BingX spot-perpetual smoke/backtests, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and 180-day walk-forward stages were skipped. No artifacts or strategy-edge result are implied.
+- PR #149 remains Draft, stacked on #148; #148 remains stacked on #144. Required order #144 -> #148 -> rebase/retest #149. No merge performed.
