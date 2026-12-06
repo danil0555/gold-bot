@@ -340,3 +340,34 @@ def test_startup_timeout_sends_shutdown_marker_to_late_worker(tmp_path, monkeypa
     finally:
         release.set()
     assert closed.wait(timeout=3)
+
+
+
+def test_metrics_report_bounded_enqueue_to_ack_latency(tmp_path, monkeypatch):
+    import time
+
+    path = tmp_path / "ledger.sqlite3"
+    original = DecisionLedger.append_events
+
+    def delayed_append(self, events):
+        time.sleep(0.03)
+        return original(self, events)
+
+    monkeypatch.setattr(DecisionLedger, "append_events", delayed_append)
+    worker = AsyncDecisionLedgerWriter(path)
+    try:
+        ticket = worker.submit(scan_batch("latency"))
+        assert ticket.wait(timeout=5) == ["eval-latency", "reject-latency", "finish-latency"]
+        metrics = worker.metrics()
+        assert metrics["enqueue_to_ack_samples_retained"] == 1
+        assert metrics["enqueue_to_ack_seconds_p50"] >= 0.02
+        assert metrics["enqueue_to_ack_seconds_p95"] >= metrics["enqueue_to_ack_seconds_p50"]
+        assert metrics["enqueue_to_ack_seconds_p99"] >= metrics["enqueue_to_ack_seconds_p95"]
+    finally:
+        worker.close(timeout=5)
+
+
+@pytest.mark.parametrize("timeout", [True, 0, -1, float("nan"), float("inf")])
+def test_startup_timeout_rejects_non_finite_or_non_positive_values(tmp_path, timeout):
+    with pytest.raises(ValueError, match="finite positive"):
+        AsyncDecisionLedgerWriter(tmp_path / "ledger.sqlite3", startup_timeout=timeout)
