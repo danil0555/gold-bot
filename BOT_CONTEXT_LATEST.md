@@ -417,3 +417,54 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Executed deterministic strategy/research suite passed: 183 tests; EVAA helper regression suite passed: 5 tests. Python compile and safe-default import passed. Additional reopen/strict-DDL and pre-created empty-file initialization tests are included in the 183 passing tests.
 - Conditional BingX spot-perpetual smoke/backtests, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and 180-day walk-forward stages were skipped. No artifacts or strategy-edge result are implied.
 - PR #149 remains Draft, stacked on #148; #148 remains stacked on #144. Required order #144 -> #148 -> rebase/retest #149. No merge performed.
+
+
+## Critical-feedback rule and AI news-analysis proposal — 2026-12-07
+
+### User instruction: challenge proposals, do not agree by default
+- The user explicitly says they are not an expert and may propose ideas as hypotheses; the assistant must not automatically agree.
+- For every proposal, independently assess expected value, evidence, engineering cost, runtime/resource impact, operational risk, privacy/data terms, and opportunity cost against the existing roadmap.
+- If an idea is unsuitable, duplicative, premature, or likely to weaken the bot, say so plainly and explain why. Offer a safer alternative where possible.
+- Distinguish user hypothesis, independently verified facts, engineering inference, and measured bot evidence. Never turn a suggestion into implementation authorization.
+- Prefer the smallest reversible research-only experiment. Production changes require tests, exact-head CI, safety review and explicit promotion gate.
+- Do not let new features distract from the existing primary bottlenecks: verified Strategy B performance, rejected-candidate visibility, complete Decision Ledger, realistic costs and multi-day market evidence.
+
+### Competitive research — external open-source systems
+- Freqtrade: mature Python framework with Telegram/WebUI control, historical market-data download, backtesting, hyperoptimization, protections and dry-run/live modes. Its own documentation explicitly recommends dry-run before live trading and describes substantial host requirements. Useful patterns to borrow: robust pairlists, spread/age filters, protections, reproducible backtesting and dry-run separation. Do not copy its full framework into this smaller BingX bot. Sources: https://github.com/freqtrade/freqtrade and https://github.com/freqtrade/freqtrade/blob/develop/docs/index.md
+- Hummingbot: modular connectors, reusable controllers/executors, market-making and arbitrage workflows, plus a research lab. Useful patterns: isolated connectors, explicit order lifecycle components and strategy/execution separation. It is not a direct replacement for a selective directional scalping signal bot. Sources: https://github.com/hummingbot/hummingbot and https://hummingbot.org/docs/
+- Jesse: useful benchmark for multi-symbol/multi-timeframe backtesting and research workflow; review before borrowing, but do not transplant its stack.
+- NautilusTrader: professional event-driven architecture, order lifecycle and high-fidelity backtesting ideas; likely excessive runtime/engineering weight for the current 256 MB FadeHost free instance.
+- Open-source AI/news examples such as cryptocurrency.cv, cryptoagent and crypto-signal-desk demonstrate RSS/news ingestion, sentiment extraction and separate analysis stages. They are examples, not proof of trading edge or production reliability. Sources: https://github.com/nirholas/cryptocurrency.cv, https://github.com/ifranchini/cryptoagent, https://github.com/GayanthaHashan/crypto-signal-desk
+- Adopt mechanisms, not claims or complete bots: modular data ingestion; point-in-time event timestamps; explainable factors; explicit fees/slippage; dry-run/shadow; portfolio/risk guardrails; chronological holdouts; no automatic model-driven live execution.
+
+### Recommended news + chart analysis architecture (research-only first)
+1. **News ingestion, free-first:** poll a small allowlist of public RSS/Atom feeds (e.g. CoinDesk, CoinTelegraph, Decrypt, official BingX/issuer/project announcements where feeds exist). Store URL, publisher, original publication time, first-seen time, asset tags, title, short excerpt and content hash. Respect robots/terms, rate limits and publisher copyright; do not scrape paywalled full text. RSS availability is not a guarantee of uptime or redistribution rights.
+2. **Deduplication and event classification:** canonical URL/hash plus near-duplicate title similarity; classify asset, event type (listing/delisting, exploit, regulation, unlock, ETF/macro, exchange outage, tokenomics, partnership), source credibility, novelty and likely time horizon. Separate publication time from first-seen time to avoid look-ahead.
+3. **Sentiment/impact extraction:** begin with deterministic rules and a lightweight lexical baseline; optionally call a hosted LLM only on new, deduplicated, high-impact stories. Require structured output: asset, event category, polarity, impact 0–5, confidence, expected horizon, evidence quote, uncertainty, source URL and timestamps. LLM must cite the exact story and may return UNKNOWN. Do not let it invent facts or directly decide trades.
+4. **Chart/context analysis:** use existing BingX candles/indicators plus BTC benchmark, spread/depth, OI/funding context when fresh. Feed compact numeric snapshots, not chart screenshots, to the model. The deterministic feature engine remains source of truth; LLM summarizes context and conflicts.
+5. **Signal overlay:** news layer is advisory only. It can mark a setup as supportive / contradictory / neutral / stale / unknown, and show a concise Telegram note. Initially it must not block, create, rank or change Strategy B signals. Later test additive value on a frozen B cohort using event-time joins and purged chronological holdouts.
+6. **Evaluation:** persist every story and analysis result with model/provider/version, prompt version, raw structured output, timestamps and failure state. Measure precision of event classification, latency, duplicate rate, coverage, signal outcome conditional on news class, and incremental net expectancy after realistic costs. Compare B alone vs B + news on identical samples; account for multiple testing and news-source outages.
+7. **Fail-safe:** if RSS or LLM is down, delayed, rate-limited or malformed, the existing bot works unchanged. No LLM dependency in the hot scan loop; process asynchronously with bounded queues and caching.
+
+### Cost and model decision
+- Public RSS feeds can be ingested without a paid news API, subject to each publisher's terms and rate limits. Paid aggregators are not required for a first prototype; CryptoPanic's current published API plans are paid, so do not assume it is a free source. Reference: https://cryptopanic.com/developers/api/plans/
+- Hosted LLM free tiers exist but are quota-limited and change. Groq publishes per-model RPM/RPD/TPM/TPD limits; current limits must be read from the actual account and docs, not hardcoded. Reference: https://console.groq.com/docs/rate-limits
+- Gemini API has a free tier for selected models, but Google documents different data-use terms for Free vs Paid tiers; Free-tier content may be used to improve Google products. Do not send secrets, account data or private trade history. Check current model quota and data terms before choosing. Reference: https://ai.google.dev/gemini-api/docs/billing (if this URL moves, re-check official Google AI docs)
+- Running a local transformer/LLM inside the current 256 MB FadeHost free instance is not realistic. Do not add Ollama or a local model to that server. A small hosted API call, only for deduplicated high-impact news, is the practical optional path. A separate local machine is a different deployment topology, not a no-change addition.
+- No provider is guaranteed permanently free. Implement provider abstraction, strict daily request/token budgets, caching, timeouts, retry-after handling, and a deterministic fallback. API key must be an environment secret and must never be committed or printed.
+
+### Proposed priority and explicit non-goals
+- First complete and independently review Decision Ledger v2 and the existing shadow prediction-quality layer; the latter already exists as Draft PR #12 and should be audited/reconciled before building a parallel model pipeline.
+- Then prototype an RSS-only news collector and deterministic event classifier in an isolated research branch. No main.py/production DB integration at this stage.
+- Add an optional LLM provider adapter only after the RSS pipeline, event schema, privacy terms and offline fixtures are stable. Keep calls low-volume and outside the market scan loop.
+- Test news usefulness against historical point-in-time stories only if reliable timestamps/archive are available; otherwise start prospective shadow logging and wait for enough independent dates.
+- Non-goals: no automatic trading decisions by LLM, no model-written strategy thresholds, no live news-based trade veto, no screenshot/chart-vision dependency, no paid API commitment, no local LLM on FadeHost 256 MB, no changes to Strategy B, risk, leverage, SL/TP or real-order settings.
+
+### Current repository/deployment checkpoint at time of this note
+- Production main SHA remains known from prior verified checkpoint: 3f5c599319b72bfce5c8c758a52d47ccaab59742; FadeHost runtime archive confirmed this exact SHA. No production changes in this news-research turn.
+- PR #144 remains Draft at ea521043110e160af61033977c11e046569aee11; exact-head CI #1195 run 47644743026 passed, but review comment #6213557497 remains outstanding: reject schema_version 2.0 with exact integer type check and regression fixture.
+- PR #148 remains Draft at deeb61e9265b91aaf80c93a6d3120818a63b016a; stacked on #144. Must retest after #144 correction/base merge.
+- PR #149 remains Draft at e1e4c6c94c4e099d28e1110eb933a866c193133f; exact-head CI #1223 run 47704524992 passed, but review comment #6213431302 remains outstanding: exact integer schema_version; exact-replay must compare denormalized indexed columns to canonical payload, with corruption regression test.
+- Required dependency order remains #144 -> #148 -> rebase/retest #149. Do not merge out of order. PR #141 is docs-only Draft and needs exact-head CI on its current head before merge.
+- Existing PR #12 (prediction-quality layer) is an older Draft research branch based on research/market-discovery-engine-v1; it is not production integrated and is not news analysis. Audit and reconcile it before creating another overlapping prediction/AI layer.
+- No FadeHost Redeploy is required. User action: none. Continue with current PR review and research architecture; do not ask user for screenshots/ZIPs when GitHub links suffice.
