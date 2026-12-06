@@ -31,3 +31,12 @@ No production code, runtime, database, schema, risk, leverage, strategy, exchang
 - Current GitHub `main` remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`, also confirmed in the latest FadeHost runtime archive. No new production commit or redeploy is required.
 - Deeper interface audit: PR #143 writer v1 not only omits `scan_started`/`scan_aborted`; its envelope validation requires `decision_id` except for `scan_finished`, its append-time structural validation imports the v1 validator, and its export path calls v1 `validate_file`. PR #144 v2 requires schema_version 2, a first `scan_started` with a work manifest, scan-level sequence, explicit per-item terminal outcomes, and v2 accepted/persistence/delivery reconciliation. The async writer is coupled to the same v1 writer. Adding one event type alone would be insufficient.
 - Keep PRs #143/#144 Draft. Next implementation should be an explicitly versioned v2 writer/storage/export path and cross-module tests, with v1 compatibility/migration handled deliberately. Do not integrate into `main.py` or the production DB.
+
+
+## Follow-up — v2 writer/storage contract design
+- Opened Draft PR #146: https://github.com/danil0555/gold-bot/pull/146. Design is in `research/decision-ledger/v2-writer-storage-contract.md`, based on PR #144 validator head `ea521043110e160af61033977c11e046569aee11`.
+- Decision: preserve v1 writer; implement a separately versioned v2 sidecar/writer/export. Do not silently migrate or reinterpret v1 DBs. Defer async adapter until sync v2 interoperability is proven.
+- New critical validator issue: currently an accepted candidate lacking persistence reconciliation is an error even in an open scan. This prevents incremental append (acceptance occurs before actual save result). Required change: treat it as pending in open scans; enforce exactly one reconciliation at finish; preserve incomplete lifecycle on abort. Do not buffer all events until scan end.
+- Design includes separate sequence scopes, atomic transactions, exact replay/conflict semantics, append-only DDL verification, WAL/FULL durability, no-clobber fsync export, and comprehensive writer-validator round-trip tests.
+- PR #146 exact-head CI #1210 (run #47691737341) started; compile passed, dependencies were installing at last poll. Not yet green.
+- No production or deployment changes.
