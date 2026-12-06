@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import math
 import queue
 import threading
 import time
@@ -107,8 +108,11 @@ class AsyncDecisionLedgerWriter:
         }
         if any(isinstance(v, bool) or not isinstance(v, int) or v <= 0 for v in limits.values()):
             raise ValueError("queue and batch limits must be positive integers")
-        if startup_timeout <= 0:
-            raise ValueError("startup_timeout must be positive")
+        if (isinstance(startup_timeout, bool)
+                or not isinstance(startup_timeout, (int, float))
+                or not math.isfinite(startup_timeout)
+                or startup_timeout <= 0):
+            raise ValueError("startup_timeout must be a finite positive number")
         self.path = Path(path)
         self.max_batch_events = max_batch_events
         self.max_batch_bytes = max_batch_bytes
@@ -124,6 +128,7 @@ class AsyncDecisionLedgerWriter:
         self._worker_error: BaseException | None = None
         self._close_error: BaseException | None = None
         self._pending: dict[str, float] = {}
+        self._latency_samples: list[float] = []
         self._pending_bytes = 0
         self._stats = {
             "submitted": 0,
@@ -173,17 +178,19 @@ class AsyncDecisionLedgerWriter:
                     try:
                         committed_ids = ledger.append_events(item.events)
                     except Exception as exc:
-                        if not item.ticket._future.done():
-                            item.ticket._future.set_exception(exc)
                         with self._state_lock:
                             self._stats["append_failed"] += 1
+                            self._record_latency(item)
                             self._finish_pending(item)
-                    else:
                         if not item.ticket._future.done():
-                            item.ticket._future.set_result(committed_ids)
+                            item.ticket._future.set_exception(exc)
+                    else:
                         with self._state_lock:
                             self._stats["committed"] += 1
+                            self._record_latency(item)
                             self._finish_pending(item)
+                        if not item.ticket._future.done():
+                            item.ticket._future.set_result(committed_ids)
                 finally:
                     self._queue.task_done()
         except BaseException as exc:
@@ -196,6 +203,13 @@ class AsyncDecisionLedgerWriter:
                 ledger.close()
             except BaseException as exc:
                 self._close_error = exc
+
+    def _record_latency(self, item: _AppendRequest) -> None:
+        submitted_at = self._pending.get(item.ticket.request_id)
+        if submitted_at is not None:
+            self._latency_samples.append(max(0.0, time.monotonic() - submitted_at))
+            if len(self._latency_samples) > 512:
+                del self._latency_samples[:-512]
 
     def _finish_pending(self, item: _AppendRequest) -> None:
         self._pending.pop(item.ticket.request_id, None)
@@ -213,6 +227,7 @@ class AsyncDecisionLedgerWriter:
                     if not item.ticket._future.done():
                         item.ticket._future.set_exception(failure)
                     with self._state_lock:
+                        self._record_latency(item)
                         self._finish_pending(item)
             finally:
                 self._queue.task_done()
@@ -273,8 +288,18 @@ class AsyncDecisionLedgerWriter:
         now = time.monotonic()
         with self._state_lock:
             ages = [max(0.0, now - created) for created in self._pending.values()]
+            latency = sorted(self._latency_samples)
+            def percentile(fraction: float) -> float | None:
+                if not latency:
+                    return None
+                index = min(len(latency) - 1, max(0, math.ceil(fraction * len(latency)) - 1))
+                return round(latency[index], 6)
             return {
                 **self._stats,
+                "enqueue_to_ack_samples_retained": len(latency),
+                "enqueue_to_ack_seconds_p50": percentile(0.50),
+                "enqueue_to_ack_seconds_p95": percentile(0.95),
+                "enqueue_to_ack_seconds_p99": percentile(0.99),
                 "queue_depth": self._queue.qsize(),
                 "pending_tickets": len(self._pending),
                 "pending_bytes": self._pending_bytes,
