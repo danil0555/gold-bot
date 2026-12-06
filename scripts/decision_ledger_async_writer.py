@@ -296,10 +296,10 @@ class AsyncDecisionLedgerWriter:
                 return round(latency[index], 6)
             return {
                 **self._stats,
-                "enqueue_to_ack_samples_retained": len(latency),
-                "enqueue_to_ack_seconds_p50": percentile(0.50),
-                "enqueue_to_ack_seconds_p95": percentile(0.95),
-                "enqueue_to_ack_seconds_p99": percentile(0.99),
+                "enqueue_to_resolution_samples_retained": len(latency),
+                "enqueue_to_resolution_seconds_p50": percentile(0.50),
+                "enqueue_to_resolution_seconds_p95": percentile(0.95),
+                "enqueue_to_resolution_seconds_p99": percentile(0.99),
                 "queue_depth": self._queue.qsize(),
                 "pending_tickets": len(self._pending),
                 "pending_bytes": self._pending_bytes,
