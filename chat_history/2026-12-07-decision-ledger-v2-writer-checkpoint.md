@@ -26,3 +26,10 @@ The embedded manifest is not producer-authenticated. SQLite WAL durability depen
 PR #149 is Draft and stacked on PR #148, which depends on PR #144. Required order: #144 -> #148 -> rebase/retest #149. No merge out of order.
 
 No production `main.py`, DB/schema, strategy, risk/leverage/SL/TP, exchange behavior, Telegram/BingX calls or FadeHost deployment changed. Production and FadeHost remain at `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy is required.
+
+
+## CI completion — Decision Ledger v2 writer current head — 2026-12-07 00:36 Moscow
+- Update to the prior pending checkpoint: PR #149 current head e1e4c6c94c4e099d28e1110eb933a866c193133f passed exact-head CI #1222, run 47704518896.
+- Executed deterministic strategy/research suite passed: 183 tests; EVAA helper regression suite passed: 5 tests. Python compile and safe-default import passed. Additional reopen/strict-DDL and pre-created empty-file initialization tests are included in the 183 passing tests.
+- Conditional BingX spot-perpetual smoke/backtests, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and 180-day walk-forward stages were skipped. No artifacts or strategy-edge result are implied.
+- PR #149 remains Draft, stacked on #148; #148 remains stacked on #144. Required order #144 -> #148 -> rebase/retest #149. No merge performed.
