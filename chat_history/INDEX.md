@@ -135,3 +135,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-06 — PR #144 v2 validator CI and boundary review](2026-12-06-pr144-v2-validator-checkpoint.md): prior exact-head CI #1190/#1191 passed on `e48366d`; review fixed malformed `event_type` handling and blank abort reason, with five boundary tests added. New exact-head push/PR runs #1194/#1195 on `ea52104` were pending at checkpoint; PR #144 remains Draft. No production changes.
+
+
+- [2026-12-06 — single-TP production presentation PR](2026-12-06-single-tp-production-pr.md): PR #144 v2 validator exact-head CI #1195 passed; PR #141 docs CI #1199 passed. Created Draft PR #145 against production main to show one final TP (existing TP2/3R) instead of TP1/TP2; only Telegram presentation and tests changed. Exact-head PR CI #1200 pending at checkpoint; no merge or deployment yet.
