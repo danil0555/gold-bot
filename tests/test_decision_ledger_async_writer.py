@@ -7,6 +7,7 @@ from scripts.decision_ledger_async_writer import (
     AsyncDecisionLedgerWriter,
     LedgerBatchTooLarge,
     LedgerQueueFull,
+    LedgerWorkerFailed,
     LedgerWorkerStartupError,
     LedgerWorkerClosed,
 )
@@ -371,3 +372,27 @@ def test_metrics_report_bounded_enqueue_to_ack_latency(tmp_path, monkeypatch):
 def test_startup_timeout_rejects_non_finite_or_non_positive_values(tmp_path, timeout):
     with pytest.raises(ValueError, match="finite positive"):
         AsyncDecisionLedgerWriter(tmp_path / "ledger.sqlite3", startup_timeout=timeout)
+
+
+
+def test_fatal_worker_error_resolves_inflight_ticket_and_clears_pending(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite3"
+
+    def fatal_append(self, events):
+        raise SystemExit("simulated fatal worker exit")
+
+    monkeypatch.setattr(DecisionLedger, "append_events", fatal_append)
+    worker = AsyncDecisionLedgerWriter(path)
+    ticket = worker.submit(scan_batch("fatal"))
+    try:
+        with pytest.raises(LedgerWorkerFailed, match="simulated fatal worker exit"):
+            ticket.wait(timeout=5)
+        metrics = worker.metrics()
+        assert metrics["worker_failed"] is True
+        assert metrics["pending_tickets"] == 0
+        assert metrics["pending_bytes"] == 0
+        with pytest.raises(LedgerWorkerFailed):
+            worker.close(timeout=5)
+    finally:
+        if worker._thread.is_alive():
+            worker._thread.join(timeout=5)
