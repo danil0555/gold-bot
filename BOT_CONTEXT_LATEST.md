@@ -299,3 +299,10 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - No PR merged, marked ready, or deployed in this checkpoint. No production `main.py`, DB/schema, Strategy B, add-on, risk, leverage, SL/TP, secret, BingX/Telegram or FadeHost changes. Real order placement remains disabled in verified source; FadeHost deployed SHA remains unverified.
 - No user action required. Resume by checking PR #144 runs #1194/#1195 and continuing semantic review; do not infer background work.
 
+
+
+## Follow-up CI status — 2026-12-06 14:40 Moscow
+- Exact-head push run #1194 (`47644738508`) on `ea521043110e160af61033977c11e046569aee11` completed successfully. Compile, dependency install, import/safe-default assertions, deterministic strategy/research tests and EVAA helper tests all passed. Conditional EVAA audit, spot-perpetual smoke/backtest, futures portfolio, microstructure and walk-forward stages were skipped in the push run.
+- Exact-head PR run #1195 (`47644743026`) on the same SHA: compile/import/safe-default, deterministic tests and EVAA helper tests passed; public BingX spot-perpetual smoke was still running at last inspection. 180-day spot-perpetual backtest and remaining conditional stages were pending. Do not mark the entire PR run complete yet.
+- PR #141 docs checkpoint update created a new exact-head docs PR run #1197 (`47644807587`), queued at last inspection.
+- PR #144 changed files are limited to workflow, v2 validator, its tests and prototype documentation; no runtime/production files.
