@@ -201,3 +201,36 @@ def test_scan_without_start_event_is_rejected():
     result = validate_events_v2([event])
     assert result["valid"] is False
     assert any("exactly one scan_started" in error for error in result["errors"])
+
+def test_accepted_candidate_not_saved_is_valid_without_delivery():
+    events = complete_fixture()
+    events = [e for e in events if e["event_id"] not in {"persist", "delivery"}]
+    accepted = next(e for e in events if e["event_id"] == "accept")
+    accepted_index = events.index(accepted)
+    events.insert(accepted_index + 1, envelope(
+        "not-saved", "scan-1", "candidate_not_saved", 2,
+        work_item_id="w-accept", decision_id="d-accept", reason_code="DUPLICATE_SETUP",
+    ))
+    result = validate_events_v2(events)
+    assert result["valid"] is True
+    assert result["scans"][0]["complete"] is True
+
+
+def test_candidate_snapshot_must_precede_terminal_outcome():
+    events = complete_fixture()
+    accepted = next(e for e in events if e["event_id"] == "accept")
+    accepted["sequence"] = 0
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("must precede terminal outcome" in error for error in result["errors"])
+
+
+def test_decision_id_cannot_be_shared_by_two_work_items():
+    events = complete_fixture()
+    rejected_eval = next(e for e in events if e["event_id"] == "eval-w-reject")
+    rejected_terminal = next(e for e in events if e["event_id"] == "reject")
+    rejected_eval["decision_id"] = "d-accept"
+    rejected_terminal["decision_id"] = "d-accept"
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("shared by work items" in error for error in result["errors"])
