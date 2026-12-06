@@ -359,10 +359,10 @@ def test_metrics_report_bounded_enqueue_to_ack_latency(tmp_path, monkeypatch):
         ticket = worker.submit(scan_batch("latency"))
         assert ticket.wait(timeout=5) == ["eval-latency", "reject-latency", "finish-latency"]
         metrics = worker.metrics()
-        assert metrics["enqueue_to_ack_samples_retained"] == 1
-        assert metrics["enqueue_to_ack_seconds_p50"] >= 0.02
-        assert metrics["enqueue_to_ack_seconds_p95"] >= metrics["enqueue_to_ack_seconds_p50"]
-        assert metrics["enqueue_to_ack_seconds_p99"] >= metrics["enqueue_to_ack_seconds_p95"]
+        assert metrics["enqueue_to_resolution_samples_retained"] == 1
+        assert metrics["enqueue_to_resolution_seconds_p50"] >= 0.02
+        assert metrics["enqueue_to_resolution_seconds_p95"] >= metrics["enqueue_to_resolution_seconds_p50"]
+        assert metrics["enqueue_to_resolution_seconds_p99"] >= metrics["enqueue_to_resolution_seconds_p95"]
     finally:
         worker.close(timeout=5)
 
