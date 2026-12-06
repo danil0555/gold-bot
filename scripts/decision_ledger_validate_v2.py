@@ -91,7 +91,7 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, line, "scan_id must be a non-empty string")
             continue
         kind = event.get("event_type")
-        if kind not in EVENT_TYPES:
+        if not _nonempty(kind) or kind not in EVENT_TYPES:
             _issue(errors, line, f"unknown or invalid event_type: {kind}")
             continue
         if _utc(event.get("event_time_utc")) is None:
@@ -348,8 +348,8 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                         _issue(errors, finishes[0][0], f"scan_finished counts.{field} mismatch: expected {counts[field]}, got {summary[field]}")
         if finishes and counts["missing"] != 0:
             _issue(errors, finishes[0][0], "scan_finished is invalid while planned work items are missing")
-        if aborts and aborts[0][1].get("reason_code") is None:
-            _issue(errors, aborts[0][0], "scan_aborted requires reason_code")
+        if aborts and not _nonempty(aborts[0][1].get("reason_code")):
+            _issue(errors, aborts[0][0], "scan_aborted requires non-empty reason_code")
         complete = bool(finishes) and counts["missing"] == 0 and not lifecycle_incomplete
         reports.append({
             "scan_id": scan_id, "status": status, "complete": complete,
