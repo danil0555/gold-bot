@@ -197,3 +197,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-07 — evening validator audit](2026-12-07-afternoon-continuation.md): PR #144 validator hardened against unhashable malformed decision IDs with a regression test; new head `c01ac501` awaits exact-head CI. PR #144 and #148 branches are confirmed divergent from `ea521043`; rebase/retest required before integration. Production unchanged.
 
 - [2026-12-07 — latest CI and dependency checkpoint](2026-12-07-afternoon-continuation.md): PR #144 head `c01ac501` push CI passed; PR CI run `47844926855` was still running at last check. #144/#148 branches diverged 4 vs 2 commits from `ea521043`; rebase/retest stack before integration. No production change.
+
+
+- [2026-12-07 — validator CI completion and lifecycle rebase](2026-12-07-validator-ci-and-lifecycle-rebase.md): PR #144 exact-head CI #1250 passed on `c01ac501`; PR #148 was rebased onto that exact head as `6bf6cef`. Branch comparison is now clean (1 ahead, 0 behind), but no exact-head CI has appeared for #148 because workflow filters exclude its stacked base/branch. Keep Draft; PR #149 remains dependent. No production or FadeHost change.
