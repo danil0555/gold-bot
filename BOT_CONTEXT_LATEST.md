@@ -501,3 +501,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Production main and FadeHost remain at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`.
 - No production code, runtime, database, strategy, risk/leverage/SL/TP, add-on activation, credentials or exchange behavior changed.
 - No FadeHost Redeploy needed. No live orders enabled.
+
+
+## Follow-up verification — 2026-12-07 15:00 Moscow
+- Capture run #47768373323 completed successfully; exact details and raw artifact hashes are archived in `chat_history/2026-12-07-capture-run-9-results.md`. This is the second qualifying capture UTC date (Dec 2 and Dec 7), not yet enough for the four-day coverage gate.
+- Rechecked both source SQLite databases and built a local exploratory pooled copy. All integrity checks passed; 3,360 paired feature rows and 6,720 derivatives snapshots across seven symbols. Pooled directional event study still has only two independent 24h clusters; all mean net returns at 1/5/15m were negative at the fixed 12 bps assumption. Do not interpret as a validated strategy rejection or trade instruction.
+- The canonical merge script intentionally refuses publication until four qualifying UTC dates per symbol (>=60 paired closed minutes/day); two additional qualifying dates remain.
+- PR #144 exact head `ca7dba2aeae79ffa5811221a471c57f8dfd0d585` now passed exact-head push CI #47765585876 and PR CI #47765589106. PR remains Draft/research-only.
+- PR #149 remains at `e1e4c6c94c4e099d28e1110eb933a866c193133f`; prior CI #47704524992 passed that head but two independent audit issues remain: exact-int schema version check and indexed-column verification on exact replay. Do not merge until fixed and retested.
+- PR #148 remains dependent on #144 and needs retest after dependency correction. PR #141 documentation branch head `52a33e0b3444877ed67aeed93c0f809a5407a3dc` has exact-head CI #47765666959 passed; this update advances that docs branch.
+- Production main/FadeHost SHA remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no production/deployment/risk/strategy changes. Real orders remain disabled.
