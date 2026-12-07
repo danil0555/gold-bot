@@ -511,3 +511,32 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #149 remains at `e1e4c6c94c4e099d28e1110eb933a866c193133f`; prior CI #47704524992 passed that head but two independent audit issues remain: exact-int schema version check and indexed-column verification on exact replay. Do not merge until fixed and retested.
 - PR #148 remains dependent on #144 and needs retest after dependency correction. PR #141 documentation branch head `52a33e0b3444877ed67aeed93c0f809a5407a3dc` has exact-head CI #47765666959 passed; this update advances that docs branch.
 - Production main/FadeHost SHA remains `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no production/deployment/risk/strategy changes. Real orders remain disabled.
+
+
+# 2026-12-07 — afternoon continuation
+
+## Exact-head CI updates
+
+- PR #149 current head: `7b2917069af72de07648f7a0505721bd82179004`. Push CI #1240 (run `47816353421`) and PR CI #1241 (run `47816359368`) both completed successfully. The PR workflow passed Python compilation, safe-default import, deterministic strategy/research tests, EVAA helper regression tests, read-only public BingX spot–perpetual smoke and the 180-day spot–perpetual historical backtest. The 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure smoke/event study and 180-day walk-forward stages were skipped by conditions. Do not interpret this as futures-scalping edge or profitability evidence.
+- The #149 code changes on the latest head address both previously identified review defects: exact integer schema-version enforcement (rejecting `2.0` and `true`) and exact-replay verification of denormalized indexed columns against the canonical event. Regression tests cover both cases. PR remains Draft; CI success is not a reason to merge before dependency reconciliation and review.
+- PR #148 exact-head CI #1215 (run `47696063323`) completed successfully on `deeb61e9265b91aaf80c93a6d3120818a63b016a`; executed steps included compile, safe-default import, deterministic tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. It still needs rebase/retest against the final merged #144 base before merge.
+- PR #144 exact-head CI #47765589106 passed on `ca7dba2aeae79ffa5811221a471c57f8dfd0d585`. Keep Draft pending review and sequence reconciliation.
+- PR #141 documentation branch exact-head CI #1238 (run `47816218005`) passed on the current docs head `ae7ed8f8d55eeb6c5ddb484f0a027a3eb8b08077`. Executed compile/import, safe-default checks and deterministic add-on/reliability/API/scan-diagnostics, signal/balance/position-sizing, atomic persistence/audit-event, Strategy B score/REST/reversal and WebSocket lifecycle regression groups all passed. Conditional 7-day diagnostic/replay/backtest steps were skipped.
+
+## Dependency and decision
+
+- Required sequence remains #144 → #148 → #149. #144 is the validator base; #148 carries incremental open-scan lifecycle semantics; #149 is the v2 SQLite writer stacked on #148. Do not merge out of order. After #144 merges, rebase #148 and rerun exact-head CI; after #148 merges, rebase #149 and rerun exact-head CI.
+- No unresolved inline review threads were returned for #144/#148/#149 at this check. Earlier review concerns have corresponding code/tests in current #144/#149 heads, but independent review and branch-stack reconciliation remain required.
+- PR #149 description previously cited old head `e1e4c6c...`; update it to current `7b291706...` and current CI results before treating the PR record as current.
+- No production code, DB/schema, Strategy B, add-on activation, risk/leverage/SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed. Production and FadeHost remain at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy is required.
+
+## Microstructure research status
+
+- Latest capture run #47768373323 (2026-12-07) and prior run #46935600634 (2026-12-02) provide two qualifying UTC dates. Coverage gate remains at four qualifying dates per symbol with at least 60 paired closed minutes/day; two additional qualifying dates are still required.
+- The pooled exploratory event study remains underpowered (two independent date clusters) and all four tested directional hypotheses had negative mean net returns at the assumed 12 bps round-trip cost. This is not a validated strategy rejection, nor a reason to loosen Strategy B or activate add-ons.
+- The four-hour capture workflow remains manual `workflow_dispatch`; no capture was started in this continuation.
+
+## User instruction and continuity
+
+- Continue to critically assess proposals rather than agree by default. News/LLM remains an optional free-first research proposal only; audit/reuse existing shadow prediction components before creating parallel models. No news/LLM signal may change Strategy B or production filters before independent, cost-aware validation and explicit approval.
+- User action: none now. Do not update FadeHost. Next useful checkpoint is after a fresh qualifying capture date or after PR #144 dependency merge/rebase state changes.
