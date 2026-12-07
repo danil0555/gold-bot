@@ -837,3 +837,15 @@ Read-only review of current main.py:
 - Confirmed PR #144 validator branch and PR #148 lifecycle branch diverged from `ea521043110e160af61033977c11e046569aee11`: #144 branch is 2 commits ahead, #148 branch is 2 commits ahead. #148's prior successful CI used old validator base and is not integration proof. Reconcile/rebase after #144 latest head is validated, then rerun #148 CI.
 - PR #149 current head CI remains green but it is stacked on the current old #148 branch. Do not merge any part of the stack until dependencies are reconciled and exact-head CI is green.
 - No production code, runtime DB, Strategy B, addons, risk, leverage, SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed. No Redeploy required.
+
+
+
+
+## Latest CI and dependency checkpoint — 2026-12-07
+
+- PR #144 validator head `c01ac5012fa29c18c27f33ba73a5d7ac16835122`: push workflow run `47844918843` passed. Compile/import, deterministic strategy/research suite including Decision Ledger tests, and EVAA helper regression suite passed. Exact-head PR workflow run `47844926855` was still running the 180-day read-only spot–perpetual backtest at the last check; do not claim PR CI success until complete.
+- The new malformed decision-ID fix and regression test are committed to the validator branch. The test proves a list-valued decision_id returns a validation failure rather than throwing TypeError.
+- Updated branch comparison: validator branch (#144) is 4 commits ahead of common ancestor `ea521043110e160af61033977c11e046569aee11`; lifecycle branch (#148) is 2 commits ahead; branches are diverged. The earlier #148 CI run is not integration evidence for the latest validator commits. Rebase #148 onto #144 head only after #144 exact-head PR CI passes, then rerun #148 CI.
+- PR #149 writer CI remains successful on its own prior head but is stacked on the unreconciled #148 branch; do not merge.
+- Docs branch latest head from the preceding update was `46705e0aba6278bda67e6d9d24521df4f50b14b3`; no exact-head workflow was returned for that docs head. Keep PR #141 Draft.
+- No production/FadeHost changes; production runtime remains verified at `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No Redeploy.
