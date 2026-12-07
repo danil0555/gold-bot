@@ -713,3 +713,10 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #149 exact-head workflow #1275/run 47879752388 on b9297722e78ce368b83c0871c73a40754ed0c297 is now completed with success. Conditional optional market research stages were skipped; no strategy edge inferred. PR remains Draft/research-only, not integrated/deployed.
 - PR #141 docs exact-head workflow run 47880100197 passed on f1726b485fe087977f5a97be3cc3ce8e1a35da90.
 - Production/FadeHost unchanged at 3f5c599319b72bfce5c8c758a52d47ccaab59742. No Redeploy.
+
+
+## 2026-12-07 21:38 Moscow — CI verification follow-up
+- PR #141 documentation branch exact head `1526b33cf5c906f7dd42fba6d618c2b57468f136` passed exact-head PR workflow #47886003661 (completed/success). This validates the current docs head, not just the preceding commit. PR #141 remains Draft/open for review.
+- PR #149 writer exact head `b9297722e78ce368b83c0871c73a40754ed0c297` exact-head PR workflow #47879752388 completed/success. Passed compile/import/safe-default checks, deterministic strategy/research tests, writer-specific regression tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day read-only spot–perpetual historical backtest. Optional EVAA audit, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and walk-forward stages were skipped. Passing CI validates code/test integrity, not a trading edge. PR #149 remains Draft, research-only, unmerged and not deployed.
+- FadeHost screenshot still reports 207/256 MB (~81%) on the deployed production SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No new memory telemetry is available; do not claim a leak or patch memory blindly. No Redeploy.
+- Next technical gate: independent review of writer durability/replay/schema/export semantics; separately design a lightweight, opt-in RSS sampler for FadeHost only after confirming platform/process constraints. It must not import new dependencies, write to trading DB, or alter Strategy B decisions. First measure before optimizing.
