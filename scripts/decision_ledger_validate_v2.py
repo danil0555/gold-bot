@@ -262,7 +262,13 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 _issue(errors, lines[0], f"work item {wid} has invalid sequence values")
             elif seqs != sorted(seqs) or len(seqs) != len(set(seqs)):
                 _issue(errors, lines[0], f"work item {wid} sequence must increase strictly in file order")
-            decision_ids = {ev.get("decision_id") for ev in ordered}
+            # Invalid non-string decision IDs are already reported above. Do not
+            # insert arbitrary JSON values (e.g. lists/dicts) into a set here:
+            # malformed input must produce a validation report, never a TypeError.
+            decision_ids = {
+                ev.get("decision_id") for ev in ordered
+                if _nonempty(ev.get("decision_id"))
+            }
             if len(decision_ids) != 1:
                 _issue(errors, lines[0], f"work item {wid} has conflicting decision_id values")
             evaluated = [ev for ev in ordered if ev.get("event_type") == "candidate_evaluated"]
