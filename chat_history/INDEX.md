@@ -220,3 +220,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - [2026-12-07 23:20 Moscow — memory diagnostics exact-head CI completion](2026-12-07-memory-diagnostics-ci-completion.md): PR #151 head bb25759 passed push CI #47903814330 and exact-head PR CI #47903848048; PR #141 docs head 683cc7a passed #47903891464. Reviewed /diag_mem diff and allowlist; both PRs remain Draft. No production merge, FadeHost redeploy/restart or strategy/risk changes.
 - [2026-12-07 23:50 Moscow — Decision Ledger v2 validator hardening](2026-12-07-decision-ledger-v2-validator-hardening-pr152.md): PR #152 fixes standalone validator acceptance of scan lifecycle decision/work-item IDs and bool attempt=1; exact-head push/PR CI #47915735578/#47915773102 pending at archive time. No production changes.
+
+- [2026-12-08 00:35 Moscow — validator CI and writer dependency](2026-12-08-ledger-validator-writer-compat-ci.md): PR #152 validator exact-head push CI #1298 passed; clarifies writer tests belong to separate PR #149 and must run after rebasing #149 onto the merged validator. PR #141 docs exact-head CI #1293 passed. No production/FadeHost changes.
