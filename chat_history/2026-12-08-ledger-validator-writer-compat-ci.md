@@ -40,3 +40,12 @@
 - PR #141 docs branch head `ba883963c20c0097ffbe71035cb5b2c3c3cfb81c` passed exact-head PR CI #1301/run `47924259147`. All executed deterministic production regression groups passed; optional online diagnostics/replay/backtest stages were skipped. PR remains Draft/open.
 - Current PR #149 still targets old research base `eb8bdacf0b49ef50da182ce86b80cc66cbea3c39`; rebase only after #152 is merged into the research branch, then rerun the writer suite.
 - No production merge/deployment. FadeHost remains at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy.
+
+
+## Research merge and writer rebase — 2026-12-08
+- PR #152 was marked ready and squash-merged only into `research/market-walkforward-regimes` as `4d3c68aac36e22a27d165eea06fa1cfc6f1507aa`, after exact-head push CI #1298 and PR CI #1299 passed. Production main was not touched.
+- PR #149 writer branch was rebased onto that validator merge. New head `18e53dde73955149eaff6f9c215c919dfbe74d51`; comparison is exactly 2 commits ahead, 0 behind, with only writer source and writer tests added.
+- Exact-head push CI #1305/run `47924795735` passed. Exact-head PR CI #1306/run `47924808335` has passed compile/import/safe-default checks, deterministic strategy/research suite, **Decision Ledger v2 writer regression suite**, EVAA helper suite and public BingX spot–perpetual smoke. The 180-day spot–perpetual backtest is still running at this checkpoint; do not mark the full PR workflow passed until it finishes.
+- PR #149 remains Draft. Do not merge until #1306 completes successfully and final diff/status are rechecked.
+- PR #141 docs branch head `aae39dc7f32e1756453d76e78d01c56b66e2cf64` passed exact-head PR CI #1303/run `47924657228`. PR remains Draft/open.
+- No production merge/deployment. FadeHost remains at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy.
