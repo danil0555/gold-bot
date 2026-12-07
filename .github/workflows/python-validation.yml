@@ -6,9 +6,9 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer]
   pull_request:
-    branches: [main, research/market-walkforward-regimes]
+    branches: [main, research/market-walkforward-regimes, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle]
   workflow_dispatch:
 
 jobs:
@@ -34,6 +34,9 @@ jobs:
         run: python -c "import main; assert main.REAL_TRADING_ENABLED is False; assert main.ENABLE_ADDON_STRATEGIES is False; assert main.RISK_PERCENT == 2.0; assert main.FUTURES_LEVERAGE == 5; print('runtime import OK; real orders OFF; add-ons OFF')"
       - name: Run deterministic strategy and research tests
         run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py tests/test_trader_skills_signal_audit.py tests/test_trader_skills_scan_log_ledger.py tests/test_trader_skills_cex_cost_profile.py tests/test_decision_ledger_validate.py tests/test_trader_skills_partial_ledger_merge.py tests/test_decision_ledger_validate_v2.py
+      - name: Run Decision Ledger v2 SQLite writer regression tests
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/decision-ledger-v2-sqlite-writer'
+        run: python -m pytest -q tests/test_decision_ledger_writer_v2.py
       - name: Run EVAA source-audit helper regression tests
         run: python -m pytest -q tests/test_evaa_outlier_source_audit.py
       - name: Run read-only EVAA historical price-source audit

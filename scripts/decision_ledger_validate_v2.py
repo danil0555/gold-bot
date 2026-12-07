@@ -314,7 +314,12 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 lifecycle = [ev for ev in ordered if ev.get("event_type") in {"candidate_not_saved", "signal_persisted"}]
                 if len(lifecycle) != 1:
                     lifecycle_incomplete.append(wid)
-                    _issue(errors, lines[0], f"accepted work item {wid} requires exactly one persistence reconciliation")
+                    if len(lifecycle) > 1:
+                        _issue(errors, lines[0], f"accepted work item {wid} has multiple persistence reconciliation events")
+                    elif finishes:
+                        _issue(errors, lines[0], f"finished scan requires exactly one persistence reconciliation for accepted work item {wid}")
+                    # In open or aborted scans, a missing persistence result is
+                    # pending evidence, not a malformed event. Never synthesize it.
                 elif lifecycle[0].get("sequence", -1) <= terminal.get("sequence", -1):
                     _issue(errors, lines[0], f"persistence reconciliation must follow acceptance for {wid}")
                 elif lifecycle[0].get("event_type") == "signal_persisted":
