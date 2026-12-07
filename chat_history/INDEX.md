@@ -191,3 +191,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-07 — afternoon continuation](2026-12-07-afternoon-continuation.md): PR #149 current head `7b291706` passed exact-head push and PR CI; PR #148 exact-head CI #1215 and PR #144 exact-head CI passed; PR #141 current docs head passed CI #1238. Dependency chain #144 → #148 → #149 still requires orderly rebase/retest; production/FadeHost unchanged. Two qualifying microstructure dates remain insufficient for the four-date gate.
+
+- [2026-12-07 — afternoon follow-up verification](2026-12-07-afternoon-continuation.md): new documentation head `45f4b95c` passed exact-head workflow run `47826162595`; #149 current head passed PR workflow `47816359368`; #148 and #144 prior exact heads also passed their recorded CI. All PRs remain Draft; dependency order and production isolation unchanged.
