@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-07 — BingX microstructure capture run 9 and Decision Ledger CI](2026-12-07-capture-run-9-results.md): run #47768373323 completed; raw capture and event-study artifacts inspected; two-date pooled exploratory event study remains below four-day inference/coverage gate; PR #144 exact-head CI passed; PR #149 integrity fixes remain outstanding. Production unchanged.
+
 - [2026-12-07 — critical feedback rule and AI news-analysis proposal](2026-12-07-critical-feedback-news-ai.md): challenge user proposals rather than agree by default; competitive bot benchmark; free-first RSS + optional quota-limited LLM architecture; shadow-only/no-hot-loop/no-live-trading guardrails. News integration not yet implemented. Production unchanged.
 
 
