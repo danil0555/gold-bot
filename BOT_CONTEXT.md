@@ -980,3 +980,14 @@ Read-only review of current main.py:
 - The 180-day spot–perpetual backtest is still running; no final workflow conclusion yet. Do not merge before completion.
 - Push CI #1274 passed deterministic stages; conditional research stages were skipped.
 - PR #149 remains Draft. No production changes or FadeHost redeploy.
+
+
+## 2026-12-07 — FadeHost memory budget and writer CI completion
+- User screenshot: FadeHost Free uses 207/256 MB RAM (~80.9%), leaving ~49 MB; warning near memory limit. Disk 0.5/3 GB. Deployed SHA shown as 3f5c599, matching verified deployed production SHA 3f5c599319b72bfce5c8c758a52d47ccaab59742.
+- This is a point-in-time dashboard reading, not a measured peak or proof of a leak. Do not restart/redeploy as a memory fix.
+- Read-only production code audit: pandas and numpy are imported; 14 symbols × five timeframes; KLINE_LIMIT=300, MIN_CANDLE_ROWS=205; candle_cache stores per-symbol/timeframe DataFrames and returns copies; Strategy B creates enriched copies/intermediate Series for all five timeframes. WS trade-ID history is capped at 5,000 per symbol; WS closed-candle buffer is capped at 300 per symbol; reconnect clears WS candle/current-minute buffers.
+- Potential memory work: profile actual RSS during startup, complete 14-symbol scan, WS reconnect and sustained operation; then test reductions in unnecessary DataFrame copies and per-minute pd.concat churn. Do not lower history below 205 or weaken candle continuity/WS provenance. No leak or dominant root cause established.
+- Keep news/LLM/ML research outside FadeHost; no torch/transformers/model weights or historical datasets in the 256 MB process. Keep production dependencies lean. If measured peak remains unsafe after low-risk optimizations, recommend more RAM rather than fragile garbage-collection hacks.
+- PR #149 exact-head PR workflow #1275/run 47879752388 on b9297722e78ce368b83c0871c73a40754ed0c297 completed successfully. Conditional optional market-research stages were skipped; no edge/profitability inference. PR remains Draft/research-only.
+- PR #141 docs exact-head workflow run 47880100197 passed on f1726b485fe087977f5a97be3cc3ce8e1a35da90; a later archive-only head fe75335c1eed36eefa485f1d5150d0dc144e144f now needs its own exact-head CI.
+- Production/FadeHost unchanged at 3f5c599319b72bfce5c8c758a52d47ccaab59742. No Redeploy.
