@@ -327,3 +327,31 @@ def test_non_string_decision_id_is_rejected_without_crashing():
     result = validate_events_v2(events)
     assert result["valid"] is False
     assert any("requires decision_id" in error for error in result["errors"])
+
+
+def test_open_scan_allows_pending_accepted_persistence_reconciliation():
+    events = complete_fixture()
+    events = [e for e in events if e["event_id"] not in {"persist", "delivery", "finish-scan-1"}]
+    result = validate_events_v2(events)
+    assert result["valid"] is True
+    assert result["scans"][0]["status"] == "open"
+    assert result["scans"][0]["complete"] is False
+    assert result["scans"][0]["lifecycle_incomplete_work_item_ids"] == ["w-accept"]
+
+
+def test_open_scan_reports_missing_work_items_without_inventing_terminal_events():
+    events = [start([work_item("w-pending")])]
+    result = validate_events_v2(events)
+    assert result["valid"] is True
+    assert result["scans"][0]["status"] == "open"
+    assert result["scans"][0]["complete"] is False
+    assert result["scans"][0]["missing_work_item_ids"] == ["w-pending"]
+    assert result["scans"][0]["counts"]["missing"] == 1
+
+
+def test_finished_scan_still_requires_accepted_persistence_reconciliation():
+    events = complete_fixture()
+    events = [e for e in events if e["event_id"] not in {"persist", "delivery"}]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("finished scan requires exactly one persistence reconciliation" in error for error in result["errors"])
