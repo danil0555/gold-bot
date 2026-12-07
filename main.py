@@ -35,6 +35,7 @@ from dotenv import load_dotenv
 from scripts.reliability import (
     RETRYABLE_HTTP_STATUS, contiguous_candle_tail, retry_after_seconds,
 )
+from scripts.memory_diagnostics import read_process_memory_status
 from scripts.position_sizing import (
     calculate_linear_usdtm_position_size, calculate_linear_usdtm_zone_position_size,
     assess_position_readiness, calculate_zone_reward_risk,
@@ -2798,6 +2799,31 @@ async def strategy_stats_handler(message: Message):
         log.exception("Ошибка статистики стратегий")
         await message.answer("Не удалось получить статистику. Подробности записаны в лог.")
 
+
+
+@router.message(Command("diag_mem"))
+async def diag_mem_handler(message: Message):
+    """Read-only process RSS diagnostic; restricted to the existing admin allowlist."""
+    if message.from_user is None or message.from_user.id not in ALLOWED_DIAG_USER_IDS:
+        await message.answer("⛔ Нет доступа.")
+        return
+    report = read_process_memory_status()
+    if not report.get("available"):
+        await message.answer(
+            "ℹ️ <b>diag_mem</b>\nИзмерение недоступно: procfs не предоставляет VmRSS/VmHWM.",
+            parse_mode="HTML",
+        )
+        return
+
+    rss_mb = report["rss_kb"] / 1024
+    peak_mb = report["peak_rss_kb"] / 1024
+    await message.answer(
+        "🧠 <b>Память процесса бота</b>\n"
+        f"Текущая RSS: <code>{rss_mb:.1f} МБ</code>\n"
+        f"Пиковая RSS с запуска: <code>{peak_mb:.1f} МБ</code>\n"
+        "<i>Это память процесса Python, а не весь лимит контейнера.</i>",
+        parse_mode="HTML",
+    )
 
 
 @router.message(Command("diag_db"))
