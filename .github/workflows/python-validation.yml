@@ -35,7 +35,7 @@ jobs:
       - name: Run deterministic strategy and research tests
         run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py tests/test_trader_skills_signal_audit.py tests/test_trader_skills_scan_log_ledger.py tests/test_trader_skills_cex_cost_profile.py tests/test_decision_ledger_validate.py tests/test_trader_skills_partial_ledger_merge.py tests/test_decision_ledger_validate_v2.py
       - name: Run Decision Ledger v2 SQLite writer regression tests
-        if: github.event_name == 'pull_request' && (github.head_ref == 'research/decision-ledger-v2-sqlite-writer' || github.head_ref == 'research/decision-ledger-v2-validator-envelope')
+        if: (github.event_name == 'pull_request' && (github.head_ref == 'research/decision-ledger-v2-sqlite-writer' || github.head_ref == 'research/decision-ledger-v2-validator-envelope')) || github.ref == 'refs/heads/research/decision-ledger-v2-validator-envelope'
         run: python -m pytest -q tests/test_decision_ledger_writer_v2.py
       - name: Run EVAA source-audit helper regression tests
         run: python -m pytest -q tests/test_evaa_outlier_source_audit.py
