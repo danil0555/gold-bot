@@ -49,3 +49,12 @@
 - PR #149 remains Draft. Do not merge until #1306 completes successfully and final diff/status are rechecked.
 - PR #141 docs branch head `aae39dc7f32e1756453d76e78d01c56b66e2cf64` passed exact-head PR CI #1303/run `47924657228`. PR remains Draft/open.
 - No production merge/deployment. FadeHost remains at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy.
+
+
+## Writer PR merged into research — 2026-12-08 00:59 Moscow
+- PR #149 was marked ready after its independent review findings were fixed, exact-head push CI #1305 passed, and exact-head PR CI #1306/run `47924808335` completed successfully. The PR CI included the Decision Ledger v2 writer regression suite and 180-day read-only spot–perpetual backtest.
+- PR #149 was squash-merged only into `research/market-walkforward-regimes` as `9026829e5d38cd0de5b65ded5ecceff73e6f997a`. Research branch now contains validator hardening and writer implementation; latest verified writer source on that branch has blob SHA `c0080779b210dac26d7a2df37782be346c10c7be`.
+- Merge commit push workflow #1309/run `47929073238` is running; this is post-merge branch CI and should be checked before declaring the branch checkpoint fully green.
+- PR #149 is merged research-only; no production main/runtime code/DB or FadeHost deployment. No Redeploy. Real orders remain disabled and add-ons remain disabled.
+- PR #141 docs branch remains Draft/open. Last exact-head PR CI #1303/run `47924657228` passed before this new archive update; new documentation commits require their own exact-head CI.
+- Data collection is still required for the microstructure study: only two qualifying UTC-day clusters are currently verified (Dec 2 and Dec 7). A 4.5-hour user-dispatched capture started around 00:59 Moscow Dec 8 can contribute Dec 8 as a third qualifying UTC date if it produces at least 60 paired closed minutes per symbol with required coverage. It will not satisfy the four-date threshold alone; a separate qualifying Dec 9 capture will still be needed. Correct workflow UI link: `https://github.com/danil0555/gold-bot/actions/workflows/microstructure-capture.yml`. Inputs: duration_hours=4.5; default symbols unchanged. Public read-only data only; no effect on FadeHost bot runtime.
