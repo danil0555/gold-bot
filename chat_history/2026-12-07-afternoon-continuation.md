@@ -36,3 +36,13 @@
 - All PRs #141/#144/#148/#149 remain open Drafts; review-thread queries returned no inline threads for #144/#148/#149. No merge was performed. Required order remains #144 -> rebase/retest #148 -> merge #148 only after its updated checks -> rebase/retest #149.
 - Production/FadeHost unchanged at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no server update required.
 - Capture coverage still has two qualifying UTC dates; do not lower the four-date threshold. No new capture was started.
+
+
+## Independent validator audit — 2026-12-07 evening
+
+- Code review of PR #144 validator found an input-hardening defect: malformed JSON `decision_id` values such as arrays could be recorded as invalid and then crash a set comprehension with uncaught `TypeError`, instead of returning a structured invalid report.
+- Fixed on `research/decision-ledger-v2-validator`: only non-empty string decision IDs enter the set. Added regression test `test_non_string_decision_id_is_rejected_without_crashing`.
+- Latest PR #144 branch head: `c01ac5012fa29c18c27f33ba73a5d7ac16835122`. This exact head has not yet had a workflow run. Workflow `.github/workflows/python-validation.yml` supports `workflow_dispatch`; user can manually run it on branch `research/decision-ledger-v2-validator` if no PR run appears.
+- Confirmed PR #144 validator branch and PR #148 lifecycle branch diverged from `ea521043110e160af61033977c11e046569aee11`: #144 branch is 2 commits ahead, #148 branch is 2 commits ahead. #148's prior successful CI used old validator base and is not integration proof. Reconcile/rebase after #144 latest head is validated, then rerun #148 CI.
+- PR #149 current head CI remains green but it is stacked on the current old #148 branch. Do not merge any part of the stack until dependencies are reconciled and exact-head CI is green.
+- No production code, runtime DB, Strategy B, addons, risk, leverage, SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed. No Redeploy required.
