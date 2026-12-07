@@ -32,3 +32,11 @@
 - PR #151 admin-only /diag_mem remains Draft; do not deploy without a separate approved window given FadeHost Free 256 MB limit and previous 207/256 MB dashboard reading.
 - Microstructure evidence still has only two qualifying UTC date clusters; retain four-date gate. No production model or strategy is approved.
 - User action: none. Continue research-only PR review and rebase #149 only after #152 is merged into the research base.
+
+
+## Follow-up verification — 2026-12-08 00:35 Moscow
+- PR #152 exact-head PR CI #1299/run `47923890835` passed on `8be40a2e701b4d409dba2be99de47f2405b7fb80`. It passed deterministic validator/research tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual historical backtest. Writer-specific tests were correctly skipped because writer source/tests are separate PR #149.
+- PR #152 exact-head push CI #1298/run `47923874303` also passed on the same head. PR remains Draft/research-only.
+- PR #141 docs branch head `ba883963c20c0097ffbe71035cb5b2c3c3cfb81c` passed exact-head PR CI #1301/run `47924259147`. All executed deterministic production regression groups passed; optional online diagnostics/replay/backtest stages were skipped. PR remains Draft/open.
+- Current PR #149 still targets old research base `eb8bdacf0b49ef50da182ce86b80cc66cbea3c39`; rebase only after #152 is merged into the research branch, then rerun the writer suite.
+- No production merge/deployment. FadeHost remains at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy.
