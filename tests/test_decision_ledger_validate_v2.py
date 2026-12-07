@@ -355,3 +355,46 @@ def test_finished_scan_still_requires_accepted_persistence_reconciliation():
     result = validate_events_v2(events)
     assert result["valid"] is False
     assert any("finished scan requires exactly one persistence reconciliation" in error for error in result["errors"])
+
+
+def test_scan_lifecycle_events_reject_decision_or_work_item_ids():
+    fixtures = {
+        "scan_started": [start([])],
+        "scan_finished": complete_fixture(),
+        "scan_aborted": [
+            start([]),
+            envelope("abort-scan-1", "scan-1", "scan_aborted", 1, reason_code="STOP"),
+        ],
+    }
+    for event_type, events in fixtures.items():
+        event = next(e for e in events if e["event_type"] == event_type)
+        event["work_item_id"] = "unexpected-work-item"
+        result = validate_events_v2(events)
+        assert result["valid"] is False
+        assert any(
+            f"{event_type} must not have decision_id or work_item_id" in error
+            for error in result["errors"]
+        )
+
+
+def test_scan_started_rejects_decision_id():
+    events = [start([])]
+    events[0]["decision_id"] = "unexpected-decision"
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any(
+        "scan_started must not have decision_id or work_item_id" in error
+        for error in result["errors"]
+    )
+
+
+def test_candidate_evaluated_attempt_rejects_boolean_one():
+    events = complete_fixture()
+    evaluated = next(e for e in events if e["event_type"] == "candidate_evaluated")
+    evaluated["attempt"] = True
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any(
+        "candidate_evaluated attempt must be a positive integer" in error
+        for error in result["errors"]
+    )
