@@ -1022,3 +1022,14 @@ Read-only review of current main.py:
 - Keep PR #151 Draft; no merge/redeploy/restart now. The user asked to avoid server changes; FadeHost is 256 MB and previous dashboard reading was 207 MB. Deployment would be a separate deliberate action after user approval. Process RSS alone is not total cgroup/container memory.
 - PR #141 docs exact head `683cc7ac2873809023273ce81c1ccf38188a3648` passed exact-head PR CI #47903891464. Still Draft/open; no merge.
 - Production GitHub main and verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no runtime changes. Real orders remain disabled; Strategy B frozen; add-ons disabled.
+
+
+## Latest continuation checkpoint — 2026-12-08 00:35 Moscow
+- PR #152 validator branch current head `8be40a2e701b4d409dba2be99de47f2405b7fb80`; exact-head push CI #1298/run 47923874303 passed compile, safe-default import, 177 deterministic strategy/research tests and EVAA helper tests. PR remains Draft/research-only.
+- Important test boundary: writer implementation/tests live only in PR #149, not PR #152. A temporary attempt to run the writer test file on #152 failed because the file was absent; the workflow condition was reverted and exact-head #1298 passed. Do not describe that intermediate failure as a code defect.
+- Correct dependency sequence: integrate #152 into `research/market-walkforward-regimes` after review; then rebase #149 onto the updated base and rerun writer tests against the tightened validator. PR #149 current head b9297722e78ce368b83c0871c73a40754ed0c297 passed prior writer CI #1275, but not against the #152 validator yet. Both PRs stay Draft.
+- PR #149 source includes exact integer schema_version checks and exact-replay verification of denormalized indexed columns; tests cover bool/float schema version and corrupted indexed columns. Storage remains application-level append-only, not forensic-proof; export JSONL+manifest is not crash-atomic as a pair.
+- PR #141 documentation branch head 3d7062574f0edcb0305969541117d21412023188 passed exact-head PR CI #1293/run 47915946519. PR remains Draft/open. Earlier docs push run #1292 was cancelled on an older head and is superseded.
+- PR #151 /diag_mem remains Draft; no deploy/restart. FadeHost is constrained to 256 MB and previous dashboard reading was 207 MB; process VmRSS is not total container usage.
+- Production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production/runtime DB/Strategy B/risk/leverage/TP/add-on/exchange/deployment changes. Real orders off; add-ons off; no Redeploy.
+- Microstructure inference still has only two qualifying UTC date clusters; keep four-date gate. No model or strategy is approved.
