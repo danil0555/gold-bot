@@ -216,3 +216,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-07 22:04 Moscow — code-level FadeHost memory audit](2026-12-07-memory-code-level-audit.md): verified PR #149 exact-head CI #1275 success and PR #141 docs exact-head CI 47893350364 success. Read-only main.py review estimates the 70 cached 300×7 candle frames at ~1.18 MB raw numeric payload; copies and per-minute WS concat may cause transient churn but no leak/root cause is established. Next gate is a minimal admin-only VmRSS/VmHWM diagnostic, no new dependencies or strategy/DB changes. Production/FadeHost remain 3f5c599; no Redeploy.
 
 - [2026-12-07 22:30 Moscow — admin memory diagnostics PR #151](2026-12-07-admin-memory-diagnostics-pr151.md): Draft PR adds dependency-free admin-only `/diag_mem` using `/proc/self/status` VmRSS/VmHWM, with no DB/API/strategy changes. Exact-head CI not yet available; production/FadeHost remain 3f5c599, no Redeploy.
+
+
+- [2026-12-07 23:20 Moscow — memory diagnostics exact-head CI completion](2026-12-07-memory-diagnostics-ci-completion.md): PR #151 head bb25759 passed push CI #47903814330 and exact-head PR CI #47903848048; PR #141 docs head 683cc7a passed #47903891464. Reviewed /diag_mem diff and allowlist; both PRs remain Draft. No production merge, FadeHost redeploy/restart or strategy/risk changes.
