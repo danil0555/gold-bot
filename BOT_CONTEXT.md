@@ -972,3 +972,11 @@ Read-only review of current main.py:
 - Review whole repo and existing work; avoid duplicate modules.
 - Minimize user manual actions and state exact server update requirements only after a production change is merged.
 - Maintain cross-chat continuity with milestone archive updates.
+
+
+## 2026-12-07 20:40 Moscow — writer exact-head CI progress
+- PR #149 current head remains `b9297722e78ce368b83c0871c73a40754ed0c297`, one commit ahead/zero behind research base.
+- Exact-head PR workflow #1275, run `47879752388`: compile/import, deterministic suite, writer-specific tests (including second-link rollback), EVAA helper tests and public BingX spot–perpetual smoke all passed.
+- The 180-day spot–perpetual backtest is still running; no final workflow conclusion yet. Do not merge before completion.
+- Push CI #1274 passed deterministic stages; conditional research stages were skipped.
+- PR #149 remains Draft. No production changes or FadeHost redeploy.
