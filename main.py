@@ -2804,7 +2804,7 @@ async def strategy_stats_handler(message: Message):
 @router.message(Command("diag_mem"))
 async def diag_mem_handler(message: Message):
     """Read-only process RSS diagnostic; restricted to the existing admin allowlist."""
-    if message.from_user.id not in ALLOWED_DIAG_USER_IDS:
+    if message.from_user is None or message.from_user.id not in ALLOWED_DIAG_USER_IDS:
         await message.answer("⛔ Нет доступа.")
         return
     report = read_process_memory_status()
