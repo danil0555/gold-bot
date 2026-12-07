@@ -299,3 +299,21 @@ def test_malformed_non_string_event_type_is_rejected_without_crashing():
     result = validate_events_v2(events)
     assert result["valid"] is False
     assert any("unknown or invalid event_type" in error for error in result["errors"])
+
+
+def test_non_integer_schema_version_is_rejected_even_when_numerically_equal():
+    event = envelope("float-version", "scan-1", "scan_started", 0,
+                     planned_count=0, planned_work_items=[])
+    event["schema_version"] = 2.0
+    result = validate_events_v2([event])
+    assert result["valid"] is False
+    assert any("unsupported schema_version" in error for error in result["errors"])
+
+
+def test_boolean_schema_version_is_rejected():
+    event = envelope("bool-version", "scan-1", "scan_started", 0,
+                     planned_count=0, planned_work_items=[])
+    event["schema_version"] = True
+    result = validate_events_v2([event])
+    assert result["valid"] is False
+    assert any("unsupported schema_version" in error for error in result["errors"])
