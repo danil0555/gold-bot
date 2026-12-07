@@ -195,3 +195,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-07 — afternoon follow-up verification](2026-12-07-afternoon-continuation.md): new documentation head `45f4b95c` passed exact-head workflow run `47826162595`; #149 current head passed PR workflow `47816359368`; #148 and #144 prior exact heads also passed their recorded CI. All PRs remain Draft; dependency order and production isolation unchanged.
 
 - [2026-12-07 — evening validator audit](2026-12-07-afternoon-continuation.md): PR #144 validator hardened against unhashable malformed decision IDs with a regression test; new head `c01ac501` awaits exact-head CI. PR #144 and #148 branches are confirmed divergent from `ea521043`; rebase/retest required before integration. Production unchanged.
+
+- [2026-12-07 — latest CI and dependency checkpoint](2026-12-07-afternoon-continuation.md): PR #144 head `c01ac501` push CI passed; PR CI run `47844926855` was still running at last check. #144/#148 branches diverged 4 vs 2 commits from `ea521043`; rebase/retest stack before integration. No production change.
