@@ -1,0 +1,34 @@
+# 2026-12-08 00:35 Moscow — Decision Ledger validator CI and writer dependency
+
+## PR #152 validator hardening
+- PR: https://github.com/danil0555/gold-bot/pull/152
+- Branch: `research/decision-ledger-v2-validator-envelope`
+- Base: `research/market-walkforward-regimes`
+- Current head: `8be40a2e701b4d409dba2be99de47f2405b7fb80`
+- Fixes: reject `decision_id` and `work_item_id` on all scan lifecycle events; require `candidate_evaluated.attempt` to be a positive integer excluding bool.
+- Exact-head push CI #1298 / run `47923874303` passed: compile, runtime safe-default import, deterministic strategy/research suite (177 passed), and EVAA helper regression suite. Optional live/research jobs were skipped. PR #152 remains Draft and research-only.
+- Earlier PR CI #1291 / run `47915773102` passed validator tests and 180-day read-only spot–perpetual backtest; optional futures/microstructure/walk-forward stages were skipped. This is not futures scalping edge evidence.
+
+## CI test-boundary correction
+- PR #152 does not contain `scripts/decision_ledger_writer_v2.py` or `tests/test_decision_ledger_writer_v2.py`; those belong to separate PR #149. An attempted condition to run writer tests on #152 therefore failed with “file or directory not found”. This was an incorrect workflow condition, not a validator or writer defect.
+- The temporary condition was reverted. Current workflow keeps writer-specific regression tests scoped to the writer PR branch. Exact-head #1298 passed after correction.
+- Correct integration order: merge #152 into `research/market-walkforward-regimes` only after review; then rebase PR #149 on the updated research base and rerun its writer-specific suite against the tightened validator. Do not merge #149 against the old validator base.
+
+## PR #149 writer review
+- PR: https://github.com/danil0555/gold-bot/pull/149
+- Current head: `b9297722e78ce368b83c0871c73a40754ed0c297`, base SHA `eb8bdacf0b49ef50da182ce86b80cc66cbea3c39`.
+- Exact-head PR CI #1275 / run `47879752388` passed writer tests and 180-day spot–perpetual backtest against the prior validator. This does not validate the post-#152 combination.
+- The two previously reviewed writer gaps are fixed in current source: schema_version requires exact integer 2; exact replay checks indexed columns against canonical payload/hash. Regression tests cover `2.0`, `true`, and corrupted indexed-column replay.
+- PR #149 remains Draft. Append-only triggers/hashes are application-level protections, not forensic tamper-proof storage; two-file export is not crash-atomic as a pair.
+
+## Documentation CI
+- PR #141 docs branch current head: `3d7062574f0edcb0305969541117d21412023188`.
+- Exact-head PR CI #1293 / run `47915946519` passed compile, safe-default import and deterministic production regression groups. Optional online diagnostic/replay/backtest steps were skipped. PR #141 remains Draft/open.
+- The previous docs push run #1292 was cancelled on an earlier docs commit; it is superseded by passing exact-head PR run #1293.
+
+## Production boundary and next steps
+- GitHub production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`.
+- No production code, live DB, Strategy B, signal filters, risk/leverage/TP, add-ons, BingX/Telegram behavior or FadeHost deployment changed. Real orders remain disabled; add-ons remain disabled. No Redeploy/Restart.
+- PR #151 admin-only /diag_mem remains Draft; do not deploy without a separate approved window given FadeHost Free 256 MB limit and previous 207/256 MB dashboard reading.
+- Microstructure evidence still has only two qualifying UTC date clusters; retain four-date gate. No production model or strategy is approved.
+- User action: none. Continue research-only PR review and rebase #149 only after #152 is merged into the research base.
