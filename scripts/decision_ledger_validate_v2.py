@@ -84,7 +84,7 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
             _issue(errors, line, f"duplicate event_id: {event_id}")
         else:
             event_ids.add(event_id)
-        if isinstance(event.get("schema_version"), bool) or event.get("schema_version") != 2:
+        if type(event.get("schema_version")) is not int or event.get("schema_version") != 2:
             _issue(errors, line, "unsupported schema_version; expected 2")
         scan_id = event.get("scan_id")
         if not _nonempty(scan_id):
