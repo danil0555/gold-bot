@@ -163,8 +163,8 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
             if kind in SCAN_EVENTS:
                 if isinstance(seq, int) and not isinstance(seq, bool):
                     scan_sequences.append((line, seq))
-                if kind != "scan_started" and event.get("decision_id") is not None:
-                    _issue(errors, line, f"{kind} must not have decision_id")
+                if event.get("decision_id") is not None or event.get("work_item_id") is not None:
+                    _issue(errors, line, f"{kind} must not have decision_id or work_item_id")
                 continue
             wid = event.get("work_item_id")
             if not _nonempty(wid):
@@ -185,7 +185,10 @@ def validate_events_v2(events: list[dict[str, Any]]) -> dict[str, Any]:
                 for field in ("market", "symbol", "strategy_id", "strategy_version"):
                     if event.get(field) != item.get(field):
                         _issue(errors, line, f"candidate_evaluated {field} does not match manifest for {wid}")
-                if event.get("attempt") != item.get("attempt"):
+                attempt = event.get("attempt")
+                if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
+                    _issue(errors, line, f"candidate_evaluated attempt must be a positive integer for {wid}")
+                elif attempt != item.get("attempt"):
                     _issue(errors, line, f"candidate_evaluated attempt does not match manifest for {wid}")
                 decision_time = _utc(event.get("decision_time_utc"))
                 if decision_time is None:
