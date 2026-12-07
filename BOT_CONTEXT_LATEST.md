@@ -746,3 +746,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #141 documentation branch latest head `683cc7ac2873809023273ce81c1ccf38188a3648` also passed exact-head PR workflow #47903891464. PR #141 remains Draft/open; this validates docs only, not a merge.
 - Production GitHub main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production code, runtime DB, Strategy B, add-ons, risk/leverage/TP, exchange behavior or FadeHost deployment changed. No user action / no Redeploy.
 - Next: preserve this CI evidence in the archive; continue code review of the Decision Ledger v2 writer and research pipeline without mixing it into production. Keep the two-date microstructure event study below its four-qualifying-date gate.
+
+
+## 2026-12-07 23:50 Moscow — Decision Ledger v2 validator hardening PR #152
+- Exact-head docs CI for prior checkpoint `b772752bbfc88d1f086301f6cf14a89454f01626` passed push run #47910485585. PR #141 remains Draft/open.
+- New code review found validator/writer envelope mismatch: standalone `validate_events_v2` did not reject decision_id on scan_started or work_item_id on any scan lifecycle event, although writer _check_envelope rejects both for all scan events. Also boolean `candidate_evaluated.attempt=True` could compare equal to manifest integer 1.
+- Created Draft research-only PR #152 https://github.com/danil0555/gold-bot/pull/152, branch `research/decision-ledger-v2-validator-envelope`, base `research/market-walkforward-regimes`, exact head `bc2cf796393bf2bd02bb151def20b0cb7d00e3b1`. Fixes strict scan event IDs and strict positive integer attempt; adds regression tests and branch push CI filter.
+- Exact-head push CI #47915735578 and PR CI #47915773102 were running at checkpoint time. Compile passed; deterministic tests in progress. Do not mark validated or merge until both checks complete.
+- No production code/DB/strategy/risk/exchange/deployment changes. Production and last verified FadeHost SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`; real orders disabled, add-ons disabled, no Redeploy.
