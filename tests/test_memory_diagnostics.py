@@ -35,3 +35,15 @@ def test_ignores_malformed_values(tmp_path):
         "available": False,
         "reason": "memory_fields_missing",
     }
+
+
+def test_rejects_unexpected_units_and_negative_values(tmp_path):
+    status = tmp_path / "status"
+    status.write_text(
+        "VmRSS:\\t123 MB\\nVmHWM:\\t-1 kB\\n",
+        encoding="utf-8",
+    )
+    assert read_process_memory_status(status) == {
+        "available": False,
+        "reason": "memory_fields_missing",
+    }
