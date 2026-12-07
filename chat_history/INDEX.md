@@ -184,3 +184,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - PR #149 remains Draft, stacked on #148; #148 remains stacked on #144. Required order #144 -> #148 -> rebase/retest #149. No merge performed.
 
 - [2026-12-07 — overnight capture request and fresh audit](2026-12-07-overnight-capture-and-ledger-audit.md): PR #141 exact-head CI #1230 passed; #144/#148/#149 remain Draft with two writer/validator review defects still open. Four-hour microstructure capture workflow is manual workflow_dispatch; this session has no dispatch action, so no capture was started. At least three more qualifying UTC dates are needed beyond the existing 2026-12-02 capture.
+
+- [2026-12-07 — morning continuation checkpoint](2026-12-07-morning-continuation.md): PR #141 exact-head CI #1231 passed; PR #144 strict integer schema-version fix and regression tests committed but new head CI not yet verified; PR #12 is a broad, stale, merge-conflicted shadow research PR with no CI run found. Four-hour capture remains manual and was not started because no workflow-dispatch action is exposed.
