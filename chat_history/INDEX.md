@@ -200,3 +200,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-07 — validator CI completion and lifecycle rebase](2026-12-07-validator-ci-and-lifecycle-rebase.md): PR #144 exact-head CI #1250 passed on `c01ac501`; PR #148 was rebased onto that exact head as `6bf6cef`. Branch comparison is now clean (1 ahead, 0 behind), but no exact-head CI has appeared for #148 because workflow filters exclude its stacked base/branch. Keep Draft; PR #149 remains dependent. No production or FadeHost change.
+
+
+- [2026-12-07 — Decision Ledger v2 dependency merge and writer rebase](2026-12-07-decision-ledger-v2-merge-and-writer-rebase.md): PR #144 merged into research branch after CI; #148 rebased with lifecycle changes and CI routing; #149 writer-only rebase preserves strict validator safeguards. Current exact-head CI for #148/#149 was still running at archive time. No production changes.
