@@ -754,3 +754,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Created Draft research-only PR #152 https://github.com/danil0555/gold-bot/pull/152, branch `research/decision-ledger-v2-validator-envelope`, base `research/market-walkforward-regimes`, exact head `bc2cf796393bf2bd02bb151def20b0cb7d00e3b1`. Fixes strict scan event IDs and strict positive integer attempt; adds regression tests and branch push CI filter.
 - Exact-head push CI #47915735578 and PR CI #47915773102 were running at checkpoint time. Compile passed; deterministic tests in progress. Do not mark validated or merge until both checks complete.
 - No production code/DB/strategy/risk/exchange/deployment changes. Production and last verified FadeHost SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`; real orders disabled, add-ons disabled, no Redeploy.
+
+
+## Latest continuation checkpoint — 2026-12-08 00:35 Moscow
+- PR #152 validator branch current head `8be40a2e701b4d409dba2be99de47f2405b7fb80`; exact-head push CI #1298/run 47923874303 passed compile, safe-default import, 177 deterministic strategy/research tests and EVAA helper tests. PR remains Draft/research-only.
+- Important test boundary: writer implementation/tests live only in PR #149, not PR #152. A temporary attempt to run the writer test file on #152 failed because the file was absent; the workflow condition was reverted and exact-head #1298 passed. Do not describe that intermediate failure as a code defect.
+- Correct dependency sequence: integrate #152 into `research/market-walkforward-regimes` after review; then rebase #149 onto the updated base and rerun writer tests against the tightened validator. PR #149 current head b9297722e78ce368b83c0871c73a40754ed0c297 passed prior writer CI #1275, but not against the #152 validator yet. Both PRs stay Draft.
+- PR #149 source includes exact integer schema_version checks and exact-replay verification of denormalized indexed columns; tests cover bool/float schema version and corrupted indexed columns. Storage remains application-level append-only, not forensic-proof; export JSONL+manifest is not crash-atomic as a pair.
+- PR #141 documentation branch head 3d7062574f0edcb0305969541117d21412023188 passed exact-head PR CI #1293/run 47915946519. PR remains Draft/open. Earlier docs push run #1292 was cancelled on an older head and is superseded.
+- PR #151 /diag_mem remains Draft; no deploy/restart. FadeHost is constrained to 256 MB and previous dashboard reading was 207 MB; process VmRSS is not total container usage.
+- Production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production/runtime DB/Strategy B/risk/leverage/TP/add-on/exchange/deployment changes. Real orders off; add-ons off; no Redeploy.
+- Microstructure inference still has only two qualifying UTC date clusters; keep four-date gate. No model or strategy is approved.
