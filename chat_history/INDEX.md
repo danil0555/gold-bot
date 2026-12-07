@@ -208,3 +208,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-07 — lifecycle merge, writer stack cleanup, export safety review](2026-12-07-ledger-lifecycle-merge-writer-safety.md): #144 and #148 merged into research branch after exact-head CI; #149 rebased as a one-commit/two-file writer-only PR. Export crash-consistency limitation documented and regression added; exact-head #1275 queued. No production changes.
 
 - 2026-12-07 20:40 Moscow: PR #149 exact-head CI #1275 passed compile/import, deterministic suite, writer regression tests (including export rollback), EVAA helpers and public BingX smoke; 180-day backtest still running. No merge/deploy yet.
+
+- [2026-12-07 — FadeHost memory budget and writer CI completion](2026-12-07-fadehost-memory-budget-and-writer-ci.md): FadeHost screenshot shows 207/256 MB RAM; read-only audit identifies bounded caches/WS buffers and DataFrame copy/churn candidates, but no leak/root cause proven. PR #149 exact-head CI #1275 passed; still Draft/research-only. Production SHA 3f5c599 unchanged; no Redeploy.
