@@ -702,3 +702,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - The 180-day spot–perpetual backtest is still running; no final workflow conclusion yet. Do not merge before completion.
 - Push CI #1274 passed deterministic stages; conditional research stages were skipped.
 - PR #149 remains Draft. No production changes or FadeHost redeploy.
+
+
+# 2026-12-07 — FadeHost memory budget and writer CI completion
+- User screenshot shows FadeHost Free runtime at 207/256 MB RAM (~80.9%), with ~49 MB remaining and a near-memory-limit warning; disk 0.5/3 GB. Deployed SHA shown as 3f5c599, matching verified production SHA 3f5c599319b72bfce5c8c758a52d47ccaab59742.
+- This is a point-in-time dashboard reading, not proof of a leak or peak RSS. No restart/redeploy should be used as a memory fix.
+- Read-only main.py audit: pandas and numpy are imported at startup; 14 symbols × five timeframes; KLINE_LIMIT=300, MIN_CANDLE_ROWS=205; candle_cache stores per-symbol/timeframe DataFrames and returns copies; Strategy B enriches copies of all five timeframe frames. WS dedupe history is capped at 5,000 IDs/symbol and WS closed-candle buffer at 300 rows/symbol; reconnect clears WS candle/current-minute buffers.
+- Potential optimization targets: repeated DataFrame copies, temporary indicator frames/Series and per-minute pd.concat in WS candle append. Do not patch blindly: capture RSS at startup, full scan, reconnect and sustained operation first; preserve 205-row indicator minimum, data continuity and Strategy B parity. No memory leak or single dominant cause has been established.
+- News/LLM/ML research stays outside FadeHost; no torch/transformers/model weights or large datasets in the 256 MB process. Keep dependencies lean. If measured peak remains unsafe after verified low-risk optimizations, recommend more RAM instead of fragile hacks.
+- PR #149 exact-head workflow #1275/run 47879752388 on b9297722e78ce368b83c0871c73a40754ed0c297 is now completed with success. Conditional optional market research stages were skipped; no strategy edge inferred. PR remains Draft/research-only, not integrated/deployed.
+- PR #141 docs exact-head workflow run 47880100197 passed on f1726b485fe087977f5a97be3cc3ce8e1a35da90.
+- Production/FadeHost unchanged at 3f5c599319b72bfce5c8c758a52d47ccaab59742. No Redeploy.
