@@ -812,3 +812,16 @@ Read-only review of current main.py:
 - The four-hour capture workflow remains manual `workflow_dispatch`; no capture was started in this continuation.
 - Continue to critically assess proposals rather than agree by default. News/LLM remains an optional free-first research proposal only; audit/reuse existing shadow prediction components before creating parallel models. No news/LLM signal may change Strategy B or production filters before independent, cost-aware validation and explicit approval.
 - User action: none now. Do not update FadeHost. Next useful checkpoint is after a fresh qualifying capture date or after PR #144 dependency merge/rebase state changes.
+
+
+
+
+## Follow-up verification — 2026-12-07 17:37 Moscow
+
+- Documentation branch commit `45f4b95c14e9628be5445ddc2e00b3818f14a4a3` is now verified by exact-head PR workflow run `47826162595`: completed successfully. Executed syntax/compile, safe-default import, deterministic addon/reliability/API/scan-diagnostics tests, signal/balance/position-sizing tests, atomic signal/audit persistence tests, Strategy B score/REST/reversal tests, WebSocket reconnect lifecycle tests, bounded BingX historicalTrades probe tests, BCH replay utility tests and early-reversal diagnostic tests all passed. Conditional 7-day diagnostic/replay/backtest steps were skipped.
+- PR #149 current head `7b2917069af72de07648f7a0505721bd82179004`: exact-head PR workflow run `47816359368` passed. Passed compile/import, deterministic strategy/research suite, EVAA helper regression suite, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. The 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and walk-forward stages were skipped. Do not treat this as futures scalping evidence.
+- PR #148 head `deeb61e9265b91aaf80c93a6d3120818a63b016a`: exact-head workflow run `47696063323` passed compile/import, deterministic suite, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. It still needs rebase/retest after #144 merges.
+- PR #144 head `ca7dba2aeae79ffa5811221a471c57f8dfd0d585`: exact-head workflow run `47765589106` passed the same core compile/import, deterministic, EVAA helper, public smoke and 180-day spot–perpetual backtest stages. Optional research stages skipped.
+- All PRs #141/#144/#148/#149 remain open Drafts; review-thread queries returned no inline threads for #144/#148/#149. No merge was performed. Required order remains #144 -> rebase/retest #148 -> merge #148 only after its updated checks -> rebase/retest #149.
+- Production/FadeHost unchanged at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no server update required.
+- Capture coverage still has two qualifying UTC dates; do not lower the four-date threshold. No new capture was started.
