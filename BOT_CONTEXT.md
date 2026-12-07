@@ -1014,3 +1014,11 @@ Read-only review of current main.py:
 - Exact-head CI has not yet appeared. Keep PR Draft and do not deploy. Workflow dispatch is not available in connected GitHub tools.
 - VmRSS/VmHWM are process metrics, not total container/cgroup memory; compare cautiously to FadeHost dashboard. Existing 207/256 MB reading is not proof of a leak.
 - Production/FadeHost unchanged at `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy. PR #149 remains research-only Draft despite passing CI.
+
+
+## Latest continuation checkpoint — 2026-12-07 23:20 Moscow
+- PR #151 admin-only memory diagnostics exact head `bb25759c8c8483356666251a0607f107e6124c13` passed both push CI #47903814330 and exact-head pull_request CI #47903848048. The syntax job succeeded; optional online research/replay/backtest steps were skipped. This is code/test validation, not deployment or trading-edge evidence.
+- Reviewed the PR diff: no new dependencies, DB reads/writes, exchange/network calls or strategy/risk/order changes. The helper reads `/proc/self/status` VmRSS/VmHWM; Telegram /diag_mem is restricted by existing admin allowlist and clearly labels process memory vs container memory. Five helper tests are included in CI.
+- Keep PR #151 Draft; no merge/redeploy/restart now. The user asked to avoid server changes; FadeHost is 256 MB and previous dashboard reading was 207 MB. Deployment would be a separate deliberate action after user approval. Process RSS alone is not total cgroup/container memory.
+- PR #141 docs exact head `683cc7ac2873809023273ce81c1ccf38188a3648` passed exact-head PR CI #47903891464. Still Draft/open; no merge.
+- Production GitHub main and verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no runtime changes. Real orders remain disabled; Strategy B frozen; add-ons disabled.
