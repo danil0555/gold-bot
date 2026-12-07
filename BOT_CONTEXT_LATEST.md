@@ -736,3 +736,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Exact-head CI has not yet appeared. Keep PR Draft and do not deploy. Workflow dispatch is not available in connected GitHub tools.
 - VmRSS/VmHWM are process metrics, not total container/cgroup memory; compare cautiously to FadeHost dashboard. Existing 207/256 MB reading is not proof of a leak.
 - Production/FadeHost unchanged at `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy. PR #149 remains research-only Draft despite passing CI.
+
+
+## 2026-12-07 23:20 Moscow — exact-head memory diagnostics CI verified
+- PR #151 remains Draft/open: https://github.com/danil0555/gold-bot/pull/151. Exact branch head is `bb25759c8c8483356666251a0607f107e6124c13`.
+- Both exact-head checks completed successfully: push workflow #47903814330 and pull_request workflow #47903848048. Job `syntax` passed. Optional 7-day early-reversal diagnostic, BCH replay and 7-day backtest stages were skipped; no market research artifact or trading-edge result is implied.
+- Code review of the PR diff: helper reads only Linux `/proc/self/status` VmRSS/VmHWM and returns unavailable on missing/malformed data; Telegram `/diag_mem` checks the existing `ALLOWED_DIAG_USER_IDS` allowlist and reports process RSS/peak, explicitly not total container usage. No DB, network, exchange, strategy, risk, leverage, add-on or order-execution changes; no new dependencies. Five isolated helper tests are included in CI.
+- CI success is not deployment verification. Keep PR #151 Draft; do not merge/deploy/restart while the user has asked to avoid server changes and the FadeHost 256 MB limit is tight. First obtain measured process RSS only after an explicitly approved deployment window; compare with platform container memory cautiously.
+- PR #141 documentation branch latest head `683cc7ac2873809023273ce81c1ccf38188a3648` also passed exact-head PR workflow #47903891464. PR #141 remains Draft/open; this validates docs only, not a merge.
+- Production GitHub main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production code, runtime DB, Strategy B, add-ons, risk/leverage/TP, exchange behavior or FadeHost deployment changed. No user action / no Redeploy.
+- Next: preserve this CI evidence in the archive; continue code review of the Decision Ledger v2 writer and research pipeline without mixing it into production. Keep the two-date microstructure event study below its four-qualifying-date gate.
