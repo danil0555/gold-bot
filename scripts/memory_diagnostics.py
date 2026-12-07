@@ -20,12 +20,15 @@ def read_process_memory_status(status_path: str | Path = "/proc/self/status") ->
         if not separator or key not in {"VmRSS", "VmHWM"}:
             continue
         parts = remainder.strip().split()
-        if not parts or (len(parts) > 1 and parts[1] != "kB"):
+        if len(parts) != 2 or parts[1] != "kB":
             continue
         try:
-            values[key] = int(parts[0])
+            value = int(parts[0])
         except ValueError:
             continue
+        if value < 0:
+            continue
+        values[key] = value
 
     if "VmRSS" not in values or "VmHWM" not in values:
         return {"available": False, "reason": "memory_fields_missing"}
