@@ -728,3 +728,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - No memory telemetry implementation was found in main.py by code search. FadeHost dashboard 207/256 MB is a point-in-time platform reading; do not infer leak/root cause.
 - Do not lower 205-row indicator minimum, shrink history, remove WS provenance or schedule gc.collect() without measurements. Next step: minimal access-controlled Linux /proc/self/status VmRSS/VmHWM diagnostic, no new dependencies, DB writes or strategy changes. Keep news/LLM/ML outside FadeHost.
 - PR #149 exact-head CI #1275/run 47879752388 succeeded; PR #141 exact-head CI run 47893350364 succeeded on docs head 2d6e891. Both PRs remain open/Draft. Production/FadeHost unchanged at 3f5c599; no Redeploy.
+
+
+## 2026-12-07 22:30 Moscow — PR #151 admin memory diagnostics
+- Draft PR #151: https://github.com/danil0555/gold-bot/pull/151, branch `feature/admin-memory-diagnostics`, current head `bb25759c8c8483356666251a0607f107e6124c13`.
+- Adds dependency-free read-only `/proc/self/status` VmRSS/VmHWM helper and admin-only Telegram `/diag_mem`, protected by existing allowlist. No DB writes/reads, network calls, new dependencies or strategy/risk/order changes. Unit tests cover normal, unavailable, malformed, missing, wrong-unit and negative values.
+- Exact-head CI has not yet appeared. Keep PR Draft and do not deploy. Workflow dispatch is not available in connected GitHub tools.
+- VmRSS/VmHWM are process metrics, not total container/cgroup memory; compare cautiously to FadeHost dashboard. Existing 207/256 MB reading is not proof of a leak.
+- Production/FadeHost unchanged at `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy. PR #149 remains research-only Draft despite passing CI.
