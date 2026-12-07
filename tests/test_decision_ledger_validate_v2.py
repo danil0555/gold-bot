@@ -317,3 +317,13 @@ def test_boolean_schema_version_is_rejected():
     result = validate_events_v2([event])
     assert result["valid"] is False
     assert any("unsupported schema_version" in error for error in result["errors"])
+
+
+
+def test_non_string_decision_id_is_rejected_without_crashing():
+    events = complete_fixture()
+    accepted = next(e for e in events if e["event_id"] == "accept")
+    accepted["decision_id"] = ["not", "a", "string"]
+    result = validate_events_v2(events)
+    assert result["valid"] is False
+    assert any("requires decision_id" in error for error in result["errors"])
