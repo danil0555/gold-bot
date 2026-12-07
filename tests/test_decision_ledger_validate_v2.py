@@ -358,8 +358,15 @@ def test_finished_scan_still_requires_accepted_persistence_reconciliation():
 
 
 def test_scan_lifecycle_events_reject_decision_or_work_item_ids():
-    for event_type in ("scan_started", "scan_finished", "scan_aborted"):
-        events = complete_fixture()
+    fixtures = {
+        "scan_started": [start([])],
+        "scan_finished": complete_fixture(),
+        "scan_aborted": [
+            start([]),
+            envelope("abort-scan-1", "scan-1", "scan_aborted", 1, reason_code="STOP"),
+        ],
+    }
+    for event_type, events in fixtures.items():
         event = next(e for e in events if e["event_type"] == event_type)
         event["work_item_id"] = "unexpected-work-item"
         result = validate_events_v2(events)
