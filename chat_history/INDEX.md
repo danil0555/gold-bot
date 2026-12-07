@@ -203,3 +203,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-07 — Decision Ledger v2 dependency merge and writer rebase](2026-12-07-decision-ledger-v2-merge-and-writer-rebase.md): PR #144 merged into research branch after CI; #148 rebased with lifecycle changes and CI routing; #149 writer-only rebase preserves strict validator safeguards. Current exact-head CI for #148/#149 was still running at archive time. No production changes.
+
+
+- [2026-12-07 — lifecycle merge, writer stack cleanup, export safety review](2026-12-07-ledger-lifecycle-merge-writer-safety.md): #144 and #148 merged into research branch after exact-head CI; #149 rebased as a one-commit/two-file writer-only PR. Export crash-consistency limitation documented and regression added; exact-head #1275 queued. No production changes.
