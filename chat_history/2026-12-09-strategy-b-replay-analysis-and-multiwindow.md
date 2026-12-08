@@ -47,3 +47,16 @@
 3. Set `lookback_hours` to `12`.
 4. Click the green **Run workflow** button.
 5. Send only the resulting run URL. Do not download artifacts or send screenshots.
+
+
+## 12-hour replay #48182110035
+- URL: https://github.com/danil0555/gold-bot/actions/runs/48182110035
+- Successful `main` run at SHA `6049d00b00c44d43cf8431d0633bee8432792590`. Artifact ID `16229012014` downloaded and analyzed directly.
+- Window: 2026-12-08 08:00–20:00 UTC / 11:00–23:00 Moscow. Coverage 14/14 symbols, 720 evaluations each, 10,080 total, no incomplete symbols.
+- Five accepted rows all belong to one BNB-USDT SHORT setup (`setup_key` identical across scans 14:45:02–14:49:02 UTC); count as **one unique setup**, not five. The other 13 symbols had zero.
+- BNB signal snapshot: entry 443.87; SL 446.3176; TP1 439.4643; TP2 436.5272; gross RR 3.0; estimated Net RR 2.23245; score 10; quality 100; ADX 18.626; extension 2.019 ATR; bearish alignment on 1H/4H/15m/5m/1m; BOS down true; VWAP 448.744; volume ratio 0.925; regime range.
+- Minute OHLC touch audit: first target touched 14 minutes after candidate at 14:59 UTC; TP2 never touched; SL first touched at 18:06 UTC. A later stop touch does not erase the earlier hypothetical TP1 touch if the single TP exit was executed, but replay does not simulate actual fill/exit, slippage, fees, funding, latency or alert delivery. No realized PnL claim.
+- First rejection reasons: trend/impulse mismatch 5,348 (53.1%); ADX below threshold 2,880 (28.6%); EMA20 extension/exhaustion 1,830 (18.2%); missing BOS/sweep 17 (0.17%); other 5. These are mutually exclusive first-rejection counters, not a full causal attribution of all downstream gates.
+- Compared with the prior 4h window (zero rows), this 12h interval found one unique setup. Too few independent observations for any threshold changes. Keep production filters unchanged.
+- Production/FadeHost unchanged; last verified runtime SHA remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; no redeploy.
+- Next independent sample: after 2026-12-09 15:00 Moscow, run the same workflow on `main` with `lookback_hours=12`; this yields the next non-overlapping window 00:00–12:00 UTC on Dec 9. Send only run URL.
