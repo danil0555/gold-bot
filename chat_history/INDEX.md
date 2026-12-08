@@ -12,6 +12,14 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- PR #157 open: https://github.com/danil0555/gold-bot/pull/157 — fixes Strategy B replay counting by separating repeated accepted scan rows from unique `setup_key` setups. Exact-head CI #1335 / #48185403457 in progress; wait for pass/merge before next replay.
+
+- [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): 12h run #48182110035 completed 14/14 symbols and 10,080 evaluations. Five accepted rows collapse to one unique BNB SHORT setup (TP1 touched then later SL touch in candle audit; no realized PnL). First rejection: trend mismatch 53.1%, ADX 28.6%, extension/exhaustion 18.2%. No production changes; next non-overlapping 12h window after 15:00 Moscow on Dec 9.
+
+- [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): 4h replay #48179773082 completed with 3,360 evaluations and zero candidates; 25 SHORT-aligned minute rows were four contiguous clusters rejected by extension/structure/ADX. PR #156 multi-window 4/8/12h replay passed exact-head CI #1329 / #48181578756 and merged to main as `6049d00b00c44d43cf8431d0633bee8432792590`. Next: user manually dispatches 12h on main; no FadeHost redeploy.
+
+- [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): run #48179773082 completed across 14 symbols/3,360 minute evaluations with zero builder candidates; 25 SHORT-aligned minute rows collapsed into four clusters and were rejected by extension, structure or ADX gates. PR #156 adds bounded 4/8/12-hour replay and awaits exact-head CI. Production/FadeHost unchanged.
+
 - [2026-12-04 — validator merge, partial-ledger importer and continuity refresh](2026-12-04-validator-importer-continuity.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed. PR #136 docs-only merged into main at `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` after CI #47208808743 passed. PR #138 importer merged research-only at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; exact-head CI #47209697798 and #47209894566 passed (148 deterministic tests + 5 EVAA tests, BingX smoke, 180d spot-perpetual backtest stage). The 180d basis backtest had only 13 closed trades, too few for edge inference. Docs follow-up PR #139 is open. Production unchanged.
 
 - [2026-12-04 — Decision Ledger validator hardening and partial importer](2026-12-04-ledger-validator-and-partial-importer.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed (141 deterministic tests, 5 EVAA tests). New partial-ledger bundle merger is in a separate research branch, pending refreshed-base CI. PR #136 docs update remains open. Production unchanged.
@@ -105,3 +113,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-02 — critical development mandate and self-improvement roadmap](2026-12-02-critical-development-mandate.md): user requires independent project-wide reasoning, strategy research beyond B, a research-only self-improvement loop, more GitHub Actions/artifact automation, and Moscow-time handoffs. Current bot does not yet demonstrably learn from its own signal outcomes or self-modify production.
 
 - PR #127 is open: critical project-wide reasoning mandate, full strategy-space research, research-only self-improvement and automation roadmap, Moscow-time continuation format. Exact head 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; no exact-head CI/status checks visible at latest verification.
+
+
+- [2026-12-09 — production DB guard deployment and Strategy B replay](2026-12-09-strategy-b-replay-checkpoint.md): FadeHost confirmed on PR #153 commit `3ce5c59`; DB backup and startup confirmed in user logs; PR #154 read-only 14-symbol Strategy B replay merged to main as `6c779746d124468d1ce47b137e90ce16a135c3ea` after exact-head CI #1327 passed. Next: manually dispatch the replay workflow on main and send only its run URL. No FadeHost redeploy.

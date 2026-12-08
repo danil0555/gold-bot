@@ -762,3 +762,17 @@ Read-only review of current main.py:
 - PR #129 exact-head run #46976515009 passed on 1c187f96ff36732a05d4653269b702f5bf33a41c: 111 deterministic tests and 5 EVAA helper tests passed; runtime safe-default import, BingX public spot/perpetual smoke and 180d spot-perpetual backtest stage passed.
 - Optional research stages skipped by workflow conditions are not to be described as run.
 - Keep PR #129 draft until the 4h capture artifact is inspected and the CEX profile has been exercised on real capture data. No production integration yet.
+
+
+## 2026-12-09 — verified FadeHost redeploy and Strategy B replay
+
+- FadeHost manually redeployed to `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8` after PR #153. User-supplied log confirms DB backup `backups/trading_bot_v9_pre_migration_20261208_223034.db` (UTC timestamp), DB ready, 1357 BingX contract rules, Telegram polling, WebSocket 14/14 and real orders disabled. No subsequent FadeHost deploy has occurred or is required for research-only PR #154.
+- User cannot upload screenshots/files or copy directory contents. Do not request these; prefer direct GitHub workflow URLs and use GitHub artifact access when available.
+- PR #154 adds only `.github/workflows/strategy-b-current-universe-replay.yml`, merged to main as `6c779746d124468d1ce47b137e90ce16a135c3ea` after exact-head Python CI #1327 / run `48178628247` passed. No runtime source, DB/schema, risk, leverage, SL/TP, add-on or execution changes.
+- Workflow replays exact production `build_signal_b` candidate builder on all 14 production USDT-M symbols across latest fully closed 4h UTC block, with one evaluation per closed 1m candle. It fetches public BingX candles only and uploads per-symbol reports plus summary, retained 7 days. It does not validate live quote stage, fills, funding, actual PnL or profitability.
+- Production `analyze_market_symbol` calls `build_signal_b(..., quote=None, diagnostics=...)` before fetching live quote snapshot, matching the replay boundary.
+- Live scan sample: BTC, BNB and DOGE rejected for incomplete multi-timeframe trend/impulse agreement; ETH, SOL, XRP and AVAX rejected for ADX below threshold. These are valid candidate rejections, not a scanner failure. Do not weaken filters based on this short sample.
+- Direct workflow link: https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml . User action: branch `main` -> Run workflow -> send resulting run URL only; no screenshots, copied logs or artifact download required.
+- Root `/data/backups` and app-relative `/data/app/backups` are distinct. Default relative backup path is under `/data/app`. The user reported root-level folder empty; startup log now confirms a relative backup path. Do not infer the contents of either directory from the other.
+- Strategy B gates and production settings remain unchanged. Preserve real-order-disabled, Strategy A baseline, risk 10%, leverage 5x, add-ons C/D/E disabled, and user-facing one-TP preference. A 4h gate replay is a diagnostic snapshot only; require multiple independent days/regimes and cost-aware walk-forward/holdout before proposing any production rule change.
+- Dated archive: `chat_history/2026-12-09-strategy-b-replay-checkpoint.md`.
