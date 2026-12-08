@@ -1059,3 +1059,12 @@ Read-only review of current main.py:
 - PR #141 documentation branch remains Draft; latest pre-update exact-head PR CI #1303 passed, but this new archive/context update needs fresh CI.
 - Microstructure sample remains only two qualifying UTC dates (Dec 2 and Dec 7). A user-started 4.5h capture around 00:59 Moscow Dec 8 may add Dec 8 as third qualifying UTC date if coverage includes >=60 paired closed minutes per symbol. A separate qualifying Dec 9 capture will still be needed for four-date threshold. Correct UI link: https://github.com/danil0555/gold-bot/actions/workflows/microstructure-capture.yml. duration_hours=4.5; leave default symbols unchanged. Public read-only data; does not affect FadeHost.
 - Production main and last verified FadeHost deployed SHA remain 3f5c599319b72bfce5c8c758a52d47ccaab59742. No production merge/deployment, no Redeploy. Real orders off; add-ons off.
+
+
+## Latest checkpoint — 2026-12-08 10:26 Moscow
+- User-launched capture run #47929786318 completed successfully from main SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`. Raw artifact #16126696009; event report #16126815748. SQLite integrity ok; 7 symbols, 1,687 closed candles, 1,680 paired feature rows, 3,360 derivatives snapshots. Per symbol: 240 feature minutes total, 117 on UTC Dec 7 and 123 on Dec 8. Actual duration about 4h (not 4.5h; run input screenshot showed `4`).
+- Verified independent-day coverage from runs #46935600634, #47768373323 and #47929786318: Dec 2, Dec 7, Dec 8 = 3 qualifying UTC days/symbol. Need Dec 9 as fourth day with >=60 paired closed minutes/symbol. Do not lower aggregate gate (4 days, >=60 min/day).
+- Standalone event study at fixed 12 bps still insufficient independent clusters (2 clusters); no hypothesis approved. 15m OI sell-pressure SHORT mean net +2.741 bps, n=23, only 2 clusters; exploratory only.
+- Aggregation workflow: `.github/workflows/microstructure-multicapture-aggregate.yml`; requires successful run IDs and strict 4-day gate. User must manually dispatch a Dec 9 UTC capture (suggest 03:00 Moscow on Dec 9, duration 2.5h minimum or default 4h), then provide run URL. GitHub connector cannot dispatch workflow_dispatch.
+- PR #149 post-merge research CI #1309/run 47929073238 success; PR #141 exact-head docs CI #1311/run 47929180785 success. PR #141 and #151 remain Draft/open.
+- Production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes/deployment, no Redeploy. Real orders off; add-ons off.
