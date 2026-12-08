@@ -367,11 +367,21 @@ def backup_and_verify_db() -> Path | None:
         return None
     try:
         with db() as con:
-            check = con.execute("PRAGMA integrity_check").fetchone()
-            if not check or str(check[0]).lower() != "ok":
-                log.warning("integrity_check до бэкапа не ok: %s", check)
+            integrity_rows = con.execute("PRAGMA integrity_check").fetchall()
+            if (
+                len(integrity_rows) != 1
+                or str(integrity_rows[0][0]).lower() != "ok"
+            ):
+                raise RuntimeError(
+                    f"Исходная БД не прошла integrity_check: {integrity_rows[:5]}"
+                )
+            fk_violation = con.execute("PRAGMA foreign_key_check").fetchone()
+            if fk_violation is not None:
+                raise RuntimeError(
+                    f"Исходная БД содержит нарушение внешнего ключа: {tuple(fk_violation)}"
+                )
     except Exception:
-        log.exception("Не удалось проверить БД перед бэкапом")
+        log.exception("Исходная БД не прошла обязательную проверку перед бэкапом")
         return None
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
