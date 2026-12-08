@@ -60,3 +60,10 @@
 - Compared with the prior 4h window (zero rows), this 12h interval found one unique setup. Too few independent observations for any threshold changes. Keep production filters unchanged.
 - Production/FadeHost unchanged; last verified runtime SHA remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; no redeploy.
 - Next independent sample: after 2026-12-09 15:00 Moscow, run the same workflow on `main` with `lookback_hours=12`; this yields the next non-overlapping window 00:00–12:00 UTC on Dec 9. Send only run URL.
+
+
+## Replay-report correction PR #157
+- The 12h run's five accepted BNB rows share the same `setup_key` across five consecutive minute evaluations. This is one unique setup, not five.
+- PR #157: https://github.com/danil0555/gold-bot/pull/157, branch `research/replay-unique-setup-counts`, head `094415651e2648b15b3fd1133342a5603258ed1b`. It adds explicit accepted-row vs unique-setup counts to the research workflow artifact and summary.
+- Exact-head CI run #1335 / `48185403457` in progress at last check. Do not merge until it passes.
+- Do not dispatch next replay before PR #157 is merged. Once merged, run a non-overlapping 12h sample after 15:00 Moscow on Dec 9 (00:00–12:00 UTC).
