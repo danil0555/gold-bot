@@ -762,3 +762,349 @@ Read-only review of current main.py:
 - PR #129 exact-head run #46976515009 passed on 1c187f96ff36732a05d4653269b702f5bf33a41c: 111 deterministic tests and 5 EVAA helper tests passed; runtime safe-default import, BingX public spot/perpetual smoke and 180d spot-perpetual backtest stage passed.
 - Optional research stages skipped by workflow conditions are not to be described as run.
 - Keep PR #129 draft until the 4h capture artifact is inspected and the CEX profile has been exercised on real capture data. No production integration yet.
+
+
+## Audit correction — current production-main Strategy B and WebSocket provenance — 2026-12-05
+- Re-inspected production `main.py` at main SHA `d3108b63cf8e99f46282dca93288198654487f54` (blob `f7146677f4f59ef624c396e13453cca9236af3a3`). Two older open-risk notes in this context are now superseded by current source:
+  1. Strategy B quality scoring is centralized in `_strategy_b_quality_score(score, net_rr, vol_ratio, spread_pct)`. `build_signal_b()` and `enrich_signal_with_live_data()` both call this helper; the volume-ratio bonus is therefore shared in the inspected source. The old warning about candidate/live quality-score formula drift must not be repeated as a current defect. Preserve regression tests if this helper changes.
+  2. `analyze_market_symbol()` keeps BingX REST klines authoritative for Strategy B. A fresh/continuous trade-built WebSocket 1m frame is logged as `WS_1M_DIAGNOSTIC_ONLY` and is not substituted into B. The old warning that WS trade-built candles may silently replace REST candles is superseded for this inspected main revision.
+- These are static source findings only; they do not prove the FadeHost deployed SHA or live runtime matches this main commit. The user has no verified deployed SHA in the current checkpoint.
+- Other production persistence limitations remain: accepted signal rows are persisted, while rejected candidates and complete point-in-time feature snapshots are not yet durably recorded; no complete live outcome attribution or autonomous learning loop exists.
+- Do not change Strategy B, risk, leverage, add-on activation, DB/schema or deployment as part of this documentation correction.
+
+
+## Follow-up — Decision Ledger v2 incremental lifecycle CI — 2026-12-06 23:52 Moscow
+- PR #148 exact-head CI #1215 (run 47696063323) completed successfully on deeb61e9265b91aaf80c93a6d3120818a63b016a. All 12 executed steps passed: compile, dependency installation, safe-default import, deterministic strategy/research tests, EVAA helper regressions, read-only public BingX spot-perpetual smoke and 180-day spot-perpetual historical backtest. EVAA historical source audit, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure smoke/event study and 180-day walk-forward stages were skipped by workflow conditions. No artifacts were published. This is code/pipeline validation, not evidence of futures-scalping edge.
+- PR #148 remains Draft and correctly targets PR #144's validator branch. It changes open/aborted scan semantics so missing accepted persistence reconciliation is pending/incomplete; finished scans still require exactly one reconciliation. Three regression tests cover open pending lifecycle, open missing work item and strict finished lifecycle. Do not merge #148 before #144; after #144 merges, rebase/retest #148 exact head.
+- PR #144 remains Draft on research base; PR #147 remains separate design-only Draft. PR #143 is still v1 writer and must not be paired with the v2 validator. Next implementation must be a separate v2 synchronous sidecar writer, validated by writer->JSONL->v2-validator round-trip, exact replay/conflict, atomic rollback, schema refusal and no-clobber export tests. Keep async adapter deferred until sync interoperability passes.
+- PR #141 documentation branch exact-head CI run 47696161309 completed successfully on 8d081a65f28a049190fbdc82ff699d3a0a32b5b7: compile/import, safe-default checks and deterministic production regression groups passed. The PR remains Draft; this validates the current docs head, not a merge to main.
+- Production main and FadeHost remain at 3f5c599319b72bfce5c8c758a52d47ccaab59742; no production code, DB/schema, Strategy B, add-on, risk/leverage/SL/TP, exchange behavior or deployment changed in this follow-up. User does not need to redeploy.
+
+
+## Follow-up — synchronous Decision Ledger v2 writer prototype — 2026-12-07 00:34 Moscow
+- Opened Draft PR #149, branch research/decision-ledger-v2-sqlite-writer, stacked on PR #148. It adds scripts/decision_ledger_writer_v2.py and tests/test_decision_ledger_writer_v2.py; existing v1 writer is unchanged. No production integration.
+- Writer design: new sidecar user_version=2; preflight existing DB before WAL mode changes; exact schema object/DDL verification; append-only event and metadata triggers; canonical sorted JSON and SHA-256; BEGIN IMMEDIATE atomic append; exact committed replay is idempotent; same event ID with changed payload is rejected; full affected-scan prospective history is checked with validate_events_v2 before COMMIT; durable acknowledgment only after commit; JSONL plus companion manifest use fsynced temp files and no-clobber hard-link publication.
+- Exact-head CI #1220 run 47704391192 passed on earlier head fd5cd4ef17a947f352be0a22dcef125da18813fe: compile, safe-default import, deterministic strategy/research suite 181 passed, EVAA helper suite 5 passed. After adding two reopen/empty-file tests, current head is e1e4c6c94c4e099d28e1110eb933a866c193133f and CI #1222 run 47704518896 is still in progress at this checkpoint. Do not claim current-head success until it completes.
+- PR #149 remains Draft, base research/decision-ledger-v2-open-scan-lifecycle; dependency chain is PR #144 -> PR #148 -> PR #149. Do not merge out of order. Rebase and rerun exact-head CI after each base merge.
+- Tests cover incremental accepted->persisted lifecycle, writer->JSONL->validator round-trip, v1 DB refusal without file mutation, unknown schema object refusal, append-only triggers, exact replay/conflict, transaction rollback, independent scan/work-item sequence namespaces, cross-scan event ID uniqueness, no-clobber export, aborted incomplete export, clean DB reopen and empty-file initialization.
+- Known limits: embedded manifest remains unauthenticated; filesystem must honor SQLite/WAL/fsync semantics; this proves no strategy edge or profitability. No production code, DB, strategy, risk/leverage/SL/TP, exchange behavior or FadeHost deployment changed. No Redeploy is required.
+
+
+## CI completion — Decision Ledger v2 writer current head — 2026-12-07 00:36 Moscow
+- Update to the prior pending checkpoint: PR #149 current head e1e4c6c94c4e099d28e1110eb933a866c193133f passed exact-head CI #1222, run 47704518896.
+- Executed deterministic strategy/research suite passed: 183 tests; EVAA helper regression suite passed: 5 tests. Python compile and safe-default import passed. Additional reopen/strict-DDL and pre-created empty-file initialization tests are included in the 183 passing tests.
+- Conditional BingX spot-perpetual smoke/backtests, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and 180-day walk-forward stages were skipped. No artifacts or strategy-edge result are implied.
+- PR #149 remains Draft, stacked on #148; #148 remains stacked on #144. Required order #144 -> #148 -> rebase/retest #149. No merge performed.
+
+
+## 2026-12-07 — afternoon continuation
+- PR #149 current head: `7b2917069af72de07648f7a0505721bd82179004`. Push CI #1240 (run `47816353421`) and PR CI #1241 (run `47816359368`) both completed successfully. The PR workflow passed Python compilation, safe-default import, deterministic strategy/research tests, EVAA helper regression tests, read-only public BingX spot–perpetual smoke and the 180-day spot–perpetual historical backtest. The 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure smoke/event study and 180-day walk-forward stages were skipped by conditions. Do not interpret this as futures-scalping edge or profitability evidence.
+- The #149 code changes on the latest head address both previously identified review defects: exact integer schema-version enforcement (rejecting `2.0` and `true`) and exact-replay verification of denormalized indexed columns against the canonical event. Regression tests cover both cases. PR remains Draft; CI success is not a reason to merge before dependency reconciliation and review.
+- PR #148 exact-head CI #1215 (run `47696063323`) completed successfully on `deeb61e9265b91aaf80c93a6d3120818a63b016a`; executed steps included compile, safe-default import, deterministic tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. It still needs rebase/retest against the final merged #144 base before merge.
+- PR #144 exact-head CI #47765589106 passed on `ca7dba2aeae79ffa5811221a471c57f8dfd0d585`. Keep Draft pending review and sequence reconciliation.
+- PR #141 documentation branch exact-head CI #1238 (run `47816218005`) passed on the current docs head `ae7ed8f8d55eeb6c5ddb484f0a027a3eb8b08077`. Executed compile/import, safe-default checks and deterministic add-on/reliability/API/scan-diagnostics, signal/balance/position-sizing, atomic persistence/audit-event, Strategy B score/REST/reversal and WebSocket lifecycle regression groups all passed. Conditional 7-day diagnostic/replay/backtest steps were skipped.
+- Required sequence remains #144 → #148 → #149. #144 is the validator base; #148 carries incremental open-scan lifecycle semantics; #149 is the v2 SQLite writer stacked on #148. Do not merge out of order. After #144 merges, rebase #148 and rerun exact-head CI; after #148 merges, rebase #149 and rerun exact-head CI.
+- No unresolved inline review threads were returned for #144/#148/#149 at this check. Earlier review concerns have corresponding code/tests in current #144/#149 heads, but independent review and branch-stack reconciliation remain required.
+- PR #149 description previously cited old head `e1e4c6c...`; update it to current `7b291706...` and current CI results before treating the PR record as current.
+- No production code, DB/schema, Strategy B, add-on activation, risk/leverage/SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed. Production and FadeHost remain at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy is required.
+- Latest capture run #47768373323 (2026-12-07) and prior run #46935600634 (2026-12-02) provide two qualifying UTC dates. Coverage gate remains at four qualifying dates per symbol with at least 60 paired closed minutes/day; two additional qualifying dates are still required.
+- The pooled exploratory event study remains underpowered (two independent date clusters) and all four tested directional hypotheses had negative mean net returns at the assumed 12 bps round-trip cost. This is not a validated strategy rejection, nor a reason to loosen Strategy B or activate add-ons.
+- The four-hour capture workflow remains manual `workflow_dispatch`; no capture was started in this continuation.
+- Continue to critically assess proposals rather than agree by default. News/LLM remains an optional free-first research proposal only; audit/reuse existing shadow prediction components before creating parallel models. No news/LLM signal may change Strategy B or production filters before independent, cost-aware validation and explicit approval.
+- User action: none now. Do not update FadeHost. Next useful checkpoint is after a fresh qualifying capture date or after PR #144 dependency merge/rebase state changes.
+
+
+
+
+## Follow-up verification — 2026-12-07 17:37 Moscow
+
+- Documentation branch commit `45f4b95c14e9628be5445ddc2e00b3818f14a4a3` is now verified by exact-head PR workflow run `47826162595`: completed successfully. Executed syntax/compile, safe-default import, deterministic addon/reliability/API/scan-diagnostics tests, signal/balance/position-sizing tests, atomic signal/audit persistence tests, Strategy B score/REST/reversal tests, WebSocket reconnect lifecycle tests, bounded BingX historicalTrades probe tests, BCH replay utility tests and early-reversal diagnostic tests all passed. Conditional 7-day diagnostic/replay/backtest steps were skipped.
+- PR #149 current head `7b2917069af72de07648f7a0505721bd82179004`: exact-head PR workflow run `47816359368` passed. Passed compile/import, deterministic strategy/research suite, EVAA helper regression suite, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. The 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and walk-forward stages were skipped. Do not treat this as futures scalping evidence.
+- PR #148 head `deeb61e9265b91aaf80c93a6d3120818a63b016a`: exact-head workflow run `47696063323` passed compile/import, deterministic suite, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest. It still needs rebase/retest after #144 merges.
+- PR #144 head `ca7dba2aeae79ffa5811221a471c57f8dfd0d585`: exact-head workflow run `47765589106` passed the same core compile/import, deterministic, EVAA helper, public smoke and 180-day spot–perpetual backtest stages. Optional research stages skipped.
+- All PRs #141/#144/#148/#149 remain open Drafts; review-thread queries returned no inline threads for #144/#148/#149. No merge was performed. Required order remains #144 -> rebase/retest #148 -> merge #148 only after its updated checks -> rebase/retest #149.
+- Production/FadeHost unchanged at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no server update required.
+- Capture coverage still has two qualifying UTC dates; do not lower the four-date threshold. No new capture was started.
+
+
+
+
+## Independent validator audit — 2026-12-07 evening
+
+- Code review of PR #144 validator found an input-hardening defect: malformed JSON `decision_id` values such as arrays could be recorded as invalid and then crash a set comprehension with uncaught `TypeError`, instead of returning a structured invalid report.
+- Fixed on `research/decision-ledger-v2-validator`: only non-empty string decision IDs enter the set. Added regression test `test_non_string_decision_id_is_rejected_without_crashing`.
+- Latest PR #144 branch head: `c01ac5012fa29c18c27f33ba73a5d7ac16835122`. This exact head has not yet had a workflow run. Workflow `.github/workflows/python-validation.yml` supports `workflow_dispatch`; user can manually run it on branch `research/decision-ledger-v2-validator` if no PR run appears.
+- Confirmed PR #144 validator branch and PR #148 lifecycle branch diverged from `ea521043110e160af61033977c11e046569aee11`: #144 branch is 2 commits ahead, #148 branch is 2 commits ahead. #148's prior successful CI used old validator base and is not integration proof. Reconcile/rebase after #144 latest head is validated, then rerun #148 CI.
+- PR #149 current head CI remains green but it is stacked on the current old #148 branch. Do not merge any part of the stack until dependencies are reconciled and exact-head CI is green.
+- No production code, runtime DB, Strategy B, addons, risk, leverage, SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed. No Redeploy required.
+
+
+
+
+## Latest CI and dependency checkpoint — 2026-12-07
+
+- PR #144 validator head `c01ac5012fa29c18c27f33ba73a5d7ac16835122`: push workflow run `47844918843` passed. Compile/import, deterministic strategy/research suite including Decision Ledger tests, and EVAA helper regression suite passed. Exact-head PR workflow run `47844926855` was still running the 180-day read-only spot–perpetual backtest at the last check; do not claim PR CI success until complete.
+- The new malformed decision-ID fix and regression test are committed to the validator branch. The test proves a list-valued decision_id returns a validation failure rather than throwing TypeError.
+- Updated branch comparison: validator branch (#144) is 4 commits ahead of common ancestor `ea521043110e160af61033977c11e046569aee11`; lifecycle branch (#148) is 2 commits ahead; branches are diverged. The earlier #148 CI run is not integration evidence for the latest validator commits. Rebase #148 onto #144 head only after #144 exact-head PR CI passes, then rerun #148 CI.
+- PR #149 writer CI remains successful on its own prior head but is stacked on the unreconciled #148 branch; do not merge.
+- Docs branch latest head from the preceding update was `46705e0aba6278bda67e6d9d24521df4f50b14b3`; no exact-head workflow was returned for that docs head. Keep PR #141 Draft.
+- No production/FadeHost changes; production runtime remains verified at `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No Redeploy.
+
+
+## 2026-12-07 validator CI and lifecycle rebase
+
+# 2026-12-07 — validator CI completion and lifecycle rebase
+
+## Verified exact-head CI for PR #144
+- PR #144 head `c01ac5012fa29c18c27f33ba73a5d7ac16835122` completed exact-head pull_request workflow run #1250, run ID `47844926855`, conclusion `success`.
+- Compile, dependency install, safe-default import, deterministic strategy/research tests, EVAA helper regression tests, read-only public BingX spot–perpetual smoke and 180-day spot–perpetual backtest passed.
+- Conditional EVAA historical audit, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure smoke/event study and 180-day walk-forward stages were skipped. This is not futures-scalping edge evidence.
+
+## PR #148 lifecycle rebase
+- Rebased PR #148's lifecycle changes onto the exact PR #144 head above.
+- New PR #148 head: `6bf6cef817673bdda960ad287dc49e086db71f71`.
+- Branch comparison is now clean: #148 is exactly one commit ahead of #144 and zero commits behind; only `scripts/decision_ledger_validate_v2.py` and its test file differ.
+- The rebased validator retains the malformed non-string `decision_id` crash fix from #144. It also keeps accepted persistence reconciliation pending/incomplete in open/aborted scans, while finished scans require exactly one reconciliation.
+- Added/retained three lifecycle regression tests: open accepted item pending persistence, open missing work item, and finished scan missing reconciliation.
+- PR #148 remains Draft. Prior CI #1215 (`47696063323`) validated only the pre-rebase head `deeb61e...`, not the new head. No exact-head workflow run/status has appeared for `6bf6cef...`; do not merge until it is validated.
+
+## CI trigger finding
+- Inspected `.github/workflows/python-validation.yml` at PR #144 base head. Push branch filters do not include `research/decision-ledger-v2-open-scan-lifecycle`; pull_request base-branch filters include only `main` and `research/market-walkforward-regimes`, not `research/decision-ledger-v2-validator`.
+- This explains why the rebased stacked PR #148 has no automatically triggered exact-head run. The old #148 CI run was on its former target/head and is not reusable.
+- Next engineering task: provide a safe CI route for this stacked research PR (e.g. explicitly extend the research workflow trigger on the validator branch, or use a temporary validation PR targeting an already-enabled base). Do not merge or claim CI success until exact-head tests complete.
+
+## Dependency and production safety
+- Required research dependency order remains #144 -> #148 -> rebase/retest #149.
+- PR #149 remains Draft and must be reconciled after #148 is finalized; its prior successful CI does not validate any future rebase.
+- No production main.py, database/schema, Strategy B, add-on activation, risk/leverage/SL/TP, BingX orders, Telegram behavior or FadeHost deployment changed.
+- Production/FadeHost remain at verified SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy is required.
+
+## Standing project instructions
+- Challenge user proposals instead of agreeing automatically; review project-wide context.
+- Preserve Strategy B and production risk/execution settings. Keep all new ledger/news/LLM work research-only until independently validated and explicitly approved.
+- Keep the user’s manual actions minimal; report exact server update requirement only after a production merge.
+
+
+# 2026-12-07 — Decision Ledger v2 dependency merge and writer rebase
+
+## PR #144 merged into research branch
+- PR #144 exact-head CI #1250, run `47844926855`, passed on `c01ac5012fa29c18c27f33ba73a5d7ac16835122`.
+- Merged PR #144 into `research/market-walkforward-regimes` only. Merge commit: `76b7734cddb6563bd6af8678f932a1a5cc7f658b`.
+- This does not merge to production `main`; no FadeHost deployment.
+
+## PR #148 lifecycle rebase and workflow routing
+- PR #148 was rebased onto the merged research base. Current head: `92e3df9a8960e39981762d00facdcfe5d01bcc36`.
+- Branch comparison against `research/market-walkforward-regimes`: exactly 1 commit ahead, 0 behind. Diff is limited to validator lifecycle behavior, its regression tests, and CI wiring.
+- The current validator retains the malformed non-string `decision_id` crash guard and exact integer schema_version validation from PR #144.
+- PR #148 exact-head CI run #1267 (`47878839691`) was still in progress at archive time; push run #1266 (`47878827757`) passed compile/import, deterministic tests and EVAA helper tests, while external/backtest stages were skipped on push.
+- CI workflow now includes the lifecycle branch as a PR base and a conditional writer test step that runs only for PR head `research/decision-ledger-v2-sqlite-writer`. This is intended to let the stacked writer PR receive the correct tests after lifecycle branch merges.
+- Temporary validation PR #150 was closed unmerged after its exact-head CI #1259 (`47852561131`) passed.
+
+## PR #149 SQLite writer rebase and review
+- Writer-only change rebased onto current lifecycle head `92e3df9a8960e39981762d00facdcfe5d01bcc36`.
+- Current writer head: `aa2882c8c1b06fab63c872fdcc511a4ad404b966`.
+- Branch comparison: exactly 1 commit ahead, 0 behind. Diff contains only `scripts/decision_ledger_writer_v2.py` and `tests/test_decision_ledger_writer_v2.py`.
+- Important cross-review correction: the old writer branch had a validator diff that weakened exact schema_version typing (it allowed numeric `2.0`) and removed the non-string decision_id guard. These validator changes were deliberately NOT transplanted. Current base's strict `type(value) is int` rule and malformed-ID handling are preserved.
+- Exact-head push run #1268 (`47878900935`) and PR run #1269 (`47878920075`) were in progress at archive time; deterministic tests had started. Do not merge until the writer-specific test step and full PR workflow pass.
+- PR #149 remains Draft.
+
+## Production and runtime safety
+- Production `main` remains unchanged at verified deployed SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`.
+- No FadeHost Redeploy.
+- No `main.py` instrumentation, production DB/schema access, Strategy B changes, add-on activation, risk/leverage/SL/TP changes, Telegram changes, BingX orders or auto-trading.
+- All Decision Ledger v2 work remains a disconnected research-only sidecar prototype; no automatic learning or production signal influence.
+- Existing microstructure evidence remains insufficient for strategy promotion: only two qualifying UTC dates so far, negative exploratory net markouts under the fixed 12 bps cost assumption, and incomplete execution/funding calibration.
+
+## Next sequence
+1. Complete exact-head CI for #148 and merge it into the research branch only after success.
+2. Confirm #149 remains exactly one commit ahead of the merged lifecycle base and run exact-head CI.
+3. Independently review SQLite schema preflight, durability, append/replay, corruption handling and export atomicity before considering merge.
+4. Keep #149 Draft if any test, provenance, durability or API-contract concern remains.
+5. No production integration until a separate instrumentation design is approved, production DB backup/integrity/FK evidence is reviewed, shadow parity is demonstrated, and a human-reviewed promotion gate is met.
+
+## Standing user instructions
+- Challenge ideas rather than agree automatically; explicitly state when a proposed feature is premature or harmful.
+- Continue reviewing the whole repo and existing work, avoid duplicate modules.
+- Minimize user manual actions and report precise server-update requirements only after a production change is merged.
+- Maintain cross-chat continuity by updating this context archive at milestones.
+
+
+# 2026-12-07 — lifecycle merge, writer stack cleanup, export safety review
+
+## Research-only merges completed
+- PR #144 merged into `research/market-walkforward-regimes` as `76b7734cddb6563bd6af8678f932a1a5cc7f658b`, after exact-head PR CI #1250 passed.
+- PR #148 merged into the same research branch as `eb8bdacf0b49ef50da182ce86b80cc66cbea3c39`, after exact-head PR CI #1267 passed.
+- Both merges are on the research branch only. Neither was merged to production `main`.
+
+## PR #149 writer stack
+- Writer branch rebased onto the merged research base; current head `b9297722e78ce368b83c0871c73a40754ed0c297`.
+- Branch comparison against `research/market-walkforward-regimes`: exactly 1 commit ahead, 0 behind. Diff contains only `scripts/decision_ledger_writer_v2.py` and `tests/test_decision_ledger_writer_v2.py`.
+- PR #149 retargeted to `research/market-walkforward-regimes`; remains Draft.
+- Exact-head PR CI #1275 (`47879752388`) is queued at archive time; push CI #1274 (`47879742042`) is running. Prior run #1269 passed the writer-specific tests on the preceding head but is not current-head evidence.
+- The previous validator regression from the old writer branch was deliberately not carried forward: strict exact integer `schema_version` and malformed non-string `decision_id` handling remain unchanged in the merged base.
+
+## Export crash-consistency correction
+- Independent review found that two hard-link operations cannot make a JSONL+manifest pair crash-atomic.
+- Updated writer docstring and comments: JSONL is linked first, manifest last as commit marker; consumers must require both files and verify the manifest SHA-256. A process crash between links can leave an orphan JSONL without a manifest; that orphan is incomplete and must not be consumed. The writer refuses to overwrite pre-existing paths.
+- Added regression test `test_export_rolls_back_jsonl_if_manifest_publication_fails` to verify ordinary failure on the second link removes the first link. This does not claim to simulate abrupt process termination.
+- Latest writer head `b929772...` includes this correction and requires fresh exact-head CI.
+
+## CI details and limitations
+- PR #148 exact-head CI #1267 passed compile/import, deterministic tests, EVAA helper regression tests, read-only public BingX spot–perpetual smoke and 180-day spot–perpetual backtest.
+- Conditional futures portfolio, microstructure and walk-forward stages were skipped. Do not treat these validations as proof of futures scalping edge.
+- Writer PR CI must execute its conditional writer-specific tests and complete its exact-head workflow before merge.
+- Writer remains research-only; no production event writer or automatic learning loop.
+
+## Production and runtime safety
+- Production `main` and FadeHost remain at verified deployed SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`.
+- No Redeploy.
+- No `main.py` instrumentation, production DB/schema access, Strategy B changes, add-on activation, risk/leverage/SL/TP changes, Telegram changes, BingX orders or auto-trading.
+- Existing microstructure evidence remains insufficient for strategy promotion: only two qualifying UTC dates, negative exploratory net markouts under fixed 12 bps assumed cost, and incomplete execution/funding calibration.
+
+## Next steps
+1. Wait for exact-head PR CI #1275 on writer head `b929772...`.
+2. If all tests pass, independently review the sidecar schema, preflight, WAL durability, append/replay, corruption handling and export semantics.
+3. Keep PR #149 Draft if any provenance, durability, or contract issue remains.
+4. No production integration until a separately approved instrumentation design, production DB backup/integrity/FK review, shadow parity and human-reviewed promotion gate exist.
+
+## Standing user instructions
+- Challenge ideas rather than agree automatically; explicitly say when a feature is premature or harmful.
+- Review whole repo and existing work; avoid duplicate modules.
+- Minimize user manual actions and state exact server update requirements only after a production change is merged.
+- Maintain cross-chat continuity with milestone archive updates.
+
+
+## 2026-12-07 20:40 Moscow — writer exact-head CI progress
+- PR #149 current head remains `b9297722e78ce368b83c0871c73a40754ed0c297`, one commit ahead/zero behind research base.
+- Exact-head PR workflow #1275, run `47879752388`: compile/import, deterministic suite, writer-specific tests (including second-link rollback), EVAA helper tests and public BingX spot–perpetual smoke all passed.
+- The 180-day spot–perpetual backtest is still running; no final workflow conclusion yet. Do not merge before completion.
+- Push CI #1274 passed deterministic stages; conditional research stages were skipped.
+- PR #149 remains Draft. No production changes or FadeHost redeploy.
+
+
+## 2026-12-07 — FadeHost memory budget and writer CI completion
+- User screenshot: FadeHost Free uses 207/256 MB RAM (~80.9%), leaving ~49 MB; warning near memory limit. Disk 0.5/3 GB. Deployed SHA shown as 3f5c599, matching verified deployed production SHA 3f5c599319b72bfce5c8c758a52d47ccaab59742.
+- This is a point-in-time dashboard reading, not a measured peak or proof of a leak. Do not restart/redeploy as a memory fix.
+- Read-only production code audit: pandas and numpy are imported; 14 symbols × five timeframes; KLINE_LIMIT=300, MIN_CANDLE_ROWS=205; candle_cache stores per-symbol/timeframe DataFrames and returns copies; Strategy B creates enriched copies/intermediate Series for all five timeframes. WS trade-ID history is capped at 5,000 per symbol; WS closed-candle buffer is capped at 300 per symbol; reconnect clears WS candle/current-minute buffers.
+- Potential memory work: profile actual RSS during startup, complete 14-symbol scan, WS reconnect and sustained operation; then test reductions in unnecessary DataFrame copies and per-minute pd.concat churn. Do not lower history below 205 or weaken candle continuity/WS provenance. No leak or dominant root cause established.
+- Keep news/LLM/ML research outside FadeHost; no torch/transformers/model weights or historical datasets in the 256 MB process. Keep production dependencies lean. If measured peak remains unsafe after low-risk optimizations, recommend more RAM rather than fragile garbage-collection hacks.
+- PR #149 exact-head PR workflow #1275/run 47879752388 on b9297722e78ce368b83c0871c73a40754ed0c297 completed successfully. Conditional optional market-research stages were skipped; no edge/profitability inference. PR remains Draft/research-only.
+- PR #141 docs exact-head workflow run 47880100197 passed on f1726b485fe087977f5a97be3cc3ce8e1a35da90; a later archive-only head fe75335c1eed36eefa485f1d5150d0dc144e144f now needs its own exact-head CI.
+- Production/FadeHost unchanged at 3f5c599319b72bfce5c8c758a52d47ccaab59742. No Redeploy.
+
+
+## 2026-12-07 21:38 Moscow — CI verification follow-up
+- PR #141 documentation branch exact head `1526b33cf5c906f7dd42fba6d618c2b57468f136` passed exact-head PR workflow #47886003661 (completed/success). This validates the current docs head, not just the preceding commit. PR #141 remains Draft/open for review.
+- PR #149 writer exact head `b9297722e78ce368b83c0871c73a40754ed0c297` exact-head PR workflow #47879752388 completed/success. Passed compile/import/safe-default checks, deterministic strategy/research tests, writer-specific regression tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day read-only spot–perpetual historical backtest. Optional EVAA audit, 7-day backtest, $100 futures portfolio, cross-sectional/BingX-only research, microstructure and walk-forward stages were skipped. Passing CI validates code/test integrity, not a trading edge. PR #149 remains Draft, research-only, unmerged and not deployed.
+- FadeHost screenshot still reports 207/256 MB (~81%) on the deployed production SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No new memory telemetry is available; do not claim a leak or patch memory blindly. No Redeploy.
+- Next technical gate: independent review of writer durability/replay/schema/export semantics; separately design a lightweight, opt-in RSS sampler for FadeHost only after confirming platform/process constraints. It must not import new dependencies, write to trading DB, or alter Strategy B decisions. First measure before optimizing.
+
+
+## 2026-12-07 22:04 Moscow — code-level FadeHost memory audit
+- Re-read production main.py at deployed SHA 3f5c599. Fourteen symbols × five timeframes × 300 rows × seven 64-bit columns gives about 1.18 MB raw numeric candle payload across 70 cached DataFrames (before pandas overhead). This cache alone is unlikely to explain 207 MB; not a measured RSS estimate.
+- Cache returns copies, REST refresh stores a copy, and Strategy B enriches frames/intermediate Series; transient allocation peaks are possible but unmeasured. WS buffers are bounded at 300 candles/symbol and 5,000 trade IDs/symbol. Per-minute one-row DataFrame + pd.concat causes bounded copy churn, not proof of a leak.
+- No memory telemetry implementation was found in main.py by code search. FadeHost dashboard 207/256 MB is a point-in-time platform reading; do not infer leak/root cause.
+- Do not lower 205-row indicator minimum, shrink history, remove WS provenance or schedule gc.collect() without measurements. Next step: minimal access-controlled Linux /proc/self/status VmRSS/VmHWM diagnostic, no new dependencies, DB writes or strategy changes. Keep news/LLM/ML outside FadeHost.
+- PR #149 exact-head CI #1275/run 47879752388 succeeded; PR #141 exact-head CI run 47893350364 succeeded on docs head 2d6e891. Both PRs remain open/Draft. Production/FadeHost unchanged at 3f5c599; no Redeploy.
+
+
+## 2026-12-07 22:30 Moscow — PR #151 admin memory diagnostics
+- Draft PR #151: https://github.com/danil0555/gold-bot/pull/151, branch `feature/admin-memory-diagnostics`, current head `bb25759c8c8483356666251a0607f107e6124c13`.
+- Adds dependency-free read-only `/proc/self/status` VmRSS/VmHWM helper and admin-only Telegram `/diag_mem`, protected by existing allowlist. No DB writes/reads, network calls, new dependencies or strategy/risk/order changes. Unit tests cover normal, unavailable, malformed, missing, wrong-unit and negative values.
+- Exact-head CI has not yet appeared. Keep PR Draft and do not deploy. Workflow dispatch is not available in connected GitHub tools.
+- VmRSS/VmHWM are process metrics, not total container/cgroup memory; compare cautiously to FadeHost dashboard. Existing 207/256 MB reading is not proof of a leak.
+- Production/FadeHost unchanged at `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no Redeploy. PR #149 remains research-only Draft despite passing CI.
+
+
+## Latest continuation checkpoint — 2026-12-07 23:20 Moscow
+- PR #151 admin-only memory diagnostics exact head `bb25759c8c8483356666251a0607f107e6124c13` passed both push CI #47903814330 and exact-head pull_request CI #47903848048. The syntax job succeeded; optional online research/replay/backtest steps were skipped. This is code/test validation, not deployment or trading-edge evidence.
+- Reviewed the PR diff: no new dependencies, DB reads/writes, exchange/network calls or strategy/risk/order changes. The helper reads `/proc/self/status` VmRSS/VmHWM; Telegram /diag_mem is restricted by existing admin allowlist and clearly labels process memory vs container memory. Five helper tests are included in CI.
+- Keep PR #151 Draft; no merge/redeploy/restart now. The user asked to avoid server changes; FadeHost is 256 MB and previous dashboard reading was 207 MB. Deployment would be a separate deliberate action after user approval. Process RSS alone is not total cgroup/container memory.
+- PR #141 docs exact head `683cc7ac2873809023273ce81c1ccf38188a3648` passed exact-head PR CI #47903891464. Still Draft/open; no merge.
+- Production GitHub main and verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`; no runtime changes. Real orders remain disabled; Strategy B frozen; add-ons disabled.
+
+
+## Latest continuation checkpoint — 2026-12-08 00:35 Moscow
+- PR #152 validator branch current head `8be40a2e701b4d409dba2be99de47f2405b7fb80`; exact-head push CI #1298/run 47923874303 passed compile, safe-default import, 177 deterministic strategy/research tests and EVAA helper tests. PR remains Draft/research-only.
+- Important test boundary: writer implementation/tests live only in PR #149, not PR #152. A temporary attempt to run the writer test file on #152 failed because the file was absent; the workflow condition was reverted and exact-head #1298 passed. Do not describe that intermediate failure as a code defect.
+- Correct dependency sequence: integrate #152 into `research/market-walkforward-regimes` after review; then rebase #149 onto the updated base and rerun writer tests against the tightened validator. PR #149 current head b9297722e78ce368b83c0871c73a40754ed0c297 passed prior writer CI #1275, but not against the #152 validator yet. Both PRs stay Draft.
+- PR #149 source includes exact integer schema_version checks and exact-replay verification of denormalized indexed columns; tests cover bool/float schema version and corrupted indexed columns. Storage remains application-level append-only, not forensic-proof; export JSONL+manifest is not crash-atomic as a pair.
+- PR #141 documentation branch head 3d7062574f0edcb0305969541117d21412023188 passed exact-head PR CI #1293/run 47915946519. PR remains Draft/open. Earlier docs push run #1292 was cancelled on an older head and is superseded.
+- PR #151 /diag_mem remains Draft; no deploy/restart. FadeHost is constrained to 256 MB and previous dashboard reading was 207 MB; process VmRSS is not total container usage.
+- Production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production/runtime DB/Strategy B/risk/leverage/TP/add-on/exchange/deployment changes. Real orders off; add-ons off; no Redeploy.
+- Microstructure inference still has only two qualifying UTC date clusters; keep four-date gate. No model or strategy is approved.
+
+
+## Follow-up CI completion — 2026-12-08 00:35 Moscow
+- PR #152 exact-head PR CI #1299/run 47923890835 passed on 8be40a2e701b4d409dba2be99de47f2405b7fb80. Deterministic validator/research tests, EVAA helper tests, public BingX spot–perpetual smoke and 180-day spot–perpetual backtest passed. Exact-head push CI #1298/run 47923874303 also passed. Writer tests are correctly excluded from #152 because writer source/tests belong to #149.
+- PR #141 docs branch head ba883963c20c0097ffbe71035cb5b2c3c3cfb81c passed exact-head PR CI #1301/run 47924259147. All executed deterministic production regression groups passed; optional online diagnostic/replay/backtest stages skipped. PR #141 remains Draft/open.
+- PR #149 remains Draft on old research base eb8bdacf0b49ef50da182ce86b80cc66cbea3c39. Its earlier writer CI #1275 passed against the prior validator only. Required sequence: integrate #152 into research/market-walkforward-regimes, then rebase #149 and rerun writer tests against the updated validator.
+- No PR merged to production; no FadeHost update. Production and last verified deployed SHA remain 3f5c599319b72bfce5c8c758a52d47ccaab59742. Real orders off; add-ons off; no Redeploy.
+- Microstructure sample remains at two qualifying UTC dates. No capture is running. GitHub connector does not expose workflow_dispatch, so a new capture cannot be started from this session. Manual workflow is .github/workflows/microstructure-capture.yml; if the user starts a 4.5h run around 21:35 UTC on Dec 7, it may add the Dec 8 UTC date if at least 60 paired closed minutes per symbol pass coverage. This would produce at most a third distinct qualifying UTC date; another separate date is still required. Capture is read-only public market data, not production bot runtime.
+
+
+## Research merge and writer rebase — 2026-12-08
+- PR #152 was squash-merged only into `research/market-walkforward-regimes` as 4d3c68aac36e22a27d165eea06fa1cfc6f1507aa after exact-head push CI #1298 and PR CI #1299 passed. Production main remains unchanged.
+- PR #149 writer branch rebased onto the new research base. New head 18e53dde73955149eaff6f9c215c919dfbe74d51; exact comparison: 2 commits ahead, 0 behind, only writer source and writer test files.
+- PR #149 exact-head push CI #1305 passed. PR CI #1306 has passed compile/import/safe defaults, deterministic strategy/research tests, Decision Ledger v2 writer regression tests, EVAA helper tests and public BingX spot–perpetual smoke. Its 180-day spot–perpetual historical backtest was still running at this checkpoint. Keep PR Draft until full #1306 success.
+- PR #141 docs branch head aae39dc7f32e1756453d76e78d01c56b66e2cf64 passed exact-head PR CI #1303; PR remains Draft.
+- No production code, runtime DB, Strategy B, signal filters, risk/leverage/TP, add-ons, exchange behavior or FadeHost deployment changed. Production and last verified FadeHost SHA remain 3f5c599319b72bfce5c8c758a52d47ccaab59742. Real orders off; add-ons off; no Redeploy.
+- Microstructure evidence still needs more qualifying UTC dates; no capture is running. The GitHub connector cannot dispatch workflow_dispatch. Workflow file: .github/workflows/microstructure-capture.yml. A user-initiated 4.5h public-data capture may add one additional qualifying UTC date if coverage passes; it will not by itself meet the four-date threshold.
+
+
+## Decision Ledger writer merged — 2026-12-08 00:59 Moscow
+- PR #149 merged only into `research/market-walkforward-regimes` as 9026829e5d38cd0de5b65ded5ecceff73e6f997a after exact-head push CI #1305 and PR CI #1306/run 47924808335 passed. PR CI included writer regression tests and 180-day read-only spot–perpetual backtest. The earlier review findings (strict integer schema version; indexed-column exact replay validation) are fixed and tested.
+- Research branch now contains validator hardening PR #152 and SQLite writer PR #149. Latest verified writer source blob on branch: c0080779b210dac26d7a2df37782be346c10c7be. Post-merge branch CI #1309/run 47929073238 is running; verify before declaring branch CI green.
+- Writer remains research-only. Append-only triggers/hash are not forensic-grade tamper-proof; JSONL+manifest publication is not crash-atomic as a pair; consumers must require both and verify hash. No production integration, live DB, telemetry or strategy-learning connection exists yet.
+- PR #141 documentation branch remains Draft; latest pre-update exact-head PR CI #1303 passed, but this new archive/context update needs fresh CI.
+- Microstructure sample remains only two qualifying UTC dates (Dec 2 and Dec 7). A user-started 4.5h capture around 00:59 Moscow Dec 8 may add Dec 8 as third qualifying UTC date if coverage includes >=60 paired closed minutes per symbol. A separate qualifying Dec 9 capture will still be needed for four-date threshold. Correct UI link: https://github.com/danil0555/gold-bot/actions/workflows/microstructure-capture.yml. duration_hours=4.5; leave default symbols unchanged. Public read-only data; does not affect FadeHost.
+- Production main and last verified FadeHost deployed SHA remain 3f5c599319b72bfce5c8c758a52d47ccaab59742. No production merge/deployment, no Redeploy. Real orders off; add-ons off.
+
+
+## Latest checkpoint — 2026-12-08 10:26 Moscow
+- User-launched capture run #47929786318 completed successfully from main SHA `3f5c599319b72bfce5c8c758a52d47ccaab59742`. Raw artifact #16126696009; event report #16126815748. SQLite integrity ok; 7 symbols, 1,687 closed candles, 1,680 paired feature rows, 3,360 derivatives snapshots. Per symbol: 240 feature minutes total, 117 on UTC Dec 7 and 123 on Dec 8. Actual duration about 4h (not 4.5h; run input screenshot showed `4`).
+- Verified independent-day coverage from runs #46935600634, #47768373323 and #47929786318: Dec 2, Dec 7, Dec 8 = 3 qualifying UTC days/symbol. Need Dec 9 as fourth day with >=60 paired closed minutes/symbol. Do not lower aggregate gate (4 days, >=60 min/day).
+- Standalone event study at fixed 12 bps still insufficient independent clusters (2 clusters); no hypothesis approved. 15m OI sell-pressure SHORT mean net +2.741 bps, n=23, only 2 clusters; exploratory only.
+- Aggregation workflow: `.github/workflows/microstructure-multicapture-aggregate.yml`; requires successful run IDs and strict 4-day gate. User must manually dispatch a Dec 9 UTC capture (suggest 03:00 Moscow on Dec 9, duration 2.5h minimum or default 4h), then provide run URL. GitHub connector cannot dispatch workflow_dispatch.
+- PR #149 post-merge research CI #1309/run 47929073238 success; PR #141 exact-head docs CI #1311/run 47929180785 success. PR #141 and #151 remain Draft/open.
+- Production main and last verified FadeHost deployed SHA remain `3f5c599319b72bfce5c8c758a52d47ccaab59742`. No production changes/deployment, no Redeploy. Real orders off; add-ons off.
+
+
+# 2026-12-08 — live database diagnostic and scan/backup review
+
+## User-provided deployed bot diagnostic
+The user ran the existing read-only Telegram command `/diag_db` on the deployed bot and supplied:
+
+- `integrity: ok`
+- `fk_violations: 0`
+- `active_signals: 0`
+- Counts: `market_candles=106458`, `market_health=0`, `personal_trades=0`, `settings=0`, `signal_events=760`, `signals=539`, `sqlite_sequence=2`, `subscribers=1`, `trade_events=0`, `trade_executions=0`, `trade_history=0`, `trades=0`, `user_balances=1`, `user_dialogs=0`, `user_risk_profiles=1`, `user_settings=1`, `users=1`.
+- Interpretation: the deployed SQLite database passed its integrity check and reported no foreign-key violations at the diagnostic time. This is a useful baseline, not a backup-restore test, migration test, or guarantee of future integrity.
+- `active_signals=0` means no active signal rows at that moment; it does not by itself indicate that the bot is stopped.
+- 106,458 market candles and 539 signal rows are counts, not database file size or proof of trading performance.
+
+## Production source review (main SHA 3f5c599319b72bfce5c8c758a52d47ccaab59742)
+- `backup_and_verify_db()` checks source `PRAGMA integrity_check` but only logs a warning if it is not `ok`; it then proceeds to backup. It does not check source `PRAGMA foreign_key_check`. The user’s actual DB currently reports clean checks, so this is a defensive code weakness, not evidence of present DB corruption.
+- `scan_market()` iterates the fixed `SYMBOLS` order and, when add-ons are disabled, stops B-only scanning after `MAX_SIGNALS_PER_CYCLE` persisted signals. This means the first three saved signals may be returned without comparing every symbol in the universe. This also reduces REST calls and scan duration; do not remove the cap blindly. Next step is a bounded offline/controlled comparison of scan completeness, ranking, REST request count, rate limits, duration and memory before any runtime change.
+- Strategy B quality scoring is already centralized in `_strategy_b_quality_score()`; `vol_ratio` is part of the helper signature. Existing `tests/test_strategy_b_quality.py` covers live validation behavior when the volume bonus is absent. Do not repeat stale claims that the quality formula is duplicated without rechecking the current source.
+- Production CI already includes Strategy B quality/REST/reversal and signal-audit atomicity regression tests. Avoid duplicate tests without a specific uncovered behavior.
+- No production code, DB/schema, Strategy B thresholds, risk/leverage/SL/TP, add-ons, exchange behavior or FadeHost deployment was changed as part of this diagnostic review. Last verified deployed SHA remains 3f5c599319b72bfce5c8c758a52d47ccaab59742. Real orders remain disabled; C/D/E remain disabled.
+
+## Next safe work
+1. Add isolated tests around source DB preflight behavior (integrity and FK checks) before proposing a narrowly scoped startup backup-guard change.
+2. Keep any DB guard change in a separate PR, run exact-head CI and review failure behavior before deployment.
+3. Study the scan cap without changing production: quantify how often early three-signal termination occurs and its cost/benefit; preserve API rate limits and the 256 MB FadeHost memory ceiling.
+4. Do not ask the user to run more diagnostic commands unless a specific new read-only check is needed. User is non-technical and requires direct links and step-by-step instructions for any manual action.
+
+
+
+## Production database backup guard merged — 2026-12-08 13:15 Moscow
+- User-provided deployed /diag_db result: integrity=ok, fk_violations=0, active_signals=0; counts include 106,458 market candles, 539 signals, 760 signal events, one subscriber, one user, one risk profile and one user settings row. Point-in-time SQLite check only; not a restore drill or performance evidence.
+- Reviewed production scan_market(): fixed symbol order; B-only scan stops after MAX_SIGNALS_PER_CYCLE persisted signals. This can prevent comparing every symbol; removing cap blindly risks extra BingX requests, scan latency and memory. Keep research-only until measured against rate limits, runtime and RSS.
+- PR #153 (https://github.com/danil0555/gold-bot/pull/153) merged to production main as 3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8. It requires exactly one integrity_check=ok row and zero foreign_key_check violations before a migration backup is made; failure returns no backup, and existing init_db() aborts before schema changes. Added tests for FK violation rejection, non-ok integrity rejection, and clean backup content verification. Exact-head PR CI #1322/run 48028809072 and push CI #1321/run 48028805510 passed; dedicated tests passed in both.
+- Production main.py current file blob SHA after merge: 29d04d8d04611b1908afee45510ddf15598226a8. No strategy, signal scoring, risk/leverage/SL/TP, add-ons, exchange behavior or order execution changes.
+- IMPORTANT: GitHub production source is updated, but FadeHost has NOT been redeployed/verified. Last confirmed deployed runtime SHA remains 3f5c599319b72bfce5c8c758a52d47ccaab59742. User must perform a controlled FadeHost Redeploy to apply PR #153; preserve the existing DB file and do not reset/replace it. After deployment, verify startup and run read-only /diag_db again. Real orders remain disabled and C/D/E remain disabled.
+
+
+### FadeHost deployment safety gate after PR #153
+Do NOT Redeploy until checking actual FadeHost environment variables. Production main.py sets DB_PATH from env DB_PATH, default relative trading_bot_v9.db; BACKUP_DIR defaults beside DB_PATH. FadeHost App Hosting docs state deploy resets the app checkout under /data/app while only /data volume survives. The user's live DB path is unknown from repository data. User must inspect FadeHost app Settings → Environment variables; verify DB_PATH and BACKUP_DIR are both in persistent /data (not /data/app or a relative checkout path). Hide BOT_TOKEN and all secrets in screenshots. If DB_PATH is blank/relative or points inside /data/app, stop and establish safe backup/storage migration before deploy. PR #153 is merged in GitHub main but NOT yet deployed. Last verified runtime remains 3f5c599.

@@ -87,3 +87,9 @@ No candidate is promoted to production solely because it wins a backtest, has a 
 - [x] Validate and merge PR #135: offline JSONL structural/lifecycle validator, no-lookahead provenance checks, fixture tests and CI integration. Merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed on `7cc4685ef07e83ae943106982216319d1d043f2a` (141 deterministic tests + 5 EVAA tests).
 - [ ] After validator merge, add a read-only offline importer that combines existing partial scan-log and accepted-signal markout artifacts without falsely presenting them as complete coverage.
 - [ ] Production candidate instrumentation, persistence or DB migration requires a separate explicit authorization and reviewed backup/integrity/FK/rollback plan.
+
+
+### 2026-12-08 — scan-cap fairness and DB backup guard audit
+- [ ] Quantify Strategy B fixed-order selection bias caused by the B-only scan stopping after the first three persisted signals. Compare first-three vs full-universe ranking offline with frozen B rules; include REST/API load, cycle latency, rate-limit failures and memory. Do not remove the cap or change production behavior until operational safety and selection impact are measured.
+- [ ] Add isolated regression tests for `backup_and_verify_db()` source `integrity_check` failure and `foreign_key_check` violations. Before making startup fail-closed, obtain a fresh actual FadeHost DB backup and verify both PRAGMAs, exact schema and restore procedure; no production DB guard change until that evidence is clean.
+- [x] Reconfirmed production CI already executes signal/audit atomicity, Strategy B quality/REST/reversal, WebSocket reconnect and replay tests; no duplicate test addition needed.
