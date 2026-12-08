@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): 4h replay #48179773082 completed with 3,360 evaluations and zero candidates; 25 SHORT-aligned minute rows were four contiguous clusters rejected by extension/structure/ADX. PR #156 multi-window 4/8/12h replay passed exact-head CI #1329 / #48181578756 and merged to main as `6049d00b00c44d43cf8431d0633bee8432792590`. Next: user manually dispatches 12h on main; no FadeHost redeploy.
+
 - [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): run #48179773082 completed across 14 symbols/3,360 minute evaluations with zero builder candidates; 25 SHORT-aligned minute rows collapsed into four clusters and were rejected by extension, structure or ADX gates. PR #156 adds bounded 4/8/12-hour replay and awaits exact-head CI. Production/FadeHost unchanged.
 
 - [2026-12-04 — validator merge, partial-ledger importer and continuity refresh](2026-12-04-validator-importer-continuity.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed. PR #136 docs-only merged into main at `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` after CI #47208808743 passed. PR #138 importer merged research-only at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; exact-head CI #47209697798 and #47209894566 passed (148 deterministic tests + 5 EVAA tests, BingX smoke, 180d spot-perpetual backtest stage). The 180d basis backtest had only 13 closed trades, too few for edge inference. Docs follow-up PR #139 is open. Production unchanged.
