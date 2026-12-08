@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- PR #157 open: https://github.com/danil0555/gold-bot/pull/157 — fixes Strategy B replay counting by separating repeated accepted scan rows from unique `setup_key` setups. Exact-head CI #1335 / #48185403457 in progress; wait for pass/merge before next replay.
+
 - [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): 12h run #48182110035 completed 14/14 symbols and 10,080 evaluations. Five accepted rows collapse to one unique BNB SHORT setup (TP1 touched then later SL touch in candle audit; no realized PnL). First rejection: trend mismatch 53.1%, ADX 28.6%, extension/exhaustion 18.2%. No production changes; next non-overlapping 12h window after 15:00 Moscow on Dec 9.
 
 - [2026-12-09 — Strategy B replay analysis and multi-window follow-up](2026-12-09-strategy-b-replay-analysis-and-multiwindow.md): 4h replay #48179773082 completed with 3,360 evaluations and zero candidates; 25 SHORT-aligned minute rows were four contiguous clusters rejected by extension/structure/ADX. PR #156 multi-window 4/8/12h replay passed exact-head CI #1329 / #48181578756 and merged to main as `6049d00b00c44d43cf8431d0633bee8432792590`. Next: user manually dispatches 12h on main; no FadeHost redeploy.
