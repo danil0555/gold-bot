@@ -116,3 +116,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Decision: do not loosen production filters. Preserve exact baseline. Need more non-overlapping windows and independent setups across symbols/regimes, then cost-aware outcome attribution. Existing replay's repeated-per-minute same setup is a key counting caveat; count unique `setup_key`, not accepted rows.
 - No production code, runtime, database, risk, leverage or exchange-order changes. FadeHost last verified runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; no redeploy required.
 - Next recommended sample: dispatch another 12h replay after 2026-12-09 15:00 Moscow (12:00 UTC) to cover the next non-overlapping window 2026-12-09 00:00–12:00 UTC / 03:00–15:00 Moscow. Same workflow: https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml; branch `main`; `lookback_hours=12`. Send only run URL. Do not run overlapping window earlier and count it as independent data.
+
+
+## Replay-report correction PR #157 — 2026-12-09
+- Run #48182110035 exposed a counting issue: one BNB setup appeared as five accepted rows because the replay evaluates the same open setup on consecutive minute bars and all rows shared the same `setup_key`.
+- Open PR #157: https://github.com/danil0555/gold-bot/pull/157; branch `research/replay-unique-setup-counts`; head `094415651e2648b15b3fd1133342a5603258ed1b`. It separates accepted scan rows from unique setup counts, records setup keys, and flags accepted rows missing keys. Workflow/report-only; no production code or FadeHost redeploy.
+- Exact-head CI run #1335 / `48185403457` was still in progress at last check (compile passed; dependency install running). Do not merge until exact-head CI passes.
+- Do not dispatch another replay until PR #157 passes and is merged; otherwise its report will still overstate repeated scan rows as separate candidates.
+- Next non-overlapping 12h window: after 2026-12-09 15:00 Moscow, run `main` / `lookback_hours=12`; window 2026-12-09 00:00–12:00 UTC. User should wait for assistant confirmation that #157 is merged before dispatching.
