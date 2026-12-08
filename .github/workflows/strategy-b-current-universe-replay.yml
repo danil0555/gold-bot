@@ -145,7 +145,14 @@ jobs:
                   out.write(f"- {reason}: {count}\n")
               if incomplete:
                   out.write("\n**Incomplete symbol reports:** " + ", ".join(incomplete) + "\n")
+          if incomplete:
+              print("Incomplete replay coverage: " + ", ".join(incomplete))
+              raise SystemExit(2)
           PY
+          summary_status=$?
+          if [ "$summary_status" -ne 0 ]; then
+            failed=$((failed + 1))
+          fi
 
           echo "Failed symbol replays: $failed"
           if [ "$failed" -gt 0 ]; then
