@@ -2,6 +2,16 @@ name: Strategy B current-universe gate replay
 
 on:
   workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: "Replay duration across the latest fully closed 4-hour UTC boundary"
+        required: true
+        type: choice
+        default: "4"
+        options:
+          - "4"
+          - "8"
+          - "12"
 
 permissions:
   contents: read
@@ -13,7 +23,7 @@ concurrency:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout production source for exact builder replay
         uses: actions/checkout@v4
@@ -29,23 +39,30 @@ jobs:
       - name: Install replay dependencies
         run: python -m pip install --disable-pip-version-check numpy pandas
 
-      - name: Replay latest fully closed 4-hour UTC block across all production symbols
+      - name: Replay latest closed 4, 8 or 12 hours across all production symbols
         shell: bash
+        env:
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours || '4' }}
         run: |
           set -u
           mkdir -p artifacts
-          read -r START_UTC END_UTC < <(python - <<'PY'
+          read -r START_UTC END_UTC < <(python - "$LOOKBACK_HOURS" <<'PY'
+          import sys
           from datetime import datetime, timedelta, timezone
+          hours = int(sys.argv[1])
+          if hours not in (4, 8, 12):
+              raise SystemExit("lookback_hours must be 4, 8 or 12")
           now = datetime.now(timezone.utc)
           end_hour = (now.hour // 4) * 4
           end = now.replace(hour=end_hour, minute=0, second=0, microsecond=0)
-          start = end - timedelta(hours=4)
+          start = end - timedelta(hours=hours)
           print(start.isoformat().replace("+00:00", "Z"), end.isoformat().replace("+00:00", "Z"))
           PY
           )
-          echo "Replay window UTC: $START_UTC -> $END_UTC"
+          echo "Replay window UTC: $START_UTC -> $END_UTC ($LOOKBACK_HOURS hours)"
           printf '%s\n' "$START_UTC" > artifacts/window.txt
           printf '%s\n' "$END_UTC" >> artifacts/window.txt
+          printf '%s\n' "$LOOKBACK_HOURS" >> artifacts/window.txt
 
           symbols=(BTC-USDT ETH-USDT BNB-USDT SOL-USDT XRP-USDT DOGE-USDT ADA-USDT AVAX-USDT LINK-USDT LTC-USDT TRX-USDT DOT-USDT BCH-USDT SUI-USDT)
           failed=0
@@ -65,12 +82,14 @@ jobs:
             fi
           done
 
-          python - <<'PY'
+          python - "$LOOKBACK_HOURS" <<'PY'
           import json
           import os
+          import sys
           from collections import Counter
           from pathlib import Path
 
+          lookback_hours = int(sys.argv[1])
           rows = []
           reasons = Counter()
           total_scans = 0
@@ -97,32 +116,48 @@ jobs:
                            "builder_accepted": accepted,
                            "first_reject_counts": report.get("first_reject_counts", {})})
 
+          expected_per_symbol = lookback_hours * 60
+          incomplete = [row["symbol"] for row in rows
+                        if row.get("status") != "completed" or row.get("scans") != expected_per_symbol]
           summary = {
               "scope": "read-only candidate-builder replay; not live quote validation, fills, PnL or profitability evidence",
               "source": "main.py checked out from production main at workflow start",
               "window_file": "window.txt",
+              "lookback_hours": lookback_hours,
+              "expected_scans_per_symbol": expected_per_symbol,
               "symbols": rows,
               "total_scans": total_scans,
               "builder_accepted": total_accepted,
+              "incomplete_symbols": incomplete,
               "first_reject_counts_all_symbols": dict(reasons.most_common()),
           }
           Path("artifacts/summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write("# Strategy B current-universe replay\n\n")
-              out.write("Read-only builder replay using the latest fully closed 4-hour UTC block and the 14 production symbols. This is **not** a profitability test and excludes live-quote validation, actual fills, funding and realized PnL.\n\n")
-              out.write(f"- Evaluations: **{total_scans}**\n- Builder candidates: **{total_accepted}**\n\n")
+              out.write(f"Read-only builder replay over the latest **{lookback_hours} fully closed hours** and 14 production symbols. This is **not** a profitability test and excludes live-quote validation, actual fills, funding and realized PnL.\n\n")
+              out.write(f"- Expected evaluations: **{expected_per_symbol * 14}**\n- Actual evaluations: **{total_scans}**\n- Builder candidates: **{total_accepted}**\n\n")
               out.write("| Symbol | Status | Evaluations | Builder candidates |\n|---|---:|---:|---:|\n")
               for item in rows:
                   out.write(f"| {item['symbol']} | {item['status']} | {item.get('scans', '—')} | {item.get('builder_accepted', '—')} |\n")
               out.write("\n## First rejection reason counts\n\n")
               for reason, count in reasons.most_common():
                   out.write(f"- {reason}: {count}\n")
+              if incomplete:
+                  out.write("\n**Incomplete symbol reports:** " + ", ".join(incomplete) + "\n")
+          if incomplete:
+              print("Incomplete replay coverage: " + ", ".join(incomplete))
+              raise SystemExit(2)
           PY
+          summary_status=$?
+          if [ "$summary_status" -ne 0 ]; then
+            failed=$((failed + 1))
+          fi
 
           echo "Failed symbol replays: $failed"
           if [ "$failed" -gt 0 ]; then
-            echo "Some symbol replays failed; inspect their per-symbol JSON reports."
+            echo "One or more symbol replays failed; artifact will still be uploaded."
+            exit 1
           fi
 
       - name: Upload replay reports
