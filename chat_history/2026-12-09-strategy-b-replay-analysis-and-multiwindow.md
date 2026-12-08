@@ -34,3 +34,16 @@
 - PR #155 documentation-only CI run `48179593518` passed; PR #155 remains draft/open.
 - FadeHost runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`.
 - Next action: verify PR #156 CI, merge only after success, then manually dispatch the 12-hour replay from main and send only its run URL.
+
+
+## PR #156 exact-head validation and merge
+- Exact-head CI run #1329 / `48181578756` passed. All deterministic/offline tests completed successfully; optional online research stages were skipped.
+- PR #156 merged to production `main` as `6049d00b00c44d43cf8431d0633bee8432792590`. Verified that `.github/workflows/strategy-b-current-universe-replay.yml on main exposes `lookback_hours` choices 4, 8, 12.
+- Workflow-only change; no production code, DB/schema, settings, orders or FadeHost redeploy.
+
+## Next manual step
+1. Open https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml
+2. Select branch `main`.
+3. Set `lookback_hours` to `12`.
+4. Click the green **Run workflow** button.
+5. Send only the resulting run URL. Do not download artifacts or send screenshots.
