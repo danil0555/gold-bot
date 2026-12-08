@@ -230,3 +230,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-08 — scan-cap fairness and DB backup guard audit](2026-12-08-scan-cap-and-db-guard-audit.md): verified B-only scan stops after first three persisted signals in fixed 14-symbol order; proposed offline selection-vs-load study, not a blind cap removal. Found source DB integrity_check fail-open and missing foreign_key_check in startup backup guard; requires isolated tests and actual FadeHost DB evidence before production changes. Confirmed main CI already runs atomicity and Strategy B regression tests. No runtime/deployment changes.
 
 - [2026-12-08 — live database diagnostic and scan/backup review](2026-12-08-live-db-diagnostic-and-scan-review.md): user-provided `/diag_db` output confirms SQLite `integrity=ok` and zero FK violations; source-level audit records fail-open backup preflight and fixed-order three-signal scan cap, with no production changes.
+
+- [2026-12-08 — production SQLite backup guard merge](2026-12-08-production-db-backup-guard-merge.md): PR #153 merged to main after exact-head PR/push CI; FadeHost still awaits controlled Redeploy.
