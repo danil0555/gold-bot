@@ -105,3 +105,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-02 — critical development mandate and self-improvement roadmap](2026-12-02-critical-development-mandate.md): user requires independent project-wide reasoning, strategy research beyond B, a research-only self-improvement loop, more GitHub Actions/artifact automation, and Moscow-time handoffs. Current bot does not yet demonstrably learn from its own signal outcomes or self-modify production.
 
 - PR #127 is open: critical project-wide reasoning mandate, full strategy-space research, research-only self-improvement and automation roadmap, Moscow-time continuation format. Exact head 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; no exact-head CI/status checks visible at latest verification.
+
+
+- [2026-12-09 — production DB guard deployment and Strategy B replay](2026-12-09-strategy-b-replay-checkpoint.md): FadeHost confirmed on PR #153 commit `3ce5c59`; DB backup and startup confirmed in user logs; PR #154 read-only 14-symbol Strategy B replay merged to main as `6c779746d124468d1ce47b137e90ce16a135c3ea` after exact-head CI #1327 passed. Next: manually dispatch the replay workflow on main and send only its run URL. No FadeHost redeploy.
