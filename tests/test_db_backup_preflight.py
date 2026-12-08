@@ -68,6 +68,7 @@ def test_backup_preflight_accepts_clean_source_and_creates_verified_backup(
 
     monkeypatch.setattr(main, "DB_PATH", db_path)
     monkeypatch.setattr(main, "BACKUP_DIR", backup_dir)
+    backup_dir.mkdir(parents=True, exist_ok=True)
 
     backup = main.backup_and_verify_db()
 
