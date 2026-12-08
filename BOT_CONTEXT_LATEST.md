@@ -70,3 +70,15 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Capture #46935600634 remains one qualifying UTC date; at least three more separate qualifying dates are needed. No capture workflow dispatch action is available through the connected GitHub tools in this session; do not claim new collection has started.
 
 - A dated session summary `chat_history/2026-12-03-decision-ledger-validator.md` was added to `main` in docs-only commit `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; this is the current `main` head at this checkpoint. PR #136 brings the remaining context/index/roadmap updates into the same canonical checkpoint.
+
+
+## Latest verified checkpoint — 2026-12-09
+- FadeHost was manually redeployed to production commit `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8` after PR #153. User log confirms DB backup `backups/trading_bot_v9_pre_migration_20261208_223034.db` (UTC timestamp; 2026-12-09 01:30 Moscow), DB ready, 1357 BingX contract rules, Telegram polling, WebSocket 14/14 and real orders disabled. No further redeploy required for research-only workflow.
+- User cannot upload screenshots/files or copy directory contents; do not ask for those. Use GitHub and text run URLs.
+- PR #154 adds only a read-only GitHub Actions replay workflow for the exact production Strategy B candidate builder across all 14 production USDT-M symbols in the latest fully closed 4h UTC block. Exact-head CI #1327 / run `48178628247` passed. PR squash-merged to main as `6c779746d124468d1ce47b137e90ce16a135c3ea`.
+- Workflow file is present on main: `.github/workflows/strategy-b-current-universe-replay.yml`. It replays builder gate decisions on closed 1m timestamps using contiguous 300-bar lookbacks and public BingX candle data. It does NOT validate live quote stage, fills, fees/funding realized cashflows, or profitability.
+- User's scan log: BTC/BNB/DOGE rejected on multi-timeframe trend/impulse agreement; ETH/SOL/XRP/AVAX rejected on ADX. This is normal filter rejection, not scanner crash. Do not lower ADX or trend requirements without multi-regime evidence.
+- Production `analyze_market_symbol` calls `build_signal_b(..., quote=None, diagnostics=...)` before fetching live quote snapshot; replay mirrors this candidate-builder boundary.
+- Manual workflow link: https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml . User should select branch `main`, click Run workflow, and send only the run URL. No artifact download or screenshots required.
+- FadeHost deployed runtime remains `3ce5c59...`; PR #154 is workflow-only and does not change runtime code. Preserve real-order-disabled, Strategy A baseline, Strategy B thresholds, 10% risk, 5x leverage, add-ons disabled and user-facing one-TP preference.
+- Full dated archive: `chat_history/2026-12-09-strategy-b-replay-checkpoint.md`.
