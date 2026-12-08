@@ -1,0 +1,135 @@
+name: Strategy B current-universe gate replay
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strategy-b-current-universe-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout production source for exact builder replay
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install replay dependencies
+        run: python -m pip install --disable-pip-version-check numpy pandas
+
+      - name: Replay latest fully closed 4-hour UTC block across all production symbols
+        shell: bash
+        run: |
+          set -u
+          mkdir -p artifacts
+          read -r START_UTC END_UTC < <(python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          now = datetime.now(timezone.utc)
+          end_hour = (now.hour // 4) * 4
+          end = now.replace(hour=end_hour, minute=0, second=0, microsecond=0)
+          start = end - timedelta(hours=4)
+          print(start.isoformat().replace("+00:00", "Z"), end.isoformat().replace("+00:00", "Z"))
+          PY
+          )
+          echo "Replay window UTC: $START_UTC -> $END_UTC"
+          printf '%s\n' "$START_UTC" > artifacts/window.txt
+          printf '%s\n' "$END_UTC" >> artifacts/window.txt
+
+          symbols=(BTC-USDT ETH-USDT BNB-USDT SOL-USDT XRP-USDT DOGE-USDT ADA-USDT AVAX-USDT LINK-USDT LTC-USDT TRX-USDT DOT-USDT BCH-USDT SUI-USDT)
+          failed=0
+          for symbol in "${symbols[@]}"; do
+            safe_name="${symbol//-/_}"
+            echo "===== REPLAY $symbol ====="
+            if python scripts/replay_strategy_b.py \
+              --symbol "$symbol" \
+              --start "$START_UTC" \
+              --end "$END_UTC" \
+              --main main.py \
+              --output "artifacts/${safe_name}.json"; then
+              echo "REPLAY_OK $symbol"
+            else
+              echo "REPLAY_FAILED $symbol"
+              failed=$((failed + 1))
+            fi
+          done
+
+          python - <<'PY'
+          import json
+          import os
+          from collections import Counter
+          from pathlib import Path
+
+          rows = []
+          reasons = Counter()
+          total_scans = 0
+          total_accepted = 0
+          for path in sorted(Path("artifacts").glob("*.json")):
+              if path.name == "summary.json":
+                  continue
+              try:
+                  report = json.loads(path.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  rows.append({"symbol": path.stem, "status": "invalid_report", "error": str(exc)})
+                  continue
+              symbol = report.get("symbol", path.stem)
+              if report.get("status") != "completed":
+                  rows.append({"symbol": symbol, "status": report.get("status", "failed"),
+                               "error": report.get("error", "unknown")})
+                  continue
+              scans = report.get("scans", [])
+              accepted = sum(1 for item in scans if item.get("signal"))
+              total_scans += len(scans)
+              total_accepted += accepted
+              reasons.update(report.get("first_reject_counts", {}))
+              rows.append({"symbol": symbol, "status": "completed", "scans": len(scans),
+                           "builder_accepted": accepted,
+                           "first_reject_counts": report.get("first_reject_counts", {})})
+
+          summary = {
+              "scope": "read-only candidate-builder replay; not live quote validation, fills, PnL or profitability evidence",
+              "source": "main.py checked out from production main at workflow start",
+              "window_file": "window.txt",
+              "symbols": rows,
+              "total_scans": total_scans,
+              "builder_accepted": total_accepted,
+              "first_reject_counts_all_symbols": dict(reasons.most_common()),
+          }
+          Path("artifacts/summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("# Strategy B current-universe replay\n\n")
+              out.write("Read-only builder replay using the latest fully closed 4-hour UTC block and the 14 production symbols. This is **not** a profitability test and excludes live-quote validation, actual fills, funding and realized PnL.\n\n")
+              out.write(f"- Evaluations: **{total_scans}**\n- Builder candidates: **{total_accepted}**\n\n")
+              out.write("| Symbol | Status | Evaluations | Builder candidates |\n|---|---:|---:|---:|\n")
+              for item in rows:
+                  out.write(f"| {item['symbol']} | {item['status']} | {item.get('scans', '—')} | {item.get('builder_accepted', '—')} |\n")
+              out.write("\n## First rejection reason counts\n\n")
+              for reason, count in reasons.most_common():
+                  out.write(f"- {reason}: {count}\n")
+          PY
+
+          echo "Failed symbol replays: $failed"
+          if [ "$failed" -gt 0 ]; then
+            echo "Some symbol replays failed; inspect their per-symbol JSON reports."
+          fi
+
+      - name: Upload replay reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strategy-b-current-universe-replay
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
