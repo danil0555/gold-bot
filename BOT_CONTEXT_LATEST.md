@@ -836,3 +836,11 @@ The user ran the existing read-only Telegram command `/diag_db` on the deployed 
 3. Study the scan cap without changing production: quantify how often early three-signal termination occurs and its cost/benefit; preserve API rate limits and the 256 MB FadeHost memory ceiling.
 4. Do not ask the user to run more diagnostic commands unless a specific new read-only check is needed. User is non-technical and requires direct links and step-by-step instructions for any manual action.
 
+
+
+## Production database backup guard merged — 2026-12-08 13:15 Moscow
+- User-provided deployed /diag_db result: integrity=ok, fk_violations=0, active_signals=0; counts include 106,458 market candles, 539 signals, 760 signal events, one subscriber, one user, one risk profile and one user settings row. Point-in-time SQLite check only; not a restore drill or performance evidence.
+- Reviewed production scan_market(): fixed symbol order; B-only scan stops after MAX_SIGNALS_PER_CYCLE persisted signals. This can prevent comparing every symbol; removing cap blindly risks extra BingX requests, scan latency and memory. Keep research-only until measured against rate limits, runtime and RSS.
+- PR #153 (https://github.com/danil0555/gold-bot/pull/153) merged to production main as 3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8. It requires exactly one integrity_check=ok row and zero foreign_key_check violations before a migration backup is made; failure returns no backup, and existing init_db() aborts before schema changes. Added tests for FK violation rejection, non-ok integrity rejection, and clean backup content verification. Exact-head PR CI #1322/run 48028809072 and push CI #1321/run 48028805510 passed; dedicated tests passed in both.
+- Production main.py current file blob SHA after merge: 29d04d8d04611b1908afee45510ddf15598226a8. No strategy, signal scoring, risk/leverage/SL/TP, add-ons, exchange behavior or order execution changes.
+- IMPORTANT: GitHub production source is updated, but FadeHost has NOT been redeployed/verified. Last confirmed deployed runtime SHA remains 3f5c599319b72bfce5c8c758a52d47ccaab59742. User must perform a controlled FadeHost Redeploy to apply PR #153; preserve the existing DB file and do not reset/replace it. After deployment, verify startup and run read-only /diag_db again. Real orders remain disabled and C/D/E remain disabled.
