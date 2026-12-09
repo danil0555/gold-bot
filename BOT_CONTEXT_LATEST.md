@@ -1,3 +1,20 @@
+# Latest project checkpoint — 2026-12-09 (replay continuation)
+
+## Verified state
+- PR #157 exact-head Python validation #1335 / run `48185403457` passed. PR merged to production `main` at `2833fba540d819a5a854a1dd65b3f8213b4cefb1`; verified branch head matches.
+- PR #157 separates accepted scan rows from unique Strategy B setups using `setup_key`, including rows missing a key. Workflow/report-only; no production runtime or strategy setting changes.
+- Latest analyzed 12h replay #48182110035 had five accepted scan rows but only one unique BNB SHORT setup. It is not five independent trades and is not profitability evidence.
+- Replay workflow supports 4/8/12h, 14 production symbols, public BingX candles and the exact production candidate-builder boundary. It excludes live quote validation, fills, realized fees/funding and PnL.
+- FadeHost last verified runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; no redeploy required for PR #157.
+- No new replay run URL was supplied in this continuation; do not claim a new replay/capture has started.
+
+## Research decision and next step
+- Keep Strategy B filters unchanged; one setup is far too little evidence to lower ADX, extension, trend/impulse or structure gates. Keep Strategy A frozen, C/D/E disabled, real orders disabled and risk/leverage unchanged.
+- User can dispatch a new 12h replay after 15:00 Moscow on 2026-12-09 at https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml (branch `main`, `lookback_hours=12`) and send only the run URL. Expected window: 2026-12-09 00:00–12:00 UTC / 03:00–15:00 Moscow, subject to the workflow's closed-4h boundary.
+- Full dated archive: `chat_history/2026-12-09-replay-continuation.md`.
+
+---
+
 # Latest project checkpoint — 2026-12-04
 
 ## Verified GitHub state — 2026-12-04
