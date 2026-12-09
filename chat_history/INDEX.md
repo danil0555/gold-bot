@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-09 — Strategy B replay continuation](2026-12-09-replay-continuation.md): PR #157 passed exact-head CI #1335 and merged to main at `2833fba540d819a5a854a1dd65b3f8213b4cefb1`; replay report now separates accepted scan rows from unique setups. Prior 12h replay contained one unique BNB SHORT setup, not five. No production/FadeHost changes. Next: manually dispatch a fresh 12h replay on main after 15:00 Moscow and send the run URL.
+
 - [2026-12-04 — validator merge, partial-ledger importer and continuity refresh](2026-12-04-validator-importer-continuity.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30`; exact-head CI #47208082707 passed. PR #136 docs-only merged into main at `0bf8ad8e1cb62af5e750fa1eff7239d22c74e49d` after CI #47208808743 passed. PR #138 importer merged research-only at `6446ed9c1ab4e4df9ecc6e9fba38cbb6c7b2ee48`; exact-head CI #47209697798 and #47209894566 passed (148 deterministic tests + 5 EVAA tests, BingX smoke, 180d spot-perpetual backtest stage). The 180d basis backtest had only 13 closed trades, too few for edge inference. Docs follow-up PR #139 is open. Production unchanged.
 
 - [2026-12-04 — Decision Ledger validator hardening and partial importer](2026-12-04-ledger-validator-and-partial-importer.md): PR #135 merged research-only at `b223fe0e15e3614325b38ce96d3aa2f388443b30` after exact-head CI #47208082707 passed (141 deterministic tests, 5 EVAA tests). New partial-ledger bundle merger is in a separate research branch, pending refreshed-base CI. PR #136 docs update remains open. Production unchanged.
