@@ -137,7 +137,8 @@ def audit_reports(input_dir: Path) -> dict[str, Any]:
             key = str(signal.get("setup_key") or "").strip()
             if not key:
                 key = f"missing-key:{symbol}:{scan.get('scan_time_utc')}"
-            if key in setups:
+            unique_id = f"{symbol}:{key}"
+            if unique_id in setups:
                 continue
             try:
                 from datetime import datetime
@@ -152,7 +153,7 @@ def audit_reports(input_dir: Path) -> dict[str, Any]:
             entry = _finite(signal.get("entry"))
             if side is None or entry is None or entry <= 0:
                 raise ValueError(f"Invalid side/entry for {symbol}/{key}")
-            setups[key] = {
+            setups[unique_id] = {
                 "setup_key": key, "symbol": symbol,
                 "decision_time_utc": dt.isoformat(),
                 "side": "LONG" if side == 1 else "SHORT",
