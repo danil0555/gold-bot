@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
 
 from scripts.replay_fixed_horizon_outcomes import audit_reports, _label_window
 
@@ -15,7 +14,7 @@ def candle(open_time: int, low: float = 99.0, high: float = 101.0,
 
 
 def test_long_target_first_and_markout():
-    start = 1_000_000_000_000
+    start = (1_000_000_000_000 // 60_000) * 60_000
     bars = [candle(start + i * 60_000, high=102.0 if i == 1 else 101.0)
             for i in range(3)]
     result = _label_window(bars, start - 1, 100.0, 1, 98.0, 101.5, 3)
@@ -30,7 +29,7 @@ def test_short_stop_first():
     bars = [candle(start + i * 60_000, high=102.0 if i == 0 else 101.0)
             for i in range(2)]
     result = _label_window(bars, start - 1, 100.0, -1, 102.0, 98.0, 2)
-    assert result["first_tp1_sl_touch"] == "ambiguous_same_candle"
+    assert result["first_tp1_sl_touch"] == "stop_first"
 
 
 def test_same_candle_stop_and_target_is_ambiguous():
@@ -55,7 +54,7 @@ def test_artifact_deduplicates_repeated_setup_rows(tmp_path: Path):
     scans = []
     for minute in range(4):
         scans.append({
-            "scan_time_utc": "2001-09-09T01:46:40+00:00",
+            "scan_time_utc": "2001-09-09T01:46:00+00:00",
             "bar_1m": candle(start + minute * 60_000),
             "signal": ({"setup_key": "setup-1", "side": "BUY", "entry": 100,
                         "sl": 98, "tp1": 102, "quality_score": 95, "net_rr": 1.5}
