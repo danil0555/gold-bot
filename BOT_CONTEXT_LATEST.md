@@ -1,23 +1,24 @@
-# Latest project checkpoint — 2026-12-09 (Strategy B replay #48300442648)
+# Latest project checkpoint — 2026-12-10 (Strategy B replay #48391902255)
 
-## Verified repository and runtime state
-- PR #157 report correction is merged to main as `2833fba540d819a5a854a1dd65b3f8213b4cefb1`.
-- PR #158 documentation-only checkpoint passed exact-head Python validation run #48300299625 on head `76cb24400ea8cfd7db4f13e6bbc24c28bf342c00`, then squash-merged to main as `26814bdb8c46c74b7415c418c3992e50845f3e3f`. Current main branch head was verified at that SHA.
-- Strategy B replay #48300442648 completed successfully on source SHA `2833fba540d819a5a854a1dd65b3f8213b4cefb1`. Its 12h window was 2026-12-09 00:00–12:00 UTC; 14/14 symbols complete, 10,080 evaluations.
-- Replay result: 28 accepted scan rows but only 6 unique setups across ADA, DOT, LINK and SUI; all six SHORT. Ten symbols had no setup. This is a candidate-builder replay, not live quote validation or profitability evidence.
-- First-rejection counts: trend/impulse 5,249 (52.07%), ADX 3,135 (31.10%), EMA20 extension/exhaustion 1,515 (15.03%), BOS/sweep 121 (1.20%), volume 17 (0.17%), ATR range 15 (0.15%), accepted rows 28 (0.28%).
-- Limited illustrative barrier audit: LINK's first setup touched TP1 then TP2 before later SL; audited first ADA, DOT and SUI setups touched SL without prior TP1. Only one setup per symbol is audited, so this is not a six-trade outcome table; DOT/SUI SL touches were same-minute correlated.
-- Full analysis: `chat_history/2026-12-09-strategy-b-replay-48300442648.md`.
+## Verified state
+- PR #159 documentation-only archive passed exact-head Python validation #1339 / run #48305483145 on head `10489ff6a498fe0854e09c56ebf768a83d24e3ea`; merged to production `main` at `79ef1a523f489f5e0de28a9ba3ea9e0e1352435c`. Main branch head verified.
+- Strategy B replay #48391902255 completed successfully on source commit `26814bdb8c46c74b7415c418c3992e50845f3e3f`. Artifact #16329098495 inspected; 14/14 symbols, 10,080 evaluations, 12h lookback.
+- Actual window: 2026-12-09 04:00–16:00 UTC (07:00–19:00 Moscow), not the intended 12:00–24:00 UTC block. The preceding replay #48300442648 covered 00:00–12:00 UTC, so these windows overlap by 8 hours and must not be pooled as independent observations.
+- Current replay: 18 accepted rows but only 3 unique setups: two DOT SHORT and one SUI SHORT; all at quality 100, estimated Net RR 2.23–2.33. Ten other symbols had zero; no LONG setup.
+- First-rejection counts: trend/impulse 5,787 (57.41%), EMA20 extension/exhaustion 2,595 (25.74%), ADX 1,575 (15.63%), BOS/sweep 93 (0.92%), volume 12 (0.12%), accepted rows 18 (0.18%).
+- Limited barrier audit: first DOT and SUI setups both touched SL at 07:08 UTC, 23 minutes after their common 06:45 UTC setup time; neither TP1 nor TP2 was touched first. DOT's second setup is unaudited. These are candle touches, not fills or realized PnL.
+- Full report: `chat_history/2026-12-10-strategy-b-replay-48391902255.md`.
 
 ## Research decision
-- Keep Strategy B filters unchanged. Six unique setups from one short-biased 12h window are insufficient to estimate expectancy or justify loosening gates. Keep Strategy A frozen, C/D/E disabled, real order placement disabled, and risk/leverage/SL/TP unchanged.
-- Replay excludes live quote validation, fills, bid/ask, latency, fees, funding, market impact, and proof that production alerts were delivered. Never report candle touches as realized trades.
-- No production code, runtime, DB/schema or exchange behavior changed. No FadeHost redeploy is required for these docs/workflow-only commits.
-- FadeHost's last verified deployed runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; do not infer deployment from current main.
+- Do not loosen production Strategy B filters. The sample contains only three unique setups, all SHORT, with correlated DOT/SUI outcomes; no profitability inference.
+- Preserve Strategy A as frozen control, C/D/E disabled, real orders disabled, and risk/leverage/SL/TP unchanged.
+- Replay is a candidate-builder test with quote=None. It excludes live quote validation, actual fills, fees/funding, market impact, latency and production alert delivery.
+- No production code, runtime, DB/schema or exchange behavior changed. No FadeHost redeploy is required.
+- FadeHost's last verified runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; do not infer deployment from main.
 
-## Next action
-- Next replay: collect the next non-overlapping closed 12h window, 2026-12-09 12:00–24:00 UTC, after it closes. Use branch `main`, `lookback_hours=12`, workflow https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml. User sends only the resulting run URL.
-- Continue collecting independent windows and complete outcome attribution; do not modify production thresholds on this sample.
+## Next step
+- Next truly non-overlapping 12h replay should cover 2026-12-09 16:00 UTC–2026-12-10 04:00 UTC. Dispatch after 07:00 Moscow on 2026-12-10, branch `main`, `lookback_hours=12`, using https://github.com/danil0555/gold-bot/actions/workflows/strategy-b-current-universe-replay.yml. Send only the completed run URL.
+- Avoid pooling overlapping replay windows as independent samples. Keep collecting distinct windows before considering threshold changes.
 
 
 ---

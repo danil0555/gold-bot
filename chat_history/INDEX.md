@@ -12,6 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-10 — Strategy B replay #48391902255](2026-12-10-strategy-b-replay-48391902255.md): successful 12h replay, 14/14 symbols, 10,080 evaluations; 18 accepted rows collapse to 3 unique SHORT setups (2 DOT, 1 SUI). First DOT/SUI setups share timestamp and both hit SL first in same later minute; DOT second setup unaudited. Actual window 04:00–16:00 UTC overlaps prior 00:00–12:00 replay by 8h; do not pool as independent. PR #159 docs archive merged to main at `79ef1a5`; no FadeHost redeploy.
 - [2026-12-09 — Strategy B replay #48300442648](2026-12-09-strategy-b-replay-48300442648.md): 12h replay on main SHA `2833fba`; 14/14 symbols and 10,080 evaluations complete; 28 accepted rows collapse to 6 unique SHORT setups across ADA/DOT/LINK/SUI. Limited candle barrier audit is mixed/incomplete; no profitability inference or production gate changes. PR #158 docs-only merged to main at `26814bd`; no FadeHost redeploy.
 - [2026-12-09 — Strategy B replay continuation](2026-12-09-replay-continuation.md): PR #157 passed exact-head CI #1335 and merged to main at `2833fba540d819a5a854a1dd65b3f8213b4cefb1`; replay report now separates accepted scan rows from unique setups. Prior 12h replay contained one unique BNB SHORT setup, not five. No production/FadeHost changes. Next: manually dispatch a fresh 12h replay on main after 15:00 Moscow and send the run URL.
 
