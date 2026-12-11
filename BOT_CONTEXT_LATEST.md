@@ -96,3 +96,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Capture #46935600634 remains one qualifying UTC date; at least three more separate qualifying dates are needed. No capture workflow dispatch action is available through the connected GitHub tools in this session; do not claim new collection has started.
 
 - A dated session summary `chat_history/2026-12-03-decision-ledger-validator.md` was added to `main` in docs-only commit `87974e39a9a83ecfd0dc8ffb11ff57e6fcb93b9e`; this is the current `main` head at this checkpoint. PR #136 brings the remaining context/index/roadmap updates into the same canonical checkpoint.
+
+
+## Replay and fixed-horizon checkpoint — 2026-12-11
+- PR #163 merged to production `main` at `50751f5a6909f34b5173cb367bead77050d483a6`; it integrates the offline fixed-horizon evaluator and tests into the read-only Strategy B current-universe replay workflow. No `main.py` runtime, database, strategy or exchange behavior change; no FadeHost redeploy required.
+- Latest replay #48681275839 completed on the new workflow. Window 2026-12-10 12:00–2026-12-11 00:00 UTC; 14/14 symbols, 10,080 closed-1m evaluations, 14 unique setups, all SHORT and no LONG. Fixed-horizon average SHORT markouts: +15.63 bps (1bar), +12.72 (5bars), −10.87 (15bars), −16.37 (60bars), −20.39 (240bars; 9 available). No TP1-first outcomes; 3 stop-first at 60bars and 6 at 240bars. Sample is small and regime-clustered; no profitability conclusion.
+- Earlier runs #48640576423 and #48602712544 overlap the latest window; do not pool them as independent observations. Replay excludes live quote validation, Telegram delivery, actual fills, fees/funding, latency, slippage, market impact and realized PnL.
+- Decision: preserve Strategy B thresholds, Strategy A control, C/D/E disabled and real order placement disabled. Require more non-overlapping periods, LONG samples and distinct regimes before considering changes.
+- Last independently verified FadeHost runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; GitHub main does not prove deployment.
+- Next 12h non-overlapping replay window: 2026-12-11 00:00–12:00 UTC (03:00–15:00 Moscow); dispatch after 15:00 Moscow, branch `main`, `lookback_hours=12`.
