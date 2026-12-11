@@ -105,3 +105,10 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Decision: preserve Strategy B thresholds, Strategy A control, C/D/E disabled and real order placement disabled. Require more non-overlapping periods, LONG samples and distinct regimes before considering changes.
 - Last independently verified FadeHost runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`; GitHub main does not prove deployment.
 - Next 12h non-overlapping replay window: 2026-12-11 00:00–12:00 UTC (03:00–15:00 Moscow); dispatch after 15:00 Moscow, branch `main`, `lookback_hours=12`.
+
+
+## Latest replay checkpoint — #48805453318 (2026-12-11)
+- Non-overlapping window 2026-12-11 00:00–12:00 UTC; 14/14 symbols, 10,080 evaluations, 18 unique setups, all SHORT/no LONG.
+- Fixed-horizon mean SHORT markouts: +23.12/+32.72/+12.47/−17.61/−8.83 bps at 1/5/15/60/240 bars (240: 15 available). 240-bar barrier outcomes: 12 stop-first, 2 target-first, 1 neither, 3 unavailable. No cost/fill model.
+- Decision: preserve filters; this small, clustered sample is not profitability evidence. No runtime changes or FadeHost redeploy. Last verified runtime `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`.
+- Next 12h window 12:00–24:00 UTC (15:00–03:00 Moscow), dispatch after 03:00 Moscow Dec 12.
