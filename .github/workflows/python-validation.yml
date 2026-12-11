@@ -61,6 +61,9 @@ jobs:
       - name: Run BCH replay utility offline regression tests
         run: python -m pytest -q tests/test_strategy_b_replay.py
 
+      - name: Run fixed-horizon replay outcome evaluator regression tests
+        run: python -m pytest -q tests/test_replay_fixed_horizon_outcomes.py
+
       - name: Run early-reversal diagnostic offline regression tests
         run: python -m pytest -q tests/test_early_reversal_diagnostic.py
 
