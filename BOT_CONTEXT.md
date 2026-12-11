@@ -762,3 +762,13 @@ Read-only review of current main.py:
 - PR #129 exact-head run #46976515009 passed on 1c187f96ff36732a05d4653269b702f5bf33a41c: 111 deterministic tests and 5 EVAA helper tests passed; runtime safe-default import, BingX public spot/perpetual smoke and 180d spot-perpetual backtest stage passed.
 - Optional research stages skipped by workflow conditions are not to be described as run.
 - Keep PR #129 draft until the 4h capture artifact is inspected and the CEX profile has been exercised on real capture data. No production integration yet.
+
+
+## Strategy B replay checkpoint — 2026-12-11
+
+- PR #163 merged to production `main` at `50751f5a6909f34b5173cb367bead77050d483a6`; it adds an offline fixed-horizon outcome evaluator and integrates it into the read-only Strategy B replay workflow. No production runtime/main.py, DB/schema, strategy parameters, risk, leverage, SL/TP or exchange behavior changed.
+- Replay #48681275839: 2026-12-10 12:00–2026-12-11 00:00 UTC; 14 symbols, 10,080 evaluations, 14 unique setups, all SHORT and zero LONG. Average SHORT close markouts: +15.63 bps at 1bar, +12.72 at 5bars, −10.87 at 15bars, −16.37 at 60bars (13 available), −20.39 at 240bars (9 available). No TP1-first; 3 stop-first at 60bars and 6 at 240bars. Small, correlated sample; not profitability evidence.
+- Earlier replay windows #48640576423 and #48602712544 overlap #48681275839 and must not be pooled as independent. Replay omits live quote validation, Telegram delivery, fills, fees/funding, latency, slippage, market impact and realized PnL.
+- Decision: preserve Strategy B filters and frozen Strategy A control; keep C/D/E disabled and real order placement disabled. Need more non-overlapping windows, LONG examples and distinct regimes before considering changes.
+- Last independently verified FadeHost runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`. Workflow-only PR #163 does not require redeploy; never infer deployed SHA from GitHub main.
+- Next non-overlapping 12h window: 2026-12-11 00:00–12:00 UTC (03:00–15:00 Moscow); dispatch after 15:00 Moscow, branch `main`, `lookback_hours=12`.
