@@ -772,3 +772,12 @@ Read-only review of current main.py:
 - Decision: preserve Strategy B filters and frozen Strategy A control; keep C/D/E disabled and real order placement disabled. Need more non-overlapping windows, LONG examples and distinct regimes before considering changes.
 - Last independently verified FadeHost runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`. Workflow-only PR #163 does not require redeploy; never infer deployed SHA from GitHub main.
 - Next non-overlapping 12h window: 2026-12-11 00:00–12:00 UTC (03:00–15:00 Moscow); dispatch after 15:00 Moscow, branch `main`, `lookback_hours=12`.
+
+
+## Strategy B replay #48805453318 — 2026-12-11
+- Completed successfully: 14/14 symbols, 10,080 scans, 115 accepted scan rows deduplicate to 18 unique setups, all SHORT and no LONG. Window 2026-12-11 00:00–12:00 UTC (03:00–15:00 Moscow), non-overlapping with #48681275839. Production main.py SHA-256 in replay: `94145dd07c28ab6e970898492a8129e756361253aacc795a1b4ccf60f929fc6a`.
+- Fixed-horizon average SHORT markouts: +23.12 bps (1bar), +32.72 (5bars), +12.47 (15bars), −17.61 (60bars), −8.83 (240bars; 15/18 available). At 240 bars: 12 stop-first, 2 target-first, 1 neither; 3 unavailable. These are hypothetical candle labels, no costs or fills.
+- First-rejection counts: trend/impulse 7,070 (70.14%); extension/exhaustion 1,200 (11.90%); ADX 1,020 (10.12%); BOS/sweep 491 (4.87%); volume 184 (1.83%); accepted rows 115 (1.14%).
+- Interpretation: short impulse is positive at 1–5 bars, weakens by 15 and is negative on average at 60/240. Small, temporally clustered all-SHORT sample; no production threshold change. Keep A frozen, C/D/E disabled, real orders disabled.
+- Run excludes live quote validation, Telegram delivery, fills, fees/funding, latency, slippage, market impact and realized PnL. No runtime or DB change; no FadeHost redeploy. Last verified runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`.
+- Next 12h window: 2026-12-11 12:00–24:00 UTC (15:00–03:00 Moscow), dispatch after 03:00 Moscow on Dec 12, branch `main`, `lookback_hours=12`.

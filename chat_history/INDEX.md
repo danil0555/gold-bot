@@ -113,3 +113,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - PR #127 is open: critical project-wide reasoning mandate, full strategy-space research, research-only self-improvement and automation roadmap, Moscow-time continuation format. Exact head 0fc1f2557d1a12425b79116e2d1b71d45cd776ce; no exact-head CI/status checks visible at latest verification.
 
 - [2026-12-11 — Strategy B replay #48681275839 and fixed-horizon outcomes](2026-12-11-strategy-b-replay-48681275839.md): 14 unique SHORT setups across 10,080 evaluations; 1–5 bar positive impulse reverses on average by 15–240 bars; no TP1-first outcomes. Overlapping replay windows are not independent. Filters unchanged; next non-overlapping 12h replay after 15:00 Moscow.
+
+- [2026-12-11 — Strategy B replay #48805453318 and fixed-horizon outcomes](2026-12-11-strategy-b-replay-48805453318.md): 18 unique SHORT setups over a non-overlapping 12h window; 1–5 bar positive impulse, negative average at 60/240 bars; no production threshold change.
