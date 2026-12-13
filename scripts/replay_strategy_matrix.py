@@ -72,6 +72,62 @@ def load_builders(main_path: str = "main.py"):
     return namespace, digest
 
 
+
+# Research-only single-gate ablations. These bypass exactly one named B rejection
+# return in an AST clone; the production builder and its constants stay untouched.
+B_ABLATION_GATES = {
+    "ATR_RANGE": "ATR% вне допустимого диапазона",
+    "ADX": "ADX ниже минимального порога",
+    "EMA20_EXTENSION": "цена слишком далеко от EMA20 или режим exhaustion",
+    "STRUCTURE": "нет подтверждения структуры BOS/sweep",
+    "VWAP": "цена не на нужной стороне VWAP",
+    "VOLUME": "объём ниже минимального порога",
+    "RAW_SCORE": "сырой балл стратегии ниже минимального",
+    "STOP_DISTANCE": "недопустимая дистанция Stop Loss",
+    "RR": "Gross RR или предварительный Net RR ниже порога",
+    "QUALITY": "качество сетапа ниже минимального порога",
+}
+
+class _BypassOneReject(ast.NodeTransformer):
+    def __init__(self, target_reason: str):
+        self.target_reason = target_reason
+        self.replaced = 0
+
+    def visit_Return(self, node):
+        value = node.value
+        if (isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+                and value.func.id == "reject" and value.args
+                and isinstance(value.args[0], ast.Constant)
+                and value.args[0].value == self.target_reason):
+            self.replaced += 1
+            return ast.copy_location(ast.Pass(), node)
+        return self.generic_visit(node)
+
+
+def load_b_ablation_builders(main_path: str = "main.py"):
+    source = Path(main_path).read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=main_path)
+    original = next((node for node in tree.body
+                     if isinstance(node, ast.FunctionDef) and node.name == "build_signal_b"), None)
+    if original is None:
+        raise RuntimeError("Production build_signal_b not found for ablation")
+    namespace, digest = load_builders(main_path)
+    builders = {}
+    for gate, reason in B_ABLATION_GATES.items():
+        clone = ast.fix_missing_locations(ast.parse(ast.unparse(original)).body[0])
+        clone.name = f"build_signal_b_ablation_{gate.lower()}"
+        transformer = _BypassOneReject(reason)
+        clone = transformer.visit(clone)
+        if transformer.replaced != 1:
+            raise RuntimeError(
+                f"Expected exactly one AST reject for {gate}, found {transformer.replaced}"
+            )
+        ast.fix_missing_locations(clone)
+        exec(compile(ast.Module(body=[clone], type_ignores=[]), main_path, "exec"), namespace)
+        builders[gate] = clone.name
+    return namespace, digest, builders
+
+
 def _signal_payload(signal: dict[str, Any] | None, strategy: str):
     if not signal:
         return None
@@ -95,6 +151,9 @@ def _signal_payload(signal: dict[str, Any] | None, strategy: str):
 
 def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Path):
     ns, source_hash = load_builders(main_path)
+    ns, ablation_source_hash, ablation_builders = load_b_ablation_builders(main_path)
+    if source_hash != ablation_source_hash:
+        raise RuntimeError("Ablation builders do not share the production source hash")
     start_ms, end_ms = parse_utc(start), parse_utc(end)
     if end_ms <= start_ms:
         raise ValueError("--end must be after --start")
@@ -141,6 +200,22 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
         for key in STRATEGIES
     }
 
+    ablation_reports = {
+        gate: {
+            "status": "completed", "symbol": symbol,
+            "strategy": f"B_ABLATION_{gate}", "ablation_gate": gate,
+            "bypassed_rejection_reason": B_ABLATION_GATES[gate],
+            "market": "BingX USDT-M swap",
+            "requested_window_utc": {"start": start, "end": end},
+            "scan_count": 0, "first_reject_counts": {}, "scans": [],
+            "production_source": {"main_path": main_path, "sha256": source_hash,
+                                   "builder": "AST clone of exact production build_signal_b; one named rejection return bypassed"},
+            "assumptions": ["research-only counterfactual; exactly one named gate bypassed",
+                            "all other builder code, constants, direction and SL/TP calculations remain unchanged",
+                            "quote=None; excludes live quote validation, fills and realized PnL"],
+        } for gate in B_ABLATION_GATES
+    }
+
     for _, bar in eval_bars.iterrows():
         scan_ms = int(bar.close_time) + 2_001
         cutoff = scan_ms - 2_000
@@ -160,6 +235,19 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
                 "signal": _signal_payload(candidate, key),
                 "first_reject_reason": diagnostics.get("reason"),
             }
+
+        for gate, builder_name in ablation_builders.items():
+            diagnostics = {}
+            candidate = ns[builder_name]("swap", symbol, asof, quote=None, diagnostics=diagnostics)
+            ablation_reports[gate]["scans"].append({
+                "scan_time_utc": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).isoformat(),
+                "scan_time_moscow": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+                "bar_1m": {"open_time": int(bar.open_time), "open": float(bar.open),
+                           "high": float(bar.high), "low": float(bar.low),
+                           "close": float(bar.close), "close_time": int(bar.close_time)},
+                "first_reject_reason": diagnostics.get("reason"),
+                "signal": _signal_payload(candidate, f"B_ABLATION_{gate}"),
+            })
 
         dt = datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc)
         common = {
@@ -183,7 +271,22 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
             counts = reports[key]["first_reject_counts"]
             counts[reason] = counts.get(reason, 0) + 1
 
+    for gate, report in ablation_reports.items():
+        report["scan_count"] = len(report["scans"])
+        for row in report["scans"]:
+            reason = row["first_reject_reason"] or "ACCEPTED"
+            counts = report["first_reject_counts"]
+            counts[reason] = counts.get(reason, 0) + 1
+
     output_dir.mkdir(parents=True, exist_ok=True)
+    for gate, report in ablation_reports.items():
+        strategy_dir = output_dir / f"B_ABLATION_{gate}"
+        strategy_dir.mkdir(parents=True, exist_ok=True)
+        path = strategy_dir / f"{symbol.replace('-', '_')}.json"
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        accepted = [row for row in report["scans"] if row.get("signal")]
+        print(f"B_ABLATION_OK gate={gate} symbol={symbol} scans={len(report['scans'])} accepted_rows={len(accepted)} output={path}", flush=True)
+
     for key, report in reports.items():
         report["scan_count"] = len(report["scans"])
         strategy_dir = output_dir / key
@@ -214,6 +317,7 @@ def main():
     args = parser.parse_args()
     if args.validate_builders:
         namespace, digest = load_builders(args.main)
+        _, _, ablations = load_b_ablation_builders(args.main)
         print(json.dumps({
             "status": "builder_validation_passed",
             "source_sha256": digest,
@@ -221,6 +325,7 @@ def main():
                 key: namespace[constant]
                 for key, (constant, _) in STRATEGIES.items()
             },
+            "b_ablation_gates": list(ablations),
         }, ensure_ascii=False, indent=2))
         return
     if not args.start or not args.end:
