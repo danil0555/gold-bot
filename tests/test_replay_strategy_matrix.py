@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+spec = importlib.util.spec_from_file_location(
+    "replay_strategy_matrix", SCRIPTS / "replay_strategy_matrix.py"
+)
+matrix = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(matrix)
+
+
+def test_matrix_extracts_all_four_exact_production_builders():
+    namespace, digest = matrix.load_builders(str(ROOT / "main.py"))
+    assert len(digest) == 64
+    assert namespace["STRATEGY_B"] == "B"
+    assert namespace["STRATEGY_C"] == "C_BREAKOUT_RETEST"
+    assert namespace["STRATEGY_D"] == "D_IMPULSE"
+    assert namespace["STRATEGY_E"] == "E_OVERHEAT_REVERSAL"
+    for _, builder in matrix.STRATEGIES.values():
+        assert callable(namespace[builder])
+
+
+def test_signal_payload_keeps_strategy_identity_and_outcome_levels():
+    source = {
+        "strategy_version": "D_IMPULSE",
+        "side": "BUY",
+        "entry": 100.0,
+        "sl": 99.0,
+        "tp1": 101.8,
+        "tp2": 103.0,
+        "rr": 3.0,
+        "net_rr": 2.4,
+        "quality_score": 91.0,
+        "score": 6,
+        "setup_key": "D:swap:BTC-USDT:BUY:123",
+        "market_regime": "impulse",
+        "reasons": ["volume impulse"],
+    }
+    result = matrix._signal_payload(source, "D")
+    assert result["strategy"] == "D"
+    assert result["strategy_version"] == "D_IMPULSE"
+    assert result["side"] == "BUY"
+    assert result["tp1"] == 101.8
+    assert result["setup_key"] == source["setup_key"]
+
+
+def test_rejected_candidate_remains_none_and_does_not_create_signal():
+    assert matrix._signal_payload(None, "E") is None
