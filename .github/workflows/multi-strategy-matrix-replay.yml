@@ -61,7 +61,7 @@ jobs:
           print("hours=" + str(hours))
           Path("artifacts").mkdir(parents=True, exist_ok=True)
           Path("artifacts/window.txt").write_text(
-              f"{start_text}\\n{end_text}\\n{hours}\\n", encoding="utf-8"
+              f"{start_text}\n{end_text}\n{hours}\n", encoding="utf-8"
           )
           PY
 
@@ -176,15 +176,15 @@ jobs:
               ],
           }
           Path("artifacts/strategy_matrix_summary.json").write_text(
-              json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("# Multi-strategy B/C/D/E matrix replay\\n\\n")
-              out.write(f"Window: {window_start} — {window_end} (UTC, {window_hours}h).\\n\\n")
-              out.write("| Strategy | Scans | Accepted rows | Unique setups | Outcome labels |\\n|---|---:|---:|---:|---:|\\n")
+              out.write("# Multi-strategy B/C/D/E matrix replay\n\n")
+              out.write(f"Window: {window_start} — {window_end} (UTC, {window_hours}h).\n\n")
+              out.write("| Strategy | Scans | Accepted rows | Unique setups | Outcome labels |\n|---|---:|---:|---:|---:|\n")
               for key, item in strategies.items():
-                  out.write(f"| {key} | {item['scans']} | {item['accepted_scan_rows']} | {item['unique_setups']} | {item['outcome_setup_count']} |\\n")
-              out.write("\\nResearch-only candidate replay; not profitability evidence and no production strategy is enabled or changed.\\n")
+                  out.write(f"| {key} | {item['scans']} | {item['accepted_scan_rows']} | {item['unique_setups']} | {item['outcome_setup_count']} |\n")
+              out.write("\nResearch-only candidate replay; not profitability evidence and no production strategy is enabled or changed.\n")
           PY
 
       - name: Upload matrix and outcome artifacts
