@@ -152,7 +152,7 @@ jobs:
                   "outcomes_file": path.name,
               }
           Path("artifacts/b_gate_ablation_summary.json").write_text(
-              json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           print(json.dumps(summary, ensure_ascii=False, indent=2))
           PY
