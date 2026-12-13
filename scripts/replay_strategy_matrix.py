@@ -177,6 +177,20 @@ def load_b_pairwise_builders(main_path: str = "main.py"):
     return namespace, digest, builders
 
 
+def load_b_counterfactual_builders(main_path: str = "main.py"):
+    """Load one shared namespace containing every single- and pair-gate clone."""
+    namespace, ablation_hash, ablation_builders = load_b_ablation_builders(main_path)
+    pair_namespace, pair_hash, pair_builders = load_b_pairwise_builders(main_path)
+    if ablation_hash != pair_hash:
+        raise RuntimeError("Single-gate and pairwise clones use different production sources")
+    namespace.update(pair_namespace)
+    required = set(ablation_builders.values()) | set(pair_builders.values())
+    missing = sorted(name for name in required if name not in namespace)
+    if missing:
+        raise RuntimeError(f"Counterfactual builders missing from shared namespace: {missing}")
+    return namespace, ablation_hash, ablation_builders, pair_builders
+
+
 def _signal_payload(signal: dict[str, Any] | None, strategy: str):
     if not signal:
         return None
@@ -199,11 +213,7 @@ def _signal_payload(signal: dict[str, Any] | None, strategy: str):
 
 
 def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Path):
-    ns, source_hash = load_builders(main_path)
-    ns, ablation_source_hash, ablation_builders = load_b_ablation_builders(main_path)
-    ns, pair_source_hash, pair_builders = load_b_pairwise_builders(main_path)
-    if source_hash != ablation_source_hash or source_hash != pair_source_hash:
-        raise RuntimeError("Ablation builders do not share the production source hash")
+    ns, source_hash, ablation_builders, pair_builders = load_b_counterfactual_builders(main_path)
     start_ms, end_ms = parse_utc(start), parse_utc(end)
     if end_ms <= start_ms:
         raise ValueError("--end must be after --start")
