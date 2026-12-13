@@ -283,7 +283,7 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
         strategy_dir = output_dir / f"B_ABLATION_{gate}"
         strategy_dir.mkdir(parents=True, exist_ok=True)
         path = strategy_dir / f"{symbol.replace('-', '_')}.json"
-        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         accepted = [row for row in report["scans"] if row.get("signal")]
         print(f"B_ABLATION_OK gate={gate} symbol={symbol} scans={len(report['scans'])} accepted_rows={len(accepted)} output={path}", flush=True)
 
