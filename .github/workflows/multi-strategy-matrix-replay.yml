@@ -46,18 +46,24 @@ jobs:
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import os
           from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
           hours = int(os.environ["LOOKBACK_HOURS"])
           if hours not in (4, 8, 12):
               raise SystemExit("lookback_hours must be 4, 8 or 12")
           now = datetime.now(timezone.utc)
           end = now.replace(hour=(now.hour // 4) * 4, minute=0, second=0, microsecond=0)
           start = end - timedelta(hours=hours)
-          print("start=" + start.isoformat().replace("+00:00", "Z"))
-          print("end=" + end.isoformat().replace("+00:00", "Z"))
+          start_text = start.isoformat().replace("+00:00", "Z")
+          end_text = end.isoformat().replace("+00:00", "Z")
+          print("start=" + start_text)
+          print("end=" + end_text)
           print("hours=" + str(hours))
+          Path("artifacts").mkdir(parents=True, exist_ok=True)
+          Path("artifacts/window.txt").write_text(
+              f"{start_text}\n{end_text}\n{hours}\n", encoding="utf-8"
+          )
           PY
-          mkdir -p artifacts
-          printf '%s\n%s\n%s\n' "${{ steps.window.outputs.start }}" "${{ steps.window.outputs.end }}" "${{ steps.window.outputs.hours }}" > artifacts/window.txt
 
       - name: Replay all four strategies on identical candles
         env:
@@ -97,10 +103,17 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import os
           from collections import Counter
           from pathlib import Path
+
+          window_lines = Path("artifacts/window.txt").read_text(encoding="utf-8").splitlines()
+          if len(window_lines) != 3 or not all(window_lines):
+              raise SystemExit("Replay window metadata is missing or malformed")
+          window_start, window_end, window_hours = window_lines
           strategies = {}
           expected_symbols = 14
+          source_hashes = set()
           for key in ("B", "C", "D", "E"):
               reports = sorted(Path("artifacts", key).glob("*.json"))
               reasons = Counter()
@@ -111,6 +124,10 @@ jobs:
                   report = json.loads(path.read_text(encoding="utf-8"))
                   if report.get("status") != "completed":
                       raise SystemExit(f"Incomplete report: {path}")
+                  requested = report.get("requested_window_utc", {})
+                  if requested.get("start") != window_start or requested.get("end") != window_end:
+                      raise SystemExit(f"Window mismatch in {path}")
+                  source_hashes.add(report["production_source"]["sha256"])
                   rows = report.get("scans", [])
                   accepted = [row for row in rows if row.get("signal")]
                   accepted_rows += len(accepted)
@@ -142,9 +159,13 @@ jobs:
                   "symbols": symbols,
                   "outcomes_file": outcomes_path.name,
               }
+          if len(source_hashes) != 1:
+              raise SystemExit(f"Strategy reports do not share one production source SHA: {sorted(source_hashes)}")
           summary = {
               "scope": "research-only candidate-builder comparison; not fills, realized PnL or profitability evidence",
-              "window_file": "window.txt",
+              "window_utc": {"start": window_start, "end": window_end},
+              "lookback_hours": int(window_hours),
+              "production_main_sha256": next(iter(source_hashes)),
               "strategies": strategies,
               "limitations": [
                   "All builders use the same closed-candle snapshots and production main.py source.",
@@ -157,8 +178,9 @@ jobs:
           Path("artifacts/strategy_matrix_summary.json").write_text(
               json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
-          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write("# Multi-strategy B/C/D/E matrix replay\n\n")
+              out.write(f"Window: {window_start} — {window_end} (UTC, {window_hours}h).\n\n")
               out.write("| Strategy | Scans | Accepted rows | Unique setups | Outcome labels |\n|---|---:|---:|---:|---:|\n")
               for key, item in strategies.items():
                   out.write(f"| {key} | {item['scans']} | {item['accepted_scan_rows']} | {item['unique_setups']} | {item['outcome_setup_count']} |\n")
