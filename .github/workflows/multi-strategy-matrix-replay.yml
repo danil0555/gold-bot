@@ -41,7 +41,7 @@ jobs:
       - name: Determine closed UTC replay window
         id: window
         env:
-          LOOKBACK_HOURS: \${{ inputs.lookback_hours }}
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import os
@@ -57,18 +57,18 @@ jobs:
           print("hours=" + str(hours))
           PY
           mkdir -p artifacts
-          printf '%s\n%s\n%s\n' "\${{ steps.window.outputs.start }}" "\${{ steps.window.outputs.end }}" "\${{ steps.window.outputs.hours }}" > artifacts/window.txt
+          printf '%s\n%s\n%s\n' "${{ steps.window.outputs.start }}" "${{ steps.window.outputs.end }}" "${{ steps.window.outputs.hours }}" > artifacts/window.txt
 
       - name: Replay all four strategies on identical candles
         env:
-          START_UTC: \${{ steps.window.outputs.start }}
-          END_UTC: \${{ steps.window.outputs.end }}
+          START_UTC: ${{ steps.window.outputs.start }}
+          END_UTC: ${{ steps.window.outputs.end }}
         shell: bash
         run: |
           set -euo pipefail
           symbols=(BTC-USDT ETH-USDT BNB-USDT SOL-USDT XRP-USDT DOGE-USDT ADA-USDT AVAX-USDT LINK-USDT LTC-USDT TRX-USDT DOT-USDT BCH-USDT SUI-USDT)
           failed=0
-          for symbol in "\${symbols[@]}"; do
+          for symbol in "${symbols[@]}"; do
             echo "===== STRATEGY MATRIX $symbol ====="
             if python scripts/replay_strategy_matrix.py \
               --symbol "$symbol" --start "$START_UTC" --end "$END_UTC" \
@@ -90,7 +90,7 @@ jobs:
           for strategy in B C D E; do
             python scripts/replay_fixed_horizon_outcomes.py \
               --input-dir "artifacts/$strategy" \
-              --output "artifacts/\${strategy}_fixed_horizon_outcomes.json"
+              --output "artifacts/${strategy}_fixed_horizon_outcomes.json"
           done
 
       - name: Build comparison summary
