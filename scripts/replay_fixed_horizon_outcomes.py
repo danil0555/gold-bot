@@ -157,6 +157,7 @@ def audit_reports(input_dir: Path) -> dict[str, Any]:
             setups[unique_id] = {
                 "setup_key": key, "symbol": symbol,
                 "decision_time_utc": dt.isoformat(),
+                "market_context": scan.get("market_context"),
                 "side": "LONG" if side == 1 else "SHORT",
                 "entry_reference": entry,
                 "stop_reference": _finite(signal.get("sl")),
