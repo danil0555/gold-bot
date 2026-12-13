@@ -191,6 +191,28 @@ def load_b_counterfactual_builders(main_path: str = "main.py"):
     return namespace, ablation_hash, ablation_builders, pair_builders
 
 
+def _market_context(ns, asof: dict[str, pd.DataFrame]) -> dict[str, Any]:
+    """Classify each decision snapshot with the exact production 15m regime helper."""
+    enriched = ns["enrich_scalper_series"](asof["15m"])
+    if len(enriched) < 2:
+        raise RuntimeError("Insufficient enriched 15m candles for regime classification")
+    current, previous = enriched.iloc[-1], enriched.iloc[-2]
+    price = float(current["close"])
+    atr = float(current["atr"])
+    if not math.isfinite(price) or price <= 0 or not math.isfinite(atr) or atr <= 0:
+        raise RuntimeError("Invalid 15m price/ATR for regime classification")
+    regime = ns["_detect_market_regime"](current, previous, atr, price)
+    adx = float(current.get("adx", float("nan")))
+    ema20 = float(current.get("ema20", float("nan")))
+    return {
+        "regime": str(regime or "unknown"),
+        "timeframe": "15m",
+        "adx_15m": adx if math.isfinite(adx) else None,
+        "atr_pct_15m": atr / price * 100.0,
+        "extension_atr_15m": abs(price - ema20) / atr if math.isfinite(ema20) else None,
+    }
+
+
 def _signal_payload(signal: dict[str, Any] | None, strategy: str):
     if not signal:
         return None
@@ -295,6 +317,8 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
         } for pair, gates in B_PAIRWISE_GATES.items()
     }
 
+    regime_cache_key = None
+    regime_cache = None
     for _, bar in eval_bars.iterrows():
         scan_ms = int(bar.close_time) + 2_001
         cutoff = scan_ms - 2_000
@@ -302,6 +326,13 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
         short = {tf: len(frame) for tf, frame in asof.items() if len(frame) < KLINE_LIMIT}
         if short:
             raise RuntimeError(f"Insufficient closed lookback at {scan_ms}: {short}")
+
+        # Reuse the production 15m regime for all 1m decisions inside its candle.
+        current_15m_close = int(asof["15m"].iloc[-1]["close_time"])
+        if current_15m_close != regime_cache_key:
+            regime_cache = _market_context(ns, asof)
+            regime_cache_key = current_15m_close
+        market_context = dict(regime_cache)
 
         decisions = {}
         for key, (strategy_constant, builder_name) in STRATEGIES.items():
@@ -330,6 +361,7 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
             ablation_reports[gate]["scans"].append({
                 "scan_time_utc": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).isoformat(),
                 "scan_time_moscow": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+                "market_context": market_context,
                 "bar_1m": {"open_time": int(bar.open_time), "open": float(bar.open),
                            "high": float(bar.high), "low": float(bar.low),
                            "close": float(bar.close), "close_time": int(bar.close_time)},
@@ -351,6 +383,7 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
             pairwise_reports[pair]["scans"].append({
                 "scan_time_utc": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).isoformat(),
                 "scan_time_moscow": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+                "market_context": market_context,
                 "bar_1m": {"open_time": int(bar.open_time), "open": float(bar.open),
                            "high": float(bar.high), "low": float(bar.low),
                            "close": float(bar.close), "close_time": int(bar.close_time)},
@@ -362,6 +395,7 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
 
         dt = datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc)
         common = {
+            "market_context": market_context,
             "scan_time_utc": dt.isoformat(),
             "scan_time_moscow": dt.astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
             "bar_1m": {

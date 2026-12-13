@@ -87,3 +87,23 @@ def test_b_pairwise_ablation_builders_bypass_exactly_two_named_rejects():
         assert len(gates) == 2
         assert all(gate in matrix.B_ABLATION_GATES for gate in gates)
     assert callable(namespace["build_signal_b"])
+
+
+def test_market_context_uses_production_regime_classifier():
+    import pandas as pd
+
+    frame = pd.DataFrame({
+        "close": [100.0, 101.0], "atr": [2.0, 2.0],
+        "adx": [21.0, 24.0], "ema20": [99.0, 100.0],
+    })
+    calls = []
+    namespace = {
+        "enrich_scalper_series": lambda raw: raw,
+        "_detect_market_regime": lambda current, previous, atr, price: calls.append((atr, price)) or "trend_up",
+    }
+    result = matrix._market_context(namespace, {"15m": frame})
+    assert result["regime"] == "trend_up"
+    assert result["timeframe"] == "15m"
+    assert result["adx_15m"] == 24.0
+    assert result["atr_pct_15m"] == 2.0 / 101.0 * 100.0
+    assert calls == [(2.0, 101.0)]
