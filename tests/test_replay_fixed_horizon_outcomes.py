@@ -67,3 +67,20 @@ def test_artifact_deduplicates_repeated_setup_rows(tmp_path: Path):
     assert result["setup_count"] == 1
     assert result["setups"][0]["setup_key"] == "setup-1"
     assert result["setups"][0]["labels"]["1bar"]["status"] == "labelled"
+
+
+def test_artifact_preserves_market_context_for_regime_stratification(tmp_path: Path):
+    start = 1_000_000_020_000
+    context = {"regime": "trend_up", "timeframe": "15m", "adx_15m": 24.0}
+    scans = [{
+        "scan_time_utc": "2001-09-09T01:46:00+00:00",
+        "bar_1m": candle(start),
+        "market_context": context,
+        "signal": {"setup_key": "regime-setup", "side": "BUY", "entry": 100,
+                   "sl": 98, "tp1": 102},
+    }]
+    (tmp_path / "ETH_USDT.json").write_text(json.dumps({
+        "status": "completed", "symbol": "ETH-USDT", "scans": scans,
+    }), encoding="utf-8")
+    result = audit_reports(tmp_path)
+    assert result["setups"][0]["market_context"] == context
