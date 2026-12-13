@@ -66,6 +66,15 @@ def test_b_ablation_builders_are_exact_single_gate_clones():
     assert callable(namespace["build_signal_b"])
 
 
+def test_single_and_pairwise_builders_share_one_runtime_namespace():
+    namespace, digest, single, pairs = matrix.load_b_counterfactual_builders(str(ROOT / "main.py"))
+    assert len(digest) == 64
+    expected = set(single.values()) | set(pairs.values())
+    assert expected <= set(namespace)
+    assert callable(namespace["build_signal_b"])
+    assert all(callable(namespace[name]) for name in expected)
+
+
 def test_b_pairwise_ablation_builders_bypass_exactly_two_named_rejects():
     namespace, digest, builders = matrix.load_b_pairwise_builders(str(ROOT / "main.py"))
     assert len(digest) == 64
