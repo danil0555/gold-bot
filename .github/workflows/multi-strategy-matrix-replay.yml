@@ -93,11 +93,82 @@ jobs:
       - name: Label each strategy's unique setups at fixed horizons
         run: |
           set -euo pipefail
-          for strategy in B C D E; do
+          for strategy in B C D E \
+            B_ABLATION_ATR_RANGE B_ABLATION_ADX B_ABLATION_EMA20_EXTENSION \
+            B_ABLATION_STRUCTURE B_ABLATION_VWAP B_ABLATION_VOLUME \
+            B_ABLATION_RAW_SCORE B_ABLATION_STOP_DISTANCE B_ABLATION_RR \
+            B_ABLATION_QUALITY; do
             python scripts/replay_fixed_horizon_outcomes.py \
               --input-dir "artifacts/$strategy" \
               --output "artifacts/${strategy}_fixed_horizon_outcomes.json"
           done
+
+      - name: Summarize B gate-ablation counterfactuals
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          gates = [
+              "ATR_RANGE", "ADX", "EMA20_EXTENSION", "STRUCTURE", "VWAP",
+              "VOLUME", "RAW_SCORE", "STOP_DISTANCE", "RR", "QUALITY",
+          ]
+          summary = {
+              "scope": "single-gate Strategy B counterfactuals; candidates are not independent across ablations and are not profitability evidence",
+              "gates": {},
+              "warnings": [
+                  "Each variant is evaluated only when its named rejection is the baseline B first rejection, then bypasses exactly that one return in an AST clone of production build_signal_b.",
+                  "All other builder code and constants are unchanged; quote=None.",
+                  "A gate bypass can expose a later rejection; only candidates passing all remaining gates receive outcome labels.",
+                  "No live quote validation, bid/ask, fees, funding, latency, market impact or actual fills are modeled.",
+                  "Trend/direction selection, data sufficiency and invalid ATR/price guards are deliberately not bypassed.",
+              ],
+          }
+          for gate in gates:
+              name = f"B_ABLATION_{gate}"
+              path = Path("artifacts", f"{name}_fixed_horizon_outcomes.json")
+              data = json.loads(path.read_text(encoding="utf-8"))
+              setups = data.get("setups", [])
+              source_reports = sorted(Path("artifacts", name).glob("*.json"))
+              if len(source_reports) != 14:
+                  raise SystemExit(f"{name}: expected 14 symbol reports, got {len(source_reports)}")
+              attempted = 0
+              accepted_rows = 0
+              for report_path in source_reports:
+                  report = json.loads(report_path.read_text(encoding="utf-8"))
+                  if report.get("status") != "completed":
+                      raise SystemExit(f"Incomplete ablation report: {report_path}")
+                  attempted += sum(1 for row in report.get("scans", []) if row.get("ablation_attempted"))
+                  accepted_rows += sum(1 for row in report.get("scans", []) if row.get("signal"))
+              horizons = {}
+              for horizon in ("1bar", "5bars", "15bars", "60bars", "240bars"):
+                  counts = {"labelled": 0, "unavailable": 0, "stop_first": 0,
+                            "target_first": 0, "neither_touched": 0,
+                            "ambiguous_same_candle": 0}
+                  for setup in setups:
+                      label = setup.get("labels", {}).get(horizon, {})
+                      status = label.get("status", "unavailable")
+                      counts[status] = counts.get(status, 0) + 1
+                      touch = label.get("first_tp1_sl_touch")
+                      if touch in counts:
+                          counts[touch] += 1
+                  horizons[horizon] = counts
+              summary["gates"][gate] = {
+                  "bypassed_rejection_reason": f"single-gate bypass: {gate}",
+                  "attempted_first_rejection_bypasses": attempted,
+                  "accepted_scan_rows": accepted_rows,
+                  "unique_setups": len(setups),
+                  "long_setups": sum(1 for item in setups if item.get("side") == "LONG"),
+                  "short_setups": sum(1 for item in setups if item.get("side") == "SHORT"),
+                  "symbols": sorted({item.get("symbol") for item in setups}),
+                  "horizons": horizons,
+                  "outcomes_file": path.name,
+              }
+          Path("artifacts/b_gate_ablation_summary.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          PY
 
       - name: Build comparison summary
         run: |

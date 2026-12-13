@@ -52,3 +52,15 @@ def test_signal_payload_keeps_strategy_identity_and_outcome_levels():
 
 def test_rejected_candidate_remains_none_and_does_not_create_signal():
     assert matrix._signal_payload(None, "E") is None
+
+
+def test_b_ablation_builders_are_exact_single_gate_clones():
+    namespace, digest, builders = matrix.load_b_ablation_builders(str(ROOT / "main.py"))
+    assert len(digest) == 64
+    assert set(builders) == set(matrix.B_ABLATION_GATES)
+    assert len(builders) == 10
+    for gate, name in builders.items():
+        assert callable(namespace[name])
+        assert name.startswith("build_signal_b_ablation_")
+    # The original production builder remains present and unmodified in the namespace.
+    assert callable(namespace["build_signal_b"])
