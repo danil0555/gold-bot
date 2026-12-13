@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Timestamp-aligned, read-only replay of production strategies B/C/D/E.
+
+Writes one report per strategy and symbol. Builders are AST-extracted verbatim
+from main.py; all strategies see the same closed-candle snapshots.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import math
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+from replay_strategy_b import (
+    INTERVAL_MS, KLINE_LIMIT, asof_closed, fetch_interval, parse_utc,
+    validate_contiguous,
+)
+
+BASE_FUNCTIONS = {
+    "safe_float", "indicators", "enrich_scalper_series",
+    "_detect_market_regime", "_strategy_b_quality_score", "build_signal_b",
+    "_addon_reject", "_make_addon_signal",
+    "build_signal_c_breakout_retest", "build_signal_d_impulse",
+    "build_signal_e_overheat_reversal",
+}
+CONSTANTS = {
+    "STRATEGY_B", "STRATEGY_C", "STRATEGY_D", "STRATEGY_E",
+    "MIN_RR", "MIN_SCALPER_RAW_SCORE", "MIN_QUALITY_SCORE", "MIN_NET_RR",
+    "MIN_SCALPER_ADX", "MIN_VOLUME_RATIO", "MIN_ATR_PCT", "MAX_ATR_PCT",
+    "MAX_EXTENSION_ATR", "TP1_R", "TP2_R", "MIN_CANDLE_ROWS", "KLINE_LIMIT",
+    "TAKER_FEE_RATE", "DEFAULT_SYNTHETIC_SPREAD_PCT", "DEFAULT_SLIPPAGE_PCT",
+}
+STRATEGIES = {
+    "B": ("STRATEGY_B", "build_signal_b"),
+    "C": ("STRATEGY_C", "build_signal_c_breakout_retest"),
+    "D": ("STRATEGY_D", "build_signal_d_impulse"),
+    "E": ("STRATEGY_E", "build_signal_e_overheat_reversal"),
+}
+
+
+def load_builders(main_path: str = "main.py"):
+    source = Path(main_path).read_text(encoding="utf-8")
+    digest = hashlib.sha256(source.encode()).hexdigest()
+    tree = ast.parse(source, filename=main_path)
+    nodes, found_functions, found_constants = [], set(), set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in BASE_FUNCTIONS:
+            nodes.append(node)
+            found_functions.add(node.name)
+        elif isinstance(node, ast.Assign):
+            names = {target.id for target in node.targets if isinstance(target, ast.Name)}
+            selected = names & CONSTANTS
+            if selected:
+                nodes.append(node)
+                found_constants |= selected
+    missing = (BASE_FUNCTIONS - found_functions) | (CONSTANTS - found_constants)
+    if missing:
+        raise RuntimeError(f"Strategy matrix AST extraction incomplete: {sorted(missing)}")
+    namespace = {"Any": Any, "math": math, "os": os, "np": np, "pd": pd}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), main_path, "exec"), namespace)
+    if int(namespace["KLINE_LIMIT"]) != KLINE_LIMIT:
+        raise RuntimeError("Replay KLINE_LIMIT differs from shared Strategy B replay helper")
+    return namespace, digest
+
+
+def _signal_payload(signal: dict[str, Any] | None, strategy: str):
+    if not signal:
+        return None
+    return {
+        "strategy": strategy,
+        "strategy_version": signal.get("strategy_version"),
+        "side": signal.get("side"),
+        "entry": signal.get("entry"),
+        "sl": signal.get("sl"),
+        "tp1": signal.get("tp1"),
+        "tp2": signal.get("tp2"),
+        "rr": signal.get("rr"),
+        "net_rr": signal.get("net_rr"),
+        "quality_score": signal.get("quality_score"),
+        "score": signal.get("score"),
+        "setup_key": signal.get("setup_key"),
+        "market_regime": signal.get("market_regime"),
+        "reasons": signal.get("reasons", []),
+    }
+
+
+def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Path):
+    ns, source_hash = load_builders(main_path)
+    start_ms, end_ms = parse_utc(start), parse_utc(end)
+    if end_ms <= start_ms:
+        raise ValueError("--end must be after --start")
+
+    frames = {}
+    for timeframe, step in INTERVAL_MS.items():
+        fetch_start = start_ms - (KLINE_LIMIT + 3) * step
+        fetch_end = end_ms + 3 * step
+        print(f"FETCH {symbol} {timeframe}", flush=True)
+        frame = fetch_interval(symbol, timeframe, fetch_start, fetch_end)
+        validate_contiguous(frame, timeframe)
+        frames[timeframe] = frame
+        print(f"FETCHED {timeframe}: {len(frame)} contiguous candles", flush=True)
+
+    minute = frames["1m"]
+    eval_bars = minute[
+        (minute.close_time + 2_001 >= start_ms)
+        & (minute.close_time + 2_001 <= end_ms)
+    ]
+    if eval_bars.empty:
+        raise RuntimeError("No closed 1m candles in requested interval")
+    opens = eval_bars.open_time.to_numpy(dtype=np.int64)
+    if len(opens) > 1 and not np.all(np.diff(opens) == 60_000):
+        raise RuntimeError("Missing 1m candle in replay window")
+
+    reports = {
+        key: {
+            "status": "completed", "symbol": symbol, "strategy": key,
+            "market": "BingX USDT-M swap",
+            "requested_window_utc": {"start": start, "end": end},
+            "scan_count": 0, "first_reject_counts": {}, "scans": [],
+            "production_source": {
+                "main_path": main_path, "sha256": source_hash,
+                "KLINE_LIMIT": KLINE_LIMIT,
+                "builder": "AST-extracted verbatim production strategy builder and helpers",
+            },
+            "assumptions": [
+                "one evaluation per closed 1m candle using the same as-of closed-candle snapshots",
+                "Strategy B quote=None, matching its production candidate-builder boundary",
+                "C/D/E builders are evaluated independently on the same candle snapshots",
+                "candidate-builder replay only; excludes live quote validation, fills and realized PnL",
+            ],
+        }
+        for key in STRATEGIES
+    }
+
+    for _, bar in eval_bars.iterrows():
+        scan_ms = int(bar.close_time) + 2_001
+        cutoff = scan_ms - 2_000
+        asof = {tf: asof_closed(frame, cutoff) for tf, frame in frames.items()}
+        short = {tf: len(frame) for tf, frame in asof.items() if len(frame) < KLINE_LIMIT}
+        if short:
+            raise RuntimeError(f"Insufficient closed lookback at {scan_ms}: {short}")
+
+        decisions = {}
+        for key, (strategy_constant, builder_name) in STRATEGIES.items():
+            diagnostics = {}
+            if key == "B":
+                candidate = ns[builder_name]("swap", symbol, asof, quote=None, diagnostics=diagnostics)
+            else:
+                candidate = ns[builder_name](symbol, asof, diagnostics=diagnostics)
+            decisions[key] = {
+                "signal": _signal_payload(candidate, key),
+                "first_reject_reason": diagnostics.get("reason"),
+            }
+
+        dt = datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc)
+        common = {
+            "scan_time_utc": dt.isoformat(),
+            "scan_time_moscow": dt.astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+            "bar_1m": {
+                "open_time": int(bar.open_time), "open": float(bar.open),
+                "high": float(bar.high), "low": float(bar.low),
+                "close": float(bar.close), "close_time": int(bar.close_time),
+            },
+        }
+        for key in STRATEGIES:
+            decision = decisions[key]
+            row = {
+                **common,
+                "first_reject_reason": decision["first_reject_reason"],
+                "signal": decision["signal"],
+            }
+            reports[key]["scans"].append(row)
+            reason = decision["first_reject_reason"] or "ACCEPTED"
+            counts = reports[key]["first_reject_counts"]
+            counts[reason] = counts.get(reason, 0) + 1
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for key, report in reports.items():
+        report["scan_count"] = len(report["scans"])
+        strategy_dir = output_dir / key
+        strategy_dir.mkdir(parents=True, exist_ok=True)
+        path = strategy_dir / f"{symbol.replace('-', '_')}.json"
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        unique = {
+            row["signal"]["setup_key"]
+            for row in report["scans"]
+            if row.get("signal") and row["signal"].get("setup_key")
+        }
+        print(
+            f"MATRIX_OK strategy={key} symbol={symbol} scans={report['scan_count']} "
+            f"accepted_rows={sum(1 for row in report['scans'] if row.get('signal'))} "
+            f"unique_setups={len(unique)} output={path}",
+            flush=True,
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--symbol", default="BTC-USDT")
+    parser.add_argument("--start", required=False)
+    parser.add_argument("--end", required=False)
+    parser.add_argument("--main", default="main.py")
+    parser.add_argument("--output-dir", default="artifacts")
+    parser.add_argument("--validate-builders", action="store_true")
+    args = parser.parse_args()
+    if args.validate_builders:
+        namespace, digest = load_builders(args.main)
+        print(json.dumps({
+            "status": "builder_validation_passed",
+            "source_sha256": digest,
+            "strategies": {
+                key: namespace[constant]
+                for key, (constant, _) in STRATEGIES.items()
+            },
+        }, ensure_ascii=False, indent=2))
+        return
+    if not args.start or not args.end:
+        parser.error("--start and --end are required unless --validate-builders is used")
+    run_symbol(args.symbol, args.start, args.end, args.main, Path(args.output_dir))
+
+
+if __name__ == "__main__":
+    main()

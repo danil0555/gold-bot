@@ -1,0 +1,175 @@
+name: Multi-strategy B-C-D-E matrix replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: "Closed UTC history window"
+        required: true
+        default: "4"
+        type: choice
+        options: ["4", "8", "12"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multi-strategy-matrix-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out production main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check numpy pandas
+
+      - name: Validate exact production builders
+        run: python scripts/replay_strategy_matrix.py --main main.py --validate-builders
+
+      - name: Determine closed UTC replay window
+        id: window
+        env:
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+          from datetime import datetime, timedelta, timezone
+          hours = int(os.environ["LOOKBACK_HOURS"])
+          if hours not in (4, 8, 12):
+              raise SystemExit("lookback_hours must be 4, 8 or 12")
+          now = datetime.now(timezone.utc)
+          end = now.replace(hour=(now.hour // 4) * 4, minute=0, second=0, microsecond=0)
+          start = end - timedelta(hours=hours)
+          print("start=" + start.isoformat().replace("+00:00", "Z"))
+          print("end=" + end.isoformat().replace("+00:00", "Z"))
+          print("hours=" + str(hours))
+          PY
+          mkdir -p artifacts
+          printf '%s\n%s\n%s\n' "${{ steps.window.outputs.start }}" "${{ steps.window.outputs.end }}" "${{ steps.window.outputs.hours }}" > artifacts/window.txt
+
+      - name: Replay all four strategies on identical candles
+        env:
+          START_UTC: ${{ steps.window.outputs.start }}
+          END_UTC: ${{ steps.window.outputs.end }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          symbols=(BTC-USDT ETH-USDT BNB-USDT SOL-USDT XRP-USDT DOGE-USDT ADA-USDT AVAX-USDT LINK-USDT LTC-USDT TRX-USDT DOT-USDT BCH-USDT SUI-USDT)
+          failed=0
+          for symbol in "${symbols[@]}"; do
+            echo "===== STRATEGY MATRIX $symbol ====="
+            if python scripts/replay_strategy_matrix.py \
+              --symbol "$symbol" --start "$START_UTC" --end "$END_UTC" \
+              --main main.py --output-dir artifacts; then
+              echo "MATRIX_SYMBOL_OK $symbol"
+            else
+              echo "MATRIX_SYMBOL_FAILED $symbol"
+              failed=$((failed + 1))
+            fi
+          done
+          if [ "$failed" -gt 0 ]; then
+            echo "$failed symbol replays failed"
+            exit 1
+          fi
+
+      - name: Label each strategy's unique setups at fixed horizons
+        run: |
+          set -euo pipefail
+          for strategy in B C D E; do
+            python scripts/replay_fixed_horizon_outcomes.py \
+              --input-dir "artifacts/$strategy" \
+              --output "artifacts/${strategy}_fixed_horizon_outcomes.json"
+          done
+
+      - name: Build comparison summary
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+          strategies = {}
+          expected_symbols = 14
+          for key in ("B", "C", "D", "E"):
+              reports = sorted(Path("artifacts", key).glob("*.json"))
+              reasons = Counter()
+              accepted_rows = 0
+              unique = set()
+              symbols = []
+              for path in reports:
+                  report = json.loads(path.read_text(encoding="utf-8"))
+                  if report.get("status") != "completed":
+                      raise SystemExit(f"Incomplete report: {path}")
+                  rows = report.get("scans", [])
+                  accepted = [row for row in rows if row.get("signal")]
+                  accepted_rows += len(accepted)
+                  unique.update(
+                      f"{report['symbol']}:{row['signal'].get('setup_key')}"
+                      for row in accepted
+                  )
+                  reasons.update(report.get("first_reject_counts", {}))
+                  symbols.append({
+                      "symbol": report["symbol"],
+                      "scans": report.get("scan_count", 0),
+                      "accepted_rows": len(accepted),
+                      "unique_setups": len({
+                          row["signal"].get("setup_key")
+                          for row in accepted if row["signal"].get("setup_key")
+                      }),
+                  })
+              if len(reports) != expected_symbols:
+                  raise SystemExit(f"{key}: expected {expected_symbols} symbol reports, got {len(reports)}")
+              outcomes_path = Path("artifacts", f"{key}_fixed_horizon_outcomes.json")
+              outcomes = json.loads(outcomes_path.read_text(encoding="utf-8"))
+              strategies[key] = {
+                  "symbols_completed": len(reports),
+                  "scans": sum(item["scans"] for item in symbols),
+                  "accepted_scan_rows": accepted_rows,
+                  "unique_setups": len(unique),
+                  "outcome_setup_count": outcomes.get("setup_count", 0),
+                  "first_reject_counts": dict(reasons.most_common()),
+                  "symbols": symbols,
+                  "outcomes_file": outcomes_path.name,
+              }
+          summary = {
+              "scope": "research-only candidate-builder comparison; not fills, realized PnL or profitability evidence",
+              "window_file": "window.txt",
+              "strategies": strategies,
+              "limitations": [
+                  "All builders use the same closed-candle snapshots and production main.py source.",
+                  "Strategy B uses quote=None, matching its production candidate-builder boundary before live quote validation.",
+                  "C/D/E are evaluated independently as shadow candidates; this workflow does not enable them in production.",
+                  "OHLC markouts omit live bid/ask, fees, funding, latency, market impact and actual fills.",
+                  "A successful replay is not evidence of a profitable strategy; use chronological out-of-sample and cost-aware evaluation.",
+              ],
+          }
+          Path("artifacts/strategy_matrix_summary.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("# Multi-strategy B/C/D/E matrix replay\n\n")
+              out.write("| Strategy | Scans | Accepted rows | Unique setups | Outcome labels |\n|---|---:|---:|---:|---:|\n")
+              for key, item in strategies.items():
+                  out.write(f"| {key} | {item['scans']} | {item['accepted_scan_rows']} | {item['unique_setups']} | {item['outcome_setup_count']} |\n")
+              out.write("\nResearch-only candidate replay; not profitability evidence and no production strategy is enabled or changed.\n")
+          PY
+
+      - name: Upload matrix and outcome artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-strategy-matrix-replay
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
