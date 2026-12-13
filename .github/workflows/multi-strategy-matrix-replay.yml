@@ -97,7 +97,9 @@ jobs:
             B_ABLATION_ATR_RANGE B_ABLATION_ADX B_ABLATION_EMA20_EXTENSION \
             B_ABLATION_STRUCTURE B_ABLATION_VWAP B_ABLATION_VOLUME \
             B_ABLATION_RAW_SCORE B_ABLATION_STOP_DISTANCE B_ABLATION_RR \
-            B_ABLATION_QUALITY; do
+            B_ABLATION_QUALITY \
+            B_PAIRWISE_ADX__EMA20_EXTENSION B_PAIRWISE_ADX__STRUCTURE \
+            B_PAIRWISE_EMA20_EXTENSION__STRUCTURE; do
             python scripts/replay_fixed_horizon_outcomes.py \
               --input-dir "artifacts/$strategy" \
               --output "artifacts/${strategy}_fixed_horizon_outcomes.json"
@@ -165,6 +167,77 @@ jobs:
                   "outcomes_file": path.name,
               }
           Path("artifacts/b_gate_ablation_summary.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Summarize B pairwise gate interactions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          pairs = {
+              "ADX__EMA20_EXTENSION": ("ADX", "EMA20_EXTENSION"),
+              "ADX__STRUCTURE": ("ADX", "STRUCTURE"),
+              "EMA20_EXTENSION__STRUCTURE": ("EMA20_EXTENSION", "STRUCTURE"),
+          }
+          summary = {
+              "scope": "three preregistered pairwise Strategy B gate interactions; research-only counterfactuals, not independent samples or profitability evidence",
+              "pairs": {},
+              "warnings": [
+                  "A pair is attempted only when baseline B's first rejection is one of the two named gates.",
+                  "Exactly both named rejection returns are bypassed in an AST clone; all other filters, trend/direction selection, data sufficiency, and invalid ATR/price guards remain active.",
+                  "Pairs overlap in timestamps/setups and are not independent; do not sum their sample counts.",
+                  "quote=None; no live quote validation, bid/ask, fees, funding, latency, market impact or actual fills.",
+              ],
+          }
+          for pair, gates in pairs.items():
+              name = f"B_PAIRWISE_{pair}"
+              path = Path("artifacts", f"{name}_fixed_horizon_outcomes.json")
+              data = json.loads(path.read_text(encoding="utf-8"))
+              setups = data.get("setups", [])
+              source_reports = sorted(Path("artifacts", name).glob("*.json"))
+              if len(source_reports) != 14:
+                  raise SystemExit(f"{name}: expected 14 symbol reports, got {len(source_reports)}")
+              attempted = accepted_rows = 0
+              symbols_attempted = set()
+              for report_path in source_reports:
+                  report = json.loads(report_path.read_text(encoding="utf-8"))
+                  if report.get("status") != "completed":
+                      raise SystemExit(f"Incomplete pairwise report: {report_path}")
+                  attempted_rows = [row for row in report.get("scans", []) if row.get("ablation_attempted")]
+                  attempted += len(attempted_rows)
+                  if attempted_rows:
+                      symbols_attempted.add(report.get("symbol"))
+                  accepted_rows += sum(1 for row in attempted_rows if row.get("signal"))
+              horizons = {}
+              for horizon in ("1bar", "5bars", "15bars", "60bars", "240bars"):
+                  counts = {"labelled": 0, "unavailable": 0, "stop_first": 0,
+                            "target_first": 0, "neither_touched": 0,
+                            "ambiguous_same_candle": 0}
+                  for setup in setups:
+                      label = setup.get("labels", {}).get(horizon, {})
+                      status = label.get("status", "unavailable")
+                      counts[status] = counts.get(status, 0) + 1
+                      touch = label.get("first_tp1_sl_touch")
+                      if touch in counts:
+                          counts[touch] += 1
+                  horizons[horizon] = counts
+              summary["pairs"][pair] = {
+                  "gates_bypassed": list(gates),
+                  "attempted_baseline_first_rejections": attempted,
+                  "symbols_with_attempts": sorted(symbols_attempted),
+                  "accepted_scan_rows": accepted_rows,
+                  "unique_setups": len(setups),
+                  "long_setups": sum(1 for item in setups if item.get("side") == "LONG"),
+                  "short_setups": sum(1 for item in setups if item.get("side") == "SHORT"),
+                  "symbols_with_setups": sorted({item.get("symbol") for item in setups}),
+                  "horizons": horizons,
+                  "outcomes_file": path.name,
+              }
+          Path("artifacts/b_pairwise_ablation_summary.json").write_text(
               json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           print(json.dumps(summary, ensure_ascii=False, indent=2))

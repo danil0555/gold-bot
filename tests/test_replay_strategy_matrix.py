@@ -64,3 +64,17 @@ def test_b_ablation_builders_are_exact_single_gate_clones():
         assert name.startswith("build_signal_b_ablation_")
     # The original production builder remains present and unmodified in the namespace.
     assert callable(namespace["build_signal_b"])
+
+
+def test_b_pairwise_ablation_builders_bypass_exactly_two_named_rejects():
+    namespace, digest, builders = matrix.load_b_pairwise_builders(str(ROOT / "main.py"))
+    assert len(digest) == 64
+    assert set(builders) == set(matrix.B_PAIRWISE_GATES)
+    assert len(builders) == 3
+    for pair, name in builders.items():
+        assert callable(namespace[name])
+        assert name.startswith("build_signal_b_pairwise_")
+        gates = matrix.B_PAIRWISE_GATES[pair]
+        assert len(gates) == 2
+        assert all(gate in matrix.B_ABLATION_GATES for gate in gates)
+    assert callable(namespace["build_signal_b"])

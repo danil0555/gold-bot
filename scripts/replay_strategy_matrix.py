@@ -88,6 +88,13 @@ B_ABLATION_GATES = {
     "QUALITY": "качество сетапа ниже минимального порога",
 }
 
+# Predeclared, bounded interactions. Only these three pairs are tested.
+B_PAIRWISE_GATES = {
+    "ADX__EMA20_EXTENSION": ("ADX", "EMA20_EXTENSION"),
+    "ADX__STRUCTURE": ("ADX", "STRUCTURE"),
+    "EMA20_EXTENSION__STRUCTURE": ("EMA20_EXTENSION", "STRUCTURE"),
+}
+
 class _BypassOneReject(ast.NodeTransformer):
     def __init__(self, target_reason: str):
         self.target_reason = target_reason
@@ -128,6 +135,48 @@ def load_b_ablation_builders(main_path: str = "main.py"):
     return namespace, digest, builders
 
 
+class _BypassNamedRejects(ast.NodeTransformer):
+    def __init__(self, target_reasons: set[str]):
+        self.target_reasons = target_reasons
+        self.replaced: dict[str, int] = {reason: 0 for reason in target_reasons}
+
+    def visit_Return(self, node):
+        value = node.value
+        if (isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+                and value.func.id == "reject" and value.args
+                and isinstance(value.args[0], ast.Constant)
+                and value.args[0].value in self.target_reasons):
+            reason = value.args[0].value
+            self.replaced[reason] += 1
+            return ast.copy_location(ast.Pass(), node)
+        return self.generic_visit(node)
+
+
+def load_b_pairwise_builders(main_path: str = "main.py"):
+    source = Path(main_path).read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=main_path)
+    original = next((node for node in tree.body
+                     if isinstance(node, ast.FunctionDef) and node.name == "build_signal_b"), None)
+    if original is None:
+        raise RuntimeError("Production build_signal_b not found for pairwise ablation")
+    namespace, digest = load_builders(main_path)
+    builders = {}
+    for pair_name, gates in B_PAIRWISE_GATES.items():
+        reasons = {B_ABLATION_GATES[gate] for gate in gates}
+        clone = ast.fix_missing_locations(ast.parse(ast.unparse(original)).body[0])
+        clone.name = f"build_signal_b_pairwise_{pair_name.lower()}"
+        transformer = _BypassNamedRejects(reasons)
+        clone = transformer.visit(clone)
+        if set(transformer.replaced) != reasons or any(count != 1 for count in transformer.replaced.values()):
+            raise RuntimeError(
+                f"Expected exactly one AST reject for each gate in {pair_name}; got {transformer.replaced}"
+            )
+        ast.fix_missing_locations(clone)
+        exec(compile(ast.Module(body=[clone], type_ignores=[]), main_path, "exec"), namespace)
+        builders[pair_name] = clone.name
+    return namespace, digest, builders
+
+
 def _signal_payload(signal: dict[str, Any] | None, strategy: str):
     if not signal:
         return None
@@ -152,7 +201,8 @@ def _signal_payload(signal: dict[str, Any] | None, strategy: str):
 def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Path):
     ns, source_hash = load_builders(main_path)
     ns, ablation_source_hash, ablation_builders = load_b_ablation_builders(main_path)
-    if source_hash != ablation_source_hash:
+    ns, pair_source_hash, pair_builders = load_b_pairwise_builders(main_path)
+    if source_hash != ablation_source_hash or source_hash != pair_source_hash:
         raise RuntimeError("Ablation builders do not share the production source hash")
     start_ms, end_ms = parse_utc(start), parse_utc(end)
     if end_ms <= start_ms:
@@ -216,6 +266,25 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
         } for gate in B_ABLATION_GATES
     }
 
+    pairwise_reports = {
+        pair: {
+            "status": "completed", "symbol": symbol,
+            "strategy": f"B_PAIRWISE_{pair}", "ablation_pair": list(gates),
+            "bypassed_rejection_reasons": [B_ABLATION_GATES[gate] for gate in gates],
+            "market": "BingX USDT-M swap",
+            "requested_window_utc": {"start": start, "end": end},
+            "scan_count": 0, "first_reject_counts": {}, "scans": [],
+            "production_source": {"main_path": main_path, "sha256": source_hash,
+                                  "builder": "AST clone of exact production build_signal_b; two preregistered rejection returns bypassed"},
+            "assumptions": [
+                "evaluated only when baseline B first rejection is one of the two named gates",
+                "exactly the two named rejection returns are bypassed; all other code/constants remain unchanged",
+                "trend/direction selection, ATR/price guards, and all non-pair filters remain active",
+                "quote=None; candidate-builder counterfactual, not live quote validation or fills",
+            ],
+        } for pair, gates in B_PAIRWISE_GATES.items()
+    }
+
     for _, bar in eval_bars.iterrows():
         scan_ms = int(bar.close_time) + 2_001
         cutoff = scan_ms - 2_000
@@ -260,6 +329,27 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
                 "signal": _signal_payload(candidate, f"B_ABLATION_{gate}"),
             })
 
+        for pair, builder_name in pair_builders.items():
+            gates = B_PAIRWISE_GATES[pair]
+            eligible_reasons = {B_ABLATION_GATES[gate] for gate in gates}
+            attempted = base_reject in eligible_reasons
+            diagnostics = {}
+            candidate = (
+                ns[builder_name]("swap", symbol, asof, quote=None, diagnostics=diagnostics)
+                if attempted else None
+            )
+            pairwise_reports[pair]["scans"].append({
+                "scan_time_utc": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).isoformat(),
+                "scan_time_moscow": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
+                "bar_1m": {"open_time": int(bar.open_time), "open": float(bar.open),
+                           "high": float(bar.high), "low": float(bar.low),
+                           "close": float(bar.close), "close_time": int(bar.close_time)},
+                "base_first_reject_reason": base_reject,
+                "ablation_attempted": attempted,
+                "first_reject_reason": diagnostics.get("reason") if attempted else "not_pair_first_rejection",
+                "signal": _signal_payload(candidate, f"B_PAIRWISE_{pair}"),
+            })
+
         dt = datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc)
         common = {
             "scan_time_utc": dt.isoformat(),
@@ -289,7 +379,23 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
             counts = report["first_reject_counts"]
             counts[reason] = counts.get(reason, 0) + 1
 
+    for pair, report in pairwise_reports.items():
+        report["scan_count"] = len(report["scans"])
+        for row in report["scans"]:
+            reason = row["first_reject_reason"] or "ACCEPTED"
+            counts = report["first_reject_counts"]
+            counts[reason] = counts.get(reason, 0) + 1
+
     output_dir.mkdir(parents=True, exist_ok=True)
+    for pair, report in pairwise_reports.items():
+        strategy_dir = output_dir / f"B_PAIRWISE_{pair}"
+        strategy_dir.mkdir(parents=True, exist_ok=True)
+        path = strategy_dir / f"{symbol.replace('-', '_')}.json"
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        accepted = [row for row in report["scans"] if row.get("signal")]
+        attempted = sum(1 for row in report["scans"] if row.get("ablation_attempted"))
+        print(f"B_PAIRWISE_OK pair={pair} symbol={symbol} attempted={attempted} accepted_rows={len(accepted)} output={path}", flush=True)
+
     for gate, report in ablation_reports.items():
         strategy_dir = output_dir / f"B_ABLATION_{gate}"
         strategy_dir.mkdir(parents=True, exist_ok=True)
@@ -329,6 +435,7 @@ def main():
     if args.validate_builders:
         namespace, digest = load_builders(args.main)
         _, _, ablations = load_b_ablation_builders(args.main)
+        _, _, pairwise = load_b_pairwise_builders(args.main)
         print(json.dumps({
             "status": "builder_validation_passed",
             "source_sha256": digest,
@@ -337,6 +444,7 @@ def main():
                 for key, (constant, _) in STRATEGIES.items()
             },
             "b_ablation_gates": list(ablations),
+            "b_pairwise_gate_pairs": {key: list(value) for key, value in B_PAIRWISE_GATES.items()},
         }, ensure_ascii=False, indent=2))
         return
     if not args.start or not args.end:
