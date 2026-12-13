@@ -210,7 +210,7 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
             "scan_count": 0, "first_reject_counts": {}, "scans": [],
             "production_source": {"main_path": main_path, "sha256": source_hash,
                                    "builder": "AST clone of exact production build_signal_b; one named rejection return bypassed"},
-            "assumptions": ["research-only counterfactual; exactly one named gate bypassed",
+            "assumptions": ["research-only counterfactual; a gate variant is evaluated only when that gate is the baseline B first rejection",
                             "all other builder code, constants, direction and SL/TP calculations remain unchanged",
                             "quote=None; excludes live quote validation, fills and realized PnL"],
         } for gate in B_ABLATION_GATES
@@ -236,16 +236,27 @@ def run_symbol(symbol: str, start: str, end: str, main_path: str, output_dir: Pa
                 "first_reject_reason": diagnostics.get("reason"),
             }
 
+        base_reject = decisions["B"]["first_reject_reason"]
+        first_gate = next(
+            (gate for gate, reason in B_ABLATION_GATES.items() if reason == base_reject),
+            None,
+        )
         for gate, builder_name in ablation_builders.items():
             diagnostics = {}
-            candidate = ns[builder_name]("swap", symbol, asof, quote=None, diagnostics=diagnostics)
+            attempted = gate == first_gate
+            candidate = (
+                ns[builder_name]("swap", symbol, asof, quote=None, diagnostics=diagnostics)
+                if attempted else None
+            )
             ablation_reports[gate]["scans"].append({
                 "scan_time_utc": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).isoformat(),
                 "scan_time_moscow": datetime.fromtimestamp(scan_ms / 1000, tz=timezone.utc).astimezone(ZoneInfo("Europe/Moscow")).isoformat(),
                 "bar_1m": {"open_time": int(bar.open_time), "open": float(bar.open),
                            "high": float(bar.high), "low": float(bar.low),
                            "close": float(bar.close), "close_time": int(bar.close_time)},
-                "first_reject_reason": diagnostics.get("reason"),
+                "base_first_reject_reason": base_reject,
+                "ablation_attempted": attempted,
+                "first_reject_reason": diagnostics.get("reason") if attempted else "not_first_rejection_gate",
                 "signal": _signal_payload(candidate, f"B_ABLATION_{gate}"),
             })
 
