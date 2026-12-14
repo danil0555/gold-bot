@@ -50,7 +50,7 @@ class RegimeOutcomeSummaryTests(unittest.TestCase):
             with patch("sys.argv", argv), contextlib.redirect_stdout(stdout):
                 self.assertEqual(main(), 0)
             raw = output_path.read_text(encoding="utf-8")
-            self.assertTrue(raw.endswith("\\n"))
+            self.assertTrue(raw.endswith("\n"))
             decoded = json.loads(raw)
             self.assertEqual(decoded["source_setup_count"], 1)
             self.assertEqual(decoded["groups"][0]["regime"], "trend")
