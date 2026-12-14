@@ -258,6 +258,59 @@ jobs:
               --output "artifacts/${strategy}_regime_outcomes.json"
           done
 
+      - name: Validate regime reports and publish regime table
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          strategies = [
+              "B", "C", "D", "E",
+              "B_ABLATION_ATR_RANGE", "B_ABLATION_ADX",
+              "B_ABLATION_EMA20_EXTENSION", "B_ABLATION_STRUCTURE",
+              "B_ABLATION_VWAP", "B_ABLATION_VOLUME",
+              "B_ABLATION_RAW_SCORE", "B_ABLATION_STOP_DISTANCE",
+              "B_ABLATION_RR", "B_ABLATION_QUALITY",
+              "B_PAIRWISE_ADX__EMA20_EXTENSION", "B_PAIRWISE_ADX__STRUCTURE",
+              "B_PAIRWISE_EMA20_EXTENSION__STRUCTURE",
+          ]
+          rows = []
+          for strategy in strategies:
+              path = Path("artifacts", f"{strategy}_regime_outcomes.json")
+              if not path.is_file():
+                  raise SystemExit(f"Missing regime report: {path}")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              groups = report.get("groups")
+              totals = report.get("totals_by_regime_side")
+              if not isinstance(groups, list) or not isinstance(totals, dict):
+                  raise SystemExit(f"Malformed regime report: {path}")
+              if sum(int(group.get("unique_setups", 0)) for group in groups) != report.get("source_setup_count"):
+                  raise SystemExit(f"Setup count mismatch: {path}")
+              if report.get("regime_context_coverage", 0) > report.get("source_setup_count", 0):
+                  raise SystemExit(f"Invalid regime coverage: {path}")
+              rows.append((strategy, report["source_setup_count"], report["regime_context_coverage"], totals))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("## Decision-time regime breakdown\\n\\n")
+              out.write("Counts are unique hypothetical setups, not trades or PnL. Regime is classified from closed 15m candles at decision time.\\n\\n")
+              out.write("| Strategy | Setups | Regime coverage | Regime / side | 60-bar SL / TP | 240-bar SL / TP |\\n|---|---:|---:|---|---:|---:|\\n")
+              for strategy, setup_count, coverage, totals in rows:
+                  if not totals:
+                      out.write(f"| {strategy} | {setup_count} | {coverage} | — | — | — |\\n")
+                      continue
+                  for key, item in sorted(totals.items()):
+                      h60 = item["horizons"]["60bars"]
+                      h240 = item["horizons"]["240bars"]
+                      out.write(
+                          f"| {strategy} | {setup_count} | {coverage} | {key} | "
+                          f"{h60['stop_first']} / {h60['target_first']} | "
+                          f"{h240['stop_first']} / {h240['target_first']} |\\n"
+                      )
+              out.write("\\nEmpty strategy reports are valid; missing or malformed reports fail the workflow.\\n")
+          print(f"REGIME_REPORTS_VALIDATED count={len(rows)}")
+          PY
+
       - name: Build comparison summary
         run: |
           python - <<'PY'
