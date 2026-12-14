@@ -292,12 +292,12 @@ jobs:
                   raise SystemExit(f"Invalid regime coverage: {path}")
               rows.append((strategy, report["source_setup_count"], report["regime_context_coverage"], totals))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## Decision-time regime breakdown\\n\\n")
-              out.write("Counts are unique hypothetical setups, not trades or PnL. Regime is classified from closed 15m candles at decision time.\\n\\n")
-              out.write("| Strategy | Setups | Regime coverage | Regime / side | 60-bar SL / TP | 240-bar SL / TP |\\n|---|---:|---:|---|---:|---:|\\n")
+              out.write("## Decision-time regime breakdown\n\n")
+              out.write("Counts are unique hypothetical setups, not trades or PnL. Regime is classified from closed 15m candles at decision time.\n\n")
+              out.write("| Strategy | Setups | Regime coverage | Regime / side | 60-bar SL / TP | 240-bar SL / TP |\n|---|---:|---:|---|---:|---:|\n")
               for strategy, setup_count, coverage, totals in rows:
                   if not totals:
-                      out.write(f"| {strategy} | {setup_count} | {coverage} | — | — | — |\\n")
+                      out.write(f"| {strategy} | {setup_count} | {coverage} | — | — | — |\n")
                       continue
                   for key, item in sorted(totals.items()):
                       h60 = item["horizons"]["60bars"]
@@ -305,9 +305,9 @@ jobs:
                       out.write(
                           f"| {strategy} | {setup_count} | {coverage} | {key} | "
                           f"{h60['stop_first']} / {h60['target_first']} | "
-                          f"{h240['stop_first']} / {h240['target_first']} |\\n"
+                          f"{h240['stop_first']} / {h240['target_first']} |\n"
                       )
-              out.write("\\nEmpty strategy reports are valid; missing or malformed reports fail the workflow.\\n")
+              out.write("\nEmpty strategy reports are valid; missing or malformed reports fail the workflow.\n")
           print(f"REGIME_REPORTS_VALIDATED count={len(rows)}")
           PY
 
