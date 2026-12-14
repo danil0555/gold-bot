@@ -67,6 +67,9 @@ jobs:
       - name: Run multi-strategy matrix replay regression tests
         run: python -m pytest -q tests/test_replay_strategy_matrix.py
 
+      - name: Run regime-stratified replay summary regression tests
+        run: python -m pytest -q tests/test_summarize_regime_outcomes.py
+
       - name: Run early-reversal diagnostic offline regression tests
         run: python -m pytest -q tests/test_early_reversal_diagnostic.py
 

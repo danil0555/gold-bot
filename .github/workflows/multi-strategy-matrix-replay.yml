@@ -243,6 +243,21 @@ jobs:
           print(json.dumps(summary, ensure_ascii=False, indent=2))
           PY
 
+      - name: Build regime-stratified outcome summaries
+        run: |
+          set -euo pipefail
+          for strategy in B C D E \
+            B_ABLATION_ATR_RANGE B_ABLATION_ADX B_ABLATION_EMA20_EXTENSION \
+            B_ABLATION_STRUCTURE B_ABLATION_VWAP B_ABLATION_VOLUME \
+            B_ABLATION_RAW_SCORE B_ABLATION_STOP_DISTANCE B_ABLATION_RR \
+            B_ABLATION_QUALITY \
+            B_PAIRWISE_ADX__EMA20_EXTENSION B_PAIRWISE_ADX__STRUCTURE \
+            B_PAIRWISE_EMA20_EXTENSION__STRUCTURE; do
+            python scripts/summarize_regime_outcomes.py \
+              --input "artifacts/${strategy}_fixed_horizon_outcomes.json" \
+              --output "artifacts/${strategy}_regime_outcomes.json"
+          done
+
       - name: Build comparison summary
         run: |
           python - <<'PY'
