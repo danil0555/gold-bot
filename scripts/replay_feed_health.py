@@ -89,7 +89,7 @@ def main() -> int:
         parser.error("output already exists; refusing to overwrite")
     report = replay_feed_health(_load_jsonl(source))
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"records": report["records"], "output": str(target)}, ensure_ascii=False))
     return 0
 
