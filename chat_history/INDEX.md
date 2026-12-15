@@ -134,3 +134,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-16 — offline feed-health replay harness](2026-12-16-feed-health-replay.md): PR #192 merged to main at `7baf81b0e83b82da149d2e771962e8c6f068bfb2`; exact-head CI #49645553181 passed replay tests and production-isolation guard. Bounded offline JSONL diagnostic harness; no real WS/REST candle fixtures yet, next task is evidence-backed fixture acquisition and reconciliation tests.
+
+
+- [2026-12-16 — WS/REST artifact reconciliation replay](2026-12-16-ws-rest-artifact-replay.md): PR #193 merged as `4468b3605da12e6fe0417bd441bf1ded13eea21c`; exact-head CI #49647410262 passed. Added bounded read-only adapter and manual workflow for genuine captured WS candles vs public REST V3. First capture artifact ID `16053276961`; run report before interpreting results.
