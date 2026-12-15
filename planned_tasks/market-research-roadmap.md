@@ -129,3 +129,14 @@ The product direction is now broader than replay-only strategy research: build a
 - Protocol: official BingX swap WS docs show `data` as an array and define `m=true` aggressive sell / `m=false` aggressive buy. Unknown flags remain excluded; signed trade flow is not order-book imbalance.
 - Production gates unchanged: B frozen, A benchmark, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change, no local LLM on 256MB FadeHost.
 - Next matrix replay: after 2026-12-16 08:00 UTC / 11:00 Moscow, branch main, lookback 12h.
+
+
+## Event-driven market core — merged checkpoint 2026-12-15
+- [x] PR #182 merged to main at d4fb210f5e152dc0434460deb60b34d1d7735df6; exact-head full Python validation #49640585268 passed.
+- [x] PR #183 merged to main at b156d2143f44e6e9c88ba34fecbc3385d918998c; exact-head full Python validation #49641265443 passed.
+- [x] PR #184 continuity/context documentation merged at b351bee03890c9c49228d8a3381819d60c0d3c39.
+- Research core is inert: not imported by main.py and not connected to WS/REST scanner, Telegram, DB or orders. CI explicitly guards this.
+- Implemented bounded immutable trade-event normalizer, deduplication, rolling 60s trade features, conservative minute bars, gap/reconnect handling, single-flight scheduler and documented signed aggressor flow with unknown-flag coverage.
+- Next: synthetic 14-symbol load benchmark (p50/p95/p99, memory, coalescing/overflow), then feed-health and WS/REST reconciliation. Do not connect live scanner yet.
+- Production boundaries unchanged: B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/SL/TP/deploy change; no local LLM on 256MB FadeHost.
+- Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.
