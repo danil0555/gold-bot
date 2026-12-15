@@ -349,3 +349,73 @@ class DirtySymbolQueue:
 
     def __len__(self) -> int:
         return len(self._queue)
+
+
+class SingleFlightSymbolScheduler:
+    """Bounded per-symbol scheduler with one active evaluation per symbol.
+
+    Events arriving while a symbol is being evaluated collapse into at most one
+    follow-up evaluation. The scheduler does not execute work or create tasks.
+    """
+
+    def __init__(self, max_symbols: int = 14) -> None:
+        if max_symbols < 1:
+            raise ValueError("max_symbols must be >= 1")
+        self.max_symbols = int(max_symbols)
+        self._queue: deque[str] = deque()
+        self._pending: set[str] = set()
+        self._running: set[str] = set()
+        self._dirty_again: set[str] = set()
+        self.coalesced = 0
+        self.overflow_drops = 0
+
+    def mark_dirty(self, symbol: str) -> str:
+        key = symbol.strip().upper()
+        if not key:
+            return "invalid_symbol"
+        if key in self._running:
+            self._dirty_again.add(key)
+            self.coalesced += 1
+            return "coalesced_running"
+        if key in self._pending:
+            self.coalesced += 1
+            return "coalesced_pending"
+        if len(self._pending) + len(self._running) >= self.max_symbols:
+            self.overflow_drops += 1
+            return "queue_full"
+        self._queue.append(key)
+        self._pending.add(key)
+        return "queued"
+
+    def start_next(self) -> str | None:
+        if not self._queue:
+            return None
+        symbol = self._queue.popleft()
+        self._pending.discard(symbol)
+        # Defensive invariant: a symbol must never be active twice.
+        if symbol in self._running:
+            raise RuntimeError(f"duplicate in-flight symbol: {symbol}")
+        self._running.add(symbol)
+        return symbol
+
+    def complete(self, symbol: str) -> str:
+        key = symbol.strip().upper()
+        if key not in self._running:
+            return "not_running"
+        self._running.remove(key)
+        if key in self._dirty_again:
+            self._dirty_again.remove(key)
+            self._queue.append(key)
+            self._pending.add(key)
+            return "requeued_dirty"
+        return "completed"
+
+    def is_running(self, symbol: str) -> bool:
+        return symbol.strip().upper() in self._running
+
+    def __len__(self) -> int:
+        return len(self._queue)
+
+    @property
+    def running_count(self) -> int:
+        return len(self._running)
