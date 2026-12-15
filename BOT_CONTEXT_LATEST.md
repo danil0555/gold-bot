@@ -1,3 +1,37 @@
+## Newest checkpoint — 2026-12-15: event-driven research core and single-flight scheduler merged
+
+### Verified GitHub state
+- PR #181 archived matrix replay #49635180999 and refreshed context; exact-head validation #49639684477 passed; squash merge efef795afaa46e466ab75b0b6dd8d41e3a393fbe.
+- PR #182 added isolated event-driven trade core and deterministic tests; exact-head full Python validation #49640585268 passed; squash merge d4fb210f5e152dc0434460deb60b34d1d7735df6.
+- PR #183 added single-flight per-symbol scheduler and signed aggressor flow; exact-head full Python validation #49641265443 passed; squash merge b156d2143f44e6e9c88ba34fecbc3385d918998c.
+- PR #184 documentation/continuity refresh merged at b351bee03890c9c49228d8a3381819d60c0d3c39.
+- No PR changed production main.py, requirements, DB/schema, strategy parameters, risk, order execution, secrets, or FadeHost deployment. Validation includes an explicit assertion that main.py does not import the research module.
+
+### What is now on main (research-only, inert)
+- scripts/event_driven_market_core.py: immutable normalized BingX trade events, bounded per-symbol deduplication, bounded rolling event window, minute OHLCV aggregation, late/out-of-order handling, gap accounting without synthetic candles, and reconnect epoch reset.
+- Bounded per-symbol single-flight scheduler: at most one active evaluation per symbol; any burst during evaluation produces at most one follow-up evaluation. It manages state only and does not create asyncio tasks or execute strategies.
+- Trade-flow features use official BingX m semantics: true means buyer maker / aggressive sell (negative signed quantity); false means aggressive buy (positive signed quantity). Unknown flags are excluded and coverage is exposed. This is a trade-print flow proxy, not order-book imbalance or a complete liquidity signal.
+- The production runtime remains unchanged and continues its existing REST-based Strategy B path. The new core is not connected to the live WS or scanner.
+
+### Validation / research boundaries
+- PR #182 full Python validation passed, including event-core tests and production-isolation guard.
+- PR #183 full Python validation passed, including event-core tests, scheduler tests, signed-flow tests, and all existing regression suites.
+- BingX official docs: swap trade stream returns an array of trade records with t string ID, T timestamp, p/q price/quantity and m maker flag; contract docs define aggressor direction. See https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md and https://github.com/BingX-API/BingX-Standard-Contract-doc/blob/main/REST%E6%8E%A5%E5%8F%A3.md.
+- No live data subscriber, no order-book local state, no strategy trigger, no Telegram delivery, no DB writes, no real orders, and no FadeHost deployment.
+
+### Next engineering stage
+1. Add a deterministic synthetic 14-symbol load/latency benchmark for event normalization, rolling features, signed flow and single-flight coalescing.
+2. Measure p50/p95/p99 processing latency, bounded memory, queue coalescing and overflow behavior; benchmark results from GitHub runners are not a substitute for FadeHost measurements.
+3. Add feed-health instrumentation and WS/REST reconciliation design before any live shadow subscriber.
+4. Only after offline tests and measured resource budget, consider a separate live shadow-only branch. No production integration without a distinct reviewed PR.
+
+### Next user action
+- Next non-overlapping 12-hour matrix replay should cover 2026-12-15 20:00–2026-12-16 08:00 UTC. Dispatch after 08:00 UTC / 11:00 Moscow on 2026-12-16, branch main, lookback_hours 12.
+- Direct workflow: https://github.com/danil0555/gold-bot/actions/workflows/multi-strategy-matrix-replay.yml.
+- User should send the completed run URL. No FadeHost action or redeploy is needed.
+
+---
+
 ## Newest checkpoint — 2026-12-15: event-driven core PR #182 merged; single-flight + signed flow PR #183 under CI
 
 ### GitHub / replay continuity
