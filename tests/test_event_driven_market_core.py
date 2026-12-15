@@ -144,3 +144,42 @@ def test_dirty_queue_coalesces_and_bounds_unique_symbols():
     assert queue.pop_next() is None
     assert queue.coalesced == 1
     assert queue.overflow_drops == 1
+
+
+def test_normalizer_handles_non_mapping_payload():
+    assert TradeEventNormalizer().normalize("BTC-USDT", None, 60_010).reason == "invalid_payload"
+
+
+def test_reconnect_allows_same_minute_in_new_epoch_without_carrying_old_bar():
+    n = TradeEventNormalizer()
+    core = RollingTradeFeatures("BTC-USDT")
+    old = n.normalize("BTC-USDT", payload(t="old", T=60_001), 60_010, 1).event
+    core.add(old)
+    core.finalize_due(122_000, allowed_lateness_ms=2_000)
+    new = n.normalize("BTC-USDT", payload(t="new", T=60_020), 60_030, 2).event
+    assert core.add(new) == "accepted"
+    assert core.epoch_resets == 1
+    assert len(core.closed_bars) == 1
+    assert core.snapshot(60_030)["trade_count"] == 1
+
+
+def test_pruning_removes_old_out_of_order_event_not_only_deque_head():
+    n = TradeEventNormalizer()
+    core = RollingTradeFeatures("BTC-USDT", window_ms=30_000)
+    for trade_id, ts in (("a", 100_001), ("b", 90_001), ("c", 120_001)):
+        event = n.normalize("BTC-USDT", payload(t=trade_id, T=ts), ts + 1).event
+        core.add(event)
+    snapshot = core.snapshot(120_001)
+    assert snapshot["trade_count"] == 2
+    assert snapshot["volume"] == 4
+
+
+def test_gap_after_explicit_finalize_is_counted():
+    n = TradeEventNormalizer()
+    core = RollingTradeFeatures("BTC-USDT")
+    first = n.normalize("BTC-USDT", payload(t="a", T=60_001), 60_010).event
+    core.add(first)
+    assert core.finalize_due(122_000, allowed_lateness_ms=2_000) is not None
+    later = n.normalize("BTC-USDT", payload(t="b", T=240_001), 240_010).event
+    core.add(later)
+    assert core.missing_minute_intervals == 2
