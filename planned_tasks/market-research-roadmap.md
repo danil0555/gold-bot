@@ -176,4 +176,14 @@ The product direction is now broader than replay-only strategy research: build a
 - [ ] Obtain genuine, timestamped WS/REST closed-candle fixtures. Do not invent/synthesize fixture data. Test 2-second close grace, alignment, duplicates, gaps, OHLC bps and volume percentage divergence across supported symbols.
 - [ ] Keep WS/REST reconciliation read-only; do not blend sources or feed partial WS candles into Strategy B. No live subscriber until fixture and resource gates pass.
 - Production boundaries unchanged: A frozen baseline, B frozen production strategy on REST closed candles, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change, no FadeHost restart.
-- User action: on 2026-12-16 at 11:00 Moscow launch the non-overlapping 12h matrix replay on main with lookback_hours=12 and send the completed run URL.
+- User action: on 2026-12-17 at 11:00 Moscow launch the non-overlapping 12h matrix replay on main with lookback_hours=12 and send the completed run URL.
+
+
+## WS/REST artifact replay — 2026-12-16
+- [x] PR #193 merged: `4468b3605da12e6fe0417bd441bf1ded13eea21c`; exact-head CI #49647410262 passed.
+- [x] Added read-only adapter for genuine historical provider-WS SQLite captures and public BingX Swap REST V3 1m candles, with deterministic adapter tests.
+- [x] Added manual workflow `.github/workflows/ws-rest-artifact-reconciliation.yml`; default artifact ID `16053276961` (7 symbols × 241 closed candles). Artifact expiry: 2026-12-21.
+- [ ] User/operator action: run workflow on branch `main` with artifact ID `16053276961`; inspect uploaded report for coverage/alignment and OHLCV divergence. Then repeat with `15660041942` if valid.
+- [ ] Only after real report review: validate timestamp alignment, close grace, duplicate/missing intervals and reconciliation thresholds. No source blending; Strategy B remains REST-only.
+- No runtime import, DB/schema, strategy, risk, orders, secrets, FadeHost or deployment changes; no restart.
+- Next 12h matrix replay: reminder is set for 2026-12-17 11:00 Moscow, branch `main`, `lookback_hours=12`, only if previous run has finished.
