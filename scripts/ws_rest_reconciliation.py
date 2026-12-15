@@ -1,4 +1,4 @@
-"""Read-only comparison of closed BingX REST and trade-built WS candles.
+"""Read-only comparison of closed BingX REST and provider-WebSocket candles.
 
 This module never merges or repairs candle sources. It reports overlap,
 coverage gaps and OHLCV divergence so the caller can decide whether a WS
