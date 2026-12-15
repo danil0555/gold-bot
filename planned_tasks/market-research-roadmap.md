@@ -119,3 +119,13 @@ The product direction is now broader than replay-only strategy research: build a
 - [ ] Next matrix replay: dispatch only after 2026-12-16 08:00 UTC / 11:00 Moscow to capture 2026-12-15 20:00–2026-12-16 08:00 UTC without overlap. Workflow uses 4h-aligned closed windows; dispatch earlier repeats/overlaps prior data.
 - [ ] Continue Phase 0/1 event-driven research in an isolated branch: offline normalized trade events, signed taker flow from verified `m` semantics, bounded per-symbol accumulator/coalescing queue, gap/reconnect/freshness tests. No production `main.py` integration until deterministic tests and measured resource/latency gates pass.
 - [ ] Keep separate asynchronous news analysis and read-only Mini App architecture work outside the critical market scan. No local LLM on 256 MB FadeHost, no LLM per tick, no DB/runtime/deployment changes.
+
+
+## Event-driven market core checkpoint — 2026-12-15
+- [x] PR #181 merged (docs/archive replay #49635180999), CI run #49639684477 passed.
+- [x] PR #182 merged to main at `d4fb210f5e152dc0434460deb60b34d1d7735df6`; exact-head full validation #49640585268 passed. Added offline trade normalizer, bounded rolling features, gap/reconnect-safe minute aggregation, pending-event coalescing queue and tests. No production `main.py` change; CI guards this isolation.
+- [ ] PR #183 adds single-flight per-symbol scheduling and documented BingX aggressor-flow features; exact-head CI #49641265443 pending. Merge only on full success.
+- [ ] After PR #183, benchmark synthetic 14-symbol event load for bounded memory, throughput, queue coalescing and p50/p95/p99 processing latency; do not connect to live runtime yet.
+- Protocol: official BingX swap WS docs show `data` as an array and define `m=true` aggressive sell / `m=false` aggressive buy. Unknown flags remain excluded; signed trade flow is not order-book imbalance.
+- Production gates unchanged: B frozen, A benchmark, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change, no local LLM on 256MB FadeHost.
+- Next matrix replay: after 2026-12-16 08:00 UTC / 11:00 Moscow, branch main, lookback 12h.
