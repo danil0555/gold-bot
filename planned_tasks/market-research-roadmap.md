@@ -109,3 +109,13 @@ The product direction is now broader than replay-only strategy research: build a
 - Do not load a local LLM on FadeHost (256 MB), do not call an LLM per tick, and do not weaken B filters to inflate alert count. External AI news analysis must be asynchronous and fail-open for the market scanner.
 - Separate scalp/intraday/swing/position horizons; keep B frozen and C/D/E shadow-only until independent cost-aware validation. Keep Mini App read-only initially and host its static UI separately from the constrained bot runtime.
 - No production code, DB/schema, risk, credentials, order execution or deployment changes are authorized by this roadmap update.
+
+
+## Matrix replay #49635180999 — 2026-12-15 late checkpoint
+- [x] Run #49635180999 completed successfully on `main` SHA `225625f2ae67306155a629e5c399c81307c373e2`; artifact ID 16925329424, 6,085,445 bytes.
+- [x] Confirmed closed UTC window 2026-12-15 08:00–20:00 UTC; 14/14 symbols and 10,080 evaluations per strategy. Immediately previous run #49502425961 covered 2026-12-14 20:00–2026-12-15 08:00 UTC; windows are exactly contiguous and non-overlapping.
+- [x] Archive counts: B 5 unique (26 accepted scan rows), C 34 (170 rows), D 12 (12 rows), E 24 (24 rows). Full strategy/side/horizon summary: `research/multi-strategy-matrix-replay/2026-12-15-run-49635180999.md`.
+- Decision: no strategy promotion or filter changes. B remains frozen; C/D/E shadow-only. Outcomes are hypothetical OHLC first-touch labels, not cost-aware fills or PnL.
+- [ ] Next matrix replay: dispatch only after 2026-12-16 08:00 UTC / 11:00 Moscow to capture 2026-12-15 20:00–2026-12-16 08:00 UTC without overlap. Workflow uses 4h-aligned closed windows; dispatch earlier repeats/overlaps prior data.
+- [ ] Continue Phase 0/1 event-driven research in an isolated branch: offline normalized trade events, signed taker flow from verified `m` semantics, bounded per-symbol accumulator/coalescing queue, gap/reconnect/freshness tests. No production `main.py` integration until deterministic tests and measured resource/latency gates pass.
+- [ ] Keep separate asynchronous news analysis and read-only Mini App architecture work outside the critical market scan. No local LLM on 256 MB FadeHost, no LLM per tick, no DB/runtime/deployment changes.
