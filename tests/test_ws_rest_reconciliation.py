@@ -57,7 +57,7 @@ def test_unclosed_candles_are_excluded_from_comparison():
 
 def test_duplicate_open_times_are_counted_and_last_observation_used():
     first = candle(NOW - 120_000, close=101)
-    second = candle(NOW - 120_000, close=101.01)
+    second = candle(NOW - 120_000, close=101.02)
     result = reconcile_closed_candles([first], [first, second], now_ms=NOW)
     assert result["ws_input_counts"]["duplicates"] == 1
     assert result["status"] == "DIVERGENT"
