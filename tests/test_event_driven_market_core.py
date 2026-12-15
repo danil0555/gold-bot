@@ -214,3 +214,27 @@ def test_singleflight_scheduler_never_queues_duplicate_pending_symbol():
     assert scheduler.start_next() == "BTC-USDT"
     assert scheduler.complete("BTC-USDT") == "completed"
     assert len(scheduler) == 0
+
+
+def test_bingx_maker_flag_produces_signed_aggressor_flow_with_coverage():
+    n = TradeEventNormalizer()
+    core = RollingTradeFeatures("BTC-USDT")
+    sell = n.normalize(
+        "BTC-USDT", payload(t="sell", T=60_001, q="2", m=True), 60_010
+    ).event
+    buy = n.normalize(
+        "BTC-USDT", payload(t="buy", T=60_002, q="3", m=False), 60_011
+    ).event
+    unknown = n.normalize(
+        "BTC-USDT", payload(t="unknown", T=60_003, q="4"), 60_012
+    ).event
+    assert core.add(sell) == "accepted"
+    assert core.add(buy) == "accepted"
+    assert core.add(unknown) == "accepted"
+    snapshot = core.snapshot(60_012)
+    assert snapshot["aggressive_sell_volume"] == 2
+    assert snapshot["aggressive_buy_volume"] == 3
+    assert snapshot["signed_taker_flow"] == 1
+    assert snapshot["known_aggressor_volume"] == 5
+    assert snapshot["maker_flag_coverage"] == pytest.approx(5 / 9)
+    assert snapshot["taker_imbalance"] == pytest.approx(1 / 5)
