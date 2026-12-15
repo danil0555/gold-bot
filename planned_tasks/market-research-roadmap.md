@@ -159,3 +159,12 @@ The product direction is now broader than replay-only strategy research: build a
 - Next: per-symbol feed-health state and replayable WS/REST fixtures, then consider separate live shadow-only observer under explicit resource caps.
 - Keep B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/deploy change; no local LLM on 256MB FadeHost.
 - Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.
+
+
+## Per-symbol feed health — merged 2026-12-15
+- [x] PR #190 merged at 8c62c7c49b3accab5da7831473b22d6c5205c075 after exact-head full Python validation #49643498449 passed.
+- Added pure feed-health classifier for no data, stale exchange/receive timestamps, stream epoch mismatch, missing minute intervals, queue backlog, maker-flag coverage and WS/REST reconciliation state.
+- Output is diagnostic only: shadow-observation eligibility may be false; trade_authorization is always false. CI ensures main.py does not import it.
+- Next: actual replayable WS/REST fixtures and deterministic feed-health event harness, then a separately reviewed shadow-only observer under explicit 256MB resource caps.
+- Keep B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/deploy change; no local LLM.
+- Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.

@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — per-symbol feed-health diagnostics merged](2026-12-15-feed-health.md): PR #190 passed full CI and added diagnostic-only freshness/epoch/gap/backlog/coverage classification; no production integration. Next: replayable WS/REST fixtures and shadow-only observer design.
+
 - [2026-12-15 — read-only WS/REST candle reconciliation merged](2026-12-15-ws-rest-reconciliation.md): PR #188 passed full CI and added a closed-candle comparator with 2s grace, OHLCV divergence and coverage reporting; no source blending or production integration. Next: per-symbol feed health and replayable fixtures.
 
 - [2026-12-15 — synthetic 14-symbol event-core benchmark passed](2026-12-15-event-core-benchmark.md): 21,000 synthetic events, p50/p95/p99 latency, bounded coalescing and memory measured on GitHub runner; PR #186 merged after full CI. Results are not FadeHost estimates; next work is feed-health and WS/REST reconciliation.
