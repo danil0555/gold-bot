@@ -5,6 +5,7 @@ import pytest
 from scripts.event_driven_market_core import (
     DirtySymbolQueue,
     RollingTradeFeatures,
+    SingleFlightSymbolScheduler,
     TradeEvent,
     TradeEventNormalizer,
 )
@@ -183,3 +184,33 @@ def test_gap_after_explicit_finalize_is_counted():
     later = n.normalize("BTC-USDT", payload(t="b", T=240_001), 240_010).event
     core.add(later)
     assert core.missing_minute_intervals == 2
+
+
+def test_singleflight_scheduler_coalesces_events_while_symbol_is_running():
+    scheduler = SingleFlightSymbolScheduler(max_symbols=2)
+    assert scheduler.mark_dirty("btc-usdt") == "queued"
+    assert scheduler.start_next() == "BTC-USDT"
+    assert scheduler.is_running("BTC-USDT")
+    assert scheduler.mark_dirty("BTC-USDT") == "coalesced_running"
+    assert scheduler.mark_dirty("BTC-USDT") == "coalesced_running"
+    assert scheduler.mark_dirty("ETH-USDT") == "queued"
+    assert scheduler.mark_dirty("SOL-USDT") == "queue_full"
+    assert scheduler.running_count == 1
+    assert scheduler.complete("BTC-USDT") == "requeued_dirty"
+    assert scheduler.start_next() == "ETH-USDT"
+    assert scheduler.start_next() == "BTC-USDT"
+    assert scheduler.running_count == 2
+    assert scheduler.complete("BTC-USDT") == "completed"
+    assert scheduler.complete("ETH-USDT") == "completed"
+    assert scheduler.complete("BTC-USDT") == "not_running"
+    assert scheduler.start_next() is None
+
+
+def test_singleflight_scheduler_never_queues_duplicate_pending_symbol():
+    scheduler = SingleFlightSymbolScheduler(max_symbols=3)
+    assert scheduler.mark_dirty("BTC-USDT") == "queued"
+    assert scheduler.mark_dirty("BTC-USDT") == "coalesced_pending"
+    assert len(scheduler) == 1
+    assert scheduler.start_next() == "BTC-USDT"
+    assert scheduler.complete("BTC-USDT") == "completed"
+    assert len(scheduler) == 0
