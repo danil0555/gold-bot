@@ -68,13 +68,13 @@ class TradeEventNormalizer:
         received_ts_ms: int,
         stream_epoch: int = 0,
     ) -> NormalizeResult:
+        if not isinstance(payload, dict):
+            return NormalizeResult(None, "invalid_payload")
         normalized_symbol = str(symbol or payload.get("s") or "").strip().upper()
         if not normalized_symbol or len(normalized_symbol) > 40 or any(
             ch.isspace() for ch in normalized_symbol
         ):
             return NormalizeResult(None, "invalid_symbol")
-        if not isinstance(payload, dict):
-            return NormalizeResult(None, "invalid_payload")
 
         trade_id = str(payload.get("t") or "").strip()
         exchange_ts = self._positive_int(payload.get("T"))
@@ -172,6 +172,8 @@ class RollingTradeFeatures:
         if self._last_epoch is not None and int(new_epoch) != self._last_epoch:
             self._active = None
             self._events.clear()
+            # A new connection epoch starts a fresh continuity segment.
+            self._last_finalized_minute = None
             self.epoch_resets += 1
         self._last_epoch = int(new_epoch)
 
@@ -189,6 +191,10 @@ class RollingTradeFeatures:
             return "late_after_finalize"
 
         if self._active is None:
+            if self._last_finalized_minute is not None and minute > self._last_finalized_minute:
+                gap = (minute - self._last_finalized_minute) // 60_000 - 1
+                if gap > 0:
+                    self.missing_minute_intervals += int(gap)
             self._active = self._new_minute(event)
         elif minute < self._active.minute_open_ms:
             self.out_of_order_events += 1
@@ -277,8 +283,12 @@ class RollingTradeFeatures:
 
     def _prune(self, latest_exchange_ts_ms: int) -> None:
         cutoff = int(latest_exchange_ts_ms) - self.window_ms
-        while self._events and self._events[0].exchange_ts_ms < cutoff:
-            self._events.popleft()
+        # Arrival order can differ from exchange timestamp order; filter the
+        # whole bounded deque so an old event cannot hide behind a newer head.
+        if self._events:
+            self._events = deque(
+                event for event in self._events if event.exchange_ts_ms >= cutoff
+            )
 
     def snapshot(self, now_ms: int) -> dict[str, float | int | None]:
         self._prune(int(now_ms))
