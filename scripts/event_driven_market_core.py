@@ -1,7 +1,8 @@
 """Offline, bounded trade-event primitives for the research event-driven scanner.
 
-This module is intentionally not imported by main.py. It performs no network,
-database, strategy, or order operations. BingX's public @trade fields currently
+This module is intentionally not imported by main.py. Its bounded scheduler
+only tracks state; it does not execute tasks. It performs no network, database,
+strategy, or order operations. BingX's public @trade fields currently
 used by main.py are t (trade id), T (exchange timestamp ms), p (price), q
 (quantity), and s (symbol). Optional maker metadata is retained only as an
 observation; this module does not infer aggressor direction from it.
