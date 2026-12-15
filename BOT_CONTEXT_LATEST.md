@@ -1,3 +1,36 @@
+## Newest checkpoint — 2026-12-15: read-only WS/REST candle reconciliation merged
+
+### Verified GitHub state
+- PR #181 replay archive/context merged after CI #49639684477.
+- PR #182 event-driven trade core merged after full CI #49640585268.
+- PR #183 single-flight scheduler and signed aggressor flow merged after full CI #49641265443.
+- PR #184/#185 continuity docs merged; PR #186 synthetic benchmark merged after full CI #49642093007; PR #187 benchmark context merged.
+- PR #188 read-only WS/REST candle reconciliation merged after exact-head full Python validation #49642845906; merge f478b0cad1bc0b8fe3cdb06fac53aa536a79ad44.
+- No production main.py, requirements, DB/schema, strategy parameters, risk, order execution, secrets, or FadeHost deployment changes. CI asserts neither research module is imported by main.py.
+
+### Current research-only modules on main
+1. scripts/event_driven_market_core.py — immutable BingX trade normalization, bounded dedup, rolling trade features, conservative minute bars, gap/reconnect handling, single-flight scheduling, signed aggressor flow and unknown maker-flag coverage.
+2. scripts/benchmark_event_driven_market_core.py — deterministic synthetic 14-symbol benchmark; only run in the named research branch in CI.
+3. scripts/ws_rest_reconciliation.py — read-only comparison of closed REST and trade-built WS candles. Excludes candles within a 2s close grace period; reports overlap, missing minutes, invalid/duplicate rows, OHLC price divergence (bps) and volume divergence (%). It never blends sources, fills gaps, or promotes WS candles to authoritative status.
+- All remain disconnected from live WebSocket, Strategy B scan loop, Telegram, DB and orders.
+
+### Benchmark evidence
+- Run #49642093007, artifact 16928686182: 21,000 synthetic events across 14 symbols; 27,794 events/sec on GitHub runner; p50 0.0216 ms / p95 0.0296 ms / p99 0.0355 ms; tracemalloc peak 3,941,598 bytes including latency sample list; 21,000 coalesced events into 14 follow-ups; zero overflow.
+- GitHub runner metrics are not FadeHost estimates; 256MB host still needs independent profiling before integration.
+
+### Next engineering stage
+1. Build feed-health state model: per-symbol event freshness, last exchange/receive times, reconnect epoch, missing-minute count, maker-flag coverage, queue backlog and stale thresholds.
+2. Add replayable WS/REST fixture tests for timestamp alignment and closed-candle reconciliation.
+3. Define explicit source authority: Strategy B continues using existing REST closed candles; no partial WS candle may enter its indicators.
+4. Only after offline fixture tests, add a separate live shadow-only observer with hard memory/CPU caps; no strategy decisions or Telegram alerts until validated.
+
+### Next user action
+- Next non-overlapping 12-hour matrix replay window: 2026-12-15 20:00–2026-12-16 08:00 UTC. Dispatch after 08:00 UTC / 11:00 Moscow on 2026-12-16, branch main, lookback_hours 12.
+- Workflow: https://github.com/danil0555/gold-bot/actions/workflows/multi-strategy-matrix-replay.yml. Send the completed run URL.
+- No FadeHost action/redeploy.
+
+---
+
 ## Newest checkpoint — 2026-12-15: synthetic 14-symbol event-core benchmark passed and merged
 
 ### Verified GitHub state
