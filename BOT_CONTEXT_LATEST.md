@@ -1,3 +1,41 @@
+## Newest checkpoint — 2026-12-15: synthetic 14-symbol event-core benchmark passed and merged
+
+### Verified GitHub state
+- PR #181 replay archive/context merged after CI #49639684477; merge efef795afaa46e466ab75b0b6dd8d41e3a393fbe.
+- PR #182 isolated event core merged after full CI #49640585268; merge d4fb210f5e152dc0434460deb60b34d1d7735df6.
+- PR #183 single-flight scheduler and signed aggressor flow merged after full CI #49641265443; merge b156d2143f44e6e9c88ba34fecbc3385d918998c.
+- PR #184 and PR #185 continuity/documentation updates merged; latest docs merge fb9ec1f99b9e1eb5d99ed0c7487f0efe5b965117.
+- PR #186 synthetic event-core benchmark merged after exact-head full Python validation #49642093007 passed; merge 4d85886b3aa200a837df9e40110af45efec3d9e8.
+- No production main.py, requirements, DB/schema, strategy parameters, risk, order execution, secrets, or FadeHost deployment changed. CI verifies the research module is not imported by main.py.
+
+### Synthetic benchmark #49642093007
+- 14 symbols; 1,500 events per symbol; 21,000 total deterministic synthetic events accepted.
+- GitHub runner throughput: 27,794 events/sec.
+- Per-event processing latency: p50 0.0216 ms; p95 0.0296 ms; p99 0.0355 ms.
+- tracemalloc peak 3,941,598 bytes including the benchmark's latency-sample list.
+- 21,000 events coalesced while symbols were active; exactly 14 follow-up evaluations; zero queue overflow; zero pending/running symbols at end.
+- 854 rolling events retained at snapshot; 336 minute bars finalized.
+- Artifact ID 16928686182, name event-driven-core-benchmark, 833 bytes, expires 2026-12-29. Run: https://github.com/danil0555/gold-bot/actions/runs/49642093007.
+- Important limitation: this is a Python microbenchmark on GitHub's runner, not FadeHost. tracemalloc does not include every native/runtime allocation and includes measurement samples. Do not extrapolate its speed or memory to the 256 MB production host.
+
+### Research module status
+- main.py still does not import the event-driven module. No live WS subscriber, scanner trigger, strategy evaluation, Telegram delivery, DB writes or orders are connected.
+- Core includes immutable BingX trade normalization, bounded per-symbol deduplication, rolling 60s features, conservative minute OHLCV, late/out-of-order and gap handling, reconnect epoch resets, single-flight scheduler, signed aggressor flow and unknown-maker-flag coverage.
+- Official BingX docs define m=true as buyer maker/aggressive sell and m=false as aggressive buy. Signed quantity is a trade-print flow proxy, not order-book imbalance or a standalone signal.
+
+### Next engineering stage
+1. Add feed-health metrics and explicit stale/reconnect/coverage states.
+2. Design WS/REST reconciliation and authoritative closed-candle policy; no mixing partial WS candles into B's REST candle path.
+3. Build a replayable fixture corpus and compare event-core output against observed REST/WS data before any live shadow subscriber.
+4. Only then measure memory/CPU on the actual 256 MB runtime and consider a separate live shadow-only integration PR. No production deployment now.
+
+### Next user action
+- Next non-overlapping 12-hour matrix replay window is 2026-12-15 20:00–2026-12-16 08:00 UTC. Dispatch after 08:00 UTC / 11:00 Moscow on 2026-12-16, branch main, lookback_hours 12.
+- Workflow: https://github.com/danil0555/gold-bot/actions/workflows/multi-strategy-matrix-replay.yml. Send the completed run URL.
+- No FadeHost action or redeploy is needed.
+
+---
+
 ## Newest checkpoint — 2026-12-15: event-driven research core and single-flight scheduler merged
 
 ### Verified GitHub state

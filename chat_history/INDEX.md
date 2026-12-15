@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — synthetic 14-symbol event-core benchmark passed](2026-12-15-event-core-benchmark.md): 21,000 synthetic events, p50/p95/p99 latency, bounded coalescing and memory measured on GitHub runner; PR #186 merged after full CI. Results are not FadeHost estimates; next work is feed-health and WS/REST reconciliation.
+
 - [2026-12-15 — event-driven core and single-flight scheduler merged](2026-12-15-event-driven-core-merged.md): PRs #182 and #183 passed exact-head full CI and merged as research-only modules; signed BingX aggressor-flow semantics confirmed from official docs. Next step is synthetic 14-symbol latency/memory benchmark; next matrix replay after 11:00 Moscow Dec 16.
 
 - [2026-12-15 — event-driven core PR #182 and single-flight/taker-flow PR #183](2026-12-15-event-driven-core-phase1.md): PR #182 merged after full CI; isolated bounded event normalizer/features on main but not imported by runtime. PR #183 adds single-flight scheduling and signed aggressor flow, pending exact-head CI #49641265443. Includes official BingX `m` semantics and next replay timing.

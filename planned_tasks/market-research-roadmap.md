@@ -140,3 +140,12 @@ The product direction is now broader than replay-only strategy research: build a
 - Next: synthetic 14-symbol load benchmark (p50/p95/p99, memory, coalescing/overflow), then feed-health and WS/REST reconciliation. Do not connect live scanner yet.
 - Production boundaries unchanged: B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/SL/TP/deploy change; no local LLM on 256MB FadeHost.
 - Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.
+
+
+## Synthetic event-core benchmark — 2026-12-15
+- [x] PR #186 merged at 4d85886b3aa200a837df9e40110af45efec3d9e8 after exact-head full Python validation #49642093007 passed.
+- [x] Synthetic benchmark: 14 symbols × 1,500 events = 21,000 events; 27,794 events/sec on GitHub runner; p50 0.0216 ms / p95 0.0296 ms / p99 0.0355 ms; tracemalloc peak 3,941,598 bytes including latency sample storage.
+- [x] Scheduler coalesced 21,000 events into 14 follow-ups; zero overflow; no pending/running work left. Artifact #16928686182 retained until 2026-12-29.
+- Limitation: runner benchmark is not FadeHost performance; no inference about the 256 MB host from these measurements.
+- Next: feed-health + stale/reconnect coverage metrics, WS/REST reconciliation and fixture comparison; only after that consider live shadow subscriber. Keep main.py unchanged for now.
+- Production boundaries unchanged: B frozen, A benchmark, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change.
