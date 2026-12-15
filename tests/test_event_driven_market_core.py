@@ -166,7 +166,7 @@ def test_reconnect_allows_same_minute_in_new_epoch_without_carrying_old_bar():
 def test_pruning_removes_old_out_of_order_event_not_only_deque_head():
     n = TradeEventNormalizer()
     core = RollingTradeFeatures("BTC-USDT", window_ms=30_000)
-    for trade_id, ts in (("a", 100_001), ("b", 90_001), ("c", 120_001)):
+    for trade_id, ts in (("a", 100_001), ("b", 85_001), ("c", 120_001)):
         event = n.normalize("BTC-USDT", payload(t=trade_id, T=ts), ts + 1).event
         core.add(event)
     snapshot = core.snapshot(120_001)
