@@ -29,6 +29,9 @@ def evaluate_feed_health(
         raise ValueError("invalid time or backlog threshold")
     if missing_minute_count < 0 or queue_backlog < 0:
         raise ValueError("gap and backlog counts must be non-negative")
+    if stream_epoch < 0 or expected_epoch < 0:
+        raise ValueError("stream epochs must be non-negative")
+    reconciliation_status = str(reconciliation_status).upper()
     if not 0 <= min_maker_flag_coverage <= 1:
         raise ValueError("min_maker_flag_coverage must be between 0 and 1")
     if maker_flag_coverage is not None and (
@@ -86,7 +89,7 @@ def evaluate_feed_health(
         "missing_minute_count": int(missing_minute_count),
         "queue_backlog": int(queue_backlog),
         "maker_flag_coverage": maker_flag_coverage,
-        "reconciliation_status": str(reconciliation_status).upper(),
+        "reconciliation_status": reconciliation_status,
         "eligible_for_shadow_observation": status == "HEALTHY",
         "trade_authorization": False,
     }
