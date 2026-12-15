@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — AI/event-driven platform architecture and continuity refresh](2026-12-15-ai-event-driven-platform.md): audited current `main` and runtime boundary; documented a staged plan for event-driven market evaluation, independent multi-horizon strategies, asynchronous AI news and a separately hosted read-only Telegram Mini App. Documentation only; no production code or FadeHost deployment changes. Reminder for next non-overlapping 12h replay set for 22:45 Moscow.
+
 - [2026-12-10 — Strategy B replay #48602712544](2026-12-10-strategy-b-replay-48602712544.md): successful non-overlapping 12h window (Dec 10 04:00–16:00 UTC), 14/14 symbols and 10,080 evaluations; 38 accepted rows collapse to 6 unique SHORT setups (LINK 3, SOL 2, DOGE 1), clustered in the final 90 minutes. No TP/SL barrier touched before window end; paths are right-censored. No filter changes or FadeHost redeploy.
 
 - [2026-12-10 — Strategy B replay #48391902255](2026-12-10-strategy-b-replay-48391902255.md): successful 12h replay, 14/14 symbols, 10,080 evaluations; 18 accepted rows collapse to 3 unique SHORT setups (2 DOT, 1 SUI). First DOT/SUI setups share timestamp and both hit SL first in same later minute; DOT second setup unaudited. Actual window 04:00–16:00 UTC overlaps prior 00:00–12:00 replay by 8h; do not pool as independent. PR #159 docs archive merged to main at `79ef1a5`; no FadeHost redeploy.
@@ -115,3 +117,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-11 — Strategy B replay #48681275839 and fixed-horizon outcomes](2026-12-11-strategy-b-replay-48681275839.md): 14 unique SHORT setups across 10,080 evaluations; 1–5 bar positive impulse reverses on average by 15–240 bars; no TP1-first outcomes. Overlapping replay windows are not independent. Filters unchanged; next non-overlapping 12h replay after 15:00 Moscow.
 
 - [2026-12-11 — Strategy B replay #48805453318 and fixed-horizon outcomes](2026-12-11-strategy-b-replay-48805453318.md): 18 unique SHORT setups over a non-overlapping 12h window; 1–5 bar positive impulse, negative average at 60/240 bars; no production threshold change.
+
+- [2026-12-15 — matrix replay #49502425961 and event-driven market-core audit](../research/multi-strategy-matrix-replay/2026-12-15-run-49502425961.md): 12h replay on 14 symbols; B=22, C=35, D=4, E=18 unique setups. B had 9 TP-first / 2 SL-first among 13 complete 240-bar labels. Volume-gate bypass exposed 45 counterfactual SHORT setups with 28 TP-first / 3 SL-first among 33 complete labels; replication required, no gate changes. Read-only WebSocket/scan audit is in `research/event-driven-market-core/read-only-audit-2026-12-15.md` and PR #180.
