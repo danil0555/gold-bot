@@ -36,8 +36,10 @@ jobs:
         run: python -m pytest -q tests/test_event_driven_market_core.py
       - name: Run read-only WS REST reconciliation tests
         run: python -m pytest -q tests/test_ws_rest_reconciliation.py
+      - name: Run per-symbol feed-health tests
+        run: python -m pytest -q tests/test_feed_health.py
       - name: Verify event-driven research core remains detached from production runtime
-        run: python -c "from pathlib import Path; source = Path('main.py').read_text(encoding='utf-8'); assert 'event_driven_market_core' not in source and 'ws_rest_reconciliation' not in source; print('research module is not imported by production main.py')"
+        run: python -c "from pathlib import Path; source = Path('main.py').read_text(encoding='utf-8'); assert 'event_driven_market_core' not in source and 'ws_rest_reconciliation' not in source and 'feed_health' not in source; print('research module is not imported by production main.py')"
       - name: Run synthetic 14-symbol event-core benchmark (research branch only)
         if: startsWith(github.head_ref, 'research/event-driven-benchmark-')
         run: python scripts/benchmark_event_driven_market_core.py --events-per-symbol 1500 --output artifacts/event_core_benchmark.json
