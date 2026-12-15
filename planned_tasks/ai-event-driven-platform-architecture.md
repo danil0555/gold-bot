@@ -20,7 +20,7 @@ The objective is more *valid opportunities*, not a larger raw alert count. No mo
 ## 2. Verified current constraints
 
 - FadeHost free runtime has a 256 MB memory ceiling; do not load local LLMs, transformer weights, large embedding models or heavy browser/chart runtimes there.
-- Current `main.py` is a 2,966-line monolith. It has a 1-minute BingX WebSocket candle loop, but market scans are still cycle-based: `MARKET_SCAN_INTERVAL_SEC=60` after the previous cycle completes.
+- Current `main.py` is a 2,966-line monolith. It subscribes to BingX public `@trade` streams and aggregates read-only 1m candles from trade prints; this stream is diagnostic-only and REST klines remain authoritative for Strategy B. Market scans are still cycle-based: `MARKET_SCAN_INTERVAL_SEC=60` after the previous cycle completes.
 - `scan_market()` uses Strategy B as the active default; C/D/E builders exist and the add-on switch is false by default. Existing scan logic includes shared signal-cap/arbitration behavior, so turning on the flag is not equivalent to independent strategy execution.
 - Current dependencies are deliberately small: aiogram, aiohttp, numpy, pandas, python-dotenv. Do not add a heavy runtime dependency without a measured need.
 - Current matrix replay workflow runs exact production builders against closed candles, but it is a candidate-builder research tool, not a live execution or fill simulator.
@@ -98,9 +98,9 @@ The objective is more *valid opportunities*, not a larger raw alert count. No mo
 ## 6. Next concrete engineering slice
 
 Start with a read-only architecture audit and a small design/test PR:
-- document exact current WebSocket channels and which code consumes them;
+- document exact current `@trade` WebSocket subscriptions and consumers (diagnostic 1m aggregation only), plus REST candle usage;
 - trace scan scheduling, per-symbol evaluation, add-on arbitration, signal persistence and Telegram delivery;
-- identify whether current WS data can trigger a safe incremental evaluation without using incomplete candles;
+- identify whether WS trade data can safely trigger provisional/incremental evaluation without confusing incomplete minutes with closed REST-authoritative candles;
 - define a bounded per-symbol event queue and latency metrics with deterministic unit tests;
 - estimate incremental memory and CPU cost before choosing implementation.
 
