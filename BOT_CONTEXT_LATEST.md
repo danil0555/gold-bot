@@ -1,3 +1,33 @@
+## Newest checkpoint — 2026-12-15: event-driven core PR #182 merged; single-flight + signed flow PR #183 under CI
+
+### GitHub / replay continuity
+- PR #181 (archive replay #49635180999, refresh context/roadmap) passed exact-head Python validation run #49639684477 and was squash-merged. Merge commit: `efef795afaa46e466ab75b0b6dd8d41e3a393fbe`.
+- PR #182 (isolated event-driven trade core) passed exact-head full Python validation run #49640585268 (run number 1379) and was squash-merged. Merge commit: `d4fb210f5e152dc0434460deb60b34d1d7735df6`.
+- PR #182 added only `scripts/event_driven_market_core.py`, `tests/test_event_driven_market_core.py`, and one step in `.github/workflows/python-validation.yml`. It did not change `main.py`, dependencies, DB/schema, risk, order execution, or deployment. CI explicitly verifies the research module is not imported by production `main.py`.
+- Replay #49635180999 remains archived: closed window 2026-12-15 08:00–20:00 UTC; contiguous/non-overlapping with #49502425961. Results and cautions are in `research/multi-strategy-matrix-replay/2026-12-15-run-49635180999.md`.
+
+### Event-driven research core now on main (but inert)
+- Strict immutable trade event parser for observed BingX swap `@trade` fields `t/T/p/q/s`; bounded per-symbol deduplication.
+- Bounded rolling features and minute OHLCV aggregation; out-of-order within active minute handled by exchange timestamp; late trades after finalization rejected; gaps counted but never filled with synthetic candles.
+- Reconnect stream epochs discard in-flight state; bounded 60-second event window and maximum event count.
+- A simple bounded dirty-symbol queue coalesces duplicate pending symbols.
+- Entire module remains disconnected from production runtime and has no network/DB/strategy/Telegram/order side effects.
+
+### New official protocol verification and PR #183
+- BingX official swap WebSocket reference documents trade `data` as an array of objects with `t` string trade ID, `T` millisecond trade time, `p/q` price/quantity and `m` boolean. Legacy official contract docs define `m=true` as buyer maker / aggressive sell, `m=false` as aggressive buy.
+- PR #183 adds a state-only bounded single-flight scheduler: at most one active evaluation per symbol; multiple events during execution collapse into at most one follow-up. It does not create tasks or execute evaluation.
+- PR #183 also adds signed aggressor quantity flow: positive for aggressive buys, negative for aggressive sells; unknown `m` flags excluded and coverage reported. This is a trade-print flow proxy, not order-book imbalance or a standalone trading signal.
+- PR #183 branch: `research/event-driven-singleflight-scheduler`; current head `9831265785c6bf82fd23bff615f2f2ab7a210011`; PR URL https://github.com/danil0555/gold-bot/pull/183.
+- Current exact-head CI run #49641265443 is in progress. At last check, event-core tests and the guard that main.py does not import the research module passed; remaining full regression suite still running. Do not merge until the entire workflow concludes success.
+
+### Hard constraints / next work
+- Keep Strategy B frozen; Strategy A remains benchmark; C/D/E shadow-only. Real exchange orders disabled.
+- No FadeHost redeploy or local LLM. FadeHost free memory budget 256 MB; no DB/schema/risk/SL/TP changes.
+- After PR #183 CI passes, merge only the research-only scheduler/feature additions; then add synthetic load/latency and memory benchmark (14 symbols, bounded queue, p50/p95/p99) before any live shadow subscriber. Do not connect event triggers to main.py yet.
+- Next 12h matrix replay: dispatch only after 2026-12-16 08:00 UTC / 11:00 Moscow to capture 2026-12-15 20:00–2026-12-16 08:00 UTC without overlap. Workflow https://github.com/danil0555/gold-bot/actions/workflows/multi-strategy-matrix-replay.yml, branch main, lookback_hours=12. User sends completed run URL; no FadeHost action.
+
+---
+
 ## Newest checkpoint — 2026-12-15 late session: matrix replay #49635180999 and next event-driven slice
 
 ### Verified repository and replay
