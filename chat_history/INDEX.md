@@ -131,3 +131,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-11 — Strategy B replay #48805453318 and fixed-horizon outcomes](2026-12-11-strategy-b-replay-48805453318.md): 18 unique SHORT setups over a non-overlapping 12h window; 1–5 bar positive impulse, negative average at 60/240 bars; no production threshold change.
 
 - [2026-12-15 — matrix replay #49502425961 and event-driven market-core audit](../research/multi-strategy-matrix-replay/2026-12-15-run-49502425961.md): 12h replay on 14 symbols; B=22, C=35, D=4, E=18 unique setups. B had 9 TP-first / 2 SL-first among 13 complete 240-bar labels. Volume-gate bypass exposed 45 counterfactual SHORT setups with 28 TP-first / 3 SL-first among 33 complete labels; replication required, no gate changes. Read-only WebSocket/scan audit is in `research/event-driven-market-core/read-only-audit-2026-12-15.md` and PR #180.
+
+
+- [2026-12-16 — offline feed-health replay harness](2026-12-16-feed-health-replay.md): PR #192 merged to main at `7baf81b0e83b82da149d2e771962e8c6f068bfb2`; exact-head CI #49645553181 passed replay tests and production-isolation guard. Bounded offline JSONL diagnostic harness; no real WS/REST candle fixtures yet, next task is evidence-backed fixture acquisition and reconciliation tests.
