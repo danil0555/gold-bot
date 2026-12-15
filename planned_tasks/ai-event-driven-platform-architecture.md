@@ -105,3 +105,11 @@ Start with a read-only architecture audit and a small design/test PR:
 - estimate incremental memory and CPU cost before choosing implementation.
 
 Do not modify `main.py` in this first slice. Keep production `main` and FadeHost untouched.
+
+
+## Follow-up after replay #49635180999 — implementation gates
+- Run #7 confirms the matrix can complete all 14 symbols and all four builders, but its outcome mix is still horizon-sensitive and hypothetical. Keep B frozen and C/D/E shadow-only.
+- Next implementation work is confined to an isolated research branch: define an immutable normalized trade-event schema; deterministic parser/normalizer fixtures for trade ID, exchange timestamp, price, quantity, buyer-maker flag, receive timestamp and feed epoch; bounded rolling feature windows; and a per-symbol dirty/coalescing scheduler.
+- Test duplicates, out-of-order and late trades, minute boundaries, missing minutes, stale feeds, reconnect epoch resets, queue overflow/backpressure and single-flight per-symbol evaluation. Never infer closed candles from a partial WS minute.
+- Benchmark memory/CPU and p50/p95/p99 event-to-feature latency with synthetic/replayed fixture streams before any live shadow subscriber. Do not call REST per trade; keep periodic REST reconciliation separate.
+- No production `main.py`, DB/schema, dependencies, risk, order execution or FadeHost changes in this slice. News AI remains asynchronous and Mini App separately hosted/read-only.
