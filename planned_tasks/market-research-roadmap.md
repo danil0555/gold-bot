@@ -149,3 +149,13 @@ The product direction is now broader than replay-only strategy research: build a
 - Limitation: runner benchmark is not FadeHost performance; no inference about the 256 MB host from these measurements.
 - Next: feed-health + stale/reconnect coverage metrics, WS/REST reconciliation and fixture comparison; only after that consider live shadow subscriber. Keep main.py unchanged for now.
 - Production boundaries unchanged: B frozen, A benchmark, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change.
+
+
+## WS/REST closed-candle reconciliation — merged 2026-12-15
+- [x] PR #188 merged at f478b0cad1bc0b8fe3cdb06fac53aa536a79ad44 after exact-head full validation #49642845906 passed.
+- Added read-only scripts/ws_rest_reconciliation.py and deterministic tests. Reports closed-candle overlap, missing minutes, invalid/duplicate inputs, OHLC divergence in bps and volume divergence in percent.
+- Enforces 2s close grace by default; no source blending, gap filling, or authority promotion. Existing REST path remains authoritative for Strategy B.
+- CI guard ensures main.py does not import the reconciliation module.
+- Next: per-symbol feed-health state and replayable WS/REST fixtures, then consider separate live shadow-only observer under explicit resource caps.
+- Keep B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/deploy change; no local LLM on 256MB FadeHost.
+- Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.

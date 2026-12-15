@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — read-only WS/REST candle reconciliation merged](2026-12-15-ws-rest-reconciliation.md): PR #188 passed full CI and added a closed-candle comparator with 2s grace, OHLCV divergence and coverage reporting; no source blending or production integration. Next: per-symbol feed health and replayable fixtures.
+
 - [2026-12-15 — synthetic 14-symbol event-core benchmark passed](2026-12-15-event-core-benchmark.md): 21,000 synthetic events, p50/p95/p99 latency, bounded coalescing and memory measured on GitHub runner; PR #186 merged after full CI. Results are not FadeHost estimates; next work is feed-health and WS/REST reconciliation.
 
 - [2026-12-15 — event-driven core and single-flight scheduler merged](2026-12-15-event-driven-core-merged.md): PRs #182 and #183 passed exact-head full CI and merged as research-only modules; signed BingX aggressor-flow semantics confirmed from official docs. Next step is synthetic 14-symbol latency/memory benchmark; next matrix replay after 11:00 Moscow Dec 16.
