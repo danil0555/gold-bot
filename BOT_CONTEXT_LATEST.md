@@ -155,3 +155,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Correctness constraints: trade stream ACK is not proof of completeness; in-flight 1m candle closes only when a later-minute trade arrives; reconnect clears WS buffers; no synthetic candle or gap bridging; bounded/coalesced per-symbol event processing and REST reconciliation required.
 - Official protocol references consulted: BingX API docs for swap WebSocket market data (trade, depth, kline). Source links are in the audit report.
 - No production code, runtime, DB, strategy, risk, order execution, dependency or FadeHost changes. Do not deploy.
+
+
+## Replay #49502425961 — detailed artifact analysis (2026-12-15)
+- Archived full summary at `research/multi-strategy-matrix-replay/2026-12-15-run-49502425961.md`; artifact downloaded and parsed directly.
+- Window 2026-12-14 20:00–2026-12-15 08:00 UTC, 12h, 14 symbols, 10,080 evaluations/strategy. B=22 unique setups (21 SHORT/1 LONG); C=35 (all SHORT); D=4 (3 LONG/1 SHORT); E=18 (all LONG).
+- 240bar first-touch: B 9 TP-first/2 SL-first/2 neither among 13 labelled (9 unavailable); C 7 TP-first/14 SL-first among 21 labelled (14 unavailable); D 0 TP-first/1 SL-first (3 unavailable); E 3 TP-first/10 SL-first among 13 labelled (5 unavailable).
+- Single VOLUME bypass: 308 attempts, 45 unique counterfactual SHORT setups; 240bar 28 TP-first/3 SL-first/2 neither among 33 labelled, 12 unavailable. STRUCTURE bypass: 629 attempts, 25 setups (24 SHORT/1 LONG), 240bar 12 TP-first/2 SL-first/2 neither among 16 labelled, 9 unavailable. ADX bypass: 3 SHORT setups, all 3 TP-first at 240 bars. EMA20_EXTENSION bypass: 14 SHORT setups, 5 TP-first among 5 labelled and 9 unavailable. Pairwise variants also produced high TP-first counts but overlap and must not be summed.
+- Strongly episode-specific; all 45 VOLUME bypass candidates SHORT, one market episode, selected only when volume was the baseline first rejection. No gate change or production promotion. OHLC-only, no live quote validation, costs, funding, slippage, latency, market impact or fills.
+- This run does not override the earlier two-window C aggregate; C/D/E stay shadow-only and B stays frozen.
