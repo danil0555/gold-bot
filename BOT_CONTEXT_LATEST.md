@@ -357,3 +357,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Single VOLUME bypass: 308 attempts, 45 unique counterfactual SHORT setups; 240bar 28 TP-first/3 SL-first/2 neither among 33 labelled, 12 unavailable. STRUCTURE bypass: 629 attempts, 25 setups (24 SHORT/1 LONG), 240bar 12 TP-first/2 SL-first/2 neither among 16 labelled, 9 unavailable. ADX bypass: 3 SHORT setups, all 3 TP-first at 240 bars. EMA20_EXTENSION bypass: 14 SHORT setups, 5 TP-first among 5 labelled and 9 unavailable. Pairwise variants also produced high TP-first counts but overlap and must not be summed.
 - Strongly episode-specific; all 45 VOLUME bypass candidates SHORT, one market episode, selected only when volume was the baseline first rejection. No gate change or production promotion. OHLC-only, no live quote validation, costs, funding, slippage, latency, market impact or fills.
 - This run does not override the earlier two-window C aggregate; C/D/E stay shadow-only and B stays frozen.
+
+
+## Offline feed-health replay harness — 2026-12-16
+- [x] PR #192 merged to main at `7baf81b0e83b82da149d2e771962e8c6f068bfb2`; exact-head Python validation run #49645553181 passed all required steps, including deterministic feed-health replay tests and production-isolation guard.
+- Added `scripts/replay_feed_health.py` and `tests/test_replay_feed_health.py`: bounded offline JSONL replay (32 MiB / 100,000 records), per-symbol status counts/transitions, backwards-time rejection and no-overwrite output. `trade_authorization` remains hard false.
+- The first CI attempt exposed a timestamp-field bug; fixed by comparing source snapshot `now_ms` values rather than expecting the classifier to return that input field. The corrected exact head passed CI.
+- No observed WS/REST candle fixtures were found, so no market data was fabricated. These fixtures remain the next evidence gap.
+- No production runtime imports, strategy, DB/schema, dependencies, secrets, order execution, FadeHost or deployment changes. No restart required.
+- Next: find or collect genuine closed-candle WS/REST observations with provenance; validate timestamp alignment, 2s close grace, duplicate/missing intervals and OHLC/volume divergence. Keep Strategy B REST-only and frozen.
