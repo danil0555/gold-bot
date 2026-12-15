@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — AI/event-driven platform architecture and continuity refresh](2026-12-15-ai-event-driven-platform.md): audited current `main` and runtime boundary; documented a staged plan for event-driven market evaluation, independent multi-horizon strategies, asynchronous AI news and a separately hosted read-only Telegram Mini App. Documentation only; no production code or FadeHost deployment changes. Reminder for next non-overlapping 12h replay set for 22:45 Moscow.
+
 - [2026-12-10 — Strategy B replay #48602712544](2026-12-10-strategy-b-replay-48602712544.md): successful non-overlapping 12h window (Dec 10 04:00–16:00 UTC), 14/14 symbols and 10,080 evaluations; 38 accepted rows collapse to 6 unique SHORT setups (LINK 3, SOL 2, DOGE 1), clustered in the final 90 minutes. No TP/SL barrier touched before window end; paths are right-censored. No filter changes or FadeHost redeploy.
 
 - [2026-12-10 — Strategy B replay #48391902255](2026-12-10-strategy-b-replay-48391902255.md): successful 12h replay, 14/14 symbols, 10,080 evaluations; 18 accepted rows collapse to 3 unique SHORT setups (2 DOT, 1 SUI). First DOT/SUI setups share timestamp and both hit SL first in same later minute; DOT second setup unaudited. Actual window 04:00–16:00 UTC overlaps prior 00:00–12:00 replay by 8h; do not pool as independent. PR #159 docs archive merged to main at `79ef1a5`; no FadeHost redeploy.
