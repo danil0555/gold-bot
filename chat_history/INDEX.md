@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — event-driven core PR #182 and single-flight/taker-flow PR #183](2026-12-15-event-driven-core-phase1.md): PR #182 merged after full CI; isolated bounded event normalizer/features on main but not imported by runtime. PR #183 adds single-flight scheduling and signed aggressor flow, pending exact-head CI #49641265443. Includes official BingX `m` semantics and next replay timing.
+
 - [2026-12-15 late — matrix replay #49635180999 and event-driven continuation](2026-12-15-matrix-49635180999-event-driven.md): verified contiguous non-overlapping 12h matrix window, all four strategy outputs and fixed-horizon caveats; documented next replay time and Phase 0/1 shadow-only engineering slice.
 
 - [2026-12-15 — AI/event-driven platform architecture and continuity refresh](2026-12-15-ai-event-driven-platform.md): audited current `main` and runtime boundary; documented a staged plan for event-driven market evaluation, independent multi-horizon strategies, asynchronous AI news and a separately hosted read-only Telegram Mini App. Documentation only; no production code or FadeHost deployment changes. Reminder for next non-overlapping 12h replay set for 22:45 Moscow.
