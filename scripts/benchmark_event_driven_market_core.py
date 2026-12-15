@@ -9,10 +9,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 import time
 import tracemalloc
 from pathlib import Path
 from typing import Any
+
+# Running a file from scripts/ sets sys.path[0] to that directory. Add the
+# repository root so the namespace-package import below also works in CI.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.event_driven_market_core import (
     RollingTradeFeatures,
