@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-15 — event-driven core and single-flight scheduler merged](2026-12-15-event-driven-core-merged.md): PRs #182 and #183 passed exact-head full CI and merged as research-only modules; signed BingX aggressor-flow semantics confirmed from official docs. Next step is synthetic 14-symbol latency/memory benchmark; next matrix replay after 11:00 Moscow Dec 16.
+
 - [2026-12-15 — event-driven core PR #182 and single-flight/taker-flow PR #183](2026-12-15-event-driven-core-phase1.md): PR #182 merged after full CI; isolated bounded event normalizer/features on main but not imported by runtime. PR #183 adds single-flight scheduling and signed aggressor flow, pending exact-head CI #49641265443. Includes official BingX `m` semantics and next replay timing.
 
 - [2026-12-15 late — matrix replay #49635180999 and event-driven continuation](2026-12-15-matrix-49635180999-event-driven.md): verified contiguous non-overlapping 12h matrix window, all four strategy outputs and fixed-horizon caveats; documented next replay time and Phase 0/1 shadow-only engineering slice.
