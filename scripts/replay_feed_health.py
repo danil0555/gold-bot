@@ -36,15 +36,16 @@ def replay_feed_health(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
             raise ValueError(f"record {index}: missing fields {sorted(missing)}")
         result = evaluate_feed_health(**record)
         symbol = result["symbol"]
+        snapshot_time_ms = record["now_ms"]
         previous = per_symbol.get(symbol)
         if previous is not None:
-            transitions[f'{previous["status"]}->{result["status"]}'] += 1
-            if result["now_ms"] < previous["now_ms"]:
+            if snapshot_time_ms < previous["now_ms"]:
                 raise ValueError(f"record {index}: time moved backwards for {symbol}")
+            transitions[f'{previous["status"]}->{result["status"]}'] += 1
         counts[result["status"]] += 1
         per_symbol[symbol] = {
             "status": result["status"],
-            "now_ms": result["now_ms"],
+            "now_ms": snapshot_time_ms,
             "eligible_for_shadow_observation": result["eligible_for_shadow_observation"],
             "trade_authorization": False,
         }
