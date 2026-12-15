@@ -105,7 +105,7 @@ The product direction is now broader than replay-only strategy research: build a
 
 - Architecture specification: [ai-event-driven-platform-architecture.md](ai-event-driven-platform-architecture.md).
 - First slice: read-only audit of actual WebSocket channels, scan scheduling, add-on arbitration, signal persistence/delivery, latency and memory; then deterministic event-queue design/tests.
-- Current code has a 1m kline WebSocket loop but the market scan still runs in cycles with a 60s pause after each completed cycle. Verify event semantics and data integrity before using WS events as strategy triggers.
+- Current code subscribes to public `@trade` streams and builds diagnostic 1m candles but the market scan still runs in cycles with a 60s pause after each completed cycle. Verify event semantics and data integrity before using WS events as strategy triggers.
 - Do not load a local LLM on FadeHost (256 MB), do not call an LLM per tick, and do not weaken B filters to inflate alert count. External AI news analysis must be asynchronous and fail-open for the market scanner.
 - Separate scalp/intraday/swing/position horizons; keep B frozen and C/D/E shadow-only until independent cost-aware validation. Keep Mini App read-only initially and host its static UI separately from the constrained bot runtime.
 - No production code, DB/schema, risk, credentials, order execution or deployment changes are authorized by this roadmap update.
