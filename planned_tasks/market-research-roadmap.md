@@ -168,3 +168,12 @@ The product direction is now broader than replay-only strategy research: build a
 - Next: actual replayable WS/REST fixtures and deterministic feed-health event harness, then a separately reviewed shadow-only observer under explicit 256MB resource caps.
 - Keep B frozen; A benchmark; C/D/E shadow-only; real orders off; no DB/schema/risk/deploy change; no local LLM.
 - Next 12h matrix replay: dispatch after 2026-12-16 08:00 UTC / 11:00 Moscow, main, lookback_hours=12.
+
+
+## Feed-health replay harness checkpoint — 2026-12-16
+- [x] PR #192 merged to main at `7baf81b0e83b82da149d2e771962e8c6f068bfb2`; exact-head CI #49645553181 passed the full required Python validation, including replay tests and main.py isolation guard.
+- [x] Bounded offline JSONL feed-health replay implemented and tested; 32 MiB / 100k record caps; counts states/transitions; rejects missing fields and per-symbol time regressions; refuses overwrite; trade authorization always false.
+- [ ] Obtain genuine, timestamped WS/REST closed-candle fixtures. Do not invent/synthesize fixture data. Test 2-second close grace, alignment, duplicates, gaps, OHLC bps and volume percentage divergence across supported symbols.
+- [ ] Keep WS/REST reconciliation read-only; do not blend sources or feed partial WS candles into Strategy B. No live subscriber until fixture and resource gates pass.
+- Production boundaries unchanged: A frozen baseline, B frozen production strategy on REST closed candles, C/D/E shadow-only, real orders off, no DB/schema/risk/deploy change, no FadeHost restart.
+- User action: on 2026-12-16 at 11:00 Moscow launch the non-overlapping 12h matrix replay on main with lookback_hours=12 and send the completed run URL.
