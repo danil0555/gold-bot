@@ -144,3 +144,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Fixed-horizon mean SHORT markouts: +23.12/+32.72/+12.47/−17.61/−8.83 bps at 1/5/15/60/240 bars (240: 15 available). 240-bar barrier outcomes: 12 stop-first, 2 target-first, 1 neither, 3 unavailable. No cost/fill model.
 - Decision: preserve filters; this small, clustered sample is not profitability evidence. No runtime changes or FadeHost redeploy. Last verified runtime `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`.
 - Next 12h window 12:00–24:00 UTC (15:00–03:00 Moscow), dispatch after 03:00 Moscow Dec 12.
+
+
+## Follow-up read-only event-driven core audit — 2026-12-15
+- PR #180: https://github.com/danil0555/gold-bot/pull/180 (draft; exact-head CI run #49516044002 was still in progress at checkpoint).
+- Added `research/event-driven-market-core/read-only-audit-2026-12-15.md` with verified current WebSocket, candle aggregation, REST scan, global lock, addon post-pass and API serialization behavior; phased measurement-first shadow plan.
+- Confirmed current USDT-M public trade endpoint is `wss://open-api-swap.bingx.com/swap-market`, channel `{symbol}@trade`; source consumes array payloads and correctly keeps trade ID `t` as a string and uses exchange timestamp `T`. Current aggregator does not use aggressor flag `m` (buyer-maker); this is a possible future signed-flow feature after validation.
+- Current WS data is diagnostic-only; B still fetches five timeframes sequentially via REST and runs on a sequential 14-symbol scan under one global lock. `api_get` globally serializes requests with a 1.2s minimum interval and retry/cooldown; naively parallelizing all REST fetches is unsafe and may not improve latency.
+- Background scanner waits 60s after each completed cycle, so wall-clock cadence is scan duration + 60s. C/D/E remain disabled by default and, if enabled, are a post-pass; B acceptance on a symbol suppresses addon delivery, and the shared signal cap can suppress other candidates.
+- Correctness constraints: trade stream ACK is not proof of completeness; in-flight 1m candle closes only when a later-minute trade arrives; reconnect clears WS buffers; no synthetic candle or gap bridging; bounded/coalesced per-symbol event processing and REST reconciliation required.
+- Official protocol references consulted: BingX API docs for swap WebSocket market data (trade, depth, kline). Source links are in the audit report.
+- No production code, runtime, DB, strategy, risk, order execution, dependency or FadeHost changes. Do not deploy.
