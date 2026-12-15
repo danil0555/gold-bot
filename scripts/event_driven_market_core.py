@@ -5,7 +5,7 @@ only tracks state; it does not execute tasks. It performs no network, database,
 strategy, or order operations. BingX's public @trade fields currently
 used by main.py are t (trade id), T (exchange timestamp ms), p (price), q
 (quantity), and s (symbol). Optional maker metadata is retained only as an
-observation; this module does not infer aggressor direction from it.
+observation. BingX's official contract documentation defines true as an aggressive sell (buyer is maker) and false as an aggressive buy.
 """
 from __future__ import annotations
 
@@ -303,11 +303,38 @@ class RollingTradeFeatures:
             "quote_turnover": sum(event.price * event.quantity for event in events),
             "high": max(prices) if prices else None,
             "low": min(prices) if prices else None,
-            # Maker observations are counted, but aggressor side is intentionally
-            # not inferred until BingX field semantics are independently verified.
             "buyer_is_maker_true": sum(event.buyer_is_maker is True for event in events),
             "buyer_is_maker_false": sum(event.buyer_is_maker is False for event in events),
-            "signed_taker_flow": None,
+            "aggressive_sell_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is True
+            ),
+            "aggressive_buy_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is False
+            ),
+            "known_aggressor_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is not None
+            ),
+            "maker_flag_coverage": (
+                sum(event.quantity for event in events if event.buyer_is_maker is not None)
+                / sum(event.quantity for event in events)
+                if any(event.buyer_is_maker is not None for event in events)
+                and sum(event.quantity for event in events) > 0 else None
+            ),
+            "signed_taker_flow": (
+                sum(
+                    event.quantity * (1.0 if event.buyer_is_maker is False else -1.0)
+                    for event in events if event.buyer_is_maker is not None
+                )
+                if any(event.buyer_is_maker is not None for event in events) else None
+            ),
+            "taker_imbalance": (
+                sum(
+                    event.quantity * (1.0 if event.buyer_is_maker is False else -1.0)
+                    for event in events if event.buyer_is_maker is not None
+                )
+                / sum(event.quantity for event in events if event.buyer_is_maker is not None)
+                if any(event.buyer_is_maker is not None for event in events) else None
+            ),
         }
 
     @property
