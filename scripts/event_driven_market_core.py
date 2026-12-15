@@ -1,10 +1,11 @@
 """Offline, bounded trade-event primitives for the research event-driven scanner.
 
-This module is intentionally not imported by main.py. It performs no network,
-database, strategy, or order operations. BingX's public @trade fields currently
+This module is intentionally not imported by main.py. Its bounded scheduler
+only tracks state; it does not execute tasks. It performs no network, database,
+strategy, or order operations. BingX's public @trade fields currently
 used by main.py are t (trade id), T (exchange timestamp ms), p (price), q
 (quantity), and s (symbol). Optional maker metadata is retained only as an
-observation; this module does not infer aggressor direction from it.
+observation. BingX's official contract documentation defines true as an aggressive sell (buyer is maker) and false as an aggressive buy.
 """
 from __future__ import annotations
 
@@ -302,11 +303,38 @@ class RollingTradeFeatures:
             "quote_turnover": sum(event.price * event.quantity for event in events),
             "high": max(prices) if prices else None,
             "low": min(prices) if prices else None,
-            # Maker observations are counted, but aggressor side is intentionally
-            # not inferred until BingX field semantics are independently verified.
             "buyer_is_maker_true": sum(event.buyer_is_maker is True for event in events),
             "buyer_is_maker_false": sum(event.buyer_is_maker is False for event in events),
-            "signed_taker_flow": None,
+            "aggressive_sell_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is True
+            ),
+            "aggressive_buy_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is False
+            ),
+            "known_aggressor_volume": sum(
+                event.quantity for event in events if event.buyer_is_maker is not None
+            ),
+            "maker_flag_coverage": (
+                sum(event.quantity for event in events if event.buyer_is_maker is not None)
+                / sum(event.quantity for event in events)
+                if any(event.buyer_is_maker is not None for event in events)
+                and sum(event.quantity for event in events) > 0 else None
+            ),
+            "signed_taker_flow": (
+                sum(
+                    event.quantity * (1.0 if event.buyer_is_maker is False else -1.0)
+                    for event in events if event.buyer_is_maker is not None
+                )
+                if any(event.buyer_is_maker is not None for event in events) else None
+            ),
+            "taker_imbalance": (
+                sum(
+                    event.quantity * (1.0 if event.buyer_is_maker is False else -1.0)
+                    for event in events if event.buyer_is_maker is not None
+                )
+                / sum(event.quantity for event in events if event.buyer_is_maker is not None)
+                if any(event.buyer_is_maker is not None for event in events) else None
+            ),
         }
 
     @property
@@ -349,3 +377,73 @@ class DirtySymbolQueue:
 
     def __len__(self) -> int:
         return len(self._queue)
+
+
+class SingleFlightSymbolScheduler:
+    """Bounded per-symbol scheduler with one active evaluation per symbol.
+
+    Events arriving while a symbol is being evaluated collapse into at most one
+    follow-up evaluation. The scheduler does not execute work or create tasks.
+    """
+
+    def __init__(self, max_symbols: int = 14) -> None:
+        if max_symbols < 1:
+            raise ValueError("max_symbols must be >= 1")
+        self.max_symbols = int(max_symbols)
+        self._queue: deque[str] = deque()
+        self._pending: set[str] = set()
+        self._running: set[str] = set()
+        self._dirty_again: set[str] = set()
+        self.coalesced = 0
+        self.overflow_drops = 0
+
+    def mark_dirty(self, symbol: str) -> str:
+        key = symbol.strip().upper()
+        if not key:
+            return "invalid_symbol"
+        if key in self._running:
+            self._dirty_again.add(key)
+            self.coalesced += 1
+            return "coalesced_running"
+        if key in self._pending:
+            self.coalesced += 1
+            return "coalesced_pending"
+        if len(self._pending) + len(self._running) >= self.max_symbols:
+            self.overflow_drops += 1
+            return "queue_full"
+        self._queue.append(key)
+        self._pending.add(key)
+        return "queued"
+
+    def start_next(self) -> str | None:
+        if not self._queue:
+            return None
+        symbol = self._queue.popleft()
+        self._pending.discard(symbol)
+        # Defensive invariant: a symbol must never be active twice.
+        if symbol in self._running:
+            raise RuntimeError(f"duplicate in-flight symbol: {symbol}")
+        self._running.add(symbol)
+        return symbol
+
+    def complete(self, symbol: str) -> str:
+        key = symbol.strip().upper()
+        if key not in self._running:
+            return "not_running"
+        self._running.remove(key)
+        if key in self._dirty_again:
+            self._dirty_again.remove(key)
+            self._queue.append(key)
+            self._pending.add(key)
+            return "requeued_dirty"
+        return "completed"
+
+    def is_running(self, symbol: str) -> bool:
+        return symbol.strip().upper() in self._running
+
+    def __len__(self) -> int:
+        return len(self._queue)
+
+    @property
+    def running_count(self) -> int:
+        return len(self._running)
