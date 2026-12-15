@@ -10,10 +10,8 @@ import asyncio
 import json
 import re
 import sqlite3
-import time
 from pathlib import Path
-from typing import Any, Iterable, Mapping
-from urllib.parse import urlencode
+from typing import Any, Mapping
 
 import aiohttp
 
@@ -121,7 +119,10 @@ async def fetch_rest_candles(
                     f"BingX API error: code={body.get('code') if isinstance(body, dict) else 'invalid'}"
                 )
             data = body.get("data") if isinstance(body, dict) else None
-            return normalize_rest_candles(data)
+            candles = normalize_rest_candles(data)
+            if len(candles) > MAX_ROWS_PER_SYMBOL:
+                raise ValueError(f"BingX returned more than {MAX_ROWS_PER_SYMBOL} candles")
+            return candles
         except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError, ValueError) as exc:
             last_error = exc
             if attempt < 2:
