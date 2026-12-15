@@ -366,3 +366,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - No observed WS/REST candle fixtures were found, so no market data was fabricated. These fixtures remain the next evidence gap.
 - No production runtime imports, strategy, DB/schema, dependencies, secrets, order execution, FadeHost or deployment changes. No restart required.
 - Next: find or collect genuine closed-candle WS/REST observations with provenance; validate timestamp alignment, 2s close grace, duplicate/missing intervals and OHLC/volume divergence. Keep Strategy B REST-only and frozen.
+
+
+## WS/REST artifact reconciliation replay — 2026-12-16
+- [x] PR #193 merged to main: `4468b3605da12e6fe0417bd441bf1ded13eea21c`.
+- [x] Exact-head Python validation run #49647410262 passed all required steps, including artifact-adapter tests, feed-health/replay tests, Strategy B regressions, and the production isolation guard.
+- Added `scripts/reconcile_ws_rest_artifact.py`: read-only SQLite access to real historical provider-WebSocket `@kline_1m` closed candles; bounded public REST V3 1m retrieval and existing reconciliation helper. No source blending or gap repair.
+- Added manual workflow `.github/workflows/ws-rest-artifact-reconciliation.yml`. It accepts an existing capture artifact ID; default is `16053276961` from Actions run #47768373323 (7 symbols, 241 closed 1m candles per symbol). Artifact is time-limited (listed expiry 2026-12-21).
+- REST fetch sequential, 1.1s pause, max 20 symbols / 1,440 candles per symbol / 24h; artifact and DB input bounded. No API keys; public market data only.
+- No production imports, main.py behavior, strategies, DB/schema, dependencies, secrets, order execution, FadeHost or deployment changes. No restart required.
+- Next: dispatch the manual workflow on main with artifact ID `16053276961`; inspect uploaded JSON report for overlap, missing minutes, OHLC/volume divergence. Then repeat against second capture artifact `15660041942` if first run is sound. Matrix replay reminder remains Dec 17 11:00 Moscow.
