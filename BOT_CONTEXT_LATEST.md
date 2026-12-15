@@ -1,3 +1,26 @@
+## Newest checkpoint — 2026-12-15 late session: matrix replay #49635180999 and next event-driven slice
+
+### Verified repository and replay
+- GitHub `main` at replay dispatch: `225625f2ae67306155a629e5c399c81307c373e2`; workflow #7 completed successfully, artifact `multi-strategy-matrix-replay` (6,085,445 bytes; artifact ID 16925329424).
+- Replay #49635180999 used a closed 12h UTC window 2026-12-15 08:00–20:00 UTC, 14/14 symbols, 10,080 evaluations per strategy. It is contiguous and non-overlapping with immediately preceding matrix replay #49502425961 (2026-12-14 20:00–2026-12-15 08:00 UTC).
+- Unique setups / accepted scan rows: B 5 / 26 (all SHORT); C 34 / 170 (19 SHORT, 15 LONG); D 12 / 12 (10 LONG, 2 SHORT); E 24 / 24 (19 SHORT, 5 LONG). All 14 per-symbol reports completed for each strategy.
+- Fixed-horizon OHLC first-touch: at 60 bars B 3 SL-first, 2 neither; C 26 SL-first, 3 TP-first, 3 neither, 2 unavailable; D 8 SL-first, 3 TP-first, 1 unavailable; E 13 SL-first, 10 TP-first, 1 unavailable. At 240 bars B 5 SL-first; C 26 SL-first, 4 TP-first, 4 unavailable; D 6 SL-first, 3 TP-first, 3 unavailable; E 13 SL-first, 2 TP-first, 9 unavailable.
+- These are candidate-builder and hypothetical OHLC labels, not fills or realized PnL. No fees, funding, spread, slippage, latency, market impact or quote validation are modeled. C/D/E remain shadow-only; B remains frozen. Do not promote strategies or alter filters from this one window.
+- Previous replay #49502425961 covered 2026-12-14 20:00–2026-12-15 08:00 UTC. The two consecutive 12h windows are not overlapping, but remain adjacent episodes and should not be treated as independent market regimes.
+
+### Current engineering direction
+- Read-only audit #180 is merged on main. Existing `@trade` WS is diagnostic-only; B still uses sequential REST candles (1m/5m/15m/1h/4h), one global scan lock, 14 symbols sequentially, then a 60s post-cycle pause. Actual cycle interval is scan duration + 60s.
+- Next implementation is Phase 0/1 in an isolated research branch: deterministic offline trade-event normalizer/feature accumulator, bounded per-symbol coalescing queue design, and tests for timestamp/order/deduplication/gap/reconnect/freshness semantics. Start with replayed fixtures; do not wire triggers into `main.py`.
+- Do not launch five REST requests per trade, use partial WS candles as closed candles, bridge reconnect gaps, or let event bursts create overlapping scans. Existing `api_get` globally serializes REST calls at a 1.2s minimum interval.
+- FadeHost memory ceiling remains 256 MB. No local LLM, no LLM per tick, no DB/schema change, no strategy/risk/SL/TP change, no production deployment and no real orders.
+- AI news remains asynchronous/outside the scalp critical path; Mini App remains separately hosted/read-only in the initial phase.
+
+### Next user action
+- The matrix workflow closes windows on 4h UTC boundaries. Replay #7 ended at 20:00 UTC Dec 15. To obtain the next contiguous non-overlapping 12h window (20:00 UTC Dec 15–08:00 UTC Dec 16), dispatch after 08:00 UTC Dec 16, i.e. after 11:00 Moscow time Dec 16. Dispatching earlier would repeat/overlap the prior window. Workflow: https://github.com/danil0555/gold-bot/actions/workflows/multi-strategy-matrix-replay.yml; branch main; lookback_hours 12.
+- No FadeHost action is needed. User should send the completed run URL after dispatch.
+
+---
+
 ## Newest checkpoint — 2026-12-15: event-driven platform / AI / Mini App architecture
 
 # Session checkpoint — 2026-12-15: AI/event-driven platform direction
