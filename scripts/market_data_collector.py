@@ -150,6 +150,8 @@ class MarketMinuteAggregator:
         self.seen_trade_ids = set()
         self.trade_id_order = deque(maxlen=50_000)
         self.kline_diagnostics_seen = set()
+        # Buffer minute-aligned T-only updates until a later minute proves closure.
+        self.pending_klines = {}
 
     def _window(self, symbol, timestamp_ms):
         minute_ts = int(timestamp_ms // 60_000 * 60_000)
@@ -270,46 +272,76 @@ class MarketMinuteAggregator:
             self.db.commit()
 
     def save_candle(self, symbol, candle):
-        """Persist the latest BingX 1m kline update; research queries must use closed rows only."""
+        """Persist only closed BingX 1m klines, preserving observed timestamp semantics."""
         kline = candle.get("K", candle) if isinstance(candle, dict) else {}
         try:
             close_ts = int(kline.get("T", kline.get("closeTime", 0)))
             raw_open_ts = kline.get("t", kline.get("openTime"))
-            # BingX swap WS messages observed in production smoke tests may
-            # omit K.t while retaining K.T and OHLCV. For a 1m stream, derive
-            # the candle start from its documented close timestamp.
+            values = [float(kline[key]) for key in ("o", "h", "l", "c", "v")]
+            open_price, high, low, close_price, volume = values
+            if not all(map(math.isfinite, values)):
+                return False
+            if min(open_price, high, low, close_price) <= 0 or volume < 0:
+                return False
+            if high < max(open_price, low, close_price) or low > min(open_price, close_price, high):
+                return False
+
+            symbol = str(symbol).upper()
+            now_ms = int(time.time() * 1000)
+
+            # Documented shape: t is the candle open and T is its close.
             if raw_open_ts not in (None, ""):
                 minute_ts = int(raw_open_ts)
-            elif close_ts > 0:
-                # Some live swap payloads omit K.t and report T as the
-                # exclusive next-minute boundary (e.g. ...:17:00.000),
-                # rather than the documented inclusive close (...:16:59.999).
-                # In that exact-boundary variant, the candle began one minute
-                # earlier. For inclusive close timestamps, floor to its minute.
-                minute_ts = close_ts - 60_000 if close_ts % 60_000 == 0 else (
-                    close_ts // 60_000 * 60_000
-                )
-            else:
-                minute_ts = 0
-            values = [float(kline[key]) for key in ("o", "h", "l", "c", "v")]
-            open_price, high, low, close, volume = values
-            if minute_ts <= 0 or close_ts <= minute_ts or not all(map(math.isfinite, values)):
+                if minute_ts <= 0 or close_ts <= minute_ts:
+                    return False
+                if close_ts >= now_ms - 2_000:
+                    return True
+                self.db.execute("""
+                    INSERT OR REPLACE INTO minute_candles
+                    (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
+                    VALUES (?,?,?,?,?,?,?,?,1)
+                """, (symbol, minute_ts, close_ts, open_price, high, low, close_price, volume))
+                self.db.commit()
+                return True
+
+            if close_ts <= 0:
                 return False
-            if min(open_price, high, low, close) <= 0 or volume < 0:
+
+            # Observed provider variant: t is absent and T is exactly minute-
+            # aligned. In captured messages T matched the CURRENT bar open time,
+            # not its close. Buffer updates; a later minute proves closure.
+            if close_ts % 60_000 == 0:
+                minute_ts = close_ts
+                previous = self.pending_klines.get(symbol)
+                if previous is not None:
+                    previous_ts = previous["minute_ts"]
+                    if minute_ts < previous_ts:
+                        return False
+                    if minute_ts > previous_ts:
+                        previous_close_ts = previous_ts + 59_999
+                        if previous_close_ts < now_ms - 2_000:
+                            p = previous["values"]
+                            self.db.execute("""
+                                INSERT OR REPLACE INTO minute_candles
+                                (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
+                                VALUES (?,?,?,?,?,?,?,?,1)
+                            """, (symbol, previous_ts, previous_close_ts,
+                                  p[0], p[1], p[2], p[3], p[4]))
+                            self.db.commit()
+                self.pending_klines[symbol] = {"minute_ts": minute_ts, "values": values}
+                return True
+
+            # Non-aligned T is treated as an inclusive close-time variant.
+            minute_ts = close_ts // 60_000 * 60_000
+            if minute_ts <= 0 or close_ts <= minute_ts:
                 return False
-            if high < max(open_price, close, low) or low > min(open_price, close, high):
-                return False
-            is_closed = int(close_ts < int(time.time()*1000) - 2_000)
-            # Keep only completed candles: the stream updates the active bar
-            # repeatedly, so persisting each partial update causes needless
-            # SQLite writes and risks treating an unfinished bar as history.
-            if not is_closed:
+            if close_ts >= now_ms - 2_000:
                 return True
             self.db.execute("""
                 INSERT OR REPLACE INTO minute_candles
                 (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
-                VALUES (?,?,?,?,?,?,?,?,?)
-            """, (str(symbol).upper(), minute_ts, close_ts, open_price, high, low, close, volume, 1))
+                VALUES (?,?,?,?,?,?,?,?,1)
+            """, (symbol, minute_ts, close_ts, open_price, high, low, close_price, volume))
             self.db.commit()
             return True
         except (TypeError, ValueError, KeyError, OverflowError):
