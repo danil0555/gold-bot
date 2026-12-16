@@ -1,3 +1,19 @@
+## Newest checkpoint — 2026-12-16: WS/REST timestamp offset confirmed by replay #49800753770
+
+### Verified run and artifact
+- Replay run: https://github.com/danil0555/gold-bot/actions/runs/49800753770; completed successfully on main commit c88e55e0d84e1b92bd593abb9d0322c5bef2df7f.
+- Artifact ID 17001037760, `ws-rest-artifact-reconciliation`, 8,041 bytes; JSON report downloaded and inspected.
+- Exact input: historical BingX `@kline_1m` capture artifact 16053276961, 7 symbols × 241 closed candles (1,687 REST and 1,687 WS closed rows); exact timestamp alignment had 1,687 overlap, 0 missing each direction, but 1,685 price-mismatch and 1,639 volume-mismatch candles.
+- PR #195 is merged: `scripts/ws_rest_offset_diagnostics.py` compares REST open_time = WS open_time + offset for -60s, 0, +60s. This is diagnostic only and never alters timestamps or source authority.
+- At +60,000 ms, all seven symbols become near-exact: ADA, DOGE, LINK have 240/240 matched candles with zero price/volume mismatches; BTC, ETH, SOL also 240/240 with zero mismatches at configured tolerances (sub-bps residual max price diff; sub-1% max volume diff); XRP has 238/240 within tolerance, with two close-price residuals about 1.24 bps and volume differences 2.88% and 0.0135%.
+- At 0 and -60,000 ms, large divergences remain. +60s is therefore a compelling common one-minute alignment signal, not seven unrelated feed-quality failures. The 240 overlap (rather than 241) is expected at the shifted edge of a 241-candle sample.
+- Important: this confirms the best timestamp correspondence in this artifact, but does not yet prove the exact collector root cause. Investigate why WS stored open timestamps are one minute earlier than the REST candle carrying matching OHLCV; inspect raw K.t/K.T handling and fallback path. Do not patch based on this single capture alone.
+- Keep canonical reconciliation unchanged; do not normalize/shift timestamps in production, blend sources, fill gaps, or promote WS authority. No Strategy B changes, production imports, DB/schema changes, FadeHost deployment, or real trades.
+- Next research step: add/obtain a second independent genuine WS/REST capture and repeat the same offset diagnostics. If +60s repeats, write a focused regression fixture reproducing the observed Kline timestamp-field case and separately review collector fallback semantics. Only then propose a research-only correction with exact-head CI.
+- Strategy B remains REST-authoritative and frozen; all research modules remain disconnected from main.py, scanner, Telegram and orders.
+
+---
+
 ## Newest checkpoint — 2026-12-15: per-symbol feed-health diagnostics merged
 
 ### Verified GitHub state
