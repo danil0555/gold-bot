@@ -127,21 +127,29 @@ def test_kline_without_open_timestamp_uses_minute_bucket_of_close_timestamp():
 
 
 
-def test_live_swap_kline_without_t_uses_previous_minute_for_boundary_T():
+def test_live_swap_kline_without_t_buffers_aligned_T_as_current_minute_until_next_minute():
     agg = MarketMinuteAggregator(":memory:")
     try:
-        now_ms = int(__import__("time").time() * 1000)
-        close_boundary = (now_ms // 60_000 - 2) * 60_000
-        # Observed live payload shape: OHLCV and T at top level, no K.t.
-        payload = {
-            "T": close_boundary,
+        import time
+        now_ms = int(time.time() * 1000)
+        minute_open = (now_ms // 60_000 - 2) * 60_000
+        first = {
+            "T": minute_open,
             "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
         }
-        assert agg.save_candle("BTC-USDT", payload) is True
+        assert agg.save_candle("BTC-USDT", first) is True
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+
+        updated = dict(first, h="104", c="103", v="14.0")
+        assert agg.save_candle("BTC-USDT", updated) is True
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+
+        next_minute = dict(first, T=minute_open + 60_000, o="103", h="105", l="102", c="104", v="8")
+        assert agg.save_candle("BTC-USDT", next_minute) is True
         row = agg.db.execute(
-            "SELECT minute_ts,close_ts,is_closed FROM minute_candles"
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed FROM minute_candles"
         ).fetchone()
-        assert row == (close_boundary - 60_000, close_boundary, 1)
+        assert row == (minute_open, minute_open + 59_999, 100.0, 104.0, 99.0, 103.0, 14.0, 1)
     finally:
         agg.close()
 
