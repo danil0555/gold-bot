@@ -268,6 +268,8 @@ class MarketMinuteAggregator:
             self._save(symbol, minute_ts, window)
             self.finalized_minutes.add((symbol, minute_ts))
         self.pending.clear()
+        # An active T-only kline without a following minute is incomplete.
+        self.pending_klines.clear()
         if ready:
             self.db.commit()
 
@@ -508,6 +510,9 @@ async def websocket_loop(session, aggregator, symbols):
             aggregator.event("ws_reconnect", f"{type(exc).__name__}: {exc}")
             await asyncio.sleep(backoff)
             backoff = min(backoff*2, 60)
+        finally:
+            # Never carry a partial bar across a reconnect epoch.
+            aggregator.pending_klines.clear()
 
 
 async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
