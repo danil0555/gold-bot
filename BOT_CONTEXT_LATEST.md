@@ -1,3 +1,19 @@
+## Newest checkpoint — 2026-12-16: WS/REST timestamp offset confirmed by replay #49800753770
+
+### Verified run and artifact
+- Replay run: https://github.com/danil0555/gold-bot/actions/runs/49800753770; completed successfully on main commit c88e55e0d84e1b92bd593abb9d0322c5bef2df7f.
+- Artifact ID 17001037760, `ws-rest-artifact-reconciliation`, 8,041 bytes; JSON report downloaded and inspected.
+- Exact input: historical BingX `@kline_1m` capture artifact 16053276961, 7 symbols × 241 closed candles (1,687 REST and 1,687 WS closed rows); exact timestamp alignment had 1,687 overlap, 0 missing each direction, but 1,685 price-mismatch and 1,639 volume-mismatch candles.
+- PR #195 is merged: `scripts/ws_rest_offset_diagnostics.py` compares REST open_time = WS open_time + offset for -60s, 0, +60s. This is diagnostic only and never alters timestamps or source authority.
+- At +60,000 ms, all seven symbols become near-exact: ADA, DOGE, LINK have 240/240 matched candles with zero price/volume mismatches; BTC, ETH, SOL also 240/240 with zero mismatches at configured tolerances (sub-bps residual max price diff; sub-1% max volume diff); XRP has 238/240 within tolerance, with two close-price residuals about 1.24 bps and volume differences 2.88% and 0.0135%.
+- At 0 and -60,000 ms, large divergences remain. +60s is therefore a compelling common one-minute alignment signal, not seven unrelated feed-quality failures. The 240 overlap (rather than 241) is expected at the shifted edge of a 241-candle sample.
+- Important: this confirms the best timestamp correspondence in this artifact, but does not yet prove the exact collector root cause. Investigate why WS stored open timestamps are one minute earlier than the REST candle carrying matching OHLCV; inspect raw K.t/K.T handling and fallback path. Do not patch based on this single capture alone.
+- Keep canonical reconciliation unchanged; do not normalize/shift timestamps in production, blend sources, fill gaps, or promote WS authority. No Strategy B changes, production imports, DB/schema changes, FadeHost deployment, or real trades.
+- Next research step: add/obtain a second independent genuine WS/REST capture and repeat the same offset diagnostics. If +60s repeats, write a focused regression fixture reproducing the observed Kline timestamp-field case and separately review collector fallback semantics. Only then propose a research-only correction with exact-head CI.
+- Strategy B remains REST-authoritative and frozen; all research modules remain disconnected from main.py, scanner, Telegram and orders.
+
+---
+
 ## Newest checkpoint — 2026-12-15: per-symbol feed-health diagnostics merged
 
 ### Verified GitHub state
@@ -376,3 +392,16 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - REST fetch sequential, 1.1s pause, max 20 symbols / 1,440 candles per symbol / 24h; artifact and DB input bounded. No API keys; public market data only.
 - No production imports, main.py behavior, strategies, DB/schema, dependencies, secrets, order execution, FadeHost or deployment changes. No restart required.
 - Next: dispatch the manual workflow on main with artifact ID `16053276961`; inspect uploaded JSON report for overlap, missing minutes, OHLC/volume divergence. Then repeat against second capture artifact `15660041942` if first run is sound. Matrix replay reminder remains Dec 17 11:00 Moscow.
+
+
+## Second WS/REST capture replay and collector timestamp root-cause — 2026-12-16
+- [x] Second independent capture artifact 15660041942 replayed successfully by workflow run #49817233413 (report artifact 17009713586); 7 symbols × 241 WS candles and 241 REST candles per symbol.
+- Exact-timestamp comparison remained divergent. Across the 7 symbols, zero-offset comparison had 1,676/1,687 price-mismatch candles and 1,645/1,687 volume-mismatch candles.
+- Offset diagnostic convention is REST open_time = WS open_time + offset_ms. At +60,000 ms, the 7-symbol comparison had 1,680 overlaps, only 3 price mismatches and 1 volume mismatch. Per-symbol +60s mismatches: ADA 0/0, BTC 1/1, DOGE 0/0, ETH 0/0, LINK 1/0, SOL 0/0, XRP 1/0 (price/volume). This strongly supports a one-minute WS timestamp-labeling error in this capture; it does not authorize shifting historical data or changing the authoritative source.
+- Read-only inspection of the original SQLite artifact confirms the first BTC kline event arrived at 2026-12-02 18:06:17.968 UTC, had no t field, and carried T=18:06:00.000. Existing collector code treated aligned T as an exclusive close boundary, assigned minute_ts=18:05:00, and considered the row closed because T was already older than the 2s grace. The saved OHLCV instead matches REST candle open time 18:06. The same first-event pattern was observed across all seven symbols.
+- Independent cross-check of the first capture artifact 16053276961 confirms the same shape: all seven first kline events arrived around 2026-12-07 07:01:13 UTC with no t and T=07:01:00; the collector's first stored candle was labeled 07:00. The one-minute early label is therefore reproducible in both historical captures.
+- Collector source is scripts/market_data_collector.py on research branch research/market-walkforward-regimes; it is not present on production main. The capture workflow checks out that research branch. Therefore this defect affects research capture artifacts, not Strategy B's REST-authoritative production candle path.
+- PR #197 opened against research/market-walkforward-regimes: https://github.com/danil0555/gold-bot/pull/197. Proposed research-only fix buffers minute-aligned T-only updates as the current active candle, persists the last snapshot only after the next minute arrives, and discards incomplete bars across reconnect/shutdown. The documented t + T path and non-aligned inclusive-close fallback remain separate.
+- PR #197 exact-head CI run #49834098474 is running against 18f1a0ed722d0dab4dc74edd37d054d6ff88811e; do not merge until exact-head CI and code review pass. First run #49833924816 was canceled after the PR branch was updated and is not the final validation.
+- Safety: no main.py, Strategy B, production runtime, DB/schema, dependencies, FadeHost, Telegram, order execution, or trading authorization changes. No production deploy/restart. Strategy B remains REST-authoritative; no source blending or timestamp correction of historical rows.
+- Next gate after PR #197 CI passes: run a fresh 2.5–4.5h capture from the corrected research branch, then replay its new artifact against REST and verify exact timestamps/OHLCV. Keep this research-only; only consider production implications after independent validation.
