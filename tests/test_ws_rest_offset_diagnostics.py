@@ -13,8 +13,16 @@ def candle(ts, close=101, volume=10):
 
 
 def test_offset_diagnostic_identifies_one_minute_shift_without_mutating_sources():
-    ws = [candle(NOW - 240_000), candle(NOW - 180_000), candle(NOW - 120_000)]
-    rest = [candle(NOW - 180_000), candle(NOW - 120_000), candle(NOW - 60_000)]
+    ws = [
+        candle(NOW - 240_000, close=100),
+        candle(NOW - 180_000, close=101),
+        candle(NOW - 120_000, close=102),
+    ]
+    rest = [
+        candle(NOW - 180_000, close=100),
+        candle(NOW - 120_000, close=101),
+        candle(NOW - 60_000, close=102),
+    ]
     before_ws = [dict(row) for row in ws]
     before_rest = [dict(row) for row in rest]
     result = diagnose_timestamp_offsets(rest, ws, now_ms=NOW)
