@@ -233,3 +233,21 @@ def test_late_trade_and_depth_after_flush_do_not_recreate_or_overwrite_minute():
         assert after == before
     finally:
         agg.close()
+
+
+def test_flush_all_discards_active_t_only_kline_without_persisting_it():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        now_ms = int(__import__("time").time() * 1000)
+        minute_open = (now_ms // 60_000 - 2) * 60_000
+        payload = {
+            "T": minute_open,
+            "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+        }
+        assert agg.save_candle("BTC-USDT", payload) is True
+        assert agg.pending_klines
+        agg.flush_all()
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+        assert agg.pending_klines == {}
+    finally:
+        agg.close()
