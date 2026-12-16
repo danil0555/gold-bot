@@ -82,3 +82,19 @@ def test_missing_required_collector_column_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="avg_spread_bps"):
         build_report(db, output, [500.0])
     assert not output.exists()
+
+
+def test_readonly_wal_database_does_not_create_transient_wal_files(tmp_path):
+    db = tmp_path / "collector.sqlite"
+    output = tmp_path / "profile.json"
+    make_collector_db(db)
+    con = sqlite3.connect(db)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.close()
+    assert not Path(str(db) + "-wal").exists()
+
+    report = build_report(db, output, [500.0])
+
+    assert report["global"]["closed_candle_rows"] == 4
+    assert db.exists()
+    assert not Path(str(db) + "-wal").exists()
