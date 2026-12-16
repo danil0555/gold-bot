@@ -16,6 +16,7 @@ from typing import Any, Mapping
 import aiohttp
 
 from scripts.ws_rest_reconciliation import reconcile_closed_candles
+from scripts.ws_rest_offset_diagnostics import diagnose_timestamp_offsets
 
 BASE_URL = "https://open-api.bingx.com"
 ENDPOINT = "/openApi/swap/v3/quote/klines"
@@ -149,6 +150,9 @@ async def build_report(db_path: Path) -> dict[str, Any]:
                 max((int(row["close_time"]) for row in rest_rows), default=0),
             ) + CLOSE_GRACE_MS + 1
             per_symbol[symbol] = reconcile_closed_candles(
+                rest_rows, ws_rows, now_ms=now_ms, close_grace_ms=CLOSE_GRACE_MS
+            )
+            per_symbol[symbol]["timestamp_offset_diagnostics"] = diagnose_timestamp_offsets(
                 rest_rows, ws_rows, now_ms=now_ms, close_grace_ms=CLOSE_GRACE_MS
             )
             if index + 1 < len(ws_by_symbol):
