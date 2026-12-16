@@ -25,7 +25,7 @@ def test_offset_diagnostic_identifies_one_minute_shift_without_mutating_sources(
     ]
     before_ws = [dict(row) for row in ws]
     before_rest = [dict(row) for row in rest]
-    result = diagnose_timestamp_offsets(rest, ws, now_ms=NOW)
+    result = diagnose_timestamp_offsets(rest, ws, now_ms=NOW + 120_000)
     offsets = result["offsets"]
     assert offsets["60000"]["overlap_count"] == 3
     assert offsets["60000"]["price_mismatch_candles"] == 0
@@ -37,7 +37,7 @@ def test_offset_diagnostic_identifies_one_minute_shift_without_mutating_sources(
 def test_offset_diagnostic_is_bounded_and_reports_raw_ohlcv_samples():
     ws = [candle(NOW - (i + 2) * 60_000, close=102) for i in range(8)]
     rest = [candle(NOW - (i + 2) * 60_000) for i in range(8)]
-    result = diagnose_timestamp_offsets(rest, ws, now_ms=NOW)
+    result = diagnose_timestamp_offsets(rest, ws, now_ms=NOW + 120_000)
     samples = result["offsets"]["0"]["samples"]
     assert len(samples) == 5
     assert samples[0]["ws_ohlcv"]["close"] == 102
