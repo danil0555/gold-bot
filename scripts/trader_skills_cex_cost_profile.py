@@ -76,7 +76,7 @@ def _fingerprint(path: Path) -> dict[str, dict[str, Any]]:
 
 def _readonly(path: Path) -> sqlite3.Connection:
     quoted = urllib.parse.quote(str(path.resolve()), safe="/:")
-    con = sqlite3.connect(f"file:{quoted}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{quoted}?mode=ro&immutable=1", uri=True)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA query_only=ON")
     return con
