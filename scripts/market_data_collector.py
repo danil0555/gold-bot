@@ -342,7 +342,10 @@ class MarketMinuteAggregator:
                         return False
                     if minute_ts > previous_ts:
                         previous_close_ts = previous_ts + 59_999
-                        if previous_close_ts < now_ms - 2_000:
+                        # A later minute-aligned T proves the previous bar is closed.
+                        # Do not impose a 2s wall-clock delay: the next bucket
+                        # may arrive immediately after the minute boundary.
+                        if previous_close_ts < now_ms:
                             p = previous["values"]
                             self.db.execute("""
                                 INSERT OR REPLACE INTO minute_candles
