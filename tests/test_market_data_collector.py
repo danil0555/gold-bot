@@ -6,6 +6,7 @@ from scripts.market_data_collector import (
     MarketMinuteAggregator,
     decode_ws_payload,
     depth_snapshot_features,
+    _record_kline_diagnostic,
 )
 
 
@@ -251,3 +252,20 @@ def test_flush_all_discards_active_t_only_kline_without_persisting_it():
         assert agg.pending_klines == {}
     finally:
         agg.close()
+
+
+def test_kline_diagnostics_count_messages_and_preserve_timestamp_shape():
+    stats = {}
+    candle = {
+        "E": 1_800_000_000_123,
+        "K": {"T": 1_800_000_000_000, "o": "100", "h": "101", "l": "99", "c": "100", "v": "12"},
+    }
+    _record_kline_diagnostic(stats, "btc-usdt", candle, True, 1_800_000_000_200)
+    _record_kline_diagnostic(stats, "BTC-USDT", candle, False, 1_800_000_000_300)
+
+    assert stats["BTC-USDT"]["messages"] == 2
+    assert stats["BTC-USDT"]["accepted"] == 1
+    assert stats["BTC-USDT"]["rejected"] == 1
+    assert stats["BTC-USDT"]["last_received_ms"] == 1_800_000_000_300
+    assert stats["BTC-USDT"]["last_payload"]["has_open_ts"] is False
+    assert stats["BTC-USDT"]["last_payload"]["T"] == 1_800_000_000_000
