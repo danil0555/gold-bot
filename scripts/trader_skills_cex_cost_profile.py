@@ -75,8 +75,10 @@ def _fingerprint(path: Path) -> dict[str, dict[str, Any]]:
 
 
 def _readonly(path: Path) -> sqlite3.Connection:
+    # immutable=1 prevents SQLite from creating -wal/-shm sidecars for a
+    # copied, checkpointed research artifact. Existing WAL is rejected below.
     quoted = urllib.parse.quote(str(path.resolve()), safe="/:")
-    con = sqlite3.connect(f"file:{quoted}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{quoted}?mode=ro&immutable=1", uri=True)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA query_only=ON")
     return con
@@ -166,6 +168,8 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
         raise ValueError("Fee bps per side must be finite and non-negative")
 
     before = _fingerprint(db_path)
+    if any(name.endswith("-wal") for name in before):
+        raise RuntimeError("Source collector DB has a WAL sidecar; checkpoint/copy a consistent snapshot before audit")
     con = _readonly(db_path)
     try:
         tables = {str(r["name"]) for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
