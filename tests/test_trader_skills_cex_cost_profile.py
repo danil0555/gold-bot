@@ -82,3 +82,20 @@ def test_missing_required_collector_column_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="avg_spread_bps"):
         build_report(db, output, [500.0])
     assert not output.exists()
+
+
+
+def test_wal_mode_snapshot_audit_does_not_create_sidecars(tmp_path):
+    db = tmp_path / "collector.sqlite"
+    output = tmp_path / "profile.json"
+    make_collector_db(db)
+    con = sqlite3.connect(db)
+    assert con.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() == "wal"
+    con.close()
+    assert not Path(str(db) + "-wal").exists()
+    assert not Path(str(db) + "-shm").exists()
+
+    build_report(db, output, [500.0])
+
+    assert not Path(str(db) + "-wal").exists()
+    assert not Path(str(db) + "-shm").exists()

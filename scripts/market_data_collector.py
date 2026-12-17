@@ -80,6 +80,27 @@ def depth_snapshot_features(data):
     }
 
 
+
+def _record_kline_diagnostic(stats, symbol, candle, accepted, received_ms):
+    """Accumulate lightweight per-symbol WS kline health diagnostics."""
+    kline = candle.get("K", candle) if isinstance(candle, dict) else {}
+    if not isinstance(kline, dict):
+        kline = {}
+    entry = stats.setdefault(str(symbol).upper(), {
+        "messages": 0, "accepted": 0, "rejected": 0,
+    })
+    entry["messages"] += 1
+    entry["accepted"] += int(bool(accepted))
+    entry["rejected"] += int(not accepted)
+    entry["last_received_ms"] = int(received_ms)
+    entry["last_payload"] = {
+        "has_open_ts": "t" in kline or "openTime" in kline,
+        "t": kline.get("t", kline.get("openTime")),
+        "T": kline.get("T", kline.get("closeTime")),
+        "keys": sorted(kline.keys()),
+        "event_E": candle.get("E") if isinstance(candle, dict) else None,
+    }
+
 class MarketMinuteAggregator:
     def __init__(self, db_path):
         os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
@@ -321,7 +342,10 @@ class MarketMinuteAggregator:
                         return False
                     if minute_ts > previous_ts:
                         previous_close_ts = previous_ts + 59_999
-                        if previous_close_ts < now_ms - 2_000:
+                        # A later minute-aligned T proves the previous bar is closed.
+                        # Do not impose a 2s wall-clock delay: the next bucket
+                        # may arrive immediately after the minute boundary.
+                        if previous_close_ts < now_ms:
                             p = previous["values"]
                             self.db.execute("""
                                 INSERT OR REPLACE INTO minute_candles
@@ -420,6 +444,8 @@ async def websocket_loop(session, aggregator, symbols):
         channels.append(f"{symbol}@depth{DEPTH_LEVEL}@{DEPTH_INTERVAL}")
         channels.append(f"{symbol}@trade")
         channels.append(f"{symbol}@kline_1m")
+    kline_stats = {symbol: {"messages": 0, "accepted": 0, "rejected": 0} for symbol in symbols}
+    last_kline_report = time.monotonic()
     backoff = 1
     while True:
         try:
@@ -428,9 +454,12 @@ async def websocket_loop(session, aggregator, symbols):
                 max_msg_size=4*1024*1024
             ) as ws:
                 aggregator.event("ws_connected", f"symbols={len(symbols)} channels={len(channels)}")
+                subscription_channels = {}
                 for channel in channels:
+                    subscription_id = str(uuid.uuid4())
+                    subscription_channels[subscription_id] = channel
                     await ws.send_json({
-                        "id": str(uuid.uuid4()), "reqType": "sub", "dataType": channel
+                        "id": subscription_id, "reqType": "sub", "dataType": channel
                     })
                     await asyncio.sleep(0.03)
                 backoff = 1
@@ -458,9 +487,12 @@ async def websocket_loop(session, aggregator, symbols):
                     data_type = str(decoded.get("dataType", ""))
                     data = decoded.get("data")
                     if "code" in decoded and not data:
+                        subscription_id = str(decoded.get("id", ""))
+                        requested_channel = subscription_channels.get(subscription_id, "unknown")
                         aggregator.event(
                             "ws_subscription_ack",
-                            f"dataType={data_type or 'n/a'} code={decoded.get('code')} msg={decoded.get('msg', '')}",
+                            f"channel={requested_channel} id_match={requested_channel != 'unknown'} "
+                            f"code={decoded.get('code')} msg={decoded.get('msg', '')}",
                         )
                         continue
                     if not data:
@@ -486,6 +518,7 @@ async def websocket_loop(session, aggregator, symbols):
                         candles = data if isinstance(data, list) else [data]
                         for candle in candles:
                             accepted = aggregator.save_candle(symbol, candle)
+                            _record_kline_diagnostic(kline_stats, symbol, candle, accepted, now_ms)
                             if symbol not in aggregator.kline_diagnostics_seen:
                                 aggregator.kline_diagnostics_seen.add(symbol)
                                 kline_obj = candle.get("K", candle) if isinstance(candle, dict) else {}
@@ -502,7 +535,15 @@ async def websocket_loop(session, aggregator, symbols):
                         symbol = str(data.get("s") or data.get("K", {}).get("s") or "")
                         if symbol:
                             accepted = aggregator.save_candle(symbol, data)
+                            _record_kline_diagnostic(kline_stats, symbol, data, accepted, now_ms)
                             aggregator.event("kline_update_fallback", f"symbol={symbol} accepted={accepted}")
+                    if time.monotonic() - last_kline_report >= 60:
+                        aggregator.event("kline_stream_health", json.dumps(kline_stats, sort_keys=True))
+                        kline_stats = {
+                            symbol: {"messages": 0, "accepted": 0, "rejected": 0}
+                            for symbol in symbols
+                        }
+                        last_kline_report = time.monotonic()
         except asyncio.CancelledError:
             raise
         except Exception as exc:

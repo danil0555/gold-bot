@@ -6,6 +6,7 @@ from scripts.market_data_collector import (
     MarketMinuteAggregator,
     decode_ws_payload,
     depth_snapshot_features,
+    _record_kline_diagnostic,
 )
 
 
@@ -154,6 +155,37 @@ def test_live_swap_kline_without_t_buffers_aligned_T_as_current_minute_until_nex
         agg.close()
 
 
+def test_live_swap_kline_closes_previous_bar_at_next_minute_boundary(monkeypatch):
+    import time as time_module
+
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        now_ms = int(time_module.time() * 1000)
+        minute_open = (now_ms // 60_000 - 2) * 60_000
+        first = {
+            "T": minute_open,
+            "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+        }
+        assert agg.save_candle("BTC-USDT", first) is True
+
+        # The next bucket arrives only 100ms after the new minute begins.
+        # This is enough evidence that the prior T-only candle is complete.
+        monkeypatch.setattr(
+            "scripts.market_data_collector.time.time",
+            lambda: (minute_open + 60_100) / 1000,
+        )
+        next_minute = dict(first, T=minute_open + 60_000, o="102", h="104", l="101", c="103", v="4")
+        assert agg.save_candle("BTC-USDT", next_minute) is True
+
+        row = agg.db.execute(
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed "
+            "FROM minute_candles"
+        ).fetchone()
+        assert row == (minute_open, minute_open + 59_999, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
+    finally:
+        agg.close()
+
+
 def test_flush_all_persists_elapsed_minutes_but_discards_active_partial_minute(monkeypatch):
     import time as time_module
 
@@ -251,3 +283,20 @@ def test_flush_all_discards_active_t_only_kline_without_persisting_it():
         assert agg.pending_klines == {}
     finally:
         agg.close()
+
+
+def test_kline_diagnostics_count_messages_and_preserve_timestamp_shape():
+    stats = {}
+    candle = {
+        "E": 1_800_000_000_123,
+        "K": {"T": 1_800_000_000_000, "o": "100", "h": "101", "l": "99", "c": "100", "v": "12"},
+    }
+    _record_kline_diagnostic(stats, "btc-usdt", candle, True, 1_800_000_000_200)
+    _record_kline_diagnostic(stats, "BTC-USDT", candle, False, 1_800_000_000_300)
+
+    assert stats["BTC-USDT"]["messages"] == 2
+    assert stats["BTC-USDT"]["accepted"] == 1
+    assert stats["BTC-USDT"]["rejected"] == 1
+    assert stats["BTC-USDT"]["last_received_ms"] == 1_800_000_000_300
+    assert stats["BTC-USDT"]["last_payload"]["has_open_ts"] is False
+    assert stats["BTC-USDT"]["last_payload"]["T"] == 1_800_000_000_000
