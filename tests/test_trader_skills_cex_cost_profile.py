@@ -82,3 +82,39 @@ def test_missing_required_collector_column_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="avg_spread_bps"):
         build_report(db, output, [500.0])
     assert not output.exists()
+
+
+def test_checkpointed_wal_mode_database_can_be_audited_read_only(tmp_path):
+    db = tmp_path / "collector.sqlite"
+    output = tmp_path / "profile.json"
+    make_collector_db(db)
+    con = sqlite3.connect(db)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.close()
+    assert not Path(str(db) + "-wal").exists()
+
+    report = build_report(db, output, [500.0])
+
+    assert report["global"]["closed_candle_rows"] == 4
+    assert db.exists()
+    assert not Path(str(db) + "-wal").exists()
+
+
+def test_uncheckpointed_wal_is_rejected_instead_of_silently_ignored(tmp_path):
+    db = tmp_path / "collector.sqlite"
+    output = tmp_path / "profile.json"
+    make_collector_db(db)
+    writer = sqlite3.connect(db)
+    writer.execute("PRAGMA journal_mode=WAL")
+    writer.execute(
+        "INSERT INTO minute_candles VALUES ('BTC-USDT', 1796126640000, 1796126700000, 100, 1)"
+    )
+    writer.commit()
+    wal = Path(str(db) + "-wal")
+    assert wal.exists() and wal.stat().st_size > 0
+
+    with pytest.raises(RuntimeError, match="WAL sidecar"):
+        build_report(db, output, [500.0])
+
+    assert not output.exists()
+    writer.close()
