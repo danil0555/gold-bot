@@ -14,7 +14,7 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -102,12 +102,22 @@ jobs:
           name: microstructure-event-study-smoke
           path: research-output/microstructure_event_study.json
           if-no-files-found: warn
+      - name: Build read-only CEX spread/depth cost profile from smoke database
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || (github.event_name == 'pull_request' && github.head_ref == 'research/ws-kline-observability'))
+        run: python -m scripts.trader_skills_cex_cost_profile --db /tmp/market_microstructure.sqlite3 --output research-output/cex_cost_profile.json
+      - name: Upload CEX spread/depth cost profile
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || (github.event_name == 'pull_request' && github.head_ref == 'research/ws-kline-observability'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: cex-spread-depth-cost-profile
+          path: research-output/cex_cost_profile.json
+          if-no-files-found: warn
       - name: Run 180-day BingX walk-forward regime research
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || (github.event_name == 'pull_request' && github.head_ref == 'research/ws-kline-observability'))
         run: python -m scripts.market_walkforward --days 180 --universe 30 --min-quote-volume 5000000 --cost-bps 12 --threshold 0.58 --train-days 60 --validation-days 30 --test-days 30 --step-days 30
         timeout-minutes: 70
       - name: Upload walk-forward regime report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || (github.event_name == 'pull_request' && github.head_ref == 'research/ws-kline-observability'))
         uses: actions/upload-artifact@v4
         with:
           name: market-walkforward-regimes-180d
