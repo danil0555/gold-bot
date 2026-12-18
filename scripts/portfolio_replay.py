@@ -26,11 +26,11 @@ def replay_portfolio(scored: pd.DataFrame, cost_bps: float, *, max_positions: in
     missing = required.difference(scored.columns)
     if missing:
         raise ValueError(f"missing replay columns: {sorted(missing)}")
-    if max_positions < 1 or holding_hours < 1 or initial_equity <= 0:
-        raise ValueError("max_positions, holding_hours and initial_equity must be positive")
+    if max_positions < 1 or holding_hours != 4 or initial_equity <= 0:
+        raise ValueError("max_positions and initial_equity must be positive; this replay requires holding_hours=4")
     if not math.isfinite(float(cost_bps)) or cost_bps < 0:
         raise ValueError("cost_bps must be finite and non-negative")
-    allocation_fraction = allocation_fraction or 1.0 / max_positions
+    allocation_fraction = (1.0 / max_positions) if allocation_fraction is None else allocation_fraction
     if not 0 < allocation_fraction <= 1:
         raise ValueError("allocation_fraction must be in (0, 1]")
 
@@ -147,7 +147,8 @@ def replay_portfolio(scored: pd.DataFrame, cost_bps: float, *, max_positions: in
         "max_concurrent_positions": int(max_open),
         "ending_equity": round(equity, 6),
         "total_return_pct": round((equity / initial_equity - 1) * 100, 5),
-        "max_drawdown_pct": round(float(drawdowns.min()) * 100, 5) if len(drawdowns) else 0.0,
+        "max_realized_drawdown_pct": round(float(drawdowns.min()) * 100, 5) if len(drawdowns) else 0.0,
+        "drawdown_limitation": "realized-equity drawdown only; no intratrade mark-to-market path is available in hourly forward-return labels",
         "mean_trade_net_return_pct": round(float(returns.mean()) * 100, 5) if len(returns) else None,
         "median_trade_net_return_pct": round(float(np.median(returns)) * 100, 5) if len(returns) else None,
         "positive_trade_pct": round(float((returns > 0).mean()) * 100, 2) if len(returns) else None,
