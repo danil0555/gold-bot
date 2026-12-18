@@ -70,3 +70,21 @@ def test_drawdown_is_explicitly_labeled_realized_only():
 def test_non_four_hour_horizon_is_rejected():
     with pytest.raises(ValueError):
         replay_portfolio(frame([(0, "BTC-USDT", .90, .70, .01)]), 0, holding_hours=2)
+
+
+def test_custom_ranking_column_changes_selection_without_using_future_return():
+    data = frame([
+        (0, "BTC-USDT", .90, .70, -.10),
+        (0, "ETH-USDT", .80, .70, .02),
+        (0, "SOL-USDT", .75, .70, .03),
+    ])
+    data["random_rank"] = [0.1, 0.9, 0.8]
+    result = replay_portfolio(data, 0, max_positions=2, ranking_column="random_rank")
+    assert [t["symbol"] for t in result["closed_trades"]] == ["ETH-USDT", "SOL-USDT"]
+
+
+def test_custom_ranking_column_rejects_missing_values():
+    data = frame([(0, "BTC-USDT", .90, .70, .01)])
+    data["random_rank"] = [float("nan")]
+    with pytest.raises(ValueError):
+        replay_portfolio(data, 0, ranking_column="random_rank")
