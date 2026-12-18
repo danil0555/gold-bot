@@ -306,6 +306,46 @@ def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps
     return results
 
 
+
+def random_ranking_control(scored, cost_bps, *, seeds=100, crypto_only=False):
+    """Compare model ordering with random ordering of the exact same eligible signals."""
+    pool = scored
+    if crypto_only:
+        # Exclude tokenized traditional-market products (NCS*) and gold-backed XAUT.
+        pool = pool.loc[~pool["symbol"].astype(str).str.startswith("NCS")]
+        pool = pool.loc[pool["symbol"].astype(str) != "XAUT-USDT"]
+    model_result = replay_portfolio(pool, cost_bps, max_positions=5, holding_hours=4)
+    random_returns, random_trades = [], []
+    for seed in range(seeds):
+        ranked = pool.copy()
+        ranked["random_rank"] = np.random.default_rng(seed).random(len(ranked))
+        result = replay_portfolio(
+            ranked, cost_bps, max_positions=5, holding_hours=4,
+            ranking_column="random_rank",
+        )
+        random_returns.append(float(result["total_return_pct"]))
+        random_trades.append(int(result["trades_taken"]))
+    values = np.asarray(random_returns, dtype=float)
+    model_return = float(model_result["total_return_pct"])
+    return {
+        "selection_pool": "crypto_only_excluding_NCS_and_XAUT" if crypto_only else "all_walk_forward_symbols",
+        "random_seeds": seeds,
+        "random_return_p10_pct": round(float(np.quantile(values, 0.10)), 5),
+        "random_return_median_pct": round(float(np.median(values)), 5),
+        "random_return_p90_pct": round(float(np.quantile(values, 0.90)), 5),
+        "random_return_mean_pct": round(float(values.mean()), 5),
+        "model_return_pct": round(model_return, 5),
+        "random_runs_beaten_by_model_pct": round(float((values < model_return).mean() * 100), 2),
+        "model_percentile_vs_random": round(float((values <= model_return).mean() * 100), 2),
+        "random_trade_count_median": round(float(np.median(random_trades)), 1),
+        "model_trades_taken": model_result["trades_taken"],
+        "model_max_concurrent_positions": model_result["max_concurrent_positions"],
+        "model_skipped_capacity": model_result["skipped_capacity"],
+        "model_skipped_duplicate_symbol": model_result["skipped_duplicate_symbol"],
+        "warning": "Conditional ranking control over the model's own eligible signal pool; it does not test signal generation against no-trade or an independent strategy.",
+    }
+
+
 def run(args):
     now = int(time.time() * 1000)
     evaluation_start = now - args.days * 86_400_000
@@ -449,10 +489,18 @@ def run(args):
             portfolio_reports = {}
             if horizon == 4:
                 for portfolio_cost_bps in (12, 20, 30, 40):
-                    portfolio_reports[f"{portfolio_cost_bps}bps"] = replay_portfolio(
-                        scored, portfolio_cost_bps, max_positions=5,
-                        holding_hours=4, initial_equity=100.0,
-                    )
+                    portfolio_reports[f"{portfolio_cost_bps}bps"] = {
+                        "model_ranked": replay_portfolio(
+                            scored, portfolio_cost_bps, max_positions=5,
+                            holding_hours=4, initial_equity=100.0,
+                        ),
+                        "random_control_all_symbols": random_ranking_control(
+                            scored, portfolio_cost_bps, seeds=100, crypto_only=False,
+                        ),
+                        "random_control_crypto_only": random_ranking_control(
+                            scored, portfolio_cost_bps, seeds=100, crypto_only=True,
+                        ),
+                    }
             model_aggregates[name] = {
                 "portfolio_replay": portfolio_reports,
                 "cost_sensitivity": aggregate_costs,
@@ -473,7 +521,7 @@ def run(args):
 
     report = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "method": "BingX-only expanding walk-forward; rolling validation and disjoint test blocks; horizon purge at each boundary; train-only feature coverage and BTC volatility thresholds; validation-only probability threshold; cross-sectional breadth/dispersion; logistic and histogram gradient boosting; 4h signals additionally receive a fixed-notional, max-five-position portfolio replay with explicit round-trip cost scenarios; no exchange fill simulation.",
+        "method": "BingX-only expanding walk-forward; rolling validation and disjoint test blocks; horizon purge at each boundary; train-only feature coverage and BTC volatility thresholds; validation-only probability threshold; cross-sectional breadth/dispersion; logistic and histogram gradient boosting; 4h signals additionally receive a fixed-notional, max-five-position replay, 100-seed random-ranking controls, and a crypto-only control excluding NCS* tokenized traditional-market products and XAUT; no exchange fill simulation.",
         "evaluation_days": args.days,
         "universe_requested": args.universe,
         "symbols_used": list(frames),
