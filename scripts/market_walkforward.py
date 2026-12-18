@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+from scripts.portfolio_replay import replay_portfolio
+
 from scripts.market_research import (
     BINGX_FEATURES,
     INTERVAL_MS,
@@ -444,7 +446,15 @@ def run(args):
             outlier_rows = top_signal_outliers(
                 scored, label_col, return_col, args.cost_bps, limit=20,
             )
+            portfolio_reports = {}
+            if horizon == 4:
+                for portfolio_cost_bps in (12, 20, 30, 40):
+                    portfolio_reports[f"{portfolio_cost_bps}bps"] = replay_portfolio(
+                        scored, portfolio_cost_bps, max_positions=5,
+                        holding_hours=4, initial_equity=100.0,
+                    )
             model_aggregates[name] = {
+                "portfolio_replay": portfolio_reports,
                 "cost_sensitivity": aggregate_costs,
                 "regime_breakdown": regime_reports,
                 "symbol_breakdown": symbol_reports,
@@ -463,7 +473,7 @@ def run(args):
 
     report = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "method": "BingX-only expanding walk-forward; rolling validation and disjoint test blocks; horizon purge at each boundary; train-only feature coverage and BTC volatility thresholds; validation-only probability threshold; cross-sectional breadth/dispersion; logistic and histogram gradient boosting; no execution/portfolio simulation.",
+        "method": "BingX-only expanding walk-forward; rolling validation and disjoint test blocks; horizon purge at each boundary; train-only feature coverage and BTC volatility thresholds; validation-only probability threshold; cross-sectional breadth/dispersion; logistic and histogram gradient boosting; 4h signals additionally receive a fixed-notional, max-five-position portfolio replay with explicit round-trip cost scenarios; no exchange fill simulation.",
         "evaluation_days": args.days,
         "universe_requested": args.universe,
         "symbols_used": list(frames),
