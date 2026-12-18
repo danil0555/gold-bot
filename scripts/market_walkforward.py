@@ -311,8 +311,10 @@ def random_ranking_control(scored, cost_bps, *, seeds=100, crypto_only=False):
     """Compare model ordering with random ordering of the exact same eligible signals."""
     pool = scored
     if crypto_only:
-        # Exclude tokenized traditional-market products (NCS*) and gold-backed XAUT.
-        pool = pool.loc[~pool["symbol"].astype(str).str.startswith("NCS")]
+        # Exclude tokenized equities/indices (NCS*), tokenized commodities (NCCO*),
+        # and gold-backed XAUT so this is a crypto-only universe.
+        symbols = pool["symbol"].astype(str)
+        pool = pool.loc[~symbols.str.startswith(("NCS", "NCCO"))]
         pool = pool.loc[pool["symbol"].astype(str) != "XAUT-USDT"]
     model_result = replay_portfolio(pool, cost_bps, max_positions=5, holding_hours=4)
     random_returns, random_trades = [], []
@@ -328,7 +330,7 @@ def random_ranking_control(scored, cost_bps, *, seeds=100, crypto_only=False):
     values = np.asarray(random_returns, dtype=float)
     model_return = float(model_result["total_return_pct"])
     return {
-        "selection_pool": "crypto_only_excluding_NCS_and_XAUT" if crypto_only else "all_walk_forward_symbols",
+        "selection_pool": "crypto_only_excluding_NCS_NCCO_and_XAUT" if crypto_only else "all_walk_forward_symbols",
         "random_seeds": seeds,
         "random_return_p10_pct": round(float(np.quantile(values, 0.10)), 5),
         "random_return_median_pct": round(float(np.median(values)), 5),
