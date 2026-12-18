@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay]
   pull_request:
     branches: [main, research/market-walkforward-regimes, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle]
   workflow_dispatch:
@@ -82,33 +82,33 @@ jobs:
           path: research-output/market_research_180d.json
           if-no-files-found: warn
       - name: Run 3-minute read-only BingX microstructure smoke collection
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         continue-on-error: true
         run: python -m scripts.market_data_collector --symbols BTC-USDT,ETH-USDT --duration-hours 0.05 --derivatives-interval 30 --db-path /tmp/market_microstructure.sqlite3
         timeout-minutes: 5
       - name: Upload microstructure smoke database
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         uses: actions/upload-artifact@v4
         with:
           name: bingx-microstructure-smoke
           path: /tmp/market_microstructure.sqlite3
           if-no-files-found: warn
       - name: Run microstructure event-study pipeline on smoke data
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         run: python -m scripts.microstructure_event_study --db /tmp/market_microstructure.sqlite3 --output research-output/microstructure_event_study.json
       - name: Upload microstructure event-study report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         uses: actions/upload-artifact@v4
         with:
           name: microstructure-event-study-smoke
           path: research-output/microstructure_event_study.json
           if-no-files-found: warn
       - name: Run 180-day BingX walk-forward regime research
-        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         run: python -m scripts.market_walkforward --days 180 --universe 30 --min-quote-volume 5000000 --cost-bps 12 --threshold 0.58 --train-days 60 --validation-days 30 --test-days 30 --step-days 30
         timeout-minutes: 70
       - name: Upload walk-forward regime report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay')
         uses: actions/upload-artifact@v4
         with:
           name: market-walkforward-regimes-180d
