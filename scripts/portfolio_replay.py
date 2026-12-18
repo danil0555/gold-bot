@@ -14,7 +14,7 @@ HOUR_MS = 3_600_000
 
 def replay_portfolio(scored: pd.DataFrame, cost_bps: float, *, max_positions: int = 5,
                      holding_hours: int = 4, initial_equity: float = 100.0,
-                     allocation_fraction: float | None = None) -> dict:
+                     allocation_fraction: float | None = None, ranking_column: str = "model_score") -> dict:
     """Replay signals chronologically, ranking simultaneous entries by model score only.
 
     Input timestamps are candle-open timestamps. Signal becomes actionable at the
@@ -45,7 +45,14 @@ def replay_portfolio(scored: pd.DataFrame, cost_bps: float, *, max_positions: in
     threshold = rows["threshold"].to_numpy(float)
     rows["direction"] = np.where(p >= threshold, 1, np.where(p <= 1-threshold, -1, 0))
     rows = rows.loc[rows["direction"] != 0].copy()
-    rows["score"] = (rows["probability_up"] - 0.5).abs()
+    if ranking_column == "model_score":
+        rows["score"] = (rows["probability_up"] - 0.5).abs()
+    elif ranking_column in rows.columns:
+        rows["score"] = pd.to_numeric(rows[ranking_column], errors="coerce")
+        if rows["score"].isna().any():
+            raise ValueError(f"ranking column {ranking_column!r} contains non-numeric or missing values")
+    else:
+        raise ValueError(f"unknown ranking column: {ranking_column}")
     rows["entry_time"] = rows["time"] + HOUR_MS
     rows["exit_time"] = rows["time"] + (holding_hours + 1) * HOUR_MS
     rows["raw_return"] = rows["direction"] * rows["fwd_4h"]
@@ -136,8 +143,8 @@ def replay_portfolio(scored: pd.DataFrame, cost_bps: float, *, max_positions: in
             "entry": "next candle open (signal timestamp + 1 hour)",
             "exit": "existing 4h target candle close (signal timestamp + 5 hours)",
             "allocation": "fixed 20% of initial equity per position; no leverage or compounding",
-            "rank": "abs(probability_up - 0.5), descending; symbol ascending tie-break",
-            "max_positions": max_positions, "holding_hours": holding_hours,
+            "rank": ("abs(probability_up - 0.5), descending; symbol ascending tie-break" if ranking_column == "model_score" else f"{ranking_column}, descending; symbol ascending tie-break"),
+            "max_positions": max_positions, "holding_hours": holding_hours, "ranking_column": ranking_column,
             "initial_equity": initial_equity, "allocation_fraction": allocation_fraction,
         },
         "signals_considered": int(len(rows)),
