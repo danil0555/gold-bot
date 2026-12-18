@@ -58,3 +58,15 @@ def test_cost_is_deducted_once_as_round_trip_scenario():
 def test_invalid_cost_rejected():
     with pytest.raises(ValueError):
         replay_portfolio(frame([(0, "BTC", .9, .7, .01)]), -1)
+
+
+def test_drawdown_is_explicitly_labeled_realized_only():
+    data = frame([(0, "BTC-USDT", .90, .70, -.10)])
+    result = replay_portfolio(data, 0)
+    assert "max_realized_drawdown_pct" in result
+    assert "intratrade mark-to-market" in result["drawdown_limitation"]
+
+
+def test_non_four_hour_horizon_is_rejected():
+    with pytest.raises(ValueError):
+        replay_portfolio(frame([(0, "BTC-USDT", .90, .70, .01)]), 0, holding_hours=2)
