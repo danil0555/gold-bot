@@ -137,12 +137,12 @@ jobs:
       - name: Install research dependencies
         run: python -m pip install --disable-pip-version-check -r requirements.txt
       - name: Collect 7-day public BingX mark-price, contract-price and funding pilot
-        run: python -m scripts.collect_execution_data --days 7 --symbols BTC-USDT,ETH-USDT --output-dir research-output/execution-data
+        run: python -m scripts.collect_execution_data --days 7 --symbols BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT,TRX-USDT,DOT-USDT,BCH-USDT,SUI-USDT --output-dir research-output/execution-data
         timeout-minutes: 15
       - name: Upload execution-data pilot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bingx-execution-data-pilot-7d
+          name: bingx-execution-data-pilot-7d-14-symbols
           path: research-output/execution-data/*
           if-no-files-found: warn
