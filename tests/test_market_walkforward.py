@@ -8,6 +8,7 @@ from scripts.market_walkforward import (
     enforce_validation_abstention,
     make_walk_forward_folds,
     metrics_with_row_thresholds,
+    random_ranking_control,
     summarize_hourly_data_quality,
     top_signal_outliers,
 )
@@ -181,3 +182,20 @@ def test_outlier_rows_include_symbol_time_direction_and_net_return():
     assert result["worst"][0]["symbol"] == "BTC-USDT"
     assert result["worst"][0]["direction"] == "SHORT"
     assert result["best"][0]["net_return_pct"] == pytest.approx(719.88)
+
+
+
+def test_random_control_does_not_assign_percentile_when_model_has_no_trades():
+    scored = pd.DataFrame({
+        "time": [0, 3_600_000],
+        "symbol": ["BTC-USDT", "ETH-USDT"],
+        "probability_up": [0.5, 0.5],
+        "threshold": [1.1, 1.1],
+        "fwd_4h": [0.01, -0.01],
+    })
+    result = random_ranking_control(scored, 12, seeds=5)
+    assert result["comparison_status"] == "no_model_trades_no_ranking_comparison"
+    assert result["model_trades_taken"] == 0
+    assert result["model_percentile_vs_random"] is None
+    assert result["random_runs_beaten_by_model_pct"] is None
+    assert result["random_return_median_pct"] is None
