@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.portfolio_replay import replay_portfolio
+from scripts.rule_based_benchmark import generate_rule_signals, summarize_rule_signals, RULE_NAMES
 
 from scripts.market_research import (
     BINGX_FEATURES,
@@ -409,6 +410,8 @@ def run(args):
         purge_ms = horizon * INTERVAL_MS
         horizon_folds = []
         collected = {"logistic": [], "hist_gradient_boosting": []}
+        rule_collected = {name: [] for name in RULE_NAMES}
+        rule_fold_reports = {name: [] for name in RULE_NAMES}
         for fold in folds:
             train_mask = (
                 (panel["time"] >= fold["train_start_ms"])
@@ -449,6 +452,23 @@ def run(args):
                 })
                 continue
 
+            # Deterministic rule baselines use only completed-candle features from the test block.
+            for rule_name, rule_frame in generate_rule_signals(test, horizon).items():
+                if not rule_frame.empty:
+                    rule_frame = rule_frame.rename(columns={return_col: "forward_return"})
+                    rule_frame["fold"] = fold["fold"]
+                    rule_collected[rule_name].append(rule_frame)
+                    rule_fold_reports[rule_name].append({
+                        "fold": fold["fold"],
+                        "signals": int(len(rule_frame)),
+                        "metrics_12bps": summarize_rule_signals(rule_frame, args.cost_bps),
+                    })
+                else:
+                    rule_fold_reports[rule_name].append({
+                        "fold": fold["fold"], "signals": 0,
+                        "metrics_12bps": summarize_rule_signals(rule_frame, args.cost_bps),
+                    })
+
             fold_models = _evaluate_fold(
                 train, valid, test, selected_features, label_col, return_col,
                 args.cost_bps, args.threshold,
@@ -473,6 +493,38 @@ def run(args):
             horizon_folds.append(fold_report)
 
         model_aggregates = {}
+        rule_aggregates = {}
+        for rule_name, chunks in rule_collected.items():
+            if not chunks:
+                rule_aggregates[rule_name] = {
+                    "status": "no_test_signals",
+                    "folds": rule_fold_reports[rule_name],
+                }
+                continue
+            rule_scored = pd.concat(chunks, ignore_index=True).sort_values("time")
+            cost_sensitivity = {
+                f"{bps}bps": summarize_rule_signals(rule_scored, bps)
+                for bps in (args.cost_bps, 20, 30, 40)
+            }
+            portfolio = {}
+            if horizon == 4:
+                replay_input = rule_scored.rename(columns={"forward_return": "fwd_4h"}).copy()
+                for bps in (12, 20, 30, 40):
+                    portfolio[f"{bps}bps"] = replay_portfolio(
+                        replay_input, bps, max_positions=5, holding_hours=4,
+                        initial_equity=100.0,
+                    )
+                portfolio["random_control_12bps"] = random_ranking_control(
+                    replay_input, 12, seeds=100, crypto_only=True,
+                )
+            rule_aggregates[rule_name] = {
+                "folds": rule_fold_reports[rule_name],
+                "test_signals": int(len(rule_scored)),
+                "cost_sensitivity": cost_sensitivity,
+                "portfolio_replay": portfolio,
+                "signal_generation": "fixed ex-ante thresholds; no parameter tuning on validation or test",
+            }
+
         for name, chunks in collected.items():
             if not chunks:
                 model_aggregates[name] = {"status": "no_valid_test_folds"}
@@ -542,6 +594,7 @@ def run(args):
         all_results[f"{horizon}h"] = {
             "folds": horizon_folds,
             "models": model_aggregates,
+            "rule_based_benchmarks": rule_aggregates,
         }
 
     report = {
