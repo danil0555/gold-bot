@@ -412,6 +412,10 @@ def run(args):
         collected = {"logistic": [], "hist_gradient_boosting": []}
         rule_collected = {name: [] for name in RULE_NAMES}
         rule_fold_reports = {name: [] for name in RULE_NAMES}
+        # Compute causal rolling channels once on the full chronological panel.
+        # Each fold later selects only its own test rows; preceding candles remain
+        # available as warm-up history, without admitting future test observations.
+        full_rule_signals = generate_rule_signals(panel, horizon)
         for fold in folds:
             train_mask = (
                 (panel["time"] >= fold["train_start_ms"])
@@ -452,8 +456,13 @@ def run(args):
                 })
                 continue
 
-            # Deterministic rule baselines use only completed-candle features from the test block.
-            for rule_name, rule_frame in generate_rule_signals(test, horizon).items():
+            # Keep only this fold's test observations while retaining causal
+            # pre-test history for rolling breakout boundaries.
+            test_keys = pd.MultiIndex.from_frame(test[["time", "symbol"]])
+            for rule_name, full_rule_frame in full_rule_signals.items():
+                rule_frame = full_rule_frame.loc[
+                    pd.MultiIndex.from_frame(full_rule_frame[["time", "symbol"]]).isin(test_keys)
+                ].copy()
                 if not rule_frame.empty:
                     rule_frame = rule_frame.rename(columns={return_col: "forward_return"})
                     rule_frame["fold"] = fold["fold"]
