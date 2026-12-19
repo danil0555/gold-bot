@@ -116,9 +116,10 @@ def test_run_collection_manifest_reports_contract_gaps_and_mark_contract_mismatc
                 {"openTime": 120_000, "open": "100", "high": "101", "low": "99", "close": "100"},
             ]}
         if path == KLINE_PATH:
-            return {"code": 0, "data": [
+            rows = [] if params["startTime"] >= 120_000 else [
                 [60_000, "100", "101", "99", "100", "10"],
-            ]}
+            ]
+            return {"code": 0, "data": rows}
         if path == FUNDING_PATH:
             return {"code": 0, "data": []}
         raise AssertionError(f"unexpected endpoint: {path}")
