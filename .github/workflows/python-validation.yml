@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control, research/portfolio-random-control-365d, research/rule-based-benchmark]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control, research/portfolio-random-control-365d, research/rule-based-benchmark, research/execution-data-collector]
   pull_request:
     branches: [main, research/market-walkforward-regimes, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle]
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
           BACKUP_DIR: /tmp/trading_bot_ci_backups
         run: python -c "import main; assert main.REAL_TRADING_ENABLED is False; assert main.ENABLE_ADDON_STRATEGIES is False; assert main.RISK_PERCENT == 2.0; assert main.FUTURES_LEVERAGE == 5; print('runtime import OK; real orders OFF; add-ons OFF')"
       - name: Run deterministic strategy and research tests
-        run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_portfolio_replay.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py tests/test_trader_skills_signal_audit.py tests/test_trader_skills_scan_log_ledger.py tests/test_trader_skills_cex_cost_profile.py tests/test_rule_based_benchmark.py tests/test_decision_ledger_validate.py tests/test_trader_skills_partial_ledger_merge.py tests/test_decision_ledger_validate_v2.py tests/test_execution_cost_model.py
+        run: python -m pytest -q tests/test_addon_strategies.py tests/test_spot_futures_arb.py tests/test_backtest_spot_futures_arb.py tests/test_scalping_100.py tests/test_market_research.py tests/test_market_walkforward.py tests/test_portfolio_replay.py tests/test_market_data_collector.py tests/test_microstructure_event_study.py tests/test_merge_microstructure_captures.py tests/test_microstructure_holdout.py tests/test_trader_skills_signal_audit.py tests/test_trader_skills_scan_log_ledger.py tests/test_trader_skills_cex_cost_profile.py tests/test_rule_based_benchmark.py tests/test_decision_ledger_validate.py tests/test_trader_skills_partial_ledger_merge.py tests/test_decision_ledger_validate_v2.py tests/test_execution_cost_model.py tests/test_collect_execution_data.py
       - name: Run Decision Ledger v2 SQLite writer regression tests
         if: github.event_name == 'pull_request' && github.head_ref == 'research/decision-ledger-v2-sqlite-writer'
         run: python -m pytest -q tests/test_decision_ledger_writer_v2.py
@@ -120,4 +120,29 @@ jobs:
         with:
           name: market-research-180d
           path: research-output/market_research_180d.json
+          if-no-files-found: warn
+
+  collect-execution-data:
+    if: github.ref == 'refs/heads/research/execution-data-collector'
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Collect 7-day public BingX mark-price and funding pilot
+        run: python -m scripts.collect_execution_data --days 7 --symbols BTC-USDT,ETH-USDT --output-dir research-output/execution-data
+        timeout-minutes: 15
+      - name: Upload execution-data pilot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-execution-data-pilot-7d
+          path: research-output/execution-data/*
           if-no-files-found: warn
