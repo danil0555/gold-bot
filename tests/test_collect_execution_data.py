@@ -33,7 +33,7 @@ def test_mark_price_collection_pages_forward_without_overlap():
     assert pages == 2
     assert frame["time"].tolist() == [0, 60_000, 120_000, 180_000]
     assert [call[0] for call in calls] == [MARK_PATH, MARK_PATH]
-    assert calls[1][1]["startTime"] == base + 120_000
+    assert calls[1][1]["startTime"] == 120_000
 
 
 def test_mark_price_collection_stops_on_empty_page_and_reports_partial_rows():
@@ -99,4 +99,4 @@ def test_contract_price_collection_pages_forward():
     assert pages == 2
     assert frame["time"].tolist() == [base, base + 60_000, base + 120_000, base + 180_000]
     assert [call[0] for call in calls] == [KLINE_PATH, KLINE_PATH]
-    assert calls[1][1]["startTime"] == 120_000
+    assert calls[1][1]["startTime"] == base + 120_000
