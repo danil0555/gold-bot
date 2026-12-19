@@ -29,8 +29,12 @@ def generate_rule_signals(panel: pd.DataFrame, horizon: int) -> dict[str, pd.Dat
         raise ValueError(f"panel missing required columns: {sorted(missing)}")
 
     out = panel.sort_values(["symbol", "time"]).copy()
-    lookback = {1: 1, 4: 4, 12: 12, 24: 24}[horizon]
-    momentum = _safe_numeric(out, f"ret_{lookback}h")
+    # Derive the exact horizon return from the close series. The research
+    # feature schema has ret_1h/3h/6h/12h/24h but deliberately no ret_4h;
+    # reading ret_4h silently produced all-NaN momentum and zero 4h signals.
+    momentum = out.groupby("symbol", sort=False)["close"].pct_change(
+        periods=horizon, fill_method=None
+    )
     atr = _safe_numeric(out, "atr_pct_14")
     # Volatility-scaled minimum movement; fixed ex ante, no test-period tuning.
     momentum_floor = (atr * np.sqrt(horizon) * 0.25).clip(lower=0.001)
