@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+import scripts.collect_execution_data as collector
+
 from scripts.collect_execution_data import (
     FUNDING_PATH,
     KLINE_PATH,
@@ -100,3 +102,33 @@ def test_contract_price_collection_pages_forward():
     assert frame["time"].tolist() == [base, base + 60_000, base + 120_000, base + 180_000]
     assert [call[0] for call in calls] == [KLINE_PATH, KLINE_PATH]
     assert calls[1][1]["startTime"] == base + 120_000
+
+
+
+def test_run_collection_manifest_reports_contract_gaps_and_mark_contract_mismatch(tmp_path, monkeypatch):
+    monkeypatch.setattr(collector, "DAY_MS", 2 * 60_000)
+    monkeypatch.setattr(collector.time, "time", lambda: 180.0)
+
+    def fake_fetch(path, params):
+        if path == MARK_PATH:
+            return {"code": 0, "data": [
+                {"openTime": 60_000, "open": "100", "high": "101", "low": "99", "close": "100"},
+                {"openTime": 120_000, "open": "100", "high": "101", "low": "99", "close": "100"},
+            ]}
+        if path == KLINE_PATH:
+            return {"code": 0, "data": [
+                [60_000, "100", "101", "99", "100", "10"],
+            ]}
+        if path == FUNDING_PATH:
+            return {"code": 0, "data": []}
+        raise AssertionError(f"unexpected endpoint: {path}")
+
+    manifest = collector.run_collection(
+        ["BTC-USDT"], 1, tmp_path, fetch_json=fake_fetch
+    )
+    symbol = manifest["symbols"]["BTC-USDT"]
+    assert symbol["missing_1m_bars"] == 0
+    assert symbol["contract_missing_1m_bars"] == 1
+    assert symbol["contract_missing_1m_timestamps_ms_sample"] == [120_000]
+    assert symbol["mark_contract_timestamp_mismatch_count"] == 1
+    assert symbol["mark_contract_timestamp_mismatch_ms_sample"] == [120_000]
