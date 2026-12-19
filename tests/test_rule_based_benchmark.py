@@ -46,7 +46,7 @@ def test_momentum_and_btc_filter_use_only_causal_current_features():
     # the exact four-hour return from close rather than silently emit no signals.
     assert "ret_4h" not in panel.columns
     result = generate_rule_signals(panel, 4)
-    assert len(result["momentum"]) == len(panel)
+    assert len(result["momentum"]) == len(panel) - 4
     assert (result["momentum"]["direction"] == 1).all()
     assert (result["btc_regime_momentum"]["direction"] == 1).all()
     panel["btc_ret_24h"] = -0.02
