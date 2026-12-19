@@ -20,6 +20,10 @@
 - Do not use the GitHub-generated generic Jekyll or Static HTML workflow; the generic workflow may publish the wrong branch or the entire repository.
 - User approved public publication of the demo-only static app on 2026-12-20.
 
+## Hosting suitability note
+- GitHub Pages is currently being used only as a public prototype/preview host. GitHub's Pages policy excludes sites primarily intended to provide commercial SaaS or facilitate commercial transactions; before turning this trading dashboard into an operational or commercial service, move the frontend to an appropriate application host rather than assuming Pages is a permanent production host. Source: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits.
+- Cloudflare Workers Free currently includes 100,000 requests/day and 10 ms CPU per HTTP invocation. At one browser refresh per minute, a single active client is about 1,440 proxy requests/day before cache effects; monitor aggregate usage if multiple users are added. Source: https://developers.cloudflare.com/workers/platform/limits/.
+
 ## Read-only market proxy draft
 - Worker path: `miniapp/worker/`.
 - Upstream: public BingX USDⓢ-M ticker endpoint; no BingX credentials are used.
@@ -42,7 +46,7 @@
 ## Manual Cloudflare Worker deployment workflow
 - Added `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
 - It is `workflow_dispatch` only, defaults its confirmation checkbox to false, refuses to run from any other branch, validates the Worker source/tests, and deploys only `miniapp/worker/` using the official Wrangler GitHub Action.
-- It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow.
+- It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow. Creating this new Worker requires a token with Workers Admin; after creation, access can be narrowed to the specific Worker with Workers Editor where supported.
 - No Cloudflare credentials are currently configured or verified. The workflow has not been dispatched and no Worker deployment has been performed.
 - Creating a new Worker generally requires Cloudflare Workers product `Admin` permission; editing/deploying an already-created Worker can use `Editor` scoped to that Worker. Use the narrowest account/Worker scope possible. See Cloudflare authorization docs.
 
