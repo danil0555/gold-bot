@@ -26,7 +26,7 @@ export default {
     if (!env.APP_ORIGIN || origin !== env.APP_ORIGIN) return json({error:"origin_not_allowed"},403,headers);
     const requested = (url.searchParams.get("symbols") || [...ALLOWED].join(",")).split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
     const symbols = [...new Set(requested)];
-    if (!symbols.length || symbols.length > ALLOWED.size || symbols.some(x=>!ALLOWED.has(x))) return json({error:"invalid_symbols"},400,headers);
+    if (symbols.length !== ALLOWED.size || symbols.some(x=>!ALLOWED.has(x)) || [...ALLOWED].some(x=>!symbols.includes(x))) return json({error:"invalid_symbols"},400,headers);
     const cacheUrl = new URL(request.url);
     cacheUrl.search = "?symbols="+symbols.slice().sort().join(",");
     const cacheKey = new Request(cacheUrl.toString(),{method:"GET"});
