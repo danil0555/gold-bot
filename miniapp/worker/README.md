@@ -13,7 +13,7 @@ This Worker is an optional edge proxy for public BingX futures ticker data. It i
 
 ## Deployment prerequisites
 1. Choose and publish the static Mini App HTTPS origin.
-2. Set `APP_ORIGIN` to that exact origin in Cloudflare Worker variables.
+2. Set `APP_ORIGIN` to the browser origin only: `https://danil0555.github.io` for this GitHub Pages site. Do not include `/gold-bot/`; CORS `Origin` headers never contain URL paths.
 3. Deploy the Worker and verify the upstream BingX call from Cloudflare. GitHub Actions runner currently receives HTTP 403 from BingX, so Worker egress is not yet proven.
 4. Test CORS from the actual Telegram Mini App origin.
 5. Only then change the frontend API base URL to the deployed Worker URL.
