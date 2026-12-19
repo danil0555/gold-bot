@@ -55,3 +55,13 @@
 - No real orders; `REAL_TRADING_ENABLED=False` remains unchanged.
 - Never put Telegram bot token, BingX API secrets, private data, or DB files in the static site.
 - Do not configure BotFather until the HTTPS URL is actually verified.
+
+
+## Current Worker deployment update (2026-12-20)
+- The user created the Worker resource `gold-bot-miniapp-market-proxy` in Cloudflare and added GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- Deployment workflow run #50553546521, attempt 2, succeeded: https://github.com/danil0555/gold-bot/actions/runs/50553546521.
+- Cloudflare deployed version `e05dd88c-3a9f-424f-87f1-c1331b583e8f` at https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev.
+- `miniapp/worker/wrangler.toml` compatibility date changed to `2026-12-18` after Cloudflare rejected the prior future date.
+- Frontend API meta URL was set to the deployed Worker endpoint in commit `106bb9fea01b68497f6f11bdce89c36c0dee9a1b`. The corresponding Pages publication and browser-level CORS/live-data verification are not yet confirmed.
+- Do not claim live prices until the published page is loaded and the Worker returns all 14 symbols with the expected CORS header. Signals, chart, bot status and settings remain demo/static; only the market ticker/watchlist can become live.
+- No FadeHost production, database, strategy, risk, or trading-order changes. Real orders remain disabled.
