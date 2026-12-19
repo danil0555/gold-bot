@@ -65,3 +65,9 @@ Recommended staged design:
 - On a failed refresh after a successful fetch, last known quotes are marked STALE with their last successful timestamp; they are not silently presented as current or replaced with demo values.
 - If no successful live fetch has happened, the screen remains explicitly DEMO. API base URL remains blank until the Worker is actually deployed and verified.
 - CI check initially caught a stale assertion that still expected the word CORS in frontend JS after switching to a proxy. The assertion was corrected to check strict 14-symbol completeness and stale-state behavior. Validation for commit b32bed2f0c45909499ffd5f40efe6d8baa4d2046 is queued as run #50544066766.
+
+## Hosting and Telegram launch research
+- Telegram's official Mini Apps documentation supports launching through the bot menu button; it can be configured by @BotFather using `/setmenubutton` or Bot Settings → Menu Button. This is the intended final user-side step after HTTPS hosting is verified.
+- Cloudflare Workers Free currently includes 100,000 requests/day across Worker scripts and a 10 ms CPU budget per invocation. A 60-second polling cadence for a single active client is negligible against the request quota, but actual usage and rate limits must still be monitored.
+- Hosting is not yet activated. Static frontend origin must be selected and published first; then set the exact APP_ORIGIN on the Worker and test CORS from the real origin. Do not send the user to BotFather before a working HTTPS URL exists.
+- User action is expected only for account-side hosting authorization/deployment and final BotFather menu-button configuration; do not ask for API keys or bot tokens in chat.
