@@ -64,3 +64,38 @@ The bot currently uses aiogram long polling in `main.py`; it does not expose an 
 
 ## Public BingX market-data source
 The current official BingX swap API documents `GET /openApi/swap/v2/quote/ticker` on `https://open-api.bingx.com` as a public endpoint returning 24-hour price-change statistics and latest trade price. The official reference labels it public and says no signature is required. This is a candidate source for the watchlist; browser CORS behavior must still be tested before using direct frontend fetch. If CORS is not supported or reliable, proxy only this public data through a small cache with conservative polling. Never move private credentials into the browser.
+
+
+## Architecture research update — 2026-12-20
+
+The Mini App now launches inside Telegram and the public ticker proxy is verified. Personal bot data remains intentionally disconnected. The following is the preferred design candidate for a separate, read-only API; it is not deployed and does not authorize production changes.
+
+### Recommended candidate: Worker + D1 + signed outbound snapshot
+
+1. Keep the existing Cloudflare Worker as the public API edge. Add a D1 database binding for a deliberately small projection of bot state and signal history. Do not copy the FadeHost SQLite database or user tables.
+2. The bot would send a compact, allowlisted snapshot outbound over HTTPS to a private ingestion route. Authenticate the bot-to-Worker request with a separate random HMAC secret, timestamp, and monotonic snapshot version. Reject stale/replayed payloads and never log secrets or raw initData.
+3. The Worker validates Telegram Mini App `initData` before serving personal data. Telegram's official docs support HMAC validation with the bot token and third-party Ed25519 validation using Telegram's public key plus the bot ID. The latter is a candidate because it avoids placing the bot token in Cloudflare; it still does not replace authorization.
+4. Enforce an explicit server-side Telegram user allowlist. A valid Telegram signature proves that Telegram issued the data; it does not prove that the user is allowed to see this bot's private signals.
+5. Serve only a fixed response schema: bot data freshness, last successful scan timestamp, and a bounded list of signals with the approved public fields. No settings, risk profiles, account balances, raw DB rows, diagnostics containing secrets, or order endpoints.
+6. Keep market ticker data on its existing public route. Keep personal signal API routes separate, authenticated, rate-limited, and fail-closed when data is stale or auth is invalid.
+
+### Why D1 is a better candidate than KV for signal state
+
+- Cloudflare's current D1 Free limits list 5 million rows read/day, 100,000 rows written/day, and 500 MB per database. A compact snapshot and one user's modest signal history should be comfortably below these quotas, subject to measured usage. Source: https://developers.cloudflare.com/d1/platform/pricing/ and https://developers.cloudflare.com/d1/platform/limits/.
+- Workers KV Free lists 100,000 reads/day and 1,000 writes/day; KV is eventually consistent and can serve an older cached value for the cache TTL. That is less suitable as the authoritative source for current signal lifecycle state. Sources: https://developers.cloudflare.com/kv/platform/limits/ and https://developers.cloudflare.com/kv/reference/faq/.
+- D1 is still a separate store: the bot must explicitly publish a sanitized snapshot. It does not magically share or synchronize the FadeHost SQLite file.
+- A 60-second full snapshot would mean about 1,440 writes/day if implemented as one write each minute; D1's current free write allowance is substantially higher. Prefer change-driven publishing plus a low-frequency heartbeat and bounded retention. Measure actual rows written and read.
+
+### Telegram authentication nuance
+
+- Official Telegram docs require sending the raw `Telegram.WebApp.initData` string to the backend and validating its signature; `initDataUnsafe` is not an authorization source. Check `auth_date` freshness.
+- Third-party Ed25519 validation is documented by Telegram and can avoid storing the bot token in the Worker. It verifies authenticity only. A separate owner allowlist is still mandatory.
+- Never pass raw initData in query strings or logs. Send it in an Authorization header over HTTPS. Apply a short validity window, rate limiting, constant-time signature comparison where using HMAC, and generic auth failures.
+
+### Preconditions before implementation
+
+- Verify that the current Cloudflare token can create/manage a D1 database. The existing token was scoped to one Worker with Editor permissions; do not assume it has D1 database administration rights.
+- Inspect the actual FadeHost deployment configuration and determine how a small outbound snapshot publisher can be added without increasing bot memory materially or blocking the event loop. No assumption that another service can access the SQLite file.
+- Define and test the owner allowlist source. Do not infer it from `initDataUnsafe` or expose data to every Telegram user who can open the bot.
+- Build the Worker routes and D1 schema on the research branch, with fake fixtures and replay/expiry tests. Do not add a publisher to production `main.py` until the user has reviewed and approved the exact change.
+- Keep the existing public ticker endpoint working independently. If the private API fails, the market watchlist must continue to work and personal panels must show unavailable/stale rather than demo data.
