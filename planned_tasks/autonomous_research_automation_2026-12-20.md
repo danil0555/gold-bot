@@ -19,7 +19,7 @@ Keep gold-bot research moving while the user is offline, without touching produc
 
 ### First bootstrap run
 - Run #50555527681: https://github.com/danil0555/gold-bot/actions/runs/50555527681
-- At last verified check the job had started and was installing dependencies; data collection had not yet begun. Do not treat this as success until the run completes and the artifact manifest is inspected.
+- Latest verified state: dependency installation and all six focused regression test modules passed. The 24-hour 14-symbol public BingX collection is currently in progress; coverage validation and artifact upload are still pending. Do not treat this as success until the run completes and the artifact manifest is inspected.
 - Job ID: `155993972315`.
 
 ### ChatGPT recurring review task
