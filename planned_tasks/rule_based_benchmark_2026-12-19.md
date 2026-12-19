@@ -121,3 +121,21 @@ If no rule passes, report that honestly; do not tune repeatedly against the same
 - BingX public fee schedule describes forced liquidation when margin rate <= maintenance margin rate + taker fee; maintenance margin rate stated as 0.5%, with liquidation at bankruptcy price and loss of initial margin in the described case. This is not sufficient alone to reproduce liquidation: need actual mark-price path, leverage, margin mode, position tier, and exchange liquidation rules. No liquidation simulation should be invented from this single rule.
 - Official BingX API FAQ states account-specific USDⓢ-M trading commission can be queried through the trading fee rate endpoint. Future read-only validation may use a narrowly scoped read-only API credential only if user explicitly chooses to connect it; never request secrets in chat and never enable order permissions.
 - Consequence: 12bps is a low optimistic scenario, not a proven all-in cost. Before further strategy search, establish fee-rate basis (maker/taker per leg), spread/slippage model, funding inclusion, and mark-price liquidation data. Do not tune thresholds against assumed 12bps until the cost convention is pinned down.
+
+## Latest 365-day refresh — CI #50498090400 (2026-12-19 15:08 UTC)
+
+- Run: https://github.com/danil0555/gold-bot/actions/runs/50498090400 — success; artifact 17314799677; generated 2026-12-19T15:08:13Z; 23 symbols, 9 folds.
+- This is a refreshed rolling 365-day window, not a byte-for-byte reproduction of the earlier report. The selected signal thresholds are learned on each fold's validation set; aggregate signal metrics below must be read together with fold eligibility.
+- 4h Logistic:
+  - Only fold 9 passed validation (validation_candidate_only); folds 1–8 abstained and emitted zero test signals.
+  - Fold 9 produced all 482 test signals: mean net +0.51598%, PF 1.411, clustered SE 0.25395%, 10 time clusters at assumed 12 bps.
+  - The 4h portfolio replay then took 134 trades and lost 9.23021% from 100 initial equity; PF 0.81571, realized-only drawdown -21.68856%, 10 clusters. This replay still omits intratrade mark-to-market and actual margin/liquidation. The positive signal-level fold does not translate into a positive constrained portfolio.
+- 24h HistGradientBoosting:
+  - Only folds 2 and 9 passed validation and emitted test signals; folds 1 and 3–8 abstained.
+  - Fold 2: 1,529 test signals, mean net -0.32655%, PF 0.7797.
+  - Fold 9: 803 test signals, mean net +2.31845%, PF 3.8027.
+  - Aggregate: 2,332 signals, mean net +0.58423%, PF 1.4649, clustered SE 0.56752%, 20 clusters at 12 bps. At 20/30 bps mean net remains +0.50423%/+0.40423%, but this aggregate combines one negative and one very positive 30-day test fold. No portfolio replay exists for this 24h model.
+- Decision: both results remain research-only. The 4h Logistic result is one-fold-only and loses under the existing portfolio constraint; 24h HGB is two-fold-only and highly regime-dependent. Neither meets the acceptance criteria. Do not deploy or tune on these same test periods.
+- The execution-cost primitives and data collector are separate research work. They are not integrated into this walk-forward report and do not yet alter the above PnL calculations.
+- The 365-day run is now manual-only on this branch (workflow_dispatch); ordinary commits run fast tests without repeating the full data pull.
+
