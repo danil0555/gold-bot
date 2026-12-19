@@ -71,3 +71,13 @@ Recommended staged design:
 - Cloudflare Workers Free currently includes 100,000 requests/day across Worker scripts and a 10 ms CPU budget per invocation. A 60-second polling cadence for a single active client is negligible against the request quota, but actual usage and rate limits must still be monitored.
 - Hosting is not yet activated. Static frontend origin must be selected and published first; then set the exact APP_ORIGIN on the Worker and test CORS from the real origin. Do not send the user to BotFather before a working HTTPS URL exists.
 - User action is expected only for account-side hosting authorization/deployment and final BotFather menu-button configuration; do not ask for API keys or bot tokens in chat.
+
+## Security hardening and publication staging (2026-12-20)
+- Worker now accepts only the complete canonical 14-symbol watchlist. This prevents arbitrary subsets from creating many cache keys; all clients share one canonical cached market snapshot.
+- Worker tests cover fixed-universe enforcement, CORS allowlist, normalized cache hit, invalid subset rejection, upstream 403 handling, OPTIONS preflight, and non-GET rejection. The earlier failure in run #50544228359 was a test-fixture cache race; the isolated fix passed in run #50544235693.
+- Telegram WebApp bridge is now loaded before app.js. The app calls `Telegram.WebApp.ready()` and `expand()` when inside Telegram, and sets its header/background colors. It does not trust or send `initData`; authenticated personal data is still blocked until a backend verifies the HMAC and freshness.
+- Latest full validation run #50544269349 succeeded, including Worker unit tests, frontend syntax, Telegram bridge checks, and static security assertions.
+- Added a manual-only GitHub Pages workflow `.github/workflows/miniapp-pages.yml`. It only runs from `research/telegram-mini-app` and only publishes when the explicit boolean `confirm_publication` is checked (default false). The artifact copies only `index.html`, `styles.css`, and `app.js`; Worker source and internal docs are excluded.
+- GitHub Pages publishing is public. Do not trigger it without explicit user approval. One-time repository setting required: Settings → Pages → Source → GitHub Actions. Exact links and instructions are in `miniapp/DEPLOYMENT.md`.
+- After approval and successful Pages deployment, verify the HTTPS URL. Only then set the exact APP_ORIGIN on the Worker, deploy and test Worker egress/CORS. Only after that should BotFather's menu button be configured.
+- No production bot changes, no DB changes, no real trading, no secret keys or personal data exposed.
