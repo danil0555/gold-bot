@@ -59,3 +59,11 @@ Recommended staged design:
 - User supplied the rendered GitHub Pages Mini App screen, confirming the published page loads in their browser. This confirms frontend reachability from the user's device; it does not make the demo chart, sample signals, prices or bot status live.
 - Identified the exact CORS origin requirement: `APP_ORIGIN` must be `https://danil0555.github.io` (scheme + host only), not the full project URL with `/gold-bot/`. Browser `Origin` headers do not include URL paths.
 - Updated `miniapp/DEPLOYMENT.md`, `miniapp/worker/README.md` and `miniapp/worker/wrangler.toml` to encode the exact origin. The Worker remains undeployed; no Cloudflare credentials or account connection are available, and upstream egress from Cloudflare remains unverified.
+
+
+## Manual Cloudflare Worker deployment workflow
+- Added `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
+- It is `workflow_dispatch` only, defaults its confirmation checkbox to false, refuses to run from any other branch, validates the Worker source/tests, and deploys only `miniapp/worker/` using the official Wrangler GitHub Action.
+- It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow.
+- No Cloudflare credentials are currently configured or verified. The workflow has not been dispatched and no Worker deployment has been performed.
+- Creating a new Worker generally requires Cloudflare Workers product `Admin` permission; editing/deploying an already-created Worker can use `Editor` scoped to that Worker. Use the narrowest account/Worker scope possible. See Cloudflare authorization docs.
