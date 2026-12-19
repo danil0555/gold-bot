@@ -1,0 +1,37 @@
+name: Publish Telegram Mini App (manual approval only)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_publication:
+        description: "I approve publishing the current Mini App publicly on GitHub Pages"
+        required: true
+        type: boolean
+        default: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && inputs.confirm_publication == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Checkout approved research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/telegram-mini-app
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static Mini App only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: miniapp
+      - name: Publish approved artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
