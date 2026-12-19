@@ -1,0 +1,104 @@
+name: Nightly Gold Bot Research Loop
+
+on:
+  schedule:
+    - cron: "17 23 * * *"
+      timezone: "Europe/Berlin"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-bot-nightly-research
+  cancel-in-progress: false
+
+jobs:
+  deterministic-validation:
+    name: Validate research code and collect fresh public market data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/execution-data-collector
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install research and test dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt pytest scikit-learn
+
+      - name: Verify safe runtime defaults and core research tests
+        env:
+          BOT_TOKEN: "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
+          DB_PATH: /tmp/gold_bot_nightly_ci.db
+          BACKUP_DIR: /tmp/gold_bot_nightly_ci_backups
+        run: |
+          python - <<'PY'
+          import main
+          assert main.REAL_TRADING_ENABLED is False
+          assert main.ENABLE_ADDON_STRATEGIES is False
+          print("Safe defaults verified: real orders OFF; add-on strategies OFF")
+          PY
+          python -m pytest -q \
+            tests/test_execution_cost_model.py \
+            tests/test_collect_execution_data.py \
+            tests/test_portfolio_replay.py \
+            tests/test_market_research.py \
+            tests/test_market_walkforward.py \
+            tests/test_rule_based_benchmark.py
+
+      - name: Collect 24-hour public BingX execution dataset for 14 core symbols
+        run: >-
+          python -m scripts.collect_execution_data
+          --days 1
+          --symbols BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT,TRX-USDT,DOT-USDT,BCH-USDT,SUI-USDT
+          --output-dir research-output/nightly-execution-data
+          --requests-per-second 0.8
+        timeout-minutes: 20
+
+      - name: Fail closed unless all 14 symbols have complete mark and contract coverage
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("research-output/nightly-execution-data/execution_data_manifest.json")
+          if not path.exists():
+              raise SystemExit("No execution-data manifest was produced")
+          report = json.loads(path.read_text())
+          expected = {
+              "BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT",
+              "ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT",
+              "BCH-USDT","SUI-USDT"
+          }
+          symbols = report.get("symbols", {})
+          if set(symbols) != expected:
+              raise SystemExit(f"Universe mismatch: got {sorted(symbols)}")
+          errors = []
+          for symbol, row in symbols.items():
+              if row.get("coverage_pct") != 100.0 or row.get("contract_coverage_pct") != 100.0:
+                  errors.append(f"{symbol}: mark={row.get('coverage_pct')} contract={row.get('contract_coverage_pct')}")
+              if row.get("missing_1m_bars") != 0 or row.get("contract_missing_1m_bars") != 0:
+                  errors.append(f"{symbol}: missing minute bars")
+              if row.get("mark_contract_timestamp_mismatch_count") != 0:
+                  errors.append(f"{symbol}: mark/contract timestamp mismatch")
+          if errors:
+              raise SystemExit("; ".join(errors))
+          print(f"Coverage verified: {len(symbols)} symbols, 100% mark + contract 1m bars")
+          PY
+
+      - name: Upload nightly dataset and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-bot-nightly-execution-data
+          path: research-output/nightly-execution-data/*
+          if-no-files-found: warn
+          retention-days: 14
