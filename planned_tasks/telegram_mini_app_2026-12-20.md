@@ -89,3 +89,5 @@ Recommended staged design:
 - The latest validation run #50544340919 failed only because a static assertion expected the guide to mention its own filename. The assertion has been corrected; next CI run must pass before publication status is accepted.
 
 - Publication attempt is initiated by the explicitly approved commit marker. If Pages is not enabled for this repository, the GitHub Pages deployment action will report that prerequisite; no deployment URL will be claimed until the action succeeds.
+
+- First approved Pages deployment attempt #50544723836 reached `configure-pages` but failed because Pages is not enabled for this repository (GitHub API returned Not Found). Updated workflow to try enabling Pages automatically; this requires repository administration permission. No public URL exists yet.
