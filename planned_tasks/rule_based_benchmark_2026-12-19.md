@@ -63,3 +63,22 @@ A candidate is not considered viable unless it:
 - has reproducible tests and a complete artifact.
 
 If no rule passes, report that honestly; do not tune repeatedly against the same test period.
+
+
+## Results update — 2026-12-19, 365-day run #50482759900
+
+- CI completed successfully at commit c9f5e143; artifact id 17308806964, generated 2026-12-19T12:06:34Z; 23 symbols, 365 days, 9 test folds.
+- Rule baselines at assumed 12 bps round-trip were negative overall:
+  - 1h momentum -0.12189%, PF 0.6919 (92,664 signals); mean reversion -0.12709%, PF 0.6305 (14,787); breakout -0.10669%, PF 0.7842 (6,665); BTC-regime momentum -0.12590%, PF 0.6921 (50,927).
+  - 4h momentum and BTC-regime momentum emitted no test signals. Mean reversion -0.12523%, PF 0.7907 (14,708); breakout -0.19631%, PF 0.7812 (6,649).
+  - 12h momentum -0.03946%, PF 0.9649 (97,915); mean reversion -0.04467%, PF 0.9529 (14,533); breakout -0.19030%, PF 0.8621 (6,592); BTC-regime momentum -0.06700%, PF 0.9405 (69,348).
+  - 24h mean reversion -0.00837%, PF 0.9938 (14,276), still negative; all others negative.
+- All these are signal-level screens, not fills or executable portfolio returns. Costs are flat assumed round-trip deductions, not verified account fees.
+- The 4h portfolio replay results must not be interpreted as realistic account P&L: current replay has fixed notional from initial equity, no margin/liquidation model, no mark-to-market, and can show negative ending equity. E.g. mean-reversion replay ending equity -57.51 from 100. Treat as a diagnostic only until capital/margin constraints are modeled.
+- Code improvements made after this run:
+  - Compute causal rolling breakout channels on the full chronological panel, then select only each fold's test rows; this supplies pre-test warm-up without using future candles.
+  - Use rule-specific evidence for ranking momentum, mean reversion, breakout, and BTC-regime momentum.
+  - Strengthen breakout test to assert the exact final timestamp and LONG direction; future-return invariance test now changes returns without making labels missing.
+- Changes are on research/rule-based-benchmark; production/main unchanged.
+- Validation run #50485946883 queued/in progress for commit 3872f80fd454653c10f29f5470400aadeafdb7e3. Do not rely on code changes until CI passes.
+- Next: verify this CI; then add tests/logic to diagnose why 4h momentum emits zero signals and redesign portfolio replay with explicit capital, margin and mark-to-market assumptions before comparing account-level profitability.
