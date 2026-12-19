@@ -126,7 +126,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/research/execution-data-collector' && contains(github.event.head_commit.message, '[run-execution-pilot]')
     needs: syntax
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -138,7 +138,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements.txt
       - name: Collect 7-day public BingX mark-price, contract-price and funding pilot
         run: python -m scripts.collect_execution_data --days 7 --symbols BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT,TRX-USDT,DOT-USDT,BCH-USDT,SUI-USDT --output-dir research-output/execution-data
-        timeout-minutes: 15
+        timeout-minutes: 45
       - name: Upload execution-data pilot
         if: always()
         uses: actions/upload-artifact@v4
