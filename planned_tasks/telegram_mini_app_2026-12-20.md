@@ -55,3 +55,7 @@ Recommended staged design:
 - Worker is not deployed; upstream access from Cloudflare is unverified. Frontend API URL remains blank until an HTTPS frontend origin and Worker deployment have been reviewed.
 - CI workflow was updated to validate frontend and Worker syntax/security boundaries without assuming GitHub runner access to BingX. Previous live-endpoint smoke attempt failed at HTTP 403 and is not counted as a product test.
 - No FadeHost production changes, no Telegram bot changes, no DB changes, no trading-strategy/risk changes, no real orders.
+
+- Added isolated Worker unit tests for exact CORS origin, 14-symbol allowlist, normalized cache hit, invalid symbol rejection, and upstream HTTP 403 handling.
+- Latest CI run #50543875269 succeeded: https://github.com/danil0555/gold-bot/actions/runs/50543875269. The worker tests and static checks passed.
+- Frontend API URL remains intentionally blank; no live quote is currently shown as live. The Worker has not been deployed and its BingX upstream connectivity remains unverified.
