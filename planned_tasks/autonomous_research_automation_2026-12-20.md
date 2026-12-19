@@ -62,3 +62,29 @@ Add tools one at a time and pin versions/actions to reviewed SHAs. Keep CI read-
 3. Build the first deterministic replay/diagnostic using mark vs contract candles, actual funding timestamps and fee scenarios; do not infer tick fills from OHLC.
 4. Add actionlint/zizmor and dependency audit only after verifying the nightly workflow itself.
 5. Evaluate one narrow issue-to-PR coding-agent pilot in a disposable research branch only after the user chooses a model-provider budget. No production access.
+
+
+## New finding: GitHub Agentic Workflows (gh-aw)
+
+Official GitHub Agentic Workflows documentation and repository were reviewed after the initial deterministic automation was created.
+
+- Source: https://github.com/github/gh-aw
+- Docs: https://github.github.com/gh-aw/
+- Source workflows are Markdown files with YAML frontmatter; `gh aw compile` generates a locked GitHub Actions YAML workflow. It supports Copilot, Claude Code, OpenAI Codex, Gemini and Pi engines.
+- Official project guidance: use ordinary GitHub Actions for deterministic tests, builds, data collection and reproducible scripts; use agentic workflows for interpretation/reasoning such as CI failure investigation, issue triage, documentation maintenance, dependency analysis and repository reports.
+- The agent job is read-only/sandboxed by default; write requests should go through narrowly declared `safe-outputs` in a separate permission-controlled job. This is a better pattern than giving an LLM a write-enabled repository token.
+- Agentic workflows require an authenticated AI engine and have inference costs in addition to Actions minutes. GitHub docs describe AI Credits and engine-specific billing. The current repo connection does not prove that the user's account has Copilot access or any configured Claude/Codex/Gemini engine secret. Do not assume it is free.
+- The gh-aw repository README warns that versions >=0.83.3 and <0.85.4 were retired due to a security vulnerability. Any future installation must pin a reviewed fixed version and validate generated lock workflows.
+- Security research from GitHub explains the importance of keeping secrets outside the agent runtime because prompt injection can attempt to exfiltrate environment variables and credentials. Do not expose Cloudflare deploy secrets or Telegram/BingX secrets to the agent.
+
+### Recommended staged adoption
+1. Keep the newly created nightly deterministic workflow as the active base.
+2. Next add an agentic *read-only* daily CI investigator/research reporter using GitHub Agentic Workflows, only after confirming an available AI engine and budget.
+3. Allow only safe outputs such as one bounded report issue or a Draft PR on a research branch. Do not grant direct contents:write, secrets, deployments, Actions write, or merge capabilities to the agent runtime.
+4. Initially disable all code modification outputs. After several successful read-only runs, consider Draft PR creation with maximum one PR per run and required human review.
+5. Never let the agent autonomously change strategy/risk settings, production files, FadeHost, Cloudflare Worker deployments, database schema or order execution.
+
+### Copilot Cloud Agent
+- Official GitHub docs describe asynchronous issue-to-PR work and repository custom instructions. Third-party coding agents require paid Copilot plans; the default Copilot engine itself requires a Copilot plan.
+- Added `.github/copilot-instructions.md` on both `main` and `research/execution-data-collector` to encode the project's safety and research rules. This does not start an agent or imply that Copilot is enabled.
+- Current instructions commits: main `59df3381c366946103d1b0b5d56040375c860ca3`; research `5dc66551f4fd1b08eff45122c6c6455ca47ca05a`.
