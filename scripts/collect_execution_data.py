@@ -242,6 +242,24 @@ def _write_gzip_csv(path: Path, fieldnames: list[str], rows):
         writer.writerows(rows)
 
 
+def validate_complete_minute_history(times, start_ms: int, end_ms: int,
+                                     symbol: str, source: str) -> None:
+    """Fail closed unless every expected minute exists exactly once in range."""
+    observed = [int(value) for value in times]
+    expected = set(range(start_ms, end_ms, MINUTE_MS))
+    actual = set(observed)
+    if len(actual) != len(observed):
+        raise RuntimeError(f"{symbol}: duplicate {source} minute timestamps")
+    outside = actual - expected
+    missing = expected - actual
+    if outside or missing:
+        sample = sorted(missing)[:5]
+        raise RuntimeError(
+            f"{symbol}: incomplete {source} history; missing={len(missing)}, "
+            f"outside_range={len(outside)}, first_missing_ms={sample}"
+        )
+
+
 def run_collection(symbols: list[str], days: int, output_dir: Path,
                    requests_per_second: float = 0.8, fetch_json=None):
     if not symbols or len(set(symbols)) != len(symbols):
@@ -282,6 +300,8 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
     for symbol in symbols:
         mark, mark_pages = collect_mark_price_history(symbol, start_ms, end_ms, fetch_json)
         contract, contract_pages = collect_contract_price_history(symbol, start_ms, end_ms, fetch_json)
+        validate_complete_minute_history(mark["time"].tolist(), start_ms, end_ms, symbol, "mark-price")
+        validate_complete_minute_history(contract["time"].tolist(), start_ms, end_ms, symbol, "contract-price")
         times = set(int(x) for x in mark["time"].tolist())
         contract_times = set(int(x) for x in contract["time"].tolist())
         expected_timestamps = set(range(start_ms, end_ms, MINUTE_MS))
