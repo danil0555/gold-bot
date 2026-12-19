@@ -37,6 +37,15 @@
 5. Configure the Telegram BotFather menu button only after the public URL and market proxy have been tested.
 6. A separate read-only authenticated API is still required before displaying personal bot signals, user settings or bot health.
 
+
+
+## Manual Cloudflare Worker deployment workflow
+- Added `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
+- It is `workflow_dispatch` only, defaults its confirmation checkbox to false, refuses to run from any other branch, validates the Worker source/tests, and deploys only `miniapp/worker/` using the official Wrangler GitHub Action.
+- It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow.
+- No Cloudflare credentials are currently configured or verified. The workflow has not been dispatched and no Worker deployment has been performed.
+- Creating a new Worker generally requires Cloudflare Workers product `Admin` permission; editing/deploying an already-created Worker can use `Editor` scoped to that Worker. Use the narrowest account/Worker scope possible. See Cloudflare authorization docs.
+
 ## Safety invariants
 - No FadeHost production changes, no bot runtime or DB changes, no strategy/risk changes.
 - No real orders; `REAL_TRADING_ENABLED=False` remains unchanged.
