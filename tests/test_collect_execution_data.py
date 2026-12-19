@@ -106,35 +106,28 @@ def test_contract_price_collection_pages_forward():
 
 
 
-def test_run_collection_manifest_reports_contract_gaps_and_mark_contract_mismatch(tmp_path, monkeypatch):
+def test_run_collection_fails_closed_when_contract_history_has_gaps(tmp_path, monkeypatch):
     monkeypatch.setattr(collector, "DAY_MS", 2 * 60_000)
-    monkeypatch.setattr(collector.time, "time", lambda: 180.0)
+    base = 1_700_000_000_000
+    monkeypatch.setattr(collector.time, "time", lambda: (base + 120_000) / 1000)
 
     def fake_fetch(path, params):
         if path == MARK_PATH:
             return {"code": 0, "data": [
-                {"openTime": 60_000, "open": "100", "high": "101", "low": "99", "close": "100"},
-                {"openTime": 120_000, "open": "100", "high": "101", "low": "99", "close": "100"},
+                {"openTime": base, "open": "100", "high": "101", "low": "99", "close": "100"},
+                {"openTime": base + 60_000, "open": "100", "high": "101", "low": "99", "close": "100"},
             ]}
         if path == KLINE_PATH:
-            rows = [] if params["startTime"] >= 120_000 else [
-                [60_000, "100", "101", "99", "100", "10"],
+            rows = [] if params["startTime"] >= base + 60_000 else [
+                [base, "100", "101", "99", "100", "10"],
             ]
             return {"code": 0, "data": rows}
         if path == FUNDING_PATH:
             return {"code": 0, "data": []}
         raise AssertionError(f"unexpected endpoint: {path}")
 
-    manifest = collector.run_collection(
-        ["BTC-USDT"], 1, tmp_path, fetch_json=fake_fetch
-    )
-    symbol = manifest["symbols"]["BTC-USDT"]
-    assert symbol["missing_1m_bars"] == 0
-    assert symbol["contract_missing_1m_bars"] == 1
-    assert symbol["contract_missing_1m_timestamps_ms_sample"] == [120_000]
-    assert symbol["mark_contract_timestamp_mismatch_count"] == 1
-    assert symbol["mark_contract_timestamp_mismatch_ms_sample"] == [120_000]
-
+    with pytest.raises(RuntimeError, match="incomplete contract-price history"):
+        collector.run_collection(["BTC-USDT"], 1, tmp_path, fetch_json=fake_fetch)
 
 def test_minute_history_validation_accepts_complete_exact_range():
     validate_complete_minute_history([0, 60_000, 120_000], 0, 180_000, "BTC-USDT", "mark")
