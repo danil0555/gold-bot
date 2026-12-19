@@ -63,9 +63,12 @@ def get_json(path: str, params: dict, limiter: RateLimiter, retries: int = 3) ->
                 raise RuntimeError("BingX response is not a JSON object")
             code = payload.get("code", 0)
             if code not in (0, "0", None):
-                # Do not hammer an endpoint after a rate-limit response.
                 if str(code) == "100410":
-                    raise RuntimeError(f"BingX rate limit 100410; stop and retry later: {payload.get('msg')}")
+                    if attempt == 0:
+                        # BingX documents a fixed 300-second cooldown for this IP limit.
+                        time.sleep(300)
+                        continue
+                    raise RuntimeError(f"BingX rate limit 100410 persisted after 300-second cooldown: {payload.get('msg')}")
                 raise RuntimeError(f"BingX API error {code}: {payload.get('msg')}")
             return payload
         except urllib.error.HTTPError as exc:
@@ -240,21 +243,16 @@ def _write_gzip_csv(path: Path, fieldnames: list[str], rows):
 
 
 def run_collection(symbols: list[str], days: int, output_dir: Path,
-                   mark_rps: float = 25.0, funding_rps: float = 0.9,
-                   fetch_json=None):
+                   requests_per_second: float = 0.8, fetch_json=None):
     if not symbols or len(set(symbols)) != len(symbols):
         raise ValueError("symbols must be a non-empty unique list")
     if days < 1 or days > 360:
         raise ValueError("days must be between 1 and 360 (BingX guaranteed 1m mark history)")
-    mark_limiter = RateLimiter(mark_rps)
-    funding_limiter = RateLimiter(funding_rps)
-    klines_limiter = RateLimiter(0.9)
+    # One shared IP pacer: the strictest public endpoint quota is 1 request/second.
+    global_limiter = RateLimiter(requests_per_second)
     if fetch_json is None:
         def fetch_json(path, params):
-            limiter = funding_limiter if path == FUNDING_PATH else (
-                klines_limiter if path == KLINE_PATH else mark_limiter
-            )
-            return get_json(path, params, limiter)
+            return get_json(path, params, global_limiter)
 
     end_ms = (int(time.time() * 1000) // MINUTE_MS) * MINUTE_MS
     start_ms = end_ms - days * DAY_MS
@@ -332,13 +330,12 @@ def main():
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--symbols", default="BTC-USDT,ETH-USDT")
     parser.add_argument("--output-dir", default="research-output/execution-data")
-    parser.add_argument("--mark-rps", type=float, default=25.0)
-    parser.add_argument("--funding-rps", type=float, default=0.9)
+    parser.add_argument("--requests-per-second", type=float, default=0.8)
     args = parser.parse_args()
     symbols = [item.strip().upper() for item in args.symbols.split(",") if item.strip()]
     manifest = run_collection(
         symbols, args.days, Path(args.output_dir),
-        mark_rps=args.mark_rps, funding_rps=args.funding_rps,
+        requests_per_second=args.requests_per_second,
     )
     print(json.dumps(manifest, indent=2, sort_keys=True))
 
