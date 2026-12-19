@@ -81,3 +81,9 @@ Recommended staged design:
 - GitHub Pages publishing is public. Do not trigger it without explicit user approval. One-time repository setting required: Settings → Pages → Source → GitHub Actions. Exact links and instructions are in `miniapp/DEPLOYMENT.md`.
 - After approval and successful Pages deployment, verify the HTTPS URL. Only then set the exact APP_ORIGIN on the Worker, deploy and test Worker egress/CORS. Only after that should BotFather's menu button be configured.
 - No production bot changes, no DB changes, no real trading, no secret keys or personal data exposed.
+
+## Public publication approved by user (2026-12-20)
+- User explicitly approved public publication of the demo-only static Mini App.
+- Publication workflow remains restricted to branch `research/telegram-mini-app`, and copies only `index.html`, `styles.css`, `app.js` into the Pages artifact.
+- A one-time push trigger is permitted only when the commit message contains `[publish-approved-miniapp]`; ordinary commits cannot publish.
+- The latest validation run #50544340919 failed only because a static assertion expected the guide to mention its own filename. The assertion has been corrected; next CI run must pass before publication status is accepted.
