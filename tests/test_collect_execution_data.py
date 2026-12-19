@@ -73,6 +73,7 @@ def test_funding_collection_sorts_settlements_and_uses_bounded_windows(monkeypat
     assert calls[0][0] == FUNDING_PATH
     assert calls[0][1]["limit"] == 1000
 
+
 def test_contract_kline_parser_accepts_bingx_array_rows_and_sorts():
     base = 1_700_000_000_000
     frame = parse_contract_klines({"data": [
@@ -105,10 +106,9 @@ def test_contract_price_collection_pages_forward():
     assert calls[1][1]["startTime"] == base + 120_000
 
 
-
 def test_run_collection_fails_closed_when_contract_history_has_gaps(tmp_path, monkeypatch):
     monkeypatch.setattr(collector, "DAY_MS", 2 * 60_000)
-    base = 1_700_000_000_000
+    base = (1_700_000_000_000 // 60_000) * 60_000
     monkeypatch.setattr(collector.time, "time", lambda: (base + 120_000) / 1000)
 
     def fake_fetch(path, params):
@@ -128,6 +128,7 @@ def test_run_collection_fails_closed_when_contract_history_has_gaps(tmp_path, mo
 
     with pytest.raises(RuntimeError, match="incomplete contract-price history"):
         collector.run_collection(["BTC-USDT"], 1, tmp_path, fetch_json=fake_fetch)
+
 
 def test_minute_history_validation_accepts_complete_exact_range():
     validate_complete_minute_history([0, 60_000, 120_000], 0, 180_000, "BTC-USDT", "mark")
