@@ -1,30 +1,44 @@
-# Mini App publication (manual, public)
+# Mini App publication and next integration steps
 
-## Current state
-- The frontend is a static prototype. Market quotes, chart, signals and settings are still demo unless a verified read-only market proxy is configured.
-- The Cloudflare Worker is a separate, un-deployed draft. Its source is not included in the public Pages artifact.
-- Telegram WebApp SDK is loaded and `ready()` / `expand()` are called when the app is opened inside Telegram.
-- There is no `initData` verification backend yet. Do not expose personal signal history, user settings or account data until a server validates Telegram `initData`.
+## Current published state
+- Public GitHub Pages deployment completed successfully in Actions run #50545629628:
+  https://github.com/danil0555/gold-bot/actions/runs/50545629628
+- Expected project URL: https://danil0555.github.io/gold-bot/
+- The deploy job succeeded for checkout, Pages configuration, static artifact assembly, artifact upload and deployment.
+- The artifact is assembled from exactly three files in `research/telegram-mini-app`: `miniapp/index.html`, `miniapp/styles.css`, and `miniapp/app.js`.
+- The Pages site is public. Do not treat successful Actions status as proof that a browser on every network can load the URL; verify actual reachability separately.
+- The frontend is still a static prototype. Watchlist quote values, chart, sample signals and settings remain demo unless a verified read-only market proxy is configured.
+- The Cloudflare Worker is a separate, undeployed draft. Its source is not included in the Pages artifact.
+- Telegram WebApp SDK is loaded and `ready()` / `expand()` are called inside Telegram.
+- There is no backend verifying Telegram `initData`. Do not expose personal signal history, user settings or account data until a server validates Telegram `initData`.
 
-## What publication means
-GitHub Pages is public on the internet. Publishing this build exposes only `index.html`, `styles.css`, and `app.js` from this folder. It does not expose Worker source or planned-task documents through the Pages site. The Git repository itself may already be public.
+## Publishing workflow and scope
+- Active workflow: `.github/workflows/static.yml` on `main`.
+- It is manual-only and requires the boolean input `confirm_publication=true`.
+- It checks out `research/telegram-mini-app` and copies only the three frontend files listed above to `_site`.
+- It does not publish Worker source, planned-task documents, repository source files, credentials or database files.
+- Do not use the GitHub-generated generic Jekyll or Static HTML workflow; the generic workflow may publish the wrong branch or the entire repository.
+- User approved public publication of the demo-only static app on 2026-12-20.
 
-## One-time repository setting
-A repository administrator must open:
-https://github.com/danil0555/gold-bot/settings/pages
+## Read-only market proxy draft
+- Worker path: `miniapp/worker/`.
+- Upstream: public BingX USDⓢ-M ticker endpoint; no BingX credentials are used.
+- Strict exact `APP_ORIGIN` CORS allowlist, fixed 14-symbol universe, GET-only API route, 10-second edge cache, 8-second upstream timeout, no account/order endpoints and no arbitrary upstream URL.
+- CORS is a browser-origin control, not authentication. This endpoint serves only public market data; it must never be extended to personal data without authentication and authorization.
+- GitHub Actions runner received HTTP 403 from BingX. Cloudflare Worker egress is not yet verified.
+- Frontend API meta URL remains intentionally blank; it does not claim live prices.
+- Cloudflare integration is not connected in this workspace. Do not request or paste API tokens in chat.
 
-Under **Build and deployment → Source**, select **GitHub Actions** and save. The automatic enablement attempt from Actions was blocked with `Resource not accessible by integration`, so this one-time repository-owner setting cannot be completed by the connected GitHub integration.
+## Next steps
+1. Verify the Pages URL in a normal browser and confirm the page renders; GitHub documents that Pages publication can take up to 10 minutes after deployment.
+2. Obtain authorized Cloudflare account access through a supported connection or have the account owner configure the Worker; do not store credentials in frontend files.
+3. Set `APP_ORIGIN` to the exact Pages origin, deploy Worker, test upstream connectivity and CORS from the real site.
+4. Only after Worker tests pass, configure the frontend API URL and publish a new static artifact.
+5. Configure the Telegram BotFather menu button only after the public URL and market proxy have been tested.
+6. A separate read-only authenticated API is still required before displaying personal bot signals, user settings or bot health.
 
-On iPhone: open the link above in Safari, sign in to GitHub, tap **Configure** or **Build and deployment**, choose **GitHub Actions** as the source, then save. If GitHub asks to select a publishing source, do not choose a branch; choose **GitHub Actions**.
-
-## Explicit publication approval
-The workflow `.github/workflows/miniapp-pages.yml` is manual-only. It runs only from `research/telegram-mini-app` and only when the boolean input `confirm_publication` is checked. The default is false; a run without approval does not publish.
-
-After the Pages source is enabled:
-1. Open https://github.com/danil0555/gold-bot/actions/workflows/miniapp-pages.yml
-2. Choose **Run workflow**.
-3. Select branch `research/telegram-mini-app`.
-4. Check `confirm_publication` only if public publication is approved.
-5. Start the workflow. The successful deployment output provides the exact HTTPS URL.
-
-Do not configure the BotFather menu button until the deployment URL has been verified. Do not publish production credentials, API secrets, private data, or real signal data in this static frontend.
+## Safety invariants
+- No FadeHost production changes, no bot runtime or DB changes, no strategy/risk changes.
+- No real orders; `REAL_TRADING_ENABLED=False` remains unchanged.
+- Never put Telegram bot token, BingX API secrets, private data, or DB files in the static site.
+- Do not configure BotFather until the HTTPS URL is actually verified.
