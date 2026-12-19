@@ -41,3 +41,17 @@ Recommended staged design:
 - Never enable real orders.
 - Do not alter Strategy A/B logic, risk settings, DB schema or main.py as part of the visual prototype.
 - Demo data must remain clearly labeled until live sources are verified.
+
+## Update: market data integration experiment (2026-12-20)
+- Frontend now supports a configurable read-only market API URL via the empty `gold-bot-market-api` meta tag. It does not call BingX directly from the browser by default.
+- When a verified API URL is configured, the frontend expects `{source, observed_at, items:[{symbol,last_price,change_24h_pct}]}`, displays live status and refreshes every 60 seconds. If no URL is configured or a request fails, it clearly stays in demo mode.
+- Official BingX docs confirm `GET /openApi/swap/v2/quote/ticker` is a public endpoint for 24-hour ticker data. However, the GitHub Actions runner received HTTP 403 from BingX. This proves only that the runner's egress was denied; it does not prove browser CORS behavior or that Cloudflare egress will also be denied.
+- Therefore direct browser access was removed as the default. Added an un-deployed Cloudflare Worker draft under `miniapp/worker/`:
+  - strict single-origin CORS allowlist configured by `APP_ORIGIN`;
+  - hard allowlist of the bot's 14 symbols;
+  - no credentials, no account routes, no order routes, no arbitrary upstream URL;
+  - 10-second edge cache and 8-second upstream timeout;
+  - sanitized upstream failure responses.
+- Worker is not deployed; upstream access from Cloudflare is unverified. Frontend API URL remains blank until an HTTPS frontend origin and Worker deployment have been reviewed.
+- CI workflow was updated to validate frontend and Worker syntax/security boundaries without assuming GitHub runner access to BingX. Previous live-endpoint smoke attempt failed at HTTP 403 and is not counted as a product test.
+- No FadeHost production changes, no Telegram bot changes, no DB changes, no trading-strategy/risk changes, no real orders.
