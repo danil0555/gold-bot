@@ -136,7 +136,7 @@ jobs:
           python-version: "3.13"
       - name: Install research dependencies
         run: python -m pip install --disable-pip-version-check -r requirements.txt
-      - name: Collect 7-day public BingX mark-price and funding pilot
+      - name: Collect 7-day public BingX mark-price, contract-price and funding pilot
         run: python -m scripts.collect_execution_data --days 7 --symbols BTC-USDT,ETH-USDT --output-dir research-output/execution-data
         timeout-minutes: 15
       - name: Upload execution-data pilot
