@@ -86,3 +86,12 @@ Recommended staged design:
 - The Pages workflow did not publish on the API configuration commit because its push trigger requires the explicit `[publish-approved-miniapp]` marker. The user had already explicitly approved public publication. This documentation commit carries that marker to trigger the previously approved publication.
 - Next: verify Pages deploy success and exact URL; then test the live Worker endpoint with the Pages Origin and confirm 14 symbols. Until browser CORS and successful ticker load are verified, do not claim live prices. Chart, sample signals, bot state and settings remain demo/static.
 - No FadeHost production, database, bot strategy, risk, or order changes. Real orders remain disabled.
+
+
+## Verified integration checkpoint — 2026-12-20
+- Pages publication from main completed successfully in run #50554250523. Public URL: https://danil0555.github.io/gold-bot/.
+- The main publishing workflow checks out research/telegram-mini-app and copies only miniapp/index.html, miniapp/styles.css, and miniapp/app.js; it does not publish Worker source or internal docs.
+- Live market proxy smoke test run #50554338101 completed successfully. It sent the exact Pages Origin to the deployed Worker, received HTTP success and matching CORS header, and validated all 14 symbol quotes. Log: Live proxy OK: 14 symbols; source=BingX public USDⓢ-M ticker.
+- Therefore the public market-data path is verified from GitHub Actions through Cloudflare Worker to BingX. Remaining unverified: actual rendering/data refresh in Telegram iOS WebView and BotFather menu-button configuration.
+- The Mini App is still a read-only market dashboard prototype. Ticker/watchlist can show live market data; chart, sample signals, bot state and settings remain demo/static. No authenticated API for personal signal history or account data exists.
+- User action still required once: configure BotFather menu button to open the public Pages URL. No production bot, DB, strategy, risk, or order code changed. Real orders remain disabled.
