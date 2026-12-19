@@ -93,3 +93,5 @@ Recommended staged design:
 - First approved Pages deployment attempt #50544723836 reached `configure-pages` but failed because Pages is not enabled for this repository (GitHub API returned Not Found). Updated workflow to try enabling Pages automatically; this requires repository administration permission. No public URL exists yet.
 
 - Retry note: Pages workflow now uses configure-pages enablement=true; awaiting a push-triggered deployment attempt with explicit approval marker.
+
+- Second approved publication attempt #50544762739 confirmed that GitHub Actions token has Pages: write but cannot create the Pages site: GitHub returned `Resource not accessible by integration`. This requires one repository-owner setting in Settings → Pages → Source → GitHub Actions. No deployment occurred and no public URL exists. Instructions for iPhone added to `miniapp/DEPLOYMENT.md`.
