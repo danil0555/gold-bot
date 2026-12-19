@@ -18,9 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate JavaScript syntax
-        run: node --check miniapp/app.js
-      - name: Validate prototype assets and safety labels
+      - name: Validate frontend and Worker JavaScript syntax
+        run: |
+          node --check miniapp/app.js
+          node --check miniapp/worker/src/index.js
+      - name: Validate static assets, API contract and security boundaries
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -29,43 +31,23 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
+          worker = (root / "worker/src/index.js").read_text()
+          worker_readme = (root / "worker/README.md").read_text()
           class Check(HTMLParser):
               pass
           Check().feed(html)
-          assert 'href="styles.css"' in html
-          assert 'src="app.js"' in html
+          assert 'href="styles.css"' in html and 'src="app.js"' in html
+          assert 'name="gold-bot-market-api" content=""' in html
           assert 'id="data-status"' in html and 'id="market-updated"' in html
           assert "DEMO" in html and "не торговый сигнал" in html
           assert "initData" not in js and "api-key" not in js.lower()
-          assert "open-api.bingx.com/openApi/swap/v2/quote/ticker" in js
+          assert "MARKET_API_URL" in js and "open-api.bingx.com" not in js
           assert "setInterval(loadLiveMarket,60000)" in js
-          assert "DEMO" in js and "CORS" in js
-          assert len(css) > 1000 and len(js) > 100
-          print("Mini App static and live-data checks passed.")
-          PY
-      - name: Smoke-test official public BingX ticker and browser CORS header
-        run: |
-          python - <<'PY'
-          import json
-          import urllib.request
-          url = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker"
-          req = urllib.request.Request(url, headers={
-              "Accept": "application/json",
-              "Origin": "https://miniapp-smoke-test.invalid",
-              "User-Agent": "gold-bot-miniapp-validation"
-          })
-          with urllib.request.urlopen(req, timeout=15) as response:
-              payload = json.loads(response.read().decode("utf-8"))
-              allow_origin = response.headers.get("Access-Control-Allow-Origin")
-              print("HTTP:", response.status)
-              print("CORS allow-origin:", allow_origin or "NOT PRESENT")
-          if str(payload.get("code")) != "0":
-              raise SystemExit(f"BingX business error: {payload.get('code')} {payload.get('msg')}")
-          data = payload.get("data")
-          rows = data if isinstance(data, list) else [data] if isinstance(data, dict) else []
-          symbols = {row.get("symbol") for row in rows if isinstance(row, dict)}
-          required = {"BTC-USDT", "ETH-USDT", "BNB-USDT"}
-          if not required.issubset(symbols):
-              raise SystemExit(f"Missing required tickers: {required - symbols}")
-          print(f"Public ticker OK: {len(symbols)} symbols. Browser CORS header: {allow_origin or 'unknown/absent'}.")
+          assert "CORS" in js
+          assert "APP_ORIGIN" in worker and "Access-Control-Allow-Origin" in worker
+          assert "upstream_status" in worker and "AbortController" in worker
+          assert "Place order" not in worker and "apiKey" not in worker
+          assert "not deployed" in worker_readme
+          assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
+          print("Mini App and read-only proxy static checks passed.")
           PY
