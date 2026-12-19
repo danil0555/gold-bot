@@ -123,7 +123,7 @@ jobs:
           if-no-files-found: warn
 
   collect-execution-data:
-    if: github.ref == 'refs/heads/research/execution-data-collector'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/execution-data-collector' && contains(github.event.head_commit.message, '[run-execution-pilot]')
     needs: syntax
     runs-on: ubuntu-latest
     timeout-minutes: 20
