@@ -1,6 +1,10 @@
 name: Nightly Gold Bot Research Loop
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/nightly-research.yml"
   schedule:
     - cron: "17 23 * * *"
       timezone: "Europe/Berlin"
