@@ -13,7 +13,9 @@ GitHub Pages is public on the internet. Publishing this build exposes only `inde
 A repository administrator must open:
 https://github.com/danil0555/gold-bot/settings/pages
 
-Under **Build and deployment → Source**, select **GitHub Actions** and save. GitHub documents this as a required setup step for custom Pages workflows.
+Under **Build and deployment → Source**, select **GitHub Actions** and save. The automatic enablement attempt from Actions was blocked with `Resource not accessible by integration`, so this one-time repository-owner setting cannot be completed by the connected GitHub integration.
+
+On iPhone: open the link above in Safari, sign in to GitHub, tap **Configure** or **Build and deployment**, choose **GitHub Actions** as the source, then save. If GitHub asks to select a publishing source, do not choose a branch; choose **GitHub Actions**.
 
 ## Explicit publication approval
 The workflow `.github/workflows/miniapp-pages.yml` is manual-only. It runs only from `research/telegram-mini-app` and only when the boolean input `confirm_publication` is checked. The default is false; a run without approval does not publish.
