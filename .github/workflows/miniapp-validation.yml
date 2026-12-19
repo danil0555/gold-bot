@@ -58,7 +58,7 @@ jobs:
           assert "inputs.confirm_publication == true" in deploy
           assert "refs/heads/research/telegram-mini-app" in deploy
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
-          assert "DEPLOYMENT.md" in deploy_doc and "public" in deploy_doc.lower()
+          assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
           print("Mini App and read-only proxy static checks passed.")
           PY
