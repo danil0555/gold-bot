@@ -60,3 +60,13 @@ Do not imitate paid-bot claims or display unverified profitability. Clearly labe
 - No real orders, no enabling Strategy C/D/E, no automatic strategy tuning.
 - No replacement or migration of the production SQLite database without a verified backup and explicit approval.
 - No assumption that adding an LLM improves expectancy; measure latency, cost, and out-of-sample benefit.
+
+
+## Production database path audit (2026-12-20)
+- Inspected `main.py` on production branch `main`.
+- Code defines `DB_PATH = Path(os.getenv("DB_PATH", "trading_bot_v9.db")).expanduser()`. Therefore, absent a runtime `DB_PATH` environment variable, the database path is relative to the process working directory, not guaranteed to be under FadeHost's persistent `/data` mount.
+- `BACKUP_DIR` defaults to a `backups` directory next to DB_PATH, so it has the same persistence uncertainty if DB_PATH is relative.
+- Startup calls `init_db()`; if the DB exists, the code performs backup and integrity verification before continuing. This is useful protection, but does not prove that the path is persistent or that a backup survives redeploy.
+- Runtime FadeHost environment variables and actual resolved path are not visible through repository source. Do not infer the deployed DB path from code alone.
+- Required next check: inspect FadeHost environment settings for DB_PATH and BACKUP_DIR, then confirm the resolved paths using logs or a safe read-only diagnostic. Do not change values yet. If unset, plan a controlled move to `/data/trading_bot_v9.db` and `/data/backups` only after a verified backup and explicit approval; stop app before any file replacement and never overwrite the existing DB blindly.
+- Run #50540520436 remains marked in_progress at last check; collection step had not completed and no artifact was available. Its collector step exceeded the workflow's configured 15-minute step timeout / 20-minute job timeout in observed status, so treat this as a possible hung or stale run, not successful data collection. Recheck job status/logs before rerunning; do not start overlapping collectors.
