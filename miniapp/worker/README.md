@@ -25,3 +25,9 @@ Deployed version: `e05dd88c-3a9f-424f-87f1-c1331b583e8f` (GitHub Actions run #50
 - Manual-only GitHub Actions workflow: `.github/workflows/miniapp-worker-deploy.yml`.
 - It requires explicit `confirm_worker_deploy` and runs only from `research/telegram-mini-app`.
 - Repository secrets are `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; values are never printed or committed.
+
+
+## Latest live verification (2026-12-20)
+GitHub Actions run #50554338101 successfully called the deployed Worker using the exact Pages Origin. It received all 14 approved symbols, validated positive finite last prices and finite 24h change values, and confirmed the Access-Control-Allow-Origin response. Log: Live proxy OK: 14 symbols; source=BingX public USDⓢ-M ticker.
+
+This confirms the deployed Worker can retrieve current public BingX ticker data from the CI runner and return it with the configured CORS origin. Telegram WebView/browser rendering and BotFather menu-button configuration remain separate, not-yet-verified steps.
