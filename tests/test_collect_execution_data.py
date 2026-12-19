@@ -82,6 +82,8 @@ def test_contract_kline_parser_accepts_bingx_array_rows_and_sorts():
     ]})
     assert frame["time"].tolist() == [base, base + 60_000]
     assert frame.iloc[0]["open"] == 100
+    assert frame.iloc[0]["volume"] == 12
+    assert frame["volume"].tolist() == [12, 10]
 
 
 def test_contract_price_collection_pages_forward():
@@ -102,6 +104,7 @@ def test_contract_price_collection_pages_forward():
     )
     assert pages == 2
     assert frame["time"].tolist() == [base, base + 60_000, base + 120_000, base + 180_000]
+    assert frame["volume"].tolist() == [50, 50, 50, 50]
     assert [call[0] for call in calls] == [KLINE_PATH, KLINE_PATH]
     assert calls[1][1]["startTime"] == base + 120_000
 
