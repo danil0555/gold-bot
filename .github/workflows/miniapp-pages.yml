@@ -28,10 +28,14 @@ jobs:
           ref: research/telegram-mini-app
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Assemble public frontend only (exclude Worker source and internal docs)
+        run: |
+          mkdir -p _site
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
       - name: Upload static Mini App only
         uses: actions/upload-pages-artifact@v3
         with:
-          path: miniapp
+          path: _site
       - name: Publish approved artifact
         id: deployment
         uses: actions/deploy-pages@v4
