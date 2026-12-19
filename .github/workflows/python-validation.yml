@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control, research/portfolio-random-control-365d]
   pull_request:
     branches: [main, research/market-walkforward-regimes, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle]
   workflow_dispatch:
@@ -104,11 +104,11 @@ jobs:
           path: research-output/microstructure_event_study.json
           if-no-files-found: warn
       - name: Run 365-day BingX walk-forward regime research
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay' || github.ref == 'refs/heads/research/portfolio-random-control')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay' || github.ref == 'refs/heads/research/portfolio-random-control' || github.ref == 'refs/heads/research/portfolio-random-control-365d')
         run: python -m scripts.market_walkforward --days 365 --universe 30 --min-quote-volume 5000000 --cost-bps 12 --threshold 0.58 --train-days 60 --validation-days 30 --test-days 30 --step-days 30
         timeout-minutes: 70
       - name: Upload walk-forward regime report
-        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay' || github.ref == 'refs/heads/research/portfolio-random-control')
+        if: always() && (github.ref == 'refs/heads/research/market-walkforward-regimes' || github.ref == 'refs/heads/research/hourly-candle-gap-integrity' || github.ref == 'refs/heads/research/walkforward-outlier-audit' || github.ref == 'refs/heads/research/portfolio-constrained-replay' || github.ref == 'refs/heads/research/portfolio-random-control' || github.ref == 'refs/heads/research/portfolio-random-control-365d')
         uses: actions/upload-artifact@v4
         with:
           name: market-walkforward-regimes-365d
