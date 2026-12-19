@@ -65,3 +65,13 @@
 - Frontend API meta URL was set to the deployed Worker endpoint in commit `106bb9fea01b68497f6f11bdce89c36c0dee9a1b`. The corresponding Pages publication and browser-level CORS/live-data verification are not yet confirmed.
 - Do not claim live prices until the published page is loaded and the Worker returns all 14 symbols with the expected CORS header. Signals, chart, bot status and settings remain demo/static; only the market ticker/watchlist can become live.
 - No FadeHost production, database, strategy, risk, or trading-order changes. Real orders remain disabled.
+
+
+## Verified current state — 2026-12-20 (supersedes earlier pending notes)
+- GitHub Pages was successfully published from the main workflow, which checks out the approved research/telegram-mini-app branch and copies only the three static frontend files. Successful run: #50554250523. Public URL: https://danil0555.github.io/gold-bot/.
+- The deployed Cloudflare Worker is https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev.
+- Live integration smoke test succeeded in Mini App validation run #50554338101: request sent with Origin: https://danil0555.github.io, HTTP response was successful, CORS header matched exactly, all 14 approved symbols were returned, and each price/change field passed numeric validation. Log reported: Live proxy OK: 14 symbols; source=BingX public USDⓢ-M ticker.
+- This verifies the Worker-to-BingX public ticker path from GitHub Actions and the configured CORS response. It does not yet verify the page loaded inside the Telegram iOS WebView or that Telegram's menu button has been configured.
+- Only market ticker/watchlist quotes are live-capable. Chart, sample LONG/SHORT cards, bot status and settings remain demo/static. There is no authenticated API for personal signals or bot data.
+- Next user-only setup: configure the Telegram BotFather menu button to open the public URL. Do not expose personal data or add order controls.
+- No FadeHost production, database, bot strategy/risk, or order changes; real orders remain disabled.
