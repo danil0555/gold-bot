@@ -82,3 +82,14 @@ If no rule passes, report that honestly; do not tune repeatedly against the same
 - Changes are on research/rule-based-benchmark; production/main unchanged.
 - Validation run #50485946883 queued/in progress for commit 3872f80fd454653c10f29f5470400aadeafdb7e3. Do not rely on code changes until CI passes.
 - Next: verify this CI; then add tests/logic to diagnose why 4h momentum emits zero signals and redesign portfolio replay with explicit capital, margin and mark-to-market assumptions before comparing account-level profitability.
+
+
+## Follow-up audit — 2026-12-19, 12:52 UTC
+
+- Confirmed root cause of zero 4h Momentum / BTC-regime Momentum signals: rule module requested `ret_4h`, but `market_research.py` feature schema has no `ret_4h` (it has 1h/3h/6h/12h/24h). Missing column became NaN.
+- Fixed in `scripts/rule_based_benchmark.py` commit `d57dea4e45cb6a9d2d3200a3d0e50fb0e7a54488`: exact horizon momentum now derives from per-symbol close `pct_change(horizon)`, using only completed bars.
+- Regression test in `tests/test_rule_based_benchmark.py` verifies no `ret_4h` field is present and 4h Momentum/BTC-regime signals are emitted; latest test commit `9d5e6d797c0f04993c0fc9bd76fcd574d751272a`.
+- Latest CI run #50489585653: compile, safe-default import, deterministic strategy/research tests, and EVAA helper tests passed. 365-day BingX walk-forward step is still running; artifact not yet uploaded. Earlier queued commits were auto-cancelled by newer commits; latest run is the one to track.
+- Rechecked target timing in `market_research.py`: signal after candle t close, entry next candle open (t+1), exit close of candle t+h (actual close time t+h+1). Portfolio replay's stated exit timestamp t+(h+1) is consistent.
+- Remaining portfolio replay limitation: fixed 20% initial-equity notional per trade with no margin/maintenance-margin/liquidation or intratrade mark-to-market. It can produce negative equity and is diagnostic only; must not be used as account P&L or strategy acceptance evidence.
+- Next: wait for #50489585653, parse its 365-day report, verify 4h rule signal counts/fold distribution and cost sensitivity; then design a separate explicit margin/liquidation replay with conservative assumptions and intrabar OHLC path checks. No production changes.
