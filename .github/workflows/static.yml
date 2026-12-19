@@ -1,6 +1,8 @@
 name: Publish Telegram Mini App (approved static files only)
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_publication:
@@ -20,7 +22,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]'))
     runs-on: ubuntu-latest
     environment:
       name: github-pages
