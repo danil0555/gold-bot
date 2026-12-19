@@ -3,9 +3,12 @@ import pytest
 
 from scripts.collect_execution_data import (
     FUNDING_PATH,
+    KLINE_PATH,
     MARK_PATH,
+    collect_contract_price_history,
     collect_funding_history,
     collect_mark_price_history,
+    parse_contract_klines,
 )
 
 
@@ -66,3 +69,32 @@ def test_funding_collection_sorts_settlements_and_uses_bounded_windows(monkeypat
     assert frame["funding_time"].tolist() == [4, 8]
     assert calls[0][0] == FUNDING_PATH
     assert calls[0][1]["limit"] == 1000
+
+def test_contract_kline_parser_accepts_bingx_array_rows_and_sorts():
+    frame = parse_contract_klines({"data": [
+        [120_000, "102", "104", "101", "103", "10"],
+        [60_000, "100", "103", "99", "102", "12"],
+    ]})
+    assert frame["time"].tolist() == [60_000, 120_000]
+    assert frame.iloc[0]["open"] == 100
+
+
+def test_contract_price_collection_pages_forward():
+    calls = []
+
+    def fake_fetch(path, params):
+        calls.append((path, dict(params)))
+        start = params["startTime"]
+        end = params["endTime"] + 1
+        rows = []
+        for stamp in range(start, min(end, start + 2 * 60_000), 60_000):
+            rows.append([stamp, "100", "102", "99", "101", "50"])
+        return {"code": 0, "data": rows}
+
+    frame, pages = collect_contract_price_history(
+        "BTC-USDT", 0, 4 * 60_000, fake_fetch, page_limit=2
+    )
+    assert pages == 2
+    assert frame["time"].tolist() == [0, 60_000, 120_000, 180_000]
+    assert [call[0] for call in calls] == [KLINE_PATH, KLINE_PATH]
+    assert calls[1][1]["startTime"] == 120_000
