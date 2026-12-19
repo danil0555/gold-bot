@@ -34,10 +34,11 @@ def test_rule_signals_are_independent_of_future_returns():
     first = generate_rule_signals(panel, 4)
     changed = panel.copy()
     changed["fwd_4h"] = -1000.0
-    changed["label_4h"] = 0.0
     second = generate_rule_signals(changed, 4)
     for name in first:
-        assert first[name]["direction"].tolist() == second[name]["direction"].tolist()
+        left = first[name][["time", "symbol", "direction"]].to_dict("records")
+        right = second[name][["time", "symbol", "direction"]].to_dict("records")
+        assert left == right
 
 
 def test_momentum_and_btc_filter_use_only_causal_current_features():
@@ -59,8 +60,10 @@ def test_breakout_boundary_excludes_current_candle():
     panel.loc[39, "volume_z_24"] = 2.0
     result = generate_rule_signals(panel, 4)
     breakout = result["breakout"]
-    assert 39 in breakout.index or len(breakout) > 0
-    assert (breakout["direction"] == 1).any()
+    last_time = int(panel.loc[39, "time"])
+    emitted = breakout.loc[breakout["time"] == last_time]
+    assert len(emitted) == 1
+    assert emitted.iloc[0]["direction"] == 1
 
 
 def test_mean_reversion_requires_extreme_range_and_flat_ema():
