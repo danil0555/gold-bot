@@ -1,6 +1,6 @@
 name = "gold-bot-miniapp-market-proxy"
 main = "src/index.js"
-compatibility_date = "2026-12-20"
+compatibility_date = "2026-12-18"
 
 [vars]
 # Browser origin only (scheme + host; no /gold-bot/ path).
