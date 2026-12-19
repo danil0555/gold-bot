@@ -39,6 +39,8 @@ jobs:
           Check().feed(html)
           assert 'href="styles.css"' in html and 'src="app.js"' in html
           assert 'name="gold-bot-market-api" content=""' in html
+          assert 'https://telegram.org/js/telegram-web-app.js?62' in html
+          assert 'telegramApp.ready()' in js and 'telegramApp.expand()' in js
           assert 'id="data-status"' in html and 'id="market-updated"' in html
           assert "DEMO" in html and "не торговый сигнал" in html
           assert "initData" not in js and "api-key" not in js.lower()
