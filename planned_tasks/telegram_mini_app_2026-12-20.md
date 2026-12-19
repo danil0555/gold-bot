@@ -76,3 +76,13 @@ Recommended staged design:
 - Cloudflare authorization docs state that creating a new Worker requires Workers Admin; for a pre-created Worker, per-Worker Editor scope can narrow subsequent deploy access. Source: https://developers.cloudflare.com/workers/authorization/workers/.
 - GitHub Pages terms restrict use as free hosting for a site primarily providing commercial SaaS or facilitating commercial transactions. Keep the current Pages deployment as a demo/preview only; reassess hosting before operational/commercial launch. Source: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits.
 - Mini App CI validation #50546779249 succeeded after adding manual Worker deployment workflow and static security assertions. Worker remains undeployed; no Cloudflare credentials or account were supplied.
+
+
+## Status update — 2026-12-20: market proxy deployment completed
+- Cloudflare Worker deploy workflow run #50553546521, attempt 2, completed successfully: https://github.com/danil0555/gold-bot/actions/runs/50553546521.
+- The deployed Worker is `https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev`; Wrangler deployment step succeeded. Repository Worker tests passed.
+- Frontend API meta URL now points to `https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/api/v1/ticker`.
+- Mini App validation passed after updating the static assertion to expect the configured proxy URL (run #50553740384).
+- The Pages workflow did not publish on the API configuration commit because its push trigger requires the explicit `[publish-approved-miniapp]` marker. The user had already explicitly approved public publication. This documentation commit carries that marker to trigger the previously approved publication.
+- Next: verify Pages deploy success and exact URL; then test the live Worker endpoint with the Pages Origin and confirm 14 symbols. Until browser CORS and successful ticker load are verified, do not claim live prices. Chart, sample signals, bot state and settings remain demo/static.
+- No FadeHost production, database, bot strategy, risk, or order changes. Real orders remain disabled.
