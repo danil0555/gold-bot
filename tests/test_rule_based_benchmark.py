@@ -16,7 +16,6 @@ def _panel(n=40):
         "close": close,
         "volume": np.ones(n),
         "ret_1h": np.full(n, 0.002),
-        "ret_4h": np.full(n, 0.008),
         "ret_12h": np.full(n, 0.02),
         "ret_24h": np.full(n, 0.04),
         "atr_pct_14": np.full(n, 0.01),
@@ -43,6 +42,9 @@ def test_rule_signals_are_independent_of_future_returns():
 
 def test_momentum_and_btc_filter_use_only_causal_current_features():
     panel = _panel()
+    # The production feature schema has no ret_4h column. Momentum must derive
+    # the exact four-hour return from close rather than silently emit no signals.
+    assert "ret_4h" not in panel.columns
     result = generate_rule_signals(panel, 4)
     assert len(result["momentum"]) == len(panel)
     assert (result["momentum"]["direction"] == 1).all()
