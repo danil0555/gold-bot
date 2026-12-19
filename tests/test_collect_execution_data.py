@@ -33,7 +33,7 @@ def test_mark_price_collection_pages_forward_without_overlap():
     assert pages == 2
     assert frame["time"].tolist() == [0, 60_000, 120_000, 180_000]
     assert [call[0] for call in calls] == [MARK_PATH, MARK_PATH]
-    assert calls[1][1]["startTime"] == 120_000
+    assert calls[1][1]["startTime"] == base + 120_000
 
 
 def test_mark_price_collection_stops_on_empty_page_and_reports_partial_rows():
@@ -71,11 +71,12 @@ def test_funding_collection_sorts_settlements_and_uses_bounded_windows(monkeypat
     assert calls[0][1]["limit"] == 1000
 
 def test_contract_kline_parser_accepts_bingx_array_rows_and_sorts():
+    base = 1_700_000_000_000
     frame = parse_contract_klines({"data": [
-        [120_000, "102", "104", "101", "103", "10"],
-        [60_000, "100", "103", "99", "102", "12"],
+        [base + 60_000, "102", "104", "101", "103", "10"],
+        [base, "100", "103", "99", "102", "12"],
     ]})
-    assert frame["time"].tolist() == [60_000, 120_000]
+    assert frame["time"].tolist() == [base, base + 60_000]
     assert frame.iloc[0]["open"] == 100
 
 
@@ -91,10 +92,11 @@ def test_contract_price_collection_pages_forward():
             rows.append([stamp, "100", "102", "99", "101", "50"])
         return {"code": 0, "data": rows}
 
+    base = 1_700_000_000_000
     frame, pages = collect_contract_price_history(
-        "BTC-USDT", 0, 4 * 60_000, fake_fetch, page_limit=2
+        "BTC-USDT", base, base + 4 * 60_000, fake_fetch, page_limit=2
     )
     assert pages == 2
-    assert frame["time"].tolist() == [0, 60_000, 120_000, 180_000]
+    assert frame["time"].tolist() == [base, base + 60_000, base + 120_000, base + 180_000]
     assert [call[0] for call in calls] == [KLINE_PATH, KLINE_PATH]
     assert calls[1][1]["startTime"] == 120_000
