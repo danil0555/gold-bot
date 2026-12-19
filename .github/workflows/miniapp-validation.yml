@@ -1,0 +1,42 @@
+name: Mini App prototype validation
+on:
+  push:
+    branches:
+      - research/telegram-mini-app
+    paths:
+      - "miniapp/**"
+      - ".github/workflows/miniapp-validation.yml"
+  pull_request:
+    paths:
+      - "miniapp/**"
+      - ".github/workflows/miniapp-validation.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: node --check miniapp/app.js
+      - name: Validate prototype assets and safety labels
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          root = Path("miniapp")
+          html = (root / "index.html").read_text()
+          css = (root / "styles.css").read_text()
+          js = (root / "app.js").read_text()
+          class Check(HTMLParser):
+              pass
+          Check().feed(html)
+          assert 'href="styles.css"' in html
+          assert 'src="app.js"' in html
+          assert "DEMO" in html and "не торговый сигнал" in html
+          assert "initData" not in js and "api-key" not in js.lower()
+          assert "fetch(" not in js
+          assert len(css) > 1000 and len(js) > 100
+          print("Mini App static prototype checks passed.")
+          PY
