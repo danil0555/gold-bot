@@ -284,11 +284,14 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
         contract, contract_pages = collect_contract_price_history(symbol, start_ms, end_ms, fetch_json)
         times = set(int(x) for x in mark["time"].tolist())
         contract_times = set(int(x) for x in contract["time"].tolist())
-        missing = expected_bars - len(times)
-        gaps = []
-        if missing:
-            expected = range(start_ms, end_ms, MINUTE_MS)
-            gaps = [t for t in expected if t not in times][:50]
+        expected_timestamps = set(range(start_ms, end_ms, MINUTE_MS))
+        missing_mark_timestamps = sorted(expected_timestamps - times)
+        missing_contract_timestamps = sorted(expected_timestamps - contract_times)
+        unexpected_mark_timestamps = sorted(times - expected_timestamps)
+        unexpected_contract_timestamps = sorted(contract_times - expected_timestamps)
+        # Compare exact timestamp keys, not just row counts: equal counts can hide
+        # one missing bar and one unexpected bar in a malformed vendor response.
+        mark_contract_mismatch = sorted(times ^ contract_times)
         for row in mark.to_dict("records"):
             mark_rows.append({"symbol": symbol, **row})
         for row in contract.to_dict("records"):
@@ -300,15 +303,21 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
             "mark_rows": len(mark),
             "mark_pages": mark_pages,
             "expected_1m_bars": expected_bars,
-            "missing_1m_bars": missing,
-            "coverage_pct": round(100.0 * len(times) / expected_bars, 5) if expected_bars else 0.0,
+            "missing_1m_bars": len(missing_mark_timestamps),
+            "missing_1m_timestamps_ms_sample": missing_mark_timestamps[:50],
+            "unexpected_1m_timestamps_ms_sample": unexpected_mark_timestamps[:50],
+            "coverage_pct": round(100.0 * len(times & expected_timestamps) / expected_bars, 5) if expected_bars else 0.0,
             "first_mark_time_ms": int(mark["time"].min()) if not mark.empty else None,
             "last_mark_time_ms": int(mark["time"].max()) if not mark.empty else None,
             "first_missing_timestamps_ms_sample": gaps,
             "contract_rows": len(contract),
             "contract_pages": contract_pages,
-            "contract_missing_1m_bars": expected_bars - len(contract_times),
-            "contract_coverage_pct": round(100.0 * len(contract_times) / expected_bars, 5) if expected_bars else 0.0,
+            "contract_missing_1m_bars": len(missing_contract_timestamps),
+            "contract_missing_1m_timestamps_ms_sample": missing_contract_timestamps[:50],
+            "contract_unexpected_1m_timestamps_ms_sample": unexpected_contract_timestamps[:50],
+            "contract_coverage_pct": round(100.0 * len(contract_times & expected_timestamps) / expected_bars, 5) if expected_bars else 0.0,
+            "mark_contract_timestamp_mismatch_count": len(mark_contract_mismatch),
+            "mark_contract_timestamp_mismatch_ms_sample": mark_contract_mismatch[:50],
             "first_contract_time_ms": int(contract["time"].min()) if not contract.empty else None,
             "last_contract_time_ms": int(contract["time"].max()) if not contract.empty else None,
             "funding_rows": len(funding),
