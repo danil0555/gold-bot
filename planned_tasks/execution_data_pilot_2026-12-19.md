@@ -40,3 +40,14 @@ Funding over the 21 returned settlements:
 5. Require longer multi-regime data and independent walk-forward validation before any strategy promotion.
 
 Production remains unchanged. Real orders remain disabled.
+
+
+## Follow-up audit — 2026-12-19
+
+- Re-inspected the downloaded artifact from run #50504453194, not only its manifest.
+- Confirmed 20,160 contract bars and 20,160 mark bars; BTC and ETH each have 10,080 of each, with exact matching symbol/minute keys in the delivered CSVs.
+- Confirmed 42 funding rows total: 21 per symbol, unique settlements spaced 8 hours apart.
+- Recomputed the seven-day descriptive basis and funding summaries recorded above from the compressed CSVs. These are descriptive data checks, not executable spread or strategy evidence.
+- Found a manifest weakness: contract coverage was counted, but explicit missing/unexpected contract timestamp samples and exact mark-vs-contract timestamp-key mismatch counts were not emitted. Fixed this on the research branch; added a regression test with a deliberately missing contract minute.
+- Latest collector pilot remains the verified baseline; the new coverage change has not yet been CI-validated. Do not treat it as passed until the next fast CI run completes.
+- Next: verify the new collector regression test in CI; then build the isolated minute-level replay using contract OHLC for conservative fill proxy, mark OHLC for mark-triggered stop/liquidation checks, and funding settlement timestamps. Keep spread/slippage as scenario assumptions and do not infer liquidation tiers.
