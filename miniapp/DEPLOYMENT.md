@@ -75,3 +75,28 @@
 - Only market ticker/watchlist quotes are live-capable. Chart, sample LONG/SHORT cards, bot status and settings remain demo/static. There is no authenticated API for personal signals or bot data.
 - Next user-only setup: configure the Telegram BotFather menu button to open the public URL. Do not expose personal data or add order controls.
 - No FadeHost production, database, bot strategy/risk, or order changes; real orders remain disabled.
+
+
+## Authoritative checkpoint — 2026-12-20, Telegram launch confirmed
+
+This section supersedes earlier pending notes above where they conflict.
+
+- The user completed BotFather `/setmenubutton` for `@ZolotoAnalitiiikBot`, supplied the HTTPS project URL, and confirmed that the Mini App opens successfully inside Telegram.
+- Public Mini App URL: https://danil0555.github.io/gold-bot/
+- Cloudflare Worker `gold-bot-miniapp-market-proxy` is deployed at https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev.
+- GitHub Actions run #50554338101 succeeded. Its live smoke test sent the exact allowed browser Origin, received HTTP success and the matching CORS header, and validated numeric ticker data for all 14 configured symbols. Log: `Live proxy OK: 14 symbols`.
+- Frontend source on `research/telegram-mini-app` is configured to poll this proxy every 60 seconds. The user's confirmation that the app opens in Telegram proves the Telegram menu launch path; it does not by itself prove every iOS WebView refresh cycle. The CI smoke test proves the Worker-to-BingX data path and CORS response from the Actions runner.
+- Only market ticker/watchlist data is intended to be live. The chart, example LONG/SHORT cards, bot state, and settings remain demo/static. No API currently reads production `signals` or `signal_events`.
+- The API contract remains a design document, not an implemented backend. There is no Telegram `initData` validation server, no personal signal endpoint, and no authenticated bot-health endpoint.
+- Production `main.py`, FadeHost deployment, SQLite database, strategy/risk settings, and order execution were not changed. Real orders remain disabled.
+
+## Next engineering phase: authenticated read-only bot data
+
+Do not expose SQLite or add a public unauthenticated signals endpoint. The production bot uses aiogram long polling and a local SQLite database; a separate host cannot be assumed to share that database. Before implementation:
+1. Prove the actual FadeHost process/port model and whether an additional HTTP listener is supported without destabilizing polling or exceeding the 256 MB memory limit.
+2. Compare two isolated designs: (a) a minimal read-only HTTP endpoint in the existing bot process using the already-installed aiohttp, versus (b) a signed outbound snapshot relay to Cloudflare storage. Do not select either until data ownership, authentication, failure behavior, and secret handling are reviewed.
+3. In either design, validate raw Telegram WebApp `initData` server-side (HMAC using the bot token, auth_date freshness, constant-time comparison); never trust `initDataUnsafe` as authorization.
+4. Expose only an explicit allowlist from `signals` and sanitized health timestamps. Exclude user IDs, user settings, risk profiles, credentials, raw SQL errors and all order/trading controls.
+5. Build fixture-based tests first. Deploy only after separate user approval; no production changes in this phase without review.
+
+The Worker CORS allowlist is not user authentication. It is safe only for public ticker data. Never put personal bot data behind that CORS rule alone.
