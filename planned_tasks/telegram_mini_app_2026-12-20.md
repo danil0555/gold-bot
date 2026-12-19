@@ -67,3 +67,12 @@ Recommended staged design:
 - It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow.
 - No Cloudflare credentials are currently configured or verified. The workflow has not been dispatched and no Worker deployment has been performed.
 - Creating a new Worker generally requires Cloudflare Workers product `Admin` permission; editing/deploying an already-created Worker can use `Editor` scoped to that Worker. Use the narrowest account/Worker scope possible. See Cloudflare authorization docs.
+
+
+## Hosting and account decision research (2026-12-20)
+- User likely does not have a Cloudflare account yet; do not assume one exists and do not deploy anything until account authorization is available.
+- Official Cloudflare docs currently list Workers Free at 100,000 requests/day and 10 ms CPU per HTTP request. A single client polling every 60 seconds is about 1,440 requests/day before cache effects; adequate for a small pilot, but aggregate usage must be monitored. Sources: https://developers.cloudflare.com/workers/platform/limits/ and https://www.cloudflare.com/plans/developer-platform-pricing/.
+- Cloudflare's official Wrangler GitHub Action v4 supports deployment from GitHub Actions with API token/account ID stored as GitHub Secrets. Source: https://github.com/cloudflare/wrangler-action.
+- Cloudflare authorization docs state that creating a new Worker requires Workers Admin; for a pre-created Worker, per-Worker Editor scope can narrow subsequent deploy access. Source: https://developers.cloudflare.com/workers/authorization/workers/.
+- GitHub Pages terms restrict use as free hosting for a site primarily providing commercial SaaS or facilitating commercial transactions. Keep the current Pages deployment as a demo/preview only; reassess hosting before operational/commercial launch. Source: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits.
+- Mini App CI validation #50546779249 succeeded after adding manual Worker deployment workflow and static security assertions. Worker remains undeployed; no Cloudflare credentials or account were supplied.
