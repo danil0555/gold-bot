@@ -6,6 +6,7 @@ on:
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"
+      - ".github/workflows/miniapp-pages.yml"
   pull_request:
     paths:
       - "miniapp/**"
@@ -34,6 +35,8 @@ jobs:
           js = (root / "app.js").read_text()
           worker = (root / "worker/src/index.js").read_text()
           worker_readme = (root / "worker/README.md").read_text()
+          deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
+          deploy_doc = (root / "DEPLOYMENT.md").read_text()
           class Check(HTMLParser):
               pass
           Check().feed(html)
@@ -51,6 +54,11 @@ jobs:
           assert "upstream_status" in worker and "AbortController" in worker
           assert "Place order" not in worker and "apiKey" not in worker
           assert "not deployed" in worker_readme
+          assert "workflow_dispatch:" in deploy and "default: false" in deploy
+          assert "inputs.confirm_publication == true" in deploy
+          assert "refs/heads/research/telegram-mini-app" in deploy
+          assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
+          assert "DEPLOYMENT.md" in deploy_doc and "public" in deploy_doc.lower()
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
           print("Mini App and read-only proxy static checks passed.")
           PY
