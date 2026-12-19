@@ -95,3 +95,28 @@ Recommended staged design:
 - Therefore the public market-data path is verified from GitHub Actions through Cloudflare Worker to BingX. Remaining unverified: actual rendering/data refresh in Telegram iOS WebView and BotFather menu-button configuration.
 - The Mini App is still a read-only market dashboard prototype. Ticker/watchlist can show live market data; chart, sample signals, bot state and settings remain demo/static. No authenticated API for personal signal history or account data exists.
 - User action still required once: configure BotFather menu button to open the public Pages URL. No production bot, DB, strategy, risk, or order code changed. Real orders remain disabled.
+
+
+## Authoritative checkpoint — Telegram launch confirmed (2026-12-20)
+
+This section supersedes earlier pending setup notes above where they conflict.
+
+- User completed BotFather `/setmenubutton` for `@ZolotoAnalitiiikBot` and confirmed: the Mini App opens inside Telegram.
+- Public URL: https://danil0555.github.io/gold-bot/
+- Cloudflare Worker deployed: https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev
+- Live public ticker smoke test #50554338101 passed: exact CORS origin, HTTP success, all 14 approved symbols and numeric price/change fields; output `Live proxy OK: 14 symbols`.
+- The Mini App frontend is configured to request the Worker every 60 seconds and only display LIVE after all 14 symbols validate. User confirms the Telegram launch path; CI confirms the public ticker proxy path. These are separate checks.
+- Current live scope is market ticker/watchlist only. Chart, sample LONG/SHORT signal cards, bot status and settings remain demo/static. Personal Strategy B signals and signal history are not connected.
+- No Telegram initData verification backend exists yet. The API contract is still proposed, not implemented.
+- No production main.py, FadeHost, DB, strategy, risk, or order changes. Real orders remain disabled.
+
+## Next phase — secure read-only signals API (not yet implemented)
+
+Before writing or deploying an API:
+1. Inspect FadeHost's actual process/port behavior and resource constraints. Current production bot runs aiogram long polling and local SQLite; do not assume another host can read its DB.
+2. Compare a minimal aiohttp listener in the existing process against a signed outbound snapshot relay to Cloudflare storage. Assess 256 MB memory, availability, consistency, auth, secrets and failure modes before selecting.
+3. Require server-side validation of raw Telegram WebApp initData (HMAC, auth_date age limit, constant-time comparison); never trust initDataUnsafe.
+4. Return only an explicit read-only allowlist of signal fields and sanitized bot health. Never expose users, risk profiles, settings, credentials, DB paths or order endpoints.
+5. Implement fixture-based tests and review the threat model before any deployment.
+
+The Worker CORS rule is only a browser-origin restriction, not authentication. It must not be used to protect personal signals. Keep all personal-data API routes absent until proper auth is implemented.
