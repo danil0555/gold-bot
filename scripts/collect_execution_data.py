@@ -88,7 +88,7 @@ def collect_mark_price_history(symbol: str, start_ms: int, end_ms: int, fetch_js
     cursor = start_ms
     pages = 0
     frames = []
-    max_pages = math.ceil((end_ms - start_ms) / (page_limit * MINUTE_MS)) + 3
+    max_pages = math.ceil((end_ms - start_ms) / (min(page_limit, 500) * MINUTE_MS)) + 5
     while cursor < end_ms:
         page_end = min(end_ms, cursor + page_limit * MINUTE_MS)
         payload = fetch_json(MARK_PATH, {
@@ -114,9 +114,6 @@ def collect_mark_price_history(symbol: str, start_ms: int, end_ms: int, fetch_js
         pages += 1
         if pages > max_pages:
             raise RuntimeError(f"{symbol}: exceeded safe mark-price page count")
-        if len(frame) < page_limit and cursor < page_end:
-            # Short page means the API has no more records in this time range.
-            break
     if not frames:
         import pandas as pd
         return pd.DataFrame(columns=["time", "open", "high", "low", "close"]), pages
