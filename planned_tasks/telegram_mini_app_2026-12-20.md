@@ -91,3 +91,5 @@ Recommended staged design:
 - Publication attempt is initiated by the explicitly approved commit marker. If Pages is not enabled for this repository, the GitHub Pages deployment action will report that prerequisite; no deployment URL will be claimed until the action succeeds.
 
 - First approved Pages deployment attempt #50544723836 reached `configure-pages` but failed because Pages is not enabled for this repository (GitHub API returned Not Found). Updated workflow to try enabling Pages automatically; this requires repository administration permission. No public URL exists yet.
+
+- Retry note: Pages workflow now uses configure-pages enablement=true; awaiting a push-triggered deployment attempt with explicit approval marker.
