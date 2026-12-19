@@ -60,3 +60,7 @@ The bot currently uses aiogram long polling in `main.py`; it does not expose an 
 - Stale-data and disconnected states visible in UI.
 - No trading endpoints; real orders remain disabled.
 - Production changes isolated behind explicit review and approval.
+
+
+## Public BingX market-data source
+The current official BingX swap API documents `GET /openApi/swap/v2/quote/ticker` on `https://open-api.bingx.com` as a public endpoint returning 24-hour price-change statistics and latest trade price. The official reference labels it public and says no signature is required. This is a candidate source for the watchlist; browser CORS behavior must still be tested before using direct frontend fetch. If CORS is not supported or reliable, proxy only this public data through a small cache with conservative polling. Never move private credentials into the browser.
