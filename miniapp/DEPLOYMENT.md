@@ -32,7 +32,7 @@
 ## Next steps
 1. Verify the Pages URL in a normal browser and confirm the page renders; GitHub documents that Pages publication can take up to 10 minutes after deployment.
 2. Obtain authorized Cloudflare account access through a supported connection or have the account owner configure the Worker; do not store credentials in frontend files.
-3. Set `APP_ORIGIN` to the exact Pages origin, deploy Worker, test upstream connectivity and CORS from the real site.
+3. Set `APP_ORIGIN` to `https://danil0555.github.io` (scheme + host only; do not include `/gold-bot/` or a trailing path). Browsers send the origin without the project path in the CORS `Origin` header. Deploy Worker, then test upstream connectivity and CORS from the real site.
 4. Only after Worker tests pass, configure the frontend API URL and publish a new static artifact.
 5. Configure the Telegram BotFather menu button only after the public URL and market proxy have been tested.
 6. A separate read-only authenticated API is still required before displaying personal bot signals, user settings or bot health.
