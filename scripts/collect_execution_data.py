@@ -22,6 +22,7 @@ from scripts.execution_cost_model import parse_funding_history, parse_mark_price
 
 BASE = "https://open-api.bingx.com"
 MARK_PATH = "/openApi/swap/v1/market/markPriceKlines"
+KLINE_PATH = "/openApi/swap/v3/quote/klines"
 FUNDING_PATH = "/openApi/swap/v2/quote/fundingRate"
 MINUTE_MS = 60_000
 DAY_MS = 86_400_000
@@ -78,6 +79,79 @@ def get_json(path: str, params: dict, limiter: RateLimiter, retries: int = 3) ->
         if attempt + 1 < retries:
             time.sleep(min(2 ** attempt, 8))
     raise RuntimeError(f"Request failed for {path}: {last_error}") from last_error
+
+
+def parse_contract_klines(payload: dict):
+    """Parse BingX contract-price 1m klines returned as arrays or objects."""
+    import pandas as pd
+    data = payload.get("data", [])
+    if not isinstance(data, list):
+        raise ValueError("contract kline data must be a list")
+    rows = []
+    for item in data:
+        if isinstance(item, (list, tuple)) and len(item) >= 5:
+            stamp = int(float(item[0]))
+            values = [float(item[i]) for i in range(1, 5)]
+        elif isinstance(item, dict):
+            stamp_value = item.get("openTime", item.get("time", item.get("timestamp")))
+            if stamp_value is None:
+                raise ValueError("contract kline missing open timestamp")
+            stamp = int(float(stamp_value))
+            values = [float(item[key]) for key in ("open", "high", "low", "close")]
+        else:
+            raise ValueError("malformed contract kline row")
+        if stamp < 10_000_000_000:
+            stamp *= 1000
+        if not all(math.isfinite(value) and value > 0 for value in values):
+            raise ValueError("invalid contract kline OHLC")
+        op, high, low, close = values
+        if low > min(op, close) or high < max(op, close) or low > high:
+            raise ValueError("inconsistent contract kline OHLC")
+        rows.append({"time": stamp, "open": op, "high": high, "low": low, "close": close})
+    frame = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close"])
+    if frame.empty:
+        return frame
+    if frame["time"].duplicated().any():
+        raise ValueError("duplicate contract kline timestamps")
+    return frame.sort_values("time").reset_index(drop=True)
+
+
+def collect_contract_price_history(symbol: str, start_ms: int, end_ms: int, fetch_json,
+                                   page_limit: int = MARK_PAGE_LIMIT):
+    """Fetch completed 1m last/contract-price candles for conservative fill estimates."""
+    if start_ms < 0 or end_ms <= start_ms or page_limit < 1 or page_limit > MARK_PAGE_LIMIT:
+        raise ValueError("invalid contract-price collection range or page limit")
+    cursor = start_ms
+    pages = 0
+    frames = []
+    max_pages = math.ceil((end_ms - start_ms) / (min(page_limit, 500) * MINUTE_MS)) + 5
+    while cursor < end_ms:
+        page_end = min(end_ms, cursor + page_limit * MINUTE_MS)
+        payload = fetch_json(KLINE_PATH, {
+            "symbol": symbol, "interval": "1m", "startTime": cursor,
+            "endTime": page_end - 1, "limit": page_limit, "timeZone": "0",
+        })
+        frame = parse_contract_klines(payload)
+        if frame.empty:
+            break
+        frame = frame[(frame["time"] >= cursor) & (frame["time"] < page_end)].copy()
+        if frame.empty:
+            raise RuntimeError(f"{symbol}: contract API returned candles outside requested page")
+        frames.append(frame)
+        next_cursor = int(frame["time"].max()) + MINUTE_MS
+        if next_cursor <= cursor:
+            raise RuntimeError(f"{symbol}: contract-price pagination did not advance")
+        cursor = next_cursor
+        pages += 1
+        if pages > max_pages:
+            raise RuntimeError(f"{symbol}: exceeded safe contract-price page count")
+    import pandas as pd
+    if not frames:
+        return pd.DataFrame(columns=["time", "open", "high", "low", "close"]), pages
+    result = pd.concat(frames, ignore_index=True).sort_values("time").reset_index(drop=True)
+    if result["time"].duplicated().any():
+        raise RuntimeError(f"{symbol}: duplicate timestamps across contract-price pages")
+    return result, pages
 
 
 def collect_mark_price_history(symbol: str, start_ms: int, end_ms: int, fetch_json,
@@ -174,15 +248,19 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
         raise ValueError("days must be between 1 and 360 (BingX guaranteed 1m mark history)")
     mark_limiter = RateLimiter(mark_rps)
     funding_limiter = RateLimiter(funding_rps)
+    klines_limiter = RateLimiter(0.9)
     if fetch_json is None:
         def fetch_json(path, params):
-            limiter = funding_limiter if path == FUNDING_PATH else mark_limiter
+            limiter = funding_limiter if path == FUNDING_PATH else (
+                klines_limiter if path == KLINE_PATH else mark_limiter
+            )
             return get_json(path, params, limiter)
 
     end_ms = (int(time.time() * 1000) // MINUTE_MS) * MINUTE_MS
     start_ms = end_ms - days * DAY_MS
     output_dir.mkdir(parents=True, exist_ok=True)
     mark_rows = []
+    contract_rows = []
     funding_rows = []
     manifest = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
@@ -195,7 +273,8 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
         "days_requested": days,
         "symbols": {},
         "limitations": [
-            "Mark-price OHLC is not tick-by-tick execution data.",
+            "Mark-price and contract-price OHLC are not tick-by-tick execution or fill data.",
+            "Contract-price OHLC is only a conservative fill proxy; spread, queue position, and slippage remain unobserved.",
             "When stop and target are both touched within one 1m candle, downstream replay must assume the adverse stop first.",
             "Funding records are settled rates; a position is charged only if it is open at settlement.",
             "No account-specific fees, spread, slippage, fills, margin tier, or liquidation rules are inferred here.",
@@ -204,7 +283,9 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
     expected_bars = (end_ms - start_ms) // MINUTE_MS
     for symbol in symbols:
         mark, mark_pages = collect_mark_price_history(symbol, start_ms, end_ms, fetch_json)
+        contract, contract_pages = collect_contract_price_history(symbol, start_ms, end_ms, fetch_json)
         times = set(int(x) for x in mark["time"].tolist())
+        contract_times = set(int(x) for x in contract["time"].tolist())
         missing = expected_bars - len(times)
         gaps = []
         if missing:
@@ -212,6 +293,8 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
             gaps = [t for t in expected if t not in times][:50]
         for row in mark.to_dict("records"):
             mark_rows.append({"symbol": symbol, **row})
+        for row in contract.to_dict("records"):
+            contract_rows.append({"symbol": symbol, **row})
         funding, funding_pages = collect_funding_history(symbol, start_ms, end_ms, fetch_json)
         for row in funding.to_dict("records"):
             funding_rows.append({"symbol": symbol, **row})
@@ -224,13 +307,21 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
             "first_mark_time_ms": int(mark["time"].min()) if not mark.empty else None,
             "last_mark_time_ms": int(mark["time"].max()) if not mark.empty else None,
             "first_missing_timestamps_ms_sample": gaps,
+            "contract_rows": len(contract),
+            "contract_pages": contract_pages,
+            "contract_missing_1m_bars": expected_bars - len(contract_times),
+            "contract_coverage_pct": round(100.0 * len(contract_times) / expected_bars, 5) if expected_bars else 0.0,
+            "first_contract_time_ms": int(contract["time"].min()) if not contract.empty else None,
+            "last_contract_time_ms": int(contract["time"].max()) if not contract.empty else None,
             "funding_rows": len(funding),
             "funding_pages": funding_pages,
         }
     mark_path = output_dir / "mark_price_1m.csv.gz"
+    contract_path = output_dir / "contract_price_1m.csv.gz"
     funding_path = output_dir / "funding_history.csv.gz"
     manifest_path = output_dir / "execution_data_manifest.json"
     _write_gzip_csv(mark_path, ["symbol", "time", "open", "high", "low", "close"], mark_rows)
+    _write_gzip_csv(contract_path, ["symbol", "time", "open", "high", "low", "close"], contract_rows)
     _write_gzip_csv(funding_path, ["symbol", "funding_time", "funding_rate"], funding_rows)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
     return manifest
