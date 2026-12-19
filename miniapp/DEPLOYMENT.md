@@ -8,7 +8,7 @@
 - The artifact is assembled from exactly three files in `research/telegram-mini-app`: `miniapp/index.html`, `miniapp/styles.css`, and `miniapp/app.js`.
 - The Pages site is public. Do not treat successful Actions status as proof that a browser on every network can load the URL; verify actual reachability separately.
 - The frontend is still a static prototype. Watchlist quote values, chart, sample signals and settings remain demo unless a verified read-only market proxy is configured.
-- The Cloudflare Worker is a separate, undeployed draft. Its source is not included in the Pages artifact.
+- The Cloudflare Worker resource `gold-bot-miniapp-market-proxy` has now been created manually in the Cloudflare dashboard and shows `Ready`. Its current deployed version is the initial Hello World placeholder, not the repository proxy code. The repository Worker source is not included in the Pages artifact.
 - Telegram WebApp SDK is loaded and `ready()` / `expand()` are called inside Telegram.
 - There is no backend verifying Telegram `initData`. Do not expose personal signal history, user settings or account data until a server validates Telegram `initData`.
 
@@ -36,7 +36,7 @@
 ## Next steps
 1. Verify the Pages URL in a normal browser and confirm the page renders; GitHub documents that Pages publication can take up to 10 minutes after deployment.
 2. Obtain authorized Cloudflare account access through a supported connection or have the account owner configure the Worker; do not store credentials in frontend files.
-3. Set `APP_ORIGIN` to `https://danil0555.github.io` (scheme + host only; do not include `/gold-bot/` or a trailing path). Browsers send the origin without the project path in the CORS `Origin` header. Deploy Worker, then test upstream connectivity and CORS from the real site.
+3. The Worker config already sets `APP_ORIGIN` to `https://danil0555.github.io` (scheme + host only; no `/gold-bot/` path). Once both GitHub secrets are added, run the manual deployment workflow from `research/telegram-mini-app`, confirm the checkbox, then test upstream connectivity and CORS from the real site.
 4. Only after Worker tests pass, configure the frontend API URL and publish a new static artifact.
 5. Configure the Telegram BotFather menu button only after the public URL and market proxy have been tested.
 6. A separate read-only authenticated API is still required before displaying personal bot signals, user settings or bot health.
@@ -47,7 +47,7 @@
 - Added `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
 - It is `workflow_dispatch` only, defaults its confirmation checkbox to false, refuses to run from any other branch, validates the Worker source/tests, and deploys only `miniapp/worker/` using the official Wrangler GitHub Action.
 - It requires repository Actions secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Neither value is stored in source code or printed by the workflow. Creating this new Worker requires a token with Workers Admin; after creation, access can be narrowed to the specific Worker with Workers Editor where supported.
-- No Cloudflare credentials are currently configured or verified. The workflow has not been dispatched and no Worker deployment has been performed.
+- The user has created and saved an Account API Token scoped to `Specified Workers` → `gold-bot-miniapp-market-proxy` with the `Editor` role and a 90-day expiration. The token value must never be sent in chat or committed. GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are still awaiting confirmation; their presence cannot be inspected through the connected GitHub integration. The workflow has not been dispatched and the repository proxy code has not yet been deployed.
 - Creating a new Worker generally requires Cloudflare Workers product `Admin` permission; editing/deploying an already-created Worker can use `Editor` scoped to that Worker. Use the narrowest account/Worker scope possible. See Cloudflare authorization docs.
 
 ## Safety invariants
