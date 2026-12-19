@@ -11,6 +11,7 @@ from scripts.collect_execution_data import (
     collect_funding_history,
     collect_mark_price_history,
     parse_contract_klines,
+    validate_complete_minute_history,
 )
 
 
@@ -133,3 +134,19 @@ def test_run_collection_manifest_reports_contract_gaps_and_mark_contract_mismatc
     assert symbol["contract_missing_1m_timestamps_ms_sample"] == [120_000]
     assert symbol["mark_contract_timestamp_mismatch_count"] == 1
     assert symbol["mark_contract_timestamp_mismatch_ms_sample"] == [120_000]
+
+
+def test_minute_history_validation_accepts_complete_exact_range():
+    validate_complete_minute_history([0, 60_000, 120_000], 0, 180_000, "BTC-USDT", "mark")
+
+
+def test_minute_history_validation_rejects_missing_or_out_of_range_bars():
+    with pytest.raises(RuntimeError, match="incomplete mark history"):
+        validate_complete_minute_history([0, 120_000], 0, 180_000, "BTC-USDT", "mark")
+    with pytest.raises(RuntimeError, match="outside_range=1"):
+        validate_complete_minute_history([0, 60_000, 180_000], 0, 180_000, "BTC-USDT", "mark")
+
+
+def test_minute_history_validation_rejects_duplicates():
+    with pytest.raises(RuntimeError, match="duplicate mark minute timestamps"):
+        validate_complete_minute_history([0, 60_000, 60_000], 0, 120_000, "BTC-USDT", "mark")
