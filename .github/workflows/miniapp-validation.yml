@@ -7,6 +7,7 @@ on:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"
       - ".github/workflows/miniapp-pages.yml"
+      - ".github/workflows/miniapp-worker-deploy.yml"
   pull_request:
     paths:
       - "miniapp/**"
