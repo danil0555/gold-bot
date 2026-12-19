@@ -317,6 +317,29 @@ def random_ranking_control(scored, cost_bps, *, seeds=100, crypto_only=False):
         pool = pool.loc[~symbols.str.startswith(("NCS", "NCCO"))]
         pool = pool.loc[pool["symbol"].astype(str) != "XAUT-USDT"]
     model_result = replay_portfolio(pool, cost_bps, max_positions=5, holding_hours=4)
+    selection_pool = "crypto_only_excluding_NCS_NCCO_and_XAUT" if crypto_only else "all_walk_forward_symbols"
+    model_return = float(model_result["total_return_pct"])
+    # A model that emits no executable trades has no meaningful percentile
+    # against random rankings; never present the degenerate 100% as success.
+    if int(model_result["trades_taken"]) == 0:
+        return {
+            "selection_pool": selection_pool,
+            "comparison_status": "no_model_trades_no_ranking_comparison",
+            "random_seeds": seeds,
+            "random_return_p10_pct": None,
+            "random_return_median_pct": None,
+            "random_return_p90_pct": None,
+            "random_return_mean_pct": None,
+            "model_return_pct": round(model_return, 5),
+            "random_runs_beaten_by_model_pct": None,
+            "model_percentile_vs_random": None,
+            "random_trade_count_median": None,
+            "model_trades_taken": 0,
+            "model_max_concurrent_positions": model_result["max_concurrent_positions"],
+            "model_skipped_capacity": model_result["skipped_capacity"],
+            "model_skipped_duplicate_symbol": model_result["skipped_duplicate_symbol"],
+            "warning": "No executable model trades; percentile comparison is not applicable.",
+        }
     random_returns, random_trades = [], []
     for seed in range(seeds):
         ranked = pool.copy()
@@ -328,9 +351,9 @@ def random_ranking_control(scored, cost_bps, *, seeds=100, crypto_only=False):
         random_returns.append(float(result["total_return_pct"]))
         random_trades.append(int(result["trades_taken"]))
     values = np.asarray(random_returns, dtype=float)
-    model_return = float(model_result["total_return_pct"])
     return {
-        "selection_pool": "crypto_only_excluding_NCS_NCCO_and_XAUT" if crypto_only else "all_walk_forward_symbols",
+        "selection_pool": selection_pool,
+        "comparison_status": "compared",
         "random_seeds": seeds,
         "random_return_p10_pct": round(float(np.quantile(values, 0.10)), 5),
         "random_return_median_pct": round(float(np.median(values)), 5),
