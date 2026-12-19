@@ -59,3 +59,9 @@ Recommended staged design:
 - Added isolated Worker unit tests for exact CORS origin, 14-symbol allowlist, normalized cache hit, invalid symbol rejection, and upstream HTTP 403 handling.
 - Latest CI run #50543875269 succeeded: https://github.com/danil0555/gold-bot/actions/runs/50543875269. The worker tests and static checks passed.
 - Frontend API URL remains intentionally blank; no live quote is currently shown as live. The Worker has not been deployed and its BingX upstream connectivity remains unverified.
+
+## UI data-integrity hardening
+- Frontend now refuses partial ticker payloads: all 14 configured symbols must be present before displaying LIVE.
+- On a failed refresh after a successful fetch, last known quotes are marked STALE with their last successful timestamp; they are not silently presented as current or replaced with demo values.
+- If no successful live fetch has happened, the screen remains explicitly DEMO. API base URL remains blank until the Worker is actually deployed and verified.
+- CI check initially caught a stale assertion that still expected the word CORS in frontend JS after switching to a proxy. The assertion was corrected to check strict 14-symbol completeness and stale-state behavior. Validation for commit b32bed2f0c45909499ffd5f40efe6d8baa4d2046 is queued as run #50544066766.
