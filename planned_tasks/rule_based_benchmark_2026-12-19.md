@@ -93,3 +93,21 @@ If no rule passes, report that honestly; do not tune repeatedly against the same
 - Rechecked target timing in `market_research.py`: signal after candle t close, entry next candle open (t+1), exit close of candle t+h (actual close time t+h+1). Portfolio replay's stated exit timestamp t+(h+1) is consistent.
 - Remaining portfolio replay limitation: fixed 20% initial-equity notional per trade with no margin/maintenance-margin/liquidation or intratrade mark-to-market. It can produce negative equity and is diagnostic only; must not be used as account P&L or strategy acceptance evidence.
 - Next: wait for #50489585653, parse its 365-day report, verify 4h rule signal counts/fold distribution and cost sensitivity; then design a separate explicit margin/liquidation replay with conservative assumptions and intrabar OHLC path checks. No production changes.
+
+
+## Verified 365-day rerun after 4h momentum fix — CI #50489798665
+
+- Run: https://github.com/danil0555/gold-bot/actions/runs/50489798665 — success; all deterministic tests passed and the 365-day BingX report uploaded (artifact 17312196575).
+- Artifact generated 2026-12-19T13:40:05Z; 365 days, 23 symbols, 9 walk-forward test folds. Universe includes one tokenized gold product (NCCOGOLD2USD-USDT), so it is not strictly crypto-only.
+- 4h Momentum bug is fixed: 94,709 test signals across folds; all nine folds negative at 12bps. Aggregate mean net -0.13262%, PF 0.8167, median -0.17292%, 72h clusters 91, cluster SE 0.02401%. At 20/30/40bps mean net -0.21262/-0.31262/-0.41262%, PF 0.7239/0.6240/0.5395.
+- 4h BTC-regime Momentum: 58,361 signals; mean net -0.17379%, PF 0.7705 at 12bps; 8/9 folds negative (fold 7 alone +0.07193%). At 20bps mean -0.25379%.
+- 4h Mean Reversion: 14,246 signals; mean net -0.11289%, PF 0.8139; only folds 2 and 3 slightly positive, all other seven negative. At 20bps mean -0.19289%.
+- 4h Breakout: 6,820 signals; mean net -0.19063%, PF 0.7906; only fold 6 positive (+0.09398%), remaining eight negative. At 20bps mean -0.27063%.
+- Across all 4h rule baselines, none has positive aggregate expectancy even at the 12bps assumed round-trip cost. Therefore none qualifies for further tuning/deployment in current form. This is a valuable negative result: the simple causal rules do not solve the edge problem.
+- 24h Mean Reversion is the only rule with a slightly positive signal-level aggregate at 12bps (+0.02565%, PF 1.0188, 13,836 signals, 91 clusters), but it degrades to -0.05435% at 20bps and -0.15435% at 30bps; clustered SE 0.14264% is far larger than the mean. Fold results vary widely (four positive, five negative); not robust and not deployable.
+- 12h Momentum and BTC-regime momentum are negative at 12bps (-0.04085%, PF 0.9642; -0.06343%, PF 0.9443). 12h Mean Reversion -0.02201%, PF 0.9771. Breakout -0.19731%.
+- 1h all four rules are materially negative at 12bps (means -0.116 to -0.127%, PF 0.65-0.77).
+- 24h Momentum -0.13501%, PF 0.921; Breakout -0.22632%, PF 0.8811; BTC regime -0.15403%, PF 0.9086.
+- Important replay warning: fixed 20%-of-initial-equity notional, no compounding, no leverage/margin/liquidation, and no intratrade mark-to-market. Several 4h rule replays cross below zero (e.g. Momentum ending equity -100.06 from 100 at 12bps). These are mathematically unconstrained diagnostic sums, NOT feasible account equity or return estimates. Do not compare them as deployable portfolio performance.
+- Random ranking controls are conditional on each rule's own eligible signal pool, so they answer only whether ranking helps selection; they do not validate the signal-generation edge. Example 4h Breakout control: model return -45.82%, random median -48.19%, model beats 63% random runs, but this shares the same infeasible replay assumptions and cannot rescue negative expectancy.
+- Decision: freeze these four simple rule baselines (no parameter optimization). Next research direction should be diagnosing the actual source of negative expectancy and execution mismatch, not adding more unvalidated rules: verify exact BingX fee tier/round-trip convention, entry/exit prices and candle timestamps, then build a risk-bounded replay with hourly OHLC mark-to-market, capital reservation, bankruptcy stop, funding and conservative adverse intrabar path. Keep ML 24h HGB as a separate holdout candidate only; it is not approved.
