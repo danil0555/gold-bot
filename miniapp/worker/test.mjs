@@ -35,6 +35,7 @@ response=await worker.fetch(makeRequest("/api/v1/ticker","https://evil.example")
 assert.equal(response.status,403);
 response=await worker.fetch(makeRequest("/api/v1/ticker?symbols=BTC-USDT,UNKNOWN-USDT"),env,ctx);
 assert.equal(response.status,400);
+cacheEntries.clear();
 globalThis.fetch=async()=>new Response("blocked",{status:403});
 response=await worker.fetch(makeRequest("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);
 assert.equal(response.status,502);
