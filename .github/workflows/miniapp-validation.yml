@@ -25,6 +25,32 @@ jobs:
           node --check miniapp/app.js
           node --check miniapp/worker/src/index.js
           node miniapp/worker/test.mjs
+      - name: Live smoke test of deployed read-only market proxy
+        if: github.event_name == 'push'
+        run: |
+          node --input-type=module <<'JS'
+          const symbols = "BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT,TRX-USDT,DOT-USDT,BCH-USDT,SUI-USDT";
+          const endpoint = "https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/api/v1/ticker?symbols=" + symbols;
+          const response = await fetch(endpoint, {
+            headers: { Origin: "https://danil0555.github.io" },
+            signal: AbortSignal.timeout(15000)
+          });
+          if (!response.ok) throw new Error(`Proxy HTTP ${response.status}: ${await response.text()}`);
+          if (response.headers.get("access-control-allow-origin") !== "https://danil0555.github.io") {
+            throw new Error("Proxy CORS origin mismatch");
+          }
+          const data = await response.json();
+          if (!Array.isArray(data.items) || data.items.length !== 14) {
+            throw new Error("Proxy did not return all 14 approved symbols");
+          }
+          for (const item of data.items) {
+            if (!Number.isFinite(item.last_price) || item.last_price <= 0 ||
+                !Number.isFinite(item.change_24h_pct)) {
+              throw new Error(`Invalid quote for ${item.symbol}`);
+            }
+          }
+          console.log(`Live proxy OK: ${data.items.length} symbols; source=${data.source}; observed_at=${data.observed_at}`);
+          JS
       - name: Validate static assets, API contract and security boundaries
         run: |
           python - <<'PY'
