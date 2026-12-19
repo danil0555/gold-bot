@@ -3,5 +3,5 @@ main = "src/index.js"
 compatibility_date = "2026-12-20"
 
 [vars]
-# Set this to the final HTTPS Mini App origin before deploying.
-APP_ORIGIN = "https://REPLACE-WITH-APP-ORIGIN"
+# Browser origin only (scheme + host; no /gold-bot/ path).
+APP_ORIGIN = "https://danil0555.github.io"
