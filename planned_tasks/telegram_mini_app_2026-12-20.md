@@ -53,3 +53,9 @@ Recommended staged design:
 - The prior attempts #50544723836, #50544762739 and #50544785849 failed before this successful workflow because Pages was not enabled / Actions lacked admin permission to create the Pages site. The successful run resolves the publishing workflow path.
 - Next: verify the project URL in a normal browser; then configure `APP_ORIGIN` on the Worker, deploy and test upstream access/CORS. Worker deployment still requires access to the user's Cloudflare account. Do not configure BotFather until both static site and Worker are verified.
 - No FadeHost production changes, no bot runtime or DB changes, no strategy/risk changes, no real orders.
+
+
+## Browser confirmation and Worker origin correction (2026-12-20)
+- User supplied the rendered GitHub Pages Mini App screen, confirming the published page loads in their browser. This confirms frontend reachability from the user's device; it does not make the demo chart, sample signals, prices or bot status live.
+- Identified the exact CORS origin requirement: `APP_ORIGIN` must be `https://danil0555.github.io` (scheme + host only), not the full project URL with `/gold-bot/`. Browser `Origin` headers do not include URL paths.
+- Updated `miniapp/DEPLOYMENT.md`, `miniapp/worker/README.md` and `miniapp/worker/wrangler.toml` to encode the exact origin. The Worker remains undeployed; no Cloudflare credentials or account connection are available, and upstream egress from Cloudflare remains unverified.
