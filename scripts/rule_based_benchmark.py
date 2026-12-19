@@ -75,6 +75,32 @@ def generate_rule_signals(panel: pd.DataFrame, horizon: int) -> dict[str, pd.Dat
         "breakout": breakout_dir,
         "btc_regime_momentum": btc_regime_dir,
     }
+    # Strategy-specific evidence: do not rank a range fade or breakout by
+    # momentum magnitude. All evidence is causal and uses completed candle t.
+    momentum_strength = (momentum.abs() / momentum_floor.replace(0, np.nan)).replace(
+        [np.inf, -np.inf], np.nan
+    ).fillna(1.0).clip(1.0, 5.0)
+    edge_distance = pd.Series(
+        np.where(breakout_dir > 0, (out["close"] / prior_high) - 1.0,
+        np.where(breakout_dir < 0, (prior_low / out["close"]) - 1.0, 0.0)),
+        index=out.index, dtype=float,
+    )
+    atr_safe = atr.clip(lower=0.0001)
+    breakout_strength = (
+        1.0 + (edge_distance.clip(lower=0) / atr_safe).clip(0, 3)
+        + ((_safe_numeric(out, "volume_z_24") - 0.5).clip(lower=0, upper=4) * 0.25)
+    ).clip(1.0, 5.0)
+    range_extreme = (0.10 - pd.concat([range_pos, 1.0 - range_pos], axis=1).min(axis=1)).clip(lower=0)
+    mean_reversion_strength = (
+        1.0 + (range_extreme / 0.10).clip(0, 2)
+        + ((0.01 - ema_gap.abs()).clip(lower=0) / 0.01).clip(0, 1)
+    ).clip(1.0, 5.0)
+    strengths = {
+        "momentum": momentum_strength,
+        "mean_reversion": mean_reversion_strength,
+        "breakout": breakout_strength,
+        "btc_regime_momentum": momentum_strength,
+    }
     result = {}
     return_col = f"fwd_{horizon}h"
     label_col = f"label_{horizon}h"
@@ -86,11 +112,8 @@ def generate_rule_signals(panel: pd.DataFrame, horizon: int) -> dict[str, pd.Dat
             & scored[return_col].notna()
             & scored[label_col].notna()
         ].copy()
-        # A monotonic confidence proxy allows the existing portfolio replay to
-        # rank stronger rule observations without using future returns.
-        strength = (momentum.abs() / momentum_floor.replace(0, np.nan)).replace(
-            [np.inf, -np.inf], np.nan
-        ).fillna(1.0).clip(1.0, 5.0)
+        # Confidence is based on the evidence appropriate to this rule.
+        strength = strengths[name]
         confidence = (0.60 + (strength - 1.0) * 0.075).clip(0.60, 0.90)
         scored["probability_up"] = np.where(
             scored["direction"] > 0,
