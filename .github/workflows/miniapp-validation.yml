@@ -37,6 +37,7 @@ jobs:
           worker = (root / "worker/src/index.js").read_text()
           worker_readme = (root / "worker/README.md").read_text()
           deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
+          worker_deploy = Path(".github/workflows/miniapp-worker-deploy.yml").read_text()
           deploy_doc = (root / "DEPLOYMENT.md").read_text()
           class Check(HTMLParser):
               pass
@@ -60,6 +61,12 @@ jobs:
           assert "refs/heads/research/telegram-mini-app" in deploy
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
+          assert "workflow_dispatch:" in worker_deploy and "confirm_worker_deploy" in worker_deploy
+          assert "inputs.confirm_worker_deploy == true" in worker_deploy
+          assert "refs/heads/research/telegram-mini-app" in worker_deploy
+          assert "CLOUDFLARE_API_TOKEN" in worker_deploy and "CLOUDFLARE_ACCOUNT_ID" in worker_deploy
+          assert "cloudflare/wrangler-action@v4" in worker_deploy
+          assert "push:" not in worker_deploy and "pull_request:" not in worker_deploy
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
           print("Mini App and read-only proxy static checks passed.")
           PY
