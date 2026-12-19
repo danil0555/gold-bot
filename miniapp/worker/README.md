@@ -11,6 +11,11 @@ This Worker is an optional edge proxy for public BingX futures ticker data. It i
 - No arbitrary URL proxying and no user-controlled upstream host.
 - This is not a user-authentication endpoint and must not be used for personal bot data or signals.
 
+## Deployment automation
+- A manual-only GitHub Actions workflow exists at `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
+- It requires the user to dispatch it and explicitly check `confirm_worker_deploy`; it only runs from that branch and requires GitHub repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- No secrets have been configured or verified, and the workflow has not been run.
+
 ## Deployment prerequisites
 1. Choose and publish the static Mini App HTTPS origin.
 2. Set `APP_ORIGIN` to the browser origin only: `https://danil0555.github.io` for this GitHub Pages site. Do not include `/gold-bot/`; CORS `Origin` headers never contain URL paths.
