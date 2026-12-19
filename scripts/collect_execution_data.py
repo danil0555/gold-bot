@@ -92,17 +92,21 @@ def parse_contract_klines(payload: dict):
         raise ValueError("contract kline data must be a list")
     rows = []
     for item in data:
-        if isinstance(item, (list, tuple)) and len(item) >= 5:
+        if isinstance(item, (list, tuple)) and len(item) >= 6:
             stamp = int(float(item[0]))
             values = [float(item[i]) for i in range(1, 5)]
+            volume = float(item[5])
         elif isinstance(item, dict):
             stamp_value = item.get("openTime", item.get("time", item.get("timestamp")))
-            if stamp_value is None:
-                raise ValueError("contract kline missing open timestamp")
+            if stamp_value is None or "volume" not in item:
+                raise ValueError("contract kline missing open timestamp or base volume")
             stamp = int(float(stamp_value))
             values = [float(item[key]) for key in ("open", "high", "low", "close")]
+            volume = float(item["volume"])
         else:
             raise ValueError("malformed contract kline row")
+        if not math.isfinite(volume) or volume < 0:
+            raise ValueError("invalid contract kline volume")
         if stamp < 10_000_000_000:
             stamp *= 1000
         if not all(math.isfinite(value) and value > 0 for value in values):
@@ -110,8 +114,8 @@ def parse_contract_klines(payload: dict):
         op, high, low, close = values
         if low > min(op, close) or high < max(op, close) or low > high:
             raise ValueError("inconsistent contract kline OHLC")
-        rows.append({"time": stamp, "open": op, "high": high, "low": low, "close": close})
-    frame = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close"])
+        rows.append({"time": stamp, "open": op, "high": high, "low": low, "close": close, "volume": volume})
+    frame = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close", "volume"])
     if frame.empty:
         return frame
     if frame["time"].duplicated().any():
@@ -150,7 +154,7 @@ def collect_contract_price_history(symbol: str, start_ms: int, end_ms: int, fetc
             raise RuntimeError(f"{symbol}: exceeded safe contract-price page count")
     import pandas as pd
     if not frames:
-        return pd.DataFrame(columns=["time", "open", "high", "low", "close"]), pages
+        return pd.DataFrame(columns=["time", "open", "high", "low", "close", "volume"]), pages
     result = pd.concat(frames, ignore_index=True).sort_values("time").reset_index(drop=True)
     if result["time"].duplicated().any():
         raise RuntimeError(f"{symbol}: duplicate timestamps across contract-price pages")
@@ -348,7 +352,7 @@ def run_collection(symbols: list[str], days: int, output_dir: Path,
     funding_path = output_dir / "funding_history.csv.gz"
     manifest_path = output_dir / "execution_data_manifest.json"
     _write_gzip_csv(mark_path, ["symbol", "time", "open", "high", "low", "close"], mark_rows)
-    _write_gzip_csv(contract_path, ["symbol", "time", "open", "high", "low", "close"], contract_rows)
+    _write_gzip_csv(contract_path, ["symbol", "time", "open", "high", "low", "close", "volume"], contract_rows)
     _write_gzip_csv(funding_path, ["symbol", "funding_time", "funding_rate"], funding_rows)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
     return manifest
