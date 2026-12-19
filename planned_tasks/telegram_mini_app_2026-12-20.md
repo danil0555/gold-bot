@@ -87,3 +87,5 @@ Recommended staged design:
 - Publication workflow remains restricted to branch `research/telegram-mini-app`, and copies only `index.html`, `styles.css`, `app.js` into the Pages artifact.
 - A one-time push trigger is permitted only when the commit message contains `[publish-approved-miniapp]`; ordinary commits cannot publish.
 - The latest validation run #50544340919 failed only because a static assertion expected the guide to mention its own filename. The assertion has been corrected; next CI run must pass before publication status is accepted.
+
+- Publication attempt is initiated by the explicitly approved commit marker. If Pages is not enabled for this repository, the GitHub Pages deployment action will report that prerequisite; no deployment URL will be claimed until the action succeeds.
