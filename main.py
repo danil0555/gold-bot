@@ -50,6 +50,16 @@ from aiogram.types import (
 )
 
 
+from scripts.telegram_outbox import (
+    initialize_outbox,
+    enqueue_signal_deliveries,
+    claim_next,
+    mark_sent,
+    schedule_retry,
+    mark_permanent_failure,
+)
+
+
 # ============================================================
 # 1. ENVIRONMENT
 # ============================================================
@@ -486,6 +496,9 @@ def init_db() -> None:
         con.execute("CREATE INDEX IF NOT EXISTS idx_signals_created ON signals(created_at)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_signals_symbol ON signals(market, symbol, side)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_signals_status_exp ON signals(status, expires_at)")
+        # init_db() creates a verified backup before reaching this schema step
+        # whenever an existing production DB is present.
+        initialize_outbox(con)
 
     log.info("База данных готова: %s", DB_PATH)
 
@@ -1666,7 +1679,7 @@ def log_signal_event(signal_id: int, event_type: str,
     with db() as con:
         _insert_signal_event(con, signal_id, event_type, old_status, new_status, price, reason)
 
-def save_signal(sig: dict[str, Any]) -> int | None:
+def save_signal(sig: dict[str, Any], *, enqueue_broadcast: bool = False) -> int | None:
     if sig.get("status") == "CANCELLED":
         return None
     now = utc_text()
@@ -1723,6 +1736,19 @@ def save_signal(sig: dict[str, Any]) -> int | None:
             safe_float(sig.get("live_price", sig["entry"])),
             f"Стратегия {values.get('strategy_version', 'A')}",
         )
+        if enqueue_broadcast:
+            expires_dt = parse_utc_text(values.get("expires_at"))
+            if expires_dt is None:
+                raise ValueError("Background signal has no valid expires_at; refusing to enqueue")
+            queued = enqueue_signal_deliveries(
+                con,
+                signal_id=signal_id,
+                signal=sig,
+                created_at=expires_dt.timestamp() - SIGNAL_TTL_MINUTES * 60,
+                expires_at=expires_dt.timestamp(),
+                formatter=signal_text,
+            )
+            log.info("OUTBOX_ENQUEUED signal_id=%s recipients=%s", signal_id, queued)
 
     return signal_id
 
@@ -2296,7 +2322,7 @@ async def analyze_addon_strategies(symbol: str, frames: dict[str, pd.DataFrame],
 
 
 
-async def scan_market(strategy_version=DEFAULT_STRATEGY):
+async def scan_market(strategy_version=DEFAULT_STRATEGY, *, enqueue_broadcast: bool = False):
     async with _scan_lock:
         scan_started = time.monotonic()
         scan_started_utc = utc_text()
@@ -2383,7 +2409,7 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
                     log.info("SCAN #%s %s B_REJECT stage=%s reason=%s",
                              scan_no, symbol, stage, reason)
                 else:
-                    signal_id = save_signal(signal)
+                    signal_id = save_signal(signal, enqueue_broadcast=enqueue_broadcast)
                     if signal_id:
                         signal["id"] = signal_id
                         found.append(signal)
@@ -2456,7 +2482,7 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
                         log.info("ADDON_CAP_REACHED %s strategy=%s: сигнал проверен, но общий лимит цикла уже достигнут",
                                  symbol, addon_signal.get("strategy_version"))
                         continue
-                    signal_id = save_signal(addon_signal)
+                    signal_id = save_signal(addon_signal, enqueue_broadcast=enqueue_broadcast)
                     if signal_id:
                         addon_signal["id"] = signal_id
                         found.append(addon_signal)
@@ -2514,25 +2540,84 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY):
 
 
 
-async def broadcast_signal(signal):
-    with db() as con:
-        users = con.execute("""SELECT u.user_id, p.balance_usdt
-            FROM users AS u
-            LEFT JOIN user_risk_profiles AS p ON p.user_id=u.user_id
-            WHERE u.is_active=1""").fetchall()
-    delivered = 0
-    failed = 0
-    for row in users:
+async def telegram_outbox_dispatcher():
+    """Single bounded-memory sender; queued payloads are sent at-least-once."""
+    log.info("Telegram outbox dispatcher запущен")
+    while True:
         try:
-            await bot.send_message(
-                row["user_id"], signal_text(signal, row["balance_usdt"]), parse_mode="HTML"
-            )
-            delivered += 1
+            with db() as con:
+                item = claim_next(con, lease_seconds=90.0, max_attempts=5)
+            if item is None:
+                await asyncio.sleep(1.5)
+                continue
+
+            outbox_id = int(item["id"])
+            lease_token = str(item["lease_token"])
+            user_id = int(item["user_id"])
+
+            # Re-check opt-out and account activity immediately before sending.
+            with db() as con:
+                recipient = con.execute(
+                    """SELECT u.is_active, COALESCE(s.notifications, 1) AS notifications
+                       FROM users AS u
+                       LEFT JOIN user_settings AS s ON s.user_id=u.user_id
+                       WHERE u.user_id=?""",
+                    (user_id,),
+                ).fetchone()
+
+            if recipient is None or not recipient["is_active"] or not recipient["notifications"]:
+                with db() as con:
+                    mark_permanent_failure(
+                        con, outbox_id=outbox_id, lease_token=lease_token,
+                        error="recipient inactive or notifications disabled before delivery",
+                    )
+                continue
+
+            try:
+                await bot.send_message(user_id, item["payload"]["text"], parse_mode="HTML")
+            except asyncio.CancelledError:
+                # Leave the lease to expire; do not falsely mark a delivery outcome.
+                raise
+            except Exception as exc:
+                error_name = type(exc).__name__
+                if error_name in {"TelegramForbiddenError", "TelegramBadRequest"}:
+                    with db() as con:
+                        mark_permanent_failure(
+                            con, outbox_id=outbox_id, lease_token=lease_token,
+                            error=f"{error_name}: {exc}",
+                        )
+                else:
+                    retry_after = getattr(exc, "retry_after", None)
+                    if hasattr(retry_after, "total_seconds"):
+                        retry_after = retry_after.total_seconds()
+                    with db() as con:
+                        schedule_retry(
+                            con, outbox_id=outbox_id, lease_token=lease_token,
+                            error=f"{error_name}: {exc}",
+                            retry_after=retry_after,
+                            max_attempts=5, base_delay=2.0, max_delay=120.0,
+                        )
+                log.warning("OUTBOX_SEND_FAILED id=%s type=%s", outbox_id, error_name)
+                await asyncio.sleep(0.25)
+                continue
+
+            with db() as con:
+                updated = mark_sent(
+                    con, outbox_id=outbox_id, lease_token=lease_token
+                )
+            if not updated:
+                log.error("OUTBOX_LEASE_LOST_AFTER_SEND id=%s; duplicate remains possible", outbox_id)
+            else:
+                log.info("OUTBOX_SENT id=%s user_id=%s", outbox_id, user_id)
+            await asyncio.sleep(0.25)
+
+        except asyncio.CancelledError:
+            raise
         except Exception:
-            failed += 1
-            log.exception("Не отправлен сигнал пользователю %s", row["user_id"])
-    log.info("SIGNAL_DELIVERY symbol=%s side=%s delivered=%s failed=%s active_users=%s",
-             signal.get("symbol"), signal.get("side"), delivered, failed, len(users))
+            log.exception("Ошибка Telegram outbox dispatcher")
+            await asyncio.sleep(5)
+
+
 
 
 
@@ -2869,11 +2954,13 @@ async def background_scan():
     while True:
         try:
             with db() as con:
-                users_count = con.execute("SELECT COUNT(*) FROM users WHERE is_active=1").fetchone()[0]
+                users_count = con.execute("""SELECT COUNT(*) FROM users AS u
+                    LEFT JOIN user_settings AS s ON s.user_id=u.user_id
+                    WHERE u.is_active=1 AND COALESCE(s.notifications, 1)=1""").fetchone()[0]
             if users_count:
-                found = await scan_market(strategy_version=STRATEGY_B)
-                for signal in found:
-                    await broadcast_signal(signal)
+                found = await scan_market(
+                    strategy_version=STRATEGY_B, enqueue_broadcast=True
+                )
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -2943,6 +3030,7 @@ async def main_async() -> None:
     background_tasks.append(asyncio.create_task(contract_specs_refresh_loop()))
     background_tasks.append(asyncio.create_task(bingx_kline_websocket_loop()))
     background_tasks.append(asyncio.create_task(background_scan()))
+    background_tasks.append(asyncio.create_task(telegram_outbox_dispatcher()))
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
