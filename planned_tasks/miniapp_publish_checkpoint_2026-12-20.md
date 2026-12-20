@@ -23,3 +23,13 @@
 - Improve visual hierarchy, spacing, typography, mobile density and active timeframe styling without adding an external chart dependency in this iteration.
 - Preserve read-only market-data architecture; no account keys, trading routes, strategy changes, or live execution.
 - Reference patterns researched: TraderOps strategy/backtest/paper/risk/audit lifecycle; CryptoPlus-like read-only portfolio aggregation. Exact Crypto Plus product identity remains ambiguous and must be confirmed before claiming parity.
+
+
+## Live-price chart UI update — 2026-12-20
+- PR #211 merged to `research/telegram-mini-app`; merge SHA `1ddb765fa973c4cf1b71541c34e30f0f9d6c46cf`.
+- Current chart price is sourced from BingX ticker `last_price`, distinct from candle close.
+- Chart adds current-price horizontal marker and right-side price scale; ticker refreshes every 15 seconds.
+- Mobile styling refined; no external runtime dependency added.
+- PR validation passed: prototype run #50641497479 and read-only API run #50641498085.
+- Publish the static Pages frontend only after validation; Worker source is unchanged and no Worker redeploy is technically required for this UI-only change.
+- Device QA in Telegram iOS WebView remains required before considering visual work complete.
