@@ -2409,7 +2409,10 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY, *, enqueue_broadcast: b
                     log.info("SCAN #%s %s B_REJECT stage=%s reason=%s",
                              scan_no, symbol, stage, reason)
                 else:
-                    signal_id = save_signal(signal, enqueue_broadcast=enqueue_broadcast)
+                    signal_id = (
+                        save_signal(signal, enqueue_broadcast=True)
+                        if enqueue_broadcast else save_signal(signal)
+                    )
                     if signal_id:
                         signal["id"] = signal_id
                         found.append(signal)
@@ -2482,7 +2485,10 @@ async def scan_market(strategy_version=DEFAULT_STRATEGY, *, enqueue_broadcast: b
                         log.info("ADDON_CAP_REACHED %s strategy=%s: сигнал проверен, но общий лимит цикла уже достигнут",
                                  symbol, addon_signal.get("strategy_version"))
                         continue
-                    signal_id = save_signal(addon_signal, enqueue_broadcast=enqueue_broadcast)
+                    signal_id = (
+                        save_signal(addon_signal, enqueue_broadcast=True)
+                        if enqueue_broadcast else save_signal(addon_signal)
+                    )
                     if signal_id:
                         addon_signal["id"] = signal_id
                         found.append(addon_signal)
