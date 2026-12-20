@@ -16,7 +16,7 @@ import uuid
 from typing import Any
 
 
-OUTBOX_SCHEMA = """
+OUTBOX_TABLE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS telegram_outbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     signal_id INTEGER NOT NULL,
@@ -36,14 +36,22 @@ CREATE TABLE IF NOT EXISTS telegram_outbox (
     FOREIGN KEY (signal_id) REFERENCES signals(id),
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+"""
+
+OUTBOX_INDEX_SCHEMA = """
 CREATE INDEX IF NOT EXISTS idx_telegram_outbox_due
     ON telegram_outbox(status, next_attempt_at, expires_at);
 """
 
 
 def initialize_outbox(conn: sqlite3.Connection) -> None:
-    """Create the isolated prototype table/index; parent tables must exist."""
-    conn.executescript(OUTBOX_SCHEMA)
+    """Create the isolated prototype table/index transactionally.
+
+    Parent tables must exist. Separate execute() calls preserve any caller's
+    open transaction; sqlite3.executescript() would commit it implicitly.
+    """
+    conn.execute(OUTBOX_TABLE_SCHEMA)
+    conn.execute(OUTBOX_INDEX_SCHEMA)
 
 
 def enqueue_delivery(
