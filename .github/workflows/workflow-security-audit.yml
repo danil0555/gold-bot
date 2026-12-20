@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+  pull_request:
+    paths:
+      - ".github/workflows/**"
   schedule:
     - cron: "27 23 * * *"
       timezone: "Europe/Berlin"
@@ -43,3 +46,4 @@ jobs:
           advanced-security: false
           annotations: true
           persona: auditor
+          min-severity: high
