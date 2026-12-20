@@ -118,3 +118,14 @@ def test_entry_delay_is_reported_for_scored_markout():
         horizons_ms=[60_000], max_entry_delay_ms=2_000)
     assert result["entry_delay_ms"] == 1_000
     assert result["horizons"][0]["entry_delay_ms"] == 1_000
+
+
+def test_entry_delay_uses_local_receive_time_not_only_exchange_timestamp():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[q(2_000, 100, 100.1, received=5_000), q(61_000, 101, 101.1)],
+        horizons_ms=[60_000], max_entry_delay_ms=2_000)
+    assert result["status"] == "unresolved"
+    assert result["reason"] == "entry_quote_too_late"
+    assert result["entry_delay_ms"] == 4_000
+    assert result["entry_exchange_delay_ms"] == 1_000
