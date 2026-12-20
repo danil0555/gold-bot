@@ -53,6 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: research/execution-data-collector
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
