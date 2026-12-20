@@ -1,5 +1,8 @@
 name: Python validation
 
+permissions:
+  contents: read
+
 concurrency:
   group: addon-validation-${{ github.ref }}
   cancel-in-progress: true
@@ -17,9 +20,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - name: Compile Python sources
@@ -51,7 +56,7 @@ jobs:
         run: python scripts/benchmark_event_driven_market_core.py --events-per-symbol 1500 --output artifacts/event_core_benchmark.json
       - name: Upload synthetic event-core benchmark artifact
         if: always() && startsWith(github.head_ref, 'research/event-driven-benchmark-')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: event-driven-core-benchmark
           path: artifacts/event_core_benchmark.json
@@ -108,7 +113,7 @@ jobs:
 
       - name: Upload early-reversal research artifact
         if: always() && startsWith(github.head_ref, 'research/early-reversal-')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: early-reversal-diagnostic
           path: artifacts/early_reversal_diagnostic.json
@@ -122,7 +127,7 @@ jobs:
 
       - name: Upload BCH replay artifact
         if: always() && startsWith(github.head_ref, 'research/bch-replay-')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bch-strategy-b-replay
           path: artifacts/bch_strategy_b_replay.json
