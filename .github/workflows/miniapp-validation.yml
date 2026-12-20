@@ -29,27 +29,42 @@ jobs:
         if: github.event_name == 'push'
         run: |
           node --input-type=module <<'JS'
+          const origin = "https://danil0555.github.io";
+          const base = "https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev";
+          async function read(path) {
+            const response = await fetch(base + path, {
+              headers: { Origin: origin, Accept: "application/json" },
+              signal: AbortSignal.timeout(15000)
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status} for ${path}: ${await response.text()}`);
+            if (response.headers.get("access-control-allow-origin") !== origin) {
+              throw new Error(`CORS origin mismatch for ${path}`);
+            }
+            return response.json();
+          }
           const symbols = "BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT,TRX-USDT,DOT-USDT,BCH-USDT,SUI-USDT";
-          const endpoint = "https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/api/v1/ticker?symbols=" + symbols;
-          const response = await fetch(endpoint, {
-            headers: { Origin: "https://danil0555.github.io" },
-            signal: AbortSignal.timeout(15000)
-          });
-          if (!response.ok) throw new Error(`Proxy HTTP ${response.status}: ${await response.text()}`);
-          if (response.headers.get("access-control-allow-origin") !== "https://danil0555.github.io") {
-            throw new Error("Proxy CORS origin mismatch");
+          const ticker = await read("/api/v1/ticker?symbols=" + symbols);
+          if (!Array.isArray(ticker.items) || ticker.items.length !== 14) {
+            throw new Error("Ticker did not return all 14 approved symbols");
           }
-          const data = await response.json();
-          if (!Array.isArray(data.items) || data.items.length !== 14) {
-            throw new Error("Proxy did not return all 14 approved symbols");
-          }
-          for (const item of data.items) {
+          for (const item of ticker.items) {
             if (!Number.isFinite(item.last_price) || item.last_price <= 0 ||
                 !Number.isFinite(item.change_24h_pct)) {
               throw new Error(`Invalid quote for ${item.symbol}`);
             }
           }
-          console.log(`Live proxy OK: ${data.items.length} symbols; source=${data.source}; observed_at=${data.observed_at}`);
+          const depth = await read("/api/v1/depth?symbol=BTC-USDT&limit=20");
+          if (depth.symbol !== "BTC-USDT" || !Array.isArray(depth.bids) ||
+              !Array.isArray(depth.asks) || depth.bids.length < 5 || depth.asks.length < 5 ||
+              !Number.isFinite(Date.parse(depth.observed_at))) {
+            throw new Error("Live BTC depth response failed schema/freshness checks");
+          }
+          const klines = await read("/api/v1/klines?symbol=BTC-USDT&interval=15m&limit=120");
+          if (klines.symbol !== "BTC-USDT" || klines.interval !== "15m" ||
+              !Array.isArray(klines.items) || klines.items.length < 50) {
+            throw new Error("Live BTC 15m candles failed schema checks");
+          }
+          console.log(`Live proxy OK: ticker=${ticker.items.length} symbols; BTC depth=${depth.bids.length}/${depth.asks.length} levels; BTC klines=${klines.items.length}; source=${ticker.source}`);
           JS
       - name: Validate static assets, API contract and security boundaries
         run: |
