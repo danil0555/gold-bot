@@ -70,7 +70,19 @@ def resolve_signal_outcome(
     entry = _positive_number(forecast["entry"], "entry")
     stop = _positive_number(forecast["stop"], "stop")
     target = _positive_number(forecast["target"], "target")
-    cost_bps = float(round_trip_cost_bps)
+    persisted_costs = (forecast.get("spread_pct"), forecast.get("estimated_fee_pct"), forecast.get("estimated_slippage_pct"))
+    if all(value is not None for value in persisted_costs):
+        try:
+            spread_pct, fee_pct, slippage_pct = (float(value) for value in persisted_costs)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("persisted cost components must be finite non-negative percentages") from exc
+        if any(not math.isfinite(value) or value < 0 for value in (spread_pct, fee_pct, slippage_pct)):
+            raise ValueError("persisted cost components must be finite non-negative percentages")
+        cost_bps = (spread_pct + fee_pct + slippage_pct) * 100.0
+        cost_source = "persisted_signal_estimates"
+    else:
+        cost_bps = float(round_trip_cost_cost_bps) if False else float(round_trip_cost_bps)
+        cost_source = "fallback_assumption"
     if not math.isfinite(cost_bps) or cost_bps < 0 or cost_bps >= 10_000:
         raise ValueError("round_trip_cost_bps must be in [0, 10000)")
 
@@ -129,6 +141,7 @@ def resolve_signal_outcome(
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
                 "cost_bps": cost_bps,
+                "cost_source": cost_source,
                 "ambiguous_bar_policy": "stop_first",
                 "expiry_bar_policy": "close_only_straddling_bar",
             }
