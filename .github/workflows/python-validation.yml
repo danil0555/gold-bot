@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, fix/scan-silence-diagnostics, release/v10.2.3-candidate, fix/db-backup-source-preflight]
+    branches: [fix/addon-strategies-diagnostics-20261121, fix/scan-silence-diagnostics, release/v10.2.3-candidate, fix/db-backup-source-preflight, fix/github-actions-security-hardening]
   pull_request:
     branches: [main]
   workflow_dispatch:
