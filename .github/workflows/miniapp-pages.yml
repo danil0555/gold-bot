@@ -1,4 +1,5 @@
 name: Publish Telegram Mini App (manual approval only)
+# Publication explicitly approved by repository owner on 2026-12-20.
 on:
   push:
     branches: [research/telegram-mini-app]
