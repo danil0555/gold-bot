@@ -38,7 +38,11 @@ def resolve_signal_outcome(
     Candle fields: time (bar open, ms), high, low, close. Bars must be closed by
     observed_at_ms. The first bar considered is the first full bar after signal
     creation, avoiding use of pre-signal movement from a partially formed bar.
-    Missing bars fail closed; an immature forecast remains pending.
+
+    TP/SL checks are restricted to bars ending on or before expires_at_ms. If the
+    horizon falls inside a candle, that candle is used only for its close at the
+    first fully closed time after expiry; its high/low are not used because they
+    include post-expiry movement. Missing bars fail closed.
     """
     required = ("generated_at_ms", "expires_at_ms", "side", "entry", "stop", "target")
     missing = [key for key in required if key not in forecast]
@@ -84,20 +88,41 @@ def resolve_signal_outcome(
             closed[bar_time] = {"high": high, "low": low, "close": close}
 
     first_bar = (generated // interval + 1) * interval
-    last_required_bar = ((expires - 1) // interval) * interval
-    if observed < expires:
-        # Even if some intermediate bars are available, do not resolve before expiry.
-        matured = False
-    else:
-        matured = True
+    # The first full candle whose close is at or after the expiry horizon.
+    expiry_bar_open = ((expires + interval - 1) // interval) * interval - interval
+    if first_bar > expiry_bar_open:
+        return {"status": "unresolved", "reason": "no_post_signal_candle_before_expiry"}
 
     expected = first_bar
-    while expected <= last_required_bar:
+    while expected <= expiry_bar_open:
+        bar_end = expected + interval
         bar = closed.get(expected)
         if bar is None:
-            if not matured:
-                return {"status": "pending", "reason": "awaiting_maturity_or_closed_candles"}
-            return {"status": "unresolved", "reason": "missing_or_incomplete_candle", "missing_open_time_ms": expected}
+            if observed < bar_end:
+                return {"status": "pending", "reason": "awaiting_closed_candle"}
+            return {
+                "status": "unresolved",
+                "reason": "missing_or_incomplete_candle",
+                "missing_open_time_ms": expected,
+            }
+
+        # If expiry cuts through this candle, its OHLC extremes include movement
+        # after expiry. Use only its close; do not score a post-expiry TP/SL touch.
+        if bar_end > expires:
+            exit_price = bar["close"]
+            gross_pct = direction * (exit_price / entry - 1.0) * 100.0
+            net_pct = gross_pct - cost_bps / 100.0
+            return {
+                "status": "resolved",
+                "outcome": "time_expiry",
+                "resolution_time_ms": bar_end,
+                "exit_price": exit_price,
+                "gross_return_pct": gross_pct,
+                "net_return_pct": net_pct,
+                "cost_bps": cost_bps,
+                "ambiguous_bar_policy": "stop_first",
+                "expiry_bar_policy": "close_only_straddling_bar",
+            }
 
         exit_type = conservative_mark_bar_exit(direction, stop, target, bar)
         if exit_type in ("stop", "target"):
@@ -107,7 +132,7 @@ def resolve_signal_outcome(
             return {
                 "status": "resolved",
                 "outcome": exit_type,
-                "resolution_time_ms": expected + interval,
+                "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
@@ -115,14 +140,14 @@ def resolve_signal_outcome(
                 "ambiguous_bar_policy": "stop_first",
             }
 
-        if expected + interval >= expires:
+        if bar_end >= expires:
             exit_price = bar["close"]
             gross_pct = direction * (exit_price / entry - 1.0) * 100.0
             net_pct = gross_pct - cost_bps / 100.0
             return {
                 "status": "resolved",
                 "outcome": "time_expiry",
-                "resolution_time_ms": expected + interval,
+                "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
@@ -131,6 +156,4 @@ def resolve_signal_outcome(
             }
         expected += interval
 
-    if not matured:
-        return {"status": "pending", "reason": "horizon_not_matured"}
     return {"status": "unresolved", "reason": "no_expiry_bar"}
