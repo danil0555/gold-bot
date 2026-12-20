@@ -134,3 +134,17 @@ def test_error_text_redacts_bot_token_shape():
     stored = conn.execute("SELECT last_error FROM telegram_outbox").fetchone()[0]
     assert token_like not in stored
     assert "REDACTED_BOT_TOKEN" in stored
+
+
+def test_schema_creation_respects_callers_transaction():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE signals (id INTEGER PRIMARY KEY)")
+    conn.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY)")
+    conn.commit()
+    conn.execute("BEGIN")
+    initialize_outbox(conn)
+    conn.rollback()
+    table = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='telegram_outbox'"
+    ).fetchone()
+    assert table is None
