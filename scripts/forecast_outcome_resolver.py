@@ -114,7 +114,9 @@ def resolve_signal_outcome(
                 return {"status": "unresolved", "reason": "duplicate_candle"}
             closed[bar_time] = {"high": high, "low": low, "close": close}
 
-    # Include the candle opening exactly at signal creation; if the signal was\n    # created mid-candle, skip that partial candle and start at the next boundary.\n    first_bar = ((generated + interval - 1) // interval) * interval
+    # Include the candle opening exactly at signal creation; if the signal was
+    # created mid-candle, skip that partial candle and start at the next boundary.
+    first_bar = ((generated + interval - 1) // interval) * interval
     # The first full candle whose close is at or after the expiry horizon.
     expiry_bar_open = ((expires + interval - 1) // interval) * interval - interval
     if first_bar > expiry_bar_open:
@@ -141,7 +143,6 @@ def resolve_signal_outcome(
             net_pct = gross_pct - cost_bps / 100.0
             return {
                 "status": "resolved",
-                "measurement_type": "signal_reference_markout_not_execution",
                 "measurement_type": "signal_reference_markout_not_execution",
                 "outcome": "time_expiry",
                 "resolution_time_ms": bar_end,
@@ -178,6 +179,8 @@ def resolve_signal_outcome(
             net_pct = gross_pct - cost_bps / 100.0
             return {
                 "status": "resolved",
+                "measurement_type": "signal_reference_markout_not_execution",
+                "cost_source": cost_source,
                 "outcome": "time_expiry",
                 "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
