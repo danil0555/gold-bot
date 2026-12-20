@@ -90,3 +90,31 @@ def test_negative_cost_assumption_is_rejected():
     with pytest.raises(ValueError):
         evaluate_book_ticker_markouts(
             side="LONG", decision_time_ms=1_000, quotes=[], round_trip_fee_bps=-1)
+
+
+def test_late_entry_quote_is_unresolved_instead_of_scoring_from_delayed_price():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[q(61_000, 110, 110.1), q(62_000, 111, 111.1)],
+        horizons_ms=[60_000], max_entry_delay_ms=2_000)
+    assert result["status"] == "unresolved"
+    assert result["reason"] == "entry_quote_too_late"
+    assert result["entry_delay_ms"] == 60_000
+
+
+def test_entry_after_short_horizon_is_not_reused_as_its_own_exit():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[q(1_000, 100, 100.1), q(61_000, 101, 101.1)],
+        horizons_ms=[1_000], max_entry_delay_ms=2_000)
+    assert result["horizons"][0]["status"] == "unresolved"
+    assert result["horizons"][0]["reason"] == "entry_quote_at_or_after_horizon"
+
+
+def test_entry_delay_is_reported_for_scored_markout():
+    result = evaluate_book_ticker_markouts(
+        side="SHORT", decision_time_ms=1_000,
+        quotes=[q(2_000, 100, 100.1), q(61_000, 99, 99.1)],
+        horizons_ms=[60_000], max_entry_delay_ms=2_000)
+    assert result["entry_delay_ms"] == 1_000
+    assert result["horizons"][0]["entry_delay_ms"] == 1_000
