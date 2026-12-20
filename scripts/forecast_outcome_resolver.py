@@ -11,6 +11,7 @@ from typing import Any, Iterable
 
 from scripts.execution_cost_model import conservative_mark_bar_exit
 
+MINUTE_MS = 60_000
 HOUR_MS = 3_600_000
 
 
@@ -29,7 +30,7 @@ def resolve_signal_outcome(
     candles: Iterable[dict[str, Any]],
     *,
     observed_at_ms: int,
-    interval_ms: int = HOUR_MS,
+    interval_ms: int = MINUTE_MS,
     round_trip_cost_bps: float = 12.0,
 ) -> dict[str, Any]:
     """Resolve LONG/SHORT TP/SL or time expiry using closed, chronological OHLC bars.
