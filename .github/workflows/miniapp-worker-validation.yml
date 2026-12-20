@@ -1,0 +1,32 @@
+name: Mini App read-only API validation
+
+on:
+  pull_request:
+    paths:
+      - "miniapp/**"
+      - ".github/workflows/miniapp-worker-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check JavaScript syntax
+        run: |
+          node --check miniapp/app.js
+          node --check miniapp/worker/src/index.js
+          node --check miniapp/worker/test.mjs
+      - name: Run read-only Worker tests
+        working-directory: miniapp/worker
+        run: node test.mjs
