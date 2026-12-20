@@ -1,0 +1,94 @@
+import pytest
+
+from scripts.forecast_outcome_resolver import resolve_signal_outcome
+
+
+HOUR = 3_600_000
+
+
+def forecast(side="LONG", **overrides):
+    base = {
+        "generated_at_ms": 0,
+        "expires_at_ms": 4 * HOUR,
+        "side": side,
+        "entry": 100.0,
+        "stop": 98.0 if side == "LONG" else 102.0,
+        "target": 104.0 if side == "LONG" else 96.0,
+    }
+    base.update(overrides)
+    return base
+
+
+def bar(time, high=101, low=99, close=100):
+    return {"time": time, "high": high, "low": low, "close": close}
+
+
+def test_long_target_resolves_at_first_touch_and_deducts_costs():
+    rows = [bar(HOUR), bar(2 * HOUR, high=105, low=100, close=104)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=3 * HOUR)
+    assert result["status"] == "resolved"
+    assert result["outcome"] == "target"
+    assert result["exit_price"] == 104
+    assert result["gross_return_pct"] == pytest.approx(4.0)
+    assert result["net_return_pct"] == pytest.approx(3.88)
+
+
+def test_short_stop_resolves_with_directionally_correct_return():
+    rows = [bar(HOUR), bar(2 * HOUR, high=103, low=99, close=102)]
+    result = resolve_signal_outcome(forecast("SHORT"), rows, observed_at_ms=3 * HOUR)
+    assert result["outcome"] == "stop"
+    assert result["gross_return_pct"] == pytest.approx(-2.0)
+
+
+def test_both_stop_and_target_in_one_bar_uses_conservative_stop_first():
+    rows = [bar(HOUR, high=105, low=95, close=100)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=2 * HOUR)
+    assert result["outcome"] == "stop"
+    assert result["ambiguous_bar_policy"] == "stop_first"
+
+
+def test_expiry_uses_first_closed_bar_at_or_after_horizon():
+    rows = [bar(HOUR), bar(2 * HOUR), bar(3 * HOUR, high=103, low=99, close=102)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=4 * HOUR)
+    assert result["outcome"] == "time_expiry"
+    assert result["exit_price"] == 102
+    assert result["gross_return_pct"] == pytest.approx(2.0)
+
+
+def test_missing_intermediate_bar_is_unresolved_not_a_loss():
+    rows = [bar(HOUR), bar(3 * HOUR)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=4 * HOUR)
+    assert result["status"] == "unresolved"
+    assert result["reason"] == "missing_or_incomplete_candle"
+
+
+def test_unmatured_forecast_remains_pending():
+    result = resolve_signal_outcome(
+        forecast(), [bar(HOUR)], observed_at_ms=2 * HOUR,
+    )
+    assert result["status"] == "pending"
+
+
+def test_pre_signal_partial_bar_is_never_used():
+    rows = [bar(0, high=110, low=90), bar(HOUR)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=2 * HOUR)
+    assert result["status"] == "pending"
+
+
+@pytest.mark.parametrize("side,entry,stop,target", [
+    ("LONG", 100, 101, 105),
+    ("SHORT", 100, 95, 105),
+])
+def test_invalid_bracket_geometry_is_rejected(side, entry, stop, target):
+    with pytest.raises(ValueError):
+        resolve_signal_outcome(
+            forecast(side, entry=entry, stop=stop, target=target),
+            [bar(HOUR)], observed_at_ms=2 * HOUR,
+        )
+
+
+def test_bad_duplicate_candle_timestamp_fails_closed():
+    rows = [bar(HOUR), bar(HOUR)]
+    result = resolve_signal_outcome(forecast(), rows, observed_at_ms=2 * HOUR)
+    assert result["status"] == "unresolved"
+    assert result["reason"] == "duplicate_candle"
