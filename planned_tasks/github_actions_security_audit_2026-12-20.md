@@ -73,3 +73,14 @@ No strategy logic, production `main.py`, FadeHost runtime, SQLite data, risk set
 - Python validation on the hardening branch: [Actions #50618279827](https://github.com/danil0555/gold-bot/actions/runs/50618279827) was still running when this note was updated. Do not mark the PR fully validated until it completes.
 
 No trading code, production runtime, FadeHost or database changes are included.
+
+
+## Draft PR for remaining workflow hardening
+
+- Draft PR: [#201 — security: harden GitHub Actions workflows](https://github.com/danil0555/gold-bot/pull/201).
+- Head: `fix/github-actions-security-hardening`; base: `main`; 10 workflow files changed.
+- Python validation passed: [Actions #50618279827](https://github.com/danil0555/gold-bot/actions/runs/50618279827).
+- High-severity security scan passed: [Actions #50618279829](https://github.com/danil0555/gold-bot/actions/runs/50618279829).
+- PR remains Draft and unmerged. Do not merge automatically.
+- Before merge, the owner must configure required reviewers/protection rules for GitHub Environment `cloudflare-worker-production`. The branch only declares the environment; it does not create approval rules by itself.
+- The security workflow now blocks on high-severity findings. This is an explicit threshold: lower-severity informational notices are not blocking, so the main branch's broader zizmor warnings should still be reviewed as follow-up work.
