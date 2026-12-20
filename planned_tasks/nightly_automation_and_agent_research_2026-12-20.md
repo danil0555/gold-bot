@@ -77,3 +77,16 @@ This archive remains research-only. It does not create fills or execution truth 
   - No duplicate symbol/timestamp keys.
 - The previous input was a daily artifact, so `previous_archive_created_utc` is null for this initial seed. The next successful run should download the cumulative artifact and extend it.
 - This confirms rolling archive creation and upload, not yet a full 90-day history. Continue checking every subsequent merge for gaps and duplicate conflicts.
+
+
+## Gemini read-only auditor — first execution and report-capture fix (2026-12-20)
+
+- PR #202 was merged into `main` at merge commit `f4b50e699894791850f7a05d4604421ab44130f6`. The workflow `.github/workflows/gemini-readonly-audit.yml` is active with daily schedule 08:20 Europe/Berlin and manual dispatch.
+- The first Gemini run failed on the configured model's zero Free Tier quota (HTTP 429); the workflow was changed to `gemini-3.5-flash-lite`.
+- Runs [#50623741653](https://github.com/danil0555/gold-bot/actions/runs/50623741653) and [#50624379482](https://github.com/danil0555/gold-bot/actions/runs/50624379482) completed successfully. Their job logs confirm the API secret was available, Gemini CLI installed as 0.74.1, and the Gemini step exited successfully.
+- Important observability gap found: the action's `upload_artifacts` input was explicitly false. The action's composite output `summary` was not surfaced by a dedicated repository step, so the assistant could verify execution success but could not retrieve and inspect the complete report from the job logs. Do not equate a green job with a reviewed audit report.
+- Fixed on `main`: commit `eae744fd4280adc105e3d981f8b7327ba7a2ff67` adds an explicit report-publishing step using the action's documented `summary` output and fails the job if that output is empty. Gemini CLI version pinned to `0.74.1` (the version observed in the successful run).
+- Follow-up commit `54542e660638431d6c1e55d2a6d3021e415a8f9a` enables the action's output artifact upload so stdout/stderr can be recovered for troubleshooting and independent review.
+- These workflow commits have not yet been manually dispatched and verified end-to-end. Next owner action: run [Gemini Read-only Audit](https://github.com/danil0555/gold-bot/actions/workflows/gemini-readonly-audit.yml) via **Run workflow**. Expected verification: run summary contains a non-empty audit report; output artifact `gemini-output` is attached; no repository files were changed by the agent.
+- Security hardening PR #201 remains open as Draft and unmerged: [PR #201](https://github.com/danil0555/gold-bot/pull/201). Do not merge automatically. Its branch checks previously passed actionlint, zizmor high-severity policy, and Python validation, but main still has broader mutable-action and environment-boundary findings.
+- No production code, trading configuration, strategy, risk, database, or live-order setting was changed by this Gemini workflow work.
