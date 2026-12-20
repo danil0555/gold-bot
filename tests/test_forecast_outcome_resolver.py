@@ -125,6 +125,14 @@ def test_invalid_bracket_geometry_is_rejected(side, entry, stop, target):
         )
 
 
+def test_level_entry_mode_is_not_misreported_as_market_execution():
+    result = resolve_hourly(
+        forecast(entry_mode="level"), [bar(HOUR)], observed_at_ms=2 * HOUR,
+    )
+    assert result["status"] == "not_scored"
+    assert result["reason"] == "entry_mode_requires_execution_model"
+
+
 def test_bad_duplicate_candle_timestamp_fails_closed():
     rows = [bar(HOUR), bar(HOUR)]
     result = resolve_hourly(forecast(), rows, observed_at_ms=2 * HOUR)
