@@ -69,6 +69,9 @@ def signal_row_to_forecast(row: Mapping[str, Any]) -> dict[str, Any]:
         "stop": _price(row, "sl"),
         # main.py persists the single strategy target in the signals.tp column.
         "target": _price(row, "tp"),
+        "spread_pct": row.get("spread_pct"),
+        "estimated_fee_pct": row.get("estimated_fee_pct"),
+        "estimated_slippage_pct": row.get("estimated_slippage_pct"),
         "entry_mode": str(row.get("entry_mode") or "market").lower(),
         "entry_zone_low": row.get("entry_zone_low"),
         "entry_zone_high": row.get("entry_zone_high"),
