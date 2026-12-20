@@ -20,6 +20,8 @@ def row(**overrides):
         "created_at": "2026-12-20 10:15:00",
         "expires_at": "2026-12-20 14:15:00",
         "strategy_version": "B",
+        "status": "ACTIVE",
+        "cancel_reason": "",
         "entry_mode": "market",
         "entry_zone_low": None,
         "entry_zone_high": None,
@@ -95,3 +97,9 @@ def test_preserves_persisted_round_trip_cost_components():
     assert result["spread_pct"] == pytest.approx(0.02)
     assert result["estimated_fee_pct"] == pytest.approx(0.10)
     assert result["estimated_slippage_pct"] == pytest.approx(0.03)
+
+
+def test_preserves_cancelled_signal_status_and_reason():
+    result = signal_row_to_forecast(row(status="CANCELLED", cancel_reason="stale quote"))
+    assert result["status"] == "CANCELLED"
+    assert result["cancel_reason"] == "stale quote"
