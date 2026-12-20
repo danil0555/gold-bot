@@ -251,3 +251,62 @@ def test_flush_all_discards_active_t_only_kline_without_persisting_it():
         assert agg.pending_klines == {}
     finally:
         agg.close()
+
+
+def test_book_ticker_quote_is_saved_with_exchange_and_receive_times():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        payload = {
+            "dataType": "BTC-USDT@bookTicker",
+            "data": {
+                "s": "BTC-USDT", "b": "100.0", "B": "2.0",
+                "a": "100.2", "A": "3.0", "T": 1_000,
+            },
+        }
+        assert agg.save_book_ticker(payload, 1_050) == "accepted"
+        row = agg.db.execute(
+            "SELECT symbol,bucket_ts_ms,exchange_ts_ms,received_ts_ms,"
+            "bid_price,ask_price,feed_latency_ms FROM book_ticker_quotes"
+        ).fetchone()
+        assert row == ("BTC-USDT", 1_000, 1_000, 1_050, 100.0, 100.2, 50)
+    finally:
+        agg.close()
+
+
+def test_book_ticker_keeps_latest_sample_per_symbol_per_receive_second():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        def message(exchange_ts, bid):
+            return {
+                "dataType": "BTC-USDT@bookTicker",
+                "data": {
+                    "s": "BTC-USDT", "b": str(bid), "B": "1",
+                    "a": str(bid + 0.2), "A": "1", "T": exchange_ts,
+                },
+            }
+        assert agg.save_book_ticker(message(1_000, 100), 1_050) == "accepted"
+        assert agg.save_book_ticker(message(1_100, 101), 1_150) == "accepted"
+        rows = agg.db.execute(
+            "SELECT count(*),max(exchange_ts_ms),max(bid_price) FROM book_ticker_quotes"
+        ).fetchone()
+        assert rows == (1, 1_100, 101.0)
+        assert agg.book_ticker_saved == 2
+    finally:
+        agg.close()
+
+
+def test_book_ticker_rejects_bad_quote_and_tracks_reason():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        payload = {
+            "dataType": "BTC-USDT@bookTicker",
+            "data": {
+                "s": "BTC-USDT", "b": "101", "B": "1",
+                "a": "100", "A": "1", "T": 1_000,
+            },
+        }
+        assert agg.save_book_ticker(payload, 1_050) == "crossed_book"
+        assert agg.book_ticker_rejected == {"crossed_book": 1}
+        assert agg.db.execute("SELECT count(*) FROM book_ticker_quotes").fetchone()[0] == 0
+    finally:
+        agg.close()
