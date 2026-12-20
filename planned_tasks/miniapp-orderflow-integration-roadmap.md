@@ -15,14 +15,21 @@
 - `m=true` means buyer is maker, therefore aggressive sell; `m=false` means aggressive buy. Unknown flags are excluded and coverage is exposed. Signed trade flow is a proxy, not a complete order-book imbalance or a prediction.
 - The research core is inert: no live subscriber, scanner trigger, Telegram signal, DB writer, or order execution is connected.
 
+## Product inspiration review
+- TraderOps (`traderops.in`) is an execution/automation platform focused on strategy builder, same-logic backtest and paper modes, risk limits, kill switch, exchange-side stop protection, Telegram control, and auditability. Its broker support is India-focused; do not port its broker-specific execution model into BingX or activate live execution.
+- CryptoPlus is an ambiguous product name. One identifiable Google Play app is a read-only multi-exchange portfolio viewer (Upbit, Bithumb, Binance) with consolidated valuation, allocation, returns and asset-level performance. Do not assume it is the exact Crypto Plus the user previously saw; verify the exact reference before claiming feature parity.
+- Adopt reusable product patterns, not brand assets: clear market/portfolio overview, legible live chart, strategy lifecycle parity (backtest → paper → live only after authorization), risk guardrails, journal/audit trail, and source/freshness labels.
+
 ## Order of work
-1. Verify the published Pages frontend and public Worker endpoints with real live smoke tests; do not rely only on mocked Worker tests.
-2. Add explicit data freshness/latency indicators and prevent stale market data from being presented as LIVE.
+1. Current UI iteration: show true latest ticker price separately from the last candle close, overlay a horizontal current-price line and right-side price scale, improve typography/spacing/mobile hierarchy, and keep source labels explicit.
+2. Validate frontend syntax and all existing Worker/API contract tests; then open a PR against `research/telegram-mini-app` only.
 3. Design a browser-safe BingX public WebSocket client for the selected symbol only: gzip decompression, Ping/Pong text heartbeat, subscription acknowledgement, reconnect epoch, bounded buffers, stale timeout, and REST snapshot fallback. Test iOS Telegram WebView compatibility before enabling by default.
 4. Add a read-only trade-flow panel: aggressive buy/sell volume, signed taker flow, taker imbalance, trade count, maker-flag coverage, and rolling CVD. Keep this separate from depth imbalance.
-5. For actual order-flow imbalance (OFI), consume incremental depth only after validating snapshot/update sequencing and recovery. Do not calculate OFI from independent partial-depth snapshots.
-6. Add public open interest, mark/index basis, current/settled funding and liquidation context only after verifying endpoint semantics, update cadence, history coverage and rate limits. Label each source and timestamp.
-7. Calibrate per-symbol/per-horizon probabilities only from point-in-time features and chronological out-of-sample data; show `insufficient evidence` when coverage or calibration is inadequate.
+5. Build an honest strategy workbench: backtest and paper results side-by-side, fees/slippage/funding, drawdown, sample size, walk-forward folds, per-symbol breakdown, and a kill-switch/status concept only (no execution wiring yet).
+6. Add portfolio/market overview patterns only where data exists; any account portfolio needs explicit read-only credentials and a separate secure auth design. Never ask for withdrawal/trading permissions for a display-only feature.
+7. For actual order-flow imbalance (OFI), consume incremental depth only after validating snapshot/update sequencing and recovery. Do not calculate OFI from independent partial-depth snapshots.
+8. Add public open interest, mark/index basis, current/settled funding and liquidation context only after verifying endpoint semantics, update cadence, history coverage and rate limits. Label each source and timestamp.
+9. Calibrate per-symbol/per-horizon probabilities only from point-in-time features and chronological out-of-sample data; show `insufficient evidence` when coverage or calibration is inadequate.
 
 ## Important interpretation
 - A static order-book imbalance is only displayed liquidity; it is not proof of executed buying/selling pressure. Orders can be cancelled or spoofed.
