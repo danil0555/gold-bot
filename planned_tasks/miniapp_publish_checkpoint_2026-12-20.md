@@ -15,3 +15,11 @@
 - Follow-up live smoke run #50639861884: completed / success; 14 ticker symbols, BTC depth 20 bids/20 asks, BTC 15m candles 120, CORS origin validated.
 - Follow-up commit `950eccdcb8d84f67b39ca0cddfc5b59ba1b710a3` changed only validation workflow; both publish workflows were skipped as designed because this commit did not carry the explicit publication marker. This does not roll back or invalidate the already published app.
 - User can inspect the published app now at https://danil0555.github.io/gold-bot/ . Device-level Telegram iOS WebView visual QA remains outstanding.
+
+
+## Planned terminal UI iteration — 2026-12-20
+- Fix chart price semantics: use latest public ticker last_price as the headline/current price; retain candle close as OHLC information, not as the current quote.
+- Add a horizontal current-price marker and right-side numeric price scale to the SVG candle chart; update the marker whenever ticker data refreshes.
+- Improve visual hierarchy, spacing, typography, mobile density and active timeframe styling without adding an external chart dependency in this iteration.
+- Preserve read-only market-data architecture; no account keys, trading routes, strategy changes, or live execution.
+- Reference patterns researched: TraderOps strategy/backtest/paper/risk/audit lifecycle; CryptoPlus-like read-only portfolio aggregation. Exact Crypto Plus product identity remains ambiguous and must be confirmed before claiming parity.
