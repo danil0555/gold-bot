@@ -417,7 +417,7 @@ def run(args):
         label_col, return_col = f"label_{horizon}h", f"fwd_{horizon}h"
         purge_ms = horizon * INTERVAL_MS
         horizon_folds = []
-        collected = {"logistic": [], "hist_gradient_boosting": []}
+        collected = {"logistic": [], "hist_gradient_boosting": [], "hist_gradient_boosting_optuna": []}
         rule_collected = {name: [] for name in RULE_NAMES}
         rule_fold_reports = {name: [] for name in RULE_NAMES}
         # Compute causal rolling channels once on the full chronological panel.
@@ -634,6 +634,7 @@ def run(args):
         "feature_set": features,
         "cross_sectional_features": ["market_breadth_24h", "market_dispersion_24h"],
         "cost_bps": args.cost_bps,
+        "nested_optuna": {"enabled": args.optuna_trials > 0, "trials_per_fold": args.optuna_trials, "target_horizon": "4h_only", "selection_rule": "fixed 0.58 threshold; net return minus 1 standard error across 72h UTC clusters; minimum 30 signals and 4 clusters", "outer_validation_and_test_are_not_used_for_hyperparameter_search": True},
         "data_limitations": [
             "Current listed contracts only; survivorship/listing-history bias remains.",
             "Hourly candle flow fields are aggregate proxies, not historical trade-by-trade order flow or order-book replay.",
