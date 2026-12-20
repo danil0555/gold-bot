@@ -91,7 +91,7 @@ def claim_next(
     try:
         conn.execute(
             """UPDATE telegram_outbox
-               SET status='expired', lease_until=NULL, lease_token=NULL
+               SET status='expired', lease_until=NULL, lease_token=NULL, payload_json='{}'
                WHERE status IN ('pending', 'inflight') AND expires_at <= ?""",
             (current,),
         )
@@ -138,7 +138,8 @@ def mark_sent(
     stamp = time.time() if sent_at is None else float(sent_at)
     cursor = conn.execute(
         """UPDATE telegram_outbox
-           SET status='sent', sent_at=?, lease_until=NULL, lease_token=NULL, last_error=NULL
+           SET status='sent', sent_at=?, lease_until=NULL, lease_token=NULL,
+               last_error=NULL, payload_json='{}'
            WHERE id=? AND status='inflight' AND lease_token=?""",
         (stamp, int(outbox_id), str(lease_token)),
     )
@@ -182,9 +183,9 @@ def schedule_retry(
     cursor = conn.execute(
         """UPDATE telegram_outbox
            SET status=?, next_attempt_at=?, lease_until=NULL, lease_token=NULL,
-               last_error=?
+               last_error=?, payload_json=CASE WHEN ? IN ('failed', 'expired') THEN '{}' ELSE payload_json END
            WHERE id=? AND status='inflight' AND lease_token=?""",
-        (status, next_at, _safe_error(error), int(outbox_id), str(lease_token)),
+        (status, next_at, _safe_error(error), status, int(outbox_id), str(lease_token)),
     )
     return cursor.rowcount == 1
 
@@ -194,7 +195,8 @@ def mark_permanent_failure(
 ) -> bool:
     cursor = conn.execute(
         """UPDATE telegram_outbox
-           SET status='failed', lease_until=NULL, lease_token=NULL, last_error=?
+           SET status='failed', lease_until=NULL, lease_token=NULL,
+               last_error=?, payload_json='{}'
            WHERE id=? AND status='inflight' AND lease_token=?""",
         (_safe_error(error), int(outbox_id), str(lease_token)),
     )
