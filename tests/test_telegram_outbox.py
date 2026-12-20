@@ -148,3 +148,14 @@ def test_schema_creation_respects_callers_transaction():
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='telegram_outbox'"
     ).fetchone()
     assert table is None
+
+
+def test_crashed_worker_cannot_exceed_max_attempts_forever():
+    conn = db()
+    add(conn)
+    first = claim_next(conn, now=101, lease_seconds=5, max_attempts=1)
+    assert first["attempts"] == 1
+    assert claim_next(conn, now=107, lease_seconds=5, max_attempts=1) is None
+    row = conn.execute("SELECT status, payload_json FROM telegram_outbox").fetchone()
+    assert row["status"] == "failed"
+    assert row["payload_json"] == "{}"
