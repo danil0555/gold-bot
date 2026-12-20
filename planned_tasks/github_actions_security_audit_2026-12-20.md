@@ -57,3 +57,19 @@ No strategy logic, production `main.py`, FadeHost runtime, SQLite data, risk set
 - All 14 symbols show 100% mark and contract coverage, zero missing minute bars, zero timestamp mismatches; CSVs contain no duplicate symbol/timestamp keys.
 - Contract-price CSV retains 1m volume. OHLC and volume are not proof of actual fills, bid/ask spread, queue position or slippage.
 - A descriptive contract-close/mark-close basis was computed. It is not a bid/ask spread or execution-cost estimate and should not be used as one.
+
+
+## Separate security workflow and hardening branch result
+
+- A dedicated workflow now audits GitHub Actions on changes under `.github/workflows/**` and daily at 23:27 Europe/Berlin: `.github/workflows/workflow-security-audit.yml`.
+- The nightly market-data workflow no longer runs the security job in the same workflow execution. This prevents a security finding from making a valid market-data collection run appear failed.
+- Hardening branch: `fix/github-actions-security-hardening`, 15 commits ahead of main at the latest comparison.
+- It pins the third-party actions used by the audited workflows to verified immutable SHAs (checkout v7.0.1, setup-python v7.1.0, upload-artifact v7.0.2, Pages actions v5/v3/v4.0.5, Cloudflare Wrangler action v4.1.3).
+- Checkout steps that do not push code now set `persist-credentials: false`.
+- Added concurrency groups to the manual BingX and WS/REST collection workflows; restricted Python validation token permissions to `contents: read`; added explicit job-level Pages permissions and comments.
+- Cloudflare Worker deploy job now declares the `cloudflare-worker-production` GitHub Environment. Before merging this PR, the repository owner must configure required reviewers/protection rules for that environment. No deployment is triggered by this branch.
+- Final hardening scan: [Actions #50618279829](https://github.com/danil0555/gold-bot/actions/runs/50618279829), both actionlint and zizmor completed successfully. Zizmor is configured to fail on high-severity findings; low-severity informational notices are not blocking.
+- The previous audit findings for direct shell interpolation, mutable action refs, checkout credential persistence and broad permissions were addressed in this branch or in the immediate main-branch fixes described above.
+- Python validation on the hardening branch: [Actions #50618279827](https://github.com/danil0555/gold-bot/actions/runs/50618279827) was still running when this note was updated. Do not mark the PR fully validated until it completes.
+
+No trading code, production runtime, FadeHost or database changes are included.
