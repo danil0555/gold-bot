@@ -47,9 +47,10 @@ def signal_row_to_forecast(row: Mapping[str, Any]) -> dict[str, Any]:
     if signal_id <= 0:
         raise ValueError("signal id must be positive")
 
-    side = str(row.get("side") or "").upper()
-    if side not in ("LONG", "SHORT"):
-        raise ValueError("signal side must be LONG or SHORT")
+    raw_side = str(row.get("side") or "").upper()
+    side = {"BUY": "LONG", "LONG": "LONG", "SELL": "SHORT", "SHORT": "SHORT"}.get(raw_side)
+    if side is None:
+        raise ValueError("signal side must be BUY/SELL or LONG/SHORT")
 
     generated_at_ms = _utc_ms(row.get("created_at"), "created_at")
     expires_at_ms = _utc_ms(row.get("expires_at"), "expires_at")
