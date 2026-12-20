@@ -68,4 +68,8 @@ def signal_row_to_forecast(row: Mapping[str, Any]) -> dict[str, Any]:
         "stop": _price(row, "sl"),
         # main.py persists the single strategy target in the signals.tp column.
         "target": _price(row, "tp"),
+        "entry_mode": str(row.get("entry_mode") or "market").lower(),
+        "entry_zone_low": row.get("entry_zone_low"),
+        "entry_zone_high": row.get("entry_zone_high"),
+        "confirmation_rule": str(row.get("confirmation_rule") or ""),
     }
