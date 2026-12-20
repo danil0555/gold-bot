@@ -53,10 +53,13 @@ jobs:
           print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols")
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+          DURATION_HOURS: ${{ inputs.duration_hours }}
         run: |
           python -m scripts.market_data_collector \
-            --symbols "${{ inputs.symbols }}" \
-            --duration-hours "${{ inputs.duration_hours }}" \
+            --symbols "$SYMBOLS" \
+            --duration-hours "$DURATION_HOURS" \
             --derivatives-interval 30 \
             --db-path /tmp/market_microstructure.sqlite3
       - name: Build event-study report
