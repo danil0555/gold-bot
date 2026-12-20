@@ -48,3 +48,18 @@ def test_fixed_threshold_abstains_when_cluster_support_is_insufficient():
     )
     assert report["clusters"] == 1
     assert report["score"] == -1.0
+
+
+def test_fixed_threshold_score_weights_independent_time_clusters_equally():
+    # One busy block must not dominate three thin but independent blocks.
+    probabilities = np.array([0.8] * 33)
+    returns = np.array([0.01] * 30 + [-0.02] * 3)
+    times = np.array([0] * 30 + [72, 144, 216]) * 3_600_000
+    report = conservative_fixed_threshold_score(
+        probabilities, returns, times, cost_bps=0,
+        minimum_signals=30, minimum_clusters=4,
+    )
+    assert report["signals"] == 33
+    assert report["clusters"] == 4
+    assert report["mean_net_return"] == pytest.approx(-0.0125)
+    assert report["score"] < 0
