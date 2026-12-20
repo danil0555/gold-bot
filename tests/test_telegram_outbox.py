@@ -1,4 +1,8 @@
+import os
 import sqlite3
+
+os.environ.setdefault("BOT_TOKEN", "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi")
+import main
 
 from scripts.telegram_outbox import (
     claim_next,
@@ -234,3 +238,105 @@ def test_signal_enqueue_respects_active_and_notification_preferences_and_snapsho
     assert len(rows) == 1
     assert rows[0]["user_id"] == 20
     assert "250.0" in rows[0]["payload_json"]
+
+
+
+def _prepare_main_db(tmp_path, monkeypatch, *, notifications=1):
+    db_path = tmp_path / "main-outbox.sqlite3"
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir(exist_ok=True)
+    monkeypatch.setattr(main, "DB_PATH", db_path)
+    monkeypatch.setattr(main, "BACKUP_DIR", backup_dir)
+    main.init_db()
+    with main.db() as conn:
+        conn.execute(
+            "INSERT INTO users(user_id, username, created_at, is_active) VALUES (20, 'test', ?, 1)",
+            (main.utc_text(),),
+        )
+        conn.execute(
+            "INSERT INTO user_settings(user_id, notifications, strategy_version) VALUES (20, ?, 'B')",
+            (notifications,),
+        )
+        conn.execute(
+            "INSERT INTO user_risk_profiles(user_id, balance_usdt, updated_at) VALUES (20, 250.0, ?)",
+            (main.utc_text(),),
+        )
+    return db_path
+
+
+def _main_signal(setup_key):
+    return {
+        "market": "swap",
+        "symbol": "BTC-USDT",
+        "side": "BUY",
+        "entry": 100.0,
+        "sl": 98.0,
+        "tp2": 106.0,
+        "rr": 3.0,
+        "score": 90,
+        "reasons": ["outbox integration test"],
+        "setup_key": setup_key,
+        "status": "ACTIVE",
+        "strategy_version": main.STRATEGY_B,
+        "live_price": 100.0,
+        "expires_at": main.utc_text(main.utc_now() + main.timedelta(minutes=8)),
+    }
+
+
+def test_main_save_signal_enqueues_enabled_recipient_in_same_transaction(tmp_path, monkeypatch):
+    _prepare_main_db(tmp_path, monkeypatch, notifications=1)
+    signal = _main_signal("outbox-integration-enabled")
+    signal_id = main.save_signal(signal, enqueue_broadcast=True)
+    assert signal_id is not None
+
+    with main.db() as conn:
+        row = conn.execute(
+            "SELECT signal_id, user_id, status, payload_json FROM telegram_outbox"
+        ).fetchone()
+        assert row["signal_id"] == signal_id
+        assert row["user_id"] == 20
+        assert row["status"] == "pending"
+        assert "BTC-USDT" in row["payload_json"]
+        assert conn.execute(
+            "SELECT COUNT(*) FROM signal_events WHERE signal_id=? AND event_type='created'",
+            (signal_id,),
+        ).fetchone()[0] == 1
+
+
+def test_main_save_signal_does_not_enqueue_opted_out_or_manual_signals(tmp_path, monkeypatch):
+    _prepare_main_db(tmp_path, monkeypatch, notifications=0)
+    signal_id = main.save_signal(_main_signal("outbox-integration-optout"), enqueue_broadcast=True)
+    assert signal_id is not None
+    with main.db() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM telegram_outbox").fetchone()[0] == 0
+
+    # A default/manual save must never create broadcast deliveries.
+    with main.db() as conn:
+        conn.execute("UPDATE user_settings SET notifications=1 WHERE user_id=20")
+    manual_signal_id = main.save_signal(_main_signal("outbox-integration-manual"))
+    assert manual_signal_id is not None
+    with main.db() as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM telegram_outbox WHERE signal_id=?",
+            (manual_signal_id,),
+        ).fetchone()[0] == 0
+
+
+def test_main_save_signal_rolls_back_outbox_when_audit_insert_fails(tmp_path, monkeypatch):
+    _prepare_main_db(tmp_path, monkeypatch, notifications=1)
+    with main.db() as conn:
+        conn.execute("""
+            CREATE TRIGGER reject_outbox_audit
+            BEFORE INSERT ON signal_events
+            WHEN NEW.event_type='created'
+            BEGIN SELECT RAISE(ABORT, 'audit blocked'); END
+        """)
+    try:
+        main.save_signal(_main_signal("outbox-integration-rollback"), enqueue_broadcast=True)
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("Expected audit failure")
+    with main.db() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM telegram_outbox").fetchone()[0] == 0
