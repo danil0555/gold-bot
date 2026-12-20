@@ -15,6 +15,14 @@
 - `m=true` means buyer is maker, therefore aggressive sell; `m=false` means aggressive buy. Unknown flags are excluded and coverage is exposed. Signed trade flow is a proxy, not a complete order-book imbalance or a prediction.
 - The research core is inert: no live subscriber, scanner trigger, Telegram signal, DB writer, or order execution is connected.
 
+## Latest implementation — 2026-12-20, PR #211
+- Merged to `research/telegram-mini-app` at `1ddb765fa973c4cf1b71541c34e30f0f9d6c46cf`.
+- Chart headline now uses the latest public BingX ticker `last_price`, not the last OHLC candle close; the close remains available in OHLC details.
+- Added a horizontal current-price line, a right-side numeric scale, a visible `LIVE · BINGX` source label, and 15-second ticker refresh (Worker ticker cache is 10 seconds).
+- Refined mobile layout, chart contrast, spacing and active timeframe styling without an external chart runtime dependency.
+- Exact-head validation on PR #211 succeeded: Mini App prototype validation run #50641497479 and read-only API validation run #50641498085. Worker tests and static/security assertions passed.
+- No production bot, strategy, risk, database, credentials, or live execution changed.
+
 ## Product inspiration review
 - TraderOps (`traderops.in`) is an execution/automation platform focused on strategy builder, same-logic backtest and paper modes, risk limits, kill switch, exchange-side stop protection, Telegram control, and auditability. Its broker support is India-focused; do not port its broker-specific execution model into BingX or activate live execution.
 - CryptoPlus is an ambiguous product name. One identifiable Google Play app is a read-only multi-exchange portfolio viewer (Upbit, Bithumb, Binance) with consolidated valuation, allocation, returns and asset-level performance. Do not assume it is the exact Crypto Plus the user previously saw; verify the exact reference before claiming feature parity.
