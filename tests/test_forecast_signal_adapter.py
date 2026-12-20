@@ -10,7 +10,7 @@ def row(**overrides):
         "id": 17,
         "market": "USDT-M",
         "symbol": "BTC-USDT",
-        "side": "LONG",
+        "side": "BUY",
         "entry": 100.0,
         "sl": 98.0,
         "tp": 104.0,
@@ -75,3 +75,13 @@ def test_preserves_level_entry_metadata_for_execution_aware_scoring():
     assert result["entry_zone_low"] == 99.5
     assert result["entry_zone_high"] == 100.0
     assert result["confirmation_rule"] == "wait for 5m hold"
+
+
+def test_maps_sell_to_short_for_resolver():
+    result = signal_row_to_forecast(row(side="SELL"))
+    assert result["side"] == "SHORT"
+
+
+def test_accepts_already_normalized_directions():
+    assert signal_row_to_forecast(row(side="LONG"))["side"] == "LONG"
+    assert signal_row_to_forecast(row(side="SHORT"))["side"] == "SHORT"
