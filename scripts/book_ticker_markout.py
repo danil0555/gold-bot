@@ -102,12 +102,15 @@ def evaluate_book_ticker_markouts(
         return {"status": "unresolved", "reason": "no_fresh_post_decision_quote", **common}
 
     entry = parsed[0]
-    entry_delay_ms = entry["exchange_ts_ms"] - decision_ts
+    # Local receive time is when this quote became observable to the strategy.
+    entry_delay_ms = entry["received_ts_ms"] - decision_ts
+    entry_exchange_delay_ms = entry["exchange_ts_ms"] - decision_ts
     if entry_delay_ms > max_entry_delay_ms:
         return {
             "status": "unresolved",
             "reason": "entry_quote_too_late",
             "entry_delay_ms": entry_delay_ms,
+            "entry_exchange_delay_ms": entry_exchange_delay_ms,
             "max_entry_delay_ms": max_entry_delay_ms,
             **common,
         }
@@ -140,6 +143,7 @@ def evaluate_book_ticker_markouts(
             "exit_received_ts_ms": exit_quote["received_ts_ms"],
             "exit_price": exit_price, "exit_price_basis": "bid" if is_long else "ask",
             "entry_delay_ms": entry_delay_ms,
+            "entry_exchange_delay_ms": entry_exchange_delay_ms,
             "actual_elapsed_ms": exit_quote["exchange_ts_ms"] - entry["exchange_ts_ms"],
             "gross_return_bps": gross_bps, "assumed_fee_bps": fee,
             "assumed_slippage_bps": slippage, "assumed_funding_cost_bps": funding,
