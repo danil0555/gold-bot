@@ -29,7 +29,8 @@ def test_inner_split_rejects_too_little_history():
 def test_fixed_threshold_score_counts_signals_and_time_clusters():
     times = np.arange(8) * 72 * 3_600_000
     probabilities = np.array([0.8, 0.2] * 4)
-    returns = np.array([0.01] * 8)
+    # Positive return for LONG and negative return for SHORT.
+    returns = np.where(probabilities >= 0.58, 0.01, -0.01)
     report = conservative_fixed_threshold_score(
         probabilities, returns, times, cost_bps=10,
         minimum_signals=8, minimum_clusters=4,
