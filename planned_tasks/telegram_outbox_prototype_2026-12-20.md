@@ -14,7 +14,9 @@
 - claim_next() uses BEGIN IMMEDIATE and a lease token; stale leases can be reclaimed after worker crash.
 - Retry logic supports Telegram retry_after, bounded exponential backoff, max attempts, terminal failure, and expiry before signal TTL.
 - Exception text is scrubbed for bot-token-shaped strings before persistence.
-- Local isolated test result: 9 passed.
+- Message payload JSON is cleared after sent or terminal outcomes to reduce retention of user-specific message content.
+- Schema initialization uses individual execute() calls, preserving the caller's SQLite transaction; a regression test verifies DDL rollback.
+- Local isolated test result: 10 passed.
 
 ## Known design limits before integration
 - This is not a Telegram dispatcher and does not send messages.
