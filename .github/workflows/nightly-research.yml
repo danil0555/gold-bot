@@ -18,6 +18,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  workflow-security-audit:
+    name: Audit GitHub Actions security and syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint every GitHub Actions workflow
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo" \
+            -w /repo \
+            rhysd/actionlint:1.7.12 -color
+
+      - name: Security audit workflows with zizmor (report-only)
+        uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
+        with:
+          advanced-security: false
+          annotations: true
+          persona: auditor
   deterministic-validation:
     name: Validate research code and collect fresh public market data
     runs-on: ubuntu-latest
