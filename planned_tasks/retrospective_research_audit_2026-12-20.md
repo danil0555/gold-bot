@@ -65,6 +65,26 @@
 7. Сверить cost assumptions с BingX fees и новым накопительным execution archive; OHLCV/mark данные не выдавать за spread/fill measurements.
 8. Выделить подтверждённые слабые места и только затем предложить отдельные shadow experiments.
 
+
+## Фактическая проверка cumulative execution archive — 2026-12-20
+
+Скачан и независимо прочитан GitHub Actions artifact `gold-bot-cumulative-execution-data`, artifact ID `17363135731`, run `50617776235`. ZIP содержит mark 1m, contract 1m OHLCV, funding history и manifest.
+
+Проверено содержимое:
+- 14 USDT-M symbols; по каждому 2,131 mark rows и 2,131 contract rows.
+- 29,834 rows в каждом ценовом файле; точное совпадение symbol/time после join.
+- Окно: 2026-12-18 23:46 UTC — 2026-12-20 11:16 UTC (около 35.5 часов), а не месяц и не 90 дней.
+- Manifest заявляет 100% minute coverage между первым и последним timestamp каждого символа; missing bars = 0.
+- Funding: 70 записей, 69 positive и 1 negative. Это небольшой наблюдаемый sample, не оценка долгосрочного распределения funding.
+- Contract close vs mark close basis (не bid/ask spread): pooled median -0.663 bps; absolute basis p50 1.065 bps, p90 4.633 bps, p95 7.364 bps, p99 9.353 bps. По монетам распределение неоднородно; например ADA absolute p99 15.232 bps, BTC 1.952 bps.
+- Эти basis значения нельзя подставлять в execution-cost model как spread/slippage: это разница двух reference price series. Архив не содержит bid/ask quotes, depth, fills, queue position, latency или impact.
+
+Вывод: cumulative collector работает и данные пригодны для price/mark alignment, funding timestamp inspection и будущих исследований. Но история пока короткая (35.5h); она не покрывает период старых сигналов конца ноября/начала декабря и не может задним числом измерить их исполнение. Нужно продолжать накопление до нескольких недель и отдельно собирать quote/depth snapshots, если цель — калибровать execution costs.
+
+## CI после документации
+- Push validation run `50619166130` на commit `82052b66ed90e9b30d2cc6b0d9a1e0228e47c2ec` завершился success.
+- Предыдущий push run `50619117407` был cancelled при запуске следующего commit; он не трактуется как test failure. Финальный run на последнем commit — success.
+
 ## Guardrails
 - Не менять Strategy A baseline.
 - Strategy B остаётся текущей рабочей стратегией; C/D/E остаются выключенными.
