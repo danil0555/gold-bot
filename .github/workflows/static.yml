@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
@@ -22,6 +20,10 @@ concurrency:
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     if: (github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]'))
     runs-on: ubuntu-latest
     environment:
