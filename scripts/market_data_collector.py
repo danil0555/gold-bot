@@ -171,6 +171,7 @@ class MarketMinuteAggregator:
         self.pending_klines = {}
         self.book_ticker_rejected = {}
         self.book_ticker_saved = 0
+        self.last_book_ticker_commit_ms = 0
         # Keep this separate research archive bounded to 30 days.
         self.db.execute(
             "DELETE FROM book_ticker_quotes WHERE bucket_ts_ms < ?",
@@ -520,8 +521,9 @@ async def websocket_loop(session, aggregator, symbols):
                     if data_type.endswith("@bookTicker") and isinstance(data, dict):
                         aggregator.save_book_ticker(decoded, now_ms)
                         # Commit at most once per second; retain the latest sample in each bucket.
-                        if now_ms % 1_000 < 350:
+                        if now_ms - aggregator.last_book_ticker_commit_ms >= 1_000:
                             aggregator.db.commit()
+                            aggregator.last_book_ticker_commit_ms = now_ms
                     elif data_type.endswith("@trade") and isinstance(data, list):
                         for trade in data:
                             aggregator.process_trade(trade)
@@ -587,6 +589,7 @@ async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
     finally:
+        aggregator.db.commit()
         aggregator.close()
 
 
