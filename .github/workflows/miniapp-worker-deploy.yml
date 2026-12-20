@@ -3,6 +3,8 @@ name: Deploy Mini App market proxy (manual approval only)
 on:
   push:
     branches: [research/telegram-mini-app]
+    paths:
+      - "miniapp/worker/**"
   workflow_dispatch:
     inputs:
       confirm_worker_deploy:
