@@ -116,9 +116,9 @@ async function loadLearningData(){
   document.querySelector('#learn-symbol').textContent=activeSymbol+' · 1H';
   document.querySelector('#learn-updated').textContent='BingX OHLCV · '+closedCandles.length+' закрытых часовых свечей · обновлено '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
   status.textContent='СБОР АКТИВЕН';status.classList.add('live');status.classList.remove('stale');renderLearning();
-setInterval(()=>{if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();},60000);
  }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Нет проверяемой пары закрытых свечей и актуальной цены. Новые прогнозы не создавались.';renderLearning();}
  finally{learningBusy=false;}
 }
 document.querySelector('#learn-refresh').addEventListener('click',loadLearningData);
 renderLearning();
+setInterval(()=>{if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();},60000);
