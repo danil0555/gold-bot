@@ -1,0 +1,38 @@
+# GitHub Actions security audit — 2026-12-20
+
+## First automated scan
+
+- Nightly workflow commit: `be4bd4d776d13cf30630fa2fca49cf68dfa60360`.
+- Scan run: [Actions #50617307175](https://github.com/danil0555/gold-bot/actions/runs/50617307175).
+- `actionlint 1.7.12`: passed across the workflow files present on `main`.
+- `zizmor v1.33.0`, auditor persona: completed and returned findings (exit code 14). This is a genuine audit failure, not a clean scan. It identified several categories:
+  - shell injection risk from direct interpolation of `workflow_dispatch` inputs in `microstructure-capture.yml`;
+  - multiple actions referenced by mutable tags rather than immutable commit SHAs;
+  - checkout credential persistence not explicitly disabled;
+  - missing concurrency limits on some workflows;
+  - workflow-wide Pages deployment permissions;
+  - Cloudflare deployment secrets used outside a dedicated GitHub environment.
+- The scan was on `main` at the audit commit, before the two fixes below were included in that scan. A subsequent audit is queued behind the running nightly collection and must be checked before declaring the fixes verified.
+
+## Immediate fixes committed to main
+
+1. `microstructure-capture.yml`, commit `dfb547a3f0874cae2d6c0ebd789c703830f23383`:
+   - `inputs.symbols` and `inputs.duration_hours` are now passed through step environment variables and referenced as quoted shell variables.
+   - This removes direct GitHub expression expansion in the shell command.
+2. `static.yml`, commit `d7b74d590ed695ece329eb8b05ba0f730ac599ec`:
+   - Pages `write` and OIDC `write` permissions moved from workflow scope into the publish job only.
+3. `nightly-research.yml`, commit `9b9027b43665bf903f3755adfcf6562e6c36bbca`:
+   - Research checkout now uses `persist-credentials: false`.
+
+## Remaining issues to triage
+
+- Pin third-party Actions to reviewed immutable SHAs; do not bulk-rewrite every workflow without checking compatibility and release provenance.
+- Add `persist-credentials: false` to other checkout steps where no later authenticated git push is required.
+- Add concurrency groups to long-running manual data-collection workflows.
+- Review Cloudflare deployment secret handling. Keep deployment manual and restricted; consider a dedicated protected GitHub Environment only after confirming the user's account can configure it.
+- Re-run zizmor against the updated default branch and then the research branch. Verify whether the two immediate fixes removed their original findings.
+- Keep the security scan visible and blocking while findings remain. Do not mask failures with `continue-on-error`.
+
+## Safety boundary
+
+No strategy logic, production `main.py`, FadeHost runtime, SQLite data, risk settings or real-order controls were changed. These changes are limited to GitHub workflow input handling and permission scoping.
