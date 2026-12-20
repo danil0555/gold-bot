@@ -134,3 +134,11 @@ def test_invalid_zone_geometry_is_rejected():
 def test_wrong_entry_mode_is_not_applicable():
     result = resolve_waiting_level(forecast(entry_mode="market"), [], observed_at_ms=M)
     assert result["status"] == "not_applicable"
+
+
+def test_missing_entry_mode_is_not_assumed_to_be_level():
+    row = forecast()
+    row.pop("entry_mode")
+    result = resolve_waiting_level(row, [], observed_at_ms=M)
+    assert result["status"] == "not_applicable"
+    assert result["reason"] == "entry_mode_unknown"
