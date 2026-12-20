@@ -57,6 +57,13 @@ def resolve_signal_outcome(
     if interval <= 0 or generated < 0 or expires <= generated or observed < 0:
         raise ValueError("invalid forecast timestamps or interval")
     side = str(forecast["side"]).upper()
+    entry_mode = str(forecast.get("entry_mode") or "market").lower()
+    if entry_mode != "market":
+        return {
+            "status": "not_scored",
+            "reason": "entry_mode_requires_execution_model",
+            "entry_mode": entry_mode,
+        }
     if side not in ("LONG", "SHORT"):
         raise ValueError("side must be LONG or SHORT")
     direction = 1 if side == "LONG" else -1
