@@ -50,6 +50,7 @@ def test_claim_and_mark_sent_requires_current_lease_token():
     assert mark_sent(conn, outbox_id=item["id"], lease_token="wrong", sent_at=102) is False
     assert mark_sent(conn, outbox_id=item["id"], lease_token=item["lease_token"], sent_at=102) is True
     assert conn.execute("SELECT status FROM telegram_outbox").fetchone()[0] == "sent"
+    assert conn.execute("SELECT payload_json FROM telegram_outbox").fetchone()[0] == "{}"
 
 
 def test_expired_signal_is_never_claimed():
@@ -99,6 +100,7 @@ def test_permanent_failure_is_terminal():
     item = claim_next(conn, now=101)
     assert mark_permanent_failure(conn, outbox_id=item["id"], lease_token=item["lease_token"], error="blocked")
     assert conn.execute("SELECT status FROM telegram_outbox").fetchone()[0] == "failed"
+    assert conn.execute("SELECT payload_json FROM telegram_outbox").fetchone()[0] == "{}"
 
 
 def test_outbox_insert_rolls_back_with_signal_transaction():
