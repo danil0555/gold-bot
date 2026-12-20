@@ -119,3 +119,16 @@ def test_outbox_insert_rolls_back_with_signal_transaction():
         conn.rollback()
     assert conn.execute("SELECT COUNT(*) FROM signals WHERE id=11").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM telegram_outbox WHERE signal_id=11").fetchone()[0] == 0
+
+
+def test_error_text_redacts_bot_token_shape():
+    conn = db()
+    add(conn)
+    item = claim_next(conn, now=101)
+    token_like = "bot123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
+    assert mark_permanent_failure(
+        conn, outbox_id=item["id"], lease_token=item["lease_token"], error=token_like
+    )
+    stored = conn.execute("SELECT last_error FROM telegram_outbox").fetchone()[0]
+    assert token_like not in stored
+    assert "REDACTED_BOT_TOKEN" in stored
