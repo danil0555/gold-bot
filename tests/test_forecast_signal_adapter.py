@@ -14,6 +14,9 @@ def row(**overrides):
         "entry": 100.0,
         "sl": 98.0,
         "tp": 104.0,
+        "spread_pct": 0.02,
+        "estimated_fee_pct": 0.10,
+        "estimated_slippage_pct": 0.03,
         "created_at": "2026-12-20 10:15:00",
         "expires_at": "2026-12-20 14:15:00",
         "strategy_version": "B",
@@ -85,3 +88,10 @@ def test_maps_sell_to_short_for_resolver():
 def test_accepts_already_normalized_directions():
     assert signal_row_to_forecast(row(side="LONG"))["side"] == "LONG"
     assert signal_row_to_forecast(row(side="SHORT"))["side"] == "SHORT"
+
+
+def test_preserves_persisted_round_trip_cost_components():
+    result = signal_row_to_forecast(row())
+    assert result["spread_pct"] == pytest.approx(0.02)
+    assert result["estimated_fee_pct"] == pytest.approx(0.10)
+    assert result["estimated_slippage_pct"] == pytest.approx(0.03)
