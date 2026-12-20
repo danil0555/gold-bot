@@ -43,12 +43,13 @@ jobs:
 
       - name: Run Gemini read-only audit
         if: steps.key.outputs.available == 'true'
+        id: gemini_audit
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          gemini_cli_version: latest
+          gemini_cli_version: 0.74.1
           gemini_model: gemini-3.5-flash-lite
           upload_artifacts: "false"
           settings: >-
@@ -62,3 +63,24 @@ jobs:
             Review correctness, failure modes, data provenance, timestamp alignment, no-lookahead validation, fees/spread/slippage/funding, backtest methodology, resource constraints, security boundaries and maintainability.
             Distinguish proven facts from hypotheses. Do not claim tests were run. Do not infer profitability from code structure or small samples.
             Return a concise but substantive report with: (1) critical/high findings first, each with file and line references; (2) likely root cause and concrete verification; (3) best next 3 engineering tasks ranked by expected value and effort; (4) tests/evidence required before any change can be promoted; (5) explicit statement that no files were changed and no production or trading settings were touched.
+
+      - name: Publish Gemini audit report
+        if: steps.key.outputs.available == 'true' && steps.gemini_audit.outcome == 'success'
+        shell: bash
+        env:
+          GEMINI_REPORT: ${{ steps.gemini_audit.outputs.summary }}
+        run: |
+          if [[ -z "${GEMINI_REPORT//[[:space:]]/}" ]]; then
+            {
+              echo "## Gemini audit report"
+              echo
+              echo "The Gemini CLI step completed, but its summary output was empty. Treat this run as an execution-only success, not a completed engineering audit."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Gemini completed without a report; audit is not considered successful."
+            exit 1
+          fi
+          {
+            echo "## Gemini read-only engineering audit"
+            echo
+            printf '%s\\n' "$GEMINI_REPORT"
+          } >> "$GITHUB_STEP_SUMMARY"
