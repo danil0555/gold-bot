@@ -36,3 +36,24 @@
 ## Safety boundary
 
 No strategy logic, production `main.py`, FadeHost runtime, SQLite data, risk settings or real-order controls were changed. These changes are limited to GitHub workflow input handling and permission scoping.
+
+
+## Follow-up verification after the immediate fixes
+
+- Follow-up audit run: [Actions #50617388679](https://github.com/danil0555/gold-bot/actions/runs/50617388679), commit `9b9027b43665bf903f3755adfcf6562e6c36bbca`.
+- `actionlint` passed again.
+- `zizmor` no longer reported the prior shell-template injection in `microstructure-capture.yml`.
+- `zizmor` no longer reported workflow-wide excessive Pages permissions in `static.yml`.
+- The overall zizmor job still fails because remaining workflows have unpinned actions; it also reports checkout credential persistence, missing concurrency on some manual capture workflows, and Cloudflare secrets outside a dedicated Environment. Do not treat the repository as fully remediated.
+- Keep this audit visible and failing until the remaining high-confidence findings are triaged. No broad automated rewrites.
+
+## Second nightly data collection
+
+- Run: [Actions #50617307175](https://github.com/danil0555/gold-bot/actions/runs/50617307175).
+- Dataset artifact: [gold-bot-nightly-execution-data #17362428178](https://github.com/danil0555/gold-bot/actions/runs/50617307175/artifacts/17362428178), 402,267 bytes.
+- Window: 2026-12-19 11:09 UTC to 2026-12-20 11:09 UTC.
+- 14 symbols × 1,440 one-minute bars for mark price and contract price = 20,160 rows in each file.
+- Funding history: 42 records, three per symbol.
+- All 14 symbols show 100% mark and contract coverage, zero missing minute bars, zero timestamp mismatches; CSVs contain no duplicate symbol/timestamp keys.
+- Contract-price CSV retains 1m volume. OHLC and volume are not proof of actual fills, bid/ask spread, queue position or slippage.
+- A descriptive contract-close/mark-close basis was computed. It is not a bid/ask spread or execution-cost estimate and should not be used as one.
