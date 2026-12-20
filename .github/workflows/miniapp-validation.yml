@@ -79,7 +79,7 @@ jobs:
           assert "initData" not in js and "api-key" not in js.lower()
           assert "API_BASE" in js and "/api/v1/klines" in js and "open-api.bingx.com" not in js
           assert "setInterval(loadLiveMarket,60000)" in js
-          assert "setInterval(()=>loadLiveChart(activeInterval),60000)" in js
+          assert "setInterval(loadLiveChart,60000)" in js
           assert "renderCandles(items)" in js
           assert "STALE · НЕТ ОБНОВЛЕНИЯ" in js and "parsed.size!==marketRows.length" in js
           assert "APP_ORIGIN" in worker and "Access-Control-Allow-Origin" in worker
