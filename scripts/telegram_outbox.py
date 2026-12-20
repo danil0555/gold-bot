@@ -9,6 +9,7 @@ success or schedule a retry. Delivery is at-least-once, not exactly-once.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 import time
@@ -65,17 +66,18 @@ def enqueue_delivery(
 ) -> bool:
     """Insert one stable per-recipient payload; return False for a duplicate."""
     now = time.time() if created_at is None else float(created_at)
+    expiry = float(expires_at)
     if int(signal_id) <= 0 or int(user_id) <= 0:
         raise ValueError("signal_id and user_id must be positive")
-    if float(expires_at) <= now:
-        raise ValueError("expires_at must be later than created_at")
+    if not math.isfinite(now) or not math.isfinite(expiry) or expiry <= now:
+        raise ValueError("created_at and expires_at must be finite; expiry must be later")
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     cursor = conn.execute(
         """INSERT OR IGNORE INTO telegram_outbox
            (signal_id, user_id, payload_json, status, attempts,
             created_at, expires_at, next_attempt_at)
            VALUES (?, ?, ?, 'pending', 0, ?, ?, ?)""",
-        (int(signal_id), int(user_id), encoded, now, float(expires_at), now),
+        (int(signal_id), int(user_id), encoded, now, expiry, now),
     )
     return cursor.rowcount == 1
 
@@ -93,8 +95,9 @@ def claim_next(
     inside another open transaction on the same connection.
     """
     current = time.time() if now is None else float(now)
-    if lease_seconds <= 0 or max_attempts < 1:
-        raise ValueError("lease_seconds and max_attempts must be positive")
+    if (not math.isfinite(current) or not math.isfinite(lease_seconds)
+            or lease_seconds <= 0 or max_attempts < 1):
+        raise ValueError("now must be finite; lease_seconds and max_attempts must be positive")
     token = uuid.uuid4().hex
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -154,6 +157,8 @@ def mark_sent(
     conn: sqlite3.Connection, *, outbox_id: int, lease_token: str, sent_at: float | None = None
 ) -> bool:
     stamp = time.time() if sent_at is None else float(sent_at)
+    if not math.isfinite(stamp):
+        raise ValueError("sent_at must be finite")
     cursor = conn.execute(
         """UPDATE telegram_outbox
            SET status='sent', sent_at=?, lease_until=NULL, lease_token=NULL,
@@ -178,6 +183,12 @@ def schedule_retry(
 ) -> bool:
     """Release a claim with bounded exponential backoff or terminal failure."""
     current = time.time() if now is None else float(now)
+    if not math.isfinite(current):
+        raise ValueError("now must be finite")
+    if (retry_after is not None and not math.isfinite(float(retry_after))) or not all(
+        math.isfinite(value) for value in (float(base_delay), float(max_delay))
+    ):
+        raise ValueError("retry policy values must be finite")
     row = conn.execute(
         """SELECT attempts, expires_at FROM telegram_outbox
            WHERE id=? AND status='inflight' AND lease_token=?""",
