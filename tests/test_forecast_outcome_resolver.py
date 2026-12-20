@@ -125,6 +125,26 @@ def test_invalid_bracket_geometry_is_rejected(side, entry, stop, target):
         )
 
 
+def test_uses_persisted_round_trip_cost_components_when_available():
+    row = forecast(
+        spread_pct=0.02, estimated_fee_pct=0.10, estimated_slippage_pct=0.03,
+    )
+    result = resolve_hourly(
+        row, [bar(HOUR, high=105, low=100, close=104)], observed_at_ms=2 * HOUR,
+    )
+    assert result["cost_bps"] == pytest.approx(15.0)
+    assert result["cost_source"] == "persisted_signal_estimates"
+    assert result["net_return_pct"] == pytest.approx(3.85)
+
+
+def test_falls_back_to_explicit_cost_assumption_when_components_missing():
+    result = resolve_hourly(
+        forecast(), [bar(HOUR, high=105, low=100, close=104)], observed_at_ms=2 * HOUR,
+    )
+    assert result["cost_bps"] == pytest.approx(12.0)
+    assert result["cost_source"] == "fallback_assumption"
+
+
 def test_level_entry_mode_is_not_misreported_as_market_execution():
     result = resolve_hourly(
         forecast(entry_mode="level"), [bar(HOUR)], observed_at_ms=2 * HOUR,
