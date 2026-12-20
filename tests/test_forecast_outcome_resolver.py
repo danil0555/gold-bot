@@ -145,6 +145,15 @@ def test_falls_back_to_explicit_cost_assumption_when_components_missing():
     assert result["cost_source"] == "fallback_assumption"
 
 
+def test_cancelled_signal_is_never_counted_as_a_market_outcome():
+    result = resolve_hourly(
+        forecast(status="CANCELLED", cancel_reason="stale quote"),
+        [bar(HOUR, high=105, low=95, close=100)], observed_at_ms=2 * HOUR,
+    )
+    assert result["status"] == "not_scored"
+    assert result["reason"] == "signal_cancelled_before_publication"
+
+
 def test_level_entry_mode_is_not_misreported_as_market_execution():
     result = resolve_hourly(
         forecast(entry_mode="level"), [bar(HOUR)], observed_at_ms=2 * HOUR,
