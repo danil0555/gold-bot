@@ -8,7 +8,7 @@ HOUR = 3_600_000
 
 def forecast(side="LONG", **overrides):
     base = {
-        "generated_at_ms": 0,
+        "generated_at_ms": 1,
         "expires_at_ms": 4 * HOUR,
         "side": side,
         "entry": 100.0,
@@ -185,3 +185,19 @@ def test_default_interval_matches_eight_minute_strategy_ttl():
     assert result["outcome"] == "time_expiry"
     assert result["exit_price"] == 101
     assert result["expiry_bar_policy"] == "close_only_straddling_bar"
+
+
+def test_signal_created_exactly_at_candle_open_can_use_that_full_candle():
+    row = forecast(generated_at_ms=HOUR, expires_at_ms=3 * HOUR)
+    rows = [bar(HOUR, high=105, low=100, close=104), bar(2 * HOUR)]
+    result = resolve_hourly(row, rows, observed_at_ms=2 * HOUR)
+    assert result["status"] == "resolved"
+    assert result["outcome"] == "target"
+
+
+def test_signal_created_mid_candle_skips_that_partial_candle():
+    row = forecast(generated_at_ms=HOUR + 1, expires_at_ms=3 * HOUR)
+    rows = [bar(HOUR, high=105, low=95, close=100), bar(2 * HOUR)]
+    result = resolve_hourly(row, rows, observed_at_ms=3 * HOUR)
+    assert result["status"] == "resolved"
+    assert result["outcome"] == "time_expiry"
