@@ -1,6 +1,9 @@
 # Mini App market-data and Order Flow roadmap — 2026-12-20
 
 ## Current state
+- Publication verified on 2026-12-20: Pages workflow run #50639730059 and Worker workflow run #50639730019 both completed successfully from approved marker commit `16e18c375076469f32db51038714413173ed954e`. The current research branch's later workflow-only validation commit did not change frontend assets; its publication workflows were correctly skipped because no publication marker was present.
+- Latest push smoke test run #50639861884 succeeded: live Worker returned all 14 ticker symbols, BTC depth with 20 bid/20 ask levels, and 120 BTC 15m candles with CORS/schema checks.
+- User-facing URL: https://danil0555.github.io/gold-bot/ . Worker: https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev . These are the approved read-only build; ask the user to visually inspect in Telegram/iPhone because CI cannot prove WebView rendering.
 - PR #208 delivered the read-only market terminal: 14 BingX perpetual symbols, 8 candle intervals, fullscreen chart, REST order-book panel.
 - PR #209 fixed a race in which a symbol/timeframe change during an in-flight fetch could be silently dropped until the next periodic refresh. The latest requested chart/depth selection now gets one follow-up request; stale responses from the previous selection cannot overwrite the current panel.
 - PR #209 merged only into `research/telegram-mini-app` at `91e5d74ba3b6b561e70ade44dee1c7fe6a323218`; exact-head CI runs #50639626844 and #50639626841 succeeded.
