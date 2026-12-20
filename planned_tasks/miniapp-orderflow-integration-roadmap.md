@@ -51,3 +51,25 @@
 - Future user-specific endpoints must validate raw Telegram `initData` server-side and enforce an auth-date expiry. Never trust `initDataUnsafe`, browser user IDs, or client-supplied permissions.
 - Do not place an LLM or high-frequency stream processor on the 256 MB FadeHost bot process. Keep expensive research in GitHub Actions/offline workers; keep the bot's current strategy and delivery path isolated.
 - No production `main.py`, strategy, risk, leverage, SL/TP, DB/schema, credentials, FadeHost or real-order changes are authorized by this roadmap.
+
+
+## Trading Terminal redesign — first implementation slice, 2026-12-20
+- Branch: `research/miniapp-terminal-v2`; PR #213 now contains the product blueprint plus the first functional five-workspace UI shell.
+- Replaced the previous long single-page layout with five primary workspaces: Overview, Chart, Flow, Strategy, Journal. Settings moved to a secondary view.
+- Overview keeps live BTC/ETH/BNB ticker cards, all 14 watchlist instruments, public market freshness and clearly stated bot mode.
+- Chart preserves the existing live ticker price, 15-second quote refresh, current-price horizontal line, 8 intervals, and full-screen behavior.
+- Flow preserves the REST depth panel and labels it correctly as resting liquidity; CVD/trade flow, OI/funding/basis and liquidations are explicitly marked as not yet connected/planned.
+- Strategy workspace explains Strategy A as frozen control, Strategy B as current research, C/D/E disabled; displays intended validation metrics without fabricating performance values or probabilities.
+- Journal workspace clearly states that personal bot signals are not connected and require a separately authenticated read-only Telegram API.
+- Settings is non-operational and does not expose strategy/risk mutation controls.
+- UI uses responsive card layouts, mobile bottom navigation and Telegram safe-area padding. No new runtime library or external chart dependency added.
+- Validation at head `3c506b54cd69f2c35e6532181e2e06230ae63f0e`: Mini App prototype validation run #50643151995 passed; read-only API validation run #50643151996 passed. PR validation skipped the live proxy smoke step (expected for PR event); prior published Worker smoke test #50639861884 passed.
+- Not yet deployed/published: this is a research PR. Do not tell the user to test the public Mini App until the approved publishing workflow completes.
+- No production bot, Strategy A/B logic, risk, database/schema, credentials, FadeHost or real-order state changed.
+
+## Next implementation slices
+1. Validate mobile visual layout in Telegram iOS WebView after preview publication; address layout defects first.
+2. Upgrade chart interaction and add volume/indicator panes only after chart library/license/attribution and WebView performance review.
+3. Build selected-symbol-only trade WebSocket with gzip, Ping/Pong, subscribe acknowledgement, string trade IDs, maker flag side inference, bounded buffers, reconnect epochs, stale timeout and REST fallback; expose signed taker flow/CVD with coverage and data health.
+4. Add OI/funding/basis only after endpoint semantics and freshness validation.
+5. Design and test authenticated read-only bot-signal/journal projection; no production bot hot-path coupling.
