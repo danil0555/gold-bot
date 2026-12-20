@@ -14,6 +14,9 @@ def forecast(side="LONG", **overrides):
         "entry": 100.0,
         "stop": 98.0 if side == "LONG" else 102.0,
         "target": 104.0 if side == "LONG" else 96.0,
+        # Synthetic unit fixtures use reference-mid prices on both legs.
+        "entry_price_basis": "reference_mid",
+        "outcome_price_basis": "reference_mid",
     }
     base.update(overrides)
     return base
@@ -210,3 +213,30 @@ def test_signal_created_mid_candle_skips_that_partial_candle():
     result = resolve_hourly(row, rows, observed_at_ms=3 * HOUR)
     assert result["status"] == "resolved"
     assert result["outcome"] == "time_expiry"
+
+
+
+def test_unknown_or_mismatched_price_basis_withholds_net_return():
+    row = forecast(entry_price_basis="entry_executable_side", outcome_price_basis="mark")
+    result = resolve_hourly(
+        row, [bar(HOUR, high=105, low=100, close=104)], observed_at_ms=2 * HOUR,
+    )
+    assert result["status"] == "resolved"
+    assert result["gross_return_pct"] == pytest.approx(4.0)
+    assert result["net_return_pct"] is None
+    assert result["net_status"] == "unscored_cost_basis"
+    assert result["cost_bps"] == pytest.approx(12.0)
+
+
+def test_missing_price_basis_withholds_net_return_even_with_persisted_costs():
+    row = forecast(
+        entry_price_basis="unknown", outcome_price_basis="unknown",
+        spread_pct=0.02, estimated_fee_pct=0.10, estimated_slippage_pct=0.03,
+    )
+    result = resolve_hourly(
+        row, [bar(HOUR, high=105, low=100, close=104)], observed_at_ms=2 * HOUR,
+    )
+    assert result["gross_return_pct"] == pytest.approx(4.0)
+    assert result["net_return_pct"] is None
+    assert result["net_status"] == "unscored_cost_basis"
+    assert result["cost_source"] == "persisted_signal_estimates"
