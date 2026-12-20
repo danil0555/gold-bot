@@ -62,6 +62,8 @@ def signal_row_to_forecast(row: Mapping[str, Any]) -> dict[str, Any]:
         "market": str(row.get("market") or ""),
         "symbol": str(row.get("symbol") or "").upper(),
         "strategy_version": str(row.get("strategy_version") or ""),
+        "status": str(row.get("status") or "ACTIVE").upper(),
+        "cancel_reason": str(row.get("cancel_reason") or ""),
         "generated_at_ms": generated_at_ms,
         "expires_at_ms": expires_at_ms,
         "side": side,
