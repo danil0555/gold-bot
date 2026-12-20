@@ -280,7 +280,7 @@ def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps
         if tuning_report['status'] == 'candidate':
             models['hist_gradient_boosting_optuna'] = make_pipeline(SimpleImputer(strategy='median'), HistGradientBoostingClassifier(random_state=17, **tuning_report['best_params']))
     results = {}
-    for name, model in models.items()
+    for name, model in models.items():
         model.fit(train[features], train[label_col].astype(int))
         classes = list(model[-1].classes_)
         if len(classes) < 2:
@@ -310,6 +310,8 @@ def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps
             "cost_sensitivity": cost_metrics,
             "scored_rows": scored,
         }
+    if tuning_report is not None:
+        results['nested_optuna_tuning'] = tuning_report
     return results
 
 
