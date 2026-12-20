@@ -77,6 +77,9 @@ def resolve_signal_outcome(
     entry = _positive_number(forecast["entry"], "entry")
     stop = _positive_number(forecast["stop"], "stop")
     target = _positive_number(forecast["target"], "target")
+    entry_basis = str(forecast.get("entry_price_basis") or "unknown").lower()
+    outcome_basis = str(forecast.get("outcome_price_basis") or "unknown").lower()
+    net_basis_valid = entry_basis == "reference_mid" and outcome_basis == "reference_mid"
     persisted_costs = (forecast.get("spread_pct"), forecast.get("estimated_fee_pct"), forecast.get("estimated_slippage_pct"))
     if all(value is not None for value in persisted_costs):
         try:
@@ -140,7 +143,7 @@ def resolve_signal_outcome(
         if bar_end > expires:
             exit_price = bar["close"]
             gross_pct = direction * (exit_price / entry - 1.0) * 100.0
-            net_pct = gross_pct - cost_bps / 100.0
+            net_pct = gross_pct - cost_bps / 100.0 if net_basis_valid else None
             return {
                 "status": "resolved",
                 "measurement_type": "signal_reference_markout_not_execution",
@@ -149,6 +152,9 @@ def resolve_signal_outcome(
                 "exit_price": exit_price,
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
+                "net_status": "scored_with_cost_assumption" if net_basis_valid else "unscored_cost_basis",
+                "entry_price_basis": entry_basis,
+                "outcome_price_basis": outcome_basis,
                 "cost_bps": cost_bps,
                 "cost_source": cost_source,
                 "ambiguous_bar_policy": "stop_first",
@@ -159,7 +165,7 @@ def resolve_signal_outcome(
         if exit_type in ("stop", "target"):
             exit_price = stop if exit_type == "stop" else target
             gross_pct = direction * (exit_price / entry - 1.0) * 100.0
-            net_pct = gross_pct - cost_bps / 100.0
+            net_pct = gross_pct - cost_bps / 100.0 if net_basis_valid else None
             return {
                 "status": "resolved",
                 "measurement_type": "signal_reference_markout_not_execution",
@@ -168,6 +174,9 @@ def resolve_signal_outcome(
                 "exit_price": exit_price,
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
+                "net_status": "scored_with_cost_assumption" if net_basis_valid else "unscored_cost_basis",
+                "entry_price_basis": entry_basis,
+                "outcome_price_basis": outcome_basis,
                 "cost_bps": cost_bps,
                 "cost_source": cost_source,
                 "ambiguous_bar_policy": "stop_first",
@@ -176,7 +185,7 @@ def resolve_signal_outcome(
         if bar_end >= expires:
             exit_price = bar["close"]
             gross_pct = direction * (exit_price / entry - 1.0) * 100.0
-            net_pct = gross_pct - cost_bps / 100.0
+            net_pct = gross_pct - cost_bps / 100.0 if net_basis_valid else None
             return {
                 "status": "resolved",
                 "measurement_type": "signal_reference_markout_not_execution",
@@ -186,6 +195,9 @@ def resolve_signal_outcome(
                 "exit_price": exit_price,
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
+                "net_status": "scored_with_cost_assumption" if net_basis_valid else "unscored_cost_basis",
+                "entry_price_basis": entry_basis,
+                "outcome_price_basis": outcome_basis,
                 "cost_bps": cost_bps,
                 "ambiguous_bar_policy": "stop_first",
             }
