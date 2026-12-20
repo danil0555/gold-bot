@@ -37,3 +37,29 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,
 .market{transition:background .15s ease}.market:active,.ranges button:active{filter:brightness(1.2)}
 .demo{font-weight:700}
 @media(max-width:420px){.shell{padding-left:12px;padding-right:12px}.panel{padding:12px}.chart-scroll svg{min-height:185px}.ticker{gap:6px}.ticker article{padding:10px 8px}.ticker b{font-size:11px}.price{font-size:25px}}
+
+/* Five-workspace Trading Terminal shell */
+.header-right{display:flex;align-items:center;gap:7px}.read-only{font-size:8px;letter-spacing:.8px;color:#b9c6d5;border:1px solid #53627466;border-radius:20px;padding:7px}
+.tab-view{display:none;min-height:65vh}.tab-view.active{display:block}.tab-view .intro{margin:22px 0 16px}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#0d141ef2;backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:30}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;background:transparent;border:0;color:#8291a3;font:600 9px 'DM Sans',sans-serif}
+.bottom-nav button span{font-size:19px;line-height:1.1}.bottom-nav button.active{color:var(--gold)}.bottom-nav button.active span{filter:drop-shadow(0 0 7px #e5bd7055)}
+.shell{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.overview-grid,.chart-info-grid,.strategy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.terminal-card,.flow-roadmap,.strategy-status,.notice-card{background:linear-gradient(145deg,#172433,#101923);border:1px solid #2d3d51;border-radius:14px;padding:14px;min-width:0}
+.card-kicker{font-size:8px;letter-spacing:1.4px;color:#91a0b2;font-weight:700;margin-bottom:9px}
+.card-title{font:700 14px Manrope;margin-bottom:9px}.terminal-card>b{display:block;font:700 13px Manrope;margin:4px 0 7px}
+.terminal-card p,.notice-card p,.roadmap-row p,.strategy-status p{font-size:10px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+.status-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px}.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px #35d6a077;display:inline-block}
+.status-tag{font-size:8px;letter-spacing:.6px;color:var(--green);border:1px solid #35d6a055;border-radius:20px;padding:5px 7px}.status-tag.neutral{color:#b4c0cf;border-color:#53627477}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.section-heading h2{margin-bottom:0}
+.text-button{border:0;background:transparent;color:var(--gold);font-size:10px;font-weight:700;padding:8px 0;white-space:nowrap}
+.notice-card{margin-top:14px;border-color:#6b593455}.notice-card>b{font:700 11px Manrope;color:#e5c987}
+.chart-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.flow-roadmap{margin-top:14px}.roadmap-row{padding:12px 0;border-top:1px solid #ffffff12}.roadmap-row:first-of-type{margin-top:8px}.roadmap-row>b{display:block;font:700 12px Manrope;margin-top:8px}
+.roadmap-state{font-size:8px;letter-spacing:.7px;color:var(--green)}.roadmap-state.planned{color:#d7b978}
+.strategy-status{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.strategy-status .status-dot{flex:none;margin-top:4px}.strategy-status b{font:700 12px Manrope}
+.strategy-grid{grid-template-columns:1fr}.metric-list{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-top:10px}
+.metric-list>div{display:flex;justify-content:space-between;gap:12px;padding:12px;background:#111923;border-bottom:1px solid var(--line);font-size:10px}.metric-list>div:last-child{border:0}.metric-list span{color:var(--muted)}.metric-list b{text-align:right;font-size:9px}
+@media(min-width:650px){.overview-grid,.chart-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.terminal-card,.notice-card{padding:18px}}
+@media(max-width:390px){.read-only{display:none}.bottom-nav button{font-size:8px}.overview-grid{grid-template-columns:1fr}.metric-list>div{align-items:flex-start;flex-direction:column;gap:5px}.metric-list b{text-align:left}}
