@@ -522,7 +522,8 @@ async def websocket_loop(session, aggregator, symbols):
                         # Commit at most once per second; retain the latest sample in each bucket.
                         if now_ms % 1_000 < 350:
                             aggregator.db.commit()
-                    elif data_type.endswith("@trade") and isinstance(data, list):                        for trade in data:
+                    elif data_type.endswith("@trade") and isinstance(data, list):
+                        for trade in data:
                             aggregator.process_trade(trade)
                             try:
                                 aggregator.flush_before(int(trade.get("T", now_ms)))
