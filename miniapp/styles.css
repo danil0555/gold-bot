@@ -17,3 +17,23 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,
 @media(min-width:650px){.shell{padding-left:24px;padding-right:24px}.ticker b{font-size:16px}.panel{padding:20px}.chart-scroll svg{min-height:280px}}
 
 .depth-panel{padding:14px}.depth-heading,.depth-totals,.depth-pcts{display:flex;justify-content:space-between;align-items:center;gap:8px}.depth-heading b{font:700 12px Manrope}.depth-totals{margin:15px 0 8px;color:var(--muted);font-size:10px}.depth-totals b{display:block;color:var(--text);font:700 12px Manrope;margin-top:4px}.depth-meter{height:9px;border-radius:8px;overflow:hidden;display:flex;background:#263447}.depth-meter i:first-child{background:var(--green)}.depth-meter i:last-child{background:var(--red)}.depth-pcts{font:700 10px Manrope;margin:6px 0 15px}.depth-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.depth-columns h3{font-size:8px;letter-spacing:1px;color:var(--muted);margin:0 0 8px}.depth-row{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:4px;font-size:8px;margin:6px 0;font-variant-numeric:tabular-nums}.depth-row span:first-child{overflow:hidden;text-overflow:ellipsis}.depth-row b{text-align:right;font-size:8px}.depth-bar{height:7px;background:#253346;border-radius:5px;overflow:hidden}.depth-bar i{display:block;height:100%;border-radius:5px}.depth-row.bid .depth-bar i{background:var(--green)}.depth-row.ask .depth-bar i{background:var(--red)}.depth-warning{font-size:9px;line-height:1.5;color:#d4b77e;background:#2c261b;border-radius:8px;padding:10px;margin:10px 0 0}
+
+/* Premium terminal polish and live-price scale */
+.intro{margin:22px 0 16px}.intro h1{letter-spacing:-.7px}.ticker article,.panel,.stats article,.signal,.settings{box-shadow:0 10px 28px #00000018}
+.panel{background:linear-gradient(155deg,#172433 0%,#101923 70%);border-color:#314258}
+.price-head{display:flex;align-items:center;gap:10px;margin:12px 0 2px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1.25px}
+.price-head span:last-child{color:var(--green);letter-spacing:.8px}
+.price{font-size:clamp(25px,6vw,32px);letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.price em{font-size:11px;letter-spacing:0}
+.chart-scroll{border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;padding:7px 0}
+.chart-scroll svg{min-height:205px;overflow:visible}
+.price-axis-label{fill:#8998aa;font:10px 'DM Sans',sans-serif;text-anchor:start}
+.current-price-line{stroke:#e5bd70;stroke-width:1.5;stroke-dasharray:5 4}
+.current-price-tag{fill:#e5bd70}
+.current-price-text{fill:#15120b;font:700 10px 'DM Sans',sans-serif;text-anchor:middle}
+.grid{stroke:#344356;stroke-opacity:.72;stroke-dasharray:2 6}
+.ranges button{font-weight:700;transition:background .15s ease}
+.ranges button.active{background:#e5bd70;color:#17120a;outline:0}
+.market{transition:background .15s ease}.market:active,.ranges button:active{filter:brightness(1.2)}
+.demo{font-weight:700}
+@media(max-width:420px){.shell{padding-left:12px;padding-right:12px}.panel{padding:12px}.chart-scroll svg{min-height:185px}.ticker{gap:6px}.ticker article{padding:10px 8px}.ticker b{font-size:11px}.price{font-size:25px}}
