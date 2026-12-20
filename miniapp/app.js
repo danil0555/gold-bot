@@ -40,7 +40,7 @@ document.querySelector('#symbol-select').addEventListener('change',event=>select
 document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'<button data-interval="'+value+'" class="'+(value===activeInterval?'active':'')+'">'+label+'</button>').join('');
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='learning')loadLearningData();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 
@@ -61,3 +61,45 @@ depthHistory.push({at:Date.now(),pct});depthHistory=depthHistory.filter(x=>Date.
 document.querySelector('#depth-history').textContent=depthHistory.length>1?'Снимков за минуту: '+depthHistory.length+' · изменение доли покупателей: '+(pct-depthHistory[0].pct>=0?'+':'')+(pct-depthHistory[0].pct).toFixed(1)+' п.п.':'Собираем историю снимков стакана…';
 }
 async function loadOrderBook(){if(!document.querySelector('#view-flow').classList.contains('active'))return;if(depthRequestRunning){depthReloadPending=true;return;}depthRequestRunning=true;depthReloadPending=false;const requestedSymbol=activeSymbol,status=document.querySelector('#depth-status');try{const data=await getJson(apiUrl('/api/v1/depth',{symbol:requestedSymbol,limit:20}));if(data.symbol!==requestedSymbol||!Array.isArray(data.bids)||!Array.isArray(data.asks))throw new Error('invalid_depth');if(requestedSymbol!==activeSymbol)return;renderDepth(data);status.textContent='LIVE · BINGX';status.classList.add('live');status.classList.remove('stale');}catch(error){if(requestedSymbol===activeSymbol){status.textContent='СТАКАН НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#depth-bias').textContent='Нет достоверных данных';document.querySelector('#depth-history').textContent='Показатели не рассчитываются без актуального стакана.';document.querySelector('#depth-bids').innerHTML='';document.querySelector('#depth-asks').innerHTML='';}}finally{depthRequestRunning=false;if(depthReloadPending||requestedSymbol!==activeSymbol){depthReloadPending=false;loadOrderBook();}}}
+
+const LEARN_KEY='goldbot.forecast-ledger.v1';
+let learningBusy=false;
+function readLearning(){try{const rows=JSON.parse(localStorage.getItem(LEARN_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
+function writeLearning(rows){try{localStorage.setItem(LEARN_KEY,JSON.stringify(rows.slice(-1000)));return true;}catch(_){return false;}}
+function renderLearning(){
+ const rows=readLearning(),done=rows.filter(x=>x.status==='resolved'),pending=rows.filter(x=>x.status==='pending'),hits=done.filter(x=>x.hit===true).length;
+ document.querySelector('#learn-resolved').textContent=String(done.length);
+ document.querySelector('#learn-pending').textContent=String(pending.length);
+ document.querySelector('#learn-accuracy').textContent=done.length?(hits/done.length*100).toFixed(1)+'%':'—';
+ const host=document.querySelector('#learn-ledger');
+ host.innerHTML=rows.slice().reverse().slice(0,40).map(x=>'<div class="learn-row"><div><b>'+x.symbol+'</b><small>'+x.horizon+'ч · '+new Date(x.createdAt).toLocaleString('ru-RU')+'</small></div><strong class="'+(x.direction==='LONG'?'up':x.direction==='SHORT'?'down':'')+'">'+x.direction+'</strong><span class="learn-state">'+(x.status==='resolved'?(x.hit?'ПОПАДАНИЕ':'ОШИБКА'):'ОЖИДАЕТ')+'</span><small>'+(x.status==='resolved'?(x.realizedPct>=0?'+':'')+x.realizedPct.toFixed(3)+'%':'до '+new Date(x.expiresAt).toLocaleString('ru-RU'))+'</small></div>').join('')||'<p class="data-note">Пока нет прогнозов. Откройте вкладку «Обучение» — начнём сбор контрольных прогнозов.</p>';
+}
+async function loadLearningData(){
+ if(learningBusy||!document.querySelector('#view-learning').classList.contains('active'))return;
+ learningBusy=true;const status=document.querySelector('#learn-status');
+ try{
+  const payload=await getJson(apiUrl('/api/v1/klines',{symbol:activeSymbol,interval:'1h',limit:120}));
+  if(payload.symbol!==activeSymbol||payload.interval!=='1h'||!Array.isArray(payload.items)||payload.items.length<30)throw new Error('invalid_hourly_data');
+  const candles=payload.items.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)&&c.close>0).sort((a,b)=>a.time-b.time);
+  const rows=readLearning(),latest=candles[candles.length-1],hour=3600000;
+  // Resolve only after a candle at or beyond the exact expiry is present.
+  for(const row of rows){if(row.status!=='pending'||row.symbol!==activeSymbol)continue;const outcome=candles.find(c=>c.time>=row.expiresAt);if(outcome){row.resolvedAt=outcome.time;row.exitPrice=outcome.close;row.realizedPct=(outcome.close/row.referencePrice-1)*100;row.hit=row.direction==='LONG'?row.realizedPct>0:row.direction==='SHORT'?row.realizedPct<0:false;row.status='resolved';}}
+  // Immutable hourly forecast snapshots from a deliberately simple benchmark rule.
+  for(const h of [1,4,24]){
+   const prior=candles.find(c=>c.time===latest.time-h*hour);
+   if(!prior)continue;
+   const move=(latest.close/prior.close-1)*100;
+   const direction=move>0.15?'LONG':move< -0.15?'SHORT':'ABSTAIN';
+   const createdAt=latest.time+hour-1,expiresAt=latest.time+h*hour;
+   const key=activeSymbol+'|'+h+'|'+latest.time;
+   if(!rows.some(x=>x.key===key))rows.push({key,symbol:activeSymbol,horizon:h,createdAt,expiresAt,referencePrice:latest.close,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending'});
+  }
+  if(!writeLearning(rows))throw new Error('local_storage_unavailable');
+  document.querySelector('#learn-symbol').textContent=activeSymbol+' · 1H';
+  document.querySelector('#learn-updated').textContent='BingX OHLCV · '+candles.length+' часовых свечей · обновлено '+new Date(payload.observed_at||Date.now()).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
+  status.textContent='СБОР АКТИВЕН';status.classList.add('live');status.classList.remove('stale');renderLearning();
+ }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Не удалось получить проверяемые часовые свечи. Прогнозы не создавались.';renderLearning();}
+ finally{learningBusy=false;}
+}
+document.querySelector('#learn-refresh').addEventListener('click',loadLearningData);
+renderLearning();
