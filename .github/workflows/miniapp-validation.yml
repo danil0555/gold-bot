@@ -93,7 +93,7 @@ jobs:
           assert "96,420.50" not in html and "3,320.18" not in html
           assert "initData" not in js and "api-key" not in js.lower()
           assert "API_BASE" in js and "/api/v1/klines" in js and "open-api.bingx.com" not in js
-          assert "setInterval(loadLiveMarket,60000)" in js
+          assert "setInterval(loadLiveMarket,15000)" in js
           assert "setInterval(loadLiveChart,60000)" in js
           assert "renderCandles(items)" in js
           assert "STALE · НЕТ ОБНОВЛЕНИЯ" in js and "parsed.size!==marketRows.length" in js
