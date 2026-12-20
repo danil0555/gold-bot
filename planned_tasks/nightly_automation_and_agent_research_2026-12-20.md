@@ -119,3 +119,12 @@ This archive remains research-only. It does not create fills or execution truth 
 ### Security PR #201 current status
 - Rechecked [PR #201](https://github.com/danil0555/gold-bot/pull/201): open, Draft, unmerged, and currently reported mergeable by GitHub.
 - Its earlier Python validation and high-severity zizmor policy checks passed on the PR head. Do not merge automatically. The Cloudflare environment gate still requires repository-owner configuration and review before any merge.
+
+
+## Telegram outbox prototype — isolated research branch
+
+- Created branch `research/telegram-outbox-prototype`, based on the research documentation branch; production `main` and FadeHost remain untouched.
+- Added `scripts/telegram_outbox.py` with SQLite outbox primitives only: unique `(signal_id, user_id)` rows, stable JSON payload snapshot, foreign keys to existing `signals` and `users`, atomic claim with `BEGIN IMMEDIATE`, lease token protection, crash-expired lease recovery, retry-after/exponential backoff, terminal failures, signal-TTL expiry, and bot-token-shaped exception redaction.
+- Added `tests/test_telegram_outbox.py`. Local isolated pytest result: **9 passed**. Coverage includes idempotent enqueue, stable payload, lease ownership, expired-signal rejection, 429 retry-after, TTL-aware retry, stale lease recovery, permanent failure, rollback with signal transaction, and token redaction.
+- This is a prototype, not an integrated dispatcher: it does not change `main.py`, create/alter production tables, send Telegram messages, or perform a DB migration. `claim_next()` expects a dedicated connection with no active transaction; status updates are committed by the caller. The next research step is CI validation and a careful review of lease duration/network timeout behavior before considering integration.
+- Delivery semantics remain at-least-once. A crash after Telegram accepts a message but before `mark_sent()` commits can cause a duplicate; exactly-once cannot be guaranteed with Telegram + SQLite alone.
