@@ -38,7 +38,7 @@ jobs:
             -w /repo \
             rhysd/actionlint:1.7.12 -color
 
-      - name: Security audit workflows with zizmor (report-only)
+      - name: Security audit workflows with zizmor (blocking findings)
         uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
         with:
           advanced-security: false
