@@ -9,6 +9,7 @@ success or schedule a retry. Delivery is at-least-once, not exactly-once.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 import uuid
@@ -41,7 +42,7 @@ CREATE INDEX IF NOT EXISTS idx_telegram_outbox_due
 
 
 def initialize_outbox(conn: sqlite3.Connection) -> None:
-    """Create the isolated prototype table/index."""
+    """Create the isolated prototype table/index; parent tables must exist."""
     conn.executescript(OUTBOX_SCHEMA)
 
 
@@ -125,6 +126,12 @@ def claim_next(
         raise
 
 
+def _safe_error(value: str) -> str:
+    """Avoid persisting Telegram bot-token-shaped strings from exceptions."""
+    cleaned = re.sub(r"bot\d+:[A-Za-z0-9_-]{20,}", "[REDACTED_BOT_TOKEN]", str(value))
+    return cleaned[:500]
+
+
 def mark_sent(
     conn: sqlite3.Connection, *, outbox_id: int, lease_token: str, sent_at: float | None = None
 ) -> bool:
@@ -177,7 +184,7 @@ def schedule_retry(
            SET status=?, next_attempt_at=?, lease_until=NULL, lease_token=NULL,
                last_error=?
            WHERE id=? AND status='inflight' AND lease_token=?""",
-        (status, next_at, str(error)[:500], int(outbox_id), str(lease_token)),
+        (status, next_at, _safe_error(error), int(outbox_id), str(lease_token)),
     )
     return cursor.rowcount == 1
 
@@ -189,6 +196,6 @@ def mark_permanent_failure(
         """UPDATE telegram_outbox
            SET status='failed', lease_until=NULL, lease_token=NULL, last_error=?
            WHERE id=? AND status='inflight' AND lease_token=?""",
-        (str(error)[:500], int(outbox_id), str(lease_token)),
+        (_safe_error(error), int(outbox_id), str(lease_token)),
     )
     return cursor.rowcount == 1
