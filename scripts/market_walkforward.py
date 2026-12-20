@@ -253,7 +253,7 @@ def _time_text(value):
     return datetime.fromtimestamp(value / 1000, tz=timezone.utc).isoformat()
 
 
-def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps, fallback_threshold):
+def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps, fallback_threshold, horizon_hours=0, optuna_trials=0):
     from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.impute import SimpleImputer
     from sklearn.linear_model import LogisticRegression
@@ -273,8 +273,14 @@ def _evaluate_fold(train, valid, test, features, label_col, return_col, cost_bps
             ),
         ),
     }
+    tuning_report = None
+    if optuna_trials and horizon_hours == 4:
+        from scripts.nested_optuna_tuning import tune_hist_gradient_boosting
+        tuning_report = tune_hist_gradient_boosting(train, features, label_col=label_col, return_col=return_col, horizon_hours=horizon_hours, cost_bps=cost_bps, trials=optuna_trials)
+        if tuning_report['status'] == 'candidate':
+            models['hist_gradient_boosting_optuna'] = make_pipeline(SimpleImputer(strategy='median'), HistGradientBoostingClassifier(random_state=17, **tuning_report['best_params']))
     results = {}
-    for name, model in models.items():
+    for name, model in models.items()
         model.fit(train[features], train[label_col].astype(int))
         classes = list(model[-1].classes_)
         if len(classes) < 2:
@@ -480,7 +486,7 @@ def run(args):
 
             fold_models = _evaluate_fold(
                 train, valid, test, selected_features, label_col, return_col,
-                args.cost_bps, args.threshold,
+                args.cost_bps, args.threshold, horizon_hours=horizon, optuna_trials=args.optuna_trials,
             )
             fold_report = {
                 "fold": fold["fold"],
@@ -653,6 +659,7 @@ if __name__ == "__main__":
     parser.add_argument("--min-quote-volume", type=float, default=5_000_000)
     parser.add_argument("--cost-bps", type=float, default=12.0)
     parser.add_argument("--threshold", type=float, default=0.58)
+    parser.add_argument("--optuna-trials", type=int, default=10)
     parser.add_argument("--train-days", type=int, default=60)
     parser.add_argument("--validation-days", type=int, default=30)
     parser.add_argument("--test-days", type=int, default=30)
@@ -667,4 +674,6 @@ if __name__ == "__main__":
         parser.error("--threshold must be between 0.50 and 0.90")
     if args.step_days < args.test_days:
         parser.error("--step-days must be >= --test-days")
+    if not 0 <= args.optuna_trials <= 50:
+        parser.error("--optuna-trials must be between 0 and 50")
     run(args)
