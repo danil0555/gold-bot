@@ -23,6 +23,18 @@
 
 Результат не является доказательством прибыльной стратегии: выборка 45 событий, 7 UTC-day clusters, только 4 символа, один direction, фиксированные условные расходы, не проверены intrabar SL/TP и фактическое исполнение. Средняя +5.584 bps при медиане -4.507 bps указывает на влияние нескольких крупных положительных наблюдений; не использовать как deployment gate.
 
+
+### Дополнительная декомпозиция early-reversal: среднее вводит в заблуждение
+По исходному JSON candidate 60m результат по монетам неоднороден:
+- BCH: n=21, mean +14.364 bps, median +11.251 bps, win 57.14%.
+- BTC: n=6, mean -5.868 bps, median -11.835 bps, win 16.67%.
+- ETH: n=5, mean +12.150 bps, но median -9.812 bps, win 40%.
+- SOL: n=13, mean -5.838 bps, median -11.452 bps, win 46.15%.
+
+По 15m regime: trend n=40, 60m mean +6.669 bps, median -9.946 bps; range n=5, mean -3.096 bps, median +11.251 bps. Подвыборка range слишком мала. Это не широкое подтверждение эффекта: BTC и SOL отрицательны, ETH mean/median расходятся, положительный общий mean нельзя трактовать как устойчивую edge.
+
+Особенно важно для текущего продукта: на 5m и 15m кандидатная группа имеет отрицательную среднюю доходность после 12 bps условных затрат; положительное среднее появляется только на 60m. Поэтому это исследование не доказывает улучшение Futures Scalping B. Даже если гипотеза подтвердится, это будет отдельный более длинный holding-horizon research candidate, а не повод ослаблять B или смешивать её фильтры.
+
 ### Gate comparison — важная архитектурная гипотеза
 В том же диагностическом файле: 45 candidate timestamps, 0 accepted short и 0 accepted long при сравнении с directional gates Strategy B. Причина в отчёте: bearish 1m invalidates Strategy B long gate, а bullish 1h/15m invalidates Strategy B short 1h/15m gates.
 
