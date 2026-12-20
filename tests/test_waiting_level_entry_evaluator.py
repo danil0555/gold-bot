@@ -58,7 +58,7 @@ def test_zone_touch_without_reclaim_is_not_confirmation():
         observed_at_ms=M,
     )
     assert result["status"] == "pending"
-    assert result["reason"] == "awaiting_confirmation_or_expiry"
+    assert result["reason"] == "awaiting_closed_candle"
 
 
 def test_stop_invalidation_wins_over_same_candle_reclaim():
