@@ -1,0 +1,54 @@
+name: Deploy Mini App market proxy (manual approval only)
+
+on:
+  push:
+    branches: [research/telegram-mini-app]
+    paths:
+      - "miniapp/worker/**"
+  workflow_dispatch:
+    inputs:
+      confirm_worker_deploy:
+        description: "Deploy the public read-only BingX market proxy to Cloudflare"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-bot-miniapp-market-proxy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_worker_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated Mini App branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/telegram-mini-app
+
+      - name: Validate Worker source and behavior
+        run: |
+          node --check miniapp/worker/src/index.js
+          node miniapp/worker/test.mjs
+
+      - name: Require Cloudflare credentials without printing them
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
+          test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
+
+      - name: Deploy read-only market proxy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/worker
+          command: deploy
