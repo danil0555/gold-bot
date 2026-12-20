@@ -85,6 +85,7 @@ def claim_next(
     *,
     now: float | None = None,
     lease_seconds: float = 30.0,
+    max_attempts: int = 5,
 ) -> dict[str, Any] | None:
     """Atomically claim one due row; expired leases are recoverable after a crash.
 
@@ -92,8 +93,8 @@ def claim_next(
     inside another open transaction on the same connection.
     """
     current = time.time() if now is None else float(now)
-    if lease_seconds <= 0:
-        raise ValueError("lease_seconds must be positive")
+    if lease_seconds <= 0 or max_attempts < 1:
+        raise ValueError("lease_seconds and max_attempts must be positive")
     token = uuid.uuid4().hex
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -103,13 +104,22 @@ def claim_next(
                WHERE status IN ('pending', 'inflight') AND expires_at <= ?""",
             (current,),
         )
+        conn.execute(
+            """UPDATE telegram_outbox
+               SET status='failed', lease_until=NULL, lease_token=NULL, payload_json='{}'
+               WHERE status IN ('pending', 'inflight') AND attempts >= ?
+                 AND expires_at > ?
+                 AND (status='pending' OR lease_until <= ?)""",
+            (int(max_attempts), current, current),
+        )
         row = conn.execute(
             """SELECT id FROM telegram_outbox
                WHERE expires_at > ?
+                 AND attempts < ?
                  AND ((status='pending' AND next_attempt_at <= ?)
                    OR (status='inflight' AND lease_until <= ?))
                ORDER BY next_attempt_at, id LIMIT 1""",
-            (current, current, current),
+            (current, int(max_attempts), current, current),
         ).fetchone()
         if row is None:
             conn.commit()
