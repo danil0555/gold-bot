@@ -25,3 +25,33 @@
 - A network send can outlive a lease unless the dispatcher chooses a lease longer than its Telegram request timeout and/or renews it.
 - Exactly-once delivery is impossible across Telegram and SQLite: a crash after Telegram accepts the message but before mark_sent() commits can lead to a duplicate. The honest target is at-least-once.
 - Before any production migration: test real SQLite transaction integration, recipient snapshot semantics, retry classification, TTL behavior, worker cancellation/shutdown, and backup/restore. Do not change FadeHost DB or production main.py without explicit approval.
+
+
+## Integration boundary review against current main (2026-12-20)
+
+The current call graph was checked directly in `main.py`:
+
+- `background_scan()` calls `scan_market(strategy_version=STRATEGY_B)`, then broadcasts each returned signal.
+- The manual `scan_market_callback()` also calls `scan_market()`, but sends returned signals only to the requesting user. It does not call `broadcast_signal()`.
+- Both paths currently persist signals through the same `save_signal(sig)` function.
+- `broadcast_signal()` snapshots active users and their balances, renders each message with `signal_text(signal, balance)`, then sends sequentially.
+- `signal_text()` is a pure formatter with respect to the database; it can be used to create per-recipient message snapshots at enqueue time.
+
+Therefore, the safe integration seam is explicit background-delivery intent passed from `background_scan()` through `scan_market()` to `save_signal()`. Only that path may enqueue recipients, inside the same SQLite transaction as signal + audit-event persistence. The manual path must remain non-broadcasting and must never create outbox rows for all subscribers.
+
+### Additional pre-integration issue discovered
+
+The `users` table has a `notifications` preference (default 1), but the current `broadcast_signal()` recipient query filters only `u.is_active=1` and does not consult notification preference. Before introducing the outbox, define and test the intended meaning of this setting. Recommended behavior is to respect explicit notification opt-out when selecting recipients; do not silently change existing production behavior as part of this research-only PR.
+
+### Required integration design gates
+
+1. Decide and test the authoritative subscription/notification predicate; snapshot eligible recipients and their balance at enqueue time.
+2. Before sending, re-check that the user is still active and has not opted out, so queued messages do not bypass a later opt-out.
+3. Keep the enqueue insert in the exact transaction that writes the signal and its created audit event; rollback must remove all three together.
+4. Use a single lightweight dispatcher for the 256 MB runtime; set lease duration above the Telegram request timeout or implement lease renewal.
+5. Classify Telegram failures: honor `retry_after` for rate limits, retry transient network/server failures, and mark permanent recipient/chat errors terminally.
+6. On cancellation/shutdown, do not mark a message sent unless Telegram accepted it; retain the documented at-least-once duplicate window.
+7. Test restart recovery, unsubscribe while queued, concurrent claimers, expired signals, DB backup/restore, and bounded memory before any production migration.
+8. Keep manual scans, real-order settings, strategy logic, and production deployment untouched until separately reviewed and approved.
+
+No production code or database was changed by this review.
