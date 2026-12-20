@@ -20,6 +20,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/research/telegram-mini-app' && inputs.confirm_worker_deploy == true
     runs-on: ubuntu-latest
+    environment:
+      name: cloudflare-worker-production
     timeout-minutes: 15
     steps:
       - name: Checkout isolated Mini App branch
