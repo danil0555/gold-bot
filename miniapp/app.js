@@ -91,7 +91,8 @@ async function loadLearningData(){
   // Resolution uses the first fully closed hourly candle whose close is at/after forecast expiry.
   for(const row of rows){
    if(row.status!=='pending'||row.symbol!==activeSymbol)continue;
-   const outcome=closedCandles.find(c=>c.time+hour>=row.expiresAt);
+   const targetOpen=Math.floor(row.expiresAt/hour)*hour;
+   const outcome=closedCandles.find(c=>c.time===targetOpen);
    if(outcome){
     row.resolvedAt=outcome.time+hour;row.exitPrice=outcome.close;
     row.realizedPct=(outcome.close/row.referencePrice-1)*100;
@@ -104,7 +105,7 @@ async function loadLearningData(){
   const latest=closedCandles[closedCandles.length-1];
   for(const h of [1,4,24]){
    const prior=closedCandles[closedCandles.length-1-h];
-   if(!prior)continue;
+   if(!prior||latest.time-prior.time!==h*hour)continue;
    const move=(latest.close/prior.close-1)*100;
    const direction=move>0.15?'LONG':move< -0.15?'SHORT':'ABSTAIN';
    const createdAt=observedAt,expiresAt=createdAt+h*hour;
@@ -115,6 +116,7 @@ async function loadLearningData(){
   document.querySelector('#learn-symbol').textContent=activeSymbol+' · 1H';
   document.querySelector('#learn-updated').textContent='BingX OHLCV · '+closedCandles.length+' закрытых часовых свечей · обновлено '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
   status.textContent='СБОР АКТИВЕН';status.classList.add('live');status.classList.remove('stale');renderLearning();
+setInterval(()=>{if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();},60000);
  }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Нет проверяемой пары закрытых свечей и актуальной цены. Новые прогнозы не создавались.';renderLearning();}
  finally{learningBusy=false;}
 }
