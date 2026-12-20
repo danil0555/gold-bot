@@ -80,25 +80,42 @@ async function loadLearningData(){
  try{
   const payload=await getJson(apiUrl('/api/v1/klines',{symbol:activeSymbol,interval:'1h',limit:120}));
   if(payload.symbol!==activeSymbol||payload.interval!=='1h'||!Array.isArray(payload.items)||payload.items.length<30)throw new Error('invalid_hourly_data');
+  const observedAt=Date.parse(payload.observed_at);
+  if(!Number.isFinite(observedAt))throw new Error('missing_observation_time');
+  const hour=3600000;
   const candles=payload.items.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.close)&&c.close>0).sort((a,b)=>a.time-b.time);
-  const rows=readLearning(),latest=candles[candles.length-1],hour=3600000;
-  // Resolve only after a candle at or beyond the exact expiry is present.
-  for(const row of rows){if(row.status!=='pending'||row.symbol!==activeSymbol)continue;const outcome=candles.find(c=>c.time>=row.expiresAt);if(outcome){row.resolvedAt=outcome.time;row.exitPrice=outcome.close;row.realizedPct=(outcome.close/row.referencePrice-1)*100;row.hit=row.direction==='LONG'?row.realizedPct>0:row.direction==='SHORT'?row.realizedPct<0:false;row.status='resolved';}}
-  // Immutable hourly forecast snapshots from a deliberately simple benchmark rule.
+  // Only score candles whose full one-hour interval ended at least 60 seconds before the API observation.
+  const closedCandles=candles.filter(c=>c.time+hour<=observedAt-60000);
+  if(closedCandles.length<26)throw new Error('insufficient_closed_candles');
+  const rows=readLearning(),quote=liveRows.get(activeSymbol);
+  // Resolution uses the first fully closed hourly candle whose close is at/after forecast expiry.
+  for(const row of rows){
+   if(row.status!=='pending'||row.symbol!==activeSymbol)continue;
+   const outcome=closedCandles.find(c=>c.time+hour>=row.expiresAt);
+   if(outcome){
+    row.resolvedAt=outcome.time+hour;row.exitPrice=outcome.close;
+    row.realizedPct=(outcome.close/row.referencePrice-1)*100;
+    row.hit=row.direction==='LONG'?row.realizedPct>0:row.direction==='SHORT'?row.realizedPct<0:null;
+    row.status='resolved';row.resolutionRule='first_completed_1h_close_at_or_after_expiry_v1';
+   }
+  }
+  // Benchmark forecast: closed-candle momentum; entry reference is the latest live public ticker quote.
+  if(!quote||!Number.isFinite(quote.price)||quote.price<=0)throw new Error('live_reference_quote_unavailable');
+  const latest=closedCandles[closedCandles.length-1];
   for(const h of [1,4,24]){
-   const prior=candles.find(c=>c.time===latest.time-h*hour);
+   const prior=closedCandles[closedCandles.length-1-h];
    if(!prior)continue;
    const move=(latest.close/prior.close-1)*100;
    const direction=move>0.15?'LONG':move< -0.15?'SHORT':'ABSTAIN';
-   const createdAt=Date.now(),expiresAt=Date.now()+h*hour;
-   const key=activeSymbol+'|'+h+'|'+latest.time;
-   if(!rows.some(x=>x.key===key))rows.push({key,symbol:activeSymbol,horizon:h,createdAt,expiresAt,referencePrice:latest.close,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending'});
+   const createdAt=observedAt,expiresAt=createdAt+h*hour;
+   const key=activeSymbol+'|'+h+'|'+Math.floor(createdAt/hour);
+   if(!rows.some(x=>x.key===key))rows.push({key,symbol:activeSymbol,horizon:h,createdAt,expiresAt,referencePrice:quote.price,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending',targetRule:'first_completed_1h_close_at_or_after_expiry_v1'});
   }
   if(!writeLearning(rows))throw new Error('local_storage_unavailable');
   document.querySelector('#learn-symbol').textContent=activeSymbol+' · 1H';
-  document.querySelector('#learn-updated').textContent='BingX OHLCV · '+candles.length+' часовых свечей · обновлено '+new Date(payload.observed_at||Date.now()).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
+  document.querySelector('#learn-updated').textContent='BingX OHLCV · '+closedCandles.length+' закрытых часовых свечей · обновлено '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
   status.textContent='СБОР АКТИВЕН';status.classList.add('live');status.classList.remove('stale');renderLearning();
- }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Не удалось получить проверяемые часовые свечи. Прогнозы не создавались.';renderLearning();}
+ }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Нет проверяемой пары закрытых свечей и актуальной цены. Новые прогнозы не создавались.';renderLearning();}
  finally{learningBusy=false;}
 }
 document.querySelector('#learn-refresh').addEventListener('click',loadLearningData);
