@@ -33,7 +33,7 @@ document.querySelector('#depth-bid-total').textContent='$'+money.format(bidUsd);
 document.querySelector('#depth-meter-bid').style.width=pct+'%';document.querySelector('#depth-meter-ask').style.width=(100-pct)+'%';
 document.querySelector('#depth-bid-pct').textContent=pct.toFixed(1)+'%';document.querySelector('#depth-ask-pct').textContent=(100-pct).toFixed(1)+'%';
 const delta=pct-50,label=delta>5?'Перевес заявок покупателей':delta< -5?'Перевес заявок продавцов':'Баланс близок к нейтральному',bias=document.querySelector('#depth-bias');bias.textContent=label;bias.className=delta>5?'up':delta< -5?'down':'';
-document.querySelector('#depth-updated').textContent='BingX · '+new Date(data.observed_at||Date.now()).toLocaleTimeString('ru-RU')+' · 10 лучших уровней';
+document.querySelector('#depth-updated').textContent='BingX · '+new Date(data.observed_at||Date.now()).toLocaleTimeString('ru-RU')+' · расчёт по 20 уровням, показаны 10';
 depthHistory.push({at:Date.now(),pct});depthHistory=depthHistory.filter(x=>Date.now()-x.at<60000).slice(-20);
 document.querySelector('#depth-history').textContent=depthHistory.length>1?'Снимков за минуту: '+depthHistory.length+' · изменение доли покупателей: '+(pct-depthHistory[0].pct>=0?'+':'')+(pct-depthHistory[0].pct).toFixed(1)+' п.п.':'Собираем историю снимков стакана…';
 }
