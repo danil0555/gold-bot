@@ -17,6 +17,10 @@ def row(**overrides):
         "created_at": "2026-12-20 10:15:00",
         "expires_at": "2026-12-20 14:15:00",
         "strategy_version": "B",
+        "entry_mode": "market",
+        "entry_zone_low": None,
+        "entry_zone_high": None,
+        "confirmation_rule": "Вход только пока 5м импульс сохраняется.",
     }
     value.update(overrides)
     return value
@@ -60,3 +64,14 @@ def test_rejects_expiry_before_signal_creation():
             created_at="2026-12-20 14:15:00",
             expires_at="2026-12-20 10:15:00",
         ))
+
+
+def test_preserves_level_entry_metadata_for_execution_aware_scoring():
+    result = signal_row_to_forecast(row(
+        entry_mode="level", entry_zone_low=99.5, entry_zone_high=100.0,
+        confirmation_rule="wait for 5m hold",
+    ))
+    assert result["entry_mode"] == "level"
+    assert result["entry_zone_low"] == 99.5
+    assert result["entry_zone_high"] == 100.0
+    assert result["confirmation_rule"] == "wait for 5m hold"
