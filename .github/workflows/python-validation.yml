@@ -68,6 +68,9 @@ jobs:
       - name: Run atomic signal and audit-event persistence regression tests
         run: python -m pytest -q tests/test_signal_audit_atomicity.py
 
+      - name: Run isolated Telegram outbox prototype tests
+        run: python -m pytest -q tests/test_telegram_outbox.py
+
       - name: Run Strategy B quality-score regression tests
         run: python -m pytest -q tests/test_strategy_b_quality.py
 
