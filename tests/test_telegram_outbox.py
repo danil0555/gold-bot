@@ -159,3 +159,44 @@ def test_crashed_worker_cannot_exceed_max_attempts_forever():
     row = conn.execute("SELECT status, payload_json FROM telegram_outbox").fetchone()
     assert row["status"] == "failed"
     assert row["payload_json"] == "{}"
+
+
+def test_non_finite_timestamps_and_leases_are_rejected():
+    import math
+    import pytest
+
+    conn = db()
+    with pytest.raises(ValueError):
+        enqueue_delivery(conn, signal_id=10, user_id=20, payload={},
+                         created_at=100, expires_at=math.inf)
+    with pytest.raises(ValueError):
+        claim_next(conn, now=101, lease_seconds=math.inf)
+    with pytest.raises(ValueError):
+        claim_next(conn, now=math.nan)
+
+
+def test_two_connections_cannot_claim_the_same_live_lease(tmp_path):
+    path = tmp_path / "outbox.sqlite3"
+    setup = sqlite3.connect(path)
+    setup.row_factory = sqlite3.Row
+    setup.execute("PRAGMA foreign_keys=ON")
+    setup.execute("CREATE TABLE signals (id INTEGER PRIMARY KEY)")
+    setup.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY)")
+    setup.execute("INSERT INTO signals(id) VALUES (10)")
+    setup.execute("INSERT INTO users(user_id) VALUES (20)")
+    setup.commit()
+    initialize_outbox(setup)
+    enqueue_delivery(setup, signal_id=10, user_id=20, payload={"text": "one"},
+                     created_at=100, expires_at=500)
+    setup.commit()
+    first_conn = sqlite3.connect(path, timeout=2)
+    first_conn.row_factory = sqlite3.Row
+    second_conn = sqlite3.connect(path, timeout=2)
+    second_conn.row_factory = sqlite3.Row
+    first = claim_next(first_conn, now=101, lease_seconds=30)
+    second = claim_next(second_conn, now=102, lease_seconds=30)
+    assert first is not None
+    assert second is None
+    first_conn.close()
+    second_conn.close()
+    setup.close()
