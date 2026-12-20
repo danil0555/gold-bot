@@ -139,3 +139,57 @@ If no rule passes, report that honestly; do not tune repeatedly against the same
 - The execution-cost primitives and data collector are separate research work. They are not integrated into this walk-forward report and do not yet alter the above PnL calculations.
 - The 365-day run is now manual-only on this branch (workflow_dispatch); ordinary commits run fast tests without repeating the full data pull.
 
+
+
+## Independent artifact re-audit — run #50498090400, artifact 17314799677
+
+Downloaded and parsed the ZIP directly on 2026-12-20. Generated UTC 2026-12-19T15:08:13Z. This section supersedes any conversational figures not matching this artifact.
+
+Universe/data:
+- 23 instruments, 22 crypto pairs plus NCCOGOLD2USD-USDT tokenized gold; 365d window, 9 disjoint 30d test folds, 91 nominal 72h time blocks in aggregate.
+- BTC and ETH each have 8,999/8,999 hourly rows, no missing/off-grid rows. Tokenized gold has 8,315/8,999 rows (684 missing hours, 7.601%, largest gap 49h). Cross-sectional universe is therefore not uniformly complete.
+- Report is generated from code version at artifact run; latest branch head later contains docs-only commit 3c8cdc3. No active run remained on the branch at re-audit.
+
+Rule signal-level results, all 12 bps assumed round-trip:
+- 1h:
+  - Momentum: 93,412 signals, mean -0.12442%, PF 0.6726, SE 0.00783%; positive folds 0/9. Fold means: -0.10691, -0.10528, -0.14064, -0.14273, -0.14445, -0.11996, -0.13830, -0.08061, -0.13977.
+  - Mean reversion: 14,900, -0.12098%, PF 0.6381, SE 0.01325%; 0/9. Folds: -0.17835, -0.12199, -0.07355, -0.07793, -0.12519, -0.13646, -0.08692, -0.18822, -0.06702.
+  - Breakout: 6,576, -0.11559%, PF 0.7604, SE 0.02689%; 0/9. Folds: -0.04214, -0.06129, -0.11084, -0.22768, -0.11861, -0.03131, -0.16703, -0.17064, -0.14166.
+  - BTC regime momentum: 51,442, -0.12780%, PF 0.6768, SE 0.01282%; 0/9. Folds: -0.11777, -0.13218, -0.13722, -0.14330, -0.14976, -0.10889, -0.10867, -0.08331, -0.16943.
+- 4h:
+  - Momentum: 94,627, -0.13001%, PF 0.8100, SE 0.02470%; 0/9. Folds: -0.05685, -0.15778, -0.12674, -0.26521, -0.13168, -0.09293, -0.00921, -0.14860, -0.18079.
+  - Mean reversion: 14,828, -0.11337%, PF 0.8048, SE 0.03199%; 2/9. Folds: -0.17838, +0.00947, +0.01832, -0.06173, -0.15445, -0.12919, -0.26148, -0.11577, -0.13375.
+  - Breakout: 6,549, -0.19145%, PF 0.7813, SE 0.07458%; 1/9. Folds: -0.13857, -0.30085, -0.08844, -0.52289, -0.08737, +0.15661, -0.28224, -0.55970, -0.04283.
+  - BTC regime momentum: 58,564, -0.17179%, PF 0.7624, SE 0.03855%; 1/9. Folds: -0.21611, -0.23687, -0.14446, -0.29529, -0.16243, -0.10346, +0.07470, -0.31168, -0.16593.
+- 12h:
+  - Momentum: 97,613, -0.03213%, PF 0.9702, SE 0.08158%; 3/9. Folds: -0.29727, -0.15611, +0.06125, -0.14417, -0.10543, +0.48093, +0.27625, -0.28401, -0.11510.
+  - Mean reversion: 14,654, -0.02857%, PF 0.9689, SE 0.08005%; 4/9. Folds: +0.13710, +0.21080, +0.32808, -0.13284, -0.09565, -0.17146, -0.44743, +0.06191, -0.24094.
+  - Breakout: 6,508, -0.23299%, PF 0.8289, SE 0.13525%; 3/9. Folds: -0.33619, -0.45961, +0.16241, -0.57574, -0.20624, +0.33972, +0.25244, -0.85824, -0.78623.
+  - BTC regime momentum: 70,219, -0.05693%, PF 0.9476, SE 0.11195%; 3/9. Folds: -0.60285, -0.31417, +0.30898, -0.11410, -0.16140, +0.50553, +0.34970, -0.46999, -0.05144.
+- 24h:
+  - Momentum: 98,340, -0.12793%, PF 0.9215, SE 0.16067%; 4/9. Folds: -0.81157, -0.19116, +0.39378, +0.08546, -0.23054, +0.25065, +0.25192, -0.43207, -0.44661.
+  - Mean reversion: 14,414, +0.04499%, PF 1.0347, SE 0.13445%; 4/9. Folds: +0.82008, +0.25196, +0.31399, -0.20310, -0.01281, -0.24059, -0.57215, +0.06214, -0.37386.
+  - Breakout: 6,401, -0.23585%, PF 0.8706, SE 0.21963%; 3/9. Folds: -0.82676, -0.63062, +0.34231, -0.14968, -0.29589, +0.93510, +0.12921, -0.80363, -1.20522.
+  - BTC regime momentum: 81,451, -0.14759%, PF 0.9087, SE 0.19590%; 4/9. Folds: -1.03249, -0.27957, +0.67546, +0.10012, -0.25951, +0.30289, +0.20925, -0.60764, -0.38885.
+
+Cost sensitivity (signal-level mean net return, bps are flat round-trip deductions):
+- 12h mean reversion: -0.02857 / -0.10857 / -0.20857 / -0.30857% at 12/20/30/40 bps.
+- 24h mean reversion: +0.04499 / -0.03501 / -0.13501 / -0.23501%.
+- All other rule/horizon combinations are already negative at 12bps and decline by 0.08/0.18/0.28 percentage points at 20/30/40 bps respectively.
+- No rule qualifies for deployment. 24h mean reversion is only a weak research lead; SE (0.13445%) exceeds mean (+0.04499%), only 4/9 folds positive, and it turns negative at 20bps.
+
+4h portfolio replay — explicitly diagnostic, NOT feasible account P&L:
+- All runs have max concurrent positions 5, fixed notional 20% of initial equity per trade, no compounding, no leverage/margin/maintenance margin/liquidation, and no intratrade mark-to-market. Because fixed notional is not reduced with equity and losses are not bounded by margin, ending equity can become negative. Do not interpret these as realizable returns or drawdowns.
+- Momentum: 8,055 trades; -223.259% at 12bps; PF 0.80943; realized drawdown -220.254%. At 20/30/40bps: -352.139/-513.239/-674.339%.
+- Mean reversion: 5,111 trades; -160.219% at 12bps; PF 0.74887; drawdown -165.687%. At 20/30/40bps: -241.995/-344.215/-446.435%.
+- Breakout: 3,235 trades; -46.829% at 12bps; PF 0.90677; drawdown -62.027%. At 20/30/40bps: -98.589/-163.289/-227.989%.
+- BTC regime momentum: 7,191 trades; -205.162% at 12bps; PF 0.80320; drawdown -208.546%. At 20/30/40bps: -320.218/-464.038/-607.858%.
+- Random ranking controls are run on a crypto-only subset of each rule's eligible pool, while the top-level portfolio replay above includes the full 23-symbol panel. Therefore model_return_pct in random_control_12bps is NOT directly comparable with the top-level portfolio result. Within that crypto-only conditional control: momentum model -194.861%, beat 59% of 100 random rankings; mean reversion -148.864%, beat 36%; breakout -47.626%, beat 52%; BTC regime momentum -199.656%, beat 36%. These still inherit the invalid unconstrained replay and only test ranking conditional on already-generated signals, not signal edge. Random medians: -199.562%, -147.399%, -47.833%, -192.100% respectively.
+- Portfolio replay exists only for 4h. No account-level portfolio results for 1h/12h/24h are present. Do not imply that each horizon had a portfolio replay.
+
+Research decisions:
+1. Freeze all four rule families; do not tune against these same 9 test folds.
+2. Do not use any existing portfolio replay as account-level evidence. A valid simulator requires explicit notional vs margin semantics, leverage, maintenance margin and liquidation tiers, mark-price intrabar path, capital reservation, concurrent exposure and stop gap handling. Do not invent these values; obtain exchange product/account settings or keep a conservative unlevered research scenario clearly labeled.
+3. Prioritize a separate shadow-execution capture and a risk-bounded replay after the actual fee-rate convention, spread/slippage and funding treatment are pinned down.
+4. Keep 24h mean reversion as a frozen hypothesis only; validate on a genuinely new future holdout after costs and execution are modeled. No parameter tuning/deployment.
+5. The random-control comparison is conditional on rule eligibility and has a universe mismatch versus the main replay. Fix that mismatch before future comparisons.
