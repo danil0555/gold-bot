@@ -77,7 +77,10 @@ def resolve_waiting_level(
     status = str(forecast.get("status") or "ACTIVE").upper()
     if status == "CANCELLED":
         return {"status": "not_scored", "reason": "signal_cancelled"}
-    if str(forecast.get("entry_mode") or "level").lower() != "level":
+    entry_mode = forecast.get("entry_mode")
+    if entry_mode is None or str(entry_mode).lower() not in ("level", "market"):
+        return {"status": "not_applicable", "reason": "entry_mode_unknown"}
+    if str(entry_mode).lower() == "market":
         return {"status": "not_applicable", "reason": "not_a_level_entry"}
 
     first_open = ((generated + FIVE_MINUTES_MS - 1) // FIVE_MINUTES_MS) * FIVE_MINUTES_MS
