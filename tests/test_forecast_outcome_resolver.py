@@ -55,6 +55,38 @@ def test_expiry_uses_first_closed_bar_at_or_after_horizon():
     assert result["gross_return_pct"] == pytest.approx(2.0)
 
 
+def test_straddling_expiry_candle_cannot_trigger_post_expiry_target():
+    expiry = 3 * HOUR + 30 * 60 * 1000
+    rows = [
+        bar(HOUR),
+        bar(2 * HOUR),
+        # Target is touched in this 3h-4h candle, but expiry is 3h30.
+        # OHLC cannot tell whether the touch was before or after expiry.
+        bar(3 * HOUR, high=105, low=99, close=101),
+    ]
+    result = resolve_signal_outcome(
+        forecast(expires_at_ms=expiry), rows, observed_at_ms=4 * HOUR,
+    )
+    assert result["status"] == "resolved"
+    assert result["outcome"] == "time_expiry"
+    assert result["exit_price"] == 101
+    assert result["expiry_bar_policy"] == "close_only_straddling_bar"
+
+
+def test_straddling_expiry_candle_uses_close_even_if_stop_also_touched():
+    expiry = 3 * HOUR + 15 * 60 * 1000
+    rows = [
+        bar(HOUR),
+        bar(2 * HOUR),
+        bar(3 * HOUR, high=101, low=97, close=99),
+    ]
+    result = resolve_signal_outcome(
+        forecast(expires_at_ms=expiry), rows, observed_at_ms=4 * HOUR,
+    )
+    assert result["outcome"] == "time_expiry"
+    assert result["exit_price"] == 99
+
+
 def test_missing_intermediate_bar_is_unresolved_not_a_loss():
     rows = [bar(HOUR), bar(3 * HOUR)]
     result = resolve_signal_outcome(forecast(), rows, observed_at_ms=4 * HOUR)
