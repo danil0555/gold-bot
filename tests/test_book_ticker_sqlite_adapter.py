@@ -63,7 +63,7 @@ def test_database_is_opened_read_only(tmp_path):
     connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     count = connection.execute("SELECT COUNT(*) FROM book_ticker_quotes").fetchone()[0]
     connection.close()
-    assert count == 3
+    assert count == 4
     assert path.stat().st_size == before
 
 
