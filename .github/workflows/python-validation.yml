@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control, research/portfolio-random-control-365d, research/rule-based-benchmark, research/execution-data-collector, research/book-ticker-capture-primitives]
+    branches: [fix/addon-strategies-diagnostics-20261121, research/spot-futures-arbitrage, research/futures-scalping-100-usdt, research/market-discovery-engine, research/bingx-only-market-model, research/market-feature-ablation, research/market-walkforward-regimes, research/prevent-late-minute-overwrite, research/hourly-candle-gap-integrity, research/walkforward-outlier-audit, research/evaa-outlier-source-audit, research/microstructure-directional-scoring-fix, research/provenance-safe-microstructure-aggregation, research/decision-ledger-validator, research/partial-ledger-importer-v2, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle, research/decision-ledger-v2-sqlite-writer, research/decision-ledger-v2-validator-envelope, research/portfolio-constrained-replay, research/portfolio-random-control, research/portfolio-random-control-365d, research/rule-based-benchmark, research/execution-data-collector, research/book-ticker-capture-primitives, research/book-ticker-pilot-4h]
   pull_request:
     branches: [main, research/market-walkforward-regimes, research/decision-ledger-v2-validator, research/decision-ledger-v2-open-scan-lifecycle]
   workflow_dispatch:
@@ -120,6 +120,32 @@ jobs:
         with:
           name: market-research-180d
           path: research-output/market_research_180d.json
+          if-no-files-found: warn
+
+
+  collect-book-ticker-pilot:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/book-ticker-pilot-4h' && contains(github.event.head_commit.message, '[run-book-ticker-pilot]')
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Collect four-hour public BingX market-data pilot (BTC, ETH, SOL)
+        run: python -m scripts.market_data_collector --symbols BTC-USDT,ETH-USDT,SOL-USDT --duration-hours 4 --derivatives-interval 180 --db-path /tmp/book_ticker_pilot.sqlite3
+        timeout-minutes: 255
+      - name: Upload four-hour market-data pilot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-book-ticker-pilot-4h
+          path: /tmp/book_ticker_pilot.sqlite3
           if-no-files-found: warn
 
   collect-execution-data:
