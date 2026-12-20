@@ -1,0 +1,34 @@
+# Mini App market-data and Order Flow roadmap — 2026-12-20
+
+## Current state
+- PR #208 delivered the read-only market terminal: 14 BingX perpetual symbols, 8 candle intervals, fullscreen chart, REST order-book panel.
+- PR #209 fixed a race in which a symbol/timeframe change during an in-flight fetch could be silently dropped until the next periodic refresh. The latest requested chart/depth selection now gets one follow-up request; stale responses from the previous selection cannot overwrite the current panel.
+- PR #209 merged only into `research/telegram-mini-app` at `91e5d74ba3b6b561e70ade44dee1c7fe6a323218`; exact-head CI runs #50639626844 and #50639626841 succeeded.
+- Public Worker deployment remains read-only. No API credentials, private account routes, order endpoints, or real-trading controls are exposed.
+
+## Existing reusable research core on main
+- `scripts/event_driven_market_core.py` is already present on main, but intentionally not imported by `main.py`.
+- It normalizes public BingX trade events, deduplicates trade IDs, maintains bounded rolling windows, aggregates minute bars, tracks missing/late/out-of-order events and reconnect epochs, and calculates signed taker flow from the documented maker flag `m`.
+- `m=true` means buyer is maker, therefore aggressive sell; `m=false` means aggressive buy. Unknown flags are excluded and coverage is exposed. Signed trade flow is a proxy, not a complete order-book imbalance or a prediction.
+- The research core is inert: no live subscriber, scanner trigger, Telegram signal, DB writer, or order execution is connected.
+
+## Order of work
+1. Verify the published Pages frontend and public Worker endpoints with real live smoke tests; do not rely only on mocked Worker tests.
+2. Add explicit data freshness/latency indicators and prevent stale market data from being presented as LIVE.
+3. Design a browser-safe BingX public WebSocket client for the selected symbol only: gzip decompression, Ping/Pong text heartbeat, subscription acknowledgement, reconnect epoch, bounded buffers, stale timeout, and REST snapshot fallback. Test iOS Telegram WebView compatibility before enabling by default.
+4. Add a read-only trade-flow panel: aggressive buy/sell volume, signed taker flow, taker imbalance, trade count, maker-flag coverage, and rolling CVD. Keep this separate from depth imbalance.
+5. For actual order-flow imbalance (OFI), consume incremental depth only after validating snapshot/update sequencing and recovery. Do not calculate OFI from independent partial-depth snapshots.
+6. Add public open interest, mark/index basis, current/settled funding and liquidation context only after verifying endpoint semantics, update cadence, history coverage and rate limits. Label each source and timestamp.
+7. Calibrate per-symbol/per-horizon probabilities only from point-in-time features and chronological out-of-sample data; show `insufficient evidence` when coverage or calibration is inadequate.
+
+## Important interpretation
+- A static order-book imbalance is only displayed liquidity; it is not proof of executed buying/selling pressure. Orders can be cancelled or spoofed.
+- Signed trade flow describes executed taker-side volume. It does not show all hidden liquidity or cancellations.
+- OFI combines changes to best bid/ask queues from limit orders, market orders and cancellations. Research finds short-horizon price changes relate to OFI and market depth; that evidence must be re-tested on BingX contracts and our own sampled windows.
+- The prior 4-hour capture (Dec 3) had only one independent 24-hour cluster and negative average net returns for the exploratory event hypotheses at 1m/5m/15m under assumed 12 bps costs. It validates the pipeline, not an edge. More independent UTC-day windows are required.
+
+## Architecture boundary
+- Telegram bot remains the alert/control channel; Mini App remains a separate read-only frontend until a small authenticated API is built.
+- Future user-specific endpoints must validate raw Telegram `initData` server-side and enforce an auth-date expiry. Never trust `initDataUnsafe`, browser user IDs, or client-supplied permissions.
+- Do not place an LLM or high-frequency stream processor on the 256 MB FadeHost bot process. Keep expensive research in GitHub Actions/offline workers; keep the bot's current strategy and delivery path isolated.
+- No production `main.py`, strategy, risk, leverage, SL/TP, DB/schema, credentials, FadeHost or real-order changes are authorized by this roadmap.
