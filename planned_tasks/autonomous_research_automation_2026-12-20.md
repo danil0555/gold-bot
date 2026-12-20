@@ -88,3 +88,36 @@ Official GitHub Agentic Workflows documentation and repository were reviewed aft
 - Official GitHub docs describe asynchronous issue-to-PR work and repository custom instructions. Third-party coding agents require paid Copilot plans; the default Copilot engine itself requires a Copilot plan.
 - Added `.github/copilot-instructions.md` on both `main` and `research/execution-data-collector` to encode the project's safety and research rules. This does not start an agent or imply that Copilot is enabled.
 - Current instructions commits: main `59df3381c366946103d1b0b5d56040375c860ca3`; research `5dc66551f4fd1b08eff45122c6c6455ca47ca05a`.
+
+
+
+## Follow-up verification — 2026-12-20 19:36 Europe/Berlin
+
+### Nightly 14-symbol collector — first run fully verified
+- Run [#50555527681](https://github.com/danil0555/gold-bot/actions/runs/50555527681) completed with conclusion `success`.
+- Artifact [gold-bot-nightly-execution-data #17336554366](https://github.com/danil0555/gold-bot/actions/runs/50555527681/artifacts/17336554366) downloaded and inspected directly from its ZIP, not inferred from the green workflow.
+- Collection window: 2026-12-18 23:46 UTC to 2026-12-19 23:46 UTC (24h).
+- Exactly 14 configured core symbols; each has 1,440 mark-price 1m bars and 1,440 contract-price 1m bars.
+- Totals: 20,160 mark rows, 20,160 contract rows, 42 funding records.
+- All 14 symbols: 100% mark coverage, 100% contract coverage, zero missing bars, zero duplicate timestamp keys, zero mark/contract timestamp mismatches.
+- Manifest and CSV row counts agree. This validates the first unattended 14-symbol daily capture. It is not a long history and does not establish strategy performance or executable fills.
+- Next: verify the next scheduled daily capture is appended to the rolling archive without gaps, duplicate conflicts or unexpected timestamp changes. Do not trigger another heavy capture merely to repeat this successful first run.
+
+### Collector branch CI history
+- The earlier collector-specific runs #50526190833 (failure) and #50539566543 (cancelled) remain historical failures/cancellations; they must not be rewritten as passing.
+- Later commits moved the branch forward and the current daily collector workflow has passed with the strict manifest checks described above. The successful nightly artifact is the current evidence for complete 14-symbol coverage.
+
+### Nested Optuna PR #216 — tests pass; performance validation still pending
+- Open PR [#216](https://github.com/danil0555/gold-bot/pull/216), head `research/nested-optuna-walkforward`, base `research/execution-data-collector`; do not merge.
+- PR validation run [#50653145945](https://github.com/danil0555/gold-bot/actions/runs/50653145945) completed successfully.
+- Its log explicitly shows the focused research pytest command, including `tests/test_nested_optuna_tuning.py`: 218 passed, 1 warning; separate EVAA helper suite: 5 passed.
+- The PR run's execution-data collection job was skipped. This is a test pass, not a 365-day outer walk-forward experiment and not evidence that tuned HGB beats the fixed baseline.
+- Code review: inner split is chronological and purges the prediction horizon; imputation/model fit occur only on inner-train; threshold is fixed at 0.58 during tuning; 72h UTC cluster means are weighted equally; outer validation still selects the threshold and outer test remains the final untouched scoring block.
+- Important limitations to retain: minimum four 72h clusters is only a coarse guard against pseudo-replication; correlated symbols within each block remain correlated; 20 TPE trials still create selection pressure. The outer fold test must be run and compared with the fixed HGB baseline across all folds and cost scenarios. If the nested model does not beat the fixed baseline consistently, reject it.
+- No production code, strategy settings, DB, deployment or live orders changed.
+
+### Updated open research: GitHub Agentic Workflows
+- Fresh official docs reviewed on 2026-12-20: [v1.4.8 release notes](https://github.github.io/gh-aw/blog/2026-12-05-release-notes-v1-4-8/), [safe outputs](https://github.github.com/gh-aw/reference/safe-outputs/), [FAQ/security](https://github.github.com/gh-aw/reference/faq/).
+- Current docs describe read-only agent jobs, separate permission-controlled safe-output jobs, sanitization and optional threat detection. Safe outputs are not equivalent to granting the agent direct write permission; direct write permissions/custom jobs create separate trust boundaries.
+- Release notes dated Dec 14 mention v1.4.9 as a pre-release; do not assume it is a stable pin. Earlier retired-version warning remains relevant: pin and review a known fixed release and generated lock workflow before any pilot.
+- Recommendation unchanged: keep deterministic Actions for collection/tests; defer agentic workflow until an engine and budget are explicitly known. Never expose Telegram, BingX, Cloudflare or production credentials to an agent.
