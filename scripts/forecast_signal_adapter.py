@@ -71,6 +71,9 @@ def signal_row_to_forecast(row: Mapping[str, Any]) -> dict[str, Any]:
         "stop": _price(row, "sl"),
         # main.py persists the single strategy target in the signals.tp column.
         "target": _price(row, "tp"),
+        # Historical rows do not persist a declared entry price basis. Do not
+        # infer one from current runtime code; require explicit metadata upstream.
+        "entry_price_basis": str(row.get("entry_price_basis") or "unknown").lower(),
         "spread_pct": row.get("spread_pct"),
         "estimated_fee_pct": row.get("estimated_fee_pct"),
         "estimated_slippage_pct": row.get("estimated_slippage_pct"),
