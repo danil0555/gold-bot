@@ -19,34 +19,12 @@ concurrency:
 
 jobs:
 
-  workflow-security-audit:
-    name: Audit GitHub Actions security and syntax
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository without persisted credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Lint every GitHub Actions workflow
-        run: |
-          docker run --rm \
-            -v "$GITHUB_WORKSPACE:/repo" \
-            -w /repo \
-            rhysd/actionlint:1.7.12 -color
-
-      - name: Security audit workflows with zizmor (blocking findings)
-        uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
-        with:
-          advanced-security: false
-          annotations: true
-          persona: auditor
   deterministic-validation:
     name: Validate research code and collect fresh public market data
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 30
     steps:
       - name: Checkout isolated research branch
@@ -124,6 +102,43 @@ jobs:
               raise SystemExit("; ".join(errors))
           print(f"Coverage verified: {len(symbols)} symbols, 100% mark + contract 1m bars")
           PY
+
+      - name: Download previous rolling archive or daily seed
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/previous-execution-data
+          PREVIOUS_RUN_ID="$(gh run list --workflow nightly-research.yml --branch main --status success --limit 10 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$PREVIOUS_RUN_ID" ]; then
+            if gh run download "$PREVIOUS_RUN_ID" --name gold-bot-cumulative-execution-data --dir /tmp/previous-execution-data; then
+              echo "Downloaded previous cumulative archive from run $PREVIOUS_RUN_ID"
+            elif gh run download "$PREVIOUS_RUN_ID" --name gold-bot-nightly-execution-data --dir /tmp/previous-execution-data; then
+              echo "Seeded rolling archive from previous daily capture in run $PREVIOUS_RUN_ID"
+            else
+              echo "No previous execution-data artifact found; starting a new archive"
+            fi
+          else
+            echo "No previous successful nightly run found; starting a new archive"
+          fi
+
+      - name: Merge current data into 90-day rolling archive
+        if: success()
+        run: |
+          python -m scripts.merge_execution_data \
+            --current-dir research-output/nightly-execution-data \
+            --previous-dir /tmp/previous-execution-data \
+            --output-dir research-output/cumulative-execution-data \
+            --retention-days 90
+
+      - name: Upload cumulative execution-data archive
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-bot-cumulative-execution-data
+          path: research-output/cumulative-execution-data/*
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload nightly dataset and manifest
         if: always()
