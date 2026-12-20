@@ -122,6 +122,7 @@ def resolve_signal_outcome(
             net_pct = gross_pct - cost_bps / 100.0
             return {
                 "status": "resolved",
+                "measurement_type": "signal_reference_markout_not_execution",
                 "outcome": "time_expiry",
                 "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
@@ -139,6 +140,7 @@ def resolve_signal_outcome(
             net_pct = gross_pct - cost_bps / 100.0
             return {
                 "status": "resolved",
+                "measurement_type": "signal_reference_markout_not_execution",
                 "outcome": exit_type,
                 "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
