@@ -59,3 +59,21 @@ A limitation was identified in the first nightly design: independent 24-hour art
 - Integration run: [Actions #50617776235](https://github.com/danil0555/gold-bot/actions/runs/50617776235), queued at the time this note was written. Do not claim the archive workflow integration is validated until this run completes and the cumulative artifact is inspected.
 
 This archive remains research-only. It does not create fills or execution truth from OHLCV; it only preserves public market history for later replay and cost sensitivity.
+
+
+## First cumulative archive integration — verified
+
+- Integrated nightly workflow commit: `34cc5926b9b733f3cbb122224389f136385076b3`.
+- Successful run: [Actions #50617776235](https://github.com/danil0555/gold-bot/actions/runs/50617776235).
+- Cumulative artifact: [gold-bot-cumulative-execution-data #17363135731](https://github.com/danil0555/gold-bot/actions/runs/50617776235/artifacts/17363135731), 604,362 bytes, retained until 2027-03-20.
+- Daily source artifact: [gold-bot-nightly-execution-data #17362472777](https://github.com/danil0555/gold-bot/actions/runs/50617776235/artifacts/17362472777).
+- Archive manifest verified directly from the downloaded ZIP:
+  - 14 symbols.
+  - 29,834 mark-price rows and 29,834 contract-price rows.
+  - 70 settled funding records.
+  - 2,131 one-minute observations per symbol in this first merged window (approximately 35.5 hours; the two 24-hour captures overlapped).
+  - 100% observed coverage between each symbol's first and last timestamps; zero missing minute bars in both price datasets.
+  - 10,486 overlapping rows per price dataset were deduplicated; zero overlap values changed.
+  - No duplicate symbol/timestamp keys.
+- The previous input was a daily artifact, so `previous_archive_created_utc` is null for this initial seed. The next successful run should download the cumulative artifact and extend it.
+- This confirms rolling archive creation and upload, not yet a full 90-day history. Continue checking every subsequent merge for gaps and duplicate conflicts.
