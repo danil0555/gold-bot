@@ -21,28 +21,37 @@
 - Candidate, 15m: средняя -10.810 bps; медиана -10.559 bps; win rate 37.78%.
 - Candidate, 5m: средняя -10.874 bps; медиана -12.000 bps; win rate 13.33%.
 
-Результат не является доказательством прибыльной стратегии: выборка 45 событий, 7 UTC-day clusters, only 4 symbols, один direction, фиксированные условные расходы, не проверены intrabar SL/TP и фактическое исполнение. Средняя +5.584 bps при медиане -4.507 bps указывает на влияние нескольких крупных положительных наблюдений; не использовать как deployment gate.
+Результат не является доказательством прибыльной стратегии: выборка 45 событий, 7 UTC-day clusters, только 4 символа, один direction, фиксированные условные расходы, не проверены intrabar SL/TP и фактическое исполнение. Средняя +5.584 bps при медиане -4.507 bps указывает на влияние нескольких крупных положительных наблюдений; не использовать как deployment gate.
 
 ### Gate comparison — важная архитектурная гипотеза
 В том же диагностическом файле: 45 candidate timestamps, 0 accepted short и 0 accepted long при сравнении с directional gates Strategy B. Причина в отчёте: bearish 1m invalidates Strategy B long gate, а bullish 1h/15m invalidates Strategy B short 1h/15m gates.
 
-Интерпретация: возможное расхождение горизонтов/направлений между ранним reversal-кандидатом и трендовыми воротами B. Это не full Strategy B builder replay, поэтому нельзя заключить, что B систематически пропускает прибыльные сигналы. Требуется независимый event-level replay, в котором:
-1. Сначала фиксируется момент события только на закрытых свечах.
-2. Отдельно воспроизводятся все gates B на том же timestamp.
-3. Для каждого gate записывается pass/fail и причина.
-4. Далее оценивается forward return и MAE/MFE на одинаковых горизонтах и с одинаковой cost model.
-5. Результаты кластеризуются по дню и рыночному режиму; перекрывающиеся события дедуплицируются.
+Интерпретация: возможное расхождение горизонтов/направлений между ранним reversal-кандидатом и трендовыми воротами B. Это не full Strategy B builder replay, поэтому нельзя заключить, что B систематически пропускает прибыльные сигналы.
 
-### Старые исходные материалы и журналирование
-Проверенные копии кода v10.2.1 показывают, что сканер пишет агрегаты rejection counts/stage counts и addon stats в runtime logs. Это полезно, но не равно долговременному event-level decision ledger. Схема БД содержит signals и signal_events, однако сама по себе не доказывает полноту хранения отклонённых кандидатов. Нужна проверка фактических сохранённых строк и логов; не делать выводы о полном месячном охвате только по схеме.
+## Дополнительная находка: часть инструментов уже существует — не дублировать
+Проверен актуальный на доступном исследовательском checkpoint документ `planned_tasks/research-wide-strategy-self-improvement.md` и PR #129.
 
-## Приоритеты следующего ретроспективного прохода
-1. Составить inventory всех доступных replay/diagnostic JSON/CSV/manifest artifacts и их временных диапазонов.
-2. Вытащить по каждому replay: уникальные setup_key, symbol, side, strategy, entry time, forward returns, MAE/MFE, outcome, cost assumptions, folds/day clusters.
-3. Объединить результаты без двойного счёта повторных/перекрывающихся событий.
-4. Отдельно сравнить Strategy B accepted vs rejected candidates; не смешивать с отдельными reversal research events.
-5. Сверить cost assumptions с BingX fees и новым накопительным execution archive; OHLCV/mark данные не выдавать за spread/fill measurements.
-6. Выделить подтверждённые слабые места и только затем предложить отдельные shadow experiments.
+- PR #129 (`research/trader-skills-adaptation`) уже merged в исследовательную ветку `research/market-walkforward-regimes`, не в production main.
+- В нём есть три read-only адаптера:
+  1. `scripts/trader_skills_signal_audit.py` — экспорт принятых сигналов из явно указанной копии SQLite и гипотетические markout на 1/5/15/60/240 полных будущих 1m свечах; это не подтверждённые fills.
+  2. `scripts/trader_skills_scan_log_ledger.py` — частичный журнал из логов B_REJECT/B_ACCEPT/B_NOT_SAVED, unavailable skips и API/internal errors; сохраняет timezone semantics и помечает неполные сканы.
+  3. `scripts/trader_skills_cex_cost_profile.py` — read-only spread/depth profile по collector DB, coverage/gaps и явно заданный fee proxy; не оценивает actual market impact или fills.
+- PR #133 добавил immutable Decision Ledger contract; PR #135 — offline structural validator; PR #138 — read-only merger partial-ledger bundles. Все это research-only.
+- Важное ограничение, прямо зафиксированное в roadmap: SQLite exporter и log parser — partial inputs, не полный ledger. Merger сохраняет scan-log и signal-markout streams раздельно, с hashes/stable keys, и не делает неподтверждённый join.
+- PR #129 exact-head CI run #46976515009 был success, но artifact listing для него сейчас не вернул файлов. Это не доказывает, что в runtime-архиве есть выгрузка реальной FadeHost DB или полный месяц логов.
+- Ни один из этих модулей не подтверждает, что исторические логи FadeHost доступны в Library или что весь период сканирований за месяц можно восстановить.
+
+Следствие: следующий шаг — не писать ещё один парсер/ledger с нуля, а проверить доступные реальные входные данные для уже существующих адаптеров: копию DB, runtime logs, старые capture/replay files. Без них код готов, но ретроспективный dataset может быть пустым/частичным.
+
+## Следующий ретроспективный проход
+1. Составить inventory реально доступных replay/diagnostic JSON/CSV/manifest artifacts и их временных диапазонов.
+2. Найти доступную копию production SQLite и runtime logs; проверить fingerprint, schema, integrity, row counts и timestamp coverage read-only. Не подключаться к live DB и не менять её.
+3. Если доступны исходники, запустить существующие read-only adapters на копиях: signal markout, scan-log journal, spread/depth profile.
+4. Объединить partial-ledger bundles существующим merger, сохраняя разные stream types раздельно; любые joins делать только по доказуемому stable identity.
+5. Вытащить по каждому replay: уникальные setup_key, symbol, side, strategy, entry time, forward returns, MAE/MFE, outcome, cost assumptions, folds/day clusters.
+6. Отдельно сравнить Strategy B accepted vs rejected candidates; не смешивать с отдельными reversal research events.
+7. Сверить cost assumptions с BingX fees и новым накопительным execution archive; OHLCV/mark данные не выдавать за spread/fill measurements.
+8. Выделить подтверждённые слабые места и только затем предложить отдельные shadow experiments.
 
 ## Guardrails
 - Не менять Strategy A baseline.
