@@ -61,7 +61,9 @@ def conservative_fixed_threshold_score(probabilities, returns, timestamps, *,
         "cluster", sort=True
     )["net"].mean().to_numpy()
     clusters = int(len(clustered))
-    mean = float(net.mean())
+    # Weight independent 72-hour blocks equally. Signal-weighting the mean while
+    # estimating uncertainty across blocks would mix two different estimands.
+    mean = float(clustered.mean())
     se = float(clustered.std(ddof=1) / math.sqrt(clusters)) if clusters > 1 else None
     if len(net) < minimum_signals or clusters < minimum_clusters or se is None:
         score = -1.0
