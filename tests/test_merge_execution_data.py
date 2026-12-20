@@ -33,7 +33,7 @@ def make_capture(root: Path, start: int, end: int, close: str = "100") -> None:
     write_csv(root / "contract_price_1m.csv.gz",
               ["symbol", "time", "open", "high", "low", "close", "volume"], contract)
     funding = [{
-        "symbol": "BTC-USDT", "funding_time": str(start + 60_000),
+        "symbol": "BTC-USDT", "funding_time": "60000",
         "funding_rate": "0.0001",
     }]
     write_csv(root / "funding_history.csv.gz",
