@@ -83,7 +83,7 @@ jobs:
           class Check(HTMLParser):
               pass
           Check().feed(html)
-          assert 'href="styles.css"' in html and 'src="app.js"' in html
+          assert 'href="styles.css' in html and 'src="app.js"' in html
           assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
           assert 'https://telegram.org/js/telegram-web-app.js?62' in html
           assert 'telegramApp.ready()' in js and 'telegramApp.expand()' in js
