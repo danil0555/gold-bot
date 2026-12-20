@@ -33,3 +33,10 @@
 - PR validation passed: prototype run #50641497479 and read-only API run #50641498085.
 - Publish the static Pages frontend only after validation; Worker source is unchanged and no Worker redeploy is technically required for this UI-only change.
 - Device QA in Telegram iOS WebView remains required before considering visual work complete.
+
+
+## Quote freshness correction — 2026-12-20
+- PR #212 merged to `research/telegram-mini-app` at `a2cd77d4f48aaf96b240a51549ae4cf75cb000b1`.
+- UI refresh note now matches the 15-second ticker polling interval.
+- If a ticker refresh fails, the last quote remains visible but is explicitly labeled stale; it is no longer represented as a live quote.
+- Validation passed: prototype run #50641681121 and read-only API run #50641681066.
