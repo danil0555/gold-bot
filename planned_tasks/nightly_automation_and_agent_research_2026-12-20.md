@@ -90,3 +90,32 @@ This archive remains research-only. It does not create fills or execution truth 
 - These workflow commits have not yet been manually dispatched and verified end-to-end. Next owner action: run [Gemini Read-only Audit](https://github.com/danil0555/gold-bot/actions/workflows/gemini-readonly-audit.yml) via **Run workflow**. Expected verification: run summary contains a non-empty audit report; output artifact `gemini-output` is attached; no repository files were changed by the agent.
 - Security hardening PR #201 remains open as Draft and unmerged: [PR #201](https://github.com/danil0555/gold-bot/pull/201). Do not merge automatically. Its branch checks previously passed actionlint, zizmor high-severity policy, and Python validation, but main still has broader mutable-action and environment-boundary findings.
 - No production code, trading configuration, strategy, risk, database, or live-order setting was changed by this Gemini workflow work.
+
+
+## Gemini report verified and delivery reliability audit — 2026-12-20
+
+### Gemini report capture — now end-to-end verified
+- Manual run [#50624922319](https://github.com/danil0555/gold-bot/actions/runs/50624922319) completed successfully.
+- The Publish Gemini audit report step produced a non-empty report and the gemini-output artifact was attached. This closes the earlier observability gap; a green Gemini action alone is no longer being treated as reviewed output.
+- The report raised signal-delivery reliability, WebSocket reconnect continuity, and memory use. Each claim was checked against current main.py rather than accepted at face value.
+
+### Independent code verification
+- save_signal() inserts the signal row and its created audit event inside one SQLite transaction. Existing tests in tests/test_signal_audit_atomicity.py inject an event-insert failure and assert that both writes roll back.
+- After scan_market() returns accepted signals, background_scan() calls broadcast_signal(). That function queries currently active users, sends sequentially via Telegram, catches exceptions and logs failure counts. There is no durable per-recipient delivery record or retry queue. A process restart after signal persistence but before/during sending can therefore leave a signal without a notification; transient send failures are logged but not retried.
+- The same broadcast_signal() path is called after each accepted signal, so any future queue design must preserve current signal formatting and active-user eligibility semantics.
+- WebSocket reconnect handling explicitly discards in-flight partial minutes and clears WS-derived closed-candle diagnostics. Strategy B currently uses REST kline frames as authoritative; a regression test asserts that even a fresh, contiguous WS 1m frame does not replace REST 1m input. This makes the auditor's broad WS continuity warning overstated for Strategy B's present decision path, though WS diagnostic observability still merits review.
+- Memory claim is also too broad: REST kline limit is 300, Strategy B requires 205 rows, WS frame buffer is capped at 300 per symbol, and trade-ID dedupe is capped at 5,000 IDs per symbol. These are bounded structures. This does not substitute for measuring actual process RSS on FadeHost; no reliable production RSS measurement was available in this audit.
+- No production code, schema, trading strategy, risk parameter, deployment, or real-order setting was changed during this verification.
+
+### Transactional Telegram outbox — proposed isolated design, not implemented
+1. Add one outbox row per (signal_id, user_id) in the same SQLite transaction that inserts the signal and created event. Use a unique constraint on (signal_id, user_id) to prevent duplicate queue rows.
+2. Snapshot the recipient set at signal creation using the same users.is_active=1 rule and left join to user_risk_profiles. Preserve existing balance-dependent signal_text() rendering; decide explicitly whether a later balance update should affect a queued message (recommended: snapshot balance in the outbox so retry content is stable).
+3. A single background dispatcher reads due pending rows, sends through the existing Telegram bot, and marks success with sent_at. Transient network errors and Telegram 5xx/429 should use bounded exponential backoff and Telegram retry_after when available. Permanent recipient errors (e.g. bot blocked) should be recorded as terminal for that delivery, not retried forever.
+4. Use bounded attempts, a maximum queue age aligned with the signal's 8-minute TTL, and a final expired/terminal status. Never send an expired signal merely because a retry became due late.
+5. Keep audit history for attempts without logging Telegram tokens or full private message payloads. Add deterministic tests for transaction rollback, unique recipient rows, restart recovery, 429 retry timing, permanent failures, TTL expiry, and concurrent dispatcher safety.
+6. Important delivery guarantee: Telegram send plus SQLite status update cannot be made exactly-once atomically. A crash after Telegram accepts a message but before SQLite marks it sent can produce a duplicate on retry. The honest guarantee is durable at-least-once delivery with a narrow duplicate window, not exactly once.
+7. Migration must follow the existing backup-and-verify preflight in init_db(). This design must first be implemented and tested on a research branch with temporary databases; do not touch FadeHost live SQLite or production main.py until a separate explicit approval.
+
+### Security PR #201 current status
+- Rechecked [PR #201](https://github.com/danil0555/gold-bot/pull/201): open, Draft, unmerged, and currently reported mergeable by GitHub.
+- Its earlier Python validation and high-severity zizmor policy checks passed on the PR head. Do not merge automatically. The Cloudflare environment gate still requires repository-owner configuration and review before any merge.
