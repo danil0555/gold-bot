@@ -11,9 +11,10 @@
 - Research-only primitives in scripts/telegram_outbox.py; not imported by main.py.
 - A unique (signal_id, user_id) row stores a stable JSON message payload and expiry.
 - SQLite foreign keys reference existing signals and users tables.
-- claim_next() uses BEGIN IMMEDIATE and a lease token; stale leases can be reclaimed after worker crash.
+- claim_next() uses BEGIN IMMEDIATE and a lease token; stale leases can be reclaimed after worker crash, with a hard attempt ceiling so repeated worker crashes cannot create infinite retries.
 - Retry logic supports Telegram retry_after, bounded exponential backoff, max attempts, terminal failure, and expiry before signal TTL.
 - Exception text is scrubbed for bot-token-shaped strings before persistence.
+- Terminal rows clear their stored message payload; schema creation uses transaction-preserving execute() calls rather than executescript().
 - Message payload JSON is cleared after sent or terminal outcomes to reduce retention of user-specific message content.
 - Schema initialization uses individual execute() calls, preserving the caller's SQLite transaction; a regression test verifies DDL rollback.
 - Local isolated test result: 10 passed.
