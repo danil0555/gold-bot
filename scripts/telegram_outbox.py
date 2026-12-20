@@ -1,9 +1,8 @@
-"""Research-only SQLite primitives for durable Telegram signal delivery.
+"""SQLite outbox primitives for durable background Telegram signal delivery.
 
-This module is deliberately not wired into main.py or the production schema.
-Callers must enqueue rows in the same transaction that persists a signal.
-The dispatcher is expected to claim rows, send through Telegram, then mark
-success or schedule a retry. Delivery is at-least-once, not exactly-once.
+Callers enqueue rows in the same transaction that persists a signal and its
+audit event. A single dispatcher claims, sends, and acknowledges deliveries.
+Delivery is at-least-once, not exactly-once.
 """
 
 from __future__ import annotations
