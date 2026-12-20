@@ -57,6 +57,13 @@ def resolve_signal_outcome(
     if interval <= 0 or generated < 0 or expires <= generated or observed < 0:
         raise ValueError("invalid forecast timestamps or interval")
     side = str(forecast["side"]).upper()
+    signal_status = str(forecast.get("status") or "ACTIVE").upper()
+    if signal_status == "CANCELLED":
+        return {
+            "status": "not_scored",
+            "reason": "signal_cancelled_before_publication",
+            "cancel_reason": str(forecast.get("cancel_reason") or ""),
+        }
     entry_mode = str(forecast.get("entry_mode") or "market").lower()
     if entry_mode != "market":
         return {
