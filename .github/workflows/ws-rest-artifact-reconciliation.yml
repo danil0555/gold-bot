@@ -10,8 +10,8 @@ on:
         default: "16053276961"
 
 permissions:
-  actions: read
-  contents: read
+  actions: read # Required to download and inspect prior reconciliation artifacts.
+  contents: read # Required to check out the repository sources.
 
 concurrency:
   group: ws-rest-artifact-reconciliation-${{ github.ref }}
