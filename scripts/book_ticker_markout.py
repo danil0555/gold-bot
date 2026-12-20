@@ -47,6 +47,7 @@ def evaluate_book_ticker_markouts(
     round_trip_slippage_bps: float = 0.0,
     funding_cost_bps: float = 0.0,
     max_feed_latency_ms: int = 2_000,
+    max_entry_delay_ms: int = 2_000,
 ) -> dict[str, Any]:
     """Score first fresh executable-side quote at decision and fixed horizons.
 
@@ -68,6 +69,8 @@ def evaluate_book_ticker_markouts(
             raise ValueError(f"{name} must be a finite non-negative number")
     if isinstance(max_feed_latency_ms, bool) or not isinstance(max_feed_latency_ms, int) or max_feed_latency_ms < 0:
         raise ValueError("max_feed_latency_ms must be a non-negative integer")
+    if isinstance(max_entry_delay_ms, bool) or not isinstance(max_entry_delay_ms, int) or max_entry_delay_ms < 0:
+        raise ValueError("max_entry_delay_ms must be a non-negative integer")
 
     parsed = []
     rejected = {"malformed": 0, "pre_decision": 0, "delayed_feed": 0, "out_of_order": 0}
@@ -99,13 +102,26 @@ def evaluate_book_ticker_markouts(
         return {"status": "unresolved", "reason": "no_fresh_post_decision_quote", **common}
 
     entry = parsed[0]
+    entry_delay_ms = entry["exchange_ts_ms"] - decision_ts
+    if entry_delay_ms > max_entry_delay_ms:
+        return {
+            "status": "unresolved",
+            "reason": "entry_quote_too_late",
+            "entry_delay_ms": entry_delay_ms,
+            "max_entry_delay_ms": max_entry_delay_ms,
+            **common,
+        }
     entry_price = entry["ask_price"] if is_long else entry["bid_price"]
     results = []
     for horizon in horizons_ms:
         if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon <= 0:
             raise ValueError("horizons_ms must contain positive integer milliseconds")
         target_ts = decision_ts + horizon
-        exit_quote = next((q for q in parsed if q["exchange_ts_ms"] >= target_ts), None)
+        if entry["exchange_ts_ms"] >= target_ts:
+            results.append({"horizon_ms": horizon, "status": "unresolved",
+                            "reason": "entry_quote_at_or_after_horizon"})
+            continue
+        exit_quote = next((q for q in parsed[1:] if q["exchange_ts_ms"] >= target_ts), None)
         if exit_quote is None:
             results.append({"horizon_ms": horizon, "status": "unresolved",
                             "reason": "no_fresh_quote_at_or_after_horizon"})
@@ -123,6 +139,7 @@ def evaluate_book_ticker_markouts(
             "exit_exchange_ts_ms": exit_quote["exchange_ts_ms"],
             "exit_received_ts_ms": exit_quote["received_ts_ms"],
             "exit_price": exit_price, "exit_price_basis": "bid" if is_long else "ask",
+            "entry_delay_ms": entry_delay_ms,
             "actual_elapsed_ms": exit_quote["exchange_ts_ms"] - entry["exchange_ts_ms"],
             "gross_return_bps": gross_bps, "assumed_fee_bps": fee,
             "assumed_slippage_bps": slippage, "assumed_funding_cost_bps": funding,
@@ -133,5 +150,6 @@ def evaluate_book_ticker_markouts(
     return {"status": "scored" if any(r["status"] == "scored" for r in results) else "unresolved",
             "entry_exchange_ts_ms": entry["exchange_ts_ms"],
             "entry_received_ts_ms": entry["received_ts_ms"], "entry_price": entry_price,
+            "entry_delay_ms": entry_delay_ms,
             "entry_price_basis": "ask" if is_long else "bid",
             "horizons": results, **common}
