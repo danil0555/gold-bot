@@ -45,3 +45,17 @@
 - Build a replay over the new mark/contract/funding dataset with fee/funding timing and conservative stop-first handling. Keep execution assumptions explicit and run multiple cost scenarios.
 - Do not interpret one day of data as strategy validation. Accumulate a larger sample and compare market regimes.
 - Do not deploy agents, merge PRs, change FadeHost/SQLite/production logic, alter strategy/risk settings, or enable real orders without a separate explicit approval.
+
+
+## Rolling archive improvement — 2026-12-20
+
+A limitation was identified in the first nightly design: independent 24-hour artifacts with 14-day retention do not themselves create a continuous multi-week history. To avoid losing the ability to evaluate execution costs over longer windows, a rolling archive prototype was added on the research branch.
+
+- New module: `scripts/merge_execution_data.py`.
+- New tests: `tests/test_merge_execution_data.py` (5 cases: overlap precedence, deduplication, historical gap reporting, duplicate-key rejection, and 90-day retention cap).
+- Research CI run: [Actions #50617662775](https://github.com/danil0555/gold-bot/actions/runs/50617662775), syntax job succeeded. The test log reports 213 passed in the main deterministic suite and 5 passed in the EVAA helper suite; the archive tests are included in the 213.
+- Merger keeps a rolling maximum 90-day window, prefers the newest capture on overlapping timestamps, deduplicates funding by symbol/time, records gaps rather than fabricating candles, and writes a cumulative manifest.
+- Nightly workflow integration commit on `main`: `34cc5926b9b733f3cbb122224389f136385076b3`. It reads the previous successful run's artifact using read-only Actions permission, seeds from the previous daily capture if no cumulative archive exists, and uploads a 90-day cumulative artifact.
+- Integration run: [Actions #50617776235](https://github.com/danil0555/gold-bot/actions/runs/50617776235), queued at the time this note was written. Do not claim the archive workflow integration is validated until this run completes and the cumulative artifact is inspected.
+
+This archive remains research-only. It does not create fills or execution truth from OHLCV; it only preserves public market history for later replay and cost sensitivity.
