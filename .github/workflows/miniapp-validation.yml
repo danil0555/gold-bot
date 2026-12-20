@@ -69,17 +69,23 @@ jobs:
               pass
           Check().feed(html)
           assert 'href="styles.css"' in html and 'src="app.js"' in html
-          assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/api/v1/ticker"' in html
+          assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
           assert 'https://telegram.org/js/telegram-web-app.js?62' in html
           assert 'telegramApp.ready()' in js and 'telegramApp.expand()' in js
           assert 'id="data-status"' in html and 'id="market-updated"' in html
-          assert "DEMO" in html and "не торговый сигнал" in html
+          assert 'id="candle-chart"' in html and 'data-interval="4h"' in html
+          assert "Демонстрационные LONG/SHORT примеры удалены" in html
+          assert "96,420.50" not in html and "3,320.18" not in html
           assert "initData" not in js and "api-key" not in js.lower()
-          assert "MARKET_API_URL" in js and "open-api.bingx.com" not in js
+          assert "API_BASE" in js and "/api/v1/klines" in js and "open-api.bingx.com" not in js
           assert "setInterval(loadLiveMarket,60000)" in js
+          assert "setInterval(()=>loadLiveChart(activeInterval),60000)" in js
+          assert "renderCandles(items)" in js
           assert "STALE · НЕТ ОБНОВЛЕНИЯ" in js and "parsed.size!==marketRows.length" in js
           assert "APP_ORIGIN" in worker and "Access-Control-Allow-Origin" in worker
           assert "upstream_status" in worker and "AbortController" in worker
+          assert 'url.pathname === "/api/v1/klines"' in worker
+          assert "invalid_kline_parameters" in worker and "KLINES_UPSTREAM" in worker
           assert "Place order" not in worker and "apiKey" not in worker
           assert "is deployed at" in worker_readme and "not yet been verified" in worker_readme
           assert "workflow_dispatch:" in deploy and "default: false" in deploy
