@@ -103,3 +103,14 @@ def test_preserves_cancelled_signal_status_and_reason():
     result = signal_row_to_forecast(row(status="CANCELLED", cancel_reason="stale quote"))
     assert result["status"] == "CANCELLED"
     assert result["cancel_reason"] == "stale quote"
+
+
+
+def test_adapter_does_not_infer_historical_entry_price_basis():
+    result = signal_row_to_forecast(row())
+    assert result["entry_price_basis"] == "unknown"
+
+
+def test_adapter_preserves_explicit_price_basis_when_available():
+    result = signal_row_to_forecast(row(entry_price_basis="reference_mid"))
+    assert result["entry_price_basis"] == "reference_mid"
