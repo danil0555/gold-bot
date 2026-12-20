@@ -21,6 +21,7 @@
 - Added a horizontal current-price line, a right-side numeric scale, a visible `LIVE · BINGX` source label, and 15-second ticker refresh (Worker ticker cache is 10 seconds).
 - Refined mobile layout, chart contrast, spacing and active timeframe styling without an external chart runtime dependency.
 - Exact-head validation on PR #211 succeeded: Mini App prototype validation run #50641497479 and read-only API validation run #50641498085. Worker tests and static/security assertions passed.
+- PR #212 corrected freshness semantics: the visible update interval now says 15 seconds, and a failed refresh marks the retained quote as `STALE · LAST QUOTE` rather than `LIVE`. Merged at `a2cd77d4f48aaf96b240a51549ae4cf75cb000b1`; prototype validation #50641681121 and read-only API validation #50641681066 passed.
 - No production bot, strategy, risk, database, credentials, or live execution changed.
 
 ## Product inspiration review
