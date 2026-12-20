@@ -2,7 +2,7 @@ name: GitHub Actions security audit
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/github-actions-security-hardening]
     paths:
       - ".github/workflows/**"
   schedule:
