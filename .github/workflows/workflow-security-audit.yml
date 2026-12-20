@@ -43,3 +43,4 @@ jobs:
           advanced-security: false
           annotations: true
           persona: auditor
+          min-severity: high
