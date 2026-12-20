@@ -313,7 +313,9 @@ def test_main_save_signal_does_not_enqueue_opted_out_or_manual_signals(tmp_path,
     # A default/manual save must never create broadcast deliveries.
     with main.db() as conn:
         conn.execute("UPDATE user_settings SET notifications=1 WHERE user_id=20")
-    manual_signal_id = main.save_signal(_main_signal("outbox-integration-manual"))
+    manual_signal = _main_signal("outbox-integration-manual")
+    manual_signal["symbol"] = "ETH-USDT"
+    manual_signal_id = main.save_signal(manual_signal)
     assert manual_signal_id is not None
     with main.db() as conn:
         assert conn.execute(
