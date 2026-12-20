@@ -109,10 +109,10 @@ def test_latest_fresh_rejects_delayed_delivery_and_future_observation():
     buffer = BoundedQuoteBuffer("BTC-USDT")
     delayed = BookTickerQuote("BTC-USDT", 1_000, 4_000, 100, 1, 100.2, 1)
     buffer.add(delayed)
-    quote, status = buffer.latest_fresh(observed_at_ms=4_010)
+    quote, status = buffer.latest_fresh(observed_at_ms=4_010, max_exchange_age_ms=5_000)
     assert quote is None
     assert status == "stale_feed_delivery"
-    quote, status = buffer.latest_fresh(observed_at_ms=3_999)
+    quote, status = buffer.latest_fresh(observed_at_ms=3_999, max_exchange_age_ms=5_000)
     assert quote is None
     assert status == "observation_before_receive"
 
