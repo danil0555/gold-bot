@@ -81,7 +81,7 @@ def resolve_signal_outcome(
         cost_bps = (spread_pct + fee_pct + slippage_pct) * 100.0
         cost_source = "persisted_signal_estimates"
     else:
-        cost_bps = float(round_trip_cost_cost_bps) if False else float(round_trip_cost_bps)
+        cost_bps = float(round_trip_cost_bps)
         cost_source = "fallback_assumption"
     if not math.isfinite(cost_bps) or cost_bps < 0 or cost_bps >= 10_000:
         raise ValueError("round_trip_cost_bps must be in [0, 10000)")
@@ -107,7 +107,7 @@ def resolve_signal_outcome(
                 return {"status": "unresolved", "reason": "duplicate_candle"}
             closed[bar_time] = {"high": high, "low": low, "close": close}
 
-    first_bar = (generated // interval + 1) * interval
+    # Include the candle opening exactly at signal creation; if the signal was\n    # created mid-candle, skip that partial candle and start at the next boundary.\n    first_bar = ((generated + interval - 1) // interval) * interval
     # The first full candle whose close is at or after the expiry horizon.
     expiry_bar_open = ((expires + interval - 1) // interval) * interval - interval
     if first_bar > expiry_bar_open:
@@ -135,6 +135,7 @@ def resolve_signal_outcome(
             return {
                 "status": "resolved",
                 "measurement_type": "signal_reference_markout_not_execution",
+                "measurement_type": "signal_reference_markout_not_execution",
                 "outcome": "time_expiry",
                 "resolution_time_ms": bar_end,
                 "exit_price": exit_price,
@@ -160,6 +161,7 @@ def resolve_signal_outcome(
                 "gross_return_pct": gross_pct,
                 "net_return_pct": net_pct,
                 "cost_bps": cost_bps,
+                "cost_source": cost_source,
                 "ambiguous_bar_policy": "stop_first",
             }
 
