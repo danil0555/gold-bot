@@ -1744,7 +1744,7 @@ def save_signal(sig: dict[str, Any], *, enqueue_broadcast: bool = False) -> int 
                 con,
                 signal_id=signal_id,
                 signal=sig,
-                created_at=expires_dt.timestamp() - SIGNAL_TTL_MINUTES * 60,
+                created_at=(parse_utc_text(values.get("created_at")) or expires_dt).timestamp(),
                 expires_at=expires_dt.timestamp(),
                 formatter=signal_text,
             )
