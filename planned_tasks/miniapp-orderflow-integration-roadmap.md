@@ -73,3 +73,8 @@
 3. Build selected-symbol-only trade WebSocket with gzip, Ping/Pong, subscribe acknowledgement, string trade IDs, maker flag side inference, bounded buffers, reconnect epochs, stale timeout and REST fallback; expose signed taker flow/CVD with coverage and data health.
 4. Add OI/funding/basis only after endpoint semantics and freshness validation.
 5. Design and test authenticated read-only bot-signal/journal projection; no production bot hot-path coupling.
+
+## Publication checkpoint — 2026-12-20
+- Five-tab terminal shell PR #213 merged into the isolated Mini App research branch. Merge commit: `5cc865317fdef09abeadf77ed3e0e1fa739bf597`.
+- Final head validation before merge: Mini App prototype run #50643306758 passed; read-only API validation run #50643306753 passed.
+- Approved to publish the static frontend and redeploy the unchanged read-only market Worker using the existing publication workflows. No private credentials or trading endpoints are included in the static site.
