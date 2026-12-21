@@ -469,7 +469,7 @@ class MarketMinuteAggregator:
             "ws_reconnect_epochs": self.ws_reconnect_epochs,
             "kline_by_symbol": self.kline_stats,
             "persisted_closed_candles_by_symbol": persisted,
-            "pending_t_only_symbols_at_shutdown": sorted(self.pending_klines),
+            "pending_t_only_symbols_at_summary": sorted(self.pending_klines),
             "pending_t_only_discarded_by_epoch": self.pending_t_only_discarded_by_epoch,
         }
         self.event("ws_kline_diagnostics_summary", json.dumps(summary, sort_keys=True))
