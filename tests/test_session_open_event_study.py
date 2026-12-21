@@ -3,7 +3,9 @@ import pandas as pd
 import pytest
 
 from scripts.session_open_event_study import (
+    INTERVAL,
     INTERVAL_MS,
+    HORIZONS,
     _clustered_summary,
     _return_at,
     _summarize,
@@ -64,3 +66,8 @@ def test_summary_reports_long_short_and_fee_sensitivity_separately():
     assert result["short_mean_net_bps"] == pytest.approx(-17.0)
     assert result["cost_sensitivity"]["20"]["long_mean_net_bps"] == pytest.approx(-15.0)
     assert result["cost_sensitivity"]["30"]["short_mean_net_bps"] == pytest.approx(-35.0)
+
+
+def test_year_study_uses_bingx_supported_30m_interval():
+    assert INTERVAL == "30m"
+    assert HORIZONS == (1, 2, 4, 8)
