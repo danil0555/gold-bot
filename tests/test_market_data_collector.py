@@ -294,7 +294,7 @@ def test_kline_diagnostics_summary_records_persisted_counts_and_pending_symbols(
         assert summary["persisted_closed_candles_by_symbol"] == {
             "BTC-USDT": 0, "ETH-USDT": 0
         }
-        assert summary["pending_t_only_symbols_at_shutdown"] == ["BTC-USDT"]
+        assert summary["pending_t_only_symbols_at_summary"] == ["BTC-USDT"]
         assert summary["pending_t_only_discarded_by_epoch"] == {"ETH-USDT": 3}
         detail = agg.db.execute(
             "SELECT detail FROM collector_events WHERE event_type='ws_kline_diagnostics_summary'"
