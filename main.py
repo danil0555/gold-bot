@@ -70,7 +70,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 if not BOT_TOKEN:
     raise RuntimeError("Не найден BOT_TOKEN. Добавь токен в файл .env")
 
-BOT_NAME = "Trading Bot"
+BOT_NAME = "Голд Бот"
 BOT_VERSION = "10.2.2"
 
 BASE = "https://open-api.bingx.com"
@@ -261,8 +261,8 @@ def format_ws_subscription_diagnostics(status: dict[str, Any]) -> str:
     acknowledged = max(0, int(safe_float(status.get("subscriptions_acknowledged"), 0)))
     epoch = max(0, int(safe_float(status.get("stream_epoch"), 0)))
     return (
-        f"Подписки WS (подтверждено): {acknowledged}/{expected}\n"
-        f"Поколение потока WS: {epoch}\n"
+        f"Подписки потока (подтверждено): {acknowledged}/{expected}\n"
+        f"Перезапусков потока: {epoch}\n"
         "<i>Поколение растёт после подтверждения всех подписок; "
         "это не гарантирует полноту потока данных.</i>"
     )
@@ -276,8 +276,8 @@ def format_ws_trade_quality_diagnostics(
     reordered = max(0, int(safe_float(status.get("out_of_order_trades"), 0)))
     late = max(0, int(safe_float(status.get("late_trades"), 0)))
     lines = [
-        f"Дубликаты WS: {duplicates}",
-        f"Переупорядоченные WS-сделки: {reordered}",
+        f"Повторы в потоке: {duplicates}",
+        f"Сделки не по порядку: {reordered}",
         f"Опоздавшие сделки (отброшены): {late}",
     ]
     ranked = sorted(
@@ -304,12 +304,12 @@ def format_ws_trade_quality_diagnostics(
 
 
 def market_name(market: str) -> str:
-    return "USDT-M Futures" if str(market).lower() == "swap" else str(market).upper()
+    return "Фьючерсы USDT-M" if str(market).lower() == "swap" else str(market).upper()
 
 def side_name(side: str) -> str:
     return {
-        "BUY": "LONG / BUY", "LONG": "LONG / BUY",
-        "SELL": "SHORT / SELL", "SHORT": "SHORT / SELL",
+        "BUY": "ПОКУПКА", "LONG": "ПОКУПКА",
+        "SELL": "ПРОДАЖА", "SHORT": "ПРОДАЖА",
     }.get(str(side).upper(), str(side))
 
 def is_long_side(side: str) -> bool:
@@ -1995,7 +1995,7 @@ def signal_text(signal, balance_usdt: float | None = None):
             f"<b>ЗОНА ВХОДА:</b> <code>{format_price(zone_low)} — {format_price(zone_high)}</code>\n"
             f"<b>Подтверждение:</b> {html.escape(str(signal.get('confirmation_rule') or 'Дождаться подтверждения на 5м.'))}\n"
         )
-    direction = "LONG" if is_long_side(signal["side"]) else "SHORT"
+    direction = "ПОКУПКА" if is_long_side(signal["side"]) else "ПРОДАЖА"
     indicator = "🟢" if direction == "LONG" else "🔴"
     symbol = html.escape(str(signal["symbol"]))
     return (
@@ -2007,11 +2007,11 @@ def signal_text(signal, balance_usdt: float | None = None):
         "━━━━━━━━━━━━━━━━━━\n"
         f"<b>ВХОД:</b> <code>{format_price(signal['entry'])}</code>\n"
         f"{zone_block}"
-        f"<b>SL:</b> <code>{format_price(signal['sl'])}</code>\n"
-        f"<b>TP:</b> <code>{format_price(tp)}</code>  ({TP2_R}R)\n"
+        f"<b>Стоп:</b> <code>{format_price(signal['sl'])}</code>\n"
+        f"<b>Цель:</b> <code>{format_price(tp)}</code>  ({TP2_R}R)\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"{position_size_text(signal, balance_usdt)}"
-        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\n"
+        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Чистое RR:</b> {display_net_rr:.2f}\n"
         f"<b>Спред:</b> {spread:.3f}%  |  <b>Текущая цена:</b> <code>{format_price(live_price)}</code>\n"
         f"<b>Вход:</b> {mode}\n"
         f"<b>Сигнал действителен до:</b> {validity} МСК\n"
@@ -2029,7 +2029,7 @@ def signal_text(signal, balance_usdt: float | None = None):
 
 def main_keyboard():
     return ReplyKeyboardMarkup(keyboard=[
-        [KeyboardButton(text="🔎 Сканировать Futures")],
+        [KeyboardButton(text="🔎 Сканировать рынок")],
         [KeyboardButton(text="📊 Статистика стратегий")],
         [KeyboardButton(text="⚙️ Настройки"), KeyboardButton(text="🖥 Статус системы")],
     ], resize_keyboard=True)
@@ -2635,11 +2635,11 @@ async def telegram_outbox_dispatcher():
 async def start_command(message: Message):
     register_user(message.from_user)
     await message.answer(
-        f"<b>Trading Bot v{BOT_VERSION} — Futures Scalping</b>\n\n"
-        "Бот анализирует только USDT-M Futures на BingX.\n"
+        f"<b>Голд Бот v{BOT_VERSION} — скальпинг</b>\n\n"
+        "Бот анализирует только фьючерсы USDT-M на BingX.\n"
         "Он отправляет редкие сигналы, только если совпали тренд 1H/15m, "
         "импульс 5m и 1m, структура рынка, объём и фильтры издержек.\n\n"
-        "После отправки сигнала бот не сопровождает сделку, не двигает TP/SL "
+        "После отправки сигнала бот не сопровождает сделку, не меняет стоп и цель "
         "и не отправляет уведомления о достижении уровней. Реальные ордера отключены.\n\n"
         "Если подходящего сетапа нет — бот ничего не отправляет.\n\n"
         "Для расчёта объёма позиции задай торговый баланс: <code>/setbalance 1000</code> (USDT).",
@@ -2694,10 +2694,10 @@ async def cancel_command(message: Message):
     await message.answer("Нет активных диалогов. Используй меню.", reply_markup=main_keyboard())
 
 
-@router.message(F.text == "🔎 Сканировать Futures")
+@router.message(F.text == "🔎 Сканировать рынок")
 async def scan_market_callback(message: Message):
     register_user(message.from_user)
-    status = await message.answer("⏳ Проверяю USDT-M Futures. Отправлю только сильные сетапы...")
+    status = await message.answer("⏳ Проверяю рынок. Отправлю только сильные сигналы...")
     try:
         signals = await scan_market(strategy_version=STRATEGY_B)
         if not signals:
@@ -2732,15 +2732,15 @@ async def settings_handler(message: Message):
     register_user(message.from_user)
     await message.answer(
         "⚙️ <b>Параметры стратегии</b>\n\n"
-        "Рынок: <b>USDT-M Futures</b>\n"
+        "Рынок: <b>фьючерсы USDT-M</b>\n"
         f"Стратегия B: <b>активна</b> | C/D/E: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
         f"Расчётный риск: <b>{RISK_PERCENT:.1f}%</b> на каждый сигнал\n"
         f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}x</b>\n"
         f"Сохранённый торговый баланс: <b>{(get_user_balance(message.from_user.id) or 0):,.2f} USDT</b> "
         "(0 — не задан)\n"
-        f"Единая цель TP: <b>{TP2_R}R</b>\n"
+        f"Единая цель: <b>{TP2_R}R</b>\n"
         f"Минимальное качество: <b>{MIN_QUALITY_SCORE}/100</b>\n"
-        f"Минимальный Net RR: <b>{MIN_NET_RR:.2f}</b>\n"
+        f"Минимальное чистое RR: <b>{MIN_NET_RR:.2f}</b>\n"
         f"Цикл сканирования: примерно каждые {MARKET_SCAN_INTERVAL_SEC // 60} мин после завершения предыдущего цикла.\n\n"
         "Риск и плечо показываются как ориентиры для ручного расчёта. "
         "Бот не размещает ордера и не управляет открытыми позициями.",
@@ -2835,8 +2835,8 @@ async def system_status_handler(message: Message):
         )
     await message.answer(
         f"🖥 <b>Trading Bot v{BOT_VERSION}</b>\n\n"
-        "Режим: <b>USDT-M Futures Scalping</b>\n"
-        f"Стратегия B: <b>активна</b> | C/D/E: <b>{'активны' if ENABLE_ADDON_STRATEGIES else 'выключены по умолчанию'}</b>\n"
+        "Режим: <b>скальпинг фьючерсов USDT-M</b>\n"
+        f"Стратегия Б: <b>активна</b> | В/Г/Д: <b>{'активны' if ENABLE_ADDON_STRATEGIES else 'выключены по умолчанию'}</b>\n"
         "Реальные ордера: <b>отключены</b>\n"
         "Сопровождение сделок: <b>удалено</b>\n"
         f"API BingX: {html.escape(str(system_status.get('api_status', '—')))}\n"
@@ -2851,10 +2851,10 @@ async def system_status_handler(message: Message):
         f"Длительность последнего завершённого скана: {system_status.get('last_scan_duration_sec') if system_status.get('last_scan_duration_sec') is not None else '—'} сек.\n"
         f"Недоступных контрактов: {len(_unavailable_symbols)}\n"
         f"WebSocket 1m: {'подключён' if ws_status.get('connected') else 'ожидание/переподключение'}\n"
-        f"Последнее WS-сообщение: {ws_status.get('last_message') or '—'}\n"
-        f"Переподключений WS: {ws_status.get('reconnects', 0)}\n"
-        f"Получено сделок WS: {ws_status.get('trades_received', 0)}\n"
-        f"Закрыто 1m свечей WS: {ws_status.get('candles_closed', 0)}\n"
+        f"Последнее сообщение потока: {ws_status.get('last_message') or '—'}\n"
+        f"Переподключений потока: {ws_status.get('reconnects', 0)}\n"
+        f"Получено сделок из потока: {ws_status.get('trades_received', 0)}\n"
+        f"Закрыто минутных свечей в потоке: {ws_status.get('candles_closed', 0)}\n"
         f"{format_ws_trade_quality_diagnostics(ws_status, ws_symbol_diagnostics)}\n"
         f"{format_ws_subscription_diagnostics(ws_status)}",
         parse_mode="HTML")
