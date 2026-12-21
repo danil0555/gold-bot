@@ -178,7 +178,7 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
  const reportUrl=new URL('session_open_event_study.json',document.currentScript.src);
  let report=null;
  const markets=[['tokyo','Токио','Asia/Tokyo'],['shanghai','Шанхай','Asia/Shanghai'],['us','США · NYSE','America/New_York']];
- const fmt=(v,d=1)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
+ const fmt=(v,d=1)=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
  const signed=(v,d=1)=>(Number(v)>0?'+':'')+fmt(v,d);
  const esc=v=>String(v??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function periodData(){return Number(period.value)===180?report.secondary_market_sessions:report.market_sessions;}
@@ -198,14 +198,14 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
    }).join('');
    const symbols=Object.entries(market.per_symbol||{}).map(([symbol,hs])=>({symbol,metric:hs['60m']||hs['4h']||{}})).sort((a,b)=>(b.metric.mean_net_bps??-Infinity)-(a.metric.mean_net_bps??-Infinity));
    const symbolRows=symbols.map(x=>'<div class="session-symbol-row"><span>'+esc(x.symbol)+'</span><b class="'+(Number(x.metric.mean_net_bps)>0?'session-positive':Number(x.metric.mean_net_bps)<0?'session-negative':'')+'">'+(x.metric.mean_net_bps==null?'—':signed(x.metric.mean_net_bps)+' bps')+'</b></div>').join('');
-   return '<article class="session-market-card"><h3>'+label+'</h3><div class="session-local">Официальное открытие · '+tz+' · '+esc(market.session_count||0)+' сессий</div>'+horizons.map(([,item])=>item).length*0+horizons.map(([h,item])=>{const s=item.session_open_return||{},net=getCostMetric(s),ci=s.uncertainty?.ci95_bps;const before=item.vs_placebo_before?.mean_gross_bps,after=item.vs_placebo_after?.mean_gross_bps;return '<div class="session-horizon"><div class="session-horizon-head"><span>'+esc(h)+'</span><span>'+esc(s.observations||0)+' событий</span></div><div class="session-horizon-main"><b class="'+(Number(net)>0?'session-positive':Number(net)<0?'session-negative':'')+'">'+(net==null?'—':signed(net)+' bps')+'</b><span>net LONG</span></div><div class="session-subline">'+(Array.isArray(ci)?'95% CI '+signed(ci[0])+'…'+signed(ci[1])+' bps':'CI не рассчитан')+' · win '+fmt(s.positive_pct)+'% · PF '+fmt(s.profit_factor,2)+'</div><div class="session-subline">vs placebo: до '+signed(before)+' · после '+signed(after)+' bps</div></div>';}).join('')+'<details class="session-symbols"><summary>Результаты по инструментам · 60 минут</summary>'+symbolRows+'</details></article>';
+   return '<article class="session-market-card"><h3>'+label+'</h3><div class="session-local">Официальное открытие · '+tz+' · '+esc(market.session_count||0)+' сессий</div>'+horizons.map(([h,item])=>{const s=item.session_open_return||{},net=getCostMetric(s),ci=s.uncertainty?.ci95_bps;const before=item.vs_placebo_before?.mean_gross_bps,after=item.vs_placebo_after?.mean_gross_bps;return '<div class="session-horizon"><div class="session-horizon-head"><span>'+esc(h)+'</span><span>'+esc(s.observations||0)+' событий</span></div><div class="session-horizon-main"><b class="'+(Number(net)>0?'session-positive':Number(net)<0?'session-negative':'')+'">'+(net==null?'—':signed(net)+' bps')+'</b><span>net LONG</span></div><div class="session-subline">'+(Array.isArray(ci)?'95% CI '+signed(ci[0])+'…'+signed(ci[1])+' bps':'CI не рассчитан')+' · win '+fmt(s.positive_pct)+'% · PF '+fmt(s.profit_factor,2)+'</div><div class="session-subline">vs placebo: до '+signed(before)+' · после '+signed(after)+' bps</div></div>';}).join('')+'<details class="session-symbols"><summary>Результаты по инструментам · 60 минут</summary>'+symbolRows+'</details></article>';
   }).join('');
   content.innerHTML='<div class="session-market-grid">'+cards+'</div>';
   status.textContent='ОТЧЁТ · '+esc(period.value)+' ДНЕЙ';
   const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{});
   const q=Object.entries(quality).map(([symbol,v])=>'<span>'+esc(symbol)+' '+fmt(v.coverage_pct)+'%</span>').join('');
   root.querySelector('#session-study-quality').textContent='Сбор: '+esc(report.generated_utc||'время неизвестно')+' · символов: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' · ошибок: '+failed.length+'. Покрытие каждого инструмента показано ниже.';
-  root.querySelector('#session-study-quality').insertAdjacentHTML('afterend','<div class="session-quality-list">'+q+'</div>');
+  root.querySelector('#session-study-coverage').innerHTML=q;
  }
  period.addEventListener('change',render);cost.addEventListener('change',render);
  fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{report=data;render();}).catch(()=>{status.textContent='ОЖИДАНИЕ ОТЧЁТА';});
