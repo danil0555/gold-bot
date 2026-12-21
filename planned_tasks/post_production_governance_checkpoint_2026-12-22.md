@@ -51,3 +51,18 @@ Production main, active strategy/risk, production DB, FadeHost and real orders r
 - B/C/D/E remain not connected; their backend data contracts and source systems do not yet exist in the current public read-only Worker. No live model lifecycle, LLM inference or execution feedback is fabricated.
 
 - Public read-only Mini App publication was explicitly authorized previously; after PR #241 validation, trigger the guarded Pages publish using the approved commit marker. No private bot or trading data is included in the Pages artifact.
+
+
+## Final deployment verification — 00:47 MSK, 2026-12-22
+- PR #242 merged: Worker now rejects depth snapshots with missing/invalid BingX exchange event timestamp instead of substituting Worker wall-clock time. Merge commit `ed453fcbc1c0f59299952e03c04cc093be59ffad`.
+- PR #243 merged: Worker now applies a 30-second per-request edge-cache cooldown for BingX business code 100410 and HTTP 418/429. During cooldown it returns sanitized 503 + Retry-After and does not repeat upstream calls; it never serves stale market data as current. Merge commit `92fcf6c68564c1bd8937fa6cbce412632b0bcbcd`.
+- Worker tests cover valid and missing depth timestamps, 100410, HTTP 429, cooldown caching and suppression of repeated upstream calls.
+- Cloudflare deployment succeeded: version `44feb556-cc9c-4015-bb1a-b393f661f4ba`; Actions run #50906910926.
+- GitHub Pages publication succeeded; Actions run #50906910779.
+- Post-deploy Mini App validation succeeded, including live Worker smoke: all 14 ticker symbols, BTC depth 20/20 levels, and 120 BTC 15m candles; run #50906910775.
+- The previous validation attempt #50906548182 failed only because BingX returned 100410 on the 15m klines request. After cooldown implementation and redeployment, the subsequent live smoke passed.
+- Current public Mini App URL: https://danil0555.github.io/gold-bot/
+- Current Worker URL: https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev
+
+### Actual implementation boundary
+A's live diagnostic subset is published and running: book age, top spread, top-20 depth imbalance, FRESH/DEGRADED/UNRELIABLE states and fail-closed clearing. It remains a REST snapshot diagnostic only. B/C/D/E remain not connected and are not represented as active runtime features. No strategy, risk, production DB, FadeHost or real-order code changed.
