@@ -289,6 +289,12 @@ def test_kline_diagnostics_summary_records_persisted_counts_and_pending_symbols(
         }
         agg.ws_reconnect_epochs = 2
         agg.pending_t_only_discarded_by_epoch = {"ETH-USDT": 3}
+        # Force the serialized summary beyond the routine event() 1,000-char
+        # detail limit; diagnostics must retain every symbol and counter.
+        for index in range(20):
+            symbol = f"ALT{index}-USDT"
+            agg.record_ws_message(f"{symbol}@kline_1m")
+            agg.record_kline(symbol, {"T": 1_800_000_000_000}, True)
         summary = agg.write_diagnostics_summary(["BTC-USDT", "ETH-USDT"])
         assert summary["ws_reconnect_epochs"] == 2
         assert summary["persisted_closed_candles_by_symbol"] == {
@@ -299,6 +305,7 @@ def test_kline_diagnostics_summary_records_persisted_counts_and_pending_symbols(
         detail = agg.db.execute(
             "SELECT detail FROM collector_events WHERE event_type='ws_kline_diagnostics_summary'"
         ).fetchone()[0]
+        assert len(detail) > 1_000
         assert json.loads(detail) == summary
     finally:
         agg.close()
