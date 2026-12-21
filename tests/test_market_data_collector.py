@@ -345,7 +345,6 @@ def test_rest_kline_reconciliation_persists_only_closed_bars(monkeypatch):
     now_ms = int(time.time() * 1000)
     minute = (now_ms // 60_000 - 2) * 60_000
     current_minute = (now_ms // 60_000) * 60_000
-    monkeypatch.setattr("scripts.market_data_collector._rest_json", None)
     async def fake_rest_json(session, path, params):
         assert path == "/openApi/swap/v3/quote/klines"
         return [
@@ -367,7 +366,8 @@ def test_rest_kline_reconciliation_persists_only_closed_bars(monkeypatch):
         ).fetchall()
         assert rows == [(minute, 102.0, 1)]
         assert agg.rest_kline_requests == 1
-        assert agg.rest_kline_rows == 1
+        # Both valid rows were received; only the completed bar is persisted.
+        assert agg.rest_kline_rows == 2
         assert agg.rest_kline_saved == 1
     finally:
         agg.close()
