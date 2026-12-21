@@ -104,3 +104,21 @@ MVP vs deferred:
 Forbidden before data stabilization: toxicity-driven sizing, slippage quantile training, model retirement, dynamic ensemble switching, online feature deletion or claims about execution quality. Do not infer fills from OHLC/static depth. The 3-hour capture with one independent daily cluster is pipeline validation, not evidence of strategy edge or a replacement validation set.
 
 Acceptance tests for implementation PRs: versioned schema and source timestamp/quality on every endpoint; stale/missing/invalid provenance fails closed; production/shadow/rejected/simulated remain separate; no post-outcome leakage; every UI statistic includes sample size/period/source quality; golden replay pins artifacts; CI covers truncated LLM output, missing provenance, stale book, invalid sequence, delayed labels, attribution mismatch, replay leakage and lifecycle guards; UI labels planned/research/simulated/live verified states.
+
+## Runtime integration checkpoint — 2026-12-22 00:43 MSK
+
+PR #241 is merged into `research/telegram-mini-app` (merge commit `0853434536c23cf06df896b18f4467af0cc1e152`). It connects the first live, read-only part of A to the existing public BingX depth endpoint.
+
+### A — connected diagnostic subset
+- Poll `GET /api/v1/depth?symbol=...&limit=20` only while the Control tab is active, every 3 seconds.
+- Validate symbol, payload shape, minimum level count, exchange observation timestamp, positive price/quantity levels, and non-crossed best bid/ask.
+- Display snapshot age, top-of-book spread (bps), and top-20 notional depth imbalance.
+- `FRESH` at <=5s; `DEGRADED` at >5s and <=10s; `UNRELIABLE` at >10s or on invalid/missing/future timestamp or invalid/crossed book.
+- On `UNRELIABLE`, clear the numeric values. Never carry forward last-known book metrics as current.
+- The imbalance is explicitly a static REST-book snapshot, not executed trade flow or toxicity. This is not a slippage estimate, CVaR, sequenced order book, execution quote, or trade permission.
+
+### Validation and publication boundary
+- PR #241 checks passed: Mini App prototype validation and read-only API/Worker validation. Post-merge validation run `50906220619` is queued/in progress and must be checked before declaring the branch fully validated.
+- The GitHub Pages publish workflow was skipped by design; no public publication occurred. The current public app remains unchanged until the owner explicitly approves the publish workflow.
+- B (lifecycle), C (LLM inference guard), D (fill audit), and E (dynamic ensemble/replay) remain design/readiness-only. They require canonical ledger/outcome/fill/provenance/model artifacts and cannot be truthfully connected to the present public market-data-only Worker.
+- No production Strategy A/B, risk, production database, FadeHost deployment, or real-order path was changed.
