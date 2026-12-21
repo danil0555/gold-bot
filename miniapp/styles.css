@@ -73,6 +73,7 @@ footer{text-align:center;color:#647d6c;font-size:8px;letter-spacing:.7px;margin:
 .control-section .section-heading{margin-bottom:10px}
 .control-state{white-space:nowrap;font-size:7px;letter-spacing:.45px;font-weight:800;padding:4px 6px;border:1px solid #735b28;color:#d9bd77}
 .control-state.planned{color:#d9bd77}
+.control-state.ready{color:#58d69a;border-color:#286b56}.control-state.degraded{color:#e3c36d;border-color:#735b28}.control-state.unreliable{color:#f06472;border-color:#873b45}
 .control-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .control-metrics article{min-width:0;padding:9px 7px;border-right:1px solid var(--line)}
 .control-metrics article:last-child{border:0}
