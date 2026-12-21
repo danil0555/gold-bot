@@ -182,7 +182,7 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
             if missing:
                 raise ValueError(f"Required columns missing from {table}: {', '.join(missing)}")
         rows = con.execute("""
-            SELECT f.symbol, f.minute_ts, NULL AS close_ts,
+            SELECT keys.symbol, keys.minute_ts, NULL AS close_ts,
                    f.trades_count, f.avg_spread_bps,
                    f.avg_bid_depth5_usdt, f.avg_ask_depth5_usdt,
                    f.avg_bid_depth20_usdt, f.avg_ask_depth20_usdt,
