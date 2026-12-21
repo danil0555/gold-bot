@@ -181,7 +181,9 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
  const fmt=(v,d=1)=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
  const signed=(v,d=1)=>(Number(v)>0?'+':'')+fmt(v,d);
  const esc=v=>String(v??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
- const costMetric=s=>{const x=s?.cost_sensitivity?.[cost.value];return x?x.long_mean_net_bps:s?.mean_net_bps;};
+ const selected=s=>s?.cost_sensitivity?.[cost.value]||null;
+ const longNet=s=>selected(s)?.long_mean_net_bps??s?.mean_net_bps;
+ const shortNet=s=>selected(s)?.short_mean_net_bps??s?.short_mean_net_bps;
  function render(){
   if(!report||report.status==='pending'){
    status.textContent='ОЖИДАНИЕ ОТЧЁТА';
@@ -194,22 +196,23 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
    content.innerHTML='<article class="session-study-empty"><b>Нет данных за выбранный период</b><p>Отчёт не содержит нужного раздела. Показ метрик остановлен.</p></article>';
    return;
   }
+  const baseCost=Number(report.cost_bps_round_trip??12);
   const cards=markets.map(([key,label,tz])=>{
    const market=dataset[key];
    if(!market)return '';
-   const horizons=Object.entries(market.horizons||{});
-   const horizonHtml=horizons.map(([h,item])=>{
-    const s=item.session_open_return||{},net=costMetric(s),baseCi=s.uncertainty?.ci95_bps;
-    const ci=Array.isArray(baseCi)?baseCi.map(v=>Number(v)+12-Number(cost.value)):null;
-    const selectedCost=s.cost_sensitivity?.[cost.value],win=selectedCost?.long_positive_pct??s.positive_pct;
+   const horizonHtml=Object.entries(market.horizons||{}).map(([h,item])=>{
+    const s=item.session_open_return||{},long=longNet(s),short=shortNet(s),costRow=selected(s);
+    const ciBase=s.uncertainty?.ci95_bps;
+    const ci=Array.isArray(ciBase)?ciBase.map(v=>Number(v)+baseCost-Number(cost.value)):null;
+    const longWin=costRow?.long_positive_pct??s.positive_pct,shortWin=costRow?.short_positive_pct??s.short_positive_pct;
     const before=item.vs_placebo_before?.mean_gross_bps,after=item.vs_placebo_after?.mean_gross_bps;
-    return '<div class="session-horizon"><div class="session-horizon-head"><span>'+esc(h)+'</span><span>'+esc(s.observations||0)+' событий</span></div><div class="session-horizon-main"><b class="'+(Number(net)>0?'session-positive':Number(net)<0?'session-negative':'')+'">'+(net==null?'—':signed(net)+' bps')+'</b><span>net LONG · '+esc(cost.value)+' bps cost</span></div><div class="session-subline">'+(Array.isArray(ci)?'95% CI '+signed(ci[0])+'…'+signed(ci[1])+' bps':'CI не рассчитан')+' · win '+fmt(win)+'% · PF @12bps '+fmt(s.profit_factor,2)+'</div><div class="session-subline">Разница с placebo: до '+signed(before)+' bps · после '+signed(after)+' bps</div></div>';
+    return '<div class="session-horizon"><div class="session-horizon-head"><span>'+esc(h)+'</span><span>'+esc(s.observations||0)+' событий</span></div><div class="session-direction-pair"><div class="session-direction"><small>LONG · net</small><b class="'+(Number(long)>0?'session-positive':Number(long)<0?'session-negative':'')+'">'+(long==null?'—':signed(long)+' bps')+'</b><span>win '+fmt(longWin)+'% · PF @'+baseCost+'bps '+fmt(s.profit_factor,2)+'</span></div><div class="session-direction"><small>SHORT · net</small><b class="'+(Number(short)>0?'session-positive':Number(short)<0?'session-negative':'')+'">'+(short==null?'—':signed(short)+' bps')+'</b><span>win '+fmt(shortWin)+'% · PF @'+baseCost+'bps '+fmt(s.short_profit_factor,2)+'</span></div></div><div class="session-subline">95% CI LONG: '+(Array.isArray(ci)?signed(ci[0])+'…'+signed(ci[1])+' bps':'не рассчитан')+' · издержки '+esc(cost.value)+' bps</div><div class="session-subline">Разница с placebo: до '+signed(before)+' bps · после '+signed(after)+' bps</div></div>';
    }).join('');
    const symbols=Object.entries(market.per_symbol||{}).map(([symbol,hs])=>({symbol,metric:hs['60m']||hs['4h']||{}}));
-   symbols.sort((a,b)=>(Number(costMetric(b.metric)??-Infinity))-(Number(costMetric(a.metric)??-Infinity)));
+   symbols.sort((a,b)=>(Number(longNet(b.metric)??-Infinity))-(Number(longNet(a.metric)??-Infinity)));
    const symbolRows=symbols.map(x=>{
-    const v=costMetric(x.metric);
-    return '<div class="session-symbol-row"><span>'+esc(x.symbol)+'</span><b class="'+(Number(v)>0?'session-positive':Number(v)<0?'session-negative':'')+'">'+(v==null?'—':signed(v)+' bps')+'</b></div>';
+    const l=longNet(x.metric),s=shortNet(x.metric);
+    return '<div class="session-symbol-row"><span>'+esc(x.symbol)+'</span><b><i class="'+(Number(l)>0?'session-positive':Number(l)<0?'session-negative':'')+'">L '+(l==null?'—':signed(l))+'</i> · <i class="'+(Number(s)>0?'session-positive':Number(s)<0?'session-negative':'')+'">S '+(s==null?'—':signed(s))+'</i> bps</b></div>';
    }).join('');
    return '<article class="session-market-card"><h3>'+label+'</h3><div class="session-local">Официальное открытие · '+tz+' · '+esc(market.session_count||0)+' сессий</div>'+horizonHtml+'<details class="session-symbols"><summary>Результаты по инструментам · 60 минут</summary>'+symbolRows+'</details></article>';
   }).join('');
