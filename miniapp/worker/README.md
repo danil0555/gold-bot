@@ -12,6 +12,7 @@ Deployed version: `e05dd88c-3a9f-424f-87f1-c1331b583e8f` (GitHub Actions run #50
 - Only the bot's exact 14-symbol watchlist is accepted.
 - Normalizes symbol lists before caching; edge cache TTL is 10 seconds.
 - Upstream timeout is 8 seconds; upstream failures return sanitized 502 responses.
+- BingX business code `100410` and HTTP `418/429` trigger a 30-second per-request edge-cache cooldown (`503` + `Retry-After`). During cooldown, the Worker does not repeatedly call BingX and never serves stale market data as current.
 - Depth snapshots require the BingX exchange event timestamp (`data.T`). Missing/invalid timestamps return 502; the Worker never substitutes its own clock for missing exchange time.
 - No arbitrary URL proxying and no user-controlled upstream host.
 - This is not a user-authentication endpoint and must not be used for personal bot data or signals.
@@ -38,3 +39,9 @@ This confirms the deployed Worker can retrieve current public BingX ticker data 
 - The Mini App Control tab consumes the depth snapshot timestamp to show FRESH / DEGRADED / UNRELIABLE status.
 - Worker PR #242 added fail-closed timestamp validation and a regression test; merged as `ed453fcbc1c0f59299952e03c04cc093be59ffad`.
 - PR #242 prototype validation and Worker/API tests passed. Deployment is still separate from merge and requires the guarded Cloudflare workflow.
+
+
+## Rate-limit protection update — 2026-12-22
+- PR #243 merged as `92fcf6c68564c1bd8937fa6cbce412632b0bcbcd`.
+- Worker tests cover BingX `100410`, HTTP `429`, cooldown caching, and no repeated upstream calls. Both Mini App and Worker/API PR validations passed.
+- Redeploy the read-only Worker and publish the frontend after this merge using the existing approved workflow marker.
