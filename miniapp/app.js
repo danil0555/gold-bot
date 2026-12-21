@@ -225,5 +225,5 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
  }
  period.addEventListener('change',render);
  cost.addEventListener('change',render);
- fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{report=data;render();}).catch(()=>{status.textContent='ОЖИДАНИЕ ОТЧЁТА';});
+ fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{if(!data||data.period_days_requested!==365||data.secondary_period_days!==180||!data.market_sessions||!data.secondary_market_sessions||!data.data_quality)throw new Error('invalid_session_report_schema');report=data;render();}).catch(()=>{status.textContent='ОЖИДАНИЕ ОТЧЁТА';});
 })();
