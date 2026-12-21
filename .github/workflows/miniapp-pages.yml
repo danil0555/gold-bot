@@ -35,7 +35,7 @@ jobs:
       - name: Assemble public frontend only (exclude Worker source and internal docs)
         run: |
           mkdir -p _site
-          cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/session_open_event_study.json _site/
       - name: Upload static Mini App only
         uses: actions/upload-pages-artifact@v3
         with:
