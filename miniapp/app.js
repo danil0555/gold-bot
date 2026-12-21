@@ -221,7 +221,7 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
   status.textContent='ОТЧЁТ · '+esc(period.value)+' ДНЕЙ';
   const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{});
   const q=Object.entries(quality).map(([symbol,v])=>'<span>'+esc(symbol)+' '+fmt(v.coverage_pct)+'%</span>').join('');
-  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);root.querySelector('#session-study-quality').textContent='Сбор: '+esc(report.generated_utc||'время неизвестно')+' · символов: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Метрики остаются исследовательскими.';
+  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);root.querySelector('#session-study-quality').textContent='Покрытие 365-дневной выгрузки: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' символов · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Отчёт собран '+esc(report.generated_utc||'время неизвестно')+'. Метрики остаются исследовательскими.';
   root.querySelector('#session-study-coverage').innerHTML=q;
  }
  period.addEventListener('change',render);
