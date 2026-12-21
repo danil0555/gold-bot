@@ -1,0 +1,51 @@
+name: Session-open event study
+
+on:
+  push:
+    branches: [research/session-open-event-study]
+    paths:
+      - "scripts/session_open_event_study.py"
+      - "tests/test_session_open_event_study.py"
+      - ".github/workflows/session-open-event-study.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-open-event-study
+  cancel-in-progress: false
+
+jobs:
+  session-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Check out research branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt pytest exchange-calendars
+      - name: Compile session study
+        run: python -m py_compile scripts/session_open_event_study.py
+      - name: Run deterministic tests
+        run: python -m pytest -q tests/test_session_open_event_study.py
+      - name: Fetch 365 days of closed 15m candles and analyze 365d + 180d
+        run: >-
+          python -m scripts.session_open_event_study
+          --days 365
+          --secondary-days 180
+          --cost-bps 12
+          --output research-output/session_open_event_study.json
+        timeout-minutes: 60
+      - name: Upload session event-study report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-open-event-study-365d-and-180d
+          path: research-output/session_open_event_study.json
+          if-no-files-found: warn
+          retention-days: 90
