@@ -344,12 +344,14 @@ def test_rest_kline_reconciliation_persists_only_closed_bars(monkeypatch):
     agg = MarketMinuteAggregator(":memory:")
     now_ms = int(time.time() * 1000)
     minute = (now_ms // 60_000 - 2) * 60_000
+    current_minute = (now_ms // 60_000) * 60_000
     monkeypatch.setattr("scripts.market_data_collector._rest_json", None)
     async def fake_rest_json(session, path, params):
         assert path == "/openApi/swap/v3/quote/klines"
         return [
             [minute, "100", "103", "99", "102", "12.5", minute + 59_999],
-            [minute + 60_000, "102", "104", "101", "103", "8", minute + 119_999],
+            # Current minute is deliberately still forming and must be skipped.
+            [current_minute, "102", "104", "101", "103", "8", current_minute + 59_999],
         ]
     monkeypatch.setattr("scripts.market_data_collector._rest_json", fake_rest_json)
     async def no_wait(_):
