@@ -3,7 +3,9 @@ import json
 import sqlite3
 
 from scripts.market_data_collector import (
+    BingXRateLimitError,
     MarketMinuteAggregator,
+    _rate_limit_retry_after,
     decode_ws_payload,
     depth_snapshot_features,
 )
@@ -371,3 +373,15 @@ def test_rest_kline_reconciliation_persists_only_closed_bars(monkeypatch):
         assert agg.rest_kline_saved == 1
     finally:
         agg.close()
+
+
+
+def test_bingx_rate_limit_retry_after_parses_relative_absolute_and_header():
+    assert _rate_limit_retry_after("Rate limit exceeded. Please retry after 1797415006153 (in 179s).", now_ms=1797414827153) == 179.0
+    assert _rate_limit_retry_after("can retry after time: 1797415006153", now_ms=1797414827153) == 179.0
+    assert _rate_limit_retry_after(header="12") == 12.0
+    assert _rate_limit_retry_after("unstructured rate limit message") == 300.0
+
+
+def test_bingx_rate_limit_error_has_minimum_cooldown():
+    assert BingXRateLimitError("limited", 0).retry_after == 1.0

@@ -13,6 +13,7 @@ import json
 import logging
 import math
 import os
+import re
 import sqlite3
 import time
 import uuid
@@ -448,14 +449,55 @@ class MarketMinuteAggregator:
         self.db.close()
 
 
+class BingXRateLimitError(RuntimeError):
+    """Endpoint-level BingX cooldown; callers must stop retrying until it expires."""
+
+    def __init__(self, message, retry_after=300.0):
+        super().__init__(message)
+        self.retry_after = max(1.0, float(retry_after))
+
+
+def _rate_limit_retry_after(message="", header=None, now_ms=None):
+    """Read Retry-After or BingX's absolute-ms / relative-seconds error hint."""
+    if header not in (None, ""):
+        try:
+            return max(1.0, float(header))
+        except (TypeError, ValueError):
+            pass
+    text = str(message or "")
+    match = re.search(r"retry after\s+(\d+)(?:\s*\(in\s*(\d+(?:\.\d+)?)s\))?", text, re.I)
+    if match:
+        if match.group(2):
+            return max(1.0, float(match.group(2)))
+        stamp_ms = int(match.group(1))
+        current_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+        return max(1.0, (stamp_ms - current_ms) / 1000.0)
+    match = re.search(r"can retry after time\s*:\s*(\d+)", text, re.I)
+    if match:
+        current_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+        return max(1.0, (int(match.group(1)) - current_ms) / 1000.0)
+    return 300.0
+
+
 async def _rest_json(session, path, params=None):
     url = BASE + path
     async with session.get(url, params=params or {}, timeout=aiohttp.ClientTimeout(total=20)) as response:
+        if response.status in (418, 429):
+            retry_after = _rate_limit_retry_after(header=response.headers.get("Retry-After"))
+            raise BingXRateLimitError(
+                f"BingX HTTP {response.status} rate limit on {path}", retry_after
+            )
         response.raise_for_status()
         payload = await response.json(content_type=None)
     code = payload.get("code", 0)
     if code not in (0, "0", None):
-        raise RuntimeError(f"BingX REST error {code}: {payload.get('msg')}")
+        message = payload.get("msg", "")
+        if str(code) == "100410":
+            raise BingXRateLimitError(
+                f"BingX REST error {code} on {path}: {message}",
+                _rate_limit_retry_after(message),
+            )
+        raise RuntimeError(f"BingX REST error {code}: {message}")
     return payload.get("data")
 
 
@@ -490,8 +532,13 @@ def normalize_rest_kline(row):
 
 async def rest_kline_reconciliation(session, aggregator, symbols, interval_seconds=60):
     """Backfill recently closed 1m candles from BingX REST; public read-only only."""
+    cooldown_until = 0.0
     while True:
         started = time.monotonic()
+        remaining = cooldown_until - time.monotonic()
+        if remaining > 0:
+            await asyncio.sleep(remaining)
+            continue
         now_ms = int(time.time() * 1000)
         current_minute = now_ms // 60_000 * 60_000
         start_ms = max(0, current_minute - 5 * 60_000)
@@ -518,6 +565,18 @@ async def rest_kline_reconciliation(session, aggregator, symbols, interval_secon
                         aggregator.rest_kline_saved += 1
             except asyncio.CancelledError:
                 raise
+            except BingXRateLimitError as exc:
+                aggregator.rest_kline_errors += 1
+                cooldown_until = time.monotonic() + exc.retry_after
+                LOG.warning(
+                    "REST kline endpoint rate-limited; pausing all symbols for %.1fs: %s",
+                    exc.retry_after, exc,
+                )
+                aggregator.event(
+                    "rest_kline_rate_limit_cooldown",
+                    f"pause_seconds={exc.retry_after:.1f}; {symbol}: {exc}",
+                )
+                break
             except Exception as exc:
                 aggregator.rest_kline_errors += 1
                 LOG.warning("REST kline reconciliation failed for %s: %s", symbol, exc)
