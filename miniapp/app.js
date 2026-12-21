@@ -113,12 +113,12 @@ let learningBusy=false;
 function readLearning(){try{const rows=JSON.parse(localStorage.getItem(LEARN_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
 function writeLearning(rows){try{localStorage.setItem(LEARN_KEY,JSON.stringify(rows.slice(-1000)));return true;}catch(_){return false;}}
 function renderLearning(){
- const rows=readLearning(),done=rows.filter(x=>x.status==='resolved'&&x.direction!=='SKIP'),pending=rows.filter(x=>x.status==='pending'),hits=done.filter(x=>x.hit===true).length;
+ const rows=readLearning(),done=rows.filter(x=>x.status==='resolved'&&x.direction!=='ABSTAIN'),pending=rows.filter(x=>x.status==='pending'),hits=done.filter(x=>x.hit===true).length;
  document.querySelector('#learn-resolved').textContent=String(done.length);
  document.querySelector('#learn-pending').textContent=String(pending.length);
  document.querySelector('#learn-accuracy').textContent=done.length?(hits/done.length*100).toFixed(1)+'%':'—';
  const host=document.querySelector('#learn-ledger');
- host.innerHTML=rows.slice().reverse().slice(0,40).map(x=>'<div class="learn-row"><div><b>'+x.symbol+'</b><small>'+x.horizon+'ч · '+new Date(x.createdAt).toLocaleString('ru-RU')+'</small></div><strong class="'+(x.direction==='LONG'?'up':x.direction==='SHORT'?'down':'')+'">'+x.direction+'</strong><span class="learn-state">'+(x.status==='resolved'?(x.direction==='SKIP'?'ПРОПУСК':x.hit?'ПОПАДАНИЕ':'ОШИБКА'):'ОЖИДАЕТ')+'</span><small>'+(x.status==='resolved'?(x.realizedPct>=0?'+':'')+x.realizedPct.toFixed(3)+'%':'до '+new Date(x.expiresAt).toLocaleString('ru-RU'))+'</small></div>').join('')||'<p class="data-note">Пока нет прогнозов. Откройте вкладку «Обучение» — начнём сбор контрольных прогнозов.</p>';
+ host.innerHTML=rows.slice().reverse().slice(0,40).map(x=>'<div class="learn-row"><div><b>'+x.symbol+'</b><small>'+x.horizon+'ч · '+new Date(x.createdAt).toLocaleString('ru-RU')+'</small></div><strong class="'+(x.direction==='LONG'?'up':x.direction==='SHORT'?'down':'')+'">'+(x.direction==='LONG'?'ПОКУПКА':x.direction==='SHORT'?'ПРОДАЖА':'ПРОПУСК')+'</strong><span class="learn-state">'+(x.status==='resolved'?(x.direction==='ABSTAIN'?'ПРОПУСК':x.hit?'ПОПАДАНИЕ':'ОШИБКА'):'ОЖИДАЕТ')+'</span><small>'+(x.status==='resolved'?(x.realizedPct>=0?'+':'')+x.realizedPct.toFixed(3)+'%':'до '+new Date(x.expiresAt).toLocaleString('ru-RU'))+'</small></div>').join('')||'<p class="data-note">Пока нет прогнозов. Откройте вкладку «Обучение» — начнём сбор контрольных прогнозов.</p>';
 }
 async function loadLearningData(){
  if(learningBusy||!document.querySelector('#view-learning').classList.contains('active'))return;
@@ -153,7 +153,7 @@ async function loadLearningData(){
    const prior=closedCandles[closedCandles.length-1-h];
    if(!prior||latest.time-prior.time!==h*hour)continue;
    const move=(latest.close/prior.close-1)*100;
-   const direction=move>0.15?'LONG':move< -0.15?'SHORT':'SKIP';
+   const direction=move>0.15?'LONG':move< -0.15?'SHORT':'ABSTAIN';
    const createdAt=observedAt,expiresAt=createdAt+h*hour;
    const key=activeSymbol+'|'+h+'|'+Math.floor(createdAt/hour);
    if(!rows.some(x=>x.key===key))rows.push({key,symbol:activeSymbol,horizon:h,createdAt,expiresAt,referencePrice:quote.price,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending',targetRule:'first_completed_1h_close_at_or_after_expiry_v1'});
