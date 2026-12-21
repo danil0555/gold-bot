@@ -19,7 +19,7 @@ if(!upstream.ok)return json({error:"upstream_http_error",upstream_status:upstrea
 const payload=await upstream.json();if(String(payload.code)!=="0"||!payload.data||!Array.isArray(payload.data.bids)||!Array.isArray(payload.data.asks))return json({error:"invalid_depth_payload"},502,headers);
 const clean=rows=>rows.map(level=>[Number(level[0]),Number(level[1])]).filter(x=>Number.isFinite(x[0])&&x[0]>0&&Number.isFinite(x[1])&&x[1]>0);
 const bids=clean(payload.data.bids),asks=clean(payload.data.asks);if(bids.length<5||asks.length<5)return json({error:"insufficient_depth_levels"},502,headers);
-const result={source:"BingX public USDⓢ-M order book",symbol,observed_at:new Date(Number(payload.data.T)||Date.now()).toISOString(),bids,asks};
+const observedMs=Number(payload.data.T);if(!Number.isFinite(observedMs)||observedMs<=0)return json({error:"missing_depth_timestamp"},502,headers);const result={source:"BingX public USDⓢ-M order book",symbol,observed_at:new Date(observedMs).toISOString(),timestamp_source:"bingx_exchange_event_time",bids,asks};
 ctx.waitUntil(caches.default.put(key,new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=1, s-maxage=1"}})));
 return json(result,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"MISS"});
 }catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}
