@@ -317,7 +317,9 @@ def run(args) -> dict:
         "symbols_requested": symbols, "symbols_fetched": sorted(frames),
         "fetch_failures": failures, "cost_bps_round_trip": args.cost_bps,
         "horizons": ["15m", "30m", "60m", "4h"],
-        "market_sessions": reports,\n        "secondary_period_days": secondary_days, "secondary_market_sessions": secondary_reports,\n        "data_quality": quality,
+        "market_sessions": reports,
+        "secondary_period_days": secondary_days, "secondary_market_sessions": secondary_reports,
+        "data_quality": quality,
         "limitations": [
             "Current contract universe only; historical delistings and listing-history survivorship are not reconstructed.",
             "A session-open event study is not a causal estimate; same-day placebo windows are a diagnostic, not a randomized control.",
@@ -333,7 +335,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--symbols", default=DEFAULT_SYMBOLS)
-    parser.add_argument("--cost-bps", type=float, default=12.0)\n    parser.add_argument("--secondary-days", type=int, default=180)
+    parser.add_argument("--cost-bps", type=float, default=12.0)
+    parser.add_argument("--secondary-days", type=int, default=180)
     parser.add_argument("--output", default="research-output/session_open_event_study.json")
     args = parser.parse_args()
     if args.days < 30 or args.secondary_days < 30:
