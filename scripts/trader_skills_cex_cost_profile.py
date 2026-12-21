@@ -114,9 +114,9 @@ def _summarize_symbol(rows: list[sqlite3.Row], notionals: list[float],
         "missing_minutes_between_first_last": gap_count,
         "gap_intervals": sum(delta > 1 for delta in deltas),
         "max_gap_minutes": max_gap,
-        "depth_sample_coverage_pct": round(len(depth_rows) / len(rows) * 100, 2) if rows else None,
+        "depth_sample_coverage_pct": round(len(depth_rows) / len(feature_rows) * 100, 2) if feature_rows else None,
         "valid_spread_rows": len(spread),
-        "spread_coverage_pct": round(len(spread) / len(rows) * 100, 2) if rows else None,
+        "spread_coverage_pct": round(len(spread) / len(feature_rows) * 100, 2) if feature_rows else None,
         "spread_bps": {
             "p50": _quantile(spread, 0.50),
             "p90": _quantile(spread, 0.90),
@@ -189,10 +189,16 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
                    f.avg_book_imbalance20, f.avg_microprice_offset_bps,
                    f.depth_samples,
                    CASE WHEN c.is_closed=1 THEN 1 ELSE 0 END AS has_closed_candle
-            FROM minute_features AS f
+            FROM (
+                SELECT symbol, minute_ts FROM minute_features
+                UNION
+                SELECT symbol, minute_ts FROM minute_candles WHERE is_closed=1
+            ) AS keys
+            LEFT JOIN minute_features AS f
+              ON f.symbol=keys.symbol AND f.minute_ts=keys.minute_ts
             LEFT JOIN minute_candles AS c
-              ON c.symbol=f.symbol AND c.minute_ts=f.minute_ts AND c.is_closed=1
-            ORDER BY f.symbol, f.minute_ts
+              ON c.symbol=keys.symbol AND c.minute_ts=keys.minute_ts AND c.is_closed=1
+            ORDER BY keys.symbol, keys.minute_ts
         """).fetchall()
     finally:
         con.close()
@@ -213,7 +219,7 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
         "symbols": {},
         "global": {
             "symbols": len(by_symbol),
-            "minute_feature_rows": len(rows),
+            "minute_feature_rows": sum(1 for row in rows if row["trades_count"] is not None),
             "closed_candle_rows": sum(1 for row in rows if bool(row["has_closed_candle"])),
             "notionals_usdt": notionals,
             "taker_fee_bps_per_side_assumption": fee_bps_per_side,
