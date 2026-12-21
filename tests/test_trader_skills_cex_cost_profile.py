@@ -48,7 +48,8 @@ def test_readonly_spread_depth_cost_proxy_and_missing_feature_coverage(tmp_path)
     assert btc["spread_bps"]["p50"] == 6.0
     assert btc["cost_proxy"]["spread_fee_proxy_p50_bps"] == 16.0
     assert btc["notional_depth_ratios"]["1000.0"]["buy_notional_to_ask_depth5_p50"] == 0.125
-    assert eth["feature_coverage_pct"] == 0.0
+    assert eth["minute_feature_rows"] == 0
+    assert eth["closed_candle_rows"] == 1
     assert db.read_bytes() == before
     assert json.loads(output.read_text())["global"]["symbols"] == 2
 
@@ -82,3 +83,28 @@ def test_missing_required_collector_column_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="avg_spread_bps"):
         build_report(db, output, [500.0])
     assert not output.exists()
+
+
+
+def test_profile_uses_minute_features_even_when_candle_capture_is_sparse(tmp_path):
+    db = tmp_path / "collector.sqlite"
+    output = tmp_path / "profile.json"
+    make_collector_db(db)
+    con = sqlite3.connect(db)
+    base = 1796126400000 + 3 * 60_000
+    for i, spread in enumerate((8.0, 12.0)):
+        stamp = base + i * 60_000
+        con.execute(
+            "INSERT INTO minute_features VALUES ('BTC-USDT', ?, 10, ?, 10000, 8000, 30000, 25000, 0.2, 0.5, 4)",
+            (stamp, spread),
+        )
+    con.commit()
+    con.close()
+
+    report = build_report(db, output, [1000.0])
+    btc = report["symbols"]["BTC-USDT"]
+    assert btc["minute_feature_rows"] == 5
+    assert btc["closed_candle_rows"] == 3
+    assert btc["closed_candle_coverage_pct"] == 60.0
+    assert btc["spread_bps"]["p50"] == 8.0
+    assert report["global"]["minute_feature_rows"] == 5
