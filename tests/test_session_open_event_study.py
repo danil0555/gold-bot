@@ -56,3 +56,11 @@ def test_exchange_calendars_handle_tokyo_shanghai_and_us_winter_open():
     assert any(x.strftime("%H:%M") == "00:00" for x in opens["tokyo"])
     assert any(x.strftime("%H:%M") == "01:30" for x in opens["shanghai"])
     assert any(x.strftime("%H:%M") == "14:30" for x in opens["us"])
+
+
+def test_summary_reports_long_short_and_fee_sensitivity_separately():
+    result = _summarize([0.002, -0.001], ["d1", "d2"], 12.0)
+    assert result["mean_net_bps"] == pytest.approx(-7.0)
+    assert result["short_mean_net_bps"] == pytest.approx(-17.0)
+    assert result["cost_sensitivity"]["20"]["long_mean_net_bps"] == pytest.approx(-15.0)
+    assert result["cost_sensitivity"]["30"]["short_mean_net_bps"] == pytest.approx(-35.0)
