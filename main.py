@@ -1996,14 +1996,14 @@ def signal_text(signal, balance_usdt: float | None = None):
             f"<b>Подтверждение:</b> {html.escape(str(signal.get('confirmation_rule') or 'Дождаться подтверждения на 5м.'))}\n"
         )
     direction = "ПОКУПКА" if is_long_side(signal["side"]) else "ПРОДАЖА"
-    indicator = "🟢" if direction == "LONG" else "🔴"
+    indicator = "🟢" if is_long_side(signal["side"]) else "🔴"
     symbol = html.escape(str(signal["symbol"]))
     return (
         f"{indicator} <b>{direction} — {symbol}</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"<b>Стратегия:</b> {html.escape(str(signal.get('strategy_version', STRATEGY_B)))}\n"
         f"<b>Качество сетапа:</b> <code>{quality:.0f}/100</code>\n"
-        f"<b>Рынок:</b> USDT-M Futures  |  <b>ТФ:</b> 1m / 5m / 15m / 1h\n"
+        f"<b>Рынок:</b> фьючерсы USDT-M  |  <b>ТФ:</b> 1 / 5 / 15 мин, 1 ч\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"<b>ВХОД:</b> <code>{format_price(signal['entry'])}</code>\n"
         f"{zone_block}"
@@ -2733,7 +2733,7 @@ async def settings_handler(message: Message):
     await message.answer(
         "⚙️ <b>Параметры стратегии</b>\n\n"
         "Рынок: <b>фьючерсы USDT-M</b>\n"
-        f"Стратегия B: <b>активна</b> | C/D/E: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
+        f"Стратегия Б: <b>активна</b> | доп. стратегии В/Г/Д: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
         f"Расчётный риск: <b>{RISK_PERCENT:.1f}%</b> на каждый сигнал\n"
         f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}x</b>\n"
         f"Сохранённый торговый баланс: <b>{(get_user_balance(message.from_user.id) or 0):,.2f} USDT</b> "
@@ -2834,13 +2834,13 @@ async def system_status_handler(message: Message):
             f"{system_status.get('last_scan_planned', len(SYMBOLS))}"
         )
     await message.answer(
-        f"🖥 <b>Trading Bot v{BOT_VERSION}</b>\n\n"
+        f"🖥 <b>Голд Бот v{BOT_VERSION}</b>\n\n"
         "Режим: <b>скальпинг фьючерсов USDT-M</b>\n"
         f"Стратегия Б: <b>активна</b> | В/Г/Д: <b>{'активны' if ENABLE_ADDON_STRATEGIES else 'выключены по умолчанию'}</b>\n"
         "Реальные ордера: <b>отключены</b>\n"
         "Сопровождение сделок: <b>удалено</b>\n"
         f"API BingX: {html.escape(str(system_status.get('api_status', '—')))}\n"
-        f"Последний успешный ответ API (UTC): {system_status.get('api_last_success_at') or '—'}\n"
+        f"Последний ответ API (UTC): {system_status.get('api_last_success_at') or '—'}\n"
         f"Сканов: {system_status.get('scan_count', 0)}\n"
         f"Отправлено сигналов: {system_status.get('signals_count', 0)}\n"
         f"Последний скан (UTC): {system_status.get('last_scan') or '—'}\n"
@@ -2850,7 +2850,7 @@ async def system_status_handler(message: Message):
         f"Результаты по монетам ({'текущий скан' if scan_running else 'последний скан'}):\n<code>{symbol_results}</code>\n"
         f"Длительность последнего завершённого скана: {system_status.get('last_scan_duration_sec') if system_status.get('last_scan_duration_sec') is not None else '—'} сек.\n"
         f"Недоступных контрактов: {len(_unavailable_symbols)}\n"
-        f"WebSocket 1m: {'подключён' if ws_status.get('connected') else 'ожидание/переподключение'}\n"
+        f"Поток сделок: {'подключён' if ws_status.get('connected') else 'ожидание/переподключение'}\n"
         f"Последнее сообщение потока: {ws_status.get('last_message') or '—'}\n"
         f"Переподключений потока: {ws_status.get('reconnects', 0)}\n"
         f"Получено сделок из потока: {ws_status.get('trades_received', 0)}\n"
