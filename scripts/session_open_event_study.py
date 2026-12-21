@@ -253,10 +253,21 @@ def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.
             "vs_placebo_after": _summarize(
                 [x for x, _ in after_pairs], [d for _, d in after_pairs], 0.0),
         }
+    per_symbol = {}
+    for symbol in frames:
+        symbol_rows = [r for r in rows if r["symbol"] == symbol]
+        per_symbol[symbol] = {}
+        for bars in HORIZONS:
+            selected = [r for r in symbol_rows if r["horizon_bars"] == bars]
+            key = f"{bars * 15}m" if bars < 16 else "4h"
+            per_symbol[symbol][key] = _summarize(
+                [r["actual"] for r in selected], [r["date"] for r in selected], costs_bps
+            )
     return {
         "session_count": len(opens),
         "observations_by_horizon": {k: v["session_open_return"]["observations"] for k, v in results.items()},
         "horizons": results,
+        "per_symbol": per_symbol,
         "placebo_method": "same symbol and session date; compare return starting at official open with windows starting one horizon-length before and after the open",
     }
 
