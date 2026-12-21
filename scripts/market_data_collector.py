@@ -424,8 +424,15 @@ class MarketMinuteAggregator:
             "pending_t_only_symbols_at_summary": sorted(self.pending_klines),
             "pending_t_only_discarded_by_epoch": self.pending_t_only_discarded_by_epoch,
         }
-        self.event("ws_kline_diagnostics_summary", json.dumps(summary, sort_keys=True))
-        LOG.info("WS/KLINE DIAGNOSTICS SUMMARY: %s", json.dumps(summary, sort_keys=True))
+        # collector_events.event() intentionally truncates routine details
+        # to 1,000 chars; this per-symbol summary must remain complete.
+        detail = json.dumps(summary, sort_keys=True)
+        self.db.execute(
+            "INSERT INTO collector_events(ts_ms,event_type,detail) VALUES(?,?,?)",
+            (int(time.time() * 1000), "ws_kline_diagnostics_summary", detail),
+        )
+        self.db.commit()
+        LOG.info("WS/KLINE DIAGNOSTICS SUMMARY: %s", detail)
         return summary
 
     def close(self):
