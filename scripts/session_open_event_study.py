@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only BingX 15m session-open event study.
+"""Read-only BingX 30m session-open event study.
 
 Measures crypto returns around the official Tokyo, Shanghai and NYSE cash-session
 opens. Uses exchange_calendars for real sessions (including holidays and DST),
@@ -25,8 +25,8 @@ import pandas as pd
 
 BASE = "https://open-api.bingx.com"
 KLINE_PATH = "/openApi/swap/v3/quote/klines"
-INTERVAL = "15m"
-INTERVAL_MS = 15 * 60_000
+INTERVAL = "30m"
+INTERVAL_MS = 30 * 60_000
 PAGE_BARS = 800
 REQUEST_PAUSE = 1.05
 LAST_REQUEST = 0.0
@@ -40,7 +40,7 @@ MARKETS = {
     "shanghai": {"calendar": "XSHG", "timezone": "Asia/Shanghai"},
     "us": {"calendar": "XNYS", "timezone": "America/New_York"},
 }
-HORIZONS = (1, 2, 4, 16)  # 15m, 30m, 60m, 4h
+HORIZONS = (1, 2, 4, 8)  # 30m, 60m, 2h, 4h
 
 
 def _get_json(params: dict, retries: int = 4) -> dict:
@@ -87,8 +87,8 @@ def _extract_rows(payload: dict) -> list:
     return []
 
 
-def fetch_15m(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
-    """Fetch complete 15m candles in bounded pages; never treats forming bars as closed."""
+def fetch_candles(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
+    """Fetch complete 30m candles in bounded pages; never treats forming bars as closed."""
     rows = []
     cursor = int(start_ms // INTERVAL_MS * INTERVAL_MS)
     end_ms = int(end_ms // INTERVAL_MS * INTERVAL_MS)
@@ -123,7 +123,7 @@ def fetch_15m(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
             continue
     frame = pd.DataFrame(rows, columns=["time", "open", "close"])
     if frame.empty:
-        raise RuntimeError(f"No closed 15m candles returned for {symbol}")
+        raise RuntimeError(f"No closed 30m candles returned for {symbol}")
     frame = frame.drop_duplicates("time").sort_values("time").reset_index(drop=True)
     return frame.set_index("time", drop=False)
 
@@ -171,6 +171,9 @@ def _clustered_summary(values: np.ndarray, dates: np.ndarray) -> dict:
                      round((mean + 1.96 * se) * 10_000, 4)],
     }
 
+
+def _horizon_key(bars: int) -> str:
+    return "4h" if bars == 8 else f"{bars * 30}m"
 
 def _return_at(frame: pd.DataFrame, open_ms: int, bars: int) -> float | None:
     target_ms = open_ms + (bars - 1) * INTERVAL_MS
@@ -246,7 +249,7 @@ def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.
                         for r in selected if r["placebo_before"] is not None]
         after_pairs = [(r["actual"] - r["placebo_after"], r["date"])
                        for r in selected if r["placebo_after"] is not None]
-        results[f"{bars * 15}m" if bars < 16 else "4h"] = {
+        results[_horizon_key(bars)] = {
             "session_open_return": _summarize(actual, dates, costs_bps),
             "vs_placebo_before": _summarize(
                 [x for x, _ in before_pairs], [d for _, d in before_pairs], 0.0),
@@ -259,7 +262,7 @@ def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.
         per_symbol[symbol] = {}
         for bars in HORIZONS:
             selected = [r for r in symbol_rows if r["horizon_bars"] == bars]
-            key = f"{bars * 15}m" if bars < 16 else "4h"
+            key = _horizon_key(bars)
             per_symbol[symbol][key] = _summarize(
                 [r["actual"] for r in selected], [r["date"] for r in selected], costs_bps
             )
@@ -282,8 +285,8 @@ def run(args) -> dict:
     failures = {}
     for index, symbol in enumerate(symbols, 1):
         try:
-            frames[symbol] = fetch_15m(symbol, start_ms, end_ms)
-            print(f"[{index}/{len(symbols)}] {symbol}: {len(frames[symbol])} closed 15m candles", flush=True)
+            frames[symbol] = fetch_candles(symbol, start_ms, end_ms)
+            print(f"[{index}/{len(symbols)}] {symbol}: {len(frames[symbol])} closed 30m candles", flush=True)
         except Exception as exc:
             failures[symbol] = str(exc)
             print(f"[{index}/{len(symbols)}] {symbol}: FAILED: {exc}", flush=True)
@@ -308,11 +311,11 @@ def run(args) -> dict:
         for market, market_opens in secondary_opens.items()
     }
     quality = {}
-    expected = args.days * 24 * 4
+    expected = args.days * 24 * 2
     for symbol, frame in frames.items():
         count = int(frame["time"].nunique())
         quality[symbol] = {
-            "observed_15m_bars": count, "expected_15m_bars_approx": expected,
+            "observed_30m_bars": count, "expected_30m_bars_approx": expected,
             "coverage_pct": round(count / expected * 100, 2),
             "missing_bars_inside_observed_range": int(max(0, (int(frame["time"].max()) -
                 int(frame["time"].min())) // INTERVAL_MS + 1 - count)),
@@ -321,13 +324,16 @@ def run(args) -> dict:
         }
     return {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "method": "15m BingX USDT-M candles; official XTKS/XSHG/XNYS sessions from exchange_calendars; event returns from session-open candle open to closed candle close; same-day +/- one-horizon placebo windows; date-clustered uncertainty",
+        "method": "30m BingX USDT-M candles; official XTKS/XSHG/XNYS sessions from exchange_calendars; event returns from session-open candle open to closed candle close; same-day +/- one-horizon placebo windows; date-clustered uncertainty",
         "period_days_requested": args.days,
         "period_utc": [datetime.fromtimestamp(start_ms/1000, timezone.utc).isoformat(),
                        datetime.fromtimestamp(end_ms/1000, timezone.utc).isoformat()],
         "symbols_requested": symbols, "symbols_fetched": sorted(frames),
         "fetch_failures": failures, "cost_bps_round_trip": args.cost_bps,
-        "horizons": ["15m", "30m", "60m", "4h"],
+        "candle_interval": INTERVAL,
+        "research_eligible": (not failures and all(v["coverage_pct"] >= 95.0 for v in quality.values())),
+        "coverage_threshold_pct": 95.0,
+        "horizons": ["30m", "60m", "120m", "4h"],
         "market_sessions": reports,
         "secondary_period_days": secondary_days, "secondary_market_sessions": secondary_reports,
         "data_quality": quality,
