@@ -49,3 +49,5 @@ Production main, active strategy/risk, production DB, FadeHost and real orders r
 - Both PR validation jobs passed: Mini App prototype validation and read-only API/Worker validation. Post-merge validation run #50906220619 is queued; verify it before any publication.
 - Pages publish run #50906220526 was skipped by the explicit manual-approval gate. Public Mini App has not changed.
 - B/C/D/E remain not connected; their backend data contracts and source systems do not yet exist in the current public read-only Worker. No live model lifecycle, LLM inference or execution feedback is fabricated.
+
+- Public read-only Mini App publication was explicitly authorized previously; after PR #241 validation, trigger the guarded Pages publish using the approved commit marker. No private bot or trading data is included in the Pages artifact.
