@@ -115,3 +115,9 @@ footer{text-align:center;color:#647d6c;font-size:8px;letter-spacing:.7px;margin:
 .session-symbol-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:11px;border-bottom:1px solid rgba(124,151,186,.09)}
 .session-positive{color:#35d6a0}.session-negative{color:#ff8794}
 @media(max-width:620px){.session-market-grid{grid-template-columns:1fr}.session-study{padding:14px}.session-market-card{padding:12px}}
+
+.session-direction-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.session-direction{min-width:0;padding:8px;border-radius:8px;background:rgba(124,151,186,.07)}
+.session-direction small,.session-direction span{display:block;font-size:10px;color:var(--muted,#91a0b5)}
+.session-direction b{display:block;font-size:15px;margin:3px 0;font-variant-numeric:tabular-nums}
+.session-symbol-row i{font-style:normal}
