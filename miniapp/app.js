@@ -40,11 +40,11 @@ document.querySelector('#symbol-select').addEventListener('change',event=>select
 document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'<button data-interval="'+value+'" class="'+(value===activeInterval?'active':'')+'">'+label+'</button>').join('');
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='learning')loadLearningData();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 
-renderMarkets();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);
+renderMarkets();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
 
 let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
 function renderDepth(data){
@@ -62,7 +62,52 @@ document.querySelector('#depth-history').textContent=depthHistory.length>1?'Сн
 }
 async function loadOrderBook(){if(!document.querySelector('#view-flow').classList.contains('active'))return;if(depthRequestRunning){depthReloadPending=true;return;}depthRequestRunning=true;depthReloadPending=false;const requestedSymbol=activeSymbol,status=document.querySelector('#depth-status');try{const data=await getJson(apiUrl('/api/v1/depth',{symbol:requestedSymbol,limit:20}));if(data.symbol!==requestedSymbol||!Array.isArray(data.bids)||!Array.isArray(data.asks))throw new Error('invalid_depth');if(requestedSymbol!==activeSymbol)return;renderDepth(data);status.textContent='LIVE · BINGX';status.classList.add('live');status.classList.remove('stale');}catch(error){if(requestedSymbol===activeSymbol){status.textContent='СТАКАН НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#depth-bias').textContent='Нет достоверных данных';document.querySelector('#depth-history').textContent='Показатели не рассчитываются без актуального стакана.';document.querySelector('#depth-bids').innerHTML='';document.querySelector('#depth-asks').innerHTML='';}}finally{depthRequestRunning=false;if(depthReloadPending||requestedSymbol!==activeSymbol){depthReloadPending=false;loadOrderBook();}}}
 
-const LEARN_KEY='goldbot.forecast-ledger.v1';
+
+let executionRiskBusy=false;
+function setExecutionRiskState(state,label,detail){
+ const badge=document.querySelector('#execution-risk-status');
+ badge.textContent=label;badge.classList.remove('planned','ready','degraded','unreliable');badge.classList.add(state);
+ document.querySelector('#execution-risk-updated').textContent=detail;
+}
+function clearExecutionRisk(){
+ document.querySelector('#execution-book-age').textContent='—';
+ document.querySelector('#execution-spread').textContent='—';
+ document.querySelector('#execution-imbalance').textContent='—';
+}
+async function loadExecutionReadiness(){
+ if(executionRiskBusy||!document.querySelector('#view-control').classList.contains('active'))return;
+ executionRiskBusy=true;const symbol=activeSymbol;
+ try{
+  const data=await getJson(apiUrl('/api/v1/depth',{symbol,limit:20}));
+  if(symbol!==activeSymbol)return;
+  if(data.symbol!==symbol||!Array.isArray(data.bids)||!Array.isArray(data.asks)||data.bids.length<5||data.asks.length<5)throw new Error('invalid_book_snapshot');
+  const observedAt=Date.parse(data.observed_at),now=Date.now();
+  if(!Number.isFinite(observedAt))throw new Error('missing_exchange_timestamp');
+  const ageMs=now-observedAt;
+  if(ageMs< -2000)throw new Error('future_exchange_timestamp');
+  if(ageMs>10000){
+   clearExecutionRisk();
+   setExecutionRiskState('unreliable','UNRELIABLE',symbol+' · снимок стакана старше 10 секунд. Последние значения не используются.');
+   return;
+  }
+  const parse=rows=>rows.map(level=>({price:Number(level[0]),qty:Number(level[1])})).filter(x=>Number.isFinite(x.price)&&x.price>0&&Number.isFinite(x.qty)&&x.qty>0).sort((a,b)=>a.price-b.price);
+  const bids=parse(data.bids).sort((a,b)=>b.price-a.price),asks=parse(data.asks);
+  if(bids.length<5||asks.length<5||bids[0].price>=asks[0].price)throw new Error('invalid_or_crossed_book');
+  const mid=(bids[0].price+asks[0].price)/2,spreadBps=(asks[0].price-bids[0].price)/mid*10000;
+  const bidUsd=bids.slice(0,20).reduce((sum,x)=>sum+x.price*x.qty,0),askUsd=asks.slice(0,20).reduce((sum,x)=>sum+x.price*x.qty,0),total=bidUsd+askUsd;
+  if(!Number.isFinite(spreadBps)||spreadBps<0||!Number.isFinite(total)||total<=0)throw new Error('invalid_book_metrics');
+  const imbalancePct=(bidUsd-askUsd)/total*100,ageSec=Math.max(0,ageMs)/1000;
+  document.querySelector('#execution-book-age').textContent=ageSec.toFixed(1)+' s';
+  document.querySelector('#execution-spread').textContent=spreadBps.toFixed(2);
+  document.querySelector('#execution-imbalance').textContent=(imbalancePct>=0?'+':'')+imbalancePct.toFixed(1)+'%';
+  const detail=symbol+' · BingX REST snapshot · observed '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · не является execution quote';
+  if(ageSec<=5)setExecutionRiskState('ready','FRESH · READ ONLY',detail);
+  else setExecutionRiskState('degraded','DEGRADED',detail+' · возраст снимка выше целевого порога 5 секунд.');
+ }catch(error){
+  if(symbol===activeSymbol){clearExecutionRisk();setExecutionRiskState('unreliable','UNRELIABLE','Нет валидного актуального стакана для '+symbol+'. Диагностика не использует последнее известное значение.');}
+ }finally{executionRiskBusy=false;}
+}
+\nconst LEARN_KEY='goldbot.forecast-ledger.v1';
 let learningBusy=false;
 function readLearning(){try{const rows=JSON.parse(localStorage.getItem(LEARN_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
 function writeLearning(rows){try{localStorage.setItem(LEARN_KEY,JSON.stringify(rows.slice(-1000)));return true;}catch(_){return false;}}
