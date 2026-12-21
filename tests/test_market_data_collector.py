@@ -309,3 +309,63 @@ def test_kline_diagnostics_summary_records_persisted_counts_and_pending_symbols(
         assert json.loads(detail) == summary
     finally:
         agg.close()
+
+
+
+def test_normalize_rest_kline_accepts_bingx_documented_array_shape():
+    from scripts.market_data_collector import normalize_rest_kline
+
+    row = [1_800_000_000_000, "100", "103", "99", "102", "12.5", 1_800_000_059_999]
+    assert normalize_rest_kline(row) == {
+        "t": 1_800_000_000_000, "T": 1_800_000_059_999,
+        "o": 100.0, "h": 103.0, "l": 99.0, "c": 102.0, "v": 12.5,
+    }
+
+
+def test_normalize_rest_kline_accepts_object_and_rejects_bad_rows():
+    from scripts.market_data_collector import normalize_rest_kline
+
+    row = {"openTime": 1_800_000_000_000, "open": "100", "high": "103",
+           "low": "99", "close": "102", "volume": "12.5"}
+    normalized = normalize_rest_kline(row)
+    assert normalized["T"] == 1_800_000_059_999
+    assert normalized["c"] == 102.0
+    assert normalize_rest_kline([1, "x", "2", "1", "2", "1", 60_000]) is None
+
+
+def test_rest_kline_reconciliation_persists_only_closed_bars(monkeypatch):
+    import asyncio
+    import time
+    from scripts.market_data_collector import rest_kline_reconciliation
+
+    class FakeSession:
+        pass
+
+    agg = MarketMinuteAggregator(":memory:")
+    now_ms = int(time.time() * 1000)
+    minute = (now_ms // 60_000 - 2) * 60_000
+    monkeypatch.setattr("scripts.market_data_collector._rest_json", None)
+    async def fake_rest_json(session, path, params):
+        assert path == "/openApi/swap/v3/quote/klines"
+        return [
+            [minute, "100", "103", "99", "102", "12.5", minute + 59_999],
+            [minute + 60_000, "102", "104", "101", "103", "8", minute + 119_999],
+        ]
+    monkeypatch.setattr("scripts.market_data_collector._rest_json", fake_rest_json)
+    async def no_wait(_):
+        raise asyncio.CancelledError()
+    monkeypatch.setattr("scripts.market_data_collector.asyncio.sleep", no_wait)
+    try:
+        try:
+            asyncio.run(rest_kline_reconciliation(FakeSession(), agg, ["BTC-USDT"]))
+        except asyncio.CancelledError:
+            pass
+        rows = agg.db.execute(
+            "SELECT minute_ts,close,is_closed FROM minute_candles ORDER BY minute_ts"
+        ).fetchall()
+        assert rows == [(minute, 102.0, 1)]
+        assert agg.rest_kline_requests == 1
+        assert agg.rest_kline_rows == 1
+        assert agg.rest_kline_saved == 1
+    finally:
+        agg.close()
