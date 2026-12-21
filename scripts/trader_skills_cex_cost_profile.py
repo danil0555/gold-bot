@@ -66,6 +66,11 @@ def _fingerprint(path: Path) -> dict[str, dict[str, Any]]:
     for candidate in (path, Path(str(path) + "-wal")):
         if candidate.is_file():
             stat = candidate.stat()
+            # SQLite may create an empty WAL/SHM sidecar when a read-only
+            # connection opens a database that has no active WAL. That is a
+            # reader side effect, not a source-data mutation.
+            if candidate.name.endswith("-wal") and stat.st_size == 0:
+                continue
             result[candidate.name] = {
                 "sha256": _sha256(candidate),
                 "size_bytes": stat.st_size,
@@ -91,6 +96,7 @@ def _summarize_symbol(rows: list[sqlite3.Row], notionals: list[float],
     max_gap = max((max(0, delta - 1) for delta in deltas), default=0)
 
     feature_rows = [r for r in rows if r["trades_count"] is not None]
+    candle_rows = [r for r in rows if bool(r["has_closed_candle"])]
     depth_rows = [r for r in feature_rows if (_finite(r["depth_samples"]) or 0) > 0]
     spread = [v for r in depth_rows if (v := _finite(r["avg_spread_bps"])) is not None and v >= 0]
     bid5 = [v for r in depth_rows if (v := _finite(r["avg_bid_depth5_usdt"])) is not None and v > 0]
@@ -101,16 +107,16 @@ def _summarize_symbol(rows: list[sqlite3.Row], notionals: list[float],
     micro = [v for r in depth_rows if (v := _finite(r["avg_microprice_offset_bps"])) is not None]
 
     result: dict[str, Any] = {
-        "closed_candle_rows": len(rows),
-        "feature_rows": len(feature_rows),
-        "feature_coverage_pct": round(len(feature_rows) / len(rows) * 100, 2) if rows else None,
+        "minute_feature_rows": len(feature_rows),
+        "closed_candle_rows": len(candle_rows),
+        "closed_candle_coverage_pct": round(len(candle_rows) / len(feature_rows) * 100, 2) if feature_rows else None,
         "expected_minutes_between_first_last": expected_minutes,
         "missing_minutes_between_first_last": gap_count,
         "gap_intervals": sum(delta > 1 for delta in deltas),
         "max_gap_minutes": max_gap,
-        "depth_sample_coverage_pct": round(len(depth_rows) / len(rows) * 100, 2) if rows else None,
+        "depth_sample_coverage_pct": round(len(depth_rows) / len(feature_rows) * 100, 2) if feature_rows else None,
         "valid_spread_rows": len(spread),
-        "spread_coverage_pct": round(len(spread) / len(rows) * 100, 2) if rows else None,
+        "spread_coverage_pct": round(len(spread) / len(feature_rows) * 100, 2) if feature_rows else None,
         "spread_bps": {
             "p50": _quantile(spread, 0.50),
             "p90": _quantile(spread, 0.90),
@@ -176,17 +182,23 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
             if missing:
                 raise ValueError(f"Required columns missing from {table}: {', '.join(missing)}")
         rows = con.execute("""
-            SELECT c.symbol, c.minute_ts, c.close_ts,
+            SELECT keys.symbol, keys.minute_ts, NULL AS close_ts,
                    f.trades_count, f.avg_spread_bps,
                    f.avg_bid_depth5_usdt, f.avg_ask_depth5_usdt,
                    f.avg_bid_depth20_usdt, f.avg_ask_depth20_usdt,
                    f.avg_book_imbalance20, f.avg_microprice_offset_bps,
-                   f.depth_samples
-            FROM minute_candles AS c
+                   f.depth_samples,
+                   CASE WHEN c.is_closed=1 THEN 1 ELSE 0 END AS has_closed_candle
+            FROM (
+                SELECT symbol, minute_ts FROM minute_features
+                UNION
+                SELECT symbol, minute_ts FROM minute_candles WHERE is_closed=1
+            ) AS keys
             LEFT JOIN minute_features AS f
-              ON f.symbol=c.symbol AND f.minute_ts=c.minute_ts
-            WHERE c.is_closed=1
-            ORDER BY c.symbol, c.minute_ts
+              ON f.symbol=keys.symbol AND f.minute_ts=keys.minute_ts
+            LEFT JOIN minute_candles AS c
+              ON c.symbol=keys.symbol AND c.minute_ts=keys.minute_ts AND c.is_closed=1
+            ORDER BY keys.symbol, keys.minute_ts
         """).fetchall()
     finally:
         con.close()
@@ -194,7 +206,7 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
     if before != after:
         raise RuntimeError("Source collector DB/WAL changed during read-only audit; output refused")
     if not rows:
-        raise ValueError("No closed candles found in collector database")
+        raise ValueError("No minute feature rows found in collector database")
 
     by_symbol: dict[str, list[sqlite3.Row]] = {}
     for row in rows:
@@ -207,7 +219,8 @@ def build_report(db_path: Path, output_path: Path, notionals: list[float],
         "symbols": {},
         "global": {
             "symbols": len(by_symbol),
-            "closed_candle_rows": len(rows),
+            "minute_feature_rows": sum(1 for row in rows if row["trades_count"] is not None),
+            "closed_candle_rows": sum(1 for row in rows if bool(row["has_closed_candle"])),
             "notionals_usdt": notionals,
             "taker_fee_bps_per_side_assumption": fee_bps_per_side,
             "interpretation": (
