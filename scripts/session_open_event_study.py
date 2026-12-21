@@ -278,7 +278,7 @@ def run(args) -> dict:
                                secondary_start_ms, end_ms, args.cost_bps)
         for market, market_opens in secondary_opens.items()
     }
-    quality = {
+    quality = {}
     expected = args.days * 24 * 4
     for symbol, frame in frames.items():
         count = int(frame["time"].nunique())
