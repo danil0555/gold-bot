@@ -107,7 +107,8 @@ async function loadExecutionReadiness(){
   if(symbol===activeSymbol){clearExecutionRisk();setExecutionRiskState('unreliable','UNRELIABLE','Нет валидного актуального стакана для '+symbol+'. Диагностика не использует последнее известное значение.');}
  }finally{executionRiskBusy=false;}
 }
-\nconst LEARN_KEY='goldbot.forecast-ledger.v1';
+
+const LEARN_KEY='goldbot.forecast-ledger.v1';
 let learningBusy=false;
 function readLearning(){try{const rows=JSON.parse(localStorage.getItem(LEARN_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
 function writeLearning(rows){try{localStorage.setItem(LEARN_KEY,JSON.stringify(rows.slice(-1000)));return true;}catch(_){return false;}}
