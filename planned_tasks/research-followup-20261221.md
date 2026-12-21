@@ -50,3 +50,44 @@ This is a research-only follow-up based on inspected GitHub Actions artifacts. I
 ## Guardrails
 
 No production `main.py`, main branch, DB/schema, FadeHost deployment, strategy/risk settings, or real orders are changed. No draft PR is merged by this research task.
+
+## Additional audit — 2026-12-21 evening
+
+### 4-hour bookTicker pilot artifact re-inspected
+
+- Workflow [50792031379](https://github.com/danil0555/gold-bot/actions/runs/50792031379), successful; artifact `bingx-microstructure-capture`, ID `17452524361`.
+- SQLite archive downloaded and checked: `PRAGMA integrity_check = ok`.
+- Four-hour capture spans 2026-12-21 11:37–15:36 UTC for BTC, ETH, SOL, XRP, ADA, DOGE and LINK.
+- `minute_features`: 240 rows per symbol (1,680 total); `derivatives_snapshots`: 480 per symbol (3,360 total); `collector_events`: 74.
+- `minute_candles`: only 9 closed rows total (DOGE 5, LINK 3, XRP 1; BTC/ETH/SOL/ADA 0).
+- Kline diagnostics report 686,014 total WS messages and 3 reconnect epochs. Per-symbol kline messages were substantial (8,102–34,790), with 0–23 rejected per symbol, but only 9 closed candles persisted. The summary records 3 pending T-only candles discarded by epoch for every symbol.
+- This is not a low-volume/no-data issue: trades, depth and derivatives were present. It is a candle lifecycle/reconnect durability issue. Do not treat minute_features as a substitute for OHLCV bars.
+- A later research commit `8590b88e` added a public REST kline reconciliation loop and regression tests to `scripts/market_data_collector.py`; exact workflow run [50856616387](https://github.com/danil0555/gold-bot/actions/runs/50856616387) completed successfully and emitted the 180d artifact. Its run job log confirms the walk-forward report and artifact upload. The collector REST reconciliation path itself was added to this branch, but the 4h pilot above predates it; its runtime effectiveness is not yet demonstrated by a fresh capture.
+- REST reconciliation should only be considered validated after a later capture shows per-symbol closed-minute coverage, zero duplicates, and explicit REST request/row/saved/error counters. Keep the 5-minute bounded backfill and never persist a forming bar.
+
+### Latest 180-day walk-forward artifact — exploratory, not executable
+
+- Run [50856616387](https://github.com/danil0555/gold-bot/actions/runs/50856616387), artifact `market-walkforward-regimes-180d`, ID `17461348989`; JSON downloaded and parsed.
+- 180-day BingX-only study, 29 current-volume-selected contracts, 3 folds, horizons 1h/4h/12h/24h. Includes tokenized non-crypto instruments (gold, silver, oil, NASDAQ, S&P500, NVDA, SOXL and Anthropic-related product), so it is not a pure-crypto universe.
+- 4h Logistic at assumed 12 bps: 490 signals, mean net +0.74276%, median +0.62492%, 65.71% positive, PF 2.0029, 9 independent 72h clusters, clustered SE 0.29364%. At 20 bps mean +0.66276%, at 30 bps +0.56276%.
+- This is a candidate for further investigation only. It has no portfolio/position-cap simulation, no overlap control, no margin/liquidation model, no tick-level fills or latency, and the 12/20/30 bps deductions are not a validated account-specific execution model. Multiple model/horizon/universe experiments also create selection bias.
+- 4h HGB: 341 signals, mean +0.093%, median +0.75255%, 63.05% positive, PF 1.0695, 6 clusters, SE 0.0409%; at 20 bps mean +0.013%, at 30 bps -0.087%. Its positive average is fragile to cost assumptions and the mean/median gap indicates a downside-tail issue.
+- 1h Logistic remains negative (-0.32773% at 12 bps); 1h HGB +0.09887% at 12 bps but falls to +0.01887% at 20 and -0.08113% at 30.
+- 12h Logistic +1.2161% average but SE 1.1776%, only 9 clusters; this uncertainty is too large to treat as robust. 12h HGB emitted zero signals.
+- 24h Logistic +0.22341% with SE 0.55198%; 24h HGB +0.15769%, median -0.17915%, only 46.63% positive and SE 0.72756%. Neither is validated.
+- Severe outliers and symbol concentration matter: 4h Logistic's STRK-USDT bucket has 48 signals, mean only +0.01052%, median +2.27563%, minimum -23.3273%, maximum +13.40381%, PF 1.0028. The 4h worst signal rows are concentrated in STRK during 2026-12-03, while the best rows also include STRK. This shows large intraday tail risk and repeated same-symbol opportunities; overlapping signals can overstate independent evidence.
+- The report itself explicitly says it has no execution/portfolio simulation, funding cashflows, portfolio sizing, overlapping positions, margin or exchange execution. Current-listing/current-volume universe selection also leaves survivorship/listing bias.
+- Do not deploy the 4h Logistic or any ML model from this report. Next: reconstruct disjoint, position-constrained portfolio trades, cap one open position per symbol, model correlated simultaneous signals and run symbol exclusions as pre-registered sensitivity checks (especially STRK and tokenized products), then apply conservative execution costs. Keep a final untouched holdout.
+
+### Current in-progress capture
+
+- Main-branch read-only capture [50863126213](https://github.com/danil0555/gold-bot/actions/runs/50863126213) was still in progress at the time of this audit. It was not started or modified by this task; wait for its artifact before judging the latest collector runtime.
+- The successful research run [50856616387] is a distinct 180d walk-forward run, not proof that the REST backfill loop filled the 4h kline gap.
+
+### Updated next-step order
+
+1. Inspect completion and artifacts of main read-only capture #50863126213; check candle counts and REST reconciliation counters if present.
+2. Run a small, isolated capture on a research branch only after checking no equivalent capture is active; confirm REST reconciliation actually populates closed minute candles after reconnects.
+3. Add a fail-closed data quality gate requiring per-symbol minute coverage and no duplicates before any event study or replay; do not silently substitute trade/depth aggregates for OHLCV.
+4. Only then perform non-overlapping portfolio replay of the 4h Logistic candidate with a fixed maximum-position policy, one position per symbol, correlated-signal handling, and cost sensitivity. Compare with a no-model / random-entry control on the same eligible timestamps.
+5. Freeze all parameters before the final holdout. No more Optuna tuning against already inspected test windows.
