@@ -8,7 +8,7 @@ function json(data,status,headers){return new Response(JSON.stringify(data),{sta
 const RATE_LIMIT_COOLDOWN_SECONDS=30;
 async function rateLimitCooldown(cache,cacheKey,headers,source){
 const payload={error:"upstream_rate_limited",retry_after_seconds:RATE_LIMIT_COOLDOWN_SECONDS,source};
-await cache.put(cacheKey,new Response(JSON.stringify(payload),{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control:" :"public, max-age=30, s-maxage=30"}}));
+await cache.put(cacheKey,new Response(JSON.stringify(payload),{headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=30, s-maxage=30"}}));
 return json(payload,503,{...headers,"Retry-After":String(RATE_LIMIT_COOLDOWN_SECONDS),"X-Data-Cache":"COOLDOWN"});
 }
 async function cachedResponse(cached,headers){
