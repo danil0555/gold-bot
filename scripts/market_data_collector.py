@@ -172,6 +172,7 @@ class MarketMinuteAggregator:
         self.ws_message_total = 0
         self.ws_message_counts = {}
         self.ws_reconnect_epochs = 0
+        self.pending_t_only_discarded_by_epoch = {}
         # Buffer minute-aligned T-only updates until a later minute proves closure.
         self.pending_klines = {}
         self.book_ticker_rejected = {}
@@ -469,6 +470,7 @@ class MarketMinuteAggregator:
             "kline_by_symbol": self.kline_stats,
             "persisted_closed_candles_by_symbol": persisted,
             "pending_t_only_symbols_at_shutdown": sorted(self.pending_klines),
+            "pending_t_only_discarded_by_epoch": self.pending_t_only_discarded_by_epoch,
         }
         self.event("ws_kline_diagnostics_summary", json.dumps(summary, sort_keys=True))
         LOG.info("WS/KLINE DIAGNOSTICS SUMMARY: %s", json.dumps(summary, sort_keys=True))
@@ -631,7 +633,13 @@ async def websocket_loop(session, aggregator, symbols):
             await asyncio.sleep(backoff)
             backoff = min(backoff*2, 60)
         finally:
-            # Never carry a partial bar across a reconnect epoch.
+            # Never carry a partial bar across a reconnect epoch, but count
+            # every discarded T-only pending bar so the final report explains
+            # why a symbol may have received updates without persisting a row.
+            for pending_symbol in aggregator.pending_klines:
+                aggregator.pending_t_only_discarded_by_epoch[pending_symbol] = (
+                    aggregator.pending_t_only_discarded_by_epoch.get(pending_symbol, 0) + 1
+                )
             aggregator.pending_klines.clear()
 
 
