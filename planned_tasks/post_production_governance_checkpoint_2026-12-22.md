@@ -37,3 +37,15 @@ No model qualifies for promotion:
 5. Keep B retirement, D execution-quality feedback and E dynamic ensemble in research/shadow until the full OOS and data-quality gates pass.
 
 Production main, active strategy/risk, production DB, FadeHost and real orders remain unchanged.
+
+
+## Mini App runtime integration — 00:43 MSK
+- PR #241 merged into `research/telegram-mini-app`: https://github.com/danil0555/gold-bot/pull/241
+- Merge commit: `0853434536c23cf06df896b18f4467af0cc1e152`.
+- Control tab now reads the selected symbol's public BingX REST depth snapshot while the tab is active, polling every 3 seconds.
+- Live read-only fields: snapshot age, best bid/ask spread in bps, and top-20 depth notional imbalance.
+- Freshness: FRESH <=5s; DEGRADED >5s and <=10s; UNRELIABLE >10s or invalid data. Values are cleared on unreliable state.
+- The metric is a static-book diagnostic, not trade-flow toxicity, slippage, CVaR, execution quality or a signal.
+- Both PR validation jobs passed: Mini App prototype validation and read-only API/Worker validation. Post-merge validation run #50906220619 is queued; verify it before any publication.
+- Pages publish run #50906220526 was skipped by the explicit manual-approval gate. Public Mini App has not changed.
+- B/C/D/E remain not connected; their backend data contracts and source systems do not yet exist in the current public read-only Worker. No live model lifecycle, LLM inference or execution feedback is fabricated.
