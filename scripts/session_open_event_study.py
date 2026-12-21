@@ -363,3 +363,5 @@ if __name__ == "__main__":
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2), flush=True)
+    if not report["research_eligible"]:
+        raise SystemExit("Research report blocked: missing symbols or coverage below 95%; inspect the uploaded diagnostic artifact.")
