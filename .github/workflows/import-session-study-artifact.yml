@@ -1,0 +1,64 @@
+name: Import validated session-study artifact
+on:
+  push:
+    branches: [research/session-open-miniapp]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  import-report:
+    if: "!contains(github.event.head_commit.message, '[session-report-imported]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Mini App research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/session-open-miniapp
+          fetch-depth: 0
+      - name: Download the completed 365d/180d study artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fLsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17490421295/zip" \
+            -o /tmp/session-study.zip
+          mkdir -p /tmp/session-study
+          unzip -q /tmp/session-study.zip -d /tmp/session-study
+      - name: Validate report before replacing the pending asset
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('/tmp/session-study/session_open_event_study.json')
+          d = json.loads(p.read_text())
+          assert d.get('period_days_requested') == 365
+          assert d.get('secondary_period_days') == 180
+          assert d.get('candle_interval') == '30m'
+          assert d.get('research_eligible') is True
+          requested = set(d.get('symbols_requested') or [])
+          fetched = set(d.get('symbols_fetched') or [])
+          assert len(requested) == 10 and fetched == requested
+          assert not d.get('fetch_failures')
+          quality = d.get('data_quality') or {}
+          assert set(quality) == requested
+          assert all(float(v.get('coverage_pct', 0)) >= 95 for v in quality.values())
+          for period in ('market_sessions', 'secondary_market_sessions'):
+              sessions = d.get(period) or {}
+              assert all(k in sessions for k in ('tokyo', 'shanghai', 'us'))
+              assert all('60m' in (sessions[k].get('horizons') or {}) for k in ('tokyo', 'shanghai', 'us'))
+          Path('miniapp/session_open_event_study.json').write_text(
+              json.dumps(d, ensure_ascii=False, indent=2) + '\\n'
+          )
+          print('Validated: 365d + 180d, 30m, 10/10 symbols, >=95% coverage.')
+          PY
+      - name: Commit report to the Mini App research branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add miniapp/session_open_event_study.json
+          if git diff --cached --quiet; then
+            echo "Report is already up to date."
+            exit 0
+          fi
+          git commit -m "research(miniapp): import validated 365d session report [session-report-imported]"
+          git push origin HEAD:research/session-open-miniapp
