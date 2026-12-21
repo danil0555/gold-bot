@@ -158,6 +158,10 @@ class MarketMinuteAggregator:
         self.pending_t_only_discarded_by_epoch = {}
         # Buffer minute-aligned T-only updates until a later minute proves closure.
         self.pending_klines = {}
+        self.rest_kline_requests = 0
+        self.rest_kline_rows = 0
+        self.rest_kline_saved = 0
+        self.rest_kline_errors = 0
 
     def _window(self, symbol, timestamp_ms):
         minute_ts = int(timestamp_ms // 60_000 * 60_000)
@@ -423,6 +427,10 @@ class MarketMinuteAggregator:
             "persisted_closed_candles_by_symbol": persisted,
             "pending_t_only_symbols_at_summary": sorted(self.pending_klines),
             "pending_t_only_discarded_by_epoch": self.pending_t_only_discarded_by_epoch,
+            "rest_kline_requests": self.rest_kline_requests,
+            "rest_kline_rows": self.rest_kline_rows,
+            "rest_kline_saved": self.rest_kline_saved,
+            "rest_kline_errors": self.rest_kline_errors,
         }
         # collector_events.event() intentionally truncates routine details
         # to 1,000 chars; this per-symbol summary must remain complete.
@@ -449,6 +457,74 @@ async def _rest_json(session, path, params=None):
     if code not in (0, "0", None):
         raise RuntimeError(f"BingX REST error {code}: {payload.get('msg')}")
     return payload.get("data")
+
+
+def normalize_rest_kline(row):
+    """Normalize documented BingX swap REST kline arrays/objects to WS K shape."""
+    try:
+        if isinstance(row, (list, tuple)) and len(row) >= 7:
+            open_ts, open_price, high, low, close_price, volume, close_ts = row[:7]
+        elif isinstance(row, dict):
+            open_ts = row.get("openTime", row.get("time", row.get("t")))
+            close_ts = row.get("closeTime", row.get("T"))
+            open_price, high, low, close_price, volume = (
+                row.get("open", row.get("o")),
+                row.get("high", row.get("h")),
+                row.get("low", row.get("l")),
+                row.get("close", row.get("c")),
+                row.get("volume", row.get("v")),
+            )
+            if close_ts in (None, "") and open_ts not in (None, ""):
+                close_ts = int(open_ts) + 59_999
+        else:
+            return None
+        values = [float(open_price), float(high), float(low), float(close_price), float(volume)]
+        open_ts, close_ts = int(open_ts), int(close_ts)
+        if open_ts <= 0 or close_ts <= open_ts or not all(map(math.isfinite, values)):
+            return None
+        return {"t": open_ts, "T": close_ts, "o": values[0], "h": values[1],
+                "l": values[2], "c": values[3], "v": values[4]}
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+async def rest_kline_reconciliation(session, aggregator, symbols, interval_seconds=60):
+    """Backfill recently closed 1m candles from BingX REST; public read-only only."""
+    while True:
+        started = time.monotonic()
+        now_ms = int(time.time() * 1000)
+        current_minute = now_ms // 60_000 * 60_000
+        start_ms = max(0, current_minute - 5 * 60_000)
+        for symbol in symbols:
+            try:
+                rows = await _rest_json(session, "/openApi/swap/v3/quote/klines", {
+                    "symbol": symbol, "interval": "1m",
+                    "startTime": start_ms, "endTime": current_minute, "limit": 5,
+                })
+                if isinstance(rows, dict):
+                    rows = [rows]
+                if not isinstance(rows, list):
+                    rows = []
+                aggregator.rest_kline_requests += 1
+                for row in rows:
+                    normalized = normalize_rest_kline(row)
+                    if normalized is None:
+                        continue
+                    aggregator.rest_kline_rows += 1
+                    # Never persist a forming bar, even if the exchange returns it.
+                    if normalized["T"] >= now_ms - 2_000:
+                        continue
+                    if aggregator.save_candle(symbol, {"K": normalized}):
+                        aggregator.rest_kline_saved += 1
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                aggregator.rest_kline_errors += 1
+                LOG.warning("REST kline reconciliation failed for %s: %s", symbol, exc)
+                aggregator.event("rest_kline_reconciliation_error", f"{symbol}: {exc}")
+            await asyncio.sleep(REST_PAUSE)
+        elapsed = time.monotonic() - started
+        await asyncio.sleep(max(1.0, interval_seconds - elapsed))
 
 
 async def derivatives_poll(session, aggregator, symbols, interval_seconds):
@@ -603,6 +679,7 @@ async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
             tasks = [
                 asyncio.create_task(websocket_loop(session, aggregator, symbols)),
                 asyncio.create_task(derivatives_poll(session, aggregator, symbols, derivatives_interval)),
+                asyncio.create_task(rest_kline_reconciliation(session, aggregator, symbols)),
             ]
             try:
                 if duration_hours > 0:
