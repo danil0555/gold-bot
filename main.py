@@ -2001,7 +2001,7 @@ def signal_text(signal, balance_usdt: float | None = None):
     return (
         f"{indicator} <b>{direction} — {symbol}</b>\n"
         "━━━━━━━━━━━━━━━━━━\n"
-        f"<b>Стратегия:</b> {html.escape(str(signal.get('strategy_version', STRATEGY_B)))}\n"
+        f"<b>Стратегия:</b> {html.escape({'A': 'А', 'B': 'Б', 'C': 'В', 'D': 'Г', 'E': 'Д'}.get(str(signal.get('strategy_version', STRATEGY_B)), str(signal.get('strategy_version', STRATEGY_B))))}\n"
         f"<b>Качество сетапа:</b> <code>{quality:.0f}/100</code>\n"
         f"<b>Рынок:</b> фьючерсы USDT-M  |  <b>ТФ:</b> 1 / 5 / 15 мин, 1 ч\n"
         "━━━━━━━━━━━━━━━━━━\n"
@@ -2735,7 +2735,7 @@ async def settings_handler(message: Message):
         "Рынок: <b>фьючерсы USDT-M</b>\n"
         f"Стратегия Б: <b>активна</b> | доп. стратегии В/Г/Д: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
         f"Расчётный риск: <b>{RISK_PERCENT:.1f}%</b> на каждый сигнал\n"
-        f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}x</b>\n"
+        f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}×</b>\n"
         f"Сохранённый торговый баланс: <b>{(get_user_balance(message.from_user.id) or 0):,.2f} USDT</b> "
         "(0 — не задан)\n"
         f"Единая цель: <b>{TP2_R}R</b>\n"
