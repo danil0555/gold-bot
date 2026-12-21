@@ -2,19 +2,50 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source=await readFile(new URL("./src/index.js",import.meta.url),"utf8");
 const {default:worker}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
-const cacheEntries=new Map();globalThis.caches={default:{async match(key){const item=cacheEntries.get(key.url);return item?item.clone():undefined;},async put(key,value){cacheEntries.set(key.url,value.clone());}}};
-const origin="https://miniapp.example",symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"].map(x=>x+"-USDT");let upstreamCalls=0;
-globalThis.fetch=async url=>{upstreamCalls++;if(String(url).includes("/depth")){return new Response(JSON.stringify({code:0,data:{T:1700000000000,bids:Array.from({length:20},(_,i)=>[String(100-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(101+i),String(i+2)])}}),{status:200});}if(String(url).includes("/klines")){const data=Array.from({length:120},(_,i)=>({time:1700000000000+i*60000,open:String(100+i),high:String(103+i),low:String(99+i),close:String(102+i),volume:"1234"}));return new Response(JSON.stringify({code:0,data}),{status:200});}return new Response(JSON.stringify({code:0,data:symbols.map((symbol,i)=>({symbol,lastPrice:String(100+i),priceChangePercent:String(i-5),bidPrice:String(99+i),askPrice:String(101+i)}))}),{status:200});};
+const cacheEntries=new Map();
+globalThis.caches={default:{async match(key){const item=cacheEntries.get(key.url);return item?item.clone():undefined;},async put(key,value){cacheEntries.set(key.url,value.clone());}}};
+const origin="https://miniapp.example",symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"].map(x=>x+"-USDT");
+let upstreamCalls=0;
+globalThis.fetch=async url=>{upstreamCalls++;if(String(url).includes("/depth"))return new Response(JSON.stringify({code:0,data:{T:1700000000000,bids:Array.from({length:20},(_,i)=>[String(100-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(101+i),String(i+2)])}}),{status:200});if(String(url).includes("/klines")){const data=Array.from({length:120},(_,i)=>({time:1700000000000+i*60000,open:String(100+i),high:String(103+i),low:String(99+i),close:String(102+i),volume:"1234"}));return new Response(JSON.stringify({code:0,data}),{status:200});}return new Response(JSON.stringify({code:0,data:symbols.map((symbol,i)=>({symbol,lastPrice:String(100+i),priceChangePercent:String(i-5),bidPrice:String(99+i),askPrice:String(101+i)}))}),{status:200});};
+const successfulFetch=globalThis.fetch;
 const env={APP_ORIGIN:origin},ctx={waitUntil(p){p.catch(()=>{});}},req=(path,o=origin,m="GET")=>new Request("https://worker.example"+path,{method:m,headers:{Origin:o}});
-let response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,200);assert.equal(response.headers.get("Access-Control-Allow-Origin"),origin);let body=await response.json();assert.equal(body.items.length,14);assert.equal(upstreamCalls,1);
+let response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);
+assert.equal(response.status,200);assert.equal(response.headers.get("Access-Control-Allow-Origin"),origin);
+let body=await response.json();assert.equal(body.items.length,14);assert.equal(upstreamCalls,1);
 for(const interval of ["1m","5m","15m","30m","1h","4h","1d","1w"]){response=await worker.fetch(req("/api/v1/klines?symbol=BTC-USDT&interval="+interval+"&limit=120"),env,ctx);assert.equal(response.status,200,"interval "+interval);body=await response.json();assert.equal(body.items.length,120);assert.equal(body.interval,interval);assert.equal(body.symbol,"BTC-USDT");}
-response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.bids.length,20);assert.equal(body.asks.length,20);assert.equal(body.symbol,"BTC-USDT");
-cacheEntries.clear();globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:{bids:Array.from({length:20},(_,i)=>[String(100-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(101+i),String(i+2)])}}),{status:200});response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"missing_depth_timestamp");response=await worker.fetch(req("/api/v1/depth?symbol=UNKNOWN-USDT&limit=20"),env,ctx);assert.equal(response.status,400);response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=999"),env,ctx);assert.equal(response.status,400);response=await worker.fetch(req("/api/v1/klines?symbol=BTC-USDT&interval=2m&limit=100"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);
+assert.equal(response.status,200);body=await response.json();assert.equal(body.bids.length,20);assert.equal(body.asks.length,20);assert.equal(body.symbol,"BTC-USDT");
+
+// BingX business rate-limit code must trigger a cached cooldown, not repeated upstream requests.
+cacheEntries.clear();let rateLimitCalls=0;
+globalThis.fetch=async()=>{rateLimitCalls++;return new Response(JSON.stringify({code:100410}),{status:200});};
+const limitedKlines="/api/v1/klines?symbol=BTC-USDT&interval=15m&limit=120";
+response=await worker.fetch(req(limitedKlines),env,ctx);assert.equal(response.status,503);assert.equal(response.headers.get("Retry-After"),"30");
+body=await response.json();assert.equal(body.error,"upstream_rate_limited");assert.equal(body.source,"bingx_100410");
+response=await worker.fetch(req(limitedKlines),env,ctx);assert.equal(response.status,503);assert.equal(rateLimitCalls,1);
+
+// HTTP 429 on depth must also enter a per-key cooldown.
+cacheEntries.clear();let depthLimitCalls=0;
+globalThis.fetch=async()=>{depthLimitCalls++;return new Response("rate limited",{status:429});};
+const limitedDepth="/api/v1/depth?symbol=BTC-USDT&limit=20";
+response=await worker.fetch(req(limitedDepth),env,ctx);assert.equal(response.status,503);assert.equal(response.headers.get("Retry-After"),"30");
+response=await worker.fetch(req(limitedDepth),env,ctx);assert.equal(response.status,503);assert.equal(depthLimitCalls,1);
+
+// A missing exchange timestamp must fail closed instead of substituting the Worker clock.
+cacheEntries.clear();
+globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:{bids:Array.from({length:20},(_,i)=>[String(100-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(101+i),String(i+2)])}}),{status:200});
+response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);
+assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"missing_depth_timestamp");
+globalThis.fetch=successfulFetch;
+response=await worker.fetch(req("/api/v1/depth?symbol=UNKNOWN-USDT&limit=20"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=999"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/klines?symbol=BTC-USDT&interval=2m&limit=100"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/klines?symbol=UNKNOWN-USDT&interval=4h&limit=100"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/klines?symbol=BTC-USDT&interval=4h&limit=10"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/ticker","https://evil.example"),env,ctx);assert.equal(response.status,403);
 response=await worker.fetch(req("/api/v1/ticker?symbols=BTC-USDT,UNKNOWN-USDT"),env,ctx);assert.equal(response.status,400);
-cacheEntries.clear();globalThis.fetch=async()=>new Response("blocked",{status:403});response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.upstream_status,403);
+cacheEntries.clear();globalThis.fetch=async()=>new Response("blocked",{status:403});
+response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.upstream_status,403);
 response=await worker.fetch(req("/api/v1/ticker",origin,"POST"),env,ctx);assert.equal(response.status,404);
 response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");
-console.log("Worker tests passed: ticker, 8 OHLCV intervals, order book depth, cache, CORS and validation.");
+console.log("Worker tests passed: ticker, OHLCV intervals, depth timestamps, 100410/418/429 cooldown, cache, CORS and validation.");
