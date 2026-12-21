@@ -14,6 +14,7 @@ import math
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -29,6 +30,7 @@ INTERVAL_MS = 15 * 60_000
 PAGE_BARS = 800
 REQUEST_PAUSE = 1.05
 LAST_REQUEST = 0.0
+COOLDOWN_UNTIL = 0.0
 DEFAULT_SYMBOLS = (
     "BTC-USDT,ETH-USDT,BNB-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,"
     "ADA-USDT,AVAX-USDT,LINK-USDT,LTC-USDT"
@@ -42,12 +44,12 @@ HORIZONS = (1, 2, 4, 16)  # 15m, 30m, 60m, 4h
 
 
 def _get_json(params: dict, retries: int = 4) -> dict:
-    global LAST_REQUEST
+    global LAST_REQUEST, COOLDOWN_UNTIL
     query = urllib.parse.urlencode(params)
     url = BASE + KLINE_PATH + "?" + query
     last_error = None
     for attempt in range(retries):
-        wait = REQUEST_PAUSE - (time.monotonic() - LAST_REQUEST)
+        wait = max(REQUEST_PAUSE - (time.monotonic() - LAST_REQUEST), COOLDOWN_UNTIL - time.monotonic())
         if wait > 0:
             time.sleep(wait)
         req = urllib.request.Request(
@@ -58,11 +60,16 @@ def _get_json(params: dict, retries: int = 4) -> dict:
                 payload = json.loads(response.read().decode("utf-8"))
             LAST_REQUEST = time.monotonic()
             code = payload.get("code", 0)
+            if str(code) == "100410":
+                COOLDOWN_UNTIL = time.monotonic() + 30.0
+                raise RuntimeError(f"BingX rate limit 100410; cooling down 30s: {payload.get('msg')}")
             if code not in (0, "0", None):
                 raise RuntimeError(f"BingX API error {code}: {payload.get('msg')}")
             return payload
         except Exception as exc:
             LAST_REQUEST = time.monotonic()
+            if isinstance(exc, urllib.error.HTTPError) and exc.code in (418, 429):
+                COOLDOWN_UNTIL = time.monotonic() + 30.0
             last_error = exc
             if attempt + 1 < retries:
                 time.sleep(min(2 ** attempt, 8))
@@ -117,7 +124,8 @@ def fetch_15m(symbol: str, start_ms: int, end_ms: int) -> pd.DataFrame:
     frame = pd.DataFrame(rows, columns=["time", "open", "close"])
     if frame.empty:
         raise RuntimeError(f"No closed 15m candles returned for {symbol}")
-    return frame.drop_duplicates("time").sort_values("time").reset_index(drop=True)
+    frame = frame.drop_duplicates("time").sort_values("time").reset_index(drop=True)
+    return frame.set_index("time", drop=False)
 
 
 def session_opens(start_utc: pd.Timestamp, end_utc: pd.Timestamp) -> dict[str, list[pd.Timestamp]]:
@@ -165,15 +173,11 @@ def _clustered_summary(values: np.ndarray, dates: np.ndarray) -> dict:
 
 
 def _return_at(frame: pd.DataFrame, open_ms: int, bars: int) -> float | None:
-    match = frame.loc[frame["time"] == open_ms]
-    if match.empty:
-        return None
     target_ms = open_ms + (bars - 1) * INTERVAL_MS
-    exit_row = frame.loc[frame["time"] == target_ms]
-    if exit_row.empty:
+    if open_ms not in frame.index or target_ms not in frame.index:
         return None
-    entry = float(match.iloc[0]["open"])
-    exit_price = float(exit_row.iloc[0]["close"])
+    entry = float(frame.loc[open_ms, "open"])
+    exit_price = float(frame.loc[target_ms, "close"])
     return exit_price / entry - 1.0
 
 
@@ -226,9 +230,9 @@ def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.
                        for r in selected if r["placebo_after"] is not None]
         results[f"{bars * 15}m" if bars < 16 else "4h"] = {
             "session_open_return": _summarize(actual, dates, costs_bps),
-            "vs_placebo_60m_before": _summarize(
+            "vs_placebo_before": _summarize(
                 [x for x, _ in before_pairs], [d for _, d in before_pairs], 0.0),
-            "vs_placebo_60m_after": _summarize(
+            "vs_placebo_after": _summarize(
                 [x for x, _ in after_pairs], [d for _, d in after_pairs], 0.0),
         }
     return {
