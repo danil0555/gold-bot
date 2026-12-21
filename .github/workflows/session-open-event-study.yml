@@ -33,7 +33,7 @@ jobs:
         run: python -m py_compile scripts/session_open_event_study.py
       - name: Run deterministic tests
         run: python -m pytest -q tests/test_session_open_event_study.py
-      - name: Fetch 365 days of closed 15m candles and analyze 365d + 180d
+      - name: Fetch 365 days of closed 30m candles and analyze 365d + 180d
         run: >-
           python -m scripts.session_open_event_study
           --days 365
