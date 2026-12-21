@@ -185,19 +185,37 @@ def _summarize(values: list[float], dates: list[str], costs_bps: float) -> dict:
     arr = np.asarray(values, dtype=float)
     if not len(arr):
         return {"observations": 0, "mean_gross_bps": None, "mean_net_bps": None,
-                "median_gross_bps": None, "positive_pct": None, "profit_factor": None,
+                "short_mean_net_bps": None, "positive_pct": None, "short_positive_pct": None,
+                "profit_factor": None, "short_profit_factor": None,
                 "uncertainty": _clustered_summary(arr, np.asarray(dates, dtype=str))}
-    net = arr - costs_bps / 10_000
-    wins, losses = net[net > 0], net[net < 0]
-    return {
+    net_long = arr - costs_bps / 10_000
+    net_short = -arr - costs_bps / 10_000
+    long_wins, long_losses = net_long[net_long > 0], net_long[net_long < 0]
+    short_wins, short_losses = net_short[net_short > 0], net_short[net_short < 0]
+    result = {
         "observations": int(len(arr)),
         "mean_gross_bps": round(float(arr.mean() * 10_000), 4),
-        "mean_net_bps": round(float(net.mean() * 10_000), 4),
+        "mean_net_bps": round(float(net_long.mean() * 10_000), 4),
+        "short_mean_net_bps": round(float(net_short.mean() * 10_000), 4),
         "median_gross_bps": round(float(np.median(arr) * 10_000), 4),
-        "positive_pct": round(float((net > 0).mean() * 100), 2),
-        "profit_factor": round(float(wins.sum() / abs(losses.sum())), 4) if len(wins) and len(losses) else None,
-        "uncertainty": _clustered_summary(net, np.asarray(dates, dtype=str)),
+        "positive_pct": round(float((net_long > 0).mean() * 100), 2),
+        "short_positive_pct": round(float((net_short > 0).mean() * 100), 2),
+        "profit_factor": round(float(long_wins.sum() / abs(long_losses.sum())), 4) if len(long_wins) and len(long_losses) else None,
+        "short_profit_factor": round(float(short_wins.sum() / abs(short_losses.sum())), 4) if len(short_wins) and len(short_losses) else None,
+        "uncertainty": _clustered_summary(net_long, np.asarray(dates, dtype=str)),
     }
+    if costs_bps > 0:
+        scenarios = sorted({12.0, 20.0, 30.0, float(costs_bps)})
+        result["cost_sensitivity"] = {
+            str(int(cost)): {
+                "long_mean_net_bps": round(float((arr - cost / 10_000).mean() * 10_000), 4),
+                "short_mean_net_bps": round(float((-arr - cost / 10_000).mean() * 10_000), 4),
+                "long_positive_pct": round(float((arr - cost / 10_000 > 0).mean() * 100), 2),
+                "short_positive_pct": round(float((-arr - cost / 10_000 > 0).mean() * 100), 2),
+            }
+            for cost in scenarios
+        }
+    return result
 
 
 def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.DataFrame],
