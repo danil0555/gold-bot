@@ -108,7 +108,8 @@ def test_entry_after_short_horizon_is_not_reused_as_its_own_exit():
         quotes=[q(1_000, 100, 100.1), q(61_000, 101, 101.1)],
         horizons_ms=[1_000], max_entry_delay_ms=2_000)
     assert result["horizons"][0]["status"] == "unresolved"
-    assert result["horizons"][0]["reason"] == "entry_quote_at_or_after_horizon"
+    assert result["horizons"][0]["reason"] == "exit_quote_too_late"
+    assert result["horizons"][0]["exit_delay_ms"] == 59_000
 
 
 def test_entry_delay_is_reported_for_scored_markout():
@@ -124,8 +125,19 @@ def test_entry_delay_uses_local_receive_time_not_only_exchange_timestamp():
     result = evaluate_book_ticker_markouts(
         side="LONG", decision_time_ms=1_000,
         quotes=[q(2_000, 100, 100.1, received=5_000), q(61_000, 101, 101.1)],
-        horizons_ms=[60_000], max_entry_delay_ms=2_000)
+        horizons_ms=[60_000], max_entry_delay_ms=2_000, max_feed_latency_ms=5_000)
     assert result["status"] == "unresolved"
     assert result["reason"] == "entry_quote_too_late"
     assert result["entry_delay_ms"] == 4_000
     assert result["entry_exchange_delay_ms"] == 1_000
+
+
+def test_exit_quote_beyond_tolerance_is_unresolved():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[q(1_000, 100, 100.1), q(64_000, 101, 101.1)],
+        horizons_ms=[60_000], max_exit_delay_ms=2_000)
+    row = result["horizons"][0]
+    assert row["status"] == "unresolved"
+    assert row["reason"] == "exit_quote_too_late"
+    assert row["exit_delay_ms"] == 3_000
