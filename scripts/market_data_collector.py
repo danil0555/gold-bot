@@ -465,14 +465,14 @@ def _rate_limit_retry_after(message="", header=None, now_ms=None):
         except (TypeError, ValueError):
             pass
     text = str(message or "")
-    match = re.search(r"retry after\\s+(\\d+)(?:\\s*\\(in\\s*(\\d+(?:\\.\\d+)?)s\\))?", text, re.I)
+    match = re.search(r"retry after\s+(\d+)(?:\s*\(in\s*(\d+(?:\.\d+)?)s\))?", text, re.I)
     if match:
         if match.group(2):
             return max(1.0, float(match.group(2)))
         stamp_ms = int(match.group(1))
         current_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
         return max(1.0, (stamp_ms - current_ms) / 1000.0)
-    match = re.search(r"can retry after time\\s*:\\s*(\\d+)", text, re.I)
+    match = re.search(r"can retry after time\s*:\s*(\d+)", text, re.I)
     if match:
         current_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
         return max(1.0, (int(match.group(1)) - current_ms) / 1000.0)
