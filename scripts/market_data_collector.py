@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 
 import aiohttp
 
+from scripts.book_ticker_capture import normalize_book_ticker
+
 BASE = "https://open-api.bingx.com"
 WS_URL = "wss://open-api-swap.bingx.com/swap-market"
 DEPTH_LEVEL = 20
@@ -123,6 +125,21 @@ class MarketMinuteAggregator:
             is_closed INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(symbol, minute_ts)
         );
+        CREATE TABLE IF NOT EXISTS book_ticker_quotes (
+            symbol TEXT NOT NULL,
+            bucket_ts_ms INTEGER NOT NULL,
+            exchange_ts_ms INTEGER NOT NULL,
+            received_ts_ms INTEGER NOT NULL,
+            bid_price REAL NOT NULL,
+            bid_qty REAL NOT NULL,
+            ask_price REAL NOT NULL,
+            ask_qty REAL NOT NULL,
+            spread_bps REAL NOT NULL,
+            feed_latency_ms INTEGER NOT NULL,
+            PRIMARY KEY(symbol, bucket_ts_ms)
+        );
+        CREATE INDEX IF NOT EXISTS idx_book_ticker_exchange_ts
+            ON book_ticker_quotes(symbol, exchange_ts_ms);
         CREATE TABLE IF NOT EXISTS derivatives_snapshots (
             symbol TEXT NOT NULL,
             ts_ms INTEGER NOT NULL,
@@ -150,8 +167,44 @@ class MarketMinuteAggregator:
         self.seen_trade_ids = set()
         self.trade_id_order = deque(maxlen=50_000)
         self.kline_diagnostics_seen = set()
+        # Per-run counters expose drops hidden by first-message-only diagnostics.
+        self.kline_stats = {}
+        self.ws_message_total = 0
+        self.ws_message_counts = {}
+        self.ws_reconnect_epochs = 0
         # Buffer minute-aligned T-only updates until a later minute proves closure.
         self.pending_klines = {}
+        self.book_ticker_rejected = {}
+        self.book_ticker_saved = 0
+        self.last_book_ticker_commit_ms = 0
+        # Keep this separate research archive bounded to 30 days.
+        self.db.execute(
+            "DELETE FROM book_ticker_quotes WHERE bucket_ts_ms < ?",
+            (int(time.time() * 1000) - 30 * 24 * 60 * 60 * 1000,),
+        )
+        self.db.commit()
+
+    def save_book_ticker(self, payload, received_ts_ms):
+        result = normalize_book_ticker(payload, received_ts_ms)
+        if result.quote is None:
+            self.book_ticker_rejected[result.reason] = (
+                self.book_ticker_rejected.get(result.reason, 0) + 1
+            )
+            return result.reason
+        quote = result.quote
+        bucket = quote.received_ts_ms // 1_000 * 1_000
+        self.db.execute("""
+            INSERT OR REPLACE INTO book_ticker_quotes
+            (symbol,bucket_ts_ms,exchange_ts_ms,received_ts_ms,
+             bid_price,bid_qty,ask_price,ask_qty,spread_bps,feed_latency_ms)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+        """, (
+            quote.symbol, bucket, quote.exchange_ts_ms, quote.received_ts_ms,
+            quote.bid_price, quote.bid_qty, quote.ask_price, quote.ask_qty,
+            quote.spread_bps, quote.feed_latency_ms,
+        ))
+        self.book_ticker_saved += 1
+        return "accepted"
 
     def _window(self, symbol, timestamp_ms):
         minute_ts = int(timestamp_ms // 60_000 * 60_000)
@@ -365,6 +418,62 @@ class MarketMinuteAggregator:
         )
         self.db.commit()
 
+    def record_ws_message(self, data_type):
+        self.ws_message_total += 1
+        key = str(data_type or "n/a")
+        self.ws_message_counts[key] = self.ws_message_counts.get(key, 0) + 1
+
+    def record_kline(self, symbol, candle, accepted, source="channel"):
+        symbol = str(symbol or "UNKNOWN").upper()
+        stats = self.kline_stats.setdefault(symbol, {
+            "messages": 0, "accepted": 0, "rejected": 0,
+            "explicit_open_ts": 0, "aligned_T_only": 0,
+            "nonaligned_T_only": 0, "missing_T": 0,
+            "fallback_messages": 0,
+        })
+        stats["messages"] += 1
+        stats["accepted" if accepted else "rejected"] += 1
+        if source == "fallback":
+            stats["fallback_messages"] += 1
+        obj = candle.get("K", candle) if isinstance(candle, dict) else {}
+        if not isinstance(obj, dict):
+            stats["missing_T"] += 1
+            return
+        raw_open = obj.get("t", obj.get("openTime"))
+        raw_close = obj.get("T", obj.get("closeTime"))
+        if raw_open not in (None, ""):
+            stats["explicit_open_ts"] += 1
+        elif raw_close in (None, ""):
+            stats["missing_T"] += 1
+        else:
+            try:
+                if int(raw_close) % 60_000 == 0:
+                    stats["aligned_T_only"] += 1
+                else:
+                    stats["nonaligned_T_only"] += 1
+            except (TypeError, ValueError, OverflowError):
+                stats["missing_T"] += 1
+
+    def write_diagnostics_summary(self, symbols):
+        persisted = {}
+        for symbol in symbols:
+            count = self.db.execute(
+                "SELECT count(*) FROM minute_candles WHERE symbol=? AND is_closed=1",
+                (symbol,),
+            ).fetchone()[0]
+            persisted[symbol] = int(count)
+        summary = {
+            "ws_message_total": self.ws_message_total,
+            "ws_message_counts_by_data_type": self.ws_message_counts,
+            "ws_reconnect_epochs": self.ws_reconnect_epochs,
+            "kline_by_symbol": self.kline_stats,
+            "persisted_closed_candles_by_symbol": persisted,
+            "pending_t_only_symbols_at_shutdown": sorted(self.pending_klines),
+        }
+        self.event("ws_kline_diagnostics_summary", json.dumps(summary, sort_keys=True))
+        LOG.info("WS/KLINE DIAGNOSTICS SUMMARY: %s", json.dumps(summary, sort_keys=True))
+        return summary
+
     def close(self):
         self.flush_all()
         self.db.close()
@@ -419,6 +528,7 @@ async def websocket_loop(session, aggregator, symbols):
     for symbol in symbols:
         channels.append(f"{symbol}@depth{DEPTH_LEVEL}@{DEPTH_INTERVAL}")
         channels.append(f"{symbol}@trade")
+        channels.append(f"{symbol}@bookTicker")
         channels.append(f"{symbol}@kline_1m")
     backoff = 1
     while True:
@@ -427,7 +537,8 @@ async def websocket_loop(session, aggregator, symbols):
                 WS_URL, autoping=False, receive_timeout=90,
                 max_msg_size=4*1024*1024
             ) as ws:
-                aggregator.event("ws_connected", f"symbols={len(symbols)} channels={len(channels)}")
+                aggregator.ws_reconnect_epochs += 1
+                aggregator.event("ws_connected", f"epoch={aggregator.ws_reconnect_epochs} symbols={len(symbols)} channels={len(channels)}")
                 for channel in channels:
                     await ws.send_json({
                         "id": str(uuid.uuid4()), "reqType": "sub", "dataType": channel
@@ -456,6 +567,7 @@ async def websocket_loop(session, aggregator, symbols):
                     if not isinstance(decoded, dict):
                         continue
                     data_type = str(decoded.get("dataType", ""))
+                    aggregator.record_ws_message(data_type)
                     data = decoded.get("data")
                     if "code" in decoded and not data:
                         aggregator.event(
@@ -469,7 +581,13 @@ async def websocket_loop(session, aggregator, symbols):
                             continue
                         data = decoded
                     now_ms = int(time.time()*1000)
-                    if data_type.endswith("@trade") and isinstance(data, list):
+                    if data_type.endswith("@bookTicker") and isinstance(data, dict):
+                        aggregator.save_book_ticker(decoded, now_ms)
+                        # Commit at most once per second; retain the latest sample in each bucket.
+                        if now_ms - aggregator.last_book_ticker_commit_ms >= 1_000:
+                            aggregator.db.commit()
+                            aggregator.last_book_ticker_commit_ms = now_ms
+                    elif data_type.endswith("@trade") and isinstance(data, list):
                         for trade in data:
                             aggregator.process_trade(trade)
                             try:
@@ -486,6 +604,7 @@ async def websocket_loop(session, aggregator, symbols):
                         candles = data if isinstance(data, list) else [data]
                         for candle in candles:
                             accepted = aggregator.save_candle(symbol, candle)
+                            aggregator.record_kline(symbol, candle, accepted, "channel")
                             if symbol not in aggregator.kline_diagnostics_seen:
                                 aggregator.kline_diagnostics_seen.add(symbol)
                                 kline_obj = candle.get("K", candle) if isinstance(candle, dict) else {}
@@ -502,6 +621,7 @@ async def websocket_loop(session, aggregator, symbols):
                         symbol = str(data.get("s") or data.get("K", {}).get("s") or "")
                         if symbol:
                             accepted = aggregator.save_candle(symbol, data)
+                            aggregator.record_kline(symbol, data, accepted, "fallback")
                             aggregator.event("kline_update_fallback", f"symbol={symbol} accepted={accepted}")
         except asyncio.CancelledError:
             raise
@@ -533,7 +653,9 @@ async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
+                aggregator.write_diagnostics_summary(symbols)
     finally:
+        aggregator.db.commit()
         aggregator.close()
 
 
