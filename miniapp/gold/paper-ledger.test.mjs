@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import {createPaperLedger,recordForecast,markNotFilled,markPaperTradeFilled,closePaperTrade,getPaperLedgerStats} from "./paper-ledger.js";
-const ledger=createPaperLedger(1000);
+const ledger=createPaperLedger(1000,10);
+assert.equal(ledger.positionNotionalUsdt,10);
+assert.throws(()=>createPaperLedger(100,101),/no greater than the deposit/);
+const defaults=createPaperLedger();
+assert.equal(defaults.initialDepositUsdt,100);
+assert.equal(defaults.positionNotionalUsdt,10);
 const forecast=(id,side,extra={})=>({
   id,side,createdAt:1000,expiresAt:1600,entryMin:side==="LONG"?2000:1990,
   entryMax:side==="LONG"?2010:2000,takeProfit:side==="LONG"?2030:1970,
@@ -9,6 +14,7 @@ const forecast=(id,side,extra={})=>({
 const long=recordForecast(ledger,forecast("f1","LONG"));
 assert.equal(long.status,"PENDING_ENTRY");
 assert.equal(ledger.activeTradeId,"f1");
+assert.equal(ledger.trades[0].positionNotionalUsdt,10);
 const short=recordForecast(ledger,forecast("f2","SHORT"));
 assert.equal(short.status,"OBSERVATION_ONLY");
 assert.equal(short.statusReason,"OPPOSITE_FORECAST_WHILE_ACTIVE");
