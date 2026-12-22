@@ -289,3 +289,8 @@ Official host references:
 - https://www.fadehost.com/docs/discord-bot-hosting/
 
 No FadeHost setting was changed and no service was restarted as part of this feasibility check.
+
+
+## 14. Recipient-scoped history detail
+
+The existing `telegram_outbox` table snapshots `signal_id` + `user_id` for each recipient at enqueue time and enforces `UNIQUE(signal_id, user_id)`. The protected personal feed should therefore join `signals` to `telegram_outbox` on both `signal_id` and the user ID derived from verified Telegram `initData`; never expose the global `signals` table directly. This also means older signals without an outbox recipient row cannot safely be assumed to have been delivered to this user. They should be omitted from the personal feed or shown only after a separately reviewed legacy-visibility policy. Do not infer recipients from the current subscriber list retroactively.
