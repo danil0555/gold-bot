@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
+
 - [2026-12-22 — fresh 7-day BingX execution-data pilot audit](2026-12-22-execution-data-pilot-audit.md): run #51076103572 succeeded; independently verified 141,120 contract and 141,120 mark-price 1m rows across 14 symbols, exact 100% minute coverage, no missing/duplicate/out-of-range timestamps, 294 funding settlements; archive SHA-256 matches GitHub. Research-only OHLC/funding proxies, not fills or account PnL. No production changes.
 
 - [2026-12-22 — protected Mini App feed and hypothetical signal-performance pipeline](2026-12-22-signal-api-paper-performance.md): PR #252 merged read-only Telegram-initData-protected signal API and conservative paper performance tools (listener OFF by default); PRs #253/#255/#256 hardened CI actions, permissions and concurrency. Exact CI passed. No production DB writes/outcome writer/strategy changes or intentional deployment. GitHub Actions audit now has no unpinned action or persisted checkout-credential findings; six remaining warnings concern repository secrets outside GitHub Environments. Four-hour market capture #51013211483 quality LIMITED (SOL BookTicker 63.45%, REST candles complete, no WS candles persisted).
