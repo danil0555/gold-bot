@@ -1,11 +1,16 @@
+import asyncio
 import gzip
 import json
 import sqlite3
+import time
+
+import scripts.market_data_collector as collector
 
 from scripts.market_data_collector import (
     MarketMinuteAggregator,
     decode_ws_payload,
     depth_snapshot_features,
+    RestRequestGate,
 )
 
 
@@ -308,5 +313,233 @@ def test_book_ticker_rejects_bad_quote_and_tracks_reason():
         assert agg.save_book_ticker(payload, 1_050) == "crossed_book"
         assert agg.book_ticker_rejected == {"crossed_book": 1}
         assert agg.db.execute("SELECT count(*) FROM book_ticker_quotes").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+def test_book_ticker_tracks_acceptance_and_rejection_per_symbol():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        valid = {
+            "dataType": "SOL-USDT@bookTicker",
+            "data": {
+                "s": "SOL-USDT", "b": "100", "B": "2",
+                "a": "100.2", "A": "3", "T": 1_000,
+            },
+        }
+        invalid = {
+            "dataType": "SOL-USDT@bookTicker",
+            "data": {
+                "s": "SOL-USDT", "b": "101", "B": "2",
+                "a": "100", "A": "3", "T": 1_001,
+            },
+        }
+        assert agg.save_book_ticker(valid, 1_050) == "accepted"
+        assert agg.save_book_ticker(invalid, 1_060) == "crossed_book"
+        assert agg.book_ticker_stats["SOL-USDT"] == {
+            "received": 2, "accepted": 1, "rejected": 1,
+            "reasons": {"crossed_book": 1},
+            "first_received_ts_ms": 1_050, "last_received_ts_ms": 1_060,
+            "max_receive_gap_ms": 10,
+        }
+    finally:
+        agg.close()
+
+
+def test_rest_closed_candles_are_stored_separately_from_websocket_candles():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute = 1_800_000_000_000
+        row = {
+            "time": minute,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        assert agg.save_rest_candle("BTC-USDT", row, now_ms=minute + 120_000) == "saved"
+        rest = agg.db.execute(
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed "
+            "FROM rest_minute_candles"
+        ).fetchone()
+        assert rest == (minute, minute + 59_999, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_rest_active_candle_is_not_persisted_before_close_grace():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute = 1_800_000_000_000
+        row = {
+            "time": minute,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        assert agg.save_rest_candle("BTC-USDT", row, now_ms=minute + 60_500) == "active"
+        assert agg.db.execute("SELECT count(*) FROM rest_minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_rest_candle_rejects_invalid_ohlcv_and_unaligned_timestamp():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        valid = {
+            "time": 1_800_000_000_000,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        invalid_ohlc = dict(valid, high="98")
+        unaligned = dict(valid, time=valid["time"] + 1)
+        assert agg.save_rest_candle("BTC-USDT", invalid_ohlc, now_ms=1_800_000_120_000) == "invalid"
+        assert agg.save_rest_candle("BTC-USDT", unaligned, now_ms=1_800_000_120_000) == "invalid"
+        assert agg.db.execute("SELECT count(*) FROM rest_minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_websocket_kline_counters_track_received_accepted_and_rejected_rows():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        now_ms = int(__import__("time").time() * 1000)
+        minute_open = (now_ms // 60_000 - 2) * 60_000
+        valid = {
+            "K": {
+                "t": minute_open, "T": minute_open + 59_999,
+                "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+            }
+        }
+        assert agg.record_ws_kline("BTC-USDT", valid, now_ms) is True
+        assert agg.record_ws_kline("BTC-USDT", {"K": {"T": "bad"}}, now_ms) is False
+        stats = agg.ws_kline_stats["BTC-USDT"]
+        assert stats["received"] == 2
+        assert stats["accepted"] == 1
+        assert stats["rejected"] == 1
+        assert stats["last_received_ms"] == now_ms
+        assert stats["last_T"] == minute_open + 59_999
+        assert stats["last_T_minute_aligned"] is False
+        assert stats["T_change_count"] == 1
+    finally:
+        agg.close()
+
+
+def test_rest_request_gate_cooldown_extends_shared_next_allowed_time():
+    gate = RestRequestGate(min_interval=0)
+    try:
+        asyncio.run(gate.cooldown(0.05))
+        assert gate.next_allowed >= time.monotonic() + 0.04
+    finally:
+        # No background task or network request is created by this test.
+        pass
+
+
+def test_rest_json_applies_shared_cooldown_on_bingx_100410():
+    class FakeGate:
+        def __init__(self):
+            self.cooldown_seconds = None
+
+        async def get_json(self, session, url, params=None):
+            return {"code": 100410, "msg": "Too many requests, please retry later"}
+
+        async def cooldown(self, seconds):
+            self.cooldown_seconds = seconds
+
+    gate = FakeGate()
+
+    async def run():
+        try:
+            await collector._rest_json(None, "/test", rate_gate=gate)
+        except RuntimeError as exc:
+            assert "100410" in str(exc)
+        else:
+            raise AssertionError("BingX rate-limit response must fail closed")
+
+    asyncio.run(run())
+    assert gate.cooldown_seconds == 60
+
+
+def test_rest_kline_poll_aborts_remaining_symbols_after_first_100410(monkeypatch):
+    agg = MarketMinuteAggregator(":memory:")
+    calls = []
+
+    async def fake_rest_json(session, path, params=None, rate_gate=None):
+        calls.append(params["symbol"])
+        raise RuntimeError("BingX REST error 100410: Too many requests")
+
+    async def stop_polling(delay):
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(collector, "_rest_json", fake_rest_json)
+    monkeypatch.setattr(collector.asyncio, "sleep", stop_polling)
+
+    async def run():
+        try:
+            await collector.rest_kline_poll(
+                object(), agg, ["BTC-USDT", "ETH-USDT", "SOL-USDT"], 60
+            )
+        except asyncio.CancelledError:
+            pass
+
+    try:
+        asyncio.run(run())
+        assert calls == ["BTC-USDT"]
+        events = agg.db.execute(
+            "SELECT event_type,detail FROM collector_events ORDER BY id"
+        ).fetchall()
+        assert any(row[0] == "rest_kline_rate_limited" for row in events)
+    finally:
+        agg.close()
+
+
+def test_ws_t_only_kline_diagnostics_track_timestamp_progress_and_persistence():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        now_ms = int(time.time() * 1000)
+        first_minute = (now_ms // 60_000 - 2) * 60_000
+        first = {
+            "T": first_minute,
+            "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+        }
+        next_minute = dict(
+            first, T=first_minute + 60_000,
+            o="102", h="104", l="101", c="103", v="8",
+        )
+        assert agg.record_ws_kline("BTC-USDT", first, now_ms)
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+        assert agg.record_ws_kline("BTC-USDT", next_minute, now_ms + 1)
+        row = agg.db.execute(
+            "SELECT minute_ts,open,high,low,close,volume,is_closed FROM minute_candles"
+        ).fetchone()
+        assert row == (first_minute, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
+        stats = agg.ws_kline_stats["BTC-USDT"]
+        assert stats["T_change_count"] == 2
+        assert stats["last_T"] == first_minute + 60_000
+        assert stats["last_T_minute_aligned"] is True
+    finally:
+        agg.close()
+
+
+def test_t_only_kline_persists_when_next_minute_arrives_before_two_second_grace(monkeypatch):
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute_open = 1_800_000_000_000
+        # The next minute has begun only one second ago; the exchange's new T
+        # is sufficient evidence that the prior minute is closed.
+        now_ms = minute_open + 61_000
+        monkeypatch.setattr("scripts.market_data_collector.time.time", lambda: now_ms / 1000)
+        first = {
+            "T": minute_open,
+            "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+        }
+        next_minute = {
+            "T": minute_open + 60_000,
+            "o": "102", "h": "104", "l": "101", "c": "103", "v": "8",
+        }
+        assert agg.save_candle("BTC-USDT", first) is True
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+        assert agg.save_candle("BTC-USDT", next_minute) is True
+        row = agg.db.execute(
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed FROM minute_candles"
+        ).fetchone()
+        assert row == (minute_open, minute_open + 59_999, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
     finally:
         agg.close()
