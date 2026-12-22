@@ -54,11 +54,15 @@ def make_db(path):
                  (101,'2026-12-22 11:00:00','ETH-USDT','SELL',50,52,46,'CANCELLED','SL_HIT','[]');
         INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
           VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two'),
-                 (103,'2026-12-22 12:30:00','ADA-USDT','SELL',50,52,46,'ACTIVE','WIN','pending delivery');
+                 (103,'2026-12-22 12:30:00','ADA-USDT','SELL',50,52,46,'ACTIVE','WIN','pending delivery'),
+                 (104,'2026-12-22 12:40:00','DOT-USDT','BUY',10,9,12,'ACTIVE','WIN','failed delivery'),
+                 (105,'2026-12-22 12:50:00','LTC-USDT','SELL',80,82,76,'ACTIVE','WIN','inflight delivery'),
+                 (106,'2026-12-22 13:00:00','XRP-USDT','BUY',1,0.9,1.2,'ACTIVE','WIN','sent without timestamp');
         INSERT INTO telegram_outbox(signal_id,user_id,status,sent_at)
           VALUES (100,20,'sent',1766400000),(101,20,'sent',1766400000),
                  (100,21,'sent',1766400000),(102,20,'sent',1766400000),
-                 (103,20,'pending',NULL);
+                 (103,20,'pending',NULL),(104,20,'failed',NULL),
+                 (105,20,'inflight',NULL),(106,20,'sent',NULL);
         INSERT INTO signal_events(signal_id,event_type,new_status,created_at)
           VALUES (100,'created','ACTIVE','2026-12-22 10:00:00');
     """)
@@ -115,6 +119,9 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             assert response.status == 404
             response = await client.get("/api/v1/me/signals/103/events", headers=headers)
             assert response.status == 404
+            for undelivered_id in (104, 105, 106):
+                response = await client.get(f"/api/v1/me/signals/{undelivered_id}", headers=headers)
+                assert response.status == 404
             response = await client.get("/api/v1/me/signals/103/events", headers=headers)
             assert response.status == 404
 
