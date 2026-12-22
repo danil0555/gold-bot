@@ -51,7 +51,9 @@ def make_db(path):
         INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
           VALUES (100,'2026-12-22 10:00:00','BTC-USDT','BUY',100,98,104,'ACTIVE','TP_HIT','[\"test\"]'),
                  (101,'2026-12-22 11:00:00','ETH-USDT','SELL',50,52,46,'CANCELLED','SL_HIT','[]');
-        INSERT INTO telegram_outbox(signal_id,user_id) VALUES (100,20),(101,20),(100,21);
+        INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
+          VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two');
+        INSERT INTO telegram_outbox(signal_id,user_id) VALUES (100,20),(101,20),(100,21),(102,20);
         INSERT INTO signal_events(signal_id,event_type,new_status,created_at)
           VALUES (100,'created','ACTIVE','2026-12-22 10:00:00');
     """)
@@ -89,7 +91,8 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             response = await client.get("/api/v1/me/signals/active", headers=headers)
             assert response.status == 200
             body = await response.json()
-            assert [x["id"] for x in body["items"]] == [100]
+            assert [x["id"] for x in body["items"]] == [102, 100]
+            assert body["items"][0]["reasons"] == ["reason one", "reason two"]
             assert body["items"][0]["outcome_status"] == "NOT_TRACKED"
             assert body["items"][0]["result"] is None
 
