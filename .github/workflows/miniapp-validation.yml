@@ -47,6 +47,8 @@ jobs:
           node --check miniapp/app.js
           node --check miniapp/worker/src/index.js
           node miniapp/worker/test.mjs
+          node miniapp/gold/engine.test.mjs
+          node miniapp/gold/paper-ledger.test.mjs
       - name: Live smoke test of deployed read-only market proxy
         if: github.event_name == 'push'
         run: |
