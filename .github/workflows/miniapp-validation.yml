@@ -2,7 +2,7 @@ name: Mini App prototype validation
 on:
   push:
     branches:
-      - research/telegram-mini-app
+      - research/**
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"
