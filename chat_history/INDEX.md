@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-22 — protected Mini App feed and hypothetical signal-performance pipeline](2026-12-22-signal-api-paper-performance.md): Draft PR #252 adds a Telegram initData-protected, read-only, sent-only signal feed with delivery timestamps; a conservative delivered-signal outcome resolver; and a cost-sourced virtual portfolio calculator. Dedicated API and portfolio CI passed; no production integration. Four-hour BTC/ETH/SOL capture #51013211483 was still running when recorded. Historical TP/SL outcomes are not present in legacy production fields.
+- [2026-12-22 — protected Mini App feed and hypothetical signal-performance pipeline](2026-12-22-signal-api-paper-performance.md): Draft PR #252 adds a Telegram initData-protected, read-only, sent-only signal feed with delivery timestamps; a conservative delivered-signal outcome resolver; and a cost-sourced virtual portfolio calculator. Dedicated API and portfolio CI passed; no production integration. Four-hour BTC/ETH/SOL capture #51013211483 completed with LIMITED quality (SOL BookTicker 63.45%, REST candles complete, no WS candles persisted); a T-only WS candle persistence bug was fixed on the collector research branch. Historical TP/SL outcomes are not present in legacy production fields.
 
 - [2026-12-15 — per-symbol feed-health diagnostics merged](2026-12-15-feed-health.md): PR #190 passed full CI and added diagnostic-only freshness/epoch/gap/backlog/coverage classification; no production integration. Next: replayable WS/REST fixtures and shadow-only observer design.
 
