@@ -316,6 +316,33 @@ def test_book_ticker_rejects_bad_quote_and_tracks_reason():
     finally:
         agg.close()
 
+def test_book_ticker_tracks_acceptance_and_rejection_per_symbol():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        valid = {
+            "dataType": "SOL-USDT@bookTicker",
+            "data": {
+                "s": "SOL-USDT", "b": "100", "B": "2",
+                "a": "100.2", "A": "3", "T": 1_000,
+            },
+        }
+        invalid = {
+            "dataType": "SOL-USDT@bookTicker",
+            "data": {
+                "s": "SOL-USDT", "b": "101", "B": "2",
+                "a": "100", "A": "3", "T": 1_001,
+            },
+        }
+        assert agg.save_book_ticker(valid, 1_050) == "accepted"
+        assert agg.save_book_ticker(invalid, 1_060) == "crossed_book"
+        assert agg.book_ticker_stats["SOL-USDT"] == {
+            "received": 2, "accepted": 1, "rejected": 1,
+            "reasons": {"crossed_book": 1},
+        }
+    finally:
+        agg.close()
+
+
 def test_rest_closed_candles_are_stored_separately_from_websocket_candles():
     agg = MarketMinuteAggregator(":memory:")
     try:
