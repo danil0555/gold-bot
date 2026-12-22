@@ -138,9 +138,9 @@ function signalText(value,fallback='—'){return value===null||value===undefined
 function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
 function signalSideLabel(value){const side=normalizeSignalSide(value);return side==='LONG'?'LONG · ПОКУПКА':side==='SHORT'?'SHORT · ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';}
 function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
-function renderBotSignals(items){
- const host=document.querySelector('#signals-list');if(!host)return;host.replaceChildren();
- if(!items.length){const empty=document.createElement('article');empty.className='terminal-card';const title=document.createElement('b');title.textContent=signalState==='active'?'Активных сигналов нет':'История пока пуста';const note=document.createElement('p');note.textContent='API не вернул сигналов для выбранного раздела.';empty.append(title,note);host.append(empty);return;}
+function renderBotSignals(items,append=false){
+ const host=document.querySelector('#signals-list');if(!host)return;if(!append)host.replaceChildren();
+ if(!items.length){if(append)return;const empty=document.createElement('article');empty.className='terminal-card';const title=document.createElement('b');title.textContent=signalState==='active'?'Активных сигналов нет':'История пока пуста';const note=document.createElement('p');note.textContent='API не вернул сигналов для выбранного раздела.';empty.append(title,note);host.append(empty);return;}
  for(const item of items){
   const card=document.createElement('article');card.className='terminal-card';
   const head=document.createElement('div');head.className='section-heading';
@@ -170,8 +170,11 @@ function renderBotSignals(items){
   host.append(card);
  }
 }
-async function loadBotSignals(){
+let signalNextBeforeId=null,signalHasMore=false;
+const signalMoreButton=document.querySelector('#signals-load-more');
+async function loadBotSignals(reset=true){
  if(signalBusy)return;signalBusy=true;
+ if(reset){signalNextBeforeId=null;signalHasMore=false;if(signalMoreButton)signalMoreButton.hidden=true;}
  const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list');
  try{
   const initData=window.Telegram?.WebApp?.initData||'';
@@ -179,18 +182,19 @@ async function loadBotSignals(){
   if(!API_BASE)throw new Error('proxy_not_configured');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
   let response;
-  try{response=await fetch(apiUrl('/api/v1/me/signals/'+signalState,{limit:20}).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
+  try{const query={limit:20};if(!reset&&signalNextBeforeId)query.before_id=signalNextBeforeId;response=await fetch(apiUrl('/api/v1/me/signals/'+signalState,query).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
   finally{clearTimeout(timeout);}
   if(response.status===401)throw new Error('Telegram-подпись устарела или не прошла проверку. Закройте Mini App и откройте его снова из бота.');
   if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
   if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
   const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
   recordEndpoint('/api/v1/me/signals/'+signalState,true,null);
-  announceNewSignals(payload.items);renderBotSignals(payload.items);status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · получено '+payload.items.length+' · личный защищённый доступ';
+  announceNewSignals(payload.items);renderBotSignals(payload.items,!reset);signalNextBeforeId=Number.isSafeInteger(Number(payload.next_before_id))?Number(payload.next_before_id):null;signalHasMore=payload.has_more===true&&signalNextBeforeId!==null;if(signalMoreButton)signalMoreButton.hidden=!signalHasMore;const shown=host?.querySelectorAll('.terminal-card').length||payload.items.length;status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · показано '+shown+' · личный защищённый доступ';
  }catch(error){recordEndpoint('/api/v1/me/signals/'+signalState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}
  finally{signalBusy=false;}
 }
-const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
+const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',()=>loadBotSignals(true));
+if(signalMoreButton)signalMoreButton.addEventListener('click',()=>{if(signalHasMore)loadBotSignals(false);});
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;activateTab('journal');});
 let signalNotificationBusy=false;
 async function pollSignalNotifications(){
@@ -209,7 +213,7 @@ async function pollSignalNotifications(){
  finally{signalNotificationBusy=false;}
 }
 setInterval(()=>{if(document.visibilityState!=='visible')return;if(document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();},15000);
-for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals();});}
+for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals(true);});}
 function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
