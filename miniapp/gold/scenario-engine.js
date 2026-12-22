@@ -15,7 +15,7 @@ export function selectForecastHorizon(input) {
   const estimatedMinutesToTarget = input.distanceToTarget / input.expectedMovePerMinute;
   const structuralCap = Math.min(15, input.structureValidForMinutes);
   const candidates = ALLOWED_HORIZONS_MINUTES.filter(
-    minutes => minutes <= structuralCap && minutes >= estimatedMinutesToTarget * 0.8
+    minutes => minutes <= structuralCap && minutes >= estimatedMinutesToTarget * 1.15
   );
   if (!candidates.length) {
     return {
@@ -31,7 +31,7 @@ export function selectForecastHorizon(input) {
     ready: true,
     horizonMinutes,
     estimatedMinutesToTarget,
-    rationale: "SHORTEST_ALLOWED_HORIZON_WITHIN_STRUCTURE_AND_TARGET_ESTIMATE",
+    rationale: "SHORTEST_ALLOWED_HORIZON_WITH_15_PERCENT_TARGET_BUFFER",
   };
 }
 
