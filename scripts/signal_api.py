@@ -164,7 +164,7 @@ def create_app(
         except ValueError:
             raise web.HTTPBadRequest(text="invalid_pagination") from None
         if state == "active":
-            where = "s.status IN (?, ?)"
+            where = "UPPER(COALESCE(s.status, '')) IN (?, ?, ?)"
         else:
             where = "UPPER(COALESCE(s.status, '')) NOT IN (?, ?, ?)"
         params: list[Any] = [user_id, *ACTIVE_STATES]
