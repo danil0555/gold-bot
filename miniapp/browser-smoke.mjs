@@ -97,7 +97,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
   const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
   const joinedSignals=signalCards.join("\\n");
-  for(const required of ["LONG · ПОКУПКА","SHORT · ПРОДАЖА","ПО УРОВНЮ","Вход только после удержания зоны покупателями на 5м.","3000,25","2970,25","3060,25"]) {
+  for(const required of ["LONG · ПОКУПКА","SHORT · ПРОДАЖА","ПО УРОВНЮ","Вход только после удержания зоны покупателями на 5м.","3000.25","2970.25","3060.25"]) {
     if(!joinedSignals.includes(required))throw new Error("Signal card fixture missing "+required+": "+joinedSignals);
   }
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
