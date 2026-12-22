@@ -111,6 +111,8 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             # An outbox row is not a delivered signal until Telegram send is acknowledged.
             response = await client.get("/api/v1/me/signals/103", headers=headers)
             assert response.status == 404
+            response = await client.get("/api/v1/me/signals/103/events", headers=headers)
+            assert response.status == 404
 
             # Recipient 21 has signal 100 only; cannot enumerate recipient 20's history.
             other = {"Origin": ORIGIN, "X-Telegram-Init-Data": signed_init_data(21)}
