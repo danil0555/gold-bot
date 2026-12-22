@@ -39,7 +39,10 @@ def test_same_candle_stop_and_target_is_ambiguous():
 
 def test_gap_through_stop_uses_open_and_is_not_favourably_filled_at_stop():
     first = 1766404860000
-    result = resolve_market_signal(BASE, [bar(first, 98.5, 100.0, 98.0, 99.0)])
+    result = resolve_market_signal(BASE, [
+        bar(first, 100.0, 100.5, 99.8, 100.1),
+        bar(first + 60_000, 98.5, 100.0, 98.0, 99.0),
+    ])
     assert result["outcome"] == "STOP_GAP"
     assert result["exit_reference_price"] == 98.5
     assert result["gross_return_pct"] < -1.0
@@ -65,7 +68,10 @@ def test_missing_funding_prevents_portfolio_ready_net_result():
 
 def test_missing_future_candle_and_unsupported_entry_mode_are_excluded():
     first = 1766404860000
-    gap = resolve_market_signal(BASE, [bar(first + 60_000, 100.0, 100.5, 99.8, 100.2)])
+    gap = resolve_market_signal(BASE, [
+        bar(first, 100.0, 100.5, 99.8, 100.2),
+        bar(first + 120_000, 100.0, 100.5, 99.8, 100.2),
+    ])
     assert gap["status"] == "DATA_GAP"
     level = resolve_market_signal({**BASE, "entry_mode": "level"}, [])
     assert level["status"] == "UNSUPPORTED_ENTRY_MODE"
@@ -94,3 +100,11 @@ def test_fractional_candle_timestamp_and_invalid_limits_fail_closed():
         assert "positive integer" in str(exc)
     else:
         raise AssertionError("invalid holding horizon accepted")
+
+
+def test_duplicate_candle_timestamps_are_rejected():
+    first = 1766404860000
+    candle = bar(first, 100.0, 100.5, 99.8, 100.2)
+    result = resolve_market_signal(BASE, [candle, candle])
+    assert result["status"] == "DATA_GAP"
+    assert "duplicate_candle_timestamp" in result["reason"]
