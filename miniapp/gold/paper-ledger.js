@@ -133,3 +133,32 @@ export function getPaperLedgerStats(ledger) {
     activeTradeId: ledger.activeTradeId,
   };
 }
+
+export function closePaperTrade(ledger, tradeId, result) {
+  const trade = ledger.trades.find(item => item.id === tradeId);
+  if (!trade || trade.status !== "PENDING_ENTRY" && trade.status !== "OPEN") {
+    throw new Error("trade_not_open");
+  }
+  if (ledger.activeTradeId !== tradeId) throw new Error("trade_not_active");
+  if (!result || !Number.isFinite(result.exitPrice) || result.exitPrice <= 0 ||
+      !Number.isFinite(result.grossPnlUsdt) || !Number.isFinite(result.costsUsdt) ||
+      result.costsUsdt < 0 || !Number.isFinite(result.closedAt) ||
+      result.closedAt < trade.createdAt) {
+    throw new TypeError("close result is invalid");
+  }
+  const net = result.grossPnlUsdt - result.costsUsdt;
+  trade.status = "CLOSED";
+  trade.exitPrice = result.exitPrice;
+  trade.grossPnlUsdt = result.grossPnlUsdt;
+  trade.costsUsdt = result.costsUsdt;
+  trade.netPnlUsdt = net;
+  trade.closedAt = result.closedAt;
+  trade.closeReason = result.reason || "TIME_EXIT";
+  ledger.balanceUsdt += net;
+  ledger.activeTradeId = null;
+  const index = ledger.forecasts.findIndex(item => item.id === tradeId);
+  if (index >= 0) ledger.forecasts[index] = Object.freeze({
+    ...ledger.forecasts[index], status: "CLOSED", closeReason: trade.closeReason,
+  });
+  return trade;
+}
