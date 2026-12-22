@@ -68,7 +68,7 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 
 ## Delivery sequence
 1. Complete read-only personal signal API CI/security review.
-2. Build offline outcome evaluator against immutable signal snapshots and timestamped market data; add deterministic edge-case tests (same-candle TP+SL, gaps, unfilled level entries, missing bars, overlapping signals, fees and funding).
+2. Build offline outcome evaluator against immutable signal snapshots and timestamped market data; add deterministic edge-case tests (same-candle TP+SL, gaps, unfilled level entries, missing bars, overlapping signals, fees and funding). **Initial research-only market-signal resolver implemented** in `scripts/paper_signal_outcomes.py`; it uses the next 1m open after acknowledged delivery as a delayed market-entry proxy, rejects unsupported/missing entry mode, excessive drift, ambiguous candles and data gaps, and only emits a portfolio-ready trade when all cost components have explicit sources. Level-entry trigger resolution and exchange-confirmed fills remain unimplemented.
 3. Build portfolio simulator and its unit/property tests; compare against hand-calculated fixtures. **Research-only calculator implemented** in `scripts/paper_portfolio.py` with deterministic tests. It accepts only verified closed outcomes with explicit gross R and fee/spread/slippage/funding components; reconciles net R; compounds risk on realized equity; reserves margin; enforces one position per symbol and a global concurrency cap; rejects unmodelled liquidation losses and gap-through-stop outcomes worse than -1R until executable gap fills are modelled. It does not infer fills, resolve signals, or calculate current bot performance.
 4. Run historical replay in research-only mode; publish coverage and uncertainty before any Mini App percentage.
 5. Add persistent outcome writer/schema only after separate production approval and backup/migration plan.
@@ -83,11 +83,12 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 
 ## Implementation status — 2026-12-22
 
-- **Implemented (research only):** `scripts/paper_portfolio.py` and `tests/test_paper_portfolio.py`.
-- **CI integration:** dedicated test step added to `.github/workflows/python-validation.yml`.
-- **Safety properties:** rejects incomplete/unverified outcomes, cost reconciliation mismatches, duplicate trade IDs, invalid timestamps, over-capitalized overlaps, excess concurrency, duplicate same-symbol positions, and losses that require an unimplemented liquidation model.
-- **Not implemented:** conversion of real delivered signal records into verified fills/outcomes; gap/entry/TP/SL execution engine; market-data provenance and cost estimator; performance API and Mini App charts.
-- **No percentages should be displayed** until those missing upstream components produce complete, audited outcomes. The calculator is not connected to production DB or runtime.
+- **Implemented (research only):** `scripts/paper_signal_outcomes.py` + `tests/test_paper_signal_outcomes.py`, and `scripts/paper_portfolio.py` + `tests/test_paper_portfolio.py`.
+- **CI integration:** isolated workflow `.github/workflows/research-paper-portfolio.yml` compiles both modules and runs both deterministic test suites.
+- **Outcome resolver scope:** delivered market signals only; delayed next-1m-open proxy; OHLC TP/SL evaluation; ambiguous same-candle barriers, missing data, excessive entry drift and unsupported entry modes are excluded. Dataset tails are right-censored. A verified outcome still requires explicitly sourced fees, spread, slippage and funding.
+- **Portfolio safety properties:** accepts only verified, cost-complete outcomes; reconciles net R; compounds risk on realized equity; reserves isolated margin; enforces concurrency and per-symbol caps; rejects unmodelled liquidation and gap-through-stop cases.
+- **Not implemented:** level-entry trigger resolution; exchange-confirmed fills/tick-ordered execution; automated cost/funding provenance collection; ingestion of production delivered signals and historical candles into the evaluator; performance API and Mini App charts.
+- **No percentages should be displayed** until upstream market-data and cost inputs are complete, audited and the full end-to-end replay has been validated. Neither module is connected to production DB or runtime.
 
 
 ### Confirmed-delivery population gate
