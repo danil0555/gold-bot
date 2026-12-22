@@ -69,3 +69,28 @@ def test_missing_future_candle_and_unsupported_entry_mode_are_excluded():
     assert gap["status"] == "DATA_GAP"
     level = resolve_market_signal({**BASE, "entry_mode": "level"}, [])
     assert level["status"] == "UNSUPPORTED_ENTRY_MODE"
+
+
+def test_short_target_is_directionally_symmetric():
+    first = 1766404860000
+    signal = {**BASE, "side": "SELL", "entry": 100.0, "sl": 101.0, "tp": 98.0}
+    result = resolve_market_signal(
+        signal, [bar(first, 100.0, 100.2, 97.8, 98.0)],
+        funding_pct=0.0, funding_source="verified_no_funding_settlement",
+    )
+    assert result["status"] == "CLOSED_COSTS_COMPLETE"
+    assert result["outcome"] == "TP"
+    assert result["gross_return_pct"] == 2.0
+
+
+def test_fractional_candle_timestamp_and_invalid_limits_fail_closed():
+    first = 1766404860000
+    bad = bar(first + 0.5, 100.0, 102.2, 99.8, 102.0)
+    result = resolve_market_signal(BASE, [bad])
+    assert result["status"] == "DATA_UNAVAILABLE"
+    try:
+        resolve_market_signal(BASE, [], max_holding_bars=0)
+    except ValueError as exc:
+        assert "positive integer" in str(exc)
+    else:
+        raise AssertionError("invalid holding horizon accepted")
