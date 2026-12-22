@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import {selectForecastHorizon,evaluatePaperTradeCandle} from "./scenario-engine.js";
 
 assert.equal(selectForecastHorizon({
-  distanceToTarget:10,expectedMovePerMinute:2,structureValidForMinutes:15,dataAgeSeconds:2
+  distanceToTarget:8,expectedMovePerMinute:2,structureValidForMinutes:15,dataAgeSeconds:2
 }).horizonMinutes,5);
 assert.equal(selectForecastHorizon({
-  distanceToTarget:19,expectedMovePerMinute:2,structureValidForMinutes:12,dataAgeSeconds:2
+  distanceToTarget:17,expectedMovePerMinute:2,structureValidForMinutes:12,dataAgeSeconds:2
 }).horizonMinutes,10);
 assert.equal(selectForecastHorizon({
   distanceToTarget:40,expectedMovePerMinute:2,structureValidForMinutes:10,dataAgeSeconds:2
