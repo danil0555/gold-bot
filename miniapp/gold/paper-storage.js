@@ -7,6 +7,8 @@ function validateLedger(ledger) {
   if (!ledger || typeof ledger !== "object" ||
       !Number.isFinite(ledger.initialDepositUsdt) || ledger.initialDepositUsdt <= 0 ||
       !Number.isFinite(ledger.balanceUsdt) ||
+      !Number.isFinite(ledger.positionNotionalUsdt) || ledger.positionNotionalUsdt <= 0 ||
+      ledger.positionNotionalUsdt > ledger.initialDepositUsdt ||
       !Array.isArray(ledger.forecasts) || !Array.isArray(ledger.trades) ||
       !(ledger.activeTradeId === null || typeof ledger.activeTradeId === "string")) {
     return false;
