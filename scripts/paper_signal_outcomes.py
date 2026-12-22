@@ -112,6 +112,8 @@ def resolve_market_signal(
     for raw in candles:
         stamp = _timestamp(raw.get("open_time"))
         if stamp is not None:
+            if stamp in bars_by_time:
+                return blocked("DATA_GAP", f"duplicate_candle_timestamp_{stamp}")
             bars_by_time[stamp] = raw
 
     first_raw = bars_by_time.get(first_open)
