@@ -429,8 +429,10 @@ class MarketMinuteAggregator:
             stats["last_T"] = current_t
             stats["last_T_minute_aligned"] = current_t % 60_000 == 0
         except (TypeError, ValueError, OverflowError):
-            stats["last_T"] = None
-            stats["last_T_minute_aligned"] = None
+            # Preserve the last valid exchange timestamp; malformed updates
+            # must not erase useful stream-progress diagnostics.
+            stats.setdefault("last_T", None)
+            stats.setdefault("last_T_minute_aligned", None)
         accepted = self.save_candle(symbol, candle)
         stats["accepted" if accepted else "rejected"] += 1
         return accepted
