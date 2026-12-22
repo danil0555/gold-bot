@@ -290,7 +290,7 @@ def test_ws_subscription_diagnostics_show_ack_counts_and_stream_epoch():
     })
 
     assert "Подписки потока (подтверждено): 14/14" in rendered
-    assert "Поколение потока WS: 3" in rendered
+    assert "Поколение потока: 3" in rendered
     assert "не гарантирует полноту потока данных" in rendered
 
 
@@ -302,7 +302,7 @@ def test_ws_subscription_diagnostics_handle_missing_and_invalid_values():
     })
 
     assert "Подписки потока (подтверждено): 0/0" in rendered
-    assert "Поколение потока WS: 0" in rendered
+    assert "Поколение потока: 0" in rendered
 
 
 
