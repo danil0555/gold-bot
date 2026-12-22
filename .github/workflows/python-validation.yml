@@ -68,6 +68,9 @@ jobs:
       - name: Run isolated Telegram outbox and background-recipient tests
         run: python -m pytest -q tests/test_telegram_outbox.py
 
+      - name: Run protected Mini App signal API authentication and isolation tests
+        run: python -m pytest -q tests/test_signal_api.py
+
       - name: Run atomic signal and audit-event persistence regression tests
         run: python -m pytest -q tests/test_signal_audit_atomicity.py
 
