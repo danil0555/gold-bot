@@ -10,6 +10,7 @@ on:
       timezone: "Europe/Berlin"
   workflow_dispatch:
 
+# Research workflow reads source and may read artifact metadata; no repository writes.
 permissions:
   contents: read
 
@@ -28,13 +29,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout isolated research branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: research/execution-data-collector
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
         with:
           python-version: "3.13"
           cache: pip
@@ -133,7 +134,7 @@ jobs:
 
       - name: Upload cumulative execution-data archive
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gold-bot-cumulative-execution-data
           path: research-output/cumulative-execution-data/*
@@ -142,7 +143,7 @@ jobs:
 
       - name: Upload nightly dataset and manifest
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gold-bot-nightly-execution-data
           path: research-output/nightly-execution-data/*
