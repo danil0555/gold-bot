@@ -18,7 +18,10 @@ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
-const pageErrors=[];
+const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[];
+page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
+page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
+page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(req.url());});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 const now=Date.now();
@@ -37,7 +40,7 @@ await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.
 });
 try{
   await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});
+  try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){throw new Error("Ticker did not load. status="+await page.locator("#data-status").textContent()+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
   const ticker=await page.locator("#ticker article b").first().textContent();
   if(!ticker||ticker==="—")throw new Error("Ticker UI did not render fixture price");
   await page.locator('.bottom-nav [data-tab="chart"]').click();
@@ -52,5 +55,5 @@ try{
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
-  console.log(JSON.stringify({result:"PASS",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors},null,2));
+  console.log(JSON.stringify({result:"PASS",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests},null,2));
 }finally{await browser.close();server.close();}
