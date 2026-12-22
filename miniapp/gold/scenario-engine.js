@@ -48,7 +48,7 @@ export function evaluatePaperTradeCandle(trade, candle) {
       candle.low > Math.min(candle.open, candle.close)) {
     return { action: "REJECT", reason: "INVALID_TRADE_OR_CANDLE" };
   }
-  if (candle.time < trade.createdAt) return { action: "IGNORE", reason: "CANDLE_BEFORE_FORECAST" };
+  if (candle.time < (trade.filledAt ?? trade.createdAt)) return { action: "IGNORE", reason: "CANDLE_BEFORE_ENTRY" };
 
   const long = trade.side === "LONG";
   const stopHit = long ? candle.low <= trade.stopLoss : candle.high >= trade.stopLoss;
