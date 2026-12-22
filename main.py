@@ -50,6 +50,8 @@ from aiogram.types import (
 )
 
 
+from scripts.signal_api import start_signal_api
+
 from scripts.telegram_outbox import (
     initialize_outbox,
     enqueue_signal_deliveries,
@@ -190,6 +192,7 @@ CONTRACT_SPECS_MAX_AGE_SEC = 6 * 60 * 60
 _unavailable_symbols: set[tuple[str, str]] = set()
 _insufficient_history: dict[tuple[str, str], float] = {}
 background_tasks: list[asyncio.Task] = []
+signal_api_runner: Any | None = None
 
 system_status: dict[str, Any] = {
     "started": False,
@@ -3010,10 +3013,15 @@ async def contract_specs_refresh_loop() -> None:
 
 
 async def on_startup() -> None:
-    global bot, http_session
+    global bot, http_session, signal_api_runner
     http_session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30))
     bot = Bot(token=BOT_TOKEN)
     await refresh_contract_specs()
+    if os.getenv("ENABLE_SIGNAL_API", "true").strip().lower() in {"1", "true", "yes", "on"}:
+        try:
+            signal_api_runner = await start_signal_api(DB_PATH, BOT_TOKEN)
+        except Exception:
+            log.exception("Read-only Mini App API failed to start; Telegram bot will continue")
     system_status["started"] = True
     log.info("Bot v%s запущен; реальные ордера отключены; WS trade read-only, 1m свечи агрегируются из сделок", BOT_VERSION)
 
@@ -3023,6 +3031,10 @@ async def on_shutdown() -> None:
             task.cancel()
     if background_tasks:
         await asyncio.gather(*background_tasks, return_exceptions=True)
+    global signal_api_runner
+    if signal_api_runner is not None:
+        await signal_api_runner.cleanup()
+        signal_api_runner = None
     if http_session and not http_session.closed:
         await http_session.close()
     if bot:
