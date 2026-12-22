@@ -55,6 +55,10 @@ try{
     await page.waitForFunction(()=>document.querySelectorAll("#volume-chart rect").length>0,null,{timeout:10000});
     volumeBars=await page.locator("#volume-chart rect").count();
     if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
+    const latestVolume=await page.locator("#volume-latest").textContent();
+    if(!latestVolume||!latestVolume.includes("ПОСЛЕДНЯЯ СВЕЧА"))throw new Error("Latest candle volume summary did not render");
+    const firstVolumeTitle=await page.locator("#volume-chart rect title").first().textContent();
+    if(!firstVolumeTitle||!firstVolumeTitle.includes("Объём:"))throw new Error("Volume bar tooltip did not include source volume");
   }
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
