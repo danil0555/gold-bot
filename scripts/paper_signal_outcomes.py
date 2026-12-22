@@ -3,7 +3,7 @@
 
 This is not an exchange-fill recorder. It starts after acknowledged Telegram
 delivery, uses the next complete 1m candle open as a delayed market-entry proxy,
-and refuses ambiguous, gapped, expired or uncosted outcomes.
+and refuses gapped, expired or uncosted outcomes; same-candle TP/SL is resolved SL-first.
 """
 from __future__ import annotations
 
@@ -158,8 +158,8 @@ def resolve_market_signal(
         else:
             stop_hit = lo <= stop if side == 1 else hi >= stop
             target_hit = hi >= target if side == 1 else lo <= target
-            if stop_hit and target_hit:
-                return blocked("AMBIGUOUS", f"stop_and_target_touched_in_same_candle_{expected}")
+            # Intrabar ordering is unknowable from OHLC. Apply the agreed conservative rule:
+            # if both barriers are touched in one candle, count the stop first.
             if stop_hit:
                 exit_bar, exit_ref, exit_status = bar, stop, "SL"
             elif target_hit:
@@ -221,7 +221,8 @@ def resolve_market_signal(
             "Entry is delayed to the first complete 1m open after Telegram delivery.",
             "Intrabar exit time is unknown; exit timestamp is conservatively the candle close.",
             "Funding must be explicitly sourced; missing funding prevents portfolio aggregation.",
-            "Same-candle stop/target ambiguity, missing candles and excessive entry drift are excluded.",
+            "If TP and SL are both touched in one candle, SL is assumed first.",
+            "Missing candles and excessive entry drift are excluded.",
         ],
     }
     if costs_complete and stop_distance_pct > 0:
