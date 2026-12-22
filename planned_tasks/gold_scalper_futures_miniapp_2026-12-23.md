@@ -267,3 +267,12 @@
 - Добавлены Worker fixture-тесты для статуса offline: metadata, candles и quote должны вернуть ошибку `gold_contract_not_active`; активный fixture по-прежнему проверяет штатные ответы.
 - Это усиливает проверку статуса, но не подтверждает, что кандидат `NCCOGOLD2USD-USDT` — именно доступный пользователю GOLD(XAU)-USDT. Также ещё нужна проверка TradFi trading schedule (marketStatus pause/close) и реальный запрос к BingX после ручного Worker deploy. Live-сигналы и paper execution остаются заблокированы.
 - Никаких production-настроек, реальных ордеров, деплоя Worker или публикации Mini App не менялось.
+
+
+### Фильтр торгового расписания TradFi — 2026-12-23
+- В документации BingX найден отдельный публичный endpoint `/openApi/swap/v1/quote/tradingSchedule` для TradFi perpetuals. Он возвращает `marketStatus`: `open`, `close` или `pause`; одного `status=1` из contract metadata недостаточно, чтобы считать рынок открытым.
+- Worker получил read-only маршрут `GET /api/v1/gold/schedule` с фиксированным GOLD symbol, проверкой наличия записи и допустимых состояний, коротким кэшированием через общий cache helper.
+- `/api/v1/gold/quote` теперь выдаёт исполнимую котировку только если metadata показывает активный контракт (`status=1`) и расписание явно сообщает `marketStatus=open`. При `close`, `pause`, неподдерживаемом символе или ошибке upstream — fail-closed, без Bid/Ask для paper execution.
+- Worker tests расширены: открытое расписание проходит; `close` и `pause` блокируют quote; inactive contract по-прежнему блокирует metadata/klines/quote.
+- Документация BingX: https://developers.bingx.com/ (Swap Market → Contract Info / Trading Schedule). Schedule относится только к PROD и поддерживаемым non-crypto perpetuals; если BingX не поддерживает конкретный символ, модуль останется заблокированным, а не переключится на другой инструмент.
+- Live schedule/contract ещё не проверены на реально развёрнутом Worker. Деплой не выполнялся. Текущие изменения изолированы в feature-ветке.
