@@ -10,7 +10,7 @@ const long=recordForecast(ledger,forecast("f1","LONG"));
 assert.equal(long.status,"PENDING_ENTRY");
 assert.equal(ledger.activeTradeId,"f1");
 const short=recordForecast(ledger,forecast("f2","SHORT"));
-assert.equal(short.status,"WAITING_ACTIVE_TRADE");
+assert.equal(short.status,"OBSERVATION_ONLY");
 assert.equal(short.statusReason,"OPPOSITE_FORECAST_WHILE_ACTIVE");
 assert.equal(ledger.trades.length,1,"opposite forecast must not open a second virtual trade");
 assert.equal(ledger.activeTradeId,"f1");
