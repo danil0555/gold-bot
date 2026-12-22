@@ -26,6 +26,12 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
+let signalFixtureRequestCount=0;
+const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
+const newSignals=[
+  {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
+  {id:7003,symbol:"BTC-USDT",side:"SHORT",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:02:00Z",entry:"91000.5",sl:"91500.5",tp:"90000.5",rr:2}
+];
 const now=Date.now();
 if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/gold-bot/**",async route=>{
   const pathname=new URL(route.request().url()).pathname;
@@ -35,6 +41,12 @@ if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/go
   try{const body=await readFile(file);await route.fulfill({status:200,contentType:mime[extname(file)]||"application/octet-stream",headers:{"Cache-Control":"no-store"},body});}
   catch{await route.fulfill({status:404,body:"not found: "+relative});}
 });
+await page.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
+await page.addInitScript(()=>{
+  window.Telegram={WebApp:{initData:"query_id=test&user=%7B%22id%22%3A123456%7D&auth_date=1797933600&hash=test-signature",ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){}}};
+  const original=window.setInterval.bind(window);
+  window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
+});
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(url.pathname==="/api/v1/ticker"){
@@ -43,6 +55,11 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
     const count=120,items=Array.from({length:count},(_,i)=>{const open=100+i*.1,close=open+(i%2?.15:-.08);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.2,low:Math.min(open,close)-.2,close,volume:1000+i};});
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),interval,observed_at:new Date().toISOString(),items};
+  }else if(url.pathname==="/api/v1/me/signals/active"){
+    signalFixtureRequestCount++;
+    payload={items:signalFixtureRequestCount===1?baselineSignals:newSignals,has_more:false};
+  }else if(url.pathname==="/api/v1/me/signals/history"){
+    payload={items:[],has_more:false};
   }else if(url.pathname==="/api/v1/depth"){
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
@@ -68,8 +85,23 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
   const bids=await page.locator("#depth-bids .depth-row").count();
   if(bids<5)throw new Error("Order book UI rendered fewer than 5 bid rows");
+  await page.waitForFunction(()=>window.Telegram?.WebApp?.initData, null, {timeout:3000});
+  await page.waitForFunction(()=>document.querySelector("#signal-toast")&&!document.querySelector("#signal-toast").hidden,null,{timeout:5000});
+  const toastText=await page.locator("#signal-toast").textContent();
+  if(!toastText?.includes("ETH-USDT")||!toastText.includes("LONG"))throw new Error("New signal toast did not expose symbol and futures side: "+toastText);
+  await page.locator("#signal-toast").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
+  const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
+  const joinedSignals=signalCards.join("\\n");
+  for(const required of ["LONG · ПОКУПКА","SHORT · ПРОДАЖА","ПО УРОВНЮ","Вход только после удержания зоны покупателями на 5м.","3000,25","2970,25","3060,25"]) {
+    if(!joinedSignals.includes(required))throw new Error("Signal card fixture missing "+required+": "+joinedSignals);
+  }
+  const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
+  if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
+  const forbiddenTradeRequests=apiRequests.filter(url=>/\\/(order|orders|trade|trades|position|positions)(\\/|\\?|$)/i.test(new URL(url).pathname));
+  if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
-  console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
+  console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
