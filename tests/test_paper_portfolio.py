@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import pytest
+
+from scripts.paper_portfolio import replay_portfolio
+
+
+def trade(name, entry, exit_, net_r, stop=1.0, symbol="BTC-USDT"):
+    return {
+        "trade_id": name, "symbol": symbol,
+        "entry_time_ms": entry, "exit_time_ms": exit_,
+        "stop_distance_pct": stop, "net_r": net_r,
+        "costs_complete": True, "outcome_verified": True,
+    }
+
+
+def test_compounds_risk_from_realized_equity():
+    result = replay_portfolio([
+        trade("a", 100, 200, 2.0),
+        trade("b", 300, 400, -1.0),
+    ], initial_equity=100, risk_pct=1, leverage_cap=5)
+    assert result["trade_count"] == 2
+    assert result["closed_trades"][0]["pnl"] == pytest.approx(2.0)
+    assert result["closed_trades"][1]["pnl"] == pytest.approx(-1.02)
+    assert result["final_equity"] == pytest.approx(100.98)
+    assert result["net_return_pct"] == pytest.approx(0.98)
+
+
+def test_overlapping_positions_reserve_margin_and_reject_excess():
+    rows = [
+        trade("a", 100, 500, 1.0, stop=0.5),
+        trade("b", 200, 600, 1.0, stop=0.5),
+        trade("c", 300, 700, 1.0, stop=0.5),
+    ]
+    result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
+                              leverage_cap=2, max_margin_fraction=0.8)
+    assert result["trade_count"] == 2
+    assert result["rejected_trade_count"] == 1
+    assert result["rejected_trades"][0]["trade_id"] == "c"
+
+
+def test_same_timestamp_exit_is_processed_before_new_entry():
+    rows = [
+        trade("a", 100, 200, 1.0, stop=1.0),
+        trade("b", 200, 300, 1.0, stop=1.0),
+    ]
+    result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
+                              leverage_cap=5, max_margin_fraction=0.01)
+    assert result["trade_count"] == 2
+    assert result["rejected_trade_count"] == 0
+
+
+@pytest.mark.parametrize("changes", [
+    {"costs_complete": False},
+    {"outcome_verified": False},
+])
+def test_unverified_cost_or_outcome_fails_closed(changes):
+    row = trade("bad", 100, 200, 1.0)
+    row.update(changes)
+    with pytest.raises(ValueError):
+        replay_portfolio([row])
+
+
+def test_duplicate_ids_and_invalid_timestamps_are_rejected():
+    row = trade("same", 100, 200, 1.0)
+    with pytest.raises(ValueError, match="duplicate"):
+        replay_portfolio([row, row])
+    bad = trade("bad", 200, 100, 1.0)
+    with pytest.raises(ValueError, match="timestamps"):
+        replay_portfolio([bad])
+
+
+def test_same_input_is_deterministic_and_drawdown_is_realized():
+    rows = [trade("a", 100, 200, 2.0), trade("b", 300, 400, -3.0)]
+    one = replay_portfolio(rows)
+    two = replay_portfolio(rows)
+    assert one == two
+    assert one["max_realized_drawdown_pct"] > 0
+    assert "intratrade mark-to-market" in one["assumptions"]["drawdown_basis"]
