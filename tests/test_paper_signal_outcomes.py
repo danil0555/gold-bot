@@ -125,3 +125,13 @@ def test_naive_iso_expiry_is_rejected_but_production_utc_text_is_supported():
     result = resolve_market_signal(signal, [])
     assert result["status"] == "INVALID_SIGNAL"
     assert result["reason"] == "missing_timezone_aware_expiry"
+
+
+def test_end_of_dataset_is_right_censored_not_a_candle_gap():
+    first = 1766404860000
+    result = resolve_market_signal(
+        BASE, [bar(first, 100.0, 100.5, 99.8, 100.2)],
+        max_holding_bars=3,
+    )
+    assert result["status"] == "RIGHT_CENSORED"
+    assert result["trade"] is None
