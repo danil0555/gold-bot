@@ -127,7 +127,7 @@ function announceNewSignals(items){
  if(toast){toast.textContent='Новый сигнал: '+signalText(first.symbol,'монета')+' · '+signalSideLabel(first.side)+' · '+fresh.length+' новых';toast.hidden=false;}
 }
 function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
-function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
+function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
 function signalSideLabel(value){const side=normalizeSignalSide(value);return side==='LONG'?'LONG · ПОКУПКА':side==='SHORT'?'SHORT · ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';}
 function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
 function renderBotSignals(items){
