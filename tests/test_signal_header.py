@@ -197,9 +197,10 @@ def test_russian_direction_labels_do_not_change_internal_side_semantics():
 def test_stream_epoch_is_not_mislabeled_as_reconnect_count():
     rendered = main.format_ws_subscription_diagnostics({
         "subscriptions_acknowledged": 4,
-        "expected_subscriptions": 4,
+        "subscriptions_expected": 4,
         "stream_epoch": 2,
     })
+    assert "Подписки потока (подтверждено): 4/4" in rendered
     assert "Поколение потока: 2" in rendered
     assert "Перезапусков потока" not in rendered
 
