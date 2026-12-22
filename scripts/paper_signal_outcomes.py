@@ -79,7 +79,7 @@ def resolve_market_signal(
     stop = _finite(signal.get("sl"))
     target = _finite(signal.get("tp"))
     expiry_ms = _utc_ms(signal.get("expires_at"))
-    mode = str(signal.get("entry_mode") or "market").strip().lower()
+    mode = str(signal.get("entry_mode") or "").strip().lower()
 
     def blocked(status: str, reason: str) -> dict[str, Any]:
         return {"signal_id": signal_id or None, "symbol": symbol or None,
