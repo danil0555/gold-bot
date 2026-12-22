@@ -39,6 +39,16 @@
     <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
     <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
   </section>
+  <section class="card quote-card" aria-live="polite">
+    <div class="card-title"><small>ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX</small><span id="quote-status" class="tag warn">ОЖИДАНИЕ</span></div>
+    <div class="quote-grid">
+      <div><small>BEST BID · ПРОДАЖА</small><b id="quote-bid">—</b></div>
+      <div><small>BEST ASK · ПОКУПКА</small><b id="quote-ask">—</b></div>
+      <div><small>СПРЕД</small><b id="quote-spread">—</b></div>
+      <div><small>ВОЗРАСТ СНИМКА</small><b id="quote-age">—</b></div>
+    </div>
+    <p id="quote-note">Котировка будет показана только после проверки точного контракта и свежести биржевого снимка. Это данные рынка, не исполнение сделки.</p>
+  </section>
   <section class="grid">
     <article class="card">
       <div class="card-title"><small>АНАЛИЗ РЕЖИМА</small><span id="regime-tag" class="tag neutral">ОЖИДАНИЕ</span></div>
