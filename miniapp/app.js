@@ -35,7 +35,7 @@ setInterval(updateDataQuality,1000);
 
 function fmtTime(ms,interval){return new Date(ms).toLocaleString('ru-RU',interval==='1d'||interval==='1w'?{day:'2-digit',month:'2-digit'}:{hour:'2-digit',minute:'2-digit'});}
 function renderCandles(items){
-const svg=document.querySelector('#candle-chart');if(!items.length){svg.innerHTML='';return;}
+const svg=document.querySelector('#candle-chart');if(!items.length){svg.innerHTML='';const volumeSvg=document.querySelector('#volume-chart');if(volumeSvg)volumeSvg.innerHTML='';return;}
 const live=quoteIsFresh()?liveRows.get(activeSymbol):null,current=live?.price??items[items.length-1].close;
 const width=1000,height=340,pad={left:10,right:112,top:18,bottom:18},plotWidth=width-pad.left-pad.right;
 const lo=Math.min(...items.map(x=>x.low),current),hi=Math.max(...items.map(x=>x.high),current),spread=Math.max(hi-lo,hi*.0001),min=lo-spread*.07,max=hi+spread*.07;
@@ -46,6 +46,7 @@ const candles=items.map((c,i)=>{const x=pad.left+step*(i+.5),up=c.close>=c.open,
 const tagY=Math.max(3,Math.min(height-27,y(current)-12));
 const currentLine='<path class="current-price-line" d="M0 '+y(current).toFixed(2)+'H'+plotWidth+'"/><rect class="current-price-tag" x="'+(plotWidth+3)+'" y="'+tagY.toFixed(2)+'" width="104" height="24" rx="5"/><text class="current-price-text" x="'+(plotWidth+55)+'" y="'+(tagY+16).toFixed(2)+'">'+money.format(current)+'</text>';
 svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+candles+currentLine;
+renderVolumeChart(items);
 const first=items[0],last=items[items.length-1],periodPct=(last.close/first.open-1)*100,priceEl=document.querySelector('#chart-price');
 priceEl.firstChild.textContent='$'+money.format(current)+' ';
 const change=document.querySelector('#chart-change');
@@ -54,6 +55,16 @@ change.className=(live?live.change:periodPct)>=0?'up':'down';
 document.querySelector('#price-source').textContent=live?'ДАННЫЕ · BINGX':'ПОСЛЕДНЯЯ СВЕЧА';
 document.querySelector('#chart-axis').innerHTML='<span>'+fmtTime(first.time,activeInterval)+'</span><span>'+fmtTime(items[Math.floor(items.length/3)].time,activeInterval)+'</span><span>'+fmtTime(items[Math.floor(items.length*2/3)].time,activeInterval)+'</span><span>'+fmtTime(last.time,activeInterval)+'</span>';
 document.querySelector('#chart-detail').textContent='BingX OHLCV · '+items.length+' свечей · O '+money.format(last.open)+' H '+money.format(last.high)+' L '+money.format(last.low)+' C '+money.format(last.close)+' · линия показывает текущую цену рынка';
+}
+
+function renderVolumeChart(items){
+const svg=document.querySelector('#volume-chart');if(!svg)return;
+const width=1000,height=86,left=10,right=112,top=5,bottom=5,plotWidth=width-left-right,plotHeight=height-top-bottom;
+const values=items.map(c=>Number(c.volume)).filter(v=>Number.isFinite(v)&&v>=0),max=Math.max(0,...values);
+if(!values.length||max<=0){svg.innerHTML='<text x="10" y="48" class="volume-empty">ОБЪЁМ НЕДОСТУПЕН</text>';svg.setAttribute('viewBox','0 0 1000 86');return;}
+const step=plotWidth/items.length,barWidth=Math.max(1,Math.min(10,step*.68));
+const bars=items.map((c,i)=>{const v=Number(c.volume);if(!Number.isFinite(v)||v<0)return '';const barHeight=Math.max(v>0?1:0,(v/max)*plotHeight),x=left+step*(i+.5)-barWidth/2,y=top+plotHeight-barHeight,up=c.close>=c.open,color=up?'#35d6a0':'#ff6b7b';return '<rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+barWidth.toFixed(2)+'" height="'+barHeight.toFixed(2)+'" fill="'+color+'" opacity=".78" rx="1"/>';}).join('');
+svg.setAttribute('viewBox','0 0 1000 86');svg.innerHTML='<path class="volume-baseline" d="M0 '+(top+plotHeight)+'H'+plotWidth+'"/>'+bars+'<text x="'+(plotWidth+10)+'" y="13" class="volume-axis-label">ОБЪЁМ</text>';
 }
 function chartErrorLabel(error){const message=String(error?.message||'');if(message.includes('HTTP 404'))return 'маршрут свечей не найден на прокси';if(message.includes('HTTP 503')||message.includes('upstream_rate_limited'))return 'BingX временно ограничил запросы';if(message.includes('HTTP 502')||message.includes('upstream_'))return 'прокси не получил корректные свечи от BingX';if(message.includes('AbortError'))return 'истекло время ожидания ответа';if(message==='Failed to fetch'||message.includes('NetworkError'))return 'сетевая ошибка или блокировка соединения';return 'ошибка ответа ('+message.slice(0,70)+')';}
 async function loadLiveChart(){if(!document.querySelector('#view-chart').classList.contains('active'))return;if(chartRequestRunning){chartReloadPending=true;return;}chartRequestRunning=true;chartReloadPending=false;const requestedSymbol=activeSymbol,requestedInterval=activeInterval,status=document.querySelector('#chart-status');status.textContent='ЗАГРУЗКА';try{const payload=await getJson(apiUrl('/api/v1/klines',{symbol:requestedSymbol,interval:requestedInterval,limit:120}));if(payload.symbol!==requestedSymbol||payload.interval!==requestedInterval||!Array.isArray(payload.items)||payload.items.length<50)throw new Error('invalid_candle_response');const items=payload.items.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:Number(c.volume)})).filter(c=>Object.values(c).every(Number.isFinite)&&c.open>0&&c.high>=Math.max(c.open,c.close,c.low)&&c.low<=Math.min(c.open,c.close,c.high));if(items.length<50)throw new Error('insufficient_valid_candles');if(requestedSymbol!==activeSymbol||requestedInterval!==activeInterval)return;lastCandles=items;renderCandles(items);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');document.querySelector('#chart-detail').textContent='BingX OHLCV · '+items.length+' свечей · данные '+new Date(payload.observed_at||Date.now()).toLocaleTimeString('ru-RU')+' · последняя свеча может формироваться';}catch(error){if(requestedSymbol===activeSymbol&&requestedInterval===activeInterval){status.textContent='ГРАФИК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#chart-detail').textContent='Свечи не загружены: '+chartErrorLabel(error)+'. Нажмите «Повторить». Демо-график не показывается.';document.querySelector('#candle-chart').innerHTML='';document.querySelector('#chart-price').firstChild.textContent='— ';document.querySelector('#chart-change').textContent='—';}}finally{chartRequestRunning=false;if(chartReloadPending||requestedSymbol!==activeSymbol||requestedInterval!==activeInterval){chartReloadPending=false;loadLiveChart();}}}
