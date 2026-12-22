@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Deterministic paper-portfolio replay from verified, cost-complete trade outcomes.
+
+This module does not discover fills or infer TP/SL ordering. Its input must
+already contain independently verified entry/exit events and net R after
+fees, spread, slippage and funding. It is research-only and never places orders.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import isfinite
+from typing import Any, Iterable
+
+
+@dataclass(frozen=True)
+class Trade:
+    trade_id: str
+    symbol: str
+    entry_time_ms: int
+    exit_time_ms: int
+    stop_distance_pct: float
+    net_r: float
+    costs_complete: bool
+    outcome_verified: bool = True
+
+
+def _number(value: Any, field: str) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{field} must be a finite number") from exc
+    if not isfinite(result):
+        raise ValueError(f"{field} must be finite")
+    return result
+
+
+def parse_trade(raw: dict[str, Any]) -> Trade:
+    trade = Trade(
+        trade_id=str(raw.get("trade_id") or "").strip(),
+        symbol=str(raw.get("symbol") or "").strip().upper(),
+        entry_time_ms=int(raw.get("entry_time_ms") or 0),
+        exit_time_ms=int(raw.get("exit_time_ms") or 0),
+        stop_distance_pct=_number(raw.get("stop_distance_pct"), "stop_distance_pct"),
+        net_r=_number(raw.get("net_r"), "net_r"),
+        costs_complete=raw.get("costs_complete") is True,
+        outcome_verified=raw.get("outcome_verified") is True,
+    )
+    if not trade.trade_id or not trade.symbol:
+        raise ValueError("trade_id and symbol are required")
+    if trade.entry_time_ms <= 0 or trade.exit_time_ms <= trade.entry_time_ms:
+        raise ValueError(f"{trade.trade_id}: invalid entry/exit timestamps")
+    if not 0 < trade.stop_distance_pct < 100:
+        raise ValueError(f"{trade.trade_id}: stop_distance_pct must be in (0, 100)")
+    if not trade.costs_complete or not trade.outcome_verified:
+        raise ValueError(f"{trade.trade_id}: outcome or trading costs are not verified")
+    return trade
+
+
+def replay_portfolio(
+    rows: Iterable[dict[str, Any]],
+    *,
+    initial_equity: float = 100.0,
+    risk_pct: float = 1.0,
+    leverage_cap: float = 5.0,
+    max_margin_fraction: float = 0.8,
+) -> dict[str, Any]:
+    """Replay closed trades, reserving isolated margin while positions overlap.
+
+    Risk sizing is fixed as a fraction of realized equity at entry. net_r is
+    already net of all costs. Exits at a timestamp are processed before entries
+    at that same timestamp. Unfundable trades are rejected, never resized silently.
+    """
+    equity = _number(initial_equity, "initial_equity")
+    risk_pct = _number(risk_pct, "risk_pct")
+    leverage_cap = _number(leverage_cap, "leverage_cap")
+    max_margin_fraction = _number(max_margin_fraction, "max_margin_fraction")
+    if equity <= 0 or not 0 < risk_pct <= 100 or leverage_cap < 1:
+        raise ValueError("invalid equity, risk_pct or leverage_cap")
+    if not 0 < max_margin_fraction <= 1:
+        raise ValueError("max_margin_fraction must be in (0, 1]")
+
+    trades = [parse_trade(row) for row in rows]
+    ids = [trade.trade_id for trade in trades]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate trade_id")
+
+    events = []
+    for trade in trades:
+        events.append((trade.exit_time_ms, 0, trade))
+        events.append((trade.entry_time_ms, 1, trade))
+    events.sort(key=lambda event: (event[0], event[1], event[2].trade_id))
+
+    open_positions: dict[str, dict[str, float]] = {}
+    reserved_margin = 0.0
+    peak = equity
+    max_drawdown_pct = 0.0
+    closed = []
+    rejected = []
+    equity_curve = [{"time_ms": min((t.entry_time_ms for t in trades), default=0),
+                     "equity": round(equity, 8)}]
+
+    for timestamp, kind, trade in events:
+        if kind == 0:
+            position = open_positions.pop(trade.trade_id, None)
+            if position is None:
+                continue
+            reserved_margin -= position["margin"]
+            pnl = position["risk_budget"] * trade.net_r
+            equity += pnl
+            if equity <= 0:
+                equity = 0.0
+            peak = max(peak, equity)
+            drawdown = (peak - equity) / peak * 100 if peak > 0 else 100.0
+            max_drawdown_pct = max(max_drawdown_pct, drawdown)
+            closed.append({
+                "trade_id": trade.trade_id,
+                "symbol": trade.symbol,
+                "net_r": round(trade.net_r, 6),
+                "pnl": round(pnl, 8),
+                "equity_after": round(equity, 8),
+            })
+            equity_curve.append({"time_ms": timestamp, "equity": round(equity, 8)})
+            continue
+
+        risk_budget = equity * risk_pct / 100
+        notional = risk_budget / (trade.stop_distance_pct / 100)
+        margin = notional / leverage_cap
+        margin_limit = equity * max_margin_fraction
+        if equity <= 0 or margin + reserved_margin > margin_limit + 1e-9:
+            rejected.append({"trade_id": trade.trade_id, "reason": "INSUFFICIENT_FREE_MARGIN"})
+            continue
+        reserved_margin += margin
+        open_positions[trade.trade_id] = {
+            "risk_budget": risk_budget,
+            "notional": notional,
+            "margin": margin,
+        }
+
+    wins = sum(1 for item in closed if item["pnl"] > 0)
+    losses = sum(1 for item in closed if item["pnl"] < 0)
+    gross_profit = sum(item["pnl"] for item in closed if item["pnl"] > 0)
+    gross_loss = -sum(item["pnl"] for item in closed if item["pnl"] < 0)
+    net_pnl = equity - initial_equity
+    return {
+        "schema_version": 1,
+        "status": "CALCULATED" if closed else "NO_VERIFIED_TRADES",
+        "scope": "hypothetical paper portfolio from verified, cost-complete outcomes",
+        "assumptions": {
+            "initial_equity": initial_equity,
+            "risk_pct_of_realized_equity": risk_pct,
+            "leverage_cap": leverage_cap,
+            "max_margin_fraction": max_margin_fraction,
+            "sizing": "risk_budget / stop_distance; margin = notional / leverage_cap",
+            "net_r_definition": "input R multiple after fees, spread, slippage and funding",
+            "overlap_policy": "reserve isolated margin; reject when free margin is insufficient",
+            "drawdown_basis": "realized equity only; intratrade mark-to-market drawdown unavailable",
+        },
+        "trade_count": len(closed),
+        "rejected_trade_count": len(rejected),
+        "open_unclosed_count": len(open_positions),
+        "win_rate_pct": round(wins / len(closed) * 100, 4) if closed else None,
+        "profit_factor": round(gross_profit / gross_loss, 6) if gross_loss else (None if not gross_profit else "INF"),
+        "net_pnl": round(net_pnl, 8),
+        "net_return_pct": round(net_pnl / initial_equity * 100, 6),
+        "final_equity": round(equity, 8),
+        "max_realized_drawdown_pct": round(max_drawdown_pct, 6),
+        "closed_trades": closed,
+        "rejected_trades": rejected,
+        "equity_curve": equity_curve,
+        "limitations": [
+            "This calculator does not establish whether an entry was executable.",
+            "Only independently verified closed outcomes with complete costs are accepted.",
+            "Open positions are excluded from final equity and reported separately.",
+            "Drawdown excludes unrealized intratrade price movement.",
+            "This is not actual account performance or a promise of future returns.",
+        ],
+    }
