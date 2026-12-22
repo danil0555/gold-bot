@@ -20,7 +20,7 @@ async function cachedFetch(requestUrl,cacheKey,headers,ctx,transform){const cach
 export default {async fetch(request,env,ctx){const url=new URL(request.url),origin=request.headers.get("Origin")||"",headers=corsHeaders(origin,env.APP_ORIGIN||"");if(request.method==="OPTIONS"){if(!origin||origin!==(env.APP_ORIGIN||""))return json({error:"origin_not_allowed"},403,headers);return new Response(null,{status:204,headers});}if(request.method!=="GET")return json({error:"not_found"},404,headers);if(!env.APP_ORIGIN||origin!==env.APP_ORIGIN)return json({error:"origin_not_allowed"},403,headers);
 // Private signal API: fixed upstream, strict path allowlist, no caching, no redirects.
 if(url.pathname.startsWith("/api/v1/me/signals")){
-const signalPath=/^\/api\/v1\/me\/signals\/(?:active|history|\\d+(?:\/events)?)$/.test(url.pathname);
+const signalPath=/^\/api\/v1\/me\/signals\/(?:active|history|[0-9]+(?:\/events)?)$/.test(url.pathname);
 if(!signalPath)return json({error:"not_found"},404,{...headers,"Cache-Control":"no-store, private"});
 if(!env.FADEHOST_API_ORIGIN)return json({error:"signal_api_upstream_not_configured"},503,{...headers,"Cache-Control":"no-store, private"});
 let upstreamBase;try{upstreamBase=new URL(env.FADEHOST_API_ORIGIN);}catch(_){return json({error:"signal_api_upstream_invalid"},503,{...headers,"Cache-Control":"no-store, private"});}
