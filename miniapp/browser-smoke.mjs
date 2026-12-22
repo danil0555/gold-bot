@@ -26,13 +26,7 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 const now=Date.now();
-await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
-  if(process.env.LIVE_PROXY==="1"){
-    const upstream=await fetch(route.request().url(),{headers:{Origin:"https://danil0555.github.io",Accept:"application/json"},signal:AbortSignal.timeout(15000)});
-    const body=await upstream.text();
-    await route.fulfill({status:upstream.status,headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin","Content-Type":upstream.headers.get("content-type")||"application/json"},body});
-    return;
-  }
+if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(url.pathname==="/api/v1/ticker"){
     payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
@@ -46,7 +40,7 @@ await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.
   await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
 try{
-  await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
+  await page.goto(process.env.LIVE_PROXY==="1"?"https://danil0555.github.io/gold-bot/":base+"/index.html",{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){throw new Error("Ticker did not load. status="+await page.locator("#data-status").textContent()+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
   const ticker=await page.locator("#ticker article b").first().textContent();
   if(!ticker||ticker==="—")throw new Error("Ticker UI did not render fixture price");
