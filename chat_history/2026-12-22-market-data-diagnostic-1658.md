@@ -17,3 +17,5 @@
 ## CI and safety
 - PR #268 merged as 9d4cbe51df7165c0a6639ae0aa41a747df4c74ad; action SHA pins: setup-python v6.1.0 83679a892e2d95755f2dac6acb0bfd1e9ac5d548, upload-artifact v7.0.1 043fb46d1a93c77aae656e7c1c64a875d1fc6a0a; global market-data concurrency and marker-gated push trigger verified from merged workflow. No duplicate PR #268 or #260.
 - No production main.py, DB, strategy, risk, secrets, FadeHost, deployment or order changes.
+
+Follow-up checkpoint at 17:00 Moscow: run #51076103572 syntax passed; collector step active, artifact upload pending. The same-chat one-time follow-up is scheduled for 17:20 Moscow. PR #268 exact-head CI #51072549830 passed; merged workflow pins, global concurrency and marker gate verified.
