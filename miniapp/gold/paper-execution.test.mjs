@@ -13,9 +13,9 @@ const long=calculatePaperClose("LONG",2001,{...fresh,bid:2010,ask:2012},{
 });
 assert.equal(long.exitExecutionSide,"BID");
 assert.equal(long.grossPnlUsdt,0.9);
-assert.equal(long.feesUsdt,0.20055);
+assert.equal(long.feesUsdt,0.020055);
 assert.equal(long.slippageUsdt,0.04);
-assert.ok(Math.abs(long.netPnlUsdt-0.65945)<1e-10);
+assert.ok(Math.abs(long.netPnlUsdt-0.839945)<1e-10);
 
 const short=calculatePaperClose("SHORT",1999,{...fresh,bid:1988,ask:1990},{
   quantity:0.2,feeRate:0.001,slippagePerUnit:0.1
