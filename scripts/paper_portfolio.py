@@ -82,7 +82,7 @@ def replay_portfolio(
     max_concurrent_positions: int = 3,
     max_positions_per_symbol: int = 1,
 ) -> dict[str, Any]:
-    """Replay closed trades, reserving isolated margin while positions overlap.
+    """Replay verified closed trades, reserving isolated margin while positions overlap.
 
     Risk sizing is fixed as a fraction of realized equity at entry. net_r is
     already net of all costs. Exits at a timestamp are processed before entries
@@ -175,7 +175,6 @@ def replay_portfolio(
         }
 
     wins = sum(1 for item in closed if item["pnl"] > 0)
-    losses = sum(1 for item in closed if item["pnl"] < 0)
     gross_profit = sum(item["pnl"] for item in closed if item["pnl"] > 0)
     gross_loss = -sum(item["pnl"] for item in closed if item["pnl"] < 0)
     wins_r = [item["net_r"] for item in closed if item["net_r"] > 0]
@@ -217,14 +216,14 @@ def replay_portfolio(
         },
         "trade_count": len(closed),
         "rejected_trade_count": len(rejected),
-        "open_unclosed_count": len(open_positions),
         "win_rate_pct": round(wins / len(closed) * 100, 4) if closed else None,
         "expectancy_r": round(sum(item["net_r"] for item in closed) / len(closed), 6) if closed else None,
         "average_win_r": round(sum(wins_r) / len(wins_r), 6) if wins_r else None,
         "average_loss_r": round(sum(losses_r) / len(losses_r), 6) if losses_r else None,
         "max_losing_streak": max_losing_streak,
         "monthly_returns": monthly_returns,
-        "profit_factor": round(gross_profit / gross_loss, 6) if gross_loss else (None if not gross_profit else "INF"),
+        "profit_factor": round(gross_profit / gross_loss, 6) if gross_loss else None,
+        "profit_factor_status": "CALCULATED" if gross_loss else ("NO_LOSSES" if gross_profit else "NO_PROFIT_OR_LOSS"),
         "net_pnl": round(net_pnl, 8),
         "net_return_pct": round(net_pnl / initial_equity * 100, 6),
         "final_equity": round(equity, 8),
@@ -235,7 +234,7 @@ def replay_portfolio(
         "limitations": [
             "This calculator does not establish whether an entry was executable.",
             "Only independently verified closed outcomes with complete costs are accepted.",
-            "Open positions are excluded from final equity and reported separately.",
+            "Only closed outcomes are accepted; open positions are not simulated.",
             "Drawdown excludes unrealized intratrade price movement.",
             "This is not actual account performance or a promise of future returns.",
         ],
