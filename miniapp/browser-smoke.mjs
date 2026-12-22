@@ -48,9 +48,14 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
-  await page.waitForFunction(()=>document.querySelectorAll("#volume-chart rect").length>0,null,{timeout:10000});
-  const volumeBars=await page.locator("#volume-chart rect").count();
-  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
+  let volumeBars=0;
+  // The published GitHub Pages app is intentionally not updated by this research PR.
+  // Check the new volume histogram only in isolated fixtures for the candidate branch.
+  if(process.env.LIVE_PROXY!=="1"){
+    await page.waitForFunction(()=>document.querySelectorAll("#volume-chart rect").length>0,null,{timeout:10000});
+    volumeBars=await page.locator("#volume-chart rect").count();
+    if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
+  }
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
