@@ -58,3 +58,9 @@ Continue project work while the four-hour public market-data pilot runs. The use
 - API listener startup default is `ENABLE_SIGNAL_API=false`; merge does not start the listener by default. No FadeHost configuration, API enablement, DB migration/write, outcome writer, strategy/risk change or intentional restart/deploy was performed.
 - Paper portfolio fail-closed change: if a gap-through-stop or unmodelled-liquidation result is excluded, status is `INCOMPLETE_UNMODELLED_OUTCOMES`; headline net return, final equity and drawdown are null. Tests assert this.
 - After merge, main branch SHA is `5e8d53c82d8e26a339cc4caff2b7b8edad578c79`. CI was validated against the identical tree on the PR head; the squash merge commit itself did not trigger the Python workflow because its push filter excludes main.
+
+## CI workflow security follow-up
+- PR #253 was merged as `e3558f74aaff5fdeceb9d4b7d306150f89353147`: pinned actions in the two new research workflows and disabled checkout credential persistence. Their API, paper portfolio and full Python CI all passed on exact head `a7e711b68237b6485dc1c082e53016d8b12bb026`.
+- The repository-wide Actions audit still fails on pre-existing workflows (including Python validation, static Pages, Mini App publish/Worker deploy, historical probes, replay and capture workflows) due to unpinned actions and other warnings. The two research workflows added with PR #252 no longer appear in the audit's unpinned-action findings.
+- PR #254 https://github.com/danil0555/gold-bot/pull/254 is open to harden the frequently used Python validation workflow: pin checkout/setup-python/upload-artifact, disable checkout credential persistence, restrict permissions to contents: read, and name the job. Exact-head Python CI run `51063490565` is queued; do not merge until it completes successfully.
+- No production runtime/deployment changes were made in these CI-only follow-ups.
