@@ -289,7 +289,7 @@ def test_ws_subscription_diagnostics_show_ack_counts_and_stream_epoch():
         "stream_epoch": 3,
     })
 
-    assert "Подписки WS (подтверждено): 14/14" in rendered
+    assert "Подписки потока (подтверждено): 14/14" in rendered
     assert "Поколение потока WS: 3" in rendered
     assert "не гарантирует полноту потока данных" in rendered
 
@@ -301,7 +301,7 @@ def test_ws_subscription_diagnostics_handle_missing_and_invalid_values():
         "stream_epoch": -2,
     })
 
-    assert "Подписки WS (подтверждено): 0/0" in rendered
+    assert "Подписки потока (подтверждено): 0/0" in rendered
     assert "Поколение потока WS: 0" in rendered
 
 
@@ -377,7 +377,7 @@ def test_ws_trade_diagnostics_count_duplicates_reordering_and_late_events(monkey
     rendered = main.format_ws_trade_quality_diagnostics(
         main.ws_status, main.ws_symbol_diagnostics
     )
-    assert "Дубликаты WS: 1" in rendered
+    assert "Повторы в потоке: 1" in rendered
     assert "Опоздавшие сделки (отброшены): 1" in rendered
     assert "BTC-USDT" in rendered
 
