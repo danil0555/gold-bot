@@ -2005,7 +2005,7 @@ def signal_text(signal, balance_usdt: float | None = None):
             f"<b>Подтверждение:</b> {html.escape(str(signal.get('confirmation_rule') or 'Дождаться подтверждения на 5м.'))}\n"
         )
     direction = "ПОКУПКА" if is_long_side(signal["side"]) else "ПРОДАЖА"
-    indicator = "🟢" if direction == "LONG" else "🔴"
+    indicator = "🟢" if is_long_side(signal["side"]) else "🔴"
     symbol = html.escape(str(signal["symbol"]))
     return (
         f"{indicator} <b>{direction} — {symbol}</b>\n"
