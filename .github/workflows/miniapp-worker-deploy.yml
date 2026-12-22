@@ -25,6 +25,8 @@ jobs:
     if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_worker_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: miniapp-worker-production
     steps:
       - name: Checkout isolated Mini App branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,13 +39,13 @@ jobs:
           node --check miniapp/worker/src/index.js
           node miniapp/worker/test.mjs
 
-      - name: Require Cloudflare credentials without printing them
+      - name: Require Cloudflare environment credentials without printing them
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$CF_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
-          test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
+          test -n "$CF_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN in the miniapp-worker-production environment"; exit 1; }
+          test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in the miniapp-worker-production environment"; exit 1; }
 
       - name: Deploy read-only market proxy
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
