@@ -76,3 +76,13 @@ The browser uses `textContent` for signal values and toast content. Copy operati
 - Exact-head push validation for `9365616` succeeded: JavaScript syntax, live read-only market proxy smoke test, static asset/API/security assertions. Run: https://github.com/danil0555/gold-bot/actions/runs/51150159258. Chromium/WebKit steps are skipped on push by workflow design; they are not yet verified for the toast relocation.
 - PR #277 remains open against `research/telegram-mini-app`. Its latest head was `402ae87` at last check and has no Actions run for that SHA. The old failing browser run tests an earlier SHA and is not evidence about the fixed toast. Do not merge until a fresh pull-request browser run tests the current source.
 - Pages publication is not performed. The user must run the manual publication workflow after review. No production `main`, Strategy B, DB, FadeHost, Worker deployment, risk settings, or order behavior changed.
+
+
+## Browser regression execution path — 2026-12-22
+
+The PR synchronize event did not produce a new Actions run for the corrected PR head, so the old failing browser run could not be reused. To avoid waiting on that event, the deterministic browser regression suite was copied into the research branch and the existing Mini App validation workflow was adjusted to run Chromium and mobile WebKit fixtures on pushes to `research/telegram-mini-app`. This is test/CI infrastructure only; Pages publication remains separately gated and the workflow does not deploy the Worker.
+
+- Browser fixture suite includes foreground toast visibility/navigation, LONG/SHORT + LEVEL details, exact levels, no trading endpoint requests, and two-page signal-history pagination.
+- Research branch workflow update: `0c4265d`.
+- Browser regression run: https://github.com/danil0555/gold-bot/actions/runs/51150518612 — pending at documentation time. Do not mark browser validation as passed until both Chromium and WebKit steps complete successfully.
+- The initial static push run after app-only pagination commit failed because the HTML control had not yet been committed; the subsequent exact HTML+JS commit run `51150159258` passed static/API/security and live read-only proxy checks.
