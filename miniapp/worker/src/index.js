@@ -62,6 +62,38 @@ items.sort((a,b)=>a.time-b.time);
 return {source:"BingX public GOLD(XAU) USDⓢ-M klines",symbol:GOLD_SYMBOL,interval,observed_at:new Date().toISOString(),items};
 });
 }
+if(url.pathname==="/api/v1/gold/quote"){
+// Verify the fixed contract against BingX metadata before exposing executable Bid/Ask.
+const contractResponse=await cachedFetch(CONTRACTS_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL),new Request(new URL("/api/v1/gold/contract",request.url)),headers,ctx,payload=>{
+const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]);
+const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);
+if(!row)return {error:"gold_contract_not_listed",symbol:GOLD_SYMBOL};
+return {symbol:row.symbol,status:row.status??null};
+});
+if(!contractResponse.ok)return contractResponse;
+const contract=await contractResponse.json();
+if(contract.symbol!==GOLD_SYMBOL)return json({error:"gold_contract_not_verified"},503,headers);
+const key=new Request(new URL("/api/v1/gold/quote",request.url));
+const cache=caches.default,cached=await cache.match(key);
+if(cached){const payload=await cached.json();return json(payload,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"HIT"});}
+const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6000);
+try{
+const upstream=await fetch(DEPTH_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL)+"&limit=5",{method:"GET",headers:{"Accept":"application/json"},signal:controller.signal});
+if(!upstream.ok){if(upstream.status===418||upstream.status===429)return rateLimitCooldown(cache,key,headers,"http_"+upstream.status);return json({error:"upstream_http_error",upstream_status:upstream.status},502,headers);}
+const payload=await upstream.json();
+if(String(payload.code)==="100410")return rateLimitCooldown(cache,key,headers,"bingx_100410");
+if(String(payload.code)!=="0"||!payload.data||!Array.isArray(payload.data.bids)||!Array.isArray(payload.data.asks))return json({error:"invalid_gold_quote_payload"},502,headers);
+const clean=rows=>rows.map(level=>[Number(level[0]),Number(level[1])]).filter(x=>Number.isFinite(x[0])&&x[0]>0&&Number.isFinite(x[1])&&x[1]>0);
+const bids=clean(payload.data.bids),asks=clean(payload.data.asks),observedMs=Number(payload.data.T);
+if(!bids.length||!asks.length)return json({error:"missing_gold_best_bid_ask"},502,headers);
+if(!Number.isFinite(observedMs)||observedMs<=0)return json({error:"missing_gold_quote_timestamp"},502,headers);
+const bestBid=Math.max(...bids.map(x=>x[0])),bestAsk=Math.min(...asks.map(x=>x[0]));
+if(bestAsk<bestBid)return json({error:"crossed_gold_order_book"},502,headers);
+const result={source:"BingX public GOLD(XAU) USDⓢ-M order book",symbol:GOLD_SYMBOL,bid:bestBid,ask:bestAsk,bid_size:bids.find(x=>x[0]===bestBid)[1],ask_size:asks.find(x=>x[0]===bestAsk)[1],exchange_timestamp:observedMs,observed_at:new Date().toISOString(),timestamp_source:"bingx_exchange_event_time"};
+ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=1, s-maxage=1"}})));
+return json(result,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"MISS"});
+}catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}
+}
 if(url.pathname==="/api/v1/gold/depth"){
 const limit=Number(url.searchParams.get("limit")||"20");
 if(![5,10,20,50,100].includes(limit))return json({error:"invalid_gold_depth_parameters"},400,headers);
