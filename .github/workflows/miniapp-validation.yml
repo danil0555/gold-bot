@@ -75,6 +75,16 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
+  # Regression guard for the Mini App boot failure: state must exist before startup,
+  # and loadOrderBook must remain async because it awaits the Worker response.
+  depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];"
+  startup = "renderMarkets();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
+  async_loader = "async function loadOrderBook(){"
+  assert js.count(depth_state) == 1, "Order-book state must be declared exactly once"
+  assert depth_state in js and js.index(depth_state) < js.index(startup), "Order-book state must be initialized before startup"
+  assert js.count(async_loader) == 1, "loadOrderBook must be declared exactly once as async"
+  assert js.index(startup) < js.index(async_loader), "Startup call ordering changed unexpectedly"
+  assert "function loadOrderBook(){" not in js, "loadOrderBook lost async and would fail at await"
           worker = (root / "worker/src/index.js").read_text()
           worker_readme = (root / "worker/README.md").read_text()
           deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
