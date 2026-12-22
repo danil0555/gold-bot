@@ -2020,7 +2020,7 @@ def signal_text(signal, balance_usdt: float | None = None):
         f"<b>Цель:</b> <code>{format_price(tp)}</code>  ({TP2_R}R)\n"
         "━━━━━━━━━━━━━━━━━━\n"
         f"{position_size_text(signal, balance_usdt)}"
-        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Net RR:</b> {display_net_rr:.2f}\n"
+        f"<b>{'RR (худшая точка зоны)' if signal.get('entry_mode') == 'level' else 'RR'}:</b> {display_rr:.2f}  |  <b>Чистое RR:</b> {display_net_rr:.2f}\n"
         f"<b>Спред:</b> {spread:.3f}%  |  <b>Текущая цена:</b> <code>{format_price(live_price)}</code>\n"
         f"<b>Вход:</b> {mode}\n"
         f"<b>Сигнал действителен до:</b> {validity} МСК\n"
@@ -2743,7 +2743,7 @@ async def settings_handler(message: Message):
     await message.answer(
         "⚙️ <b>Параметры стратегии</b>\n\n"
         "Рынок: <b>фьючерсы USDT-M</b>\n"
-        f"Стратегия B: <b>активна</b> | C/D/E: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
+        f"Стратегия Б: <b>активна</b> | доп. стратегии В/Г/Д: <b>{'включены' if ENABLE_ADDON_STRATEGIES else 'выключены'}</b>\n"
         f"Расчётный риск: <b>{RISK_PERCENT:.1f}%</b> на каждый сигнал\n"
         f"Плечо для расчётов: <b>{FUTURES_LEVERAGE}×</b>\n"
         f"Сохранённый торговый баланс: <b>{(get_user_balance(message.from_user.id) or 0):,.2f} USDT</b> "
@@ -2846,7 +2846,7 @@ async def system_status_handler(message: Message):
     await message.answer(
         f"🖥 <b>Голд Бот v{BOT_VERSION}</b>\n\n"
         "Режим: <b>скальпинг фьючерсов USDT-M</b>\n"
-        f"Стратегия B: <b>активна</b> | C/D/E: <b>{'активны' if ENABLE_ADDON_STRATEGIES else 'выключены по умолчанию'}</b>\n"
+        f"Стратегия Б: <b>активна</b> | В/Г/Д: <b>{'активны' if ENABLE_ADDON_STRATEGIES else 'выключены по умолчанию'}</b>\n"
         "Реальные ордера: <b>отключены</b>\n"
         "Сопровождение сделок: <b>удалено</b>\n"
         f"API BingX: {html.escape(str(system_status.get('api_status', '—')))}\n"
