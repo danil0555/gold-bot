@@ -1,6 +1,7 @@
 const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";
 const GOLD_INTERVALS = new Set(["1m","3m","5m","15m"]);
 const CONTRACTS_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
+const GOLD_SCHEDULE_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
 const ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
 const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
@@ -65,6 +66,14 @@ items.sort((a,b)=>a.time-b.time);
 return {source:"BingX public GOLD(XAU) USDⓢ-M klines",symbol:GOLD_SYMBOL,interval,observed_at:new Date().toISOString(),items};
 });
 }
+if(url.pathname==="/api/v1/gold/schedule"){
+return cachedFetch(GOLD_SCHEDULE_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL),new Request(new URL("/api/v1/gold/schedule",request.url)),headers,ctx,payload=>{
+const rows=Array.isArray(payload.data)?payload.data:[];const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);
+if(!row)return {error:"gold_schedule_not_available",symbol:GOLD_SYMBOL};
+if(!["open","close","pause"].includes(row.marketStatus))return {error:"invalid_gold_market_status",market_status:row.marketStatus??null};
+return {source:"BingX public TradFi trading schedule",symbol:row.symbol,contract_type:row.contractType??null,market_status:row.marketStatus,time_zone:row.timeZone??null,update_time:row.updateTime??null,sessions:Array.isArray(row.sessions)?row.sessions:[]};
+});
+}
 if(url.pathname==="/api/v1/gold/quote"){
 // Verify the fixed contract against BingX metadata before exposing executable Bid/Ask.
 const contractResponse=await cachedFetch(CONTRACTS_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL),new Request(new URL("/api/v1/gold/contract",request.url)),headers,ctx,payload=>{
@@ -77,6 +86,9 @@ return {symbol:row.symbol,status:Number(row.status)};
 if(!contractResponse.ok)return contractResponse;
 const contract=await contractResponse.json();
 if(contract.symbol!==GOLD_SYMBOL)return json({error:"gold_contract_not_verified"},503,headers);
+const scheduleResponse=await cachedFetch(GOLD_SCHEDULE_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL),new Request(new URL("/api/v1/gold/schedule",request.url)),headers,ctx,payload=>{const rows=Array.isArray(payload.data)?payload.data:[];const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);if(!row)return {error:"gold_schedule_not_available",symbol:GOLD_SYMBOL};if(!["open","close","pause"].includes(row.marketStatus))return {error:"invalid_gold_market_status",market_status:row.marketStatus??null};return {symbol:row.symbol,market_status:row.marketStatus};});
+if(!scheduleResponse.ok)return scheduleResponse;
+const schedule=await scheduleResponse.json();if(schedule.market_status!=="open")return json({error:"gold_market_not_open",market_status:schedule.market_status,symbol:GOLD_SYMBOL},503,headers);
 const key=new Request(new URL("/api/v1/gold/quote",request.url));
 const cache=caches.default,cached=await cache.match(key);
 if(cached){const payload=await cached.json();return json(payload,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"HIT"});}
