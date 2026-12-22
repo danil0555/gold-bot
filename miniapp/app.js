@@ -3,6 +3,7 @@ const intervals=[['1m','1М'],['5m','5М'],['15m','15М'],['30m','30М'],['1h','
 const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
 let liveRows=new Map(),tickerRequestRunning=false,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol='BTC-USDT',lastCandles=[];
 let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
+function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
 const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
