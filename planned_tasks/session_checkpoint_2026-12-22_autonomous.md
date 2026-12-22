@@ -103,3 +103,16 @@ Sources:
 - CryptoDataDownload: https://www.cryptodatadownload.com/data/
 
 Decision: do not download a huge 2010+ universe blindly. First build a per-market coverage catalog with start/end dates, venue, market type, timeframe, missing intervals, licence and checksum; then define separate comparable universes for spot and futures.
+
+## Capture quality gate implemented and validated — 2026-12-22
+
+- Research branch: `research/capture-quality-gate`.
+- Commit with implementation: `e96adc82cc7775293896a96de331444e4ac43f66`.
+- Follow-up CI/test-list commit: `636bb10a18addee7285344e6fec6736fe8d82ee5`.
+- Exact-head workflow run [#51017283475](https://github.com/danil0555/gold-bot/actions/runs/51017283475): **SUCCESS**.
+- Test evidence from logs: existing deterministic research suite **245 passed**; dedicated capture quality audit suite **4 passed**; EVAA source audit suite **5 passed**. Python compile and safe-default import checks passed.
+- New audit reports GO / LIMITED / NO-GO, capture-duration coverage, per-symbol BookTicker continuity, minute-feature coverage, closed REST candle coverage, OHLCV validation, WS candle coverage separately, SQLite integrity and REST rate-limit event counts.
+- Microstructure event study can now select `--candle-source rest` or `--candle-source ws`; sources are never blended.
+- No production code, bot DB, Strategy B, risk settings or real trading changed.
+- Current four-hour collector run [#51013211483](https://github.com/danil0555/gold-bot/actions/runs/51013211483) remains active: syntax preflight passed; collector job is still collecting; artifact not yet uploaded. At 12:03 MSK it had been running about 23 minutes. Do not start a duplicate.
+- Once artifact arrives: run the quality audit first. Only if it is GO or LIMITED with explicit limitations should the selected REST source be used for event-study analysis; keep WS results separate.
