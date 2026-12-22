@@ -232,3 +232,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 /* Keep the volume histogram compact despite the main chart's minimum height. */
 .chart-scroll #volume-chart{height:68px!important;min-height:0!important;max-height:68px!important}
 @media(max-width:390px){.chart-scroll #volume-chart{height:56px!important;min-height:0!important;max-height:56px!important}}
+
+/* Объём: отдельная строка последней свечи и подсказки для столбцов. */
+.volume-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px 7px;color:#91a2b7;font-size:8px;font-weight:800;letter-spacing:.7px}
+.volume-chart-head span:last-child{color:#d8b66c;text-align:right;font-variant-numeric:tabular-nums}
