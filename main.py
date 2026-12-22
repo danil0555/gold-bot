@@ -3017,7 +3017,7 @@ async def on_startup() -> None:
     http_session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30))
     bot = Bot(token=BOT_TOKEN)
     await refresh_contract_specs()
-    if os.getenv("ENABLE_SIGNAL_API", "true").strip().lower() in {"1", "true", "yes", "on"}:
+    if os.getenv("ENABLE_SIGNAL_API", "false").strip().lower() in {"1", "true", "yes", "on"}:
         try:
             signal_api_runner = await start_signal_api(DB_PATH, BOT_TOKEN)
         except Exception:
