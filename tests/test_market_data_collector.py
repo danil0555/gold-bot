@@ -487,3 +487,30 @@ def test_ws_t_only_kline_diagnostics_track_timestamp_progress_and_persistence():
         assert stats["last_T_minute_aligned"] is True
     finally:
         agg.close()
+
+
+def test_t_only_kline_persists_when_next_minute_arrives_before_two_second_grace(monkeypatch):
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute_open = 1_800_000_000_000
+        # The next minute has begun only one second ago; the exchange's new T
+        # is sufficient evidence that the prior minute is closed.
+        now_ms = minute_open + 61_000
+        monkeypatch.setattr("scripts.market_data_collector.time.time", lambda: now_ms / 1000)
+        first = {
+            "T": minute_open,
+            "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+        }
+        next_minute = {
+            "T": minute_open + 60_000,
+            "o": "102", "h": "104", "l": "101", "c": "103", "v": "8",
+        }
+        assert agg.save_candle("BTC-USDT", first) is True
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+        assert agg.save_candle("BTC-USDT", next_minute) is True
+        row = agg.db.execute(
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed FROM minute_candles"
+        ).fetchone()
+        assert row == (minute_open, minute_open + 59_999, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
+    finally:
+        agg.close()
