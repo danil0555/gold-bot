@@ -51,3 +51,8 @@ A deterministic test covers per-symbol accepted/rejected counters and receive-ga
 ## Next controlled capture
 
 After the instrumentation CI passes, repeat a shorter 60–90 minute read-only capture for BTC/ETH/SOL to determine whether SOL messages are absent upstream or rejected by parsing/normalization. Do not spend another four hours until the short diagnostic run explains the SOL gap. Keep REST calls at a conservative shared pace; the 34 rate-limit responses show the current polling plan is too aggressive for the observed BingX limit. The current pilot is useful for data-pipeline diagnostics, not strategy selection.
+
+
+## Follow-up capture
+
+A one-hour diagnostic workflow has been added on this research branch. The current commit launches it after the Python validation job passes. It uses the updated per-symbol BookTicker diagnostics and the corrected T-only WebSocket candle finalization path. This remains public read-only market-data collection; it does not touch production services or trading.
