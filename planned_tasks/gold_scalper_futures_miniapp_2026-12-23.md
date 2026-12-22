@@ -249,3 +249,7 @@
 - Первый прогон после quote freshness guard показал: Chromium и mobile WebKit smoke проходят; Worker tests, GOLD engine и paper-ledger tests прошли. Затем `paper-execution.test.mjs` упал на строгом сравнении floating-point `0.04000000000000001` с `0.04`.
 - Исправлены проверки вычислений в тесте на сравнение с допуском `1e-10`; расчётная логика не менялась. Это тестовая коррекция, не изменение торговой математики.
 - В тот же workflow позже добавлен `paper-storage.test.mjs`; новый exact-head push run должен подтвердить полный набор тестов. До его завершения CI для текущего HEAD не считается зелёным.
+### Исправление упаковки GOLD для GitHub Pages — 2026-12-23
+- Exact-head static/security validation выявил не торговую ошибку, а рассинхронизацию: GOLD module добавлен в Mini App и CI проверяет его наличие, но ручной Pages artifact собирал только корневые `index.html`, `styles.css`, `app.js`, не включая каталог `miniapp/gold`.
+- Исправлен `.github/workflows/miniapp-pages.yml`: сборка публичного статического артефакта теперь копирует `miniapp/gold` в `_site/gold`. Worker source, секреты и внутренние документы по-прежнему не включаются.
+- Важно: это только корректировка состава будущего артефакта. Публикация не запускалась; workflow по-прежнему требует явного ручного подтверждения и работает только для `research/telegram-mini-app`.
