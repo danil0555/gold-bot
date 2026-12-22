@@ -92,6 +92,7 @@ jobs:
               sys.exit("Integrity failed or a symbol has no persisted closed WS candles")
           if any(invalid.values()):
               sys.exit("Invalid OHLCV rows detected")
+          PY
 
       - name: Upload market-data pilot and audit report
         if: always()
