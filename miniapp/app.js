@@ -41,7 +41,14 @@ function renderEndpointDiagnostics(){
  const show=(id,path,maxAge)=>{const el=document.querySelector('#'+id);if(!el)return;const item=endpointHealth.get(path);if(!item){el.textContent='ОЖИДАНИЕ';el.className='diag-state pending';return;}const age=Math.max(0,now-item.at)/1000;if(!item.ok){el.textContent='СБОЙ · '+item.error;el.className='diag-state bad';return;}if(age>maxAge){el.textContent='УСТАРЕЛО · '+Math.floor(age)+' С';el.className='diag-state warn';return;}el.textContent='РАБОТАЕТ · '+Math.floor(age)+' С НАЗАД';el.className='diag-state good';};
  const proxy=document.querySelector('#diag-proxy');if(proxy){const failed=lastApiErrorAt&&(!lastApiOkAt||lastApiErrorAt>lastApiOkAt);proxy.textContent=!lastApiOkAt?'ОЖИДАНИЕ':failed?'ПОСЛЕДНИЙ ЗАПРОС НЕ УДАЛСЯ':'РАБОТАЕТ';proxy.className='diag-state '+(!lastApiOkAt?'pending':failed?'bad':'good');}
  show('diag-ticker','/api/v1/ticker',35);show('diag-klines','/api/v1/klines',150);if(document.querySelector('#view-flow')?.classList.contains('active'))show('diag-depth','/api/v1/depth',20);else{const depthDiag=document.querySelector('#diag-depth');if(depthDiag){depthDiag.textContent='ПАУЗА · ВКЛАДКА ЗАКРЫТА';depthDiag.className='diag-state pending';}}
- const signals=document.querySelector('#diag-signals');if(signals){signals.textContent='РАБОЧИЙ БОТ НЕ ПОДКЛЮЧЁН · SIM ОТДЕЛЬНО';signals.className='diag-state pending';}
+ const signals=document.querySelector('#diag-signals');if(signals){
+  const active=endpointHealth.get('/api/v1/me/signals/active'),history=endpointHealth.get('/api/v1/me/signals/history');
+  const latest=[active,history].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+  if(!latest){signals.textContent='ОТКРОЙТЕ ВКЛАДКУ «СИГНАЛЫ»';signals.className='diag-state pending';}
+  else if(!latest.ok){signals.textContent='СБОЙ · '+latest.error;signals.className='diag-state bad';}
+  else if(now-latest.at>90000){signals.textContent='УСТАРЕЛО · '+Math.floor((now-latest.at)/1000)+' С';signals.className='diag-state warn';}
+  else{signals.textContent='ЗАЩИЩЁННЫЙ API · РАБОТАЕТ';signals.className='diag-state good';}
+ }
 }
 setInterval(updateDataQuality,1000);
 
@@ -162,7 +169,7 @@ async function loadBotSignals(){
  const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list');
  try{
   const initData=window.Telegram?.WebApp?.initData||'';
-  if(!initData){status.textContent='Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.';return;}
+  if(!initData){const error=new Error('Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.');recordEndpoint('/api/v1/me/signals/'+signalState,false,error);status.textContent=error.message;return;}
   if(!API_BASE)throw new Error('proxy_not_configured');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
   let response;
@@ -172,8 +179,9 @@ async function loadBotSignals(){
   if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
   if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
   const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
+  recordEndpoint('/api/v1/me/signals/'+signalState,true,null);
   announceNewSignals(payload.items);renderBotSignals(payload.items);status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · получено '+payload.items.length+' · личный защищённый доступ';
- }catch(error){status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}
+ }catch(error){recordEndpoint('/api/v1/me/signals/'+signalState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}
  finally{signalBusy=false;}
 }
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
