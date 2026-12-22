@@ -145,3 +145,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 16:27 — Слияния, публикация Mini App и аудит сборов](2026-12-22-merge-and-capture-status.md) — PR #258 в main, Mini App опубликован, часовой диагностический сбор ещё выполняется.
 
 - [2026-12-22 16:41 — Русский Telegram UI и новый сборщик рынка](2026-12-22-merge-and-capture-status.md) — PR #259/#260 в main, PR #262 добавил manual-only workflow; часовая диагностика ещё выполняется.
+
+- [2026-12-22 16:45 — Закрепление GitHub Actions для market-data pilot](2026-12-22-merge-and-capture-status.md) — PR #268 в main, exact-head CI зелёный; сбор не запускался.
