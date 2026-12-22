@@ -5,7 +5,6 @@ on:
     branches: [research/telegram-mini-app]
     paths:
       - "miniapp/worker/**"
-      - ".github/workflows/miniapp-worker-deploy.yml"
   workflow_dispatch:
     inputs:
       confirm_worker_deploy:
