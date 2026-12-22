@@ -133,3 +133,15 @@ def test_gap_through_stop_is_excluded_until_execution_model_exists():
                               leverage_cap=5)
     assert result["trade_count"] == 0
     assert result["rejected_trades"][0]["reason"] == "GAP_THROUGH_STOP_MODEL_REQUIRED"
+
+
+def test_fractional_millisecond_timestamps_are_rejected():
+    row = trade("fractional-time", 100, 200, 1.0)
+    row["entry_time_ms"] = 100.5
+    with pytest.raises(ValueError, match="integer milliseconds"):
+        replay_portfolio([row])
+
+
+def test_non_integer_position_limits_are_rejected():
+    with pytest.raises(ValueError, match="positive integers"):
+        replay_portfolio([], max_concurrent_positions=1.5)
