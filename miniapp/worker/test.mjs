@@ -29,6 +29,8 @@ globalThis.fetch=async url=>{
 response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.display_name,"GOLD(XAU)-USDT");
 response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=120"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.items.length,120);
 response=await worker.fetch(req("/api/v1/gold/depth?limit=20"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bids.length,20);assert.equal(Date.parse(body.observed_at),1700000000000);
+response=await worker.fetch(req("/api/v1/gold/quote"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bid,4000);assert.equal(body.ask,4001);assert.equal(body.bid_size,1);assert.equal(body.ask_size,2);assert.equal(body.exchange_timestamp,1700000000000);assert.equal(body.timestamp_source,"bingx_exchange_event_time");
+
 response=await worker.fetch(req("/api/v1/gold/klines?interval=2m&limit=120"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=10"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/gold/depth?limit=999"),env,ctx);assert.equal(response.status,400);
