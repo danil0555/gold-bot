@@ -7,7 +7,7 @@ and refuses ambiguous, gapped, expired or uncosted outcomes.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from math import isfinite
 from typing import Any, Iterable
 
@@ -38,7 +38,10 @@ def _utc_ms(value: Any) -> int | None:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        return None
+        try:
+            dt = datetime.strptime(value.strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return None
     return int(dt.timestamp() * 1000)
 
 
