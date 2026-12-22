@@ -8,6 +8,7 @@ fees, spread, slippage and funding. It is research-only and never places orders.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from math import isfinite
 from typing import Any, Iterable
 
@@ -132,6 +133,7 @@ def replay_portfolio(
             if trade.net_r < -1.0:
                 rejected.append({"trade_id": trade.trade_id, "reason": "GAP_THROUGH_STOP_MODEL_REQUIRED"})
                 continue
+            equity_before = equity
             equity += pnl
             if equity <= 0:
                 equity = 0.0
@@ -141,8 +143,10 @@ def replay_portfolio(
             closed.append({
                 "trade_id": trade.trade_id,
                 "symbol": trade.symbol,
+                "time_ms": timestamp,
                 "net_r": round(trade.net_r, 6),
                 "pnl": round(pnl, 8),
+                "equity_before": round(equity_before, 8),
                 "equity_after": round(equity, 8),
             })
             equity_curve.append({"time_ms": timestamp, "equity": round(equity, 8)})
@@ -174,6 +178,25 @@ def replay_portfolio(
     losses = sum(1 for item in closed if item["pnl"] < 0)
     gross_profit = sum(item["pnl"] for item in closed if item["pnl"] > 0)
     gross_loss = -sum(item["pnl"] for item in closed if item["pnl"] < 0)
+    wins_r = [item["net_r"] for item in closed if item["net_r"] > 0]
+    losses_r = [item["net_r"] for item in closed if item["net_r"] < 0]
+    losing_streak = max_losing_streak = 0
+    monthly: dict[str, dict[str, float]] = {}
+    for item in closed:
+        losing_streak = losing_streak + 1 if item["pnl"] < 0 else 0
+        max_losing_streak = max(max_losing_streak, losing_streak)
+        month = datetime.fromtimestamp(item["time_ms"] / 1000, tz=timezone.utc).strftime("%Y-%m")
+        if month not in monthly:
+            monthly[month] = {"start_equity": item["equity_before"], "end_equity": item["equity_after"]}
+        else:
+            monthly[month]["end_equity"] = item["equity_after"]
+    monthly_returns = [
+        {"month_utc": month, "start_equity": round(values["start_equity"], 8),
+         "end_equity": round(values["end_equity"], 8),
+         "return_pct": round((values["end_equity"] / values["start_equity"] - 1) * 100, 6)
+         if values["start_equity"] > 0 else None}
+        for month, values in sorted(monthly.items())
+    ]
     net_pnl = equity - initial_equity
     return {
         "schema_version": 1,
@@ -196,6 +219,11 @@ def replay_portfolio(
         "rejected_trade_count": len(rejected),
         "open_unclosed_count": len(open_positions),
         "win_rate_pct": round(wins / len(closed) * 100, 4) if closed else None,
+        "expectancy_r": round(sum(item["net_r"] for item in closed) / len(closed), 6) if closed else None,
+        "average_win_r": round(sum(wins_r) / len(wins_r), 6) if wins_r else None,
+        "average_loss_r": round(sum(losses_r) / len(losses_r), 6) if losses_r else None,
+        "max_losing_streak": max_losing_streak,
+        "monthly_returns": monthly_returns,
         "profit_factor": round(gross_profit / gross_loss, 6) if gross_loss else (None if not gross_profit else "INF"),
         "net_pnl": round(net_pnl, 8),
         "net_return_pct": round(net_pnl / initial_equity * 100, 6),
