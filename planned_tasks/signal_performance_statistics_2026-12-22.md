@@ -94,3 +94,8 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 ### Confirmed-delivery population gate
 
 A signal is eligible for the personal signal feed and any delivered-signal performance cohort only when its recipient-scoped `telegram_outbox` row has `status='sent'` and non-null `sent_at`. Pending, inflight, failed and expired deliveries are excluded. This delivery gate is separate from outcome verification: a delivered signal is not automatically a verified trade or a completed outcome.
+
+
+### Current level-entry limitation discovered during code audit
+
+Strategy B creates some `entry_mode='level'` signals with a human-readable confirmation rule ("hold the zone on 5m") and stores a price zone, but the current runtime does not record a deterministic confirmation/entry event for that rule. A zone touch alone is not proof of the required 5m hold. Therefore the research outcome resolver deliberately excludes level-entry signals as `UNSUPPORTED_ENTRY_MODE` rather than counting a mere zone touch as a trade. To include them, first define a machine-verifiable 5m confirmation predicate and append its timestamp/price as an immutable event; only then replay the resulting entry with the same conservative fill and cost rules.
