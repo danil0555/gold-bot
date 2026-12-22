@@ -185,3 +185,39 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Visual refresh B: apply the visual system to the actual terminal components. */
+.ticker{gap:8px;border:0;background:transparent;margin:10px 0 18px}
+.ticker article{border:1px solid rgba(112,143,177,.2)!important;border-radius:12px!important;background:linear-gradient(150deg,#142235,#0c1522)!important;padding:12px 10px!important;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.ticker small{font-size:8px;letter-spacing:.65px;color:#91a5ba}
+.ticker b{font-size:clamp(12px,3.2vw,16px);letter-spacing:-.45px}
+.ticker em{font-size:9px}
+.overview-grid,.strategy-grid,.chart-info-grid{gap:9px;border:0}
+.terminal-card{border:1px solid rgba(112,143,177,.18)!important;border-radius:12px!important;background:linear-gradient(150deg,#111e2d,#0b1420)!important;padding:13px!important}
+.card-kicker{color:#c6a968}
+.panel{border:1px solid rgba(112,143,177,.24)!important;border-radius:15px!important;background:linear-gradient(155deg,#111e2d,#0a121e)!important;box-shadow:0 16px 38px rgba(0,0,0,.2)}
+.panel-head h2{font-size:16px;letter-spacing:-.35px}
+.price{font-size:clamp(25px,7vw,34px);letter-spacing:-1.1px}
+.chart-scroll{position:relative;margin-top:10px;border:1px solid rgba(112,143,177,.17)!important;border-radius:10px;background:linear-gradient(180deg,rgba(23,39,57,.58),rgba(8,15,25,.2));padding:10px 4px!important}
+.chart-scroll svg{min-height:220px}
+.grid{stroke:#31445b;stroke-dasharray:3 7;stroke-opacity:.72}
+.price-axis-label{fill:#9aabc0}
+.current-price-line{stroke:#e1c27d;stroke-width:1.35;stroke-dasharray:5 5}
+.current-price-tag{fill:#e1c27d}
+.current-price-text{fill:#17202a;font-weight:800}
+.ranges{gap:5px}
+.ranges button{border:1px solid transparent;border-radius:7px;min-height:34px}
+.ranges button.active{background:linear-gradient(135deg,#d9bd7a,#b9934f);color:#171a1f;box-shadow:0 3px 12px rgba(217,189,122,.16)}
+.chart-controls select,.chart-controls button{border:1px solid #34465c;border-radius:8px;background:#101d2b;color:#e5edf6;padding:8px 10px}
+.market{border-bottom:1px solid rgba(112,143,177,.13);min-height:55px}
+.market.selected{background:linear-gradient(90deg,rgba(216,182,108,.12),rgba(17,31,46,.3));box-shadow:inset 2px 0 #d8b66c}
+.notice-card{border:1px solid rgba(66,214,160,.25);border-radius:12px;background:linear-gradient(145deg,rgba(19,54,49,.55),rgba(11,23,29,.92))}
+.section-heading h2{font-size:16px;letter-spacing:-.35px}
+@media(max-width:390px){
+ .ticker{gap:5px}
+ .ticker article{padding:10px 7px!important}
+ .ticker b{font-size:12px}
+ .terminal-card{padding:10px!important}
+ .chart-scroll svg{min-height:205px}
+}
