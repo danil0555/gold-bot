@@ -71,3 +71,29 @@ A new validation run must complete successfully before considering this guard es
 - Pages publish workflow was skipped for this test-only commit, as intended; the deployed frontend remains the previously approved build at `7ecb80e686b1ce17963fd1f3c062a0d527780d5f`.
 - Two intermediate test-only commits failed because of defects in the newly added assertions themselves; exact logs were inspected and the assertions corrected. The final exact-head run is green.
 - Remaining unverified item: actual rendering and startup inside the user's Telegram iOS WebView. GitHub Actions cannot prove that device-specific behavior, and direct URL access from this runtime failed DNS resolution.
+
+
+## User-reported partial functionality and next recovery pass — 2026-12-22
+
+User report: only the order book appears; charts, strategy logic, and search for price setups do not work.
+
+### Confirmed architecture gap
+- The Worker source has public read-only routes for ticker, depth, and klines. The current exact-head live smoke test confirms all three routes: 14 tickers, 20×20 BTC depth, and 120 BTC 15m candles.
+- The Mini App does not have a signals/status API route. The existing `miniapp/API_CONTRACT.md` explicitly describes `GET /api/v1/signals` as proposed/future, not implemented.
+- The frontend journal correctly labels the bot signal feed as not connected. The overview's generic Strategy B label must not be interpreted as a live connection.
+- Read-only inspection of production `main.py` shows the bot's `background_scan()` calls `scan_market(strategy_version=STRATEGY_B, enqueue_broadcast=True)` on its configured cycle when eligible active subscribers exist; `save_signal()` writes signal rows and lifecycle events into SQLite. The Mini App has no authorized route to that data.
+- Therefore, the missing signal/search logic is an integration gap, not evidence that the bot's Strategy B has stopped running. Do not infer the live FadeHost scan status or DB contents from source code.
+
+### Chart diagnostics change
+- Commit `97110ac5d4953aa909eb36fdce794cd92c9c8865`: added readable chart API error classification and retry control wiring.
+- Commit `2ea0a728c88fb6f9738738f376b644d8633c3db2`: added the retry button to HTML and refreshed CSS/JS cache keys. Exact-head validation run [50981552330](https://github.com/danil0555/gold-bot/actions/runs/50981552330) passed syntax, Worker tests, live proxy smoke tests, static assets, API and security checks.
+- The intermediate validation for the first JS-only commit failed because HTML had not yet received the button; exact logs were inspected. The follow-up full commit contains the button and passed.
+- Commit `222f6aeb3733637cfa463bff3f11ed764c29d1b5`: made retry-button listener null-safe so sequential Pages asset publication cannot break startup if HTML and JS deploy in separate workflow runs. Validation run [50981653323](https://github.com/danil0555/gold-bot/actions/runs/50981653323) was queued at checkpoint time.
+- Pages publication for full chart diagnostic commit [50981552274](https://github.com/danil0555/gold-bot/actions/runs/50981552274) was in progress; publication for null-safe follow-up [50981652235](https://github.com/danil0555/gold-bot/actions/runs/50981652235) was pending. Do not claim the latest safe revision is live until the second publish run succeeds.
+
+### Next work and guardrails
+1. Verify [50981653323](https://github.com/danil0555/gold-bot/actions/runs/50981653323) and [50981652235](https://github.com/danil0555/gold-bot/actions/runs/50981652235) finish successfully.
+2. Reopen Mini App and inspect the now-visible chart error message / retry behavior. If chart still fails, use the displayed error category to isolate proxy vs BingX vs WebView.
+3. Design a private, read-only signal snapshot path: bot publishes a minimal allowlisted payload; Worker verifies HMAC/timestamp/version and owner allowlist; D1 stores only signal projection and scan heartbeat; Mini App authenticates Telegram initData and reads that projection. Add replay, stale-data, auth, schema, and rate-limit tests before any production integration.
+4. This publisher requires a change to the production bot process and a secure secret/configuration addition. Keep it as a research prototype until the owner explicitly approves the exact production change. Never copy the SQLite DB to the public frontend or expose bot token/user tables.
+5. Keep real trading disabled; no changes to Strategy B filters, risk configuration, production DB, main.py, FadeHost, or main branch without explicit approval.
