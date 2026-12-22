@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090d14"><meta name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"><title>Gold Bot — торговый терминал</title><link rel="stylesheet" href="styles.css?v=chart-diagnostic-b"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090d14"><meta name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"><title>Gold Bot — торговый терминал</title><link rel="stylesheet" href="styles.css?v=visual-refresh-a"></head>
 <body><div class="shell" id="top">
 <header><div class="brand"><span class="logo">G</span><div><b>GOLD BOT</b><small>ТОРГОВЫЙ ТЕРМИНАЛ</small></div></div><div class="header-right"><span class="demo" id="data-status">● ПОДКЛЮЧЕНИЕ…</span><span class="read-only">ТОЛЬКО ПРОСМОТР</span></div></header>
 <div class="data-quality-bar" id="data-quality-bar" aria-live="polite"><span class="mode-badge sim">SIM · ИССЛЕДОВАНИЕ</span><span id="quality-worker">ПРОКСИ: ПРОВЕРКА</span><span id="quality-quote">КОТИРОВКИ: —</span><span id="quality-depth">СТАКАН: —</span></div>
 <main>
 <section class="tab-view active" id="view-overview" data-view="overview">
 <div class="intro"><small>РЫНОК</small><h1>Обзор рынка</h1><p>Единая панель состояния рынка и Gold Bot</p></div>
+<article class="analytics-flow" aria-label="Этапы аналитики Gold Bot">
+ <div class="analytics-flow-head"><div><small>КАК УСТРОЕН АНАЛИЗ</small><b>От данных к проверке</b></div><span>СХЕМА СИСТЕМЫ</span></div>
+ <svg class="analytics-flow-art" viewBox="0 0 640 116" role="img" aria-label="Четыре этапа: данные рынка, анализ, решение, проверка результата">
+  <defs><linearGradient id="flow-line" x1="0" x2="1"><stop stop-color="#35d99a"/><stop offset="1" stop-color="#d5b66b"/></linearGradient></defs>
+  <path class="flow-track" d="M78 35H562"/>
+  <path class="flow-progress" d="M78 35H562"/>
+  <g class="flow-node"><circle cx="78" cy="35" r="13"/><circle class="flow-core" cx="78" cy="35" r="4"/><text x="78" y="69">ДАННЫЕ</text><text class="flow-sub" x="78" y="86">рынок</text></g>
+  <g class="flow-node"><circle cx="239" cy="35" r="13"/><circle class="flow-core" cx="239" cy="35" r="4"/><text x="239" y="69">АНАЛИЗ</text><text class="flow-sub" x="239" y="86">структура</text></g>
+  <g class="flow-node"><circle cx="400" cy="35" r="13"/><circle class="flow-core" cx="400" cy="35" r="4"/><text x="400" y="69">РЕШЕНИЕ</text><text class="flow-sub" x="400" y="86">фильтры</text></g>
+  <g class="flow-node flow-node-last"><circle cx="562" cy="35" r="13"/><circle class="flow-core" cx="562" cy="35" r="4"/><text x="562" y="69">ПРОВЕРКА</text><text class="flow-sub" x="562" y="86">исход</text></g>
+ </svg>
+ <p>Информационная схема процесса. Она не показывает состояние подключённых сигналов или готовность каждого этапа в реальном времени.</p>
+</article>
 <div class="ticker" id="ticker"><article data-symbol="BTC-USDT"><small>BTC / USDT</small><b>—</b><em>—</em></article><article data-symbol="ETH-USDT"><small>ETH / USDT</small><b>—</b><em>—</em></article><article data-symbol="BNB-USDT"><small>BNB / USDT</small><b>—</b><em>—</em></article></div>
 <div class="overview-grid">
 <article class="terminal-card"><div class="card-kicker">БОТ</div><div class="card-title">Состояние бота</div><div class="status-line"><span class="status-dot"></span><b>Стратегия Б</b><span class="status-tag">ТОЛЬКО СИГНАЛЫ</span></div><p>14 инструментов в списке сканирования. Реальные ордера отключены.</p></article>
