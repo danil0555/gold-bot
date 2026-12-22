@@ -190,7 +190,7 @@ async function loadBotSignals(){
  finally{signalBusy=false;}
 }
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
-const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;});
+const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;activateTab('journal');});
 let signalNotificationBusy=false;
 async function pollSignalNotifications(){
  if(document.visibilityState!=='visible'||signalNotificationBusy)return;
