@@ -429,3 +429,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 .signal-toast{position:sticky;top:48px;z-index:25;width:100%;margin:8px 0;padding:11px 13px;border:1px solid rgba(216,182,108,.55);border-radius:10px;background:#1a2939;color:#f2dcae;text-align:left;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .signal-toast[hidden],.signals-unread[hidden]{display:none}
 .signals-unread{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:3px;padding:0 4px;border-radius:20px;background:#c34e5b;color:white;font-size:9px;font-weight:900}
+
+/* Explicit futures direction on signal cards. */
+.status-tag.signal-side-long{color:#35d6a0;border-color:#286b56;background:rgba(53,214,160,.08)}
+.status-tag.signal-side-short{color:#ff7b88;border-color:#8b3e4b;background:rgba(255,107,123,.08)}
