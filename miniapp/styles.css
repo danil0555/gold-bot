@@ -228,3 +228,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 .volume-baseline{stroke:#52657b;stroke-width:1;stroke-opacity:.55}
 .volume-axis-label{fill:#8fa1b6;font:9px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.7px}
 .volume-empty{fill:#8fa1b6;font:10px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+
+/* Keep the volume histogram compact despite the main chart's minimum height. */
+.chart-scroll #volume-chart{height:68px!important;min-height:0!important;max-height:68px!important}
+@media(max-width:390px){.chart-scroll #volume-chart{height:56px!important;min-height:0!important;max-height:56px!important}}
