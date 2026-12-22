@@ -48,6 +48,12 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
+  const volumeBars=await page.locator("#volume-chart rect").count();
+  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
+  const latestVolume=await page.locator("#volume-latest").textContent();
+  if(!latestVolume?.includes("ПОСЛЕДНЯЯ СВЕЧА")||latestVolume.includes("НЕТ ДАННЫХ"))throw new Error("Latest candle volume summary is missing: "+latestVolume);
+  const volumeTooltip=await page.locator("#volume-chart rect title").first().textContent();
+  if(!volumeTooltip?.includes("Объём:"))throw new Error("Volume bar tooltip does not expose source volume");
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
