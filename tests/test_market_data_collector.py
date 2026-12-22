@@ -3,7 +3,9 @@ import gzip
 import json
 import sqlite3
 import time
+from pathlib import Path
 
+import pytest
 import scripts.market_data_collector as collector
 
 from scripts.market_data_collector import (
@@ -521,3 +523,45 @@ def test_ws_t_only_kline_diagnostics_track_timestamp_progress_and_persistence():
         assert stats["last_T_minute_aligned"] is True
     finally:
         agg.close()
+
+
+def test_refuses_production_database_filename_before_creating_it(tmp_path):
+    path = tmp_path / "trading_bot_v9.db"
+    with pytest.raises(ValueError, match="production bot database"):
+        MarketMinuteAggregator(str(path))
+    assert not path.exists()
+
+
+def test_refuses_configured_production_db_path_alias(tmp_path, monkeypatch):
+    path = tmp_path / "private.sqlite3"
+    monkeypatch.setenv("DB_PATH", str(path))
+    with pytest.raises(ValueError, match="configured DB_PATH"):
+        MarketMinuteAggregator(str(path))
+    assert not path.exists()
+
+
+def test_refuses_existing_database_with_production_tables(tmp_path):
+    path = tmp_path / "existing.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE signals(id INTEGER PRIMARY KEY)")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="production bot tables"):
+        MarketMinuteAggregator(str(path))
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        (-1.0, 180, 20, 5_000_000.0),
+        (float("nan"), 180, 20, 5_000_000.0),
+        (float("inf"), 180, 20, 5_000_000.0),
+        (1.0, 0, 20, 5_000_000.0),
+        (1.0, 180, 0, 5_000_000.0),
+        (1.0, 180, 20, -1.0),
+        (1.0, 180, 20, float("nan")),
+    ],
+)
+def test_collector_settings_reject_invalid_bounds(values):
+    with pytest.raises(ValueError):
+        collector.validate_collector_settings(*values)
