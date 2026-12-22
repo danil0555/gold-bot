@@ -385,7 +385,7 @@ class MarketMinuteAggregator:
                         return False
                     if minute_ts > previous_ts:
                         previous_close_ts = previous_ts + 59_999
-                        if previous_close_ts < now_ms:
+                        if previous_close_ts < minute_ts:
                             p = previous["values"]
                             self.db.execute("""
                                 INSERT OR REPLACE INTO minute_candles
