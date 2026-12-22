@@ -88,11 +88,12 @@ jobs:
               sys.exit("Invalid OHLCV rows detected")
 
       - name: Upload market-data pilot and audit report
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
         with:
           name: bingx-market-data-pilot-4h-${{ github.run_id }}
           path: |
             /tmp/book_ticker_pilot.sqlite3
             research-output/capture_quality.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
