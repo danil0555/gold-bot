@@ -19,10 +19,11 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
-const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[];
+const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],liveKlineDiagnostics=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
 page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(req.url());});
+page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 const now=Date.now();
@@ -49,7 +50,7 @@ try{
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
   const volumeBars=await page.locator("#volume-chart rect").count();
-  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
+  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars+"; liveKlineDiagnostics="+JSON.stringify(liveKlineDiagnostics)+"; volumeLatest="+await page.locator("#volume-latest").textContent()+"; chartDetail="+await page.locator("#chart-detail").textContent());
   const latestVolume=await page.locator("#volume-latest").textContent();
   if(!latestVolume?.includes("ПОСЛЕДНЯЯ СВЕЧА")||latestVolume.includes("НЕТ ДАННЫХ"))throw new Error("Latest candle volume summary is missing: "+latestVolume);
   const volumeTooltip=await page.locator("#volume-chart rect title").first().textContent();
@@ -62,5 +63,5 @@ try{
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
-  console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests},null,2));
+  console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
