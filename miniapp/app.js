@@ -7,7 +7,17 @@ const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
 function apiUrl(path,params={}){const url=new URL(API_BASE+path);for(const [key,value] of Object.entries(params))url.searchParams.set(key,String(value));return url;}
 async function getJson(url){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);try{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload.error)throw new Error(payload.error);lastApiOkAt=Date.now();updateDataQuality();return payload;}catch(error){lastApiErrorAt=Date.now();updateDataQuality();throw error;}finally{clearTimeout(timeout);}}
-function quoteIsFresh(){return Boolean(lastLiveAt&&Date.now()-lastLiveAt.getTime()<=30000);}
+function renderMarkets(){
+ const fresh=quoteIsFresh();
+ document.querySelector('#markets').innerHTML=marketRows.map(([symbol,name])=>{
+  const live=fresh?liveRows.get(symbol+'-USDT'):null;
+  const price=live?'$'+money.format(live.price):'—';
+  const change=live?(live.change>=0?'+':'')+live.change.toFixed(2)+'%':'КОТИРОВКА УСТАРЕЛА';
+  const cls=live?(live.change>=0?'up':'down'):'stale-text';
+  return '<button class="market '+(activeSymbol===symbol+'-USDT'?'selected':'')+'" data-symbol="'+symbol+'-USDT"><span><b>'+symbol+'/USDT</b><small>'+name+'</small></span><strong>'+price+'</strong><em class="'+cls+'">'+change+'</em></button>';
+ }).join('');
+ document.querySelectorAll('.market').forEach(button=>button.addEventListener('click',()=>selectSymbol(button.dataset.symbol)));
+}
 function renderMarkets(){const fresh=quoteIsFresh();document.querySelector('#markets').innerHTML=marketRows.map(([symbol,name])=>{const live=fresh?liveRows.get(symbol+'-USDT'):null;return '<button class="market '+(activeSymbol===symbol+'-USDT'?'selected':'')+'" data-symbol="'+symbol+'-USDT"><span><b>'+symbol+'/USDT</b><small>'+name+'</small></span><strong>'+(live?'
 function renderTicker(){const fresh=quoteIsFresh();document.querySelectorAll('#ticker [data-symbol]').forEach(card=>{const live=fresh?liveRows.get(card.dataset.symbol):null;if(!live){card.querySelector('b').textContent='—';card.querySelector('em').textContent='КОТИРОВКА УСТАРЕЛА';card.querySelector('em').className='stale-text';return;}card.querySelector('b').textContent='$'+money.format(live.price);const change=card.querySelector('em');change.textContent=(live.change>=0?'+':'')+live.change.toFixed(2)+'%';change.className=live.change>=0?'up':'down';});}
 function unpackTicker(payload){const body=Array.isArray(payload?.items)?payload.items:(payload&&payload.data!==undefined?payload.data:payload);const rows=Array.isArray(body)?body:(body&&typeof body==='object'?[body]:[]),result=new Map();for(const row of rows){if(!row||typeof row.symbol!=='string')continue;const price=Number(row.last_price??row.lastPrice),change=Number(row.change_24h_pct??row.priceChangePercent);if(Number.isFinite(price)&&price>0&&Number.isFinite(change))result.set(row.symbol,{price,change});}return result;}
