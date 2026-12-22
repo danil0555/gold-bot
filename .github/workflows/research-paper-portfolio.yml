@@ -9,12 +9,16 @@ on:
       - "tests/test_paper_portfolio.py"
       - "scripts/paper_signal_outcomes.py"
       - "tests/test_paper_signal_outcomes.py"
+      - "scripts/paper_signal_outcomes.py"
+      - "tests/test_paper_signal_outcomes.py"
       - ".github/workflows/research-paper-portfolio.yml"
   pull_request:
     branches: [main]
     paths:
       - "scripts/paper_portfolio.py"
       - "tests/test_paper_portfolio.py"
+      - "scripts/paper_signal_outcomes.py"
+      - "tests/test_paper_signal_outcomes.py"
       - ".github/workflows/research-paper-portfolio.yml"
 
 permissions:
@@ -39,5 +43,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check pytest
       - name: Compile isolated calculator
         run: python -m py_compile scripts/paper_portfolio.py
+      - name: Run paper signal outcome regression tests
+        run: python -m pytest -q tests/test_paper_signal_outcomes.py
       - name: Run paper portfolio regression tests
         run: python -m pytest -q tests/test_paper_portfolio.py tests/test_paper_signal_outcomes.py
