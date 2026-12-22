@@ -108,7 +108,47 @@ for(const [id,key] of [['toggle-levels','levels'],['toggle-structure','structure
 document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'<button data-interval="'+value+'" class="'+(value===activeInterval?'active':'')+'">'+label+'</button>').join('');
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
+let signalState='active',signalBusy=false;
+function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
+function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
+function renderBotSignals(items){
+ const host=document.querySelector('#signals-list');if(!host)return;host.replaceChildren();
+ if(!items.length){const empty=document.createElement('article');empty.className='terminal-card';const title=document.createElement('b');title.textContent=signalState==='active'?'Активных сигналов нет':'История пока пуста';const note=document.createElement('p');note.textContent='API не вернул сигналов для выбранного раздела.';empty.append(title,note);host.append(empty);return;}
+ for(const item of items){
+  const card=document.createElement('article');card.className='terminal-card';
+  const head=document.createElement('div');head.className='section-heading';
+  const name=document.createElement('b');name.textContent=signalText(item.symbol,'Инструмент');
+  const side=document.createElement('span');side.className='status-tag '+(String(item.side||'').toUpperCase().includes('LONG')?'':'neutral');side.textContent=String(item.side||'').toUpperCase().includes('LONG')?'ПОКУПКА':String(item.side||'').toUpperCase().includes('SHORT')?'ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';
+  head.append(name,side);card.append(head);
+  const meta=document.createElement('p');meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(item.status)+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
+  const levels=document.createElement('p');levels.textContent='Вход: '+signalNumber(item.entry)+' · Стоп: '+signalNumber(item.sl)+' · Цель: '+signalNumber(item.tp)+' · RR: '+signalNumber(item.net_rr??item.rr);card.append(levels);
+  if(Array.isArray(item.reasons)&&item.reasons.length){const reasons=document.createElement('p');reasons.textContent='Причины: '+item.reasons.slice(0,5).map(String).join(' · ');card.append(reasons);}
+  const outcome=document.createElement('p');outcome.className='data-note';outcome.textContent='Результат: не отслеживается';card.append(outcome);
+  host.append(card);
+ }
+}
+async function loadBotSignals(){
+ if(signalBusy)return;signalBusy=true;
+ const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list');
+ try{
+  const initData=telegramApp?.initData||'';
+  if(!initData){status.textContent='Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.';return;}
+  if(!API_BASE)throw new Error('proxy_not_configured');
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
+  let response;
+  try{response=await fetch(apiUrl('/api/v1/me/signals/'+signalState,{limit:20}).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timeout);}
+  if(response.status===401)throw new Error('Telegram-подпись устарела или не прошла проверку. Закройте Mini App и откройте его снова из бота.');
+  if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
+  if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
+  const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
+  renderBotSignals(payload.items);status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · получено '+payload.items.length+' · личный защищённый доступ';
+ }catch(error){status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}
+ finally{signalBusy=false;}
+}
+const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
+for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals();});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 
