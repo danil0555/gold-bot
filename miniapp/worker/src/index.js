@@ -46,10 +46,13 @@ return cachedFetch(upstreamUrl,new Request(new URL("/api/v1/gold/contract",reque
 const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]);
 const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);
 if(!row)return {error:"gold_contract_not_listed",symbol:GOLD_SYMBOL};
-return {source:"BingX public contract metadata",observed_at:new Date().toISOString(),symbol:row.symbol,display_name:row.displayName||row.display_name||row.name||null,status:row.status??null,contract_type:row.contractType??row.type??null};
+if(Number(row.status)!==1)return {error:"gold_contract_not_active",symbol:GOLD_SYMBOL,status:row.status??null};
+return {source:"BingX public contract metadata",observed_at:new Date().toISOString(),symbol:row.symbol,display_name:row.displayName||row.display_name||row.name||null,status:Number(row.status),contract_type:row.contractType??row.type??null};
 });
 }
 if(url.pathname==="/api/v1/gold/klines"){
+const contractCheck=await cachedFetch(CONTRACTS_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL),new Request(new URL("/api/v1/gold/contract",request.url)),headers,ctx,payload=>{const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]);const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);if(!row)return {error:"gold_contract_not_listed",symbol:GOLD_SYMBOL};if(Number(row.status)!==1)return {error:"gold_contract_not_active",symbol:GOLD_SYMBOL,status:row.status??null};return {symbol:row.symbol,status:Number(row.status)};});
+if(!contractCheck.ok)return contractCheck;
 const interval=(url.searchParams.get("interval")||"1m").trim(),limit=Number(url.searchParams.get("limit")||"240");
 if(!GOLD_INTERVALS.has(interval)||!Number.isInteger(limit)||limit<55||limit>500)return json({error:"invalid_gold_kline_parameters"},400,headers);
 const cacheUrl=new URL(request.url);cacheUrl.search="?interval="+interval+"&limit="+limit;
@@ -68,7 +71,8 @@ const contractResponse=await cachedFetch(CONTRACTS_UPSTREAM+"?symbol="+encodeURI
 const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]);
 const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);
 if(!row)return {error:"gold_contract_not_listed",symbol:GOLD_SYMBOL};
-return {symbol:row.symbol,status:row.status??null};
+if(Number(row.status)!==1)return {error:"gold_contract_not_active",symbol:GOLD_SYMBOL,status:row.status??null};
+return {symbol:row.symbol,status:Number(row.status)};
 });
 if(!contractResponse.ok)return contractResponse;
 const contract=await contractResponse.json();
