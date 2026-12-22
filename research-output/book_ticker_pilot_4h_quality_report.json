@@ -1,0 +1,101 @@
+{
+  "report_version": 1,
+  "run_id": 51013211483,
+  "artifact_id": 17547713031,
+  "status": "LIMITED",
+  "sqlite_integrity": "ok",
+  "expected_capture_seconds": 14400,
+  "symbols": {
+    "BTC-USDT": {
+      "book_ticker_rows": 14400,
+      "book_ticker_coverage_pct": 100,
+      "max_book_ticker_gap_seconds": 1,
+      "rest_closed_candles": 243,
+      "ws_closed_candles": 0,
+      "minute_features": 240,
+      "depth_samples": 71931,
+      "avg_depth_samples_per_minute": 299.71,
+      "trades": 94898,
+      "derivatives_snapshots": 80,
+      "open_interest_snapshots": 80,
+      "funding_snapshots": 80
+    },
+    "ETH-USDT": {
+      "book_ticker_rows": 14399,
+      "book_ticker_coverage_pct": 99.99,
+      "max_book_ticker_gap_seconds": 1,
+      "rest_closed_candles": 243,
+      "ws_closed_candles": 0,
+      "minute_features": 240,
+      "depth_samples": 71923,
+      "avg_depth_samples_per_minute": 299.68,
+      "trades": 78682,
+      "derivatives_snapshots": 80,
+      "open_interest_snapshots": 80,
+      "funding_snapshots": 80
+    },
+    "SOL-USDT": {
+      "book_ticker_rows": 9137,
+      "book_ticker_coverage_pct": 63.45,
+      "max_book_ticker_gap_seconds": 6,
+      "rest_closed_candles": 243,
+      "ws_closed_candles": 0,
+      "minute_features": 240,
+      "depth_samples": 28775,
+      "avg_depth_samples_per_minute": 119.9,
+      "trades": 18866,
+      "derivatives_snapshots": 80,
+      "open_interest_snapshots": 80,
+      "funding_snapshots": 80
+    }
+  },
+  "collector_events": {
+    "kline_health": 720,
+    "kline_summary": 3,
+    "kline_update_first": 3,
+    "rest_kline_poll_error": 34,
+    "rest_kline_rate_limited": 34,
+    "rest_kline_summary": 3,
+    "ws_connected": 2,
+    "ws_subscription_ack": 24
+  },
+  "event_study_rest": {
+    "panel_rows": 717,
+    "candle_source": "rest_minute_candles_only",
+    "lookback_minutes": 120,
+    "min_history_minutes": 60,
+    "event_thinning_minutes": 5,
+    "assumed_round_trip_cost_bps": 12,
+    "independent_24h_clusters": 1,
+    "inference_status": "insufficient_independent_clusters",
+    "mean_net_bps": {
+      "event_sell_absorption": {
+        "1m": -11.839,
+        "5m": -13.46,
+        "15m": -8.561
+      },
+      "event_buy_absorption": {
+        "1m": -11.542,
+        "5m": -11.793,
+        "15m": -11.396
+      },
+      "event_bid_support": {
+        "1m": -14.485,
+        "5m": -13.635,
+        "15m": -15.199
+      },
+      "event_oi_expansion_sell_pressure": {
+        "1m": -12.338,
+        "5m": -12.124,
+        "15m": -15.419
+      }
+    }
+  },
+  "interpretation": [
+    "Quality gate is LIMITED, not GO, because SOL BookTicker one-second bucket coverage is 63.45%, below the 90% threshold.",
+    "Missing SOL BookTicker seconds do not prove packet loss; the stream is event-driven and the maximum observed interval was 6 seconds.",
+    "REST 1m candles are complete and valid for all three symbols despite 34 rate-limit errors; retries/cooldown recovered coverage.",
+    "No closed WebSocket minute candles were persisted. A T-only candle finalization bug was found and fixed separately for future captures.",
+    "The 12 bps microstructure event study is exploratory only; one independent 24h cluster is insufficient for statistical inference and it is not Strategy B or actual signal PnL."
+  ]
+}
