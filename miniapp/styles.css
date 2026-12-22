@@ -121,3 +121,11 @@ footer{text-align:center;color:#647d6c;font-size:8px;letter-spacing:.7px;margin:
 .session-direction small,.session-direction span{display:block;font-size:10px;color:var(--muted,#91a0b5)}
 .session-direction b{display:block;font-size:15px;margin:3px 0;font-variant-numeric:tabular-nums}
 .session-symbol-row i{font-style:normal}
+
+/* Data provenance and SIM-mode status */
+.mode-badge{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:8px;padding:5px 8px;border:1px solid #735b28;border-radius:20px;background:#211b10;color:#e5c779;font-size:9px;font-weight:800;letter-spacing:.35px}
+.data-quality-bar{position:sticky;top:0;z-index:20;display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:7px 12px;background:rgba(8,13,22,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px);font-size:8px;font-weight:800;letter-spacing:.25px}
+.data-quality-bar>span:not(.mode-badge){padding:4px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.data-quality-bar .quality-good{color:#58d69a!important;border-color:#286b56!important}.data-quality-bar .quality-warn{color:#e3c36d!important;border-color:#735b28!important}.data-quality-bar .quality-bad{color:#f06472!important;border-color:#873b45!important}
+.learning-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.learning-actions .text-button{font-size:9px;padding:7px 8px}
+@media(max-width:390px){.data-quality-bar{gap:4px;padding:6px 8px;font-size:7px}.data-quality-bar .mode-badge{font-size:7px}.learning-actions{width:100%;justify-content:flex-start}}
