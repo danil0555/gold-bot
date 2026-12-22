@@ -11,6 +11,7 @@ import logging
 import os
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, quote
@@ -88,7 +89,7 @@ def _signal_dict(row: sqlite3.Row) -> dict[str, Any]:
     else:
         item["reasons"] = []
     # A legacy result string is not trusted as a verified TP/SL outcome.
-    item["outcome_status"] = "NOT_TRACKED"
+    item["result"] = None\n    item["outcome_status"] = "NOT_TRACKED"
     item["outcome_label"] = "Не отслеживается"
     return item
 
@@ -137,7 +138,7 @@ def create_app(
             )
         except (AuthError, ValueError):
             raise web.HTTPUnauthorized(text="invalid_or_expired_init_data") from None
-        with _connect_readonly(db_path) as conn:
+        with closing(_connect_readonly(db_path)) as conn:
             row = conn.execute(
                 "SELECT is_active FROM users WHERE user_id=?", (identity["user_id"],)
             ).fetchone()
