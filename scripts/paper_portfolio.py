@@ -20,6 +20,11 @@ class Trade:
     exit_time_ms: int
     stop_distance_pct: float
     net_r: float
+    gross_r: float
+    fees_r: float
+    spread_r: float
+    slippage_r: float
+    funding_r: float
     costs_complete: bool
     outcome_verified: bool = True
 
@@ -42,6 +47,11 @@ def parse_trade(raw: dict[str, Any]) -> Trade:
         exit_time_ms=int(raw.get("exit_time_ms") or 0),
         stop_distance_pct=_number(raw.get("stop_distance_pct"), "stop_distance_pct"),
         net_r=_number(raw.get("net_r"), "net_r"),
+        gross_r=_number(raw.get("gross_r"), "gross_r"),
+        fees_r=_number(raw.get("fees_r"), "fees_r"),
+        spread_r=_number(raw.get("spread_r"), "spread_r"),
+        slippage_r=_number(raw.get("slippage_r"), "slippage_r"),
+        funding_r=_number(raw.get("funding_r"), "funding_r"),
         costs_complete=raw.get("costs_complete") is True,
         outcome_verified=raw.get("outcome_verified") is True,
     )
@@ -53,6 +63,11 @@ def parse_trade(raw: dict[str, Any]) -> Trade:
         raise ValueError(f"{trade.trade_id}: stop_distance_pct must be in (0, 100)")
     if not trade.costs_complete or not trade.outcome_verified:
         raise ValueError(f"{trade.trade_id}: outcome or trading costs are not verified")
+    computed_net_r = trade.gross_r - trade.fees_r - trade.spread_r - trade.slippage_r - trade.funding_r
+    if abs(computed_net_r - trade.net_r) > 1e-6:
+        raise ValueError(f"{trade.trade_id}: net_r does not reconcile to gross R and cost components")
+    if min(trade.fees_r, trade.spread_r, trade.slippage_r) < 0:
+        raise ValueError(f"{trade.trade_id}: fee, spread and slippage costs cannot be negative")
     return trade
 
 
@@ -70,7 +85,8 @@ def replay_portfolio(
     already net of all costs. Exits at a timestamp are processed before entries
     at that same timestamp. Unfundable trades are rejected, never resized silently.
     """
-    equity = _number(initial_equity, "initial_equity")
+    initial_equity = _number(initial_equity, "initial_equity")
+    equity = initial_equity
     risk_pct = _number(risk_pct, "risk_pct")
     leverage_cap = _number(leverage_cap, "leverage_cap")
     max_margin_fraction = _number(max_margin_fraction, "max_margin_fraction")
@@ -106,6 +122,9 @@ def replay_portfolio(
                 continue
             reserved_margin -= position["margin"]
             pnl = position["risk_budget"] * trade.net_r
+            if pnl < -position["margin"] - 1e-9:
+                rejected.append({"trade_id": trade.trade_id, "reason": "LIQUIDATION_MODEL_REQUIRED"})
+                continue
             equity += pnl
             if equity <= 0:
                 equity = 0.0
@@ -151,7 +170,7 @@ def replay_portfolio(
             "leverage_cap": leverage_cap,
             "max_margin_fraction": max_margin_fraction,
             "sizing": "risk_budget / stop_distance; margin = notional / leverage_cap",
-            "net_r_definition": "input R multiple after fees, spread, slippage and funding",
+            "net_r_definition": "gross_r - fees_r - spread_r - slippage_r - funding_r; all cost components are signed R multiples",
             "overlap_policy": "reserve isolated margin; reject when free margin is insufficient",
             "drawdown_basis": "realized equity only; intratrade mark-to-market drawdown unavailable",
         },
