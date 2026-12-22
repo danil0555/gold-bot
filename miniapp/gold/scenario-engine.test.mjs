@@ -24,4 +24,5 @@ assert.equal(evaluatePaperTradeCandle(long,candle(1100,2000,2025,1995,2022)).rea
 assert.equal(evaluatePaperTradeCandle(short,candle(1100,2000,2015,1975,1990)).reason,"SL");
 assert.equal(evaluatePaperTradeCandle(long,candle(1700,2000,2010,1995,2005)).reason,"TIME_EXIT");
 assert.equal(evaluatePaperTradeCandle(long,candle(900,2000,2010,1995,2005)).action,"IGNORE");
+assert.equal(evaluatePaperTradeCandle({...long,filledAt:1200},candle(1100,2000,2025,1985,2010)).reason,"CANDLE_BEFORE_ENTRY");
 console.log("GOLD scenario engine tests passed.");
