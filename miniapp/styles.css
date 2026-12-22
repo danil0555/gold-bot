@@ -398,3 +398,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 /* Объём: отдельная строка последней свечи и подсказки для столбцов. */
 .volume-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px 7px;color:#91a2b7;font-size:8px;font-weight:800;letter-spacing:.7px}
 .volume-chart-head span:last-child{color:#d8b66c;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Neutral state for intentionally paused, inactive data panels. */
+.data-quality-bar .quality-idle{color:var(--muted)!important;border-color:var(--line)!important}
+.mode-badge.mode-info{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--muted)!important}
