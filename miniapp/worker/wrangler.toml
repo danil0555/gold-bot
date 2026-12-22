@@ -5,3 +5,5 @@ compatibility_date = "2026-12-18"
 [vars]
 # Browser origin only (scheme + host; no /gold-bot/ path).
 APP_ORIGIN = "https://danil0555.github.io"
+# Fixed HTTPS origin for the protected read-only signal API.
+FADEHOST_API_ORIGIN = "https://gold-bot.fadehost.app"

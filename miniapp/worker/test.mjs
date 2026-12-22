@@ -16,6 +16,21 @@ for(const interval of ["1m","5m","15m","30m","1h","4h","1d","1w"]){response=awai
 response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);
 assert.equal(response.status,200);body=await response.json();assert.equal(body.bids.length,20);assert.equal(body.asks.length,20);assert.equal(body.symbol,"BTC-USDT");
 
+// Private signal API proxy forwards Telegram initData and never caches personal responses.
+let signalForwarded=null,signalCalls=0;
+globalThis.fetch=async (url,options)=>{signalCalls++;signalForwarded={url:String(url),options};return new Response(JSON.stringify({items:[{id:7}],outcome_tracking:"not_implemented"}),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=60"}});};
+const signalEnv={...env,FADEHOST_API_ORIGIN:"https://gold-bot.fadehost.app"};
+response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/history?limit=10",{headers:{Origin:origin,"X-Telegram-Init-Data":"signed-init-data"}}),signalEnv,ctx);
+assert.equal(response.status,200);assert.equal(response.headers.get("Cache-Control"),"no-store, private");assert.equal(response.headers.get("Pragma"),"no-cache");
+assert.equal(signalForwarded.url,"https://gold-bot.fadehost.app/api/v1/me/signals/history?limit=10");
+assert.equal(signalForwarded.options.headers.get("X-Telegram-Init-Data"),"signed-init-data");assert.equal(signalForwarded.options.redirect,"manual");assert.equal(signalCalls,1);
+response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7",{headers:{Origin:origin}}),signalEnv,ctx);
+assert.equal(response.status,200);assert.equal(signalForwarded.options.headers.has("X-Telegram-Init-Data"),false);
+response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7/extra",{headers:{Origin:origin}}),signalEnv,ctx);assert.equal(response.status,404);
+response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/history",{method:"POST",headers:{Origin:origin}}),signalEnv,ctx);assert.equal(response.status,404);
+response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/history",{headers:{Origin:origin}}),env,ctx);assert.equal(response.status,503);
+globalThis.fetch=successfulFetch;
+
 // BingX business rate-limit code must trigger a cached cooldown, not repeated upstream requests.
 cacheEntries.clear();let rateLimitCalls=0;
 globalThis.fetch=async()=>{rateLimitCalls++;return new Response(JSON.stringify({code:100410}),{status:200});};
