@@ -29,7 +29,7 @@ const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","T
 const now=Date.now();
 if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/gold-bot/**",async route=>{
   const pathname=new URL(route.request().url()).pathname;
-  const relative=pathname.startsWith("/gold-bot/")?pathname.slice("/gold-bot/".length):"index.html";
+  const relative=pathname.startsWith("/gold-bot/")?(pathname.slice("/gold-bot/".length)||"index.html"):"index.html";
   const file=resolve(root,relative);
   if(file!==root&&!file.startsWith(root+sep)){await route.fulfill({status:403,body:"forbidden"});return;}
   try{const body=await readFile(file);await route.fulfill({status:200,contentType:mime[extname(file)]||"application/octet-stream",headers:{"Cache-Control":"no-store"},body});}
