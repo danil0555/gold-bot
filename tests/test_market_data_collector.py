@@ -310,3 +310,74 @@ def test_book_ticker_rejects_bad_quote_and_tracks_reason():
         assert agg.db.execute("SELECT count(*) FROM book_ticker_quotes").fetchone()[0] == 0
     finally:
         agg.close()
+
+def test_rest_closed_candles_are_stored_separately_from_websocket_candles():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute = 1_800_000_000_000
+        row = {
+            "time": minute,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        assert agg.save_rest_candle("BTC-USDT", row, now_ms=minute + 120_000) == "saved"
+        rest = agg.db.execute(
+            "SELECT minute_ts,close_ts,open,high,low,close,volume,is_closed "
+            "FROM rest_minute_candles"
+        ).fetchone()
+        assert rest == (minute, minute + 59_999, 100.0, 103.0, 99.0, 102.0, 12.5, 1)
+        assert agg.db.execute("SELECT count(*) FROM minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_rest_active_candle_is_not_persisted_before_close_grace():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        minute = 1_800_000_000_000
+        row = {
+            "time": minute,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        assert agg.save_rest_candle("BTC-USDT", row, now_ms=minute + 60_500) == "active"
+        assert agg.db.execute("SELECT count(*) FROM rest_minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_rest_candle_rejects_invalid_ohlcv_and_unaligned_timestamp():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        valid = {
+            "time": 1_800_000_000_000,
+            "open": "100", "high": "103", "low": "99",
+            "close": "102", "volume": "12.5",
+        }
+        invalid_ohlc = dict(valid, high="98")
+        unaligned = dict(valid, time=valid["time"] + 1)
+        assert agg.save_rest_candle("BTC-USDT", invalid_ohlc, now_ms=1_800_000_120_000) == "invalid"
+        assert agg.save_rest_candle("BTC-USDT", unaligned, now_ms=1_800_000_120_000) == "invalid"
+        assert agg.db.execute("SELECT count(*) FROM rest_minute_candles").fetchone()[0] == 0
+    finally:
+        agg.close()
+
+
+def test_websocket_kline_counters_track_received_accepted_and_rejected_rows():
+    agg = MarketMinuteAggregator(":memory:")
+    try:
+        now_ms = int(__import__("time").time() * 1000)
+        minute_open = (now_ms // 60_000 - 2) * 60_000
+        valid = {
+            "K": {
+                "t": minute_open, "T": minute_open + 59_999,
+                "o": "100", "h": "103", "l": "99", "c": "102", "v": "12.5",
+            }
+        }
+        assert agg.record_ws_kline("BTC-USDT", valid, now_ms) is True
+        assert agg.record_ws_kline("BTC-USDT", {"K": {"T": "bad"}}, now_ms) is False
+        assert agg.ws_kline_stats["BTC-USDT"] == {
+            "received": 2, "accepted": 1, "rejected": 1, "last_received_ms": now_ms,
+        }
+    finally:
+        agg.close()
