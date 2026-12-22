@@ -166,3 +166,13 @@ def test_trade_level_gross_and_cost_attribution_reconciles():
 def test_configuration_cannot_risk_more_than_equity_at_concurrent_stops():
     with pytest.raises(ValueError, match="cannot exceed 100%"):
         replay_portfolio([], risk_pct=40, max_concurrent_positions=3)
+
+
+def test_no_verified_trades_does_not_report_zero_percent_performance():
+    result = replay_portfolio([])
+    assert result["status"] == "NO_VERIFIED_TRADES"
+    assert result["trade_count"] == 0
+    assert result["net_pnl"] is None
+    assert result["net_return_pct"] is None
+    assert result["max_realized_drawdown_pct"] is None
+    assert result["final_equity"] == 100.0
