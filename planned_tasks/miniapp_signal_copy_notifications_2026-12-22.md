@@ -88,3 +88,8 @@ The PR synchronize event did not produce a new Actions run for the corrected PR 
 - The browser fixtures exercised the toast while outside Signals, visible toast click/navigation, LONG/SHORT labels, LEVEL confirmation rule and exact numeric levels, two-page history append/load-more completion, and absence of order/trade/position requests.
 - This confirms browser behavior on the research branch source at the tested commit. It does not publish GitHub Pages or validate a real authenticated Telegram session against the protected API. Pages publication remains manual.
 - The initial static push run after app-only pagination commit failed because the HTML control had not yet been committed; the subsequent exact HTML+JS commit run `51150159258` passed static/API/security and live read-only proxy checks.
+
+
+## Закрытие дублирующего PR #277 — 2026-12-22
+
+PR #277 закрыт без слияния: его браузерный тест `miniapp/browser-smoke.mjs` уже идентичен файлу в `research/telegram-mini-app` (одинаковый blob SHA `a3091cfd661cd2e605263987ee8266e93e8ed323`), а HTML в основной исследовательской ветке содержит актуальный глобальный toast и кнопку пагинации. PR head HTML был более старым и не содержал пагинацию, поэтому слияние могло бы внести устаревшую разметку. Никаких изменений в `main` или production не сделано.
