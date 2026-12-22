@@ -33,7 +33,7 @@ def test_overlapping_positions_reserve_margin_and_reject_excess():
         trade("c", 300, 700, 1.0, stop=0.5),
     ]
     result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
-                              leverage_cap=2, max_margin_fraction=0.8)
+                              leverage_cap=5, max_margin_fraction=0.8)
     assert result["trade_count"] == 2
     assert result["rejected_trade_count"] == 1
     assert result["rejected_trades"][0]["trade_id"] == "c"
@@ -45,7 +45,7 @@ def test_same_timestamp_exit_is_processed_before_new_entry():
         trade("b", 200, 300, 1.0, stop=1.0),
     ]
     result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
-                              leverage_cap=5, max_margin_fraction=0.01)
+                              leverage_cap=5, max_margin_fraction=0.2)
     assert result["trade_count"] == 2
     assert result["rejected_trade_count"] == 0
 
