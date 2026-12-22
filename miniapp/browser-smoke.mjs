@@ -132,7 +132,7 @@ try{
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
-    await page.goto(base+"/gold/",{waitUntil:"domcontentloaded"});
+    await page.goto(base+"/gold/index.html",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
