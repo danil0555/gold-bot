@@ -139,3 +139,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-16 — WS/REST artifact reconciliation replay](2026-12-16-ws-rest-artifact-replay.md): PR #193 merged as `4468b3605da12e6fe0417bd441bf1ded13eea21c`; exact-head CI #49647410262 passed. Added bounded read-only adapter and manual workflow for genuine captured WS candles vs public REST V3. First capture artifact ID `16053276961`; run report before interpreting results.
+
+- [2026-12-22 — Сборы и безопасное Mini App обновление](2026-12-22-market-capture-and-miniapp-release.md) — результаты 4h пилота, накопительного архива, безопасность и PR #257.
