@@ -12,6 +12,14 @@ BASE = {
 }
 
 
+COSTS = {
+    "fees_pct": 0.1, "fees_source": "BingX_taker_fee_schedule_v1",
+    "spread_pct": 0.02, "spread_source": "entry_exit_orderbook_snapshots",
+    "slippage_pct": 0.06, "slippage_source": "conservative_slippage_model_v1",
+    "funding_pct": 0.0, "funding_source": "verified_no_funding_settlement",
+}
+
+
 def bar(ts, open_, high, low, close):
     return {"open_time": ts, "open": open_, "high": high, "low": low, "close": close}
 
@@ -20,7 +28,7 @@ def test_long_target_hit_with_complete_costs_produces_portfolio_trade():
     first = 1766404860000
     result = resolve_market_signal(
         BASE, [bar(first, 100.0, 102.2, 99.8, 102.0)],
-        funding_pct=0.0, funding_source="verified_no_funding_settlement",
+        execution_costs=COSTS,
     )
     assert result["status"] == "CLOSED_COSTS_COMPLETE"
     assert result["outcome"] == "TP"
@@ -59,7 +67,9 @@ def test_entry_drift_and_expiry_are_fail_closed():
 
 def test_missing_funding_prevents_portfolio_ready_net_result():
     first = 1766404860000
-    result = resolve_market_signal(BASE, [bar(first, 100.0, 102.2, 99.8, 102.0)])
+    partial_costs = {key: value for key, value in COSTS.items() if not key.startswith("funding_")}
+    result = resolve_market_signal(BASE, [bar(first, 100.0, 102.2, 99.8, 102.0)],
+                                   execution_costs=partial_costs)
     assert result["status"] == "CLOSED_COSTS_INCOMPLETE"
     assert result["gross_return_pct"] is not None
     assert result["net_return_pct"] is None
@@ -82,7 +92,7 @@ def test_short_target_is_directionally_symmetric():
     signal = {**BASE, "side": "SELL", "entry": 100.0, "sl": 101.0, "tp": 98.0}
     result = resolve_market_signal(
         signal, [bar(first, 100.0, 100.2, 97.8, 98.0)],
-        funding_pct=0.0, funding_source="verified_no_funding_settlement",
+        execution_costs=COSTS,
     )
     assert result["status"] == "CLOSED_COSTS_COMPLETE"
     assert result["outcome"] == "TP"
