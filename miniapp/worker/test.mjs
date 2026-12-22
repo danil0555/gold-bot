@@ -19,10 +19,10 @@ assert.equal(response.status,200);body=await response.json();assert.equal(body.b
 
 
 // GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
-cacheEntries.clear();let goldCalls=[];
+cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";
 globalThis.fetch=async url=>{
   const u=String(url);goldCalls.push(u);
-  if(u.includes("/contracts"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",displayName:"GOLD(XAU)-USDT",status:"1"}]}),{status:200});
+  if(u.includes("/contracts"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",displayName:"GOLD(XAU)-USDT",status:goldContractStatus}]}),{status:200});
   if(u.includes("/depth"))return new Response(JSON.stringify({code:0,data:{T:goldExchangeTime,bids:Array.from({length:20},(_,i)=>[String(4000-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(4001+i),String(i+2)])}}),{status:200});
   const data=Array.from({length:120},(_,i)=>({time:1700000000000+i*60000,open:String(4000+i),high:String(4003+i),low:String(3999+i),close:String(4002+i),volume:"42"}));
   return new Response(JSON.stringify({code:0,data}),{status:200});
@@ -31,6 +31,11 @@ response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(r
 response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=120"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.items.length,120);
 response=await worker.fetch(req("/api/v1/gold/depth?limit=20"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bids.length,20);assert.equal(Date.parse(body.observed_at),goldExchangeTime);
 response=await worker.fetch(req("/api/v1/gold/quote"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bid,4000);assert.equal(body.ask,4001);assert.equal(body.bid_size,1);assert.equal(body.ask_size,2);assert.equal(body.exchange_timestamp,goldExchangeTime);assert.equal(body.timestamp_source,"bingx_exchange_event_time");
+// Inactive/offline contracts must fail closed for metadata, candles and executable quotes.
+goldContractStatus="0";cacheEntries.clear();response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"gold_contract_not_active");
+cacheEntries.clear();response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=120"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"gold_contract_not_active");
+cacheEntries.clear();response=await worker.fetch(req("/api/v1/gold/quote"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"gold_contract_not_active");
+goldContractStatus="1";cacheEntries.clear();
 cacheEntries.clear();goldExchangeTime=Date.now()-20000;response=await worker.fetch(req("/api/v1/gold/quote"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"stale_gold_quote");goldExchangeTime=Date.now();cacheEntries.clear();
 
 response=await worker.fetch(req("/api/v1/gold/klines?interval=2m&limit=120"),env,ctx);assert.equal(response.status,400);
