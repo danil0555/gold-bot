@@ -34,13 +34,13 @@ def make_signal(side: str) -> dict:
 
 def test_short_signal_starts_with_red_indicator_and_symbol():
     rendered = signal_text(make_signal("SHORT"))
-    assert rendered.startswith("🔴 <b>SHORT — BTC-USDT</b>\n")
+    assert rendered.startswith("🔴 <b>ПРОДАЖА — BTC-USDT</b>\n")
     assert "FUTURES SCALP — СИГНАЛ" not in rendered
 
 
 def test_long_signal_starts_with_green_indicator_and_symbol():
     rendered = signal_text(make_signal("LONG"))
-    assert rendered.startswith("🟢 <b>LONG — BTC-USDT</b>\n")
+    assert rendered.startswith("🟢 <b>ПОКУПКА — BTC-USDT</b>\n")
     assert "FUTURES SCALP — СИГНАЛ" not in rendered
 
 
@@ -170,7 +170,7 @@ def test_init_db_refuses_migration_when_backup_returns_none(tmp_path, monkeypatc
 
 def test_signal_displays_one_final_tp_and_hides_legacy_tp1_tp2_labels():
     rendered = signal_text(make_signal("LONG"))
-    assert "<b>TP:</b> <code>106.0000</code>  (3.0R)" in rendered
+    assert "<b>Цель:</b> <code>106.0000</code>  (3.0R)" in rendered
     assert "<b>TP1:</b>" not in rendered
     assert "<b>TP2:</b>" not in rendered
 
@@ -181,5 +181,18 @@ def test_single_tp_uses_final_target_not_legacy_intermediate_target():
     signal["tp2"] = 94.0
     signal["tp"] = 94.0
     rendered = signal_text(signal)
-    assert "<b>TP:</b> <code>94.0000</code>  (3.0R)" in rendered
+    assert "<b>Цель:</b> <code>94.0000</code>  (3.0R)" in rendered
     assert "98.2000" not in rendered
+
+
+def test_signal_uses_russian_stop_target_and_strategy_labels():
+    rendered = signal_text(make_signal("LONG"))
+    assert "<b>Стоп:</b>" in rendered
+    assert "<b>Цель:</b>" in rendered
+    assert "<b>Стратегия:</b> Б" in rendered
+    assert "<b>SL:</b>" not in rendered
+    assert "<b>TP:</b>" not in rendered
+
+
+def test_scan_keyboard_uses_russian_label():
+    assert main.main_keyboard().keyboard[0][0].text == "🔎 Сканировать рынок"
