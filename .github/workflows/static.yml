@@ -11,6 +11,7 @@ on:
         type: boolean
         default: false
 
+# Default workflow scope is read-only; the publish job below adds Pages and OIDC permissions.
 permissions:
   contents: read
 
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   publish:
+    # Required only to publish the already-approved static Pages artifact.
     permissions:
       contents: read
       pages: write
@@ -31,12 +33,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout approved Mini App branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: research/telegram-mini-app
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Assemble public frontend only
         run: |
@@ -44,10 +47,10 @@ jobs:
           cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
 
       - name: Upload static Mini App only
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
 
       - name: Publish approved artifact
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
