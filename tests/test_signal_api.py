@@ -100,6 +100,7 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             assert body["items"][0]["reasons"] == ["reason one", "reason two"]
             assert body["items"][0]["outcome_status"] == "NOT_TRACKED"
             assert body["items"][0]["result"] is None
+            assert body["items"][0]["delivered_at"] == 1766400000
 
             response = await client.get("/api/v1/me/signals/history", headers=headers)
             history = await response.json()
@@ -107,6 +108,7 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
 
             response = await client.get("/api/v1/me/signals/101", headers=headers)
             assert response.status == 200
+            assert (await response.json())["delivered_at"] == 1766400000
 
             # An outbox row is not a delivered signal until Telegram send is acknowledged.
             response = await client.get("/api/v1/me/signals/103", headers=headers)
