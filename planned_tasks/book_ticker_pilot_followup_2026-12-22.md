@@ -115,3 +115,14 @@ No production code, DB, strategy, risk, FadeHost, or real-trading setting was ch
 - Corrected the existing test to assert the stable required fields plus timestamp diagnostics. Also corrected malformed WS timestamp handling so an invalid update does not erase the last valid T timestamp.
 - The intermediate run #51011796570 was cancelled by a subsequent push before tests completed. Do not treat it as a pass.
 - Final code/test head at this note: see branch head. Run the exact-head CI before starting another capture.
+
+
+### Final preflight validation — 2026-12-22
+
+- Current branch head before capture trigger: `2abbf4b899e8fff3ca3c70a5c1413221c4febe50`.
+- GitHub Actions run #51011847725 completed successfully on this head.
+- Python compile and runtime import safety checks passed; real orders and add-on strategies remain OFF.
+- Deterministic suite: **243 passed**. EVAA source-audit tests: **5 passed**. One non-blocking scikit-learn deprecation warning.
+- The prior run #51011812875 was cancelled during dependency installation; it is superseded by the successful run above.
+- Triggering exactly one new four-hour public-data capture after this validated head. It remains research-only; no production branch, DB, strategy, risk settings, deployment or order path is changed.
+- Required post-run audit: SQLite integrity, per-symbol bookTicker continuity/gaps, closed REST candle unique-minute coverage, WS T progression and persisted rows, REST rate-limit events/cooldown behavior, and final collector summary. A successful Actions status alone is not a data-quality pass.
