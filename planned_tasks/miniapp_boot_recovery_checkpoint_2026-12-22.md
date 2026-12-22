@@ -97,3 +97,21 @@ User report: only the order book appears; charts, strategy logic, and search for
 3. Design a private, read-only signal snapshot path: bot publishes a minimal allowlisted payload; Worker verifies HMAC/timestamp/version and owner allowlist; D1 stores only signal projection and scan heartbeat; Mini App authenticates Telegram initData and reads that projection. Add replay, stale-data, auth, schema, and rate-limit tests before any production integration.
 4. This publisher requires a change to the production bot process and a secure secret/configuration addition. Keep it as a research prototype until the owner explicitly approves the exact production change. Never copy the SQLite DB to the public frontend or expose bot token/user tables.
 5. Keep real trading disabled; no changes to Strategy B filters, risk configuration, production DB, main.py, FadeHost, or main branch without explicit approval.
+
+
+### Follow-up after renewed user report — 2026-12-22
+
+User again reports that only the order book works; chart and all other panels remain unavailable.
+
+- Latest Pages publication run [50981652235](https://github.com/danil0555/gold-bot/actions/runs/50981652235): **completed successfully** on commit `222f6aeb3733637cfa463bff3f11ed764c29d1b5`.
+- Exact-head validation run [50981653323](https://github.com/danil0555/gold-bot/actions/runs/50981653323): **completed successfully**. Steps include JS syntax, Worker tests, live deployed read-only proxy smoke test, and static/API/security assertions.
+- Worker source confirms the three routes exist: `/api/v1/ticker`, `/api/v1/depth`, `/api/v1/klines`. The app uses the same configured Worker base URL for all three.
+- Frontend chart loader only runs when the chart tab is active; selecting the chart tab should invoke it. Its failure handler now writes a specific error class into `#chart-detail` and exposes the retry button.
+- Important limitation: successful CI proves the deployed proxy endpoints and static publication, not that Telegram iOS WebView executes and renders the page correctly. Do not equate smoke tests with device validation.
+- Signal feed remains unimplemented: `/api/v1/signals` is only a proposed contract. The local Learning panel is not the Strategy B signal feed and does not search the bot's real signal table.
+
+#### Next diagnostic/fix pass
+1. Inspect actual published HTML/JS cache keys and deployed Worker route responses with the exact GitHub Pages Origin; distinguish a browser/WebView CORS/runtime issue from a BingX klines route failure.
+2. Add visible status/error reporting for ticker requests (currently failures are swallowed into generic stale labels) and a single diagnostics panel that reports each subsystem independently: proxy, ticker, klines, depth, signal feed.
+3. Add a lightweight browser runtime test (real DOM + fetch stubs) covering tab activation, chart request, SVG render, ticker render, and retry click. Existing Node syntax and Worker tests do not exercise frontend DOM behavior.
+4. Keep production signal publishing blocked pending explicit approval. Do not modify production bot, DB, FadeHost, strategies, or risk configuration.
