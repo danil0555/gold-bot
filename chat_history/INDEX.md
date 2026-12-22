@@ -149,3 +149,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 16:45 — Закрепление GitHub Actions для market-data pilot](2026-12-22-merge-and-capture-status.md) — PR #268 в main, exact-head CI зелёный; сбор не запускался.
 
 - [2026-12-22 16:58 — часовая диагностика и новый 7-дневный пилот](2026-12-22-market-data-diagnostic-1658.md): run #51061566036 success, artifact #17552998789 read-only SQLite audit; BTC/ETH BookTicker ~99.97%, SOL 62.14%, REST 100410 throttling, WS/REST OHLCV mismatches documented. One new marker-triggered 7-day 14-symbol execution-data pilot started as run #51076103572; no duplicate. PR #268 merged and action pins/concurrency/marker gate checked. Production untouched.
+
+- [2026-12-22 17:00 — проверка активного 7-дневного коллектора](2026-12-22-market-data-diagnostic-1658.md): run #51076103572 syntax passed, collector running, upload pending; no artifact yet. Existing one-time check rescheduled in this chat for 17:20 МСК. PR #268 exact-head CI #51072549830 success; action pins, global concurrency and marker gate verified.
