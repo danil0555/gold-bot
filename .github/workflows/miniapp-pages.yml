@@ -35,10 +35,11 @@ jobs:
           ref: research/telegram-mini-app
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Assemble public frontend only (exclude Worker source and internal docs)
+      - name: Assemble public static frontend and GOLD module only (exclude Worker source and internal docs)
         run: |
           mkdir -p _site
           cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
+          cp -R miniapp/gold _site/gold
           cp miniapp/session_open_event_study.json _site/
       - name: Upload static Mini App only
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
