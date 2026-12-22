@@ -30,7 +30,7 @@ function updateDataQuality(){
  const apiAge=lastApiOkAt?Math.max(0,now-lastApiOkAt)/1000:null,failedRecently=lastApiErrorAt&&(!lastApiOkAt||lastApiErrorAt>lastApiOkAt);
  worker.textContent=!lastApiOkAt?'ПРОКСИ: ПРОВЕРКА':failedRecently&&apiAge>60?'ПРОКСИ: НЕТ СВЯЗИ':failedRecently?'ПРОКСИ: СБОЙ':'ПРОКСИ: РАБОТАЕТ';worker.className=failedRecently?'quality-bad':apiAge>60?'quality-warn':'quality-good';
  const quoteAge=lastLiveAt?Math.max(0,now-lastLiveAt.getTime())/1000:null;if(quoteAge!==null&&quoteAge>30&&quoteWasFresh){quoteWasFresh=false;renderMarkets();renderTicker();if(lastCandles.length)renderCandles(lastCandles);}quote.textContent=quoteAge===null?'КОТИРОВКИ: НЕТ ДАННЫХ':quoteAge>30?'КОТИРОВКИ: УСТАРЕЛИ':('КОТИРОВКИ: '+Math.floor(quoteAge)+' С');quote.className=quoteAge===null||quoteAge>30?'quality-warn':'quality-good';
- const depthAge=lastDepthAt===null?null:Math.max(0,now-lastDepthAt)/1000;depth.textContent=depthAge===null?'СТАКАН: НЕТ СНИМКА':depthAge>10?'СТАКАН: УСТАРЕЛ':('СТАКАН: '+depthAge.toFixed(1)+' С');depth.className=depthAge===null||depthAge>10?'quality-warn':'quality-good';
+ const depthPanelActive=document.querySelector('#view-flow')?.classList.contains('active')===true;const depthAge=lastDepthAt===null?null:Math.max(0,now-lastDepthAt)/1000;if(!depthPanelActive){depth.textContent='СТАКАН: ПАУЗА · ВКЛАДКА ЗАКРЫТА';depth.className='quality-idle';}else{depth.textContent=depthAge===null?'СТАКАН: ЗАГРУЗКА':depthAge>10?'СТАКАН: УСТАРЕЛ':('СТАКАН: '+depthAge.toFixed(1)+' С');depth.className=depthAge===null||depthAge>10?'quality-warn':'quality-good';}
 }
 function endpointErrorLabel(error){const m=String(error?.message||error||'');if(error?.name==='AbortError'||m.includes('timeout'))return 'ТАЙМ-АУТ';if(/^HTTP \d+/.test(m))return m.slice(0,12).toUpperCase();if(m==='Failed to fetch'||m.includes('NetworkError'))return 'СЕТЬ / CORS';if(m.includes('invalid')||m.includes('incomplete')||m.includes('insufficient'))return 'НЕВЕРНЫЙ ОТВЕТ';return 'ОШИБКА ОТВЕТА';}
 const endpointHealth=new Map();
@@ -40,8 +40,8 @@ function renderEndpointDiagnostics(){
  const now=Date.now();
  const show=(id,path,maxAge)=>{const el=document.querySelector('#'+id);if(!el)return;const item=endpointHealth.get(path);if(!item){el.textContent='ОЖИДАНИЕ';el.className='diag-state pending';return;}const age=Math.max(0,now-item.at)/1000;if(!item.ok){el.textContent='СБОЙ · '+item.error;el.className='diag-state bad';return;}if(age>maxAge){el.textContent='УСТАРЕЛО · '+Math.floor(age)+' С';el.className='diag-state warn';return;}el.textContent='РАБОТАЕТ · '+Math.floor(age)+' С НАЗАД';el.className='diag-state good';};
  const proxy=document.querySelector('#diag-proxy');if(proxy){const failed=lastApiErrorAt&&(!lastApiOkAt||lastApiErrorAt>lastApiOkAt);proxy.textContent=!lastApiOkAt?'ОЖИДАНИЕ':failed?'ПОСЛЕДНИЙ ЗАПРОС НЕ УДАЛСЯ':'РАБОТАЕТ';proxy.className='diag-state '+(!lastApiOkAt?'pending':failed?'bad':'good');}
- show('diag-ticker','/api/v1/ticker',35);show('diag-klines','/api/v1/klines',150);show('diag-depth','/api/v1/depth',20);
- const signals=document.querySelector('#diag-signals');if(signals){signals.textContent='НЕ ПОДКЛЮЧЁН · SIM';signals.className='diag-state pending';}
+ show('diag-ticker','/api/v1/ticker',35);show('diag-klines','/api/v1/klines',150);if(document.querySelector('#view-flow')?.classList.contains('active'))show('diag-depth','/api/v1/depth',20);else{const depthDiag=document.querySelector('#diag-depth');if(depthDiag){depthDiag.textContent='ПАУЗА · ВКЛАДКА ЗАКРЫТА';depthDiag.className='diag-state pending';}}
+ const signals=document.querySelector('#diag-signals');if(signals){signals.textContent='РАБОЧИЙ БОТ НЕ ПОДКЛЮЧЁН · SIM ОТДЕЛЬНО';signals.className='diag-state pending';}
 }
 setInterval(updateDataQuality,1000);
 
