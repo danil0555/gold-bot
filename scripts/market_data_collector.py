@@ -14,6 +14,7 @@ import logging
 import math
 import os
 import sqlite3
+from pathlib import Path
 import time
 import uuid
 from collections import deque
@@ -82,8 +83,40 @@ def depth_snapshot_features(data):
     }
 
 
+def _validate_research_db_path(db_path):
+    """Refuse to open the live bot DB, including aliases and existing bot schemas."""
+    raw_path = os.fspath(db_path)
+    if raw_path == ":memory:":
+        return
+    path = Path(raw_path).expanduser().resolve()
+    if path.name.lower() == "trading_bot_v9.db":
+        raise ValueError("Refusing to write research data to the production bot database")
+    configured_db = os.environ.get("DB_PATH", "").strip()
+    if configured_db and configured_db != ":memory:":
+        if path == Path(configured_db).expanduser().resolve():
+            raise ValueError("Refusing to write research data to configured DB_PATH")
+    if path.exists() and path.is_file() and path.stat().st_size > 0:
+        try:
+            uri = path.as_uri() + "?mode=ro"
+            with sqlite3.connect(uri, uri=True) as existing:
+                tables = {
+                    row[0] for row in existing.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    )
+                }
+        except sqlite3.DatabaseError:
+            tables = set()
+        production_markers = {
+            "users", "signals", "telegram_outbox", "signal_events",
+            "user_balances", "risk_profiles",
+        }
+        if tables & production_markers:
+            raise ValueError("Refusing to write research data into a database with production bot tables")
+
+
 class MarketMinuteAggregator:
     def __init__(self, db_path):
+        _validate_research_db_path(db_path)
         os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
         self.db = sqlite3.connect(db_path)
         self.db.execute("PRAGMA journal_mode=WAL")
@@ -783,6 +816,17 @@ def parse_symbols(raw):
     ))
 
 
+def validate_collector_settings(duration_hours, derivatives_interval, universe, min_quote_volume):
+    if not math.isfinite(duration_hours) or duration_hours < 0:
+        raise ValueError("duration-hours must be finite and non-negative")
+    if derivatives_interval < 1:
+        raise ValueError("derivatives-interval must be at least one second")
+    if universe < 1:
+        raise ValueError("universe must be a positive integer")
+    if not math.isfinite(min_quote_volume) or min_quote_volume < 0:
+        raise ValueError("min-quote-volume must be finite and non-negative")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--symbols", default="")
@@ -794,11 +838,22 @@ def main():
     parser.add_argument("--derivatives-interval", type=int, default=180)
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args()
+    try:
+        validate_collector_settings(
+            args.duration_hours, args.derivatives_interval,
+            args.universe, args.min_quote_volume,
+        )
+        _validate_research_db_path(args.db_path)
+    except ValueError as exc:
+        parser.error(str(exc))
     logging.basicConfig(
         level=getattr(logging, args.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    symbols = parse_symbols(args.symbols)
+    raw_symbols = [item.strip().upper() for item in args.symbols.split(",") if item.strip()]
+    if any(not item.endswith("-USDT") for item in raw_symbols):
+        parser.error("--symbols accepts only USDT-M contract symbols ending in -USDT")
+    symbols = list(dict.fromkeys(raw_symbols)) if raw_symbols else []
     if not symbols:
         from scripts.market_research import discover_universe
         symbols = [item["symbol"] for item in discover_universe(
