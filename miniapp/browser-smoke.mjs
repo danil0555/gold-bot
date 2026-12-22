@@ -32,6 +32,11 @@ const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
   {id:7003,symbol:"BTC-USDT",side:"SHORT",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:02:00Z",entry:"91000.5",sl:"91500.5",tp:"90000.5",rr:2}
 ];
+const historySignals=[
+  {...baselineSignals[0],id:7101,status:"CLOSED"},
+  {...newSignals[0],id:7102,status:"CLOSED"},
+  {...newSignals[1],id:7103,status:"EXPIRED"}
+];
 const now=Date.now();
 if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/gold-bot/**",async route=>{
   const pathname=new URL(route.request().url()).pathname;
@@ -63,7 +68,8 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     signalFixtureRequestCount++;
     payload={items:signalFixtureRequestCount===1?baselineSignals:newSignals,has_more:false};
   }else if(url.pathname==="/api/v1/me/signals/history"){
-    payload={items:[],has_more:false};
+    const before=url.searchParams.get("before_id");
+    payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
   }else if(url.pathname==="/api/v1/depth"){
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
@@ -103,6 +109,15 @@ try{
   }
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
+  await page.locator("#signals-history").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
+  const moreButton=page.locator("#signals-load-more");
+  await moreButton.waitFor({state:"visible",timeout:3000});
+  await moreButton.click();
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=3,null,{timeout:5000});
+  if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
+  const historyCards=await page.locator("#signals-list .terminal-card").allTextContents();
+  if(!historyCards.join("\\n").includes("7103"))throw new Error("Second history page was not appended");
   const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="learning"]').click();
