@@ -119,6 +119,7 @@ def resolve_market_signal(
             if stamp in bars_by_time:
                 return blocked("DATA_GAP", f"duplicate_candle_timestamp_{stamp}")
             bars_by_time[stamp] = raw
+    max_observed_open = max(bars_by_time, default=None)
 
     first_raw = bars_by_time.get(first_open)
     if first_raw is None:
@@ -138,6 +139,8 @@ def resolve_market_signal(
         expected = first_open + index * MINUTE_MS
         raw = bars_by_time.get(expected)
         if raw is None:
+            if max_observed_open is not None and max_observed_open < expected:
+                return blocked("RIGHT_CENSORED", f"data_ends_before_{expected}")
             return blocked("DATA_GAP", f"missing_future_candle_at_{expected}")
         bar = _valid_bar(raw, expected)
         if bar is None:
