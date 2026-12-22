@@ -338,6 +338,8 @@ def test_book_ticker_tracks_acceptance_and_rejection_per_symbol():
         assert agg.book_ticker_stats["SOL-USDT"] == {
             "received": 2, "accepted": 1, "rejected": 1,
             "reasons": {"crossed_book": 1},
+            "first_received_ts_ms": 1_050, "last_received_ts_ms": 1_060,
+            "max_receive_gap_ms": 10,
         }
     finally:
         agg.close()
