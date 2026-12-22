@@ -33,3 +33,9 @@ User asked to read prior context and continue, finish data captures, prepare cod
 2. Poll main CI after #258 merge.
 3. Plan environment secrets migration for Gemini/Cloudflare workflow jobs.
 4. Keep production bot/DB/strategy/risk untouched unless user explicitly authorizes that exact change.
+
+## Automation checkpoint
+- Disabled a duplicate enabled daily Gold Bot work-cycle automation (`6b2a107c3dc8819197c0c4b6afcf0e7c`); the primary daily cycle remains enabled for 09:00 Europe/Moscow.
+- Updated the primary cycle instructions so it may merge only tightly scoped research-only code/tests/docs/CI after full exact-head green CI and source-diff review; production runtime, DB/schema, strategies, risk, FadeHost, secrets and real trading remain excluded without separate approval.
+- Created a one-time follow-up in this same chat for 2026-12-22 16:55 Europe/Moscow to inspect the active one-hour diagnostic run and its artifact. Automation ID: `6b2a7b2995908191a25964513946d277`.
+- The 21:00 daily audit remains enabled.
