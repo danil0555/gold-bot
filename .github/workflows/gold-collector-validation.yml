@@ -1,0 +1,40 @@
+name: GOLD shadow collector validation
+
+on:
+  push:
+    branches: [feature/gold-scalper-module]
+    paths:
+      - "miniapp/gold-collector/**"
+      - ".github/workflows/gold-collector-validation.yml"
+  pull_request:
+    paths:
+      - "miniapp/gold-collector/**"
+      - ".github/workflows/gold-collector-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Validate collector source
+        run: |
+          node --check miniapp/gold-collector/src/index.js
+          node miniapp/gold-collector/test.mjs
+      - name: Validate D1 migration and isolated configuration
+        run: |
+          grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\*/5 \* \* \* \*"' miniapp/gold-collector/wrangler.toml
+          grep -q "CREATE TABLE IF NOT EXISTS gold_candles" miniapp/gold-collector/migrations/0001_init.sql
+          grep -q "CREATE TABLE IF NOT EXISTS collection_runs" miniapp/gold-collector/migrations/0001_init.sql
+          ! grep -qiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/*
