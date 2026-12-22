@@ -178,6 +178,7 @@ def create_app(
             FROM signals AS s
             INNER JOIN telegram_outbox AS o
               ON o.signal_id=s.id AND o.user_id=?
+              AND o.status='sent' AND o.sent_at IS NOT NULL
             WHERE {where}
             ORDER BY s.id DESC LIMIT ?
         """
@@ -220,7 +221,8 @@ def create_app(
         with closing(_connect_readonly(db_path)) as conn:
             owned = conn.execute(
                 """SELECT 1 FROM telegram_outbox
-                   WHERE signal_id=? AND user_id=? LIMIT 1""",
+                   WHERE signal_id=? AND user_id=?
+                     AND status='sent' AND sent_at IS NOT NULL LIMIT 1""",
                 (signal_id, user_id),
             ).fetchone()
             if owned is None:
