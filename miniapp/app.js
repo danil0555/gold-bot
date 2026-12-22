@@ -120,7 +120,7 @@ function renderBotSignals(items){
   const name=document.createElement('b');name.textContent=signalText(item.symbol,'Инструмент');
   const side=document.createElement('span');side.className='status-tag '+(String(item.side||'').toUpperCase().includes('LONG')?'':'neutral');side.textContent=String(item.side||'').toUpperCase().includes('LONG')?'ПОКУПКА':String(item.side||'').toUpperCase().includes('SHORT')?'ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';
   head.append(name,side);card.append(head);
-  const meta=document.createElement('p');meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(item.status)+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
+  const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
   const levels=document.createElement('p');levels.textContent='Вход: '+signalNumber(item.entry)+' · Стоп: '+signalNumber(item.sl)+' · Цель: '+signalNumber(item.tp)+' · RR: '+signalNumber(item.net_rr??item.rr);card.append(levels);
   if(Array.isArray(item.reasons)&&item.reasons.length){const reasons=document.createElement('p');reasons.textContent='Причины: '+item.reasons.slice(0,5).map(String).join(' · ');card.append(reasons);}
   const outcome=document.createElement('p');outcome.className='data-note';outcome.textContent='Результат: не отслеживается';card.append(outcome);
@@ -131,7 +131,7 @@ async function loadBotSignals(){
  if(signalBusy)return;signalBusy=true;
  const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list');
  try{
-  const initData=telegramApp?.initData||'';
+  const initData=window.Telegram?.WebApp?.initData||'';
   if(!initData){status.textContent='Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.';return;}
   if(!API_BASE)throw new Error('proxy_not_configured');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
