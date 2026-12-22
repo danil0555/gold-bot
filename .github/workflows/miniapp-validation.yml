@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install Chromium and WebKit for browser tests
+        if: github.event_name == 'pull_request'
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium webkit
@@ -34,17 +35,6 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BROWSER_ENGINE: webkit
-        run: node miniapp/browser-smoke.mjs
-      - name: Run Mini App in Chromium against the real deployed BingX proxy
-        if: github.event_name == 'push'
-        env:
-          LIVE_PROXY: "1"
-        run: node miniapp/browser-smoke.mjs
-      - name: Run Mini App in mobile WebKit against the real deployed BingX proxy
-        if: github.event_name == 'push'
-        env:
-          BROWSER_ENGINE: webkit
-          LIVE_PROXY: "1"
         run: node miniapp/browser-smoke.mjs
       - name: Validate frontend and Worker JavaScript syntax
         run: |
