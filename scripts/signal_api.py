@@ -161,10 +161,11 @@ def create_app(
                 raise ValueError
         except ValueError:
             raise web.HTTPBadRequest(text="invalid_pagination") from None
-        states = ACTIVE_STATES if state == "active" else ("CLOSED", "CANCELLED", "EXPIRED", "REJECTED")
-        placeholders = ",".join("?" for _ in states)
-        where = f"s.status IN ({placeholders})"
-        params: list[Any] = [user_id, *states]
+        if state == "active":
+            where = "s.status IN (?, ?)"
+        else:
+            where = "s.status NOT IN (?, ?)"
+        params: list[Any] = [user_id, *ACTIVE_STATES]
         if before_id is not None:
             where += " AND s.id < ?"
             params.append(before_id)
@@ -178,7 +179,7 @@ def create_app(
             WHERE {where}
             ORDER BY s.id DESC LIMIT ?
         """
-        with _connect_readonly(db_path) as conn:
+        with closing(_connect_readonly(db_path)) as conn:
             rows = conn.execute(sql, params).fetchall()
         has_more = len(rows) > limit
         rows = rows[:limit]
@@ -196,7 +197,7 @@ def create_app(
         except ValueError:
             raise web.HTTPBadRequest(text="invalid_signal_id") from None
         cols = ", ".join(f"s.{name}" for name in SIGNAL_COLUMNS)
-        with _connect_readonly(db_path) as conn:
+        with closing(_connect_readonly(db_path)) as conn:
             row = conn.execute(
                 f"""SELECT {cols} FROM signals AS s
                     INNER JOIN telegram_outbox AS o
@@ -214,7 +215,7 @@ def create_app(
             signal_id = int(request.match_info["signal_id"])
         except ValueError:
             raise web.HTTPBadRequest(text="invalid_signal_id") from None
-        with _connect_readonly(db_path) as conn:
+        with closing(_connect_readonly(db_path)) as conn:
             owned = conn.execute(
                 """SELECT 1 FROM telegram_outbox
                    WHERE signal_id=? AND user_id=? LIMIT 1""",
