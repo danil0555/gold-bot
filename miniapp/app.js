@@ -3,6 +3,7 @@ const intervals=[['1m','1М'],['5m','5М'],['15m','15М'],['30m','30М'],['1h','
 const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
 let liveRows=new Map(),tickerRequestRunning=false,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol='BTC-USDT',lastCandles=[];
 let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
+let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
 const telegramApp=window.Telegram?.WebApp;
@@ -73,7 +74,7 @@ const pivotLabels=[];
 if(highs.length===2){highs.forEach((p,i)=>{const label=i===0?'H':(p.price>highs[0].price?'HH':'LH');pivotLabels.push({p,label,color:'#ffb45e'});});}
 if(lows.length===2){lows.forEach((p,i)=>{const label=i===0?'L':(p.price>lows[0].price?'HL':'LL');pivotLabels.push({p,label,color:'#35d6a0'});});}
 const pivotMarkup=pivotLabels.map(({p,label,color})=>{const x=pad.left+step*(p.index+.5),yy=y(p.price),ty=p.kind==='R'?Math.max(14,yy-9):Math.min(height-8,yy+17);return '<circle cx="'+x.toFixed(2)+'" cy="'+yy.toFixed(2)+'" r="3.2" fill="'+color+'" stroke="#101820" stroke-width="1.2"/><text x="'+x.toFixed(2)+'" y="'+ty.toFixed(2)+'" text-anchor="middle" fill="'+color+'" font-size="12" font-weight="700">'+label+'</text>';}).join('');
-svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+levelMarkup+candles+pivotMarkup+currentLine;
+svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+(showChartLevels?levelMarkup:'')+candles+(showChartStructure?pivotMarkup:'')+currentLine;
 renderVolumeChart(items);
 const first=items[0],last=items[items.length-1],periodPct=(last.close/first.open-1)*100,priceEl=document.querySelector('#chart-price');
 priceEl.firstChild.textContent='$'+money.format(current)+' ';
@@ -103,6 +104,7 @@ function selectSymbol(symbol){if(!marketRows.some(row=>row[0]+'-USDT'===symbol))
 document.querySelector('#symbol-select').innerHTML=marketRows.map(([symbol,name])=>'<option value="'+symbol+'-USDT">'+symbol+' / USDT · '+name+'</option>').join('');
 document.querySelector('#symbol-select').addEventListener('change',event=>selectSymbol(event.target.value));
 const chartRetryButton=document.querySelector('#chart-retry');if(chartRetryButton)chartRetryButton.addEventListener('click',()=>loadLiveChart());
+for(const [id,key] of [['toggle-levels','levels'],['toggle-structure','structure']]){const button=document.querySelector('#'+id);if(!button)continue;button.addEventListener('click',()=>{if(key==='levels')showChartLevels=!showChartLevels;else showChartStructure=!showChartStructure;const enabled=key==='levels'?showChartLevels:showChartStructure;button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled));if(lastCandles.length)renderCandles(lastCandles);});}
 document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'<button data-interval="'+value+'" class="'+(value===activeInterval?'active':'')+'">'+label+'</button>').join('');
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
