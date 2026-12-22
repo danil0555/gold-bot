@@ -86,3 +86,24 @@ After completion, inspect the SQLite artifact and require:
 ### Next step
 
 Wait for run #50986771802 to finish, download its SQLite artifact, run integrity and per-symbol coverage checks (unique closed minute buckets, gaps, duplicates, timestamp bounds, WS/REST overlap and OHLCV mismatches), then record actual figures and a go/no-go conclusion. Do not start a replacement capture before that analysis.
+
+
+### Artifact analysis — second capture attempt (2026-12-22)
+
+- Run #50986771802 ended **Cancelled**, not Success. Collector data spans 06:06:04–06:22:14 UTC (about 16 minutes); the Actions log reports `The operation was canceled` at 06:23:33 UTC and does not identify who/what initiated cancellation.
+- Artifact `bingx-book-ticker-pilot-4h.zip` was nevertheless finalized: ID `17517798926`, 141,191 bytes. SQLite file is readable.
+- Counts: bookTicker 2,581 rows; minute_features 48; derivatives_snapshots 18; REST closed candles 58; WS minute_candles 0.
+- BookTicker per symbol: BTC 970, ETH 970, SOL 641 buckets.
+- REST candles: BTC 19, ETH 19, SOL 20 unique rows; all 58 are marked closed. This demonstrates that the REST fallback can save closed bars, but the sample is too short to establish continuous coverage.
+- WS kline health snapshots showed accepted counts BTC 2,325, ETH 2,276, SOL 1,054, with zero rejected. Yet the persisted WS `minute_candles` table remained empty. First-message diagnostics showed no `t` open-time field and a minute-aligned `T`; the collector buffered these updates awaiting the next minute. Raw T progression was not stored, so the exact reason for zero persisted WS rows remains unresolved. The cancellation also prevented a normal final collector summary.
+- REST returned BingX application error **100410** ("Too many requests, please retry later") for BTC and ETH during the first poll, with intermittent BTC/ETH errors later. The shared gate spaces requests by 1.05s but has no adaptive cooldown for application-level 100410. Other public-data workflows sharing the hosted runner/IP may contribute; this is only a hypothesis.
+- Do not call this a four-hour capture or use it for strategy conclusions.
+
+### Required changes before another long capture
+
+1. Add shared adaptive cooldown for application error 100410. After the first rate-limit response, abort the remaining symbol requests in that polling cycle rather than immediately repeating the failing request for every symbol.
+2. Add per-symbol WS kline diagnostics: last T, minute-alignment, distinct timestamp count, pending-buffer count, persisted row count, and close/flush reason. Do not log full raw payloads.
+3. Add deterministic tests for cooldown propagation across the shared REST gate and for minute-aligned T-only updates persisting after the next minute is observed.
+4. Only then run one new four-hour capture. Do not start parallel duplicate collectors; judge data completeness from SQLite coverage, not workflow status alone.
+
+No production code, DB, strategy, risk, FadeHost, or real-trading setting was changed. Mini App validation #51009432780 is separate and does not resolve this collector issue.
