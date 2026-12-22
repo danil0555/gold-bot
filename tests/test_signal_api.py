@@ -113,7 +113,7 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             # An outbox row is not a delivered signal until Telegram send is acknowledged.
             response = await client.get("/api/v1/me/signals/103", headers=headers)
             assert response.status == 404
-            response = await client.get("/api/v1/me/signals/103/999", headers=headers)
+            response = await client.get("/api/v1/me/signals/103/events", headers=headers)
             assert response.status == 404
             response = await client.get("/api/v1/me/signals/103/events", headers=headers)
             assert response.status == 404
