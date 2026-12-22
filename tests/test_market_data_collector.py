@@ -381,9 +381,14 @@ def test_websocket_kline_counters_track_received_accepted_and_rejected_rows():
         }
         assert agg.record_ws_kline("BTC-USDT", valid, now_ms) is True
         assert agg.record_ws_kline("BTC-USDT", {"K": {"T": "bad"}}, now_ms) is False
-        assert agg.ws_kline_stats["BTC-USDT"] == {
-            "received": 2, "accepted": 1, "rejected": 1, "last_received_ms": now_ms,
-        }
+        stats = agg.ws_kline_stats["BTC-USDT"]
+        assert stats["received"] == 2
+        assert stats["accepted"] == 1
+        assert stats["rejected"] == 1
+        assert stats["last_received_ms"] == now_ms
+        assert stats["last_T"] == minute_open + 59_999
+        assert stats["last_T_minute_aligned"] is False
+        assert stats["T_change_count"] == 1
     finally:
         agg.close()
 
