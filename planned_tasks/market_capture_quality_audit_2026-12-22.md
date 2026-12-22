@@ -114,3 +114,10 @@ Status: LIMITED / useful for diagnostics, not trading conclusions. BTC/ETH BookT
 - Previous successful 7-day 14-symbol run [50543008064](https://github.com/danil0555/gold-bot/actions/runs/50543008064) predates the latest cumulative archive [51065231756](https://github.com/danil0555/gold-bot/actions/runs/51065231756); it is not a post-archive refresh.
 - Checked all 45 Actions runs on research/execution-data-collector: no active execution-data pilot; latest branch runs were docs/CI only. Existing marker-gated job invokes scripts.collect_execution_data --days 7 for the exact 14-symbol USDT-M universe and uploads bingx-execution-data-pilot-7d-14-symbols.
 - Created exactly one documentation-only commit 543a7af17d52933b8fb64625c0c7ffec8c027cd4 with commit marker [run-execution-pilot]; triggered run [51076103572](https://github.com/danil0555/gold-bot/actions/runs/51076103572). At the time of this note it is in progress; do not start a duplicate. Audit artifact after completion and fail closed on missing minute keys, timestamps or symbols.
+
+
+### Follow-up checkpoint — 17:00 МСК
+
+- Run 51076103572: syntax job passed; collect-execution-data job remains in progress at the collector step; upload pending and no artifact is available yet. No duplicate started.
+- The existing one-time check task was rescheduled in the same chat for 17:20 МСК to inspect this exact run and audit its artifact if available.
+- PR #268 exact-head Python CI #51072549830 verified success on SHA ddd4937328d0ba9ce5f2a9e227034dbad98328f4. PR #268 is merged; setup-python v6.1.0 and upload-artifact v7.0.1 pins, global concurrency group, and marker-gated push condition are present in the merged market-data-pilot workflow. PR #260 is also merged; no duplicate PRs created.
