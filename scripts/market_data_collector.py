@@ -125,6 +125,18 @@ class MarketMinuteAggregator:
             is_closed INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(symbol, minute_ts)
         );
+        CREATE TABLE IF NOT EXISTS rest_minute_candles (
+            symbol TEXT NOT NULL,
+            minute_ts INTEGER NOT NULL,
+            close_ts INTEGER NOT NULL,
+            open REAL NOT NULL,
+            high REAL NOT NULL,
+            low REAL NOT NULL,
+            close REAL NOT NULL,
+            volume REAL NOT NULL,
+            is_closed INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(symbol, minute_ts)
+        );
         CREATE TABLE IF NOT EXISTS book_ticker_quotes (
             symbol TEXT NOT NULL,
             bucket_ts_ms INTEGER NOT NULL,
@@ -167,6 +179,10 @@ class MarketMinuteAggregator:
         self.seen_trade_ids = set()
         self.trade_id_order = deque(maxlen=50_000)
         self.kline_diagnostics_seen = set()
+        self.ws_kline_stats = {}
+        self.rest_kline_stats = {}
+        self.last_kline_health_ms = 0
+        self.rest_rate_gate = RestRequestGate()
         # Buffer minute-aligned T-only updates until a later minute proves closure.
         self.pending_klines = {}
         self.book_ticker_rejected = {}
@@ -397,6 +413,46 @@ class MarketMinuteAggregator:
         except (TypeError, ValueError, KeyError, OverflowError):
             return False
 
+    def record_ws_kline(self, symbol, candle, received_ts_ms):
+        stats = self.ws_kline_stats.setdefault(str(symbol).upper(), {
+            "received": 0, "accepted": 0, "rejected": 0, "last_received_ms": 0,
+        })
+        stats["received"] += 1
+        stats["last_received_ms"] = int(received_ts_ms)
+        accepted = self.save_candle(symbol, candle)
+        stats["accepted" if accepted else "rejected"] += 1
+        return accepted
+
+    def save_rest_candle(self, symbol, row, now_ms=None):
+        """Store a closed REST candle separately; never blend it with WS rows."""
+        if not isinstance(row, dict):
+            return "invalid"
+        try:
+            minute_ts = int(row["time"])
+            values = [float(row[key]) for key in ("open", "high", "low", "close", "volume")]
+            open_price, high, low, close_price, volume = values
+            if minute_ts <= 0 or minute_ts % 60_000 != 0:
+                return "invalid"
+            if not all(map(math.isfinite, values)):
+                return "invalid"
+            if min(open_price, high, low, close_price) <= 0 or volume < 0:
+                return "invalid"
+            if high < max(open_price, low, close_price) or low > min(open_price, close_price, high):
+                return "invalid"
+            stamp = int(time.time() * 1000) if now_ms is None else int(now_ms)
+            close_ts = minute_ts + 59_999
+            if close_ts >= stamp - 2_000:
+                return "active"
+            self.db.execute("""
+                INSERT OR REPLACE INTO rest_minute_candles
+                (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
+                VALUES (?,?,?,?,?,?,?,?,1)
+            """, (str(symbol).upper(), minute_ts, close_ts, *values))
+            self.db.commit()
+            return "saved"
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return "invalid"
+
     def save_derivatives(self, symbol, ts_ms, open_interest=None, funding_rate=None,
                          mark_price=None, index_price=None, next_funding_time=None):
         self.db.execute("""
@@ -414,15 +470,44 @@ class MarketMinuteAggregator:
         self.db.commit()
 
     def close(self):
+        for symbol in sorted(self.ws_kline_stats):
+            stats = self.ws_kline_stats[symbol]
+            self.event("kline_summary", f"symbol={symbol} received={stats['received']} accepted={stats['accepted']} rejected={stats['rejected']} last_received_ms={stats['last_received_ms']}")
+        for symbol in sorted(self.rest_kline_stats):
+            stats = self.rest_kline_stats[symbol]
+            self.event("rest_kline_summary", f"symbol={symbol} polls={stats['polls']} rows={stats['rows']} saved={stats['saved']} active={stats['active']} invalid={stats['invalid']} errors={stats['errors']}")
         self.flush_all()
         self.db.close()
 
 
-async def _rest_json(session, path, params=None):
+class RestRequestGate:
+    """Serialize all public REST calls and respect the shared per-IP request gap."""
+    def __init__(self, min_interval=REST_PAUSE):
+        self.min_interval = float(min_interval)
+        self.lock = asyncio.Lock()
+        self.next_allowed = 0.0
+
+    async def get_json(self, session, url, params=None):
+        async with self.lock:
+            delay = self.next_allowed - time.monotonic()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            try:
+                async with session.get(url, params=params or {}, timeout=aiohttp.ClientTimeout(total=20)) as response:
+                    response.raise_for_status()
+                    return await response.json(content_type=None)
+            finally:
+                self.next_allowed = time.monotonic() + self.min_interval
+
+
+async def _rest_json(session, path, params=None, rate_gate=None):
     url = BASE + path
-    async with session.get(url, params=params or {}, timeout=aiohttp.ClientTimeout(total=20)) as response:
-        response.raise_for_status()
-        payload = await response.json(content_type=None)
+    if rate_gate is None:
+        async with session.get(url, params=params or {}, timeout=aiohttp.ClientTimeout(total=20)) as response:
+            response.raise_for_status()
+            payload = await response.json(content_type=None)
+    else:
+        payload = await rate_gate.get_json(session, url, params)
     code = payload.get("code", 0)
     if code not in (0, "0", None):
         raise RuntimeError(f"BingX REST error {code}: {payload.get('msg')}")
@@ -434,13 +519,14 @@ async def derivatives_poll(session, aggregator, symbols, interval_seconds):
         started = time.monotonic()
         stamp = int(time.time()*1000)
         try:
-            premium = await _rest_json(session, "/openApi/swap/v2/quote/premiumIndex")
+            premium = await _rest_json(session, "/openApi/swap/v2/quote/premiumIndex", rate_gate=aggregator.rest_rate_gate)
             premium_rows = premium if isinstance(premium, list) else [premium] if isinstance(premium, dict) else []
             by_symbol = {str(x.get("symbol", "")).upper(): x for x in premium_rows if isinstance(x, dict)}
             for symbol in symbols:
                 try:
                     oi_data = await _rest_json(
-                        session, "/openApi/swap/v2/quote/openInterest", {"symbol": symbol}
+                        session, "/openApi/swap/v2/quote/openInterest", {"symbol": symbol},
+                        rate_gate=aggregator.rest_rate_gate,
                     )
                     oi_rows = oi_data if isinstance(oi_data, list) else [oi_data] if isinstance(oi_data, dict) else []
                     oi = float(oi_rows[0].get("openInterest")) if oi_rows and oi_rows[0].get("openInterest") is not None else None
@@ -454,12 +540,45 @@ async def derivatives_poll(session, aggregator, symbols, interval_seconds):
                     )
                 except Exception as exc:
                     LOG.warning("OI poll failed for %s: %s", symbol, exc)
-                await asyncio.sleep(REST_PAUSE)
         except Exception as exc:
             LOG.warning("Funding/OI poll cycle failed: %s", exc)
             aggregator.event("derivatives_poll_error", exc)
         elapsed = time.monotonic()-started
         await asyncio.sleep(max(1.0, interval_seconds-elapsed))
+
+
+async def rest_kline_poll(session, aggregator, symbols, interval_seconds=60):
+    """Poll closed 1m REST candles into a separate source table for coverage checks."""
+    while True:
+        started = time.monotonic()
+        for symbol in symbols:
+            stats = aggregator.rest_kline_stats.setdefault(str(symbol).upper(), {
+                "polls": 0, "rows": 0, "saved": 0, "active": 0, "invalid": 0, "errors": 0,
+            })
+            try:
+                rows = await _rest_json(
+                    session, "/openApi/swap/v3/quote/klines",
+                    {"symbol": symbol, "interval": "1m", "limit": "5"},
+                    rate_gate=aggregator.rest_rate_gate,
+                )
+                if not isinstance(rows, list):
+                    raise ValueError("BingX REST klines response is not an array")
+                stats["polls"] += 1
+                stats["rows"] += len(rows)
+                for row in rows:
+                    result = aggregator.save_rest_candle(symbol, row)
+                    if result == "saved":
+                        stats["saved"] += 1
+                    elif result == "active":
+                        stats["active"] += 1
+                    else:
+                        stats["invalid"] += 1
+            except Exception as exc:
+                stats["errors"] += 1
+                LOG.warning("REST kline poll failed for %s: %s", symbol, exc)
+                aggregator.event("rest_kline_poll_error", f"symbol={symbol} error={type(exc).__name__}: {exc}")
+        elapsed = time.monotonic() - started
+        await asyncio.sleep(max(1.0, float(interval_seconds) - elapsed))
 
 
 async def websocket_loop(session, aggregator, symbols):
@@ -518,6 +637,13 @@ async def websocket_loop(session, aggregator, symbols):
                             continue
                         data = decoded
                     now_ms = int(time.time()*1000)
+                    if now_ms - aggregator.last_kline_health_ms >= 60_000:
+                        for health_symbol in symbols:
+                            stats = aggregator.ws_kline_stats.get(health_symbol, {})
+                            last_ms = int(stats.get("last_received_ms", 0))
+                            age_ms = now_ms - last_ms if last_ms else None
+                            aggregator.event("kline_health", f"symbol={health_symbol} received={stats.get('received', 0)} accepted={stats.get('accepted', 0)} rejected={stats.get('rejected', 0)} last_age_ms={age_ms}")
+                        aggregator.last_kline_health_ms = now_ms
                     if data_type.endswith("@bookTicker") and isinstance(data, dict):
                         aggregator.save_book_ticker(decoded, now_ms)
                         # Commit at most once per second; retain the latest sample in each bucket.
@@ -540,7 +666,7 @@ async def websocket_loop(session, aggregator, symbols):
                         symbol = data_type.split("@", 1)[0]
                         candles = data if isinstance(data, list) else [data]
                         for candle in candles:
-                            accepted = aggregator.save_candle(symbol, candle)
+                            accepted = aggregator.record_ws_kline(symbol, candle, now_ms)
                             if symbol not in aggregator.kline_diagnostics_seen:
                                 aggregator.kline_diagnostics_seen.add(symbol)
                                 kline_obj = candle.get("K", candle) if isinstance(candle, dict) else {}
@@ -556,7 +682,7 @@ async def websocket_loop(session, aggregator, symbols):
                         # BingX omits or changes dataType formatting.
                         symbol = str(data.get("s") or data.get("K", {}).get("s") or "")
                         if symbol:
-                            accepted = aggregator.save_candle(symbol, data)
+                            accepted = aggregator.record_ws_kline(symbol, data, now_ms)
                             aggregator.event("kline_update_fallback", f"symbol={symbol} accepted={accepted}")
         except asyncio.CancelledError:
             raise
@@ -572,12 +698,15 @@ async def websocket_loop(session, aggregator, symbols):
 
 async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
     aggregator = MarketMinuteAggregator(db_path)
+    aggregator.ws_kline_stats = {symbol: {"received": 0, "accepted": 0, "rejected": 0, "last_received_ms": 0} for symbol in symbols}
+    aggregator.rest_kline_stats = {symbol: {"polls": 0, "rows": 0, "saved": 0, "active": 0, "invalid": 0, "errors": 0} for symbol in symbols}
     timeout = aiohttp.ClientTimeout(total=None, connect=10, sock_connect=10, sock_read=None)
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             tasks = [
                 asyncio.create_task(websocket_loop(session, aggregator, symbols)),
                 asyncio.create_task(derivatives_poll(session, aggregator, symbols, derivatives_interval)),
+                asyncio.create_task(rest_kline_poll(session, aggregator, symbols, 60)),
             ]
             try:
                 if duration_hours > 0:
