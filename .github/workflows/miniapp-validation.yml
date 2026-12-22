@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install Chromium and WebKit for browser tests
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium webkit
@@ -35,10 +35,10 @@ jobs:
       # Research-branch pushes validate the browser UI against the deployed read-only proxy.
       # This avoids running both browser suites twice for the same change.
       - name: Run Mini App in Chromium with isolated fixtures
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
         run: node miniapp/browser-smoke.mjs
       - name: Run Mini App in mobile WebKit with isolated fixtures
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
         env:
           BROWSER_ENGINE: webkit
         run: node miniapp/browser-smoke.mjs
