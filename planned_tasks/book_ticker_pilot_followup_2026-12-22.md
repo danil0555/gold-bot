@@ -61,3 +61,28 @@ After completion, inspect the SQLite artifact and require:
 ## References
 - BingX Swap WebSocket K-line schema: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
 - BingX Swap REST K-line endpoint and rate limit: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+
+---
+
+## Session log — 2026-12-22 09:22 Europe/Moscow
+
+- Research branch: `research/book-ticker-pilot-4h`.
+- Exact capture commit: `25e6de78625ebba7d4dae365f1651fb0a09676a5`.
+- Four-hour capture workflow: [run #50986771802](https://github.com/danil0555/gold-bot/actions/runs/50986771802).
+- State at 09:22 MSK: syntax job Success; `collect-book-ticker-pilot` still In Progress; execution-data job Skipped. No artifact published yet. Job-log download returned BlobNotFound while the job was still active; this is not evidence of collector failure.
+- Exact-head preflight validation run #50986570792 passed: 239 deterministic tests and 5 EVAA source-audit tests, plus compile/import-safety checks.
+- No new capture was started; the active four-hour run is the only pilot.
+- No production code, database, strategy, risk, Worker, Pages deployment or orders were changed.
+
+### Important interpretation limits identified before artifact analysis
+
+1. `ws_kline_stats.accepted` counts syntactically accepted updates, including active/unpersisted bars. It is not a count of stored closed candles.
+2. `rest_kline_stats.saved` counts successful upsert operations on every poll, not unique minute rows. Use distinct `(symbol, minute_ts)` row counts from SQLite for coverage.
+3. REST polls request only the latest five 1m bars every 60 seconds. This should bridge ordinary poll jitter, but a prolonged outage or process stall longer than that lookback can leave unrecovered gaps. Verify actual contiguous timestamps; do not infer completeness from poll counts.
+4. WS and REST candle sources remain separate. Compare overlap only after normalizing timestamp semantics; do not blend them.
+5. The 4h run has not yet produced an artifact, so no new data-quality conclusion can be made.
+
+### Next step
+
+Wait for run #50986771802 to finish, download its SQLite artifact, run integrity and per-symbol coverage checks (unique closed minute buckets, gaps, duplicates, timestamp bounds, WS/REST overlap and OHLCV mismatches), then record actual figures and a go/no-go conclusion. Do not start a replacement capture before that analysis.
