@@ -10,8 +10,12 @@ on:
         default: "16053276961"
 
 permissions:
-  actions: read
-  contents: read
+  actions: read # Download metadata for the selected existing artifact.
+  contents: read # Checkout the reconciliation script only.
+
+concurrency:
+  group: ws-rest-artifact-reconciliation
+  cancel-in-progress: true
 
 jobs:
   reconcile:

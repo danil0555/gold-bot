@@ -12,7 +12,7 @@ on:
 
 # Research workflow reads source and may read artifact metadata; no repository writes.
 permissions:
-  contents: read
+  contents: read # Checkout and inspect source; no repository write operations.
 
 concurrency:
   group: gold-bot-nightly-research
@@ -24,8 +24,8 @@ jobs:
     name: Validate research code and collect fresh public market data
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      actions: read
+      contents: read # Read isolated source branch for offline research.
+      actions: read # Read existing artifact metadata only.
     timeout-minutes: 30
     steps:
       - name: Checkout isolated research branch
