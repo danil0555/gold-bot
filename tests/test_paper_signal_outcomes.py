@@ -37,12 +37,14 @@ def test_long_target_hit_with_complete_costs_produces_portfolio_trade():
     assert result["exit_time_ms"] == first + 60_000
 
 
-def test_same_candle_stop_and_target_is_ambiguous():
+def test_same_candle_stop_and_target_uses_conservative_stop_first():
     first = 1766404860000
     result = resolve_market_signal(BASE, [bar(first, 100.0, 102.2, 98.8, 100.5)])
-    assert result["status"] == "AMBIGUOUS"
+    assert result["status"] == "CLOSED_COSTS_INCOMPLETE"
+    assert result["outcome"] == "SL"
+    assert result["exit_reference_price"] == 99.0
+    assert result["gross_return_pct"] == -1.0
     assert result["trade"] is None
-    assert result["net_return_pct"] is None
 
 
 def test_gap_through_stop_uses_open_and_is_not_favourably_filled_at_stop():
