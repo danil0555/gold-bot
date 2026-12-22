@@ -21,6 +21,8 @@ The four-hour collector job completed successfully and the SQLite `PRAGMA integr
 - WebSocket 1m candle table: zero rows for all symbols. REST and WS candles must not be silently blended.
 - Collector events: 34 BingX REST rate-limit responses (100410); 720 kline-health events; 2 WS connections; 24 subscription acknowledgements.
 - REST rate limiting does not explain the SOL BookTicker shortfall directly: BookTicker is a WebSocket stream. The original artifact lacks per-symbol BookTicker receive/reject counters, so the precise cause is not yet established.
+- BingX API team's current Swap WebSocket reference documents BookTicker push frequency as 200 ms. The 6-second SOL receive gaps therefore warrant investigation, but the original capture does not prove packet loss; the new per-symbol receive/reject diagnostics will distinguish absent upstream messages from rejected payloads. Reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
+- The captured run's kline summary shows about 240 timestamp changes per symbol but zero persisted WS candles. The exact captured commit still applied a 2-second close-time grace when the next minute first arrived, which prevented the prior T-only candle from being finalized. That condition has since been removed and the T-only finalization regression is covered by the deterministic tests. The next one-hour capture is intended to verify persisted WS candles.
 
 ## Exploratory event study
 
