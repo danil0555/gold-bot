@@ -145,3 +145,19 @@ def test_fractional_millisecond_timestamps_are_rejected():
 def test_non_integer_position_limits_are_rejected():
     with pytest.raises(ValueError, match="positive integers"):
         replay_portfolio([], max_concurrent_positions=1.5)
+
+
+def test_trade_level_gross_and_cost_attribution_reconciles():
+    row = trade("costs", 100, 200, 1.0)
+    row.update({
+        "gross_r": 1.5, "fees_r": 0.1, "spread_r": 0.1,
+        "slippage_r": 0.2, "funding_r": 0.1,
+    })
+    result = replay_portfolio([row], initial_equity=100, risk_pct=1)
+    item = result["closed_trades"][0]
+    assert item["gross_pnl"] == pytest.approx(1.5)
+    assert item["fees_pnl"] == pytest.approx(0.1)
+    assert item["spread_pnl"] == pytest.approx(0.1)
+    assert item["slippage_pnl"] == pytest.approx(0.2)
+    assert item["funding_pnl"] == pytest.approx(0.1)
+    assert item["pnl"] == pytest.approx(1.0)
