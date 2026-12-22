@@ -22,13 +22,13 @@ assert.equal(response.status,200);body=await response.json();assert.equal(body.b
 cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";let goldMarketStatus="open";
 globalThis.fetch=async url=>{
   const u=String(url);goldCalls.push(u);
-  if(u.includes("/contracts"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",displayName:"GOLD(XAU)-USDT",status:goldContractStatus}]}),{status:200});
+  if(u.includes("/contracts"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",displayName:"GOLD(XAU)-USDT",status:goldContractStatus,size:"1",quantityPrecision:4,pricePrecision:2,makerFeeRate:"0.0002",takerFeeRate:"0.0005",tradeMinQuantity:"0.0006",tradeMinUSDT:"2"}]}),{status:200});
   if(u.includes("tradingSchedule"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",contractType:"nonCryptoCommodity",marketStatus:goldMarketStatus,timeZone:"UTC+08:00",sessions:[]}]}),{status:200});
   if(u.includes("/depth"))return new Response(JSON.stringify({code:0,data:{T:goldExchangeTime,bids:Array.from({length:20},(_,i)=>[String(4000-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(4001+i),String(i+2)])}}),{status:200});
   const data=Array.from({length:120},(_,i)=>({time:1700000000000+i*60000,open:String(4000+i),high:String(4003+i),low:String(3999+i),close:String(4002+i),volume:"42"}));
   return new Response(JSON.stringify({code:0,data}),{status:200});
 };
-response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.display_name,"GOLD(XAU)-USDT");
+response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.display_name,"GOLD(XAU)-USDT");assert.equal(body.contract_size,1);assert.equal(body.quantity_precision,4);assert.equal(body.maker_fee_rate,0.0002);assert.equal(body.taker_fee_rate,0.0005);assert.equal(body.min_quantity,0.0006);assert.equal(body.min_notional_usdt,2);assert.equal(body.execution_metadata_ready,true);
 response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=120"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.items.length,120);
 response=await worker.fetch(req("/api/v1/gold/depth?limit=20"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bids.length,20);assert.equal(Date.parse(body.observed_at),goldExchangeTime);
 response=await worker.fetch(req("/api/v1/gold/quote"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bid,4000);assert.equal(body.ask,4001);assert.equal(body.bid_size,1);assert.equal(body.ask_size,2);assert.equal(body.exchange_timestamp,goldExchangeTime);assert.equal(body.timestamp_source,"bingx_exchange_event_time");
