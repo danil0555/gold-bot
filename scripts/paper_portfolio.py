@@ -41,11 +41,15 @@ def _number(value: Any, field: str) -> float:
 
 
 def parse_trade(raw: dict[str, Any]) -> Trade:
+    entry_time = _number(raw.get("entry_time_ms"), "entry_time_ms")
+    exit_time = _number(raw.get("exit_time_ms"), "exit_time_ms")
+    if not entry_time.is_integer() or not exit_time.is_integer():
+        raise ValueError("entry_time_ms and exit_time_ms must be integer milliseconds")
     trade = Trade(
         trade_id=str(raw.get("trade_id") or "").strip(),
         symbol=str(raw.get("symbol") or "").strip().upper(),
-        entry_time_ms=int(raw.get("entry_time_ms") or 0),
-        exit_time_ms=int(raw.get("exit_time_ms") or 0),
+        entry_time_ms=int(entry_time),
+        exit_time_ms=int(exit_time),
         stop_distance_pct=_number(raw.get("stop_distance_pct"), "stop_distance_pct"),
         net_r=_number(raw.get("net_r"), "net_r"),
         gross_r=_number(raw.get("gross_r"), "gross_r"),
@@ -97,7 +101,9 @@ def replay_portfolio(
         raise ValueError("invalid equity, risk_pct or leverage_cap")
     if not 0 < max_margin_fraction <= 1:
         raise ValueError("max_margin_fraction must be in (0, 1]")
-    if max_concurrent_positions < 1 or max_positions_per_symbol < 1:
+    if (isinstance(max_concurrent_positions, bool) or not isinstance(max_concurrent_positions, int)
+            or isinstance(max_positions_per_symbol, bool) or not isinstance(max_positions_per_symbol, int)
+            or max_concurrent_positions < 1 or max_positions_per_symbol < 1):
         raise ValueError("position limits must be positive integers")
 
     trades = [parse_trade(row) for row in rows]
@@ -211,6 +217,7 @@ def replay_portfolio(
             "sizing": "risk_budget / stop_distance; margin = notional / leverage_cap",
             "net_r_definition": "gross_r - fees_r - spread_r - slippage_r - funding_r; all cost components are signed R multiples",
             "overlap_policy": "one position per symbol by default; cap global concurrency and reserve isolated margin",
+            "simultaneous_entry_tie_break": "trade_id ascending for deterministic allocation",
             "drawdown_basis": "realized equity only; intratrade mark-to-market drawdown unavailable",
             "gap_policy": "exclude losses worse than -1R until executable gap-through-stop fills are modelled",
         },
