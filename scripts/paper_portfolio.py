@@ -129,6 +129,9 @@ def replay_portfolio(
             if pnl < -position["margin"] - 1e-9:
                 rejected.append({"trade_id": trade.trade_id, "reason": "LIQUIDATION_MODEL_REQUIRED"})
                 continue
+            if trade.net_r < -1.0:
+                rejected.append({"trade_id": trade.trade_id, "reason": "GAP_THROUGH_STOP_MODEL_REQUIRED"})
+                continue
             equity += pnl
             if equity <= 0:
                 equity = 0.0
@@ -187,6 +190,7 @@ def replay_portfolio(
             "net_r_definition": "gross_r - fees_r - spread_r - slippage_r - funding_r; all cost components are signed R multiples",
             "overlap_policy": "one position per symbol by default; cap global concurrency and reserve isolated margin",
             "drawdown_basis": "realized equity only; intratrade mark-to-market drawdown unavailable",
+            "gap_policy": "exclude losses worse than -1R until executable gap-through-stop fills are modelled",
         },
         "trade_count": len(closed),
         "rejected_trade_count": len(rejected),
