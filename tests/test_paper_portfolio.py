@@ -120,3 +120,11 @@ def test_global_concurrency_cap_is_enforced():
     result = replay_portfolio(rows, max_concurrent_positions=2)
     assert result["rejected_trade_count"] == 1
     assert result["rejected_trades"][0]["reason"] == "MAX_CONCURRENT_POSITIONS"
+
+
+def test_gap_through_stop_is_excluded_until_execution_model_exists():
+    row = trade("gap", 100, 200, -1.2, stop=1.0)
+    result = replay_portfolio([row], initial_equity=100, risk_pct=1,
+                              leverage_cap=5)
+    assert result["trade_count"] == 0
+    assert result["rejected_trades"][0]["reason"] == "GAP_THROUGH_STOP_MODEL_REQUIRED"
