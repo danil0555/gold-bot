@@ -78,6 +78,8 @@ def replay_portfolio(
     risk_pct: float = 1.0,
     leverage_cap: float = 5.0,
     max_margin_fraction: float = 0.8,
+    max_concurrent_positions: int = 3,
+    max_positions_per_symbol: int = 1,
 ) -> dict[str, Any]:
     """Replay closed trades, reserving isolated margin while positions overlap.
 
@@ -94,6 +96,8 @@ def replay_portfolio(
         raise ValueError("invalid equity, risk_pct or leverage_cap")
     if not 0 < max_margin_fraction <= 1:
         raise ValueError("max_margin_fraction must be in (0, 1]")
+    if max_concurrent_positions < 1 or max_positions_per_symbol < 1:
+        raise ValueError("position limits must be positive integers")
 
     trades = [parse_trade(row) for row in rows]
     ids = [trade.trade_id for trade in trades]
@@ -106,7 +110,7 @@ def replay_portfolio(
         events.append((trade.entry_time_ms, 1, trade))
     events.sort(key=lambda event: (event[0], event[1], event[2].trade_id))
 
-    open_positions: dict[str, dict[str, float]] = {}
+    open_positions: dict[str, dict[str, Any]] = {}
     reserved_margin = 0.0
     peak = equity
     max_drawdown_pct = 0.0
@@ -141,6 +145,13 @@ def replay_portfolio(
             equity_curve.append({"time_ms": timestamp, "equity": round(equity, 8)})
             continue
 
+        same_symbol_open = sum(1 for position in open_positions.values() if position["symbol"] == trade.symbol)
+        if len(open_positions) >= max_concurrent_positions:
+            rejected.append({"trade_id": trade.trade_id, "reason": "MAX_CONCURRENT_POSITIONS"})
+            continue
+        if same_symbol_open >= max_positions_per_symbol:
+            rejected.append({"trade_id": trade.trade_id, "reason": "MAX_POSITIONS_PER_SYMBOL"})
+            continue
         risk_budget = equity * risk_pct / 100
         notional = risk_budget / (trade.stop_distance_pct / 100)
         margin = notional / leverage_cap
@@ -153,6 +164,7 @@ def replay_portfolio(
             "risk_budget": risk_budget,
             "notional": notional,
             "margin": margin,
+            "symbol": trade.symbol,
         }
 
     wins = sum(1 for item in closed if item["pnl"] > 0)
@@ -169,9 +181,11 @@ def replay_portfolio(
             "risk_pct_of_realized_equity": risk_pct,
             "leverage_cap": leverage_cap,
             "max_margin_fraction": max_margin_fraction,
+            "max_concurrent_positions": max_concurrent_positions,
+            "max_positions_per_symbol": max_positions_per_symbol,
             "sizing": "risk_budget / stop_distance; margin = notional / leverage_cap",
             "net_r_definition": "gross_r - fees_r - spread_r - slippage_r - funding_r; all cost components are signed R multiples",
-            "overlap_policy": "reserve isolated margin; reject when free margin is insufficient",
+            "overlap_policy": "one position per symbol by default; cap global concurrency and reserve isolated margin",
             "drawdown_basis": "realized equity only; intratrade mark-to-market drawdown unavailable",
         },
         "trade_count": len(closed),
