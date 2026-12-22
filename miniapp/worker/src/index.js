@@ -3,7 +3,7 @@ const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const DEPTH_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
-function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Content-Type";}return headers;}
+function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Content-Type, X-Telegram-Init-Data, Authorization";}return headers;}
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});}
 const RATE_LIMIT_COOLDOWN_SECONDS=30;
 async function rateLimitCooldown(cache,cacheKey,headers,source){
@@ -18,6 +18,24 @@ return json(payload,200,{...headers,"Cache-Control":"public, max-age=10, s-maxag
 }
 async function cachedFetch(requestUrl,cacheKey,headers,ctx,transform){const cache=caches.default,cached=await cache.match(cacheKey);if(cached)return cachedResponse(cached,headers);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);try{const upstream=await fetch(requestUrl,{method:"GET",headers:{"Accept":"application/json"},signal:controller.signal});if(!upstream.ok){if(upstream.status===418||upstream.status===429)return rateLimitCooldown(cache,cacheKey,headers,"http_"+upstream.status);return json({error:"upstream_http_error",upstream_status:upstream.status},502,headers);}const payload=await upstream.json();if(String(payload.code)==="100410")return rateLimitCooldown(cache,cacheKey,headers,"bingx_100410");if(String(payload.code)!=="0")return json({error:"upstream_business_error",upstream_code:payload.code},502,headers);const result=transform(payload);if(result.error)return json(result,502,headers);const responseHeaders={"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=10, s-maxage=10"};ctx.waitUntil(cache.put(cacheKey,new Response(JSON.stringify(result),{headers:responseHeaders})));return json(result,200,{...headers,"Cache-Control":"public, max-age=10, s-maxage=10","X-Data-Cache":"MISS"});}catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}}
 export default {async fetch(request,env,ctx){const url=new URL(request.url),origin=request.headers.get("Origin")||"",headers=corsHeaders(origin,env.APP_ORIGIN||"");if(request.method==="OPTIONS"){if(!origin||origin!==(env.APP_ORIGIN||""))return json({error:"origin_not_allowed"},403,headers);return new Response(null,{status:204,headers});}if(request.method!=="GET")return json({error:"not_found"},404,headers);if(!env.APP_ORIGIN||origin!==env.APP_ORIGIN)return json({error:"origin_not_allowed"},403,headers);
+// Private signal API: fixed upstream, strict path allowlist, no caching, no redirects.
+if(url.pathname.startsWith("/api/v1/me/signals")){
+const signalPath=/^\/api\/v1\/me\/signals\/(?:active|history|\\d+(?:\/events)?)$/.test(url.pathname);
+if(!signalPath)return json({error:"not_found"},404,{...headers,"Cache-Control":"no-store, private"});
+if(!env.FADEHOST_API_ORIGIN)return json({error:"signal_api_upstream_not_configured"},503,{...headers,"Cache-Control":"no-store, private"});
+let upstreamBase;try{upstreamBase=new URL(env.FADEHOST_API_ORIGIN);}catch(_){return json({error:"signal_api_upstream_invalid"},503,{...headers,"Cache-Control":"no-store, private"});}
+if(upstreamBase.protocol!=="https:"||upstreamBase.username||upstreamBase.password||upstreamBase.pathname!=="/"||upstreamBase.search||upstreamBase.hash)return json({error:"signal_api_upstream_invalid"},503,{...headers,"Cache-Control":"no-store, private"});
+const upstreamUrl=new URL(url.pathname+url.search,upstreamBase);
+const forwardedHeaders=new Headers({"Accept":"application/json"});
+for(const name of ["X-Telegram-Init-Data","Authorization"]){const value=request.headers.get(name);if(value)forwardedHeaders.set(name,value);}
+try{
+const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwardedHeaders,redirect:"manual",cache:"no-store"});
+if(upstream.status>=300&&upstream.status<400)return json({error:"signal_api_redirect_blocked"},502,{...headers,"Cache-Control":"no-store, private"});
+const responseHeaders={...headers,"Cache-Control":"no-store, private","Pragma":"no-cache","X-Content-Type-Options":"nosniff"};
+const contentType=upstream.headers.get("Content-Type");if(contentType)responseHeaders["Content-Type"]=contentType;
+return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+}catch(_){return json({error:"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+}
 if(url.pathname==="/api/v1/ticker"){const requested=(url.searchParams.get("symbols")||[...ALLOWED].join(",")).split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),symbols=[...new Set(requested)];if(symbols.length!==ALLOWED.size||symbols.some(x=>!ALLOWED.has(x))||[...ALLOWED].some(x=>!symbols.includes(x)))return json({error:"invalid_symbols"},400,headers);const cacheUrl=new URL(request.url);cacheUrl.search="?symbols="+symbols.slice().sort().join(",");return cachedFetch(TICKER_UPSTREAM,new Request(cacheUrl.toString(),{method:"GET"}),headers,ctx,payload=>{const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]),wanted=new Set(symbols),items=rows.filter(row=>row&&wanted.has(row.symbol)).map(row=>({symbol:row.symbol,last_price:Number(row.lastPrice),change_24h_pct:Number(row.priceChangePercent),bid_price:Number(row.bidPrice),ask_price:Number(row.askPrice)})).filter(row=>Number.isFinite(row.last_price)&&row.last_price>0&&Number.isFinite(row.change_24h_pct));if(items.length!==symbols.length)return {error:"incomplete_upstream_data",received:items.length,requested:symbols.length};return {source:"BingX public USDⓢ-M ticker",observed_at:new Date().toISOString(),items};});}
 if(url.pathname==="/api/v1/depth"){
 const symbol=(url.searchParams.get("symbol")||"").trim().toUpperCase(),limit=Number(url.searchParams.get("limit")||"20");
