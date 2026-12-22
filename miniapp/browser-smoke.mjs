@@ -27,6 +27,14 @@ page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.ur
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 const now=Date.now();
+if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/gold-bot/**",async route=>{
+  const pathname=new URL(route.request().url()).pathname;
+  const relative=pathname.replace(/^\\/gold-bot\\//,"")||"index.html";
+  const file=resolve(root,relative);
+  if(file!==root&&!file.startsWith(root+sep)){await route.fulfill({status:403,body:"forbidden"});return;}
+  try{const body=await readFile(file);await route.fulfill({status:200,contentType:mime[extname(file)]||"application/octet-stream",headers:{"Cache-Control":"no-store"},body});}
+  catch{await route.fulfill({status:404,body:"not found: "+relative});}
+});
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(url.pathname==="/api/v1/ticker"){
@@ -50,7 +58,7 @@ try{
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
   const volumeBars=await page.locator("#volume-chart rect").count();
-  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars+"; liveKlineDiagnostics="+JSON.stringify(liveKlineDiagnostics)+"; volumeLatest="+await page.locator("#volume-latest").textContent()+"; chartDetail="+await page.locator("#chart-detail").textContent());
+  if(volumeBars<50){const hasVolumeSummary=await page.locator("#volume-latest").count();const volumeLatest=hasVolumeSummary?await page.locator("#volume-latest").textContent():"<missing #volume-latest>";const chartDetail=await page.locator("#chart-detail").textContent();throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars+"; hasVolumeSummary="+Boolean(hasVolumeSummary)+"; volumeLatest="+volumeLatest+"; chartDetail="+chartDetail+"; liveKlineDiagnostics="+JSON.stringify(liveKlineDiagnostics));}
   const latestVolume=await page.locator("#volume-latest").textContent();
   if(!latestVolume?.includes("ПОСЛЕДНЯЯ СВЕЧА")||latestVolume.includes("НЕТ ДАННЫХ"))throw new Error("Latest candle volume summary is missing: "+latestVolume);
   const volumeTooltip=await page.locator("#volume-chart rect title").first().textContent();
