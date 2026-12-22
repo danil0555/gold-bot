@@ -117,7 +117,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=3,null,{timeout:5000});
   if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
   const historyCards=await page.locator("#signals-list .terminal-card").allTextContents();
-  if(!historyCards.join("\\n").includes("7103"))throw new Error("Second history page was not appended");
+  if(!historyCards.join("\\n").includes("ИСТЁК"))throw new Error("Second history page was not appended");
   const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="learning"]').click();
