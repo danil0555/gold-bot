@@ -93,6 +93,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#signal-toast")&&!document.querySelector("#signal-toast").hidden,null,{timeout:5000});
   const toastText=await page.locator("#signal-toast").textContent();
   if(!toastText?.includes("ETH-USDT")||!toastText.includes("LONG"))throw new Error("New signal toast did not expose symbol and futures side: "+toastText);
+  await page.locator("#signal-toast").waitFor({state:"visible",timeout:5000});
   await page.locator("#signal-toast").click();
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
   const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
