@@ -121,3 +121,11 @@ Status: LIMITED / useful for diagnostics, not trading conclusions. BTC/ETH BookT
 - Run 51076103572: syntax job passed; collect-execution-data job remains in progress at the collector step; upload pending and no artifact is available yet. No duplicate started.
 - The existing one-time check task was rescheduled in the same chat for 17:20 МСК to inspect this exact run and audit its artifact if available.
 - PR #268 exact-head Python CI #51072549830 verified success on SHA ddd4937328d0ba9ce5f2a9e227034dbad98328f4. PR #268 is merged; setup-python v6.1.0 and upload-artifact v7.0.1 pins, global concurrency group, and marker-gated push condition are present in the merged market-data-pilot workflow. PR #260 is also merged; no duplicate PRs created.
+
+
+### Follow-up checkpoint — 17:16 МСК
+
+- Rechecked run [51076103572](https://github.com/danil0555/gold-bot/actions/runs/51076103572) on `research/execution-data-collector`, head `543a7af17d52933b8fb64625c0c7ffec8c027cd4`: still `in_progress`.
+- `syntax` job 157708873190 completed successfully; `collect-execution-data` job 157709376624 remains in the 7-day public BingX collection step. Artifact upload step is pending; no artifact is available yet.
+- No cancellation, rerun, or duplicate collection was initiated. Full manifest/SQLite/14-symbol timestamp audit is blocked until the collector finishes and uploads `bingx-execution-data-pilot-7d-14-symbols`.
+- Existing same-chat one-time follow-up remains scheduled for 17:20 МСК to recheck this exact run. No new automation was created from this scheduled execution.
