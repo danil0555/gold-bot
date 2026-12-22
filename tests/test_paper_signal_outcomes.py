@@ -6,7 +6,7 @@ BASE = {
     "id": 101, "symbol": "BTC-USDT", "side": "BUY", "entry_mode": "market",
     "entry": 100.0, "sl": 99.0, "tp": 102.0,
     "delivered_at": 1766404800.0,
-    "expires_at": "2025-12-22T12:10:00+00:00",
+    "expires_at": "2025-12-22 12:10:00",
     "estimated_fee_pct": 0.1, "spread_pct": 0.02,
     "estimated_slippage_pct": 0.06,
 }
@@ -118,3 +118,10 @@ def test_duplicate_candle_timestamps_are_rejected():
     result = resolve_market_signal(BASE, [candle, candle])
     assert result["status"] == "DATA_GAP"
     assert "duplicate_candle_timestamp" in result["reason"]
+
+
+def test_naive_iso_expiry_is_rejected_but_production_utc_text_is_supported():
+    signal = {**BASE, "expires_at": "2025-12-22T12:10:00"}
+    result = resolve_market_signal(signal, [])
+    assert result["status"] == "INVALID_SIGNAL"
+    assert result["reason"] == "missing_timezone_aware_expiry"
