@@ -37,7 +37,11 @@ Continue project work while the four-hour public market-data pilot runs. The use
 - Workflow run: https://github.com/danil0555/gold-bot/actions/runs/51013211483
 - Branch `research/book-ticker-pilot-4h`, head `c0322a91bde80582a6288437addc5108ae61c9dc`.
 - Started 2026-12-22 08:40:55 UTC (11:40:55 Moscow); planned four-hour capture window ends around 15:40:55 Moscow.
-- At the time of this note, the collector step was still in progress and no artifact had been uploaded. Do not treat the run as complete until upload succeeds and the SQLite artifact passes `scripts/capture_quality_audit.py` from `research/capture-quality-gate`.
+- The run completed successfully and uploaded artifact ID `17547713031` (SQLite capture). SQLite integrity check is `ok`.
+- Quality gate result: `LIMITED`, not GO. BTC BookTicker coverage 100.00% (14,400 rows); ETH 99.99% (14,399); SOL 63.45% (9,137 rows; max observed gap 6s). SOL's lower event density does not prove packet loss because the stream is event-driven.
+- REST 1m candles: 243 closed valid candles per symbol, complete coverage; 34 BingX REST rate-limit errors occurred but retry/cooldown recovered coverage. Minute features: 240 per symbol. Derivatives: 80 snapshots per symbol, including OI and funding. Depth samples: BTC 71,931, ETH 71,923, SOL 28,775. No closed WS minute candles were persisted.
+- REST-only microstructure event study used 717 joined rows, past-only 120m rolling thresholds, 5m event thinning and 12 bps assumed round-trip costs. Mean net returns were negative across all four exploratory event hypotheses and 1m/5m/15m horizons (about -8.56 to -15.42 bps); however there was only one independent 24h time cluster, so inference is explicitly insufficient. This is not Strategy B performance or actual signal PnL.
+- A T-only WebSocket candle finalization bug was found: the 2s local-clock grace could discard the previous minute when the next minute arrived. It was fixed with a regression test on `research/book-ticker-pilot-4h`; fix commit `421edddb608812d2e84e7a2b3dd147d59364921d`. The current artifact predates the fix and therefore has zero persisted WS candles. The audit summary is committed as `research-output/book_ticker_pilot_4h_quality_report.json` on that research branch.
 - The collector covers public BTC/ETH/SOL market data only; the separate execution-data job was skipped. No strategy profitability conclusion can be drawn from this pilot.
 
 ## Next actions
