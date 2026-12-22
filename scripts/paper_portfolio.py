@@ -105,6 +105,8 @@ def replay_portfolio(
             or isinstance(max_positions_per_symbol, bool) or not isinstance(max_positions_per_symbol, int)
             or max_concurrent_positions < 1 or max_positions_per_symbol < 1):
         raise ValueError("position limits must be positive integers")
+    if risk_pct * max_concurrent_positions > 100:
+        raise ValueError("worst-case concurrent stop risk cannot exceed 100% of equity")
 
     trades = [parse_trade(row) for row in rows]
     ids = [trade.trade_id for trade in trades]
