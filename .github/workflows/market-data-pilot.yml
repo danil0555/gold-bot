@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: market-data-pilot-${{ github.ref }}
+  group: gold-bot-market-data-pilot
   cancel-in-progress: false
 
 jobs:
