@@ -525,6 +525,15 @@ def test_ws_t_only_kline_diagnostics_track_timestamp_progress_and_persistence():
         agg.close()
 
 
+def test_refuses_existing_non_sqlite_file_without_modifying_it(tmp_path):
+    path = tmp_path / "not-a-database.sqlite3"
+    path.write_bytes(b"not a sqlite database")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="not a valid SQLite database"):
+        MarketMinuteAggregator(str(path))
+    assert path.read_bytes() == before
+
+
 def test_refuses_production_database_filename_before_creating_it(tmp_path):
     path = tmp_path / "trading_bot_v9.db"
     with pytest.raises(ValueError, match="production bot database"):
