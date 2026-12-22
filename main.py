@@ -262,7 +262,7 @@ def format_ws_subscription_diagnostics(status: dict[str, Any]) -> str:
     epoch = max(0, int(safe_float(status.get("stream_epoch"), 0)))
     return (
         f"Подписки потока (подтверждено): {acknowledged}/{expected}\n"
-        f"Перезапусков потока: {epoch}\n"
+        f"Поколение потока: {epoch}\n"
         "<i>Поколение растёт после подтверждения всех подписок; "
         "это не гарантирует полноту потока данных.</i>"
     )
@@ -2840,7 +2840,7 @@ async def system_status_handler(message: Message):
         "Реальные ордера: <b>отключены</b>\n"
         "Сопровождение сделок: <b>удалено</b>\n"
         f"API BingX: {html.escape(str(system_status.get('api_status', '—')))}\n"
-        f"Последний ответ API (UTC): {system_status.get('api_last_success_at') or '—'}\n"
+        f"Последний успешный ответ API (UTC): {system_status.get('api_last_success_at') or '—'}\n"
         f"Сканов: {system_status.get('scan_count', 0)}\n"
         f"Отправлено сигналов: {system_status.get('signals_count', 0)}\n"
         f"Последний скан (UTC): {system_status.get('last_scan') or '—'}\n"
