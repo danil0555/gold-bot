@@ -187,6 +187,7 @@ class MarketMinuteAggregator:
         self.pending_klines = {}
         self.book_ticker_rejected = {}
         self.book_ticker_saved = 0
+        self.book_ticker_stats = {}
         self.last_book_ticker_commit_ms = 0
         # Keep this separate research archive bounded to 30 days.
         self.db.execute(
@@ -196,13 +197,22 @@ class MarketMinuteAggregator:
         self.db.commit()
 
     def save_book_ticker(self, payload, received_ts_ms):
+        raw = payload.get("data", payload) if isinstance(payload, dict) else {}
+        raw_symbol = str(raw.get("s") or raw.get("symbol") or "").strip().upper()
+        stats = self.book_ticker_stats.setdefault(raw_symbol or "UNKNOWN", {
+            "received": 0, "accepted": 0, "rejected": 0, "reasons": {},
+        })
+        stats["received"] += 1
         result = normalize_book_ticker(payload, received_ts_ms)
         if result.quote is None:
             self.book_ticker_rejected[result.reason] = (
                 self.book_ticker_rejected.get(result.reason, 0) + 1
             )
+            stats["rejected"] += 1
+            stats["reasons"][result.reason] = stats["reasons"].get(result.reason, 0) + 1
             return result.reason
         quote = result.quote
+        stats["accepted"] += 1
         bucket = quote.received_ts_ms // 1_000 * 1_000
         self.db.execute("""
             INSERT OR REPLACE INTO book_ticker_quotes
@@ -504,6 +514,12 @@ class MarketMinuteAggregator:
         for symbol in sorted(self.rest_kline_stats):
             stats = self.rest_kline_stats[symbol]
             self.event("rest_kline_summary", f"symbol={symbol} polls={stats['polls']} rows={stats['rows']} saved={stats['saved']} active={stats['active']} invalid={stats['invalid']} errors={stats['errors']}")
+        for symbol, stats in sorted(self.book_ticker_stats.items()):
+            self.event(
+                "book_ticker_summary",
+                f"symbol={symbol} received={stats['received']} accepted={stats['accepted']} "
+                f"rejected={stats['rejected']} reasons={json.dumps(stats['reasons'], sort_keys=True)}",
+            )
         self.flush_all()
         self.db.close()
 
