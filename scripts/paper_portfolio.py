@@ -125,6 +125,7 @@ def replay_portfolio(
     max_drawdown_pct = 0.0
     closed = []
     rejected = []
+    unmodelled_exclusions = []
     equity_curve = [{"time_ms": min((t.entry_time_ms for t in trades), default=0),
                      "equity": round(equity, 8)}]
 
@@ -136,10 +137,14 @@ def replay_portfolio(
             reserved_margin -= position["margin"]
             pnl = position["risk_budget"] * trade.net_r
             if pnl < -position["margin"] - 1e-9:
-                rejected.append({"trade_id": trade.trade_id, "reason": "LIQUIDATION_MODEL_REQUIRED"})
+                reason = "LIQUIDATION_MODEL_REQUIRED"
+                rejected.append({"trade_id": trade.trade_id, "reason": reason})
+                unmodelled_exclusions.append({"trade_id": trade.trade_id, "reason": reason})
                 continue
             if trade.net_r < -1.0:
-                rejected.append({"trade_id": trade.trade_id, "reason": "GAP_THROUGH_STOP_MODEL_REQUIRED"})
+                reason = "GAP_THROUGH_STOP_MODEL_REQUIRED"
+                rejected.append({"trade_id": trade.trade_id, "reason": reason})
+                unmodelled_exclusions.append({"trade_id": trade.trade_id, "reason": reason})
                 continue
             equity_before = equity
             equity += pnl
@@ -214,10 +219,12 @@ def replay_portfolio(
          if values["start_equity"] > 0 else None}
         for month, values in sorted(monthly.items())
     ]
-    net_pnl = equity - initial_equity if closed else None
+    net_pnl = equity - initial_equity if closed and not unmodelled_exclusions else None
+    complete = not unmodelled_exclusions
     return {
         "schema_version": 1,
-        "status": "CALCULATED" if closed else "NO_VERIFIED_TRADES",
+        "status": ("INCOMPLETE_UNMODELLED_OUTCOMES" if not complete
+                   else "CALCULATED" if closed else "NO_VERIFIED_TRADES"),
         "scope": "hypothetical paper portfolio from verified, cost-complete outcomes",
         "assumptions": {
             "initial_equity": initial_equity,
@@ -235,6 +242,8 @@ def replay_portfolio(
         },
         "trade_count": len(closed),
         "rejected_trade_count": len(rejected),
+        "performance_complete": complete,
+        "unmodelled_exclusions": unmodelled_exclusions,
         "win_rate_pct": round(wins / len(closed) * 100, 4) if closed else None,
         "expectancy_r": round(sum(item["net_r"] for item in closed) / len(closed), 6) if closed else None,
         "average_win_r": round(sum(wins_r) / len(wins_r), 6) if wins_r else None,
@@ -245,8 +254,8 @@ def replay_portfolio(
         "profit_factor_status": "CALCULATED" if gross_loss else ("NO_LOSSES" if gross_profit else "NO_PROFIT_OR_LOSS"),
         "net_pnl": round(net_pnl, 8) if net_pnl is not None else None,
         "net_return_pct": round(net_pnl / initial_equity * 100, 6) if net_pnl is not None else None,
-        "final_equity": round(equity, 8),
-        "max_realized_drawdown_pct": round(max_drawdown_pct, 6) if closed else None,
+        "final_equity": round(equity, 8) if complete else None,
+        "max_realized_drawdown_pct": round(max_drawdown_pct, 6) if closed and complete else None,
         "closed_trades": closed,
         "rejected_trades": rejected,
         "equity_curve": equity_curve,
