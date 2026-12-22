@@ -49,15 +49,15 @@ def make_db(path):
             old_status TEXT, new_status TEXT, price REAL, reason TEXT, created_at TEXT
         );
         INSERT INTO users(user_id,is_active) VALUES (20,1),(21,1),(22,0);
-        INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
-          VALUES (100,'2026-12-22 10:00:00','BTC-USDT','BUY',100,98,104,'ACTIVE','TP_HIT','[\"test\"]'),
-                 (101,'2026-12-22 11:00:00','ETH-USDT','SELL',50,52,46,'CANCELLED','SL_HIT','[]');
-        INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
-          VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two'),
-                 (103,'2026-12-22 12:30:00','ADA-USDT','SELL',50,52,46,'ACTIVE','WIN','pending delivery'),
-                 (104,'2026-12-22 12:40:00','DOT-USDT','BUY',10,9,12,'ACTIVE','WIN','failed delivery'),
-                 (105,'2026-12-22 12:50:00','LTC-USDT','SELL',80,82,76,'ACTIVE','WIN','inflight delivery'),
-                 (106,'2026-12-22 13:00:00','XRP-USDT','BUY',1,0.9,1.2,'ACTIVE','WIN','sent without timestamp');
+        INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons,entry_mode,confirmation_rule)
+          VALUES (100,'2026-12-22 10:00:00','BTC-USDT','BUY',100,98,104,'ACTIVE','TP_HIT','[\"test\"]','market',NULL),
+                 (101,'2026-12-22 11:00:00','ETH-USDT','SELL',50,52,46,'CANCELLED','SL_HIT','[]','level','Вход после подтверждения продавцов на 5м.');
+        INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons,entry_mode,confirmation_rule)
+          VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two','level','Вход после удержания зоны покупателями на 5м.'),
+                 (103,'2026-12-22 12:30:00','ADA-USDT','SELL',50,52,46,'ACTIVE','WIN','pending delivery','market',NULL),
+                 (104,'2026-12-22 12:40:00','DOT-USDT','BUY',10,9,12,'ACTIVE','WIN','failed delivery','market',NULL),
+                 (105,'2026-12-22 12:50:00','LTC-USDT','SELL',80,82,76,'ACTIVE','WIN','inflight delivery','market',NULL),
+                 (106,'2026-12-22 13:00:00','XRP-USDT','BUY',1,0.9,1.2,'ACTIVE','WIN','sent without timestamp','market',NULL);
         INSERT INTO telegram_outbox(signal_id,user_id,status,sent_at)
           VALUES (100,20,'sent',1766400000),(101,20,'sent',1766400000),
                  (100,21,'sent',1766400000),(102,20,'sent',1766400000),
@@ -102,6 +102,12 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             body = await response.json()
             assert [x["id"] for x in body["items"]] == [102, 100]
             assert body["items"][0]["reasons"] == ["reason one", "reason two"]
+            # The Mini App's futures card depends on the raw side and entry-confirmation contract.
+            assert body["items"][0]["side"] == "BUY"
+            assert body["items"][0]["entry_mode"] == "level"
+            assert body["items"][0]["confirmation_rule"] == "Вход после удержания зоны покупателями на 5м."
+            assert body["items"][1]["side"] == "BUY"
+            assert body["items"][1]["entry_mode"] == "market"
             assert body["items"][0]["outcome_status"] == "NOT_TRACKED"
             assert body["items"][0]["result"] is None
             assert body["items"][0]["delivered_at"] == 1766400000
@@ -109,6 +115,9 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
             response = await client.get("/api/v1/me/signals/history", headers=headers)
             history = await response.json()
             assert [x["id"] for x in history["items"]] == [101]
+            assert history["items"][0]["side"] == "SELL"
+            assert history["items"][0]["entry_mode"] == "level"
+            assert history["items"][0]["confirmation_rule"] == "Вход после подтверждения продавцов на 5м."
 
             response = await client.get("/api/v1/me/signals/101", headers=headers)
             assert response.status == 200
