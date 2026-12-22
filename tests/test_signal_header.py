@@ -196,3 +196,26 @@ def test_signal_uses_russian_stop_target_and_strategy_labels():
 
 def test_scan_keyboard_uses_russian_label():
     assert main.main_keyboard().keyboard[0][0].text == "🔎 Сканировать рынок"
+
+
+def test_russian_direction_labels_do_not_change_internal_side_semantics():
+    assert main.side_name("LONG") == "ПОКУПКА"
+    assert main.side_name("BUY") == "ПОКУПКА"
+    assert main.side_name("SHORT") == "ПРОДАЖА"
+    assert main.side_name("SELL") == "ПРОДАЖА"
+    assert main.is_long_side("LONG") is True
+    assert main.is_long_side("SHORT") is False
+
+
+def test_stream_epoch_is_not_mislabeled_as_reconnect_count():
+    rendered = main.format_ws_subscription_diagnostics({
+        "subscriptions_acknowledged": 4,
+        "subscriptions_expected": 4,
+        "stream_epoch": 2,
+    })
+    assert "Поколение потока: 2" in rendered
+    assert "Перезапусков потока" not in rendered
+
+
+def test_market_name_uses_russian_label():
+    assert main.market_name("swap") == "Фьючерсы USDT-M"
