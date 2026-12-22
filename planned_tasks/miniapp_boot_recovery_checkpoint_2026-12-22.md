@@ -115,3 +115,15 @@ User again reports that only the order book works; chart and all other panels re
 2. Add visible status/error reporting for ticker requests (currently failures are swallowed into generic stale labels) and a single diagnostics panel that reports each subsystem independently: proxy, ticker, klines, depth, signal feed.
 3. Add a lightweight browser runtime test (real DOM + fetch stubs) covering tab activation, chart request, SVG render, ticker render, and retry click. Existing Node syntax and Worker tests do not exercise frontend DOM behavior.
 4. Keep production signal publishing blocked pending explicit approval. Do not modify production bot, DB, FadeHost, strategies, or risk configuration.
+
+
+### Browser runtime diagnosis — 2026-12-22 (continued)
+
+- Added a Playwright/Chromium runtime test in commits `f05920921c2bf9c9869603a82e5accd60c9a61a8`, `e747fb9667efd4c3c6fb6aa190b788ffe4356815`, `0832fdce1b2a57657e29ef482f3926f87539cb92`, and diagnostic hardening in `d9abd0b075a421a1d6badfc1bfda6898c608c528`.
+- First browser run [50982410009](https://github.com/danil0555/gold-bot/actions/runs/50982410009) timed out waiting for ticker status; its fixture initially lacked an explicit CORS response header.
+- After adding fixture CORS, run [50982509382](https://github.com/danil0555/gold-bot/actions/runs/50982509382) still failed at ticker startup. The next diagnostic revision exposed the real browser exception.
+- Run [50982702857](https://github.com/danil0555/gold-bot/actions/runs/50982702857), commit `d9abd0b075a421a1d6badfc1bfda6898c608c528`, failed with exact runtime error: `quoteIsFresh is not defined`. The app.js file called this function in `renderMarkets()`, `renderTicker()`, and `renderCandles()`, but did not define it. The exception occurred before any Worker API requests (`apiRequests=[]`), explaining why the UI remained at “ПОДКЛЮЧЕНИЕ…” and why the proxy smoke test alone was misleading.
+- Fixed in commit `d579c0fb76aadfd030219fbab24351e8eedc312e`: added `quoteIsFresh()` that requires a valid `lastLiveAt`, `quoteWasFresh`, and quote age no greater than 30 seconds. This matches the existing stale-quote transition in `updateDataQuality()`; it does not fabricate data.
+- Exact-head browser validation run [50982878062](https://github.com/danil0555/gold-bot/actions/runs/50982878062) is running at checkpoint update time. It must pass the Chromium ticker, chart candle render, order-book rows, learning tab, and no-page-error assertions before any publication decision.
+- No UI code from this fix has been published yet. Do not ask the user to reopen Mini App until validation passes and a corresponding Pages publish succeeds.
+- This fix restores market-data UI boot only. It does not implement the missing real Strategy B signal feed or make the local hourly-momentum learning journal into bot signals.
