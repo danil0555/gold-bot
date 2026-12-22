@@ -143,3 +143,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 — Сборы и безопасное Mini App обновление](2026-12-22-market-capture-and-miniapp-release.md) — результаты 4h пилота, накопительного архива, безопасность и PR #257.
 
 - [2026-12-22 16:27 — Слияния, публикация Mini App и аудит сборов](2026-12-22-merge-and-capture-status.md) — PR #258 в main, Mini App опубликован, часовой диагностический сбор ещё выполняется.
+
+- [2026-12-22 16:41 — Русский Telegram UI и новый сборщик рынка](2026-12-22-merge-and-capture-status.md) — PR #259/#260 в main, PR #262 добавил manual-only workflow; часовая диагностика ещё выполняется.
