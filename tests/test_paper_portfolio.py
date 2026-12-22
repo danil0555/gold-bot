@@ -79,3 +79,20 @@ def test_same_input_is_deterministic_and_drawdown_is_realized():
     assert one == two
     assert one["max_realized_drawdown_pct"] > 0
     assert "intratrade mark-to-market" in one["assumptions"]["drawdown_basis"]
+
+
+def test_net_r_must_reconcile_to_explicit_costs():
+    row = trade("cost-mismatch", 100, 200, 1.0)
+    row.update({"gross_r": 1.5, "fees_r": 0.1, "spread_r": 0.1,
+                "slippage_r": 0.1, "funding_r": 0.0})
+    with pytest.raises(ValueError, match="does not reconcile"):
+        replay_portfolio([row])
+
+
+def test_loss_beyond_isolated_margin_is_not_guessed_as_a_fill():
+    row = trade("liquidation", 100, 200, -30.0, stop=1.0)
+    result = replay_portfolio([row], initial_equity=100, risk_pct=1,
+                              leverage_cap=5)
+    assert result["trade_count"] == 0
+    assert result["rejected_trade_count"] == 1
+    assert result["rejected_trades"][0]["reason"] == "LIQUIDATION_MODEL_REQUIRED"
