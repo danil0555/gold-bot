@@ -87,9 +87,11 @@ const clean=rows=>rows.map(level=>[Number(level[0]),Number(level[1])]).filter(x=
 const bids=clean(payload.data.bids),asks=clean(payload.data.asks),observedMs=Number(payload.data.T);
 if(!bids.length||!asks.length)return json({error:"missing_gold_best_bid_ask"},502,headers);
 if(!Number.isFinite(observedMs)||observedMs<=0)return json({error:"missing_gold_quote_timestamp"},502,headers);
+const quoteAgeMs=Date.now()-observedMs;
+if(quoteAgeMs < -5000 || quoteAgeMs > 10000)return json({error:"stale_gold_quote",quote_age_ms:quoteAgeMs,max_age_ms:10000},502,headers);
 const bestBid=Math.max(...bids.map(x=>x[0])),bestAsk=Math.min(...asks.map(x=>x[0]));
 if(bestAsk<bestBid)return json({error:"crossed_gold_order_book"},502,headers);
-const result={source:"BingX public GOLD(XAU) USDⓢ-M order book",symbol:GOLD_SYMBOL,bid:bestBid,ask:bestAsk,bid_size:bids.find(x=>x[0]===bestBid)[1],ask_size:asks.find(x=>x[0]===bestAsk)[1],exchange_timestamp:observedMs,observed_at:new Date().toISOString(),timestamp_source:"bingx_exchange_event_time"};
+const result={source:"BingX public GOLD(XAU) USDⓢ-M order book",symbol:GOLD_SYMBOL,bid:bestBid,ask:bestAsk,bid_size:bids.find(x=>x[0]===bestBid)[1],ask_size:asks.find(x=>x[0]===bestAsk)[1],exchange_timestamp:observedMs,quote_age_ms:quoteAgeMs,max_age_ms:10000,observed_at:new Date().toISOString(),timestamp_source:"bingx_exchange_event_time"};
 ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=1, s-maxage=1"}})));
 return json(result,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"MISS"});
 }catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}
