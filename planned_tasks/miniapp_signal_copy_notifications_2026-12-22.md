@@ -84,5 +84,7 @@ The PR synchronize event did not produce a new Actions run for the corrected PR 
 
 - Browser fixture suite includes foreground toast visibility/navigation, LONG/SHORT + LEVEL details, exact levels, no trading endpoint requests, and two-page signal-history pagination.
 - Research branch workflow update: `0c4265d`.
-- Browser regression run: https://github.com/danil0555/gold-bot/actions/runs/51150518612 — pending at documentation time. Do not mark browser validation as passed until both Chromium and WebKit steps complete successfully.
+- Browser regression run: https://github.com/danil0555/gold-bot/actions/runs/51150518612 — completed successfully (run #295, commit `0c4265da42ace4c9c85d651f50817319e8f8d195`). Both `Run Mini App in Chromium with isolated fixtures` and `Run Mini App in mobile WebKit with isolated fixtures` passed. The same run passed JavaScript/Worker syntax, live read-only market-proxy smoke test, and static assets/API/security-boundary assertions.
+- The browser fixtures exercised the toast while outside Signals, visible toast click/navigation, LONG/SHORT labels, LEVEL confirmation rule and exact numeric levels, two-page history append/load-more completion, and absence of order/trade/position requests.
+- This confirms browser behavior on the research branch source at the tested commit. It does not publish GitHub Pages or validate a real authenticated Telegram session against the protected API. Pages publication remains manual.
 - The initial static push run after app-only pagination commit failed because the HTML control had not yet been committed; the subsequent exact HTML+JS commit run `51150159258` passed static/API/security and live read-only proxy checks.
