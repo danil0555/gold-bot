@@ -107,3 +107,11 @@ Wait for run #50986771802 to finish, download its SQLite artifact, run integrity
 4. Only then run one new four-hour capture. Do not start parallel duplicate collectors; judge data completeness from SQLite coverage, not workflow status alone.
 
 No production code, DB, strategy, risk, FadeHost, or real-trading setting was changed. Mini App validation #51009432780 is separate and does not resolve this collector issue.
+
+
+### Regression cycle — 2026-12-22
+
+- Validation run #51011127954 reached the deterministic suite: **242 passed, 1 failed**. The sole failure was an existing exact-dictionary assertion for WS kline stats, because the new diagnostic fields expanded the stats record. This exposed a test-contract mismatch, not a production runtime failure.
+- Corrected the existing test to assert the stable required fields plus timestamp diagnostics. Also corrected malformed WS timestamp handling so an invalid update does not erase the last valid T timestamp.
+- The intermediate run #51011796570 was cancelled by a subsequent push before tests completed. Do not treat it as a pass.
+- Final code/test head at this note: see branch head. Run the exact-head CI before starting another capture.
