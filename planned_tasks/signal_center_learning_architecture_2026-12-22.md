@@ -278,3 +278,14 @@ The API initially reads the existing `signals` and `signal_events` tables only. 
 - No auto-training directly on the final holdout and no automatic production model promotion.
 - No claims of actual user PnL without verified fills.
 - No deployment or production DB migration without the relevant explicit approval.
+
+
+## 13. Hosting feasibility check — 2026-12-22
+
+FadeHost's current app-hosting documentation confirms that every app receives `PORT` (default 8080), and a web server must bind to `0.0.0.0`. An HTTPS web address is available on the app; on the free tier the address may sleep while idle and wake on request, while the bot process itself can continue running. Therefore a lightweight `aiohttp.web` listener can be integrated into the existing bot event loop without adding a second app or a separate database, subject to enabling a web address on the existing FadeHost app and confirming its actual URL. The API listener must have startup/shutdown cleanup and must not block Telegram polling or market workers.
+
+Official host references:
+- https://www.fadehost.com/docs/app-hosting/
+- https://www.fadehost.com/docs/discord-bot-hosting/
+
+No FadeHost setting was changed and no service was restarted as part of this feasibility check.
