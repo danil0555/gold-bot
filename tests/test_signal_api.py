@@ -41,6 +41,7 @@ def make_db(path):
         );
         CREATE TABLE telegram_outbox(
             id INTEGER PRIMARY KEY, signal_id INTEGER, user_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'sent', sent_at REAL,
             UNIQUE(signal_id, user_id)
         );
         CREATE TABLE signal_events(
@@ -52,8 +53,12 @@ def make_db(path):
           VALUES (100,'2026-12-22 10:00:00','BTC-USDT','BUY',100,98,104,'ACTIVE','TP_HIT','[\"test\"]'),
                  (101,'2026-12-22 11:00:00','ETH-USDT','SELL',50,52,46,'CANCELLED','SL_HIT','[]');
         INSERT INTO signals(id,created_at,symbol,side,entry,sl,tp,status,result,reasons)
-          VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two');
-        INSERT INTO telegram_outbox(signal_id,user_id) VALUES (100,20),(101,20),(100,21),(102,20);
+          VALUES (102,'2026-12-22 12:00:00','SOL-USDT','BUY',100,98,104,'NEW','WIN','reason one; reason two'),
+                 (103,'2026-12-22 12:30:00','ADA-USDT','SELL',50,52,46,'ACTIVE','WIN','pending delivery');
+        INSERT INTO telegram_outbox(signal_id,user_id,status,sent_at)
+          VALUES (100,20,'sent',1766400000),(101,20,'sent',1766400000),
+                 (100,21,'sent',1766400000),(102,20,'sent',1766400000),
+                 (103,20,'pending',NULL);
         INSERT INTO signal_events(signal_id,event_type,new_status,created_at)
           VALUES (100,'created','ACTIVE','2026-12-22 10:00:00');
     """)
@@ -102,6 +107,10 @@ def test_api_is_recipient_scoped_and_never_reports_legacy_result(tmp_path):
 
             response = await client.get("/api/v1/me/signals/101", headers=headers)
             assert response.status == 200
+
+            # An outbox row is not a delivered signal until Telegram send is acknowledged.
+            response = await client.get("/api/v1/me/signals/103", headers=headers)
+            assert response.status == 404
 
             # Recipient 21 has signal 100 only; cannot enumerate recipient 20's history.
             other = {"Origin": ORIGIN, "X-Telegram-Init-Data": signed_init_data(21)}
