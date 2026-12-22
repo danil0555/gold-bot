@@ -55,3 +55,19 @@ A new validation run must complete successfully before considering this guard es
 - Updated existing ChatGPT automation `Gold Bot автономный аудит` (ID `6b27175ae9a881918c8785d7060e2aba`) to prioritize Mini App boot validation, exact-head CI, runtime regression coverage, and research-branch-only fixes.
 - It remains daily in the existing chat. The account plan does not support hourly scheduled automations; an hourly update was rejected by the scheduler.
 - GitHub Actions already run validation on each push to the research branch; publication remains gated by the approved marker or explicit manual approval.
+
+
+## Follow-up regression test result
+
+- Test hardening commit: `fe485677d5a10f473f794158e8a65a587d0ab56d`.
+- Exact-head validation run [50980227701](https://github.com/danil0555/gold-bot/actions/runs/50980227701): **success**.
+- This run passed:
+  - Node syntax checks for Mini App and Worker;
+  - Worker unit tests;
+  - live read-only Worker smoke tests (14 ticker symbols, BTC 20×20 depth, 120 15m candles, CORS);
+  - regression assertions for order-book state initialization and async loader declaration;
+  - DOM selector coverage: all 52 static ID selectors used by app.js exist in index.html;
+  - existing API/security/static-asset assertions.
+- Pages publish workflow was skipped for this test-only commit, as intended; the deployed frontend remains the previously approved build at `7ecb80e686b1ce17963fd1f3c062a0d527780d5f`.
+- Two intermediate test-only commits failed because of defects in the newly added assertions themselves; exact logs were inspected and the assertions corrected. The final exact-head run is green.
+- Remaining unverified item: actual rendering and startup inside the user's Telegram iOS WebView. GitHub Actions cannot prove that device-specific behavior, and direct URL access from this runtime failed DNS resolution.
