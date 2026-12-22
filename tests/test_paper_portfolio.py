@@ -161,3 +161,8 @@ def test_trade_level_gross_and_cost_attribution_reconciles():
     assert item["slippage_pnl"] == pytest.approx(0.2)
     assert item["funding_pnl"] == pytest.approx(0.1)
     assert item["pnl"] == pytest.approx(1.0)
+
+
+def test_configuration_cannot_risk_more_than_equity_at_concurrent_stops():
+    with pytest.raises(ValueError, match="cannot exceed 100%"):
+        replay_portfolio([], risk_pct=40, max_concurrent_positions=3)
