@@ -71,6 +71,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
+          import re
           root = Path("miniapp")
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
@@ -85,6 +86,10 @@ jobs:
           assert js.count(async_loader) == 1, "loadOrderBook must be declared exactly once as async"
           assert js.index(startup) < js.index(async_loader), "Startup call ordering changed unexpectedly"
           assert "function loadOrderBook(){" not in js, "loadOrderBook lost async and would fail at await"
+          html_ids = set(re.findall(r'\\bid="([^"]+)"', html))
+          js_ids = set(re.findall(r"document\\.querySelector(?:All)?\\(['\\"]#([A-Za-z0-9_-]+)['\\"]\\)", js))
+          missing_ids = sorted(js_ids - html_ids)
+          assert not missing_ids, f"app.js references missing HTML IDs: {missing_ids}"
           worker = (root / "worker/src/index.js").read_text()
           worker_readme = (root / "worker/README.md").read_text()
           deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
