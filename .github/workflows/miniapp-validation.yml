@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - research/**
+      - feature/**
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"
@@ -27,12 +28,12 @@ jobs:
         with:
           node-version: "22"
       - name: Install Chromium and WebKit for browser tests
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium webkit
       # Pull requests validate the candidate code against deterministic fixtures.
-      # Research-branch pushes validate the browser UI against the deployed read-only proxy.
+      # Feature-branch pushes validate browser UI against deterministic fixtures; research pushes also validate deployed proxy.
       # This avoids running both browser suites twice for the same change.
       - name: Run Mini App in Chromium with isolated fixtures
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
