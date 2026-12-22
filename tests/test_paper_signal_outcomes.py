@@ -135,3 +135,18 @@ def test_end_of_dataset_is_right_censored_not_a_candle_gap():
     )
     assert result["status"] == "RIGHT_CENSORED"
     assert result["trade"] is None
+
+
+def test_missing_entry_mode_is_not_assumed_to_be_market():
+    signal = {key: value for key, value in BASE.items() if key != "entry_mode"}
+    result = resolve_market_signal(signal, [])
+    assert result["status"] == "UNSUPPORTED_ENTRY_MODE"
+
+
+def test_future_gap_with_later_data_is_not_right_censored():
+    first = 1766404860000
+    result = resolve_market_signal(BASE, [
+        bar(first, 100.0, 100.5, 99.8, 100.2),
+        bar(first + 120_000, 100.0, 100.5, 99.8, 100.2),
+    ])
+    assert result["status"] == "DATA_GAP"
