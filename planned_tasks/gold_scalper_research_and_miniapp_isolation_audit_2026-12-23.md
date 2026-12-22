@@ -189,3 +189,12 @@ ICT/SMC/FVG/Fibonacci, MACD/RSI/EMA и другие популярные наз�
 - Не включать реальные ордера, аккаунтные API или плечо.
 - Не публиковать Pages и не развертывать Worker до прохождения CI и review; для публичной публикации использовать только существующий manual approval gate.
 - Следующий этап: создать PR в `research/telegram-mini-app`, дождаться конкретных CI результатов, исправить только выявленные ошибки, затем провести live Worker verification после отдельного guarded deploy.
+
+
+### PR / CI checkpoint — 2026-12-23
+- Draft PR: https://github.com/danil0555/gold-bot/pull/279 (base `research/telegram-mini-app`; current head at checkpoint `1b8aa3d93a7198db87ae5085ecd8644d3f0053af`).
+- Worker/API validation completed successfully on earlier exact PR heads, including fixed-symbol GOLD route tests, JavaScript syntax checks and the GOLD engine unit tests. Latest rerun is pending.
+- Chromium browser smoke passed on an earlier PR head and verified the main Mini App plus the GOLD fixture route, price rendering, chart canvas and fullscreen enter/exit. Mobile WebKit initially failed because `AbortSignal.timeout` was not supported in that browser build; frontend timeout was changed to `AbortController` + `setTimeout`. Final WebKit regression after that fix is still pending.
+- A subsequent test addition asserts that GOLD UI makes no order/trade/position API requests.
+- PR remains draft and unmerged until final exact-head Chromium/WebKit and Worker checks pass.
+- Nothing has been deployed: public Worker and GitHub Pages still use the previously published code. No production service, database, Strategy B or real-trading setting was changed.
