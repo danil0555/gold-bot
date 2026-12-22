@@ -35,3 +35,14 @@ The browser uses `textContent` for signal values and toast content. Copy operati
 - Static Pages publication remains manual approval only. After confirming the research-branch CI is green, manually run:
   https://github.com/danil0555/gold-bot/actions/workflows/miniapp-pages.yml
 - Cloudflare Worker and FadeHost API are unchanged.
+
+
+## Follow-up: explicit futures direction
+
+- User reported that a newly delivered signal appeared in Mini App without a clear LONG/SHORT side.
+- The API returns the raw `signals.side` database field. The UI previously recognized only values containing `LONG` or `SHORT`; values such as `BUY` / `SELL` were rendered as direction unavailable or not normalized.
+- Mini App now normalizes `LONG` / `BUY` / `ПОКУПКА` to `LONG`, and `SHORT` / `SELL` / `ПРОДАЖА` to `SHORT`.
+- Signal cards show explicit `LONG · ПОКУПКА` or `SHORT · ПРОДАЖА` badges with distinct colors; toast and copy-all use the normalized direction.
+- Unknown/missing values remain explicitly unavailable; no direction is guessed.
+- Leverage is intentionally not set or calculated in Mini App. User chooses leverage manually on BingX. The product remains futures-oriented, read-only and manual-execution only.
+- Changes are on `research/telegram-mini-app`; Pages publication is still a separate manual workflow and this fix is not live until that workflow succeeds.
