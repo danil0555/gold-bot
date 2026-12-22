@@ -58,3 +58,31 @@ export function calculatePaperClose(side, entryPrice, exitQuote, execution) {
     quantity: execution.quantity,
   };
 }
+
+
+export function evaluatePaperExitQuote(trade, quote) {
+  if (!trade || !["LONG", "SHORT"].includes(trade.side) ||
+      !Number.isFinite(trade.takeProfit) || !Number.isFinite(trade.stopLoss) ||
+      !Number.isFinite(trade.expiresAt) || !Number.isFinite(trade.filledAt) ||
+      !quote || !Number.isFinite(quote.bid) || !Number.isFinite(quote.ask) ||
+      quote.bid <= 0 || quote.ask < quote.bid ||
+      !Number.isFinite(quote.observedAt) || !Number.isFinite(quote.maxAgeMs) ||
+      quote.maxAgeMs < 0 || !Number.isFinite(quote.maxSpread) || quote.maxSpread < 0 ||
+      !Number.isFinite(quote.now) || quote.now < quote.observedAt ||
+      quote.now - quote.observedAt > quote.maxAgeMs) {
+    return { action: "REJECT", reason: "INVALID_OR_STALE_EXIT_QUOTE" };
+  }
+  if (quote.now < trade.filledAt) return { action: "IGNORE", reason: "QUOTE_BEFORE_ENTRY" };
+  const spread = quote.ask - quote.bid;
+  if (spread > quote.maxSpread) return { action: "HOLD_BLOCKED", reason: "SPREAD_TOO_WIDE", spread };
+  // LONG exits execute on Bid; SHORT exits execute on Ask.
+  const executable = trade.side === "LONG" ? quote.bid : quote.ask;
+  const stopHit = trade.side === "LONG"
+    ? executable <= trade.stopLoss : executable >= trade.stopLoss;
+  const targetHit = trade.side === "LONG"
+    ? executable >= trade.takeProfit : executable <= trade.takeProfit;
+  if (stopHit) return { action: "CLOSE", reason: "SL", exitPrice: executable };
+  if (targetHit) return { action: "CLOSE", reason: "TP", exitPrice: executable };
+  if (quote.now >= trade.expiresAt) return { action: "CLOSE", reason: "TIME_EXIT", exitPrice: executable };
+  return { action: "HOLD", executablePrice: executable, spread };
+}
