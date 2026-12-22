@@ -89,7 +89,8 @@ def _signal_dict(row: sqlite3.Row) -> dict[str, Any]:
     else:
         item["reasons"] = []
     # A legacy result string is not trusted as a verified TP/SL outcome.
-    item["result"] = None\n    item["outcome_status"] = "NOT_TRACKED"
+    item["result"] = None
+    item["outcome_status"] = "NOT_TRACKED"
     item["outcome_label"] = "Не отслеживается"
     return item
 
