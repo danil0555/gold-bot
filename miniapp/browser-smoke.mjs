@@ -48,6 +48,10 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
+  if(process.env.LIVE_PROXY!=="1"){
+    const candleTooltip=await page.locator("#candle-chart rect title").first().textContent();
+    if(!candleTooltip||!candleTooltip.includes("О ")||!candleTooltip.includes("М ")||!candleTooltip.includes("Объём"))throw new Error("Candle tooltip did not include OHLCV values");
+  }
   let volumeBars=0;
   // The published GitHub Pages app is intentionally not updated by this research PR.
   // Check the new volume histogram only in isolated fixtures for the candidate branch.
