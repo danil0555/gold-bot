@@ -1,0 +1,81 @@
+# Signal performance and hypothetical portfolio statistics — 2026-12-22
+
+## Product requirement
+Add a first-class Mini App section: **«Если бы я торговал по сигналам»**. It must report a reproducible hypothetical result, not present a backtest as real user PnL.
+
+Keep three distinct datasets and labels:
+1. **Delivered production signals** — only signals actually sent to this Telegram user (recipient mapping through `telegram_outbox`).
+2. **Shadow/research candidates** — never mix with production signals or include in the default portfolio result.
+3. **Rejected candidates** — separate diagnostic population; never count as delivered trades.
+
+## Two complementary performance views
+
+### A. Signal return (normalized)
+- Return per executed hypothetical signal in percent of notional and in R-multiples.
+- Gross and net values shown separately.
+- Net = gross price PnL minus entry/exit fees, spread, slippage and funding where observable or explicitly modelled.
+- Show a cost coverage label: `verified`, `modelled`, or `incomplete`. Never silently replace missing costs with zero.
+- Aggregate net return as both arithmetic sum of trade returns (diagnostic only) and compounded sequence; the primary headline must be compounded.
+
+### B. Hypothetical portfolio (equity curve)
+- Starting virtual equity is configurable; default display profile can be 100 USDT, 1% equity risk per trade, maximum 5x leverage, with a clear "simulation only" label. Keep the existing user's prior 10% risk / 5x test configuration available as a comparison profile, not as the recommended default.
+- Position size is determined from the configured equity risk and entry-to-stop distance, then capped by the leverage/notional limit.
+- Apply the same fee/slippage/funding model to every trade in the sequence.
+- Process overlapping signals chronologically with a configurable portfolio policy: default one open position per symbol and a global concurrency cap. Never assume unlimited simultaneous capital.
+- Mark equity at each closed hypothetical trade. Keep unrealized/open exposure separate from closed equity.
+- Report total net return %, final equity, maximum drawdown %, peak-to-trough duration, win rate, profit factor, expectancy in R, average win/loss, longest loss streak, trade count, and monthly returns.
+
+## Execution and outcome rules
+1. Market-entry signals: use a documented executable-price assumption at/after signal time (long buys at ask, short sells at bid); if only candle OHLC is available, mark fill as modelled and apply a conservative slippage allowance.
+2. Level-entry signals: do not count as trades until the entry condition is verifiably touched under the signal's confirmation rule. An expired unfilled setup is `EXPIRED_NO_ENTRY`, not a loss or a zero-return trade.
+3. TP/SL: use timestamp-ordered ticks/trades where available. With OHLC candles, if TP and SL are both touched in one candle and order cannot be proven, outcome is `AMBIGUOUS`; do not choose the favourable barrier. Gap-through stops use the next executable price or a conservative adverse fill, not the stop price by assumption.
+4. Separate recommendation lifecycle from position/outcome lifecycle. Signal cancellation/expiry before entry is not a trade loss.
+5. Keep gross and net results, entry assumptions, data source, candle interval, cost model version and evaluator version on each outcome so every aggregate can be reproduced.
+6. Do not mix fixed-horizon markouts with TP/SL portfolio outcomes. Markouts are research diagnostics, not fills.
+7. Do not mix manual user-reported fills with hypothetical signal fills. If user-reported fills are later supported, show a separate personal-trade view.
+
+## Statistical integrity
+- Aggregate only resolved, non-ambiguous hypothetical trades for win rate and portfolio return; display unresolved/ambiguous counts alongside coverage.
+- No lookahead: only data available after the signal timestamp may resolve that signal.
+- Avoid duplicate signal rows and repeated scan snapshots; deduplicate by immutable signal/setup identity.
+- Do not pool overlapping replay windows as independent observations. Cluster confidence intervals by market episode/day where feasible.
+- Report sample size and time coverage beside every percentage. Suppress or visibly qualify statistics when the sample is too small or cost/data coverage is incomplete.
+- Preserve immutable raw signal and outcome events; corrections append a new audit event and recompute versioned aggregates.
+- Any strategy comparison must use identical periods, universe, fill assumptions and cost model. Use chronological walk-forward and untouched holdout; no automatic strategy promotion.
+
+## Mini App presentation
+Main summary:
+- `Итог за период: +X.XX% / −X.XX%` (net compounded, only when supportable)
+- `Виртуальный баланс`, `Максимальная просадка`, `Сделок закрыто`, `Доля прибыльных`
+- equity curve and drawdown strip
+- period selector: 7d / 30d / 90d / all; comparison selector: all delivered / Strategy B / shadow (shadow is a separate view)
+- transparent assumptions panel: virtual deposit, risk per trade, leverage cap, fees, slippage, funding, entry model, concurrency cap
+- breakdowns by strategy, long/short, symbol, market regime and signal horizon
+- history rows show entry, exit, outcome, gross %, net %, R, cost quality, and whether the trade was simulated or verified.
+
+Russian status labels:
+- `TP достигнут`, `SL достигнут`, `Ожидает входа`, `Открыта в симуляции`, `Истекла без входа`, `Неоднозначный исход`, `Недостаточно данных`.
+
+## Data/API contract
+Extend the authenticated recipient-scoped API only after outcome records and aggregation semantics are implemented:
+- `GET /api/v1/me/performance/summary?period=30d&profile=...`
+- `GET /api/v1/me/performance/equity?period=...`
+- `GET /api/v1/me/performance/breakdown?group_by=strategy|symbol|side|regime`
+- `GET /api/v1/me/signals/{id}` includes explicit outcome provenance and cost coverage.
+All endpoints must derive Telegram user ID from verified initData and join delivered signals through `telegram_outbox`. Never accept client-supplied user IDs. Cache is `no-store`.
+
+Until the outcome engine exists, the API must not calculate or expose headline portfolio percentages from legacy `signals.result`. Return `NOT_TRACKED` and an explicit coverage state instead.
+
+## Delivery sequence
+1. Complete read-only personal signal API CI/security review.
+2. Build offline outcome evaluator against immutable signal snapshots and timestamped market data; add deterministic edge-case tests (same-candle TP+SL, gaps, unfilled level entries, missing bars, overlapping signals, fees and funding).
+3. Build portfolio simulator and its unit/property tests; compare against hand-calculated fixtures.
+4. Run historical replay in research-only mode; publish coverage and uncertainty before any Mini App percentage.
+5. Add persistent outcome writer/schema only after separate production approval and backup/migration plan.
+6. Add performance endpoints and Mini App charts after the verified outcome pipeline is available.
+
+## Explicit non-goals
+- No real orders or exchange account trading.
+- No automatic strategy/risk/SL/TP changes.
+- No blending research candidates into production performance.
+- No fabricated percentages, assumed TP/SL order, or treating missing cost data as zero.
