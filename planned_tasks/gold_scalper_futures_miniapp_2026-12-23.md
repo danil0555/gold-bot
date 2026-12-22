@@ -276,3 +276,5 @@
 - Worker tests расширены: открытое расписание проходит; `close` и `pause` блокируют quote; inactive contract по-прежнему блокирует metadata/klines/quote.
 - Документация BingX: https://developers.bingx.com/ (Swap Market → Contract Info / Trading Schedule). Schedule относится только к PROD и поддерживаемым non-crypto perpetuals; если BingX не поддерживает конкретный символ, модуль останется заблокированным, а не переключится на другой инструмент.
 - Live schedule/contract ещё не проверены на реально развёрнутом Worker. Деплой не выполнялся. Текущие изменения изолированы в feature-ветке.
+
+- В quote panel добавлено отдельное понятное состояние «РЫНОК ЗАКРЫТ / ПАУЗА» вместо общего сообщения об отсутствии данных, когда BingX schedule запрещает торги. Числа Bid/Ask при этом очищаются.
