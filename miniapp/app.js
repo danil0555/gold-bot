@@ -2,6 +2,7 @@ const marketRows=[['BTC','Bitcoin'],['ETH','Ethereum'],['BNB','BNB'],['SOL','Sol
 const intervals=[['1m','1М'],['5m','5М'],['15m','15М'],['30m','30М'],['1h','1Ч'],['4h','4Ч'],['1d','1Д'],['1w','1Н']];
 const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
 let liveRows=new Map(),tickerRequestRunning=false,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol='BTC-USDT',lastCandles=[];
+let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
 const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
@@ -80,8 +81,7 @@ document.querySelector('#depth-updated').textContent='BingX · '+new Date(data.o
 depthHistory.push({at:Date.now(),pct});depthHistory=depthHistory.filter(x=>Date.now()-x.at<60000).slice(-20);
 document.querySelector('#depth-history').textContent=depthHistory.length>1?'Снимков за минуту: '+depthHistory.length+' · изменение доли покупателей: '+(pct-depthHistory[0].pct>=0?'+':'')+(pct-depthHistory[0].pct).toFixed(1)+' п.п.':'Собираем историю снимков стакана…';
 }
-async let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
-
+async 
 function loadOrderBook(){if(!document.querySelector('#view-flow').classList.contains('active'))return;if(depthRequestRunning){depthReloadPending=true;return;}depthRequestRunning=true;depthReloadPending=false;const requestedSymbol=activeSymbol,status=document.querySelector('#depth-status');try{const data=await getJson(apiUrl('/api/v1/depth',{symbol:requestedSymbol,limit:20}));if(data.symbol!==requestedSymbol||!Array.isArray(data.bids)||!Array.isArray(data.asks))throw new Error('invalid_depth');if(requestedSymbol!==activeSymbol)return;renderDepth(data);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');}catch(error){if(requestedSymbol===activeSymbol){status.textContent='СТАКАН НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#depth-bias').textContent='Нет достоверных данных';document.querySelector('#depth-history').textContent='Показатели не рассчитываются без актуального стакана.';document.querySelector('#depth-bids').innerHTML='';document.querySelector('#depth-asks').innerHTML='';}}finally{depthRequestRunning=false;if(depthReloadPending||requestedSymbol!==activeSymbol){depthReloadPending=false;loadOrderBook();}}}
 
 
