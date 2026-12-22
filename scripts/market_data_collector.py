@@ -104,8 +104,8 @@ def _validate_research_db_path(db_path):
                         "SELECT name FROM sqlite_master WHERE type='table'"
                     )
                 }
-        except sqlite3.DatabaseError:
-            tables = set()
+        except sqlite3.DatabaseError as exc:
+            raise ValueError("Refusing to write research data: existing file is not a valid SQLite database") from exc
         production_markers = {
             "users", "signals", "telegram_outbox", "signal_events",
             "user_balances", "risk_profiles",
