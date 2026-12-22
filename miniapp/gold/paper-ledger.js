@@ -55,7 +55,7 @@ export function recordForecast(ledger, forecast) {
     reason = forecast.noTradeReason || "TRADE_PERMISSION_NOT_GRANTED";
   } else if (ledger.activeTradeId !== null) {
     const active = ledger.trades.find(trade => trade.id === ledger.activeTradeId);
-    status = "WAITING_ACTIVE_TRADE";
+    status = "OBSERVATION_ONLY";
     reason = active && active.side !== forecast.side
       ? "OPPOSITE_FORECAST_WHILE_ACTIVE"
       : "ONE_ACTIVE_TRADE_LIMIT";
