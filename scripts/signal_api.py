@@ -179,7 +179,6 @@ def create_app(
             INNER JOIN telegram_outbox AS o
               ON o.signal_id=s.id AND o.user_id=?
                       AND o.status='sent' AND o.sent_at IS NOT NULL
-              AND o.status='sent' AND o.sent_at IS NOT NULL
             WHERE {where}
             ORDER BY s.id DESC LIMIT ?
         """
@@ -206,6 +205,7 @@ def create_app(
                 f"""SELECT {cols} FROM signals AS s
                     INNER JOIN telegram_outbox AS o
                       ON o.signal_id=s.id AND o.user_id=?
+                      AND o.status='sent' AND o.sent_at IS NOT NULL
                     WHERE s.id=? LIMIT 1""",
                 (user_id, signal_id),
             ).fetchone()
