@@ -5,9 +5,13 @@ export function resolvePaperEntryQuote(side, quote) {
       !Number.isFinite(quote.bid) || !Number.isFinite(quote.ask) ||
       quote.bid <= 0 || quote.ask < quote.bid ||
       !Number.isFinite(quote.observedAt) || !Number.isFinite(quote.maxAgeMs) ||
-      quote.maxAgeMs < 0 || !Number.isFinite(quote.now) ||
+      quote.maxAgeMs < 0 || !Number.isFinite(quote.maxSpread) || quote.maxSpread < 0 ||
+      !Number.isFinite(quote.now) ||
       quote.now < quote.observedAt || quote.now - quote.observedAt > quote.maxAgeMs) {
     return { ready: false, reason: "INVALID_OR_STALE_BID_ASK" };
+  }
+  if (quote.ask - quote.bid > quote.maxSpread) {
+    return { ready: false, reason: "SPREAD_TOO_WIDE", spread: quote.ask - quote.bid };
   }
   return {
     ready: true,
@@ -25,11 +29,15 @@ export function calculatePaperClose(side, entryPrice, exitQuote, execution) {
       !exitQuote || !Number.isFinite(exitQuote.bid) || !Number.isFinite(exitQuote.ask) ||
       exitQuote.bid <= 0 || exitQuote.ask < exitQuote.bid ||
       !Number.isFinite(exitQuote.observedAt) || !Number.isFinite(exitQuote.maxAgeMs) ||
-      exitQuote.maxAgeMs < 0 || !Number.isFinite(exitQuote.now) ||
+      exitQuote.maxAgeMs < 0 || !Number.isFinite(exitQuote.maxSpread) || exitQuote.maxSpread < 0 ||
+      !Number.isFinite(exitQuote.now) ||
       exitQuote.now < exitQuote.observedAt || exitQuote.now - exitQuote.observedAt > exitQuote.maxAgeMs) {
     return { ready: false, reason: "INVALID_EXECUTION_INPUT" };
   }
 
+  if (exitQuote.ask - exitQuote.bid > exitQuote.maxSpread) {
+    return { ready: false, reason: "SPREAD_TOO_WIDE", spread: exitQuote.ask - exitQuote.bid };
+  }
   const exitPrice = side === "LONG" ? exitQuote.bid : exitQuote.ask;
   const direction = side === "LONG" ? 1 : -1;
   const grossPnlUsdt = (exitPrice - entryPrice) * direction * execution.quantity;
