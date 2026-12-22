@@ -20,6 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Chromium for real Mini App browser test
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install chromium
+      - name: Run Mini App in headless Chromium with isolated BingX fixtures
+        run: node miniapp/browser-smoke.mjs
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
