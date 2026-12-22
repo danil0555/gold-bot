@@ -109,9 +109,9 @@ jobs:
           assert depth_state in js and js.index(depth_state) < js.index(startup), "Order-book state must be initialized before startup"
           assert js.count(async_loader) == 1, "loadOrderBook must be declared exactly once as async"
           assert js.index(startup) < js.index(async_loader), "Startup call ordering changed unexpectedly"
-          assert "\\nfunction loadOrderBook(" not in "\\n" + js, "loadOrderBook must not lose async"
-          html_ids = set(re.findall(r'\\bid="([^"]+)"', html))
-          js_ids = set(re.findall(r"document\\.querySelector(?:All)?\\(['\\"]#([A-Za-z0-9_-]+)['\\"]\\)", js))
+          assert "\nfunction loadOrderBook(" not in "\n" + js, "loadOrderBook must not lose async"
+          html_ids = set(re.findall(r'\bid="([^"]+)"', html))
+          js_ids = set(re.findall(r"document\.querySelector(?:All)?\(['\"]#([A-Za-z0-9_-]+)['\"]\)", js))
           missing_ids = sorted(js_ids - html_ids)
           assert not missing_ids, f"app.js references missing HTML IDs: {missing_ids}"
           worker = (root / "worker/src/index.js").read_text()
