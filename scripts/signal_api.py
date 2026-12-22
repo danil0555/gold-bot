@@ -235,8 +235,11 @@ def create_app(
             ).fetchall()
         return web.json_response({"items": [dict(row) for row in rows]})
 
+    async def options_handler(_request: web.Request):
+        return web.Response(status=204)
+
     app.router.add_get("/health", health)
-    app.router.add_route("OPTIONS", "/{tail:.*}", lambda _r: web.Response(status=204))
+    app.router.add_route("OPTIONS", "/{tail:.*}", options_handler)
     app.router.add_get("/api/v1/me/signals/{state:active|history}", list_signals)
     app.router.add_get("/api/v1/me/signals/{signal_id:\\d+}", signal_detail)
     app.router.add_get("/api/v1/me/signals/{signal_id:\\d+}/events", signal_events)
