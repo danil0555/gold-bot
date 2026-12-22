@@ -1,6 +1,12 @@
 name: Research market-data pilot
 
 on:
+  push:
+    branches:
+      - research/market-data-pilot-2026-12-22
+    paths:
+      - .github/workflows/market-data-pilot.yml
+      - planned_tasks/market-data-pilot-run.md
   workflow_dispatch:
 
 permissions:
@@ -12,7 +18,7 @@ concurrency:
 
 jobs:
   collect:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-book-ticker-pilot]')
     runs-on: ubuntu-latest
     timeout-minutes: 270
     steps:
