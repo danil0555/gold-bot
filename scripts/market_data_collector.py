@@ -384,16 +384,19 @@ class MarketMinuteAggregator:
                     if minute_ts < previous_ts:
                         return False
                     if minute_ts > previous_ts:
+                        # A newer exchange minute proves the previous T-only bar
+                        # is closed. Do not apply the 2s local-clock grace here:
+                        # the next minute arrives too soon for that condition,
+                        # and overwriting the single pending slot would lose it.
                         previous_close_ts = previous_ts + 59_999
-                        if previous_close_ts < now_ms - 2_000:
-                            p = previous["values"]
-                            self.db.execute("""
-                                INSERT OR REPLACE INTO minute_candles
-                                (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
-                                VALUES (?,?,?,?,?,?,?,?,1)
-                            """, (symbol, previous_ts, previous_close_ts,
-                                  p[0], p[1], p[2], p[3], p[4]))
-                            self.db.commit()
+                        p = previous["values"]
+                        self.db.execute("""
+                            INSERT OR REPLACE INTO minute_candles
+                            (symbol,minute_ts,close_ts,open,high,low,close,volume,is_closed)
+                            VALUES (?,?,?,?,?,?,?,?,1)
+                        """, (symbol, previous_ts, previous_close_ts,
+                              p[0], p[1], p[2], p[3], p[4]))
+                        self.db.commit()
                 self.pending_klines[symbol] = {"minute_ts": minute_ts, "values": values}
                 return True
 
