@@ -433,3 +433,16 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 /* Explicit futures direction on signal cards. */
 .status-tag.signal-side-long{color:#35d6a0;border-color:#286b56;background:rgba(53,214,160,.08)}
 .status-tag.signal-side-short{color:#ff7b88;border-color:#8b3e4b;background:rgba(255,107,123,.08)}
+
+
+/* Demo deposit: transparent placeholder until verified Strategy B outcomes exist. */
+.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.demo-capital-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.demo-capital-value{display:block;margin:10px 0 5px;font-size:clamp(17px,4vw,25px);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.demo-capital-grid .terminal-card p{font-size:10px;line-height:1.45}
+.demo-period-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.demo-period-grid>div{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid rgba(112,143,177,.18);border-radius:10px;background:var(--panel)}
+.demo-period-grid span{color:var(--muted);font-size:11px}.demo-period-grid b{font-size:18px}
+.demo-blocker{margin:12px 0}
+.demo-rules{margin-top:12px}
+@media(max-width:520px){.demo-capital-grid{grid-template-columns:1fr}.demo-capital-grid .terminal-card{padding:11px!important}.demo-capital-value{margin:5px 0}.demo-period-grid>div{padding:10px 8px}.demo-period-grid b{font-size:16px}}
