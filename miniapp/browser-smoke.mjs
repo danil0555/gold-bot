@@ -30,7 +30,7 @@ let signalFixtureRequestCount=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
-  {id:7003,symbol:"BTC-USDT",side:"SHORT",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:02:00Z",entry:"91000.5",sl:"91500.5",tp:"90000.5",rr:2}
+  {id:7003,symbol:"BTC-USDT",side:"SHORT",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:02:00Z",entry:"91000.5",sl:"91500.5",tp:"90000.5",rr:null}
 ];
 const historySignals=[
   {...baselineSignals[0],id:7101,status:"CLOSED"},
@@ -104,6 +104,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
   const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
   const joinedSignals=signalCards.join("\\n");
+  if(!joinedSignals.includes("Risk / Reward: —"))throw new Error("Missing risk/reward was rendered as a numeric value: "+joinedSignals);
   for(const required of ["LONG · ПОКУПКА","SHORT · ПРОДАЖА","ПО УРОВНЮ","Вход только после удержания зоны покупателями на 5м.","3000.25","2970.25","3060.25"]) {
     if(!joinedSignals.includes(required))throw new Error("Signal card fixture missing "+required+": "+joinedSignals);
   }
