@@ -201,8 +201,19 @@ class MarketMinuteAggregator:
         raw_symbol = str(raw.get("s") or raw.get("symbol") or "").strip().upper()
         stats = self.book_ticker_stats.setdefault(raw_symbol or "UNKNOWN", {
             "received": 0, "accepted": 0, "rejected": 0, "reasons": {},
+            "first_received_ts_ms": None, "last_received_ts_ms": None,
+            "max_receive_gap_ms": 0,
         })
+        received_ts_ms = int(received_ts_ms)
+        previous_received = stats["last_received_ts_ms"]
         stats["received"] += 1
+        if stats["first_received_ts_ms"] is None:
+            stats["first_received_ts_ms"] = received_ts_ms
+        if previous_received is not None:
+            stats["max_receive_gap_ms"] = max(
+                stats["max_receive_gap_ms"], received_ts_ms - previous_received
+            )
+        stats["last_received_ts_ms"] = received_ts_ms
         result = normalize_book_ticker(payload, received_ts_ms)
         if result.quote is None:
             self.book_ticker_rejected[result.reason] = (
@@ -518,7 +529,10 @@ class MarketMinuteAggregator:
             self.event(
                 "book_ticker_summary",
                 f"symbol={symbol} received={stats['received']} accepted={stats['accepted']} "
-                f"rejected={stats['rejected']} reasons={json.dumps(stats['reasons'], sort_keys=True)}",
+                f"rejected={stats['rejected']} first_received_ts_ms={stats['first_received_ts_ms']} "
+                f"last_received_ts_ms={stats['last_received_ts_ms']} "
+                f"max_receive_gap_ms={stats['max_receive_gap_ms']} "
+                f"reasons={json.dumps(stats['reasons'], sort_keys=True)}",
             )
         self.flush_all()
         self.db.close()
