@@ -1,4 +1,4 @@
-const ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
+const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";\nconst GOLD_INTERVALS = new Set(["1m","3m","5m","15m"]);\nconst CONTRACTS_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";\nconst ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
 const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
@@ -35,6 +35,49 @@ const responseHeaders={...headers,"Cache-Control":"no-store, private","Pragma":"
 const contentType=upstream.headers.get("Content-Type");if(contentType)responseHeaders["Content-Type"]=contentType;
 return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
 }catch(_){return json({error:"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+}
+// Isolated GOLD(XAU) research routes. Fixed contract symbol; no arbitrary upstream proxy.
+if(url.pathname==="/api/v1/gold/contract"){
+const upstreamUrl=CONTRACTS_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL);
+return cachedFetch(upstreamUrl,new Request(new URL("/api/v1/gold/contract",request.url)),headers,ctx,payload=>{
+const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]);
+const row=rows.find(item=>item&&item.symbol===GOLD_SYMBOL);
+if(!row)return {error:"gold_contract_not_listed",symbol:GOLD_SYMBOL};
+return {source:"BingX public contract metadata",observed_at:new Date().toISOString(),symbol:row.symbol,display_name:row.displayName||row.display_name||row.name||null,status:row.status??null,contract_type:row.contractType??row.type??null};
+});
+}
+if(url.pathname==="/api/v1/gold/klines"){
+const interval=(url.searchParams.get("interval")||"1m").trim(),limit=Number(url.searchParams.get("limit")||"240");
+if(!GOLD_INTERVALS.has(interval)||!Number.isInteger(limit)||limit<55||limit>500)return json({error:"invalid_gold_kline_parameters"},400,headers);
+const cacheUrl=new URL(request.url);cacheUrl.search="?interval="+interval+"&limit="+limit;
+const upstreamUrl=KLINES_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL)+"&interval="+encodeURIComponent(interval)+"&limit="+limit;
+return cachedFetch(upstreamUrl,new Request(cacheUrl.toString()),headers,ctx,payload=>{
+if(!Array.isArray(payload.data))return {error:"invalid_gold_kline_payload"};
+const items=payload.data.map(row=>({time:Number(row.time),open:Number(row.open),high:Number(row.high),low:Number(row.low),close:Number(row.close),volume:Number(row.volume)})).filter(row=>Number.isFinite(row.time)&&Number.isFinite(row.open)&&Number.isFinite(row.high)&&Number.isFinite(row.low)&&Number.isFinite(row.close)&&Number.isFinite(row.volume)&&row.open>0&&row.high>=Math.max(row.open,row.close,row.low)&&row.low<=Math.min(row.open,row.close,row.high));
+if(items.length<55)return {error:"insufficient_gold_klines",received:items.length};
+items.sort((a,b)=>a.time-b.time);
+return {source:"BingX public GOLD(XAU) USDⓢ-M klines",symbol:GOLD_SYMBOL,interval,observed_at:new Date().toISOString(),items};
+});
+}
+if(url.pathname==="/api/v1/gold/depth"){
+const limit=Number(url.searchParams.get("limit")||"20");
+if(![5,10,20,50,100].includes(limit))return json({error:"invalid_gold_depth_parameters"},400,headers);
+const keyUrl=new URL(request.url);keyUrl.search="?limit="+limit;const key=new Request(keyUrl.toString());
+const cache=caches.default,cached=await cache.match(key);if(cached)return cachedResponse(cached,headers);
+const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6000);
+try{
+const upstream=await fetch(DEPTH_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL)+"&limit="+limit,{headers:{"Accept":"application/json"},signal:controller.signal});
+if(!upstream.ok){if(upstream.status===418||upstream.status===429)return rateLimitCooldown(cache,key,headers,"http_"+upstream.status);return json({error:"upstream_http_error",upstream_status:upstream.status},502,headers);}
+const payload=await upstream.json();if(String(payload.code)==="100410")return rateLimitCooldown(cache,key,headers,"bingx_100410");
+if(String(payload.code)!=="0"||!payload.data||!Array.isArray(payload.data.bids)||!Array.isArray(payload.data.asks))return json({error:"invalid_gold_depth_payload"},502,headers);
+const clean=rows=>rows.map(level=>[Number(level[0]),Number(level[1])]).filter(x=>Number.isFinite(x[0])&&x[0]>0&&Number.isFinite(x[1])&&x[1]>0);
+const bids=clean(payload.data.bids),asks=clean(payload.data.asks),observedMs=Number(payload.data.T);
+if(bids.length<5||asks.length<5)return json({error:"insufficient_gold_depth_levels"},502,headers);
+if(!Number.isFinite(observedMs)||observedMs<=0)return json({error:"missing_gold_depth_timestamp"},502,headers);
+const result={source:"BingX public GOLD(XAU) USDⓢ-M order book",symbol:GOLD_SYMBOL,observed_at:new Date(observedMs).toISOString(),timestamp_source:"bingx_exchange_event_time",bids,asks};
+ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=1, s-maxage=1"}})));
+return json(result,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"MISS"});
+}catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}
 }
 if(url.pathname==="/api/v1/ticker"){const requested=(url.searchParams.get("symbols")||[...ALLOWED].join(",")).split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),symbols=[...new Set(requested)];if(symbols.length!==ALLOWED.size||symbols.some(x=>!ALLOWED.has(x))||[...ALLOWED].some(x=>!symbols.includes(x)))return json({error:"invalid_symbols"},400,headers);const cacheUrl=new URL(request.url);cacheUrl.search="?symbols="+symbols.slice().sort().join(",");return cachedFetch(TICKER_UPSTREAM,new Request(cacheUrl.toString(),{method:"GET"}),headers,ctx,payload=>{const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]),wanted=new Set(symbols),items=rows.filter(row=>row&&wanted.has(row.symbol)).map(row=>({symbol:row.symbol,last_price:Number(row.lastPrice),change_24h_pct:Number(row.priceChangePercent),bid_price:Number(row.bidPrice),ask_price:Number(row.askPrice)})).filter(row=>Number.isFinite(row.last_price)&&row.last_price>0&&Number.isFinite(row.change_24h_pct));if(items.length!==symbols.length)return {error:"incomplete_upstream_data",received:items.length,requested:symbols.length};return {source:"BingX public USDⓢ-M ticker",observed_at:new Date().toISOString(),items};});}
 if(url.pathname==="/api/v1/depth"){
