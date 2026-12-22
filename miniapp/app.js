@@ -137,7 +137,7 @@ function announceNewSignals(items){
 function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
 function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
 function signalSideLabel(value){const side=normalizeSignalSide(value);return side==='LONG'?'LONG · ПОКУПКА':side==='SHORT'?'SHORT · ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';}
-function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
+function signalNumber(value){if(value===null||value===undefined||value==='')return '—';const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
 function renderBotSignals(items,append=false){
  const host=document.querySelector('#signals-list');if(!host)return;if(!append)host.replaceChildren();
  if(!items.length){if(append)return;const empty=document.createElement('article');empty.className='terminal-card';const title=document.createElement('b');title.textContent=signalState==='active'?'Активных сигналов нет':'История пока пуста';const note=document.createElement('p');note.textContent='API не вернул сигналов для выбранного раздела.';empty.append(title,note);host.append(empty);return;}
