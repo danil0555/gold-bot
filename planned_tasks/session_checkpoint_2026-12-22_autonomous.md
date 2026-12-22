@@ -75,3 +75,31 @@ Before creating another backtest engine:
 - User explicitly authorized changing the working Mini App. The existing Pages workflow is gated by the `[publish-approved-miniapp]` commit marker; this marker is now being used only after exact-head CI success.
 - Publication contains only static Mini App assets (HTML/CSS/JS and public session study JSON). Worker source, internal docs, production bot code, credentials and database are excluded.
 - No changes to Strategy B, production bot, production DB, risk settings, or real trading.
+
+## Public deployment confirmed — 2026-12-22
+
+- GitHub Pages publish run [#51016912859](https://github.com/danil0555/gold-bot/actions/runs/51016912859): **SUCCESS**.
+- Published commit: `1b690222322e8ab130fdd4c50750fb38a4d7270e`.
+- Public URL: https://danil0555.github.io/gold-bot/
+- Pages artifact: `github-pages.zip`, ID `17527809792`, 63,541 bytes.
+- The workflow assembled only the public static frontend (HTML, CSS, JS and public session-study JSON). Worker source and internal project docs were excluded.
+- Automated exact-head validation immediately before publication passed Chromium, mobile WebKit, direct live-proxy Chromium and WebKit, JavaScript syntax, Worker tests, live proxy smoke, and static/API/security checks.
+- Remaining device-specific check: Telegram iOS WebView on the user's iPhone. A close/reopen or page refresh is needed to load the new cache keys; automated WebKit tests do not fully reproduce Telegram's embedded lifecycle.
+
+## Historical data-source audit — 2026-12-22
+
+The requested 2009/2010-to-present backtest needs multiple datasets, not one continuous file:
+- Bitcoin's first exchange-market history is documented from Mt.Gox in July 2010; 2009 is genesis/early network history, not a continuous exchange-price series.
+- Coin Metrics documents BTC trade/candle history from July 2010 and other early venues. However, the free Community API has strict limits; the published docs describe only the previous 24 hours of trades in community access, while full market-data history generally requires Pro access. Do not assume the full 2010 market-candle archive is free.
+- Official Binance Public Data provides downloadable daily/monthly market archives. Its maintained downloader documents USD-M and COIN-M futures data from 2020-01-01; spot data begins with the exchange's own listing history.
+- CryptoDataDownload advertises free 1m/1h/1d OHLCV across exchanges and spot/futures from 2017 onward. Check individual instrument availability, source provenance and its CC BY-NC-SA 4.0 licence before use.
+- Therefore, the practical research layers are: BTC/early-venue spot history from 2010 where licensed and accessible; broader spot data from 2017 onward; Binance USD-M futures from 2020 onward; current high-frequency order-book/trade captures for recent microstructure. Never forward-fill across missing market history or pretend futures existed before listing.
+
+Sources:
+- Coin Metrics historical BTC coverage: https://docs.coinmetrics.io/market-data/market-data-faqs
+- Coin Metrics candle methodology/coverage: https://docs.coinmetrics.io/market-data/market-data-overview/market-candles
+- Coin Metrics Community access limits: https://github.com/coinmetrics/product-docs/blob/master/docs/packages/coin-metrics-community-data.md
+- Binance public archive: https://github.com/binance/binance-public-data
+- CryptoDataDownload: https://www.cryptodatadownload.com/data/
+
+Decision: do not download a huge 2010+ universe blindly. First build a per-market coverage catalog with start/end dates, venue, market type, timeframe, missing intervals, licence and checksum; then define separate comparable universes for spot and futures.
