@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createPaperLedger,recordForecast,markNotFilled,getPaperLedgerStats} from "./paper-ledger.js";
+import {createPaperLedger,recordForecast,markNotFilled,closePaperTrade,getPaperLedgerStats} from "./paper-ledger.js";
 const ledger=createPaperLedger(1000);
 const forecast=(id,side,extra={})=>({
   id,side,createdAt:1000,expiresAt:1600,entryMin:side==="LONG"?2000:1990,
