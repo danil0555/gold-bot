@@ -16,7 +16,25 @@ for(const interval of ["1m","5m","15m","30m","1h","4h","1d","1w"]){response=awai
 response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);
 assert.equal(response.status,200);body=await response.json();assert.equal(body.bids.length,20);assert.equal(body.asks.length,20);assert.equal(body.symbol,"BTC-USDT");
 
-// Private signal API proxy forwards Telegram initData and never caches personal responses.
+
+// GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
+cacheEntries.clear();let goldCalls=[];
+globalThis.fetch=async url=>{
+  const u=String(url);goldCalls.push(u);
+  if(u.includes("/contracts"))return new Response(JSON.stringify({code:0,data:[{symbol:"NCCOGOLD2USD-USDT",displayName:"GOLD(XAU)-USDT",status:"1"}]}),{status:200});
+  if(u.includes("/depth"))return new Response(JSON.stringify({code:0,data:{T:1700000000000,bids:Array.from({length:20},(_,i)=>[String(4000-i),String(i+1)]),asks:Array.from({length:20},(_,i)=>[String(4001+i),String(i+2)])}}),{status:200});
+  const data=Array.from({length:120},(_,i)=>({time:1700000000000+i*60000,open:String(4000+i),high:String(4003+i),low:String(3999+i),close:String(4002+i),volume:"42"}));
+  return new Response(JSON.stringify({code:0,data}),{status:200});
+};
+response=await worker.fetch(req("/api/v1/gold/contract"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.display_name,"GOLD(XAU)-USDT");
+response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=120"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.items.length,120);
+response=await worker.fetch(req("/api/v1/gold/depth?limit=20"),env,ctx);assert.equal(response.status,200);body=await response.json();assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.bids.length,20);assert.equal(Date.parse(body.observed_at),1700000000000);
+response=await worker.fetch(req("/api/v1/gold/klines?interval=2m&limit=120"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=10"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/gold/depth?limit=999"),env,ctx);assert.equal(response.status,400);
+assert.ok(goldCalls.some(x=>x.includes("NCCOGOLD2USD-USDT")));
+globalThis.fetch=successfulFetch;
+\n// Private signal API proxy forwards Telegram initData and never caches personal responses.
 let signalForwarded=null,signalCalls=0;
 globalThis.fetch=async (url,options)=>{signalCalls++;signalForwarded={url:String(url),options};return new Response(JSON.stringify({items:[{id:7}],outcome_tracking:"not_implemented"}),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=60"}});};
 const signalEnv={...env,FADEHOST_API_ORIGIN:"https://gold-bot.fadehost.app"};
@@ -63,4 +81,4 @@ cacheEntries.clear();globalThis.fetch=async()=>new Response("blocked",{status:40
 response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.upstream_status,403);
 response=await worker.fetch(req("/api/v1/ticker",origin,"POST"),env,ctx);assert.equal(response.status,404);
 response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");
-console.log("Worker tests passed: ticker, OHLCV intervals, depth timestamps, 100410/418/429 cooldown, cache, CORS and validation.");
+console.log("Worker tests passed: ticker, OHLCV intervals, depth timestamps, fixed-symbol GOLD contract/klines/depth, 100410/418/429 cooldown, cache, CORS and validation.");
