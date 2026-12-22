@@ -1,4 +1,7 @@
-const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";\nconst GOLD_INTERVALS = new Set(["1m","3m","5m","15m"]);\nconst CONTRACTS_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";\nconst ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
+const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";
+const GOLD_INTERVALS = new Set(["1m","3m","5m","15m"]);
+const CONTRACTS_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
+const ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
 const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
