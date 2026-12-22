@@ -58,7 +58,15 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data","Access-Control-Max-Age":"600","Vary":"Origin"}});
     return;
   }
-  if(url.pathname==="/api/v1/ticker"){
+  if(url.pathname==="/api/v1/gold/contract"){
+    payload={source:"BingX contract fixture",observed_at:new Date().toISOString(),symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:"1"};
+  }else if(url.pathname==="/api/v1/gold/klines"){
+    const interval=url.searchParams.get("interval")||"1m",ms=interval==="5m"?300000:interval==="15m"?900000:60000,count=240;
+    const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
+    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date().toISOString(),items};
+  }else if(url.pathname==="/api/v1/gold/depth"){
+    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
+  }else if(url.pathname==="/api/v1/ticker"){
     payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
@@ -123,6 +131,22 @@ try{
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
+  if(process.env.LIVE_PROXY!=="1"){
+    await page.goto(base+"/gold/",{waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
+    const price=await page.locator("#last-price").textContent();
+    if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
+    const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
+    if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
+    await page.locator('[data-layer="ema50"]').check();
+    await page.locator("#fullscreen").click();
+    await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
+    await page.locator("#exit-fullscreen").click();
+    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
+    const goldContract=await page.locator("#contract-status").textContent();
+    if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
+  }
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
