@@ -26,6 +26,11 @@ def test_compounds_risk_from_realized_equity():
     assert result["closed_trades"][1]["pnl"] == pytest.approx(-1.02)
     assert result["final_equity"] == pytest.approx(100.98)
     assert result["net_return_pct"] == pytest.approx(0.98)
+    assert result["expectancy_r"] == pytest.approx(0.5)
+    assert result["average_win_r"] == pytest.approx(2.0)
+    assert result["average_loss_r"] == pytest.approx(-1.0)
+    assert result["max_losing_streak"] == 1
+    assert result["monthly_returns"][0]["return_pct"] == pytest.approx(0.98)
 
 
 def test_overlapping_positions_reserve_margin_and_reject_excess():
