@@ -46,3 +46,8 @@ The browser uses `textContent` for signal values and toast content. Copy operati
 - Unknown/missing values remain explicitly unavailable; no direction is guessed.
 - Leverage is intentionally not set or calculated in Mini App. User chooses leverage manually on BingX. The product remains futures-oriented, read-only and manual-execution only.
 - Changes are on `research/telegram-mini-app`; Pages publication is still a separate manual workflow and this fix is not live until that workflow succeeds.
+
+
+## Аудит Mini App: диагностика сигнального API — 2026-12-22
+
+Обнаружена устаревшая диагностика: UI всегда показывал «РАБОЧИЙ БОТ НЕ ПОДКЛЮЧЁН · SIM ОТДЕЛЬНО», хотя персональная лента уже использует защищённый GET API и отображает реальные доставленные сигналы. Исправлено: успешный/неуспешный ответ active/history фиксируется в локальной диагностике, статус показывает фактическое состояние последнего запроса и устаревает через 90 секунд. В текстах обзора и лаборатории уточнено, что сигнальная лента подключена отдельно и не меняет правила Strategy B. API, Worker, production DB, Strategy B и ордера не менялись.
