@@ -1,6 +1,4 @@
 name: Publish Telegram Mini App (manual approval only)
-# Publication explicitly approved by repository owner on 2026-12-20.
-# CI assertions refreshed after the Worker publish trigger was added.
 on:
   push:
     branches: [research/telegram-mini-app]
@@ -11,14 +9,18 @@ on:
         required: true
         type: boolean
         default: false
+# The publish job separately receives the Pages deployment and OIDC permissions it needs.
+permissions:
+  contents: read
+
 jobs:
   publish:
     if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pages: write
-      id-token: write
+      contents: read # Required to checkout the approved frontend.
+      pages: write # Required to publish the GitHub Pages artifact.
+      id-token: write # Required for GitHub Pages OIDC deployment.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -27,20 +29,21 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout approved research branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: research/telegram-mini-app
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Assemble public frontend only (exclude Worker source and internal docs)
         run: |
           mkdir -p _site
           cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
           cp miniapp/session_open_event_study.json _site/
       - name: Upload static Mini App only
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
       - name: Publish approved artifact
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
