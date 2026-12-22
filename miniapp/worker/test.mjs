@@ -34,7 +34,8 @@ response=await worker.fetch(req("/api/v1/gold/klines?interval=1m&limit=10"),env,
 response=await worker.fetch(req("/api/v1/gold/depth?limit=999"),env,ctx);assert.equal(response.status,400);
 assert.ok(goldCalls.some(x=>x.includes("NCCOGOLD2USD-USDT")));
 globalThis.fetch=successfulFetch;
-\n// Private signal API proxy forwards Telegram initData and never caches personal responses.
+
+// Private signal API proxy forwards Telegram initData and never caches personal responses.
 let signalForwarded=null,signalCalls=0;
 globalThis.fetch=async (url,options)=>{signalCalls++;signalForwarded={url:String(url),options};return new Response(JSON.stringify({items:[{id:7}],outcome_tracking:"not_implemented"}),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=60"}});};
 const signalEnv={...env,FADEHOST_API_ORIGIN:"https://gold-bot.fadehost.app"};
