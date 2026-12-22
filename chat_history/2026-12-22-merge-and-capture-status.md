@@ -39,3 +39,12 @@ User asked to read prior context and continue, finish data captures, prepare cod
 - Updated the primary cycle instructions so it may merge only tightly scoped research-only code/tests/docs/CI after full exact-head green CI and source-diff review; production runtime, DB/schema, strategies, risk, FadeHost, secrets and real trading remain excluded without separate approval.
 - Created a one-time follow-up in this same chat for 2026-12-22 16:55 Europe/Moscow to inspect the active one-hour diagnostic run and its artifact. Automation ID: `6b2a7b2995908191a25964513946d277`.
 - The 21:00 daily audit remains enabled.
+
+## Дополнительные слияния и текущие CI — 16:41 МСК
+- PR #259 — collector для BookTicker/сделок/глубины/производных данных — влит в main, commit `842770bd6c2b0cbebb0bc675e74e497f1058e795`; exact-head Python CI #51070165295 success. Добавлена fail-closed защита от записи в production DB и проверка границ CLI.
+- PR #260 — короткие русские подписи Telegram — влит в main, commit `fef646a65d78e345dabca9697ed255f72b7a896b`; exact-head CI #51071511855 success. Изменения UI-only: внутренние side/strategy IDs и торговая логика сохранены, цвет направления вычисляется по исходному side, старый текст кнопки оставлен alias.
+- PR #262 — добавлен manual-only workflow четырёхчасового BingX data pilot, влит в main; workflow не запускался, так как 4h pilot уже завершён. В workflow также закрыт heredoc через commit `0ad682a5639a69c7617ce924e7d3f0d5dca3b813`.
+- PR #247/#261/#263 закрыты как устаревшие/дубликаты; PR #233 закрыт как superseded; PR #251 закрыт без merge из-за несогласованного изменения main.py.
+- Security audit #51071466480 по-прежнему failure из-за zizmor предупреждений о repo-level Gemini/Cloudflare secrets вне GitHub Environments; значения секретов не раскрывались и не менялись.
+- Один часовой диагностический сбор #51061566036 всё ещё выполняется; capture step активен, upload pending. Старт 15:49:01 МСК, ожидаемая граница часового сбора около 16:49 МСК; дождаться реального завершения и артефакта.
+- Разовый follow-up в текущем чате запланирован на 16:55 МСК: аудит артефакта, проверка и запуск 7-дневной исторической выгрузки только если нет актуального/активного дубля.
