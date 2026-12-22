@@ -35,9 +35,9 @@ def test_compounds_risk_from_realized_equity():
 
 def test_overlapping_positions_reserve_margin_and_reject_excess():
     rows = [
-        trade("a", 100, 500, 1.0, stop=0.5),
-        trade("b", 200, 600, 1.0, stop=0.5),
-        trade("c", 300, 700, 1.0, stop=0.5),
+        trade("a", 100, 500, 1.0, stop=0.5, symbol="BTC-USDT"),
+        trade("b", 200, 600, 1.0, stop=0.5, symbol="ETH-USDT"),
+        trade("c", 300, 700, 1.0, stop=0.5, symbol="SOL-USDT"),
     ]
     result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
                               leverage_cap=5, max_margin_fraction=0.8)
@@ -78,7 +78,7 @@ def test_duplicate_ids_and_invalid_timestamps_are_rejected():
 
 
 def test_same_input_is_deterministic_and_drawdown_is_realized():
-    rows = [trade("a", 100, 200, 2.0), trade("b", 300, 400, -3.0)]
+    rows = [trade("a", 100, 200, 2.0), trade("b", 300, 400, -0.5)]
     one = replay_portfolio(rows)
     two = replay_portfolio(rows)
     assert one == two
