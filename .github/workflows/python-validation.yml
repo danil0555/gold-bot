@@ -148,6 +148,32 @@ jobs:
           path: /tmp/book_ticker_pilot.sqlite3
           if-no-files-found: warn
 
+  collect-book-ticker-diagnostic:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/book-ticker-pilot-4h' && contains(github.event.head_commit.message, '[run-book-ticker-diagnostic]')
+    needs: syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Collect one-hour BookTicker and candle diagnostics (BTC, ETH, SOL)
+        run: python -m scripts.market_data_collector --symbols BTC-USDT,ETH-USDT,SOL-USDT --duration-hours 1 --derivatives-interval 180 --db-path /tmp/book_ticker_diagnostic.sqlite3
+        timeout-minutes: 75
+      - name: Upload one-hour diagnostic capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-book-ticker-diagnostic-1h
+          path: /tmp/book_ticker_diagnostic.sqlite3
+          retention-days: 14
+          if-no-files-found: warn
+
   collect-execution-data:
     if: github.event_name == 'push' && github.ref == 'refs/heads/research/execution-data-collector' && contains(github.event.head_commit.message, '[run-execution-pilot]')
     needs: syntax
