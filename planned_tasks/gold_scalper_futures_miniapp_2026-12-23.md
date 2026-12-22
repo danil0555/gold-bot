@@ -182,3 +182,24 @@
 - A subsequent test addition asserts that GOLD UI makes no order/trade/position API requests.
 - PR remains draft and unmerged until final exact-head Chromium/WebKit and Worker checks pass.
 - Nothing has been deployed: public Worker and GitHub Pages still use the previously published code. No production service, database, Strategy B or real-trading setting was changed.
+
+
+## Продолжение реализации — виртуальный контур и CI (2026-12-23)
+
+### Новые компоненты
+- Добавлен `miniapp/gold/scenario-engine.js`: детерминированный выбор горизонта из 5/7/10/15 минут на основе расчётного времени до цели, оставшегося времени валидности структуры и возраста данных. Это правило, не ML и не вероятность. Требуется минимум 15% временного буфера; при недостаточной свежести/возможности цель не допускается.
+- Добавлен тест `miniapp/gold/scenario-engine.test.mjs`: горизонты, stale data, недостижимая цель, SL-first при двойном касании, gap-through-stop, TP, time exit и игнорирование свечи до прогноза.
+- Paper ledger теперь требует явного перехода PENDING_ENTRY → OPEN через `markPaperTradeFilled`; LONG помечается как исполнение по ASK, SHORT — BID. Вход принимается только внутри зоны и до expiry. Закрыть PENDING_ENTRY теперь нельзя.
+- Противоположный/повторный прогноз при занятом слоте маркируется `OBSERVATION_ONLY`; виртуальный депозит и активная сделка не меняются.
+- CI workflow теперь слушает push в `feature/**`, чтобы проверка этой ветки не зависела только от PR webhook. Это только тестовый workflow; Pages/Worker deploy не запускается.
+
+### Важные ограничения и замечания
+- Paper ledger пока не является полным симулятором: нет quantity/размера позиции, executable Bid/Ask потока, комиссии/проскальзывания, автоматического входа/выхода и персистентного хранилища. Без согласованного размера виртуальной позиции PnL в USDT и процентах показывать нельзя.
+- Candle exit evaluator сейчас принимает OHLC и является исследовательским примитивом; он не моделирует Bid/Ask и не должен напрямую использоваться для финальной статистики до реализации bid/ask-aware исполнения.
+- UI пока не интегрирован с ledger/scenario engine; торговые сигналы по-прежнему заблокированы.
+- В интерфейсе/старых разделах документации ещё могут встречаться старые формулировки горизонта 5–10 минут. Актуальное уточнение пользователя: динамический горизонт 5/7/10/15 минут, без принудительного выхода ровно через 5 минут.
+- CI запуск по push для нового коммита ещё не подтверждён через GitHub Actions API. Не считать тесты пройденными до появления успешного run для точного head SHA.
+- Текущий контракт API symbol `NCCOGOLD2USD-USDT` всё ещё кандидат, live metadata не подтверждены. Не включать live сигналы.
+
+### Безопасность
+Ветка остаётся изолированной. Не изменялись main, production DB, FadeHost, Strategy B, реальные ордера или API credentials. PR #279 остаётся draft; публикации нет.
