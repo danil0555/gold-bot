@@ -88,3 +88,8 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 - **Safety properties:** rejects incomplete/unverified outcomes, cost reconciliation mismatches, duplicate trade IDs, invalid timestamps, over-capitalized overlaps, excess concurrency, duplicate same-symbol positions, and losses that require an unimplemented liquidation model.
 - **Not implemented:** conversion of real delivered signal records into verified fills/outcomes; gap/entry/TP/SL execution engine; market-data provenance and cost estimator; performance API and Mini App charts.
 - **No percentages should be displayed** until those missing upstream components produce complete, audited outcomes. The calculator is not connected to production DB or runtime.
+
+
+### Confirmed-delivery population gate
+
+A signal is eligible for the personal signal feed and any delivered-signal performance cohort only when its recipient-scoped `telegram_outbox` row has `status='sent'` and non-null `sent_at`. Pending, inflight, failed and expired deliveries are excluded. This delivery gate is separate from outcome verification: a delivered signal is not automatically a verified trade or a completed outcome.
