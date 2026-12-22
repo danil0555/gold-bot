@@ -172,7 +172,7 @@ def create_app(
             where += " AND s.id < ?"
             params.append(before_id)
         params.append(limit + 1)
-        cols = ", ".join(f"s.{name}" for name in SIGNAL_COLUMNS)
+        cols = ", ".join(f"s.{name}" for name in SIGNAL_COLUMNS) + ", o.sent_at AS delivered_at"
         sql = f"""
             SELECT {cols}
             FROM signals AS s
@@ -199,7 +199,7 @@ def create_app(
             signal_id = int(request.match_info["signal_id"])
         except ValueError:
             raise web.HTTPBadRequest(text="invalid_signal_id") from None
-        cols = ", ".join(f"s.{name}" for name in SIGNAL_COLUMNS)
+        cols = ", ".join(f"s.{name}" for name in SIGNAL_COLUMNS) + ", o.sent_at AS delivered_at"
         with closing(_connect_readonly(db_path)) as conn:
             row = conn.execute(
                 f"""SELECT {cols} FROM signals AS s
