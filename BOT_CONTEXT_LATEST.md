@@ -1,3 +1,14 @@
+## 2026-12-22 — protected signal API and performance research (latest)
+
+- Draft PR #252: https://github.com/danil0555/gold-bot/pull/252, branch `research/signal-api-readonly-2026-12-22`. Research only; do not merge/deploy without separate approval.
+- Read-only Mini App API validates Telegram initData HMAC/freshness, scopes reads through telegram_outbox, opens SQLite read-only, and only exposes rows with outbox `status='sent'` plus non-null `sent_at`. API returns `delivered_at`; legacy `signals.result` is suppressed as `NOT_TRACKED`.
+- Research outcome resolver `scripts/paper_signal_outcomes.py`: market entries only; starts at next complete 1m candle after Telegram delivery; respects expiry and 0.5R drift; handles TP/SL, stop gaps, same-candle ambiguity, data gaps, duplicate candles and right-censoring. Portfolio-ready net results require sourced fees, spread, slippage and funding; signal-time estimates alone do not qualify.
+- Research portfolio simulator `scripts/paper_portfolio.py`: compounds on realized equity; default 100 USDT / 1% risk / 5x cap; margin reservation; one position per symbol; concurrency and aggregate-risk caps; excludes unmodelled gap/liquidation outcomes; if no verified trades, PnL/return/drawdown are null rather than 0%.
+- Dedicated paper workflow passed 30 deterministic tests; dedicated protected API workflow passed 3 tests. Full Python validation passed on code head `88bdf574f3ddf7a9a769a78e3ef8a699936a03f1`; a docs-only follow-up is pending CI.
+- Source audit: production `signals.result` has no verified TP/SL writer; `signal_events` records creation/expiry only. Historical performance percentages cannot be reconstructed reliably. Existing research-only Decision Ledger v2 tools on `research/market-walkforward-regimes` should be reused, not duplicated.
+- Four-hour public market pilot: run `51013211483`, branch `research/book-ticker-pilot-4h`, head `c0322a91bde80582a6288437addc5108ae61c9dc`, started 2026-12-22 11:40:55 Moscow. It was still running at the last check; no artifact uploaded yet. Once complete, download and run `scripts/capture_quality_audit.py` from `research/capture-quality-gate`. No profitability conclusions from partial data.
+- No production DB writes, schema migrations, strategy/risk changes, real trading, API deployment or FadeHost restart.
+
 ## Newest checkpoint — 2026-12-16: WS/REST timestamp offset confirmed by replay #49800753770
 
 ### Verified run and artifact
