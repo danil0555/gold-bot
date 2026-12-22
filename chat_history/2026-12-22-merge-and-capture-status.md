@@ -48,3 +48,8 @@ User asked to read prior context and continue, finish data captures, prepare cod
 - Security audit #51071466480 по-прежнему failure из-за zizmor предупреждений о repo-level Gemini/Cloudflare secrets вне GitHub Environments; значения секретов не раскрывались и не менялись.
 - Один часовой диагностический сбор #51061566036 всё ещё выполняется; capture step активен, upload pending. Старт 15:49:01 МСК, ожидаемая граница часового сбора около 16:49 МСК; дождаться реального завершения и артефакта.
 - Разовый follow-up в текущем чате запланирован на 16:55 МСК: аудит артефакта, проверка и запуск 7-дневной исторической выгрузки только если нет актуального/активного дубля.
+
+## CI workflow pinning — 16:45 МСК
+- PR #268 влит в main, commit `9d4cbe51df7165c0a6639ae0aa41a747df4c74ad`; exact-head Python CI #51072549830 success.
+- В `market-data-pilot.yml` закреплены проверенные SHA: setup-python v6.1.0 `83679a892e2d95755f2dac6acb0bfd1e9ac5d548`, upload-artifact v7.0.1 `043fb46d1a93c77aae656e7c1c64a875d1fc6a0a`; добавлено имя job и глобальная concurrency, чтобы два ручных/marker-triggered capture не шли параллельно.
+- Слияние PR #268 не запускает сбор: push-trigger ограничен research-веткой и commit marker; workflow_dispatch остаётся ручным.
