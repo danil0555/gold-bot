@@ -81,7 +81,9 @@ def resolve_market_signal(
 
     def blocked(status: str, reason: str) -> dict[str, Any]:
         return {"signal_id": signal_id or None, "symbol": symbol or None,
-                "status": status, "reason": reason, "trade": None}
+                "status": status, "reason": reason, "outcome": None,
+                "gross_return_pct": None, "net_return_pct": None, "net_r": None,
+                "trade": None}
 
     if not signal_id or not symbol or not side:
         return blocked("INVALID_SIGNAL", "missing_id_symbol_or_side")
