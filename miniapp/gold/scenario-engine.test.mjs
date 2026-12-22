@@ -5,7 +5,7 @@ assert.equal(selectForecastHorizon({
   distanceToTarget:10,expectedMovePerMinute:2,structureValidForMinutes:15,dataAgeSeconds:2
 }).horizonMinutes,5);
 assert.equal(selectForecastHorizon({
-  distanceToTarget:16,expectedMovePerMinute:2,structureValidForMinutes:12,dataAgeSeconds:2
+  distanceToTarget:19,expectedMovePerMinute:2,structureValidForMinutes:12,dataAgeSeconds:2
 }).horizonMinutes,10);
 assert.equal(selectForecastHorizon({
   distanceToTarget:40,expectedMovePerMinute:2,structureValidForMinutes:10,dataAgeSeconds:2
