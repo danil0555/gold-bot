@@ -96,7 +96,7 @@ jobs:
         run: python -m pytest -q tests/test_replay_fixed_horizon_outcomes.py
 
       - name: Run verified paper-portfolio replay regression tests
-        run: python -m pytest -q tests/test_paper_portfolio.py
+        run: python -m pytest -q tests/test_paper_portfolio.py tests/test_paper_signal_outcomes.py
 
       - name: Run multi-strategy matrix replay regression tests
         run: python -m pytest -q tests/test_replay_strategy_matrix.py
