@@ -48,6 +48,9 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
+  await page.waitForFunction(()=>document.querySelectorAll("#volume-chart rect").length>0,null,{timeout:10000});
+  const volumeBars=await page.locator("#volume-chart rect").count();
+  if(volumeBars<50)throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars);
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
