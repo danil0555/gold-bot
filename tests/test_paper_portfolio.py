@@ -10,6 +10,8 @@ def trade(name, entry, exit_, net_r, stop=1.0, symbol="BTC-USDT"):
         "trade_id": name, "symbol": symbol,
         "entry_time_ms": entry, "exit_time_ms": exit_,
         "stop_distance_pct": stop, "net_r": net_r,
+        "gross_r": net_r, "fees_r": 0.0, "spread_r": 0.0,
+        "slippage_r": 0.0, "funding_r": 0.0,
         "costs_complete": True, "outcome_verified": True,
     }
 
