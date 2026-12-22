@@ -152,3 +152,8 @@ footer{text-align:center;color:#647d6c;font-size:8px;letter-spacing:.7px;margin:
 .diag-state.good{color:var(--green)}.diag-state.warn{color:#e6bd65}.diag-state.bad{color:var(--red)}.diag-state.pending{color:var(--muted)}
 .diagnostics-card>p{font-size:9px;line-height:1.45;color:var(--muted);margin:11px 0 0}
 @media(min-width:640px){.diagnostics-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+
+/* Compact, user-controlled chart overlays */
+.chart-analysis-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 5px}.chart-analysis-tools>span{font-size:8px;letter-spacing:.55px;color:var(--muted);font-weight:800;margin-right:3px}.chart-layer{border:1px solid var(--line);border-radius:5px;background:#0d141e;color:var(--muted);font-size:9px;font-weight:700;padding:6px 10px;min-height:30px}.chart-layer.active{border-color:#735b28;color:#e3c36d;background:#17150f}.chart-legend{display:flex;gap:11px;flex-wrap:wrap;margin:4px 0 8px;color:var(--muted);font-size:8px}.chart-legend span{display:inline-flex;align-items:center;gap:5px}.chart-legend i{display:inline-block;width:12px;height:2px;border-radius:2px}.legend-support{background:#35d6a0}.legend-resistance{background:#ffb45e}.legend-pivot{height:6px!important;width:6px!important;border-radius:50%!important;background:#d7e0e8}
+@media(max-width:420px){.chart-analysis-tools{gap:5px}.chart-layer{padding:6px 9px}.chart-legend{gap:7px;font-size:7px}.chart-legend span:last-child{flex-basis:100%}}
