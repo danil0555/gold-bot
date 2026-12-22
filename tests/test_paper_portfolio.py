@@ -96,3 +96,27 @@ def test_loss_beyond_isolated_margin_is_not_guessed_as_a_fill():
     assert result["trade_count"] == 0
     assert result["rejected_trade_count"] == 1
     assert result["rejected_trades"][0]["reason"] == "LIQUIDATION_MODEL_REQUIRED"
+
+
+def test_default_policy_allows_only_one_open_position_per_symbol():
+    rows = [
+        trade("first", 100, 500, 1.0, symbol="BTC-USDT"),
+        trade("duplicate-symbol", 200, 600, 1.0, symbol="BTC-USDT"),
+        trade("other-symbol", 300, 700, 1.0, symbol="ETH-USDT"),
+    ]
+    result = replay_portfolio(rows, initial_equity=100, risk_pct=1,
+                              leverage_cap=5, max_margin_fraction=0.8)
+    assert result["trade_count"] == 2
+    assert result["rejected_trade_count"] == 1
+    assert result["rejected_trades"][0]["reason"] == "MAX_POSITIONS_PER_SYMBOL"
+
+
+def test_global_concurrency_cap_is_enforced():
+    rows = [
+        trade("btc", 100, 500, 1.0, symbol="BTC-USDT"),
+        trade("eth", 200, 600, 1.0, symbol="ETH-USDT"),
+        trade("sol", 300, 700, 1.0, symbol="SOL-USDT"),
+    ]
+    result = replay_portfolio(rows, max_concurrent_positions=2)
+    assert result["rejected_trade_count"] == 1
+    assert result["rejected_trades"][0]["reason"] == "MAX_CONCURRENT_POSITIONS"
