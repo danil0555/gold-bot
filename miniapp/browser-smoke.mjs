@@ -134,7 +134,7 @@ try{
   if(process.env.LIVE_PROXY!=="1"){
     await page.goto(base+"/gold/",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:5000});
-    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});\n    if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     const price=await page.locator("#last-price").textContent();
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
