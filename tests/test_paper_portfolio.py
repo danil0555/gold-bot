@@ -101,6 +101,10 @@ def test_loss_beyond_isolated_margin_is_not_guessed_as_a_fill():
     assert result["trade_count"] == 0
     assert result["rejected_trade_count"] == 1
     assert result["rejected_trades"][0]["reason"] == "LIQUIDATION_MODEL_REQUIRED"
+    assert result["status"] == "INCOMPLETE_UNMODELLED_OUTCOMES"
+    assert result["net_return_pct"] is None
+    assert result["final_equity"] is None
+    assert result["performance_complete"] is False
 
 
 def test_default_policy_allows_only_one_open_position_per_symbol():
@@ -133,6 +137,10 @@ def test_gap_through_stop_is_excluded_until_execution_model_exists():
                               leverage_cap=5)
     assert result["trade_count"] == 0
     assert result["rejected_trades"][0]["reason"] == "GAP_THROUGH_STOP_MODEL_REQUIRED"
+    assert result["status"] == "INCOMPLETE_UNMODELLED_OUTCOMES"
+    assert result["net_return_pct"] is None
+    assert result["final_equity"] is None
+    assert result["performance_complete"] is False
 
 
 def test_fractional_millisecond_timestamps_are_rejected():
