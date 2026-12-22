@@ -402,3 +402,30 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 /* Neutral state for intentionally paused, inactive data panels. */
 .data-quality-bar .quality-idle{color:var(--muted)!important;border-color:var(--line)!important}
 .mode-badge.mode-info{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--muted)!important}
+
+
+/* Signal desk: exact-value copy controls for manual BingX execution. */
+.signal-levels{display:grid;gap:7px;margin:12px 0;padding:10px;border:1px solid rgba(112,143,177,.18);border-radius:10px;background:rgba(5,11,19,.35)}
+.signal-level-row{display:grid;grid-template-columns:minmax(76px,1fr) minmax(100px,1.3fr) auto;align-items:center;gap:9px;min-height:38px}
+.signal-level-row>span{font-size:11px;color:var(--muted)}
+.signal-level-number{font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.01em;overflow-wrap:anywhere}
+.copy-value{min-height:32px;padding:6px 9px;border:1px solid #40536a;border-radius:7px;background:#142236;color:#e5edf6;font-size:10px;font-weight:700;white-space:nowrap}
+.copy-value:disabled{opacity:.35;cursor:not-allowed}
+.copy-value.copy-all{justify-self:start;margin-top:3px;border-color:rgba(216,182,108,.55);color:var(--gold)}
+.signal-rr{margin:2px 0;color:var(--muted);font-size:10px}
+@media(min-width:760px){
+ .shell{max-width:1180px}
+ #signals-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #bot-signals{max-width:100%}
+}
+@media(max-width:420px){
+ .signal-level-row{grid-template-columns:70px minmax(70px,1fr) auto;gap:5px}
+ .signal-level-number{font-size:12px}
+ .copy-value{padding:6px 7px;font-size:9px}
+}
+
+
+/* In-app signal notifications: foreground only, no browser permission or push subscription. */
+.signal-toast{position:sticky;top:48px;z-index:25;width:100%;margin:8px 0;padding:11px 13px;border:1px solid rgba(216,182,108,.55);border-radius:10px;background:#1a2939;color:#f2dcae;text-align:left;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.signal-toast[hidden],.signals-unread[hidden]{display:none}
+.signals-unread{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:3px;padding:0 4px;border-radius:20px;background:#c34e5b;color:white;font-size:9px;font-weight:900}

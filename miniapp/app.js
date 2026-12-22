@@ -109,6 +109,23 @@ document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
 let signalState='active',signalBusy=false;
+const knownSignalIds=new Set(),unreadSignalIds=new Set();
+let signalBaselineReady=false;
+function renderSignalUnread(){
+ const badge=document.querySelector('#signals-unread');if(!badge)return;
+ badge.textContent=String(unreadSignalIds.size);badge.hidden=unreadSignalIds.size===0;
+}
+function announceNewSignals(items){
+ if(signalState!=='active'||!Array.isArray(items))return;
+ const ids=items.map(x=>Number(x.id)).filter(x=>Number.isSafeInteger(x)&&x>0);
+ if(!signalBaselineReady){ids.forEach(id=>knownSignalIds.add(id));signalBaselineReady=true;return;}
+ const fresh=items.filter(x=>Number.isSafeInteger(Number(x.id))&&Number(x.id)>0&&!knownSignalIds.has(Number(x.id)));
+ ids.forEach(id=>knownSignalIds.add(id));
+ if(!fresh.length)return;
+ fresh.forEach(x=>unreadSignalIds.add(Number(x.id)));renderSignalUnread();
+ const first=fresh[0],toast=document.querySelector('#signal-toast');
+ if(toast){toast.textContent='Новый сигнал: '+signalText(first.symbol,'монета')+' · '+String(first.side||'').toUpperCase()+' · '+fresh.length+' новых';toast.hidden=false;}
+}
 function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
 function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
 function renderBotSignals(items){
@@ -121,7 +138,18 @@ function renderBotSignals(items){
   const side=document.createElement('span');side.className='status-tag '+(String(item.side||'').toUpperCase().includes('LONG')?'':'neutral');side.textContent=String(item.side||'').toUpperCase().includes('LONG')?'ПОКУПКА':String(item.side||'').toUpperCase().includes('SHORT')?'ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';
   head.append(name,side);card.append(head);
   const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
-  const levels=document.createElement('p');levels.textContent='Вход: '+signalNumber(item.entry)+' · Стоп: '+signalNumber(item.sl)+' · Цель: '+signalNumber(item.tp)+' · RR: '+signalNumber(item.net_rr??item.rr);card.append(levels);
+  const levels=document.createElement('div');levels.className='signal-levels';
+  const rawLevel=value=>{if(value===null||value===undefined||value==='')return null;const raw=String(value).trim();return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?raw:null;};
+  const copyButton=(value,label)=>{const button=document.createElement('button');button.type='button';button.className='copy-value';button.textContent='Копировать';button.disabled=!value;button.setAttribute('aria-label','Скопировать '+label);button.addEventListener('click',async()=>{if(!value)return;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{const input=document.createElement('textarea');input.value=value;input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();const ok=document.execCommand('copy');input.remove();if(!ok)throw new Error('copy_failed');}button.textContent='Скопировано';setTimeout(()=>{button.textContent='Копировать';},1400);}catch(_){button.textContent='Не удалось';setTimeout(()=>{button.textContent='Копировать';},1800);}});return button;};
+  const levelRows=[['Вход',item.entry],['Stop Loss',item.sl],['Take Profit',item.tp]];
+  for(const [label,source] of levelRows){const raw=rawLevel(source),row=document.createElement('div');row.className='signal-level-row';const caption=document.createElement('span');caption.textContent=label;const value=document.createElement('strong');value.textContent=raw??'—';value.className='signal-level-number';row.append(caption,value,copyButton(raw,label));levels.append(row);}
+  const rr=document.createElement('p');rr.className='signal-rr';rr.textContent='Risk / Reward: '+signalNumber(item.net_rr??item.rr);levels.append(rr);
+  const allValues=[signalText(item.symbol,'Инструмент'),String(item.side||'').toUpperCase(),'ID: '+signalText(item.id),...levelRows.map(([label,value])=>{const raw=rawLevel(value);return raw?label+': '+raw:null;}).filter(Boolean)];
+  if(item.strategy_version)allValues.push('Стратегия: '+String(item.strategy_version));
+  if(item.status)allValues.push('Статус: '+String(item.status));
+  if(item.delivered_at||item.created_at)allValues.push('Время: '+String(item.delivered_at||item.created_at));
+  if(item.net_rr??item.rr)allValues.push('RR: '+String(item.net_rr??item.rr));
+  const copyAll=copyButton(allValues.join('\n'),'весь сигнал');copyAll.textContent='Скопировать весь сигнал';copyAll.classList.add('copy-all');levels.append(copyAll);card.append(levels);
   if(Array.isArray(item.reasons)&&item.reasons.length){const reasons=document.createElement('p');reasons.textContent='Причины: '+item.reasons.slice(0,5).map(String).join(' · ');card.append(reasons);}
   const outcome=document.createElement('p');outcome.className='data-note';outcome.textContent='Результат: не отслеживается';card.append(outcome);
   host.append(card);
@@ -142,11 +170,13 @@ async function loadBotSignals(){
   if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
   if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
   const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
-  renderBotSignals(payload.items);status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · получено '+payload.items.length+' · личный защищённый доступ';
+  announceNewSignals(payload.items);renderBotSignals(payload.items);status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · получено '+payload.items.length+' · личный защищённый доступ';
  }catch(error){status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}
  finally{signalBusy=false;}
 }
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
+const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;});
+setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();},15000);
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals();});}
 function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
