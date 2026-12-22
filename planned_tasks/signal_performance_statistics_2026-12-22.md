@@ -69,7 +69,7 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 ## Delivery sequence
 1. Complete read-only personal signal API CI/security review.
 2. Build offline outcome evaluator against immutable signal snapshots and timestamped market data; add deterministic edge-case tests (same-candle TP+SL, gaps, unfilled level entries, missing bars, overlapping signals, fees and funding).
-3. Build portfolio simulator and its unit/property tests; compare against hand-calculated fixtures.
+3. Build portfolio simulator and its unit/property tests; compare against hand-calculated fixtures. **Research-only calculator implemented** in `scripts/paper_portfolio.py` with deterministic tests. It accepts only verified closed outcomes with explicit gross R and fee/spread/slippage/funding components; reconciles net R; compounds risk on realized equity; reserves margin; enforces one position per symbol and a global concurrency cap; rejects unmodelled liquidation losses. It does not infer fills, resolve signals, or calculate current bot performance.
 4. Run historical replay in research-only mode; publish coverage and uncertainty before any Mini App percentage.
 5. Add persistent outcome writer/schema only after separate production approval and backup/migration plan.
 6. Add performance endpoints and Mini App charts after the verified outcome pipeline is available.
@@ -79,3 +79,12 @@ Until the outcome engine exists, the API must not calculate or expose headline p
 - No automatic strategy/risk/SL/TP changes.
 - No blending research candidates into production performance.
 - No fabricated percentages, assumed TP/SL order, or treating missing cost data as zero.
+
+
+## Implementation status — 2026-12-22
+
+- **Implemented (research only):** `scripts/paper_portfolio.py` and `tests/test_paper_portfolio.py`.
+- **CI integration:** dedicated test step added to `.github/workflows/python-validation.yml`.
+- **Safety properties:** rejects incomplete/unverified outcomes, cost reconciliation mismatches, duplicate trade IDs, invalid timestamps, over-capitalized overlaps, excess concurrency, duplicate same-symbol positions, and losses that require an unimplemented liquidation model.
+- **Not implemented:** conversion of real delivered signal records into verified fills/outcomes; gap/entry/TP/SL execution engine; market-data provenance and cost estimator; performance API and Mini App charts.
+- **No percentages should be displayed** until those missing upstream components produce complete, audited outcomes. The calculator is not connected to production DB or runtime.
