@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createPaperLedger,recordForecast,markNotFilled,closePaperTrade,getPaperLedgerStats} from "./paper-ledger.js";
+import {createPaperLedger,recordForecast,markNotFilled,markPaperTradeFilled,closePaperTrade,getPaperLedgerStats} from "./paper-ledger.js";
 const ledger=createPaperLedger(1000);
 const forecast=(id,side,extra={})=>({
   id,side,createdAt:1000,expiresAt:1600,entryMin:side==="LONG"?2000:1990,
@@ -24,6 +24,7 @@ assert.equal(next.status,"PENDING_ENTRY");
 assert.equal(ledger.trades.length,2);
 assert.equal(getPaperLedgerStats(ledger).executedTradeCount,0);
 assert.equal(getPaperLedgerStats(ledger).balanceUsdt,1000);
+markPaperTradeFilled(ledger,"f4",{entryPrice:1995,filledAt:1200});
 closePaperTrade(ledger,"f4",{exitPrice:1980,grossPnlUsdt:5,costsUsdt:1,closedAt:1500,reason:"TP"});
 assert.equal(ledger.balanceUsdt,1004);
 assert.equal(ledger.activeTradeId,null);
