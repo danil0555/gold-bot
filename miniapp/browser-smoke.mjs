@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -16,8 +16,9 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const address=server.address(),base=`http://127.0.0.1:${address.port}`;
-const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
-const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
+const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
+const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -26,6 +27,12 @@ page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 const now=Date.now();
 await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
+  if(process.env.LIVE_PROXY==="1"){
+    const upstream=await fetch(route.request().url(),{headers:{Origin:"https://danil0555.github.io",Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    const body=await upstream.text();
+    await route.fulfill({status:upstream.status,headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin","Content-Type":upstream.headers.get("content-type")||"application/json"},body});
+    return;
+  }
   const url=new URL(route.request().url());let payload;
   if(url.pathname==="/api/v1/ticker"){
     payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
@@ -55,5 +62,5 @@ try{
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
-  console.log(JSON.stringify({result:"PASS",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests},null,2));
+  console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors,consoleErrors,apiRequests},null,2));
 }finally{await browser.close();server.close();}
