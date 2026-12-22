@@ -2,12 +2,20 @@
 const SIDES = new Set(["LONG", "SHORT"]);
 const TERMINAL = new Set(["NO_TRADE", "NOT_FILLED", "CLOSED", "CANCELLED"]);
 
-export function createPaperLedger(initialDepositUsdt) {
+export const DEFAULT_PAPER_DEPOSIT_USDT = 100;
+export const DEFAULT_PAPER_POSITION_NOTIONAL_USDT = 10;
+
+export function createPaperLedger(initialDepositUsdt = DEFAULT_PAPER_DEPOSIT_USDT,
+                                  positionNotionalUsdt = DEFAULT_PAPER_POSITION_NOTIONAL_USDT) {
   if (!Number.isFinite(initialDepositUsdt) || initialDepositUsdt <= 0) {
     throw new TypeError("initialDepositUsdt must be a positive finite number");
   }
+  if (!Number.isFinite(positionNotionalUsdt) || positionNotionalUsdt <= 0 || positionNotionalUsdt > initialDepositUsdt) {
+    throw new TypeError("positionNotionalUsdt must be positive and no greater than the deposit");
+  }
   return {
     initialDepositUsdt,
+    positionNotionalUsdt,
     balanceUsdt: initialDepositUsdt,
     forecasts: [],
     trades: [],
@@ -78,6 +86,7 @@ export function recordForecast(ledger, forecast) {
       takeProfit: forecast.takeProfit,
       stopLoss: forecast.stopLoss,
       modelVersion: forecast.modelVersion || "unspecified",
+      positionNotionalUsdt: ledger.positionNotionalUsdt,
       entryPrice: null,
       exitPrice: null,
       grossPnlUsdt: 0,
