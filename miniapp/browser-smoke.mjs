@@ -33,7 +33,7 @@ await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.
   }else if(url.pathname==="/api/v1/depth"){
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
-  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
+  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
 try{
   await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
