@@ -146,7 +146,8 @@ function renderBotSignals(items){
   const name=document.createElement('b');name.textContent=signalText(item.symbol,'Инструмент');
   const normalizedSide=normalizeSignalSide(item.side);const side=document.createElement('span');side.className='status-tag '+(normalizedSide==='LONG'?'signal-side-long':normalizedSide==='SHORT'?'signal-side-short':'neutral');side.textContent=signalSideLabel(item.side);
   head.append(name,side);card.append(head);
-  const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
+  const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Режим входа: '+(String(item.entry_mode||'').toLowerCase()==='level'?'ПО УРОВНЮ':'РЫНОЧНЫЙ')+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
+  if(String(item.entry_mode||'').toLowerCase()==='level'){const confirmation=document.createElement('p');confirmation.className='data-note';confirmation.textContent='Подтверждение входа: '+signalText(item.confirmation_rule,'дождитесь подтверждения по правилам сигнала');card.append(confirmation);}
   const levels=document.createElement('div');levels.className='signal-levels';
   const rawLevel=value=>{if(value===null||value===undefined||value==='')return null;const raw=String(value).trim();return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?raw:null;};
   const copyButton=(value,label)=>{const button=document.createElement('button');button.type='button';button.className='copy-value';button.textContent='Копировать';button.disabled=!value;button.setAttribute('aria-label','Скопировать '+label);button.addEventListener('click',async()=>{if(!value)return;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{const input=document.createElement('textarea');input.value=value;input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();const ok=document.execCommand('copy');input.remove();if(!ok)throw new Error('copy_failed');}button.textContent='Скопировано';setTimeout(()=>{button.textContent='Копировать';},1400);}catch(_){button.textContent='Не удалось';setTimeout(()=>{button.textContent='Копировать';},1800);}});return button;};
@@ -155,6 +156,8 @@ function renderBotSignals(items){
   const rr=document.createElement('p');rr.className='signal-rr';rr.textContent='Risk / Reward: '+signalNumber(item.net_rr??item.rr);levels.append(rr);
   const allValues=[signalText(item.symbol,'Инструмент'),normalizedSide||'НАПРАВЛЕНИЕ НЕ УКАЗАНО','ID: '+signalText(item.id),...levelRows.map(([label,value])=>{const raw=rawLevel(value);return raw?label+': '+raw:null;}).filter(Boolean)];
   if(item.strategy_version)allValues.push('Стратегия: '+String(item.strategy_version));
+  if(item.entry_mode)allValues.push('Режим входа: '+String(item.entry_mode));
+  if(item.confirmation_rule)allValues.push('Подтверждение входа: '+String(item.confirmation_rule));
   if(item.status)allValues.push('Статус: '+String(item.status));
   if(item.delivered_at||item.created_at)allValues.push('Время: '+String(item.delivered_at||item.created_at));
   if(item.net_rr??item.rr)allValues.push('RR: '+String(item.net_rr??item.rr));
@@ -186,7 +189,23 @@ async function loadBotSignals(){
 }
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;});
-setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();},15000);
+let signalNotificationBusy=false;
+async function pollSignalNotifications(){
+ if(document.visibilityState!=='visible'||signalNotificationBusy)return;
+ const initData=window.Telegram?.WebApp?.initData||'';if(!initData||!API_BASE)return;
+ signalNotificationBusy=true;
+ try{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);let response;
+  try{response=await fetch(apiUrl('/api/v1/me/signals/active',{limit:20}).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
+  finally{clearTimeout(timeout);}
+  if(!response.ok)throw new Error(response.status===401?'Telegram-подпись устарела':'HTTP '+response.status);
+  const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('invalid_signal_payload');
+  recordEndpoint('/api/v1/me/signals/active',true,null);
+  const previousState=signalState;signalState='active';try{announceNewSignals(payload.items);}finally{signalState=previousState;}
+ }catch(error){recordEndpoint('/api/v1/me/signals/active',false,error);}
+ finally{signalNotificationBusy=false;}
+}
+setInterval(()=>{if(document.visibilityState!=='visible')return;if(document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();},15000);
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals();});}
 function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
@@ -389,6 +408,7 @@ function refreshAfterResume(){
  if(document.querySelector('#view-flow').classList.contains('active'))loadOrderBook();
  if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();
  if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();
+ if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
 document.addEventListener('visibilitychange',refreshAfterResume);
