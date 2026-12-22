@@ -6,6 +6,7 @@ let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
 let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
+const APP_SCRIPT_URL=document.currentScript?.src||new URL('app.js',location.href).href;
 const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
 function apiUrl(path,params={}){const url=new URL(API_BASE+path);for(const [key,value] of Object.entries(params))url.searchParams.set(key,String(value));return url;}
@@ -209,7 +210,7 @@ async function pollSignalNotifications(){
 }
 setInterval(()=>{if(document.visibilityState!=='visible')return;if(document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();},15000);
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals();});}
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));if(name==='chart')loadLiveChart();if(name==='flow')loadOrderBook();if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 
@@ -341,13 +342,16 @@ document.querySelector('#learn-refresh').addEventListener('click',loadLearningDa
 renderLearning();
 setInterval(()=>{if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();},60000);
 
-/* Read-only Tokyo / Shanghai / US session event-study report. */
-(function initSessionStudy(){
+/* Read-only Tokyo / Shanghai / US session event-study report. Load its 384 KB JSON only when the Strategy tab is opened. */
+let sessionStudyLoading=false,sessionStudyLoaded=false;
+function initSessionStudy(){
+ if(sessionStudyLoading||sessionStudyLoaded)return;
+ sessionStudyLoading=true;
  const root=document.querySelector('#session-study');
- if(!root)return;
+ if(!root){sessionStudyLoading=false;return;}
  const status=root.querySelector('#session-study-status'),content=root.querySelector('#session-study-content');
  const period=root.querySelector('#session-period'),cost=root.querySelector('#session-cost');
- const reportUrl=new URL('session_open_event_study.json',document.currentScript.src);
+ const reportUrl=new URL('session_open_event_study.json',APP_SCRIPT_URL);
  const markets=[['tokyo','Токио','Asia/Tokyo'],['shanghai','Шанхай','Asia/Shanghai'],['us','США · NYSE','America/New_York']];
  let report=null;
  const fmt=(v,d=1)=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
@@ -398,8 +402,8 @@ setInterval(()=>{if(document.querySelector('#view-learning').classList.contains(
  }
  period.addEventListener('change',render);
  cost.addEventListener('change',render);
- fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{if(!data||data.period_days_requested!==365||data.secondary_period_days!==180||data.candle_interval!=='30m'||data.research_eligible!==true||!data.market_sessions||!data.secondary_market_sessions||!data.data_quality)throw new Error('invalid_or_incomplete_session_report');report=data;render();}).catch(()=>{status.textContent='ОТЧЁТ НЕ ПРОШЁЛ ПРОВЕРКУ';content.innerHTML='<article class="session-study-empty"><b>Исследование пока нельзя показывать</b><p>Нет подтверждённого полного 365-дневного набора 30-минутных свечей для всех инструментов. Публикация метрик заблокирована до успешной проверки данных.</p></article>';});
-})();
+ fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{if(!data||data.period_days_requested!==365||data.secondary_period_days!==180||data.candle_interval!=='30m'||data.research_eligible!==true||!data.market_sessions||!data.secondary_market_sessions||!data.data_quality)throw new Error('invalid_or_incomplete_session_report');report=data;sessionStudyLoaded=true;render();}).catch(()=>{sessionStudyLoading=false;status.textContent='ОТЧЁТ НЕ ПРОШЁЛ ПРОВЕРКУ';content.innerHTML='<article class="session-study-empty"><b>Исследование пока нельзя показывать</b><p>Нет подтверждённого полного 365-дневного набора 30-минутных свечей для всех инструментов. Публикация метрик заблокирована до успешной проверки данных. Откройте вкладку повторно, чтобы повторить загрузку.</p></article>';}).finally(()=>{sessionStudyLoading=false;});
+}
 /* Refresh public read-only panels after Telegram/iOS WebView returns to foreground. */
 let lastResumeRefreshAt=0;
 function refreshAfterResume(){
