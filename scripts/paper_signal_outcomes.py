@@ -57,16 +57,15 @@ def resolve_market_signal(
     signal: dict[str, Any],
     candles: Iterable[dict[str, Any]],
     *,
-    funding_pct: float | None = None,
-    funding_source: str | None = None,
+    execution_costs: dict[str, Any] | None = None,
     max_entry_drift_r: float = 0.5,
     max_holding_bars: int = 240,
 ) -> dict[str, Any]:
     """Resolve one delivered market signal; produce a portfolio-ready trade only when costs are complete.
 
-    Cost percentages are round-trip percentages of notional. funding_pct must
-    come from a sourced funding calculation, including an explicit verified
-    0.0 when no funding settlement applies.
+    Cost percentages are round-trip percentages of notional. A portfolio-ready
+    result requires every execution-cost component and its source in execution_costs.
+    Signal-time estimates are reported for context but are never treated as fill costs.
     """
     signal_id = str(signal.get("id") or "").strip()
     symbol = str(signal.get("symbol") or "").strip().upper()
@@ -167,22 +166,31 @@ def resolve_market_signal(
 
     gross_pct = side * (exit_ref / entry_mid - 1.0) * 100.0
     stop_distance_pct = abs(entry_mid - stop) / entry_mid * 100.0
-    fee_pct = _finite(signal.get("estimated_fee_pct"))
-    spread_pct = _finite(signal.get("spread_pct"))
-    slippage_pct = _finite(signal.get("estimated_slippage_pct"))
-    funding_value = _finite(funding_pct)
+    execution_costs = execution_costs if isinstance(execution_costs, dict) else {}
+    fee_pct = _finite(execution_costs.get("fees_pct"))
+    spread_pct = _finite(execution_costs.get("spread_pct"))
+    slippage_pct = _finite(execution_costs.get("slippage_pct"))
+    funding_value = _finite(execution_costs.get("funding_pct"))
+    fee_source = str(execution_costs.get("fees_source") or "").strip()
+    spread_source = str(execution_costs.get("spread_source") or "").strip()
+    slippage_source = str(execution_costs.get("slippage_source") or "").strip()
+    funding_source = str(execution_costs.get("funding_source") or "").strip()
     costs_complete = (
-        fee_pct is not None and fee_pct >= 0
-        and spread_pct is not None and spread_pct >= 0
-        and slippage_pct is not None and slippage_pct >= 0
-        and funding_value is not None and funding_source is not None and bool(str(funding_source).strip())
+        fee_pct is not None and fee_pct >= 0 and bool(fee_source)
+        and spread_pct is not None and spread_pct >= 0 and bool(spread_source)
+        and slippage_pct is not None and slippage_pct >= 0 and bool(slippage_source)
+        and funding_value is not None and bool(funding_source)
     )
     cost_breakdown = {
-        "fees_pct": fee_pct,
-        "spread_pct": spread_pct,
-        "slippage_pct": slippage_pct,
-        "funding_pct": funding_value,
-        "funding_source": funding_source,
+        "fees_pct": fee_pct, "fees_source": fee_source or None,
+        "spread_pct": spread_pct, "spread_source": spread_source or None,
+        "slippage_pct": slippage_pct, "slippage_source": slippage_source or None,
+        "funding_pct": funding_value, "funding_source": funding_source or None,
+        "signal_time_estimates": {
+            "fees_pct": _finite(signal.get("estimated_fee_pct")),
+            "spread_pct": _finite(signal.get("spread_pct")),
+            "slippage_pct": _finite(signal.get("estimated_slippage_pct")),
+        },
         "coverage": "complete" if costs_complete else "incomplete",
     }
     result = {
