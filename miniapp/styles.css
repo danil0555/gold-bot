@@ -129,3 +129,13 @@ footer{text-align:center;color:#647d6c;font-size:8px;letter-spacing:.7px;margin:
 .data-quality-bar .quality-good{color:#58d69a!important;border-color:#286b56!important}.data-quality-bar .quality-warn{color:#e3c36d!important;border-color:#735b28!important}.data-quality-bar .quality-bad{color:#f06472!important;border-color:#873b45!important}
 .learning-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.learning-actions .text-button{font-size:9px;padding:7px 8px}
 @media(max-width:390px){.data-quality-bar{gap:4px;padding:6px 8px;font-size:7px}.data-quality-bar .mode-badge{font-size:7px}.learning-actions{width:100%;justify-content:flex-start}}
+
+
+/* Компактная гистограмма реального объёма свечей BingX */
+.volume-chart-wrap{border-top:1px solid rgba(112,143,177,.15);margin-top:4px;padding-top:5px}
+.volume-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 3px 7px;color:#91a2b7;font-size:8px;font-weight:800;letter-spacing:.7px}
+.volume-chart-head span:last-child{color:#d8b66c;text-align:right;font-variant-numeric:tabular-nums}
+#volume-chart{display:block;width:100%;height:64px;min-height:0;max-height:64px;overflow:visible}
+.volume-baseline{stroke:#52657b;stroke-width:1;stroke-opacity:.55}
+.volume-empty{fill:#8fa1b6;font:10px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+@media(max-width:390px){#volume-chart{height:54px;max-height:54px}}
