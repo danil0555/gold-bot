@@ -56,7 +56,20 @@ const grid=ticks.map(v=>{const yy=y(v);return '<path class="grid" d="M0 '+yy.toF
 const candles=items.map((c,i)=>{const x=pad.left+step*(i+.5),up=c.close>=c.open,color=up?'#35d6a0':'#ff6b7b',top=Math.min(y(c.open),y(c.close)),bodyHeight=Math.max(1,Math.abs(y(c.open)-y(c.close))),details=fmtTime(c.time,activeInterval)+' · Откр. '+money.format(c.open)+' · Макс. '+money.format(c.high)+' · Мин. '+money.format(c.low)+' · Закр. '+money.format(c.close)+' · Объём '+new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(c.volume);return '<line x1="'+x.toFixed(2)+'" y1="'+y(c.high).toFixed(2)+'" x2="'+x.toFixed(2)+'" y2="'+y(c.low).toFixed(2)+'" stroke="'+color+'" stroke-width="1.5"/><rect x="'+(x-bodyWidth/2).toFixed(2)+'" y="'+top.toFixed(2)+'" width="'+bodyWidth.toFixed(2)+'" height="'+bodyHeight.toFixed(2)+'" fill="'+color+'" rx="1"><title>'+details+'</title></rect>';}).join('');
 const tagY=Math.max(3,Math.min(height-27,y(current)-12));
 const currentLine='<path class="current-price-line" d="M0 '+y(current).toFixed(2)+'H'+plotWidth+'"/><rect class="current-price-tag" x="'+(plotWidth+3)+'" y="'+tagY.toFixed(2)+'" width="104" height="24" rx="5"/><text class="current-price-text" x="'+(plotWidth+55)+'" y="'+(tagY+16).toFixed(2)+'">'+money.format(current)+'</text>';
-svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+candles+currentLine;
+// Confirmed pivots use three candles on each side; the last three candles cannot repaint a pivot.
+const pivots=[];
+for(let i=3;i<items.length-3;i++){
+ const c=items[i],left=items.slice(i-3,i),right=items.slice(i+1,i+4);
+ if(left.every(x=>c.high>x.high)&&right.every(x=>c.high>x.high))pivots.push({kind:'R',price:c.high,index:i});
+ if(left.every(x=>c.low<x.low)&&right.every(x=>c.low<x.low))pivots.push({kind:'S',price:c.low,index:i});
+}
+const mergeLevels=(kind)=>{const groups=[];for(const p of pivots.filter(x=>x.kind===kind).sort((a,b)=>a.price-b.price)){let g=groups.find(x=>Math.abs(x.price-p.price)/p.price<=0.0015);if(!g)groups.push(g={price:p.price,touches:0,lastIndex:-1});g.price=(g.price*g.touches+p.price)/(g.touches+1);g.touches++;g.lastIndex=Math.max(g.lastIndex,p.index);}return groups.map(g=>({...g,kind}));};
+const levels=mergeLevels('S').concat(mergeLevels('R'));
+const chosen=levels.filter(x=>x.kind==='S'?x.price<current:x.price>current).sort((a,b)=>Math.abs(a.price-current)-Math.abs(b.price-current)).slice(0,2);
+const levelMarkup=chosen.map(level=>{const yy=y(level.price),color=level.kind==='S'?'#35d6a0':'#ffb45e',label=(level.kind==='S'?'ПОДДЕРЖКА':'СОПРОТИВЛЕНИЕ')+' · '+money.format(level.price)+' · '+level.touches+' кас.';return '<path d="M0 '+yy.toFixed(2)+'H'+plotWidth+'" stroke="'+color+'" stroke-width="1.2" stroke-dasharray="5 5" opacity=".8"/><text x="8" y="'+Math.max(12,yy-5).toFixed(2)+'" fill="'+color+'" font-size="12" font-weight="600">'+label+'</text>';}).join('');
+const highs=pivots.filter(x=>x.kind==='R').slice(-2),lows=pivots.filter(x=>x.kind==='S').slice(-2);
+const structure=highs.length===2&&lows.length===2?(highs[1].price>highs[0].price&&lows[1].price>lows[0].price?'ВОСХОДЯЩАЯ · HH / HL':highs[1].price<highs[0].price&&lows[1].price<lows[0].price?'НИСХОДЯЩАЯ · LH / LL':'СМЕШАННАЯ · БОКОВАЯ'):'НЕДОСТАТОЧНО ПОДТВЕРЖДЁННЫХ ЭКСТРЕМУМОВ';
+svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+levelMarkup+candles+currentLine;
 renderVolumeChart(items);
 const first=items[0],last=items[items.length-1],periodPct=(last.close/first.open-1)*100,priceEl=document.querySelector('#chart-price');
 priceEl.firstChild.textContent='$'+money.format(current)+' ';
@@ -65,7 +78,7 @@ change.textContent=live?(live.change>=0?'+':'')+live.change.toFixed(2)+'% за 2
 change.className=(live?live.change:periodPct)>=0?'up':'down';
 document.querySelector('#price-source').textContent=live?'ДАННЫЕ · BINGX':'ПОСЛЕДНЯЯ СВЕЧА';
 document.querySelector('#chart-axis').innerHTML='<span>'+fmtTime(first.time,activeInterval)+'</span><span>'+fmtTime(items[Math.floor(items.length/3)].time,activeInterval)+'</span><span>'+fmtTime(items[Math.floor(items.length*2/3)].time,activeInterval)+'</span><span>'+fmtTime(last.time,activeInterval)+'</span>';
-document.querySelector('#chart-detail').textContent='BingX OHLCV · '+items.length+' свечей · O '+money.format(last.open)+' H '+money.format(last.high)+' L '+money.format(last.low)+' C '+money.format(last.close)+' · линия показывает текущую цену рынка';
+document.querySelector('#chart-detail').textContent='BingX OHLCV · '+items.length+' свечей · структура: '+structure+' · уровни: '+(chosen.length?chosen.map(x=>(x.kind==='S'?'поддержка ':'сопротивление ')+money.format(x.price)).join(' / '):'не определены')+' · уровни построены по подтверждённым локальным экстремумам; это не сигнал';
 }
 function renderVolumeChart(items){
 const svg=document.querySelector('#volume-chart');if(!svg)return;
