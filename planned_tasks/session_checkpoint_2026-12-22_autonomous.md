@@ -65,3 +65,13 @@ Before creating another backtest engine:
 - Initial exact-head validation run #51016275066 passed Chromium fixtures, mobile WebKit fixtures, direct live-proxy Chromium and WebKit, JS syntax, Worker tests, live proxy smoke, and static/API/security assertions.
 - A small diagnostics-label edge case was identified during code review: HTTP status regex escaping and error reporting when API_BASE is absent. Corrected below; this correction requires a fresh exact-head validation before publication.
 - No Pages publication has been triggered yet.
+
+## Exact-head validation and publication authorization — 2026-12-22
+
+- Diagnostics correction commit: `10770bdc9aec789e57c3a0d6e1c5d1a3e5c40a7e`.
+- Exact-head Mini App validation run [#51016547216](https://github.com/danil0555/gold-bot/actions/runs/51016547216): **SUCCESS**.
+- Passed: Chromium fixture, mobile WebKit fixture, direct live-proxy Chromium, direct live-proxy mobile WebKit, frontend/Worker JS syntax, Worker unit tests, live proxy smoke, and static/API/security assertions.
+- The HTTP error-category regex and no-API-base error reporting edge case were corrected before this successful run.
+- User explicitly authorized changing the working Mini App. The existing Pages workflow is gated by the `[publish-approved-miniapp]` commit marker; this marker is now being used only after exact-head CI success.
+- Publication contains only static Mini App assets (HTML/CSS/JS and public session study JSON). Worker source, internal docs, production bot code, credentials and database are excluded.
+- No changes to Strategy B, production bot, production DB, risk settings, or real trading.
