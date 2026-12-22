@@ -74,3 +74,43 @@
 ## 7. Запреты
 
 Не менять `main.py`, рабочую БД, Strategy B, Strategy A, настройки риска, FadeHost и real-trading флаги без отдельной точечной проверки и разрешения. Реальные ордера остаются выключенными. Не использовать неполный пилот как основание для торговых изменений.
+
+
+## 8. Часовая диагностика BookTicker/WS/REST — run 51061566036
+
+- Run [51061566036](https://github.com/danil0555/gold-bot/actions/runs/51061566036) завершён success 2026-12-22 13:50:21 UTC (16:50:21 МСК); capture job и upload успешны. Artifact bingx-book-ticker-diagnostic-1h, ID 17552998789, SHA-256 7c0c861fbbc8c3e3acfaaef8bcae083cf896adea4cee1fa5215c98f737ddc6db.
+- Архив исследован SQLite в режиме mode=ro; PRAGMA integrity_check=ok, foreign_key_check пуст. Размер БД 1,675,264 байта. Таблицы: 9,435 BookTicker секундных bucket rows, 180 WS minute candles, 189 REST minute candles, 180 minute features, 60 derivatives snapshots, 219 collector events.
+
+### BookTicker coverage and latency
+
+| Symbol | Stored 1s buckets | Approx. coverage of 3,600s | Gaps >1.5s | Max gap | Feed latency p50 / p95 / p99 / max |
+|---|---:|---:|---:|---:|---:|
+| BTC-USDT | 3,599 | 99.97% | 0 | 1 s | 127 / 249 / 316 / 495 ms |
+| ETH-USDT | 3,599 | 99.97% | 0 | 1 s | 127 / 253 / 313 / 429 ms |
+| SOL-USDT | 2,237 | 62.14% | 846 | 6 s | 127 / 261 / 312 / 488 ms |
+
+Capture bucket interval: 12:50:18–13:50:16 UTC. Invalid/crossed/negative-size quotes: 0. Event summaries report raw WS messages 7,864 BTC / 7,703 ETH / 2,805 SOL; SQLite stores at most one row per symbol-second bucket, so raw message counts are not row counts. SOL remains materially incomplete.
+
+### WS candles, REST candles and OHLCV
+
+- WS minute_candles: 60 per symbol, all marked closed, 12:50–13:49 UTC; WS kline accepted/rejected counters: 8,547/0 BTC, 8,407/0 ETH, 3,904/0 SOL. Exchange close timestamps were minute-aligned; 61 minute-boundary changes were observed per symbol.
+- REST rest_minute_candles: 63 per symbol, all marked closed, 12:46–13:48 UTC. Tables remain separate; no source blending.
+- Structural OHLCV validation: zero non-positive OHLC prices, zero malformed high/low relationships, zero negative or zero volumes in either table.
+- In the 59 overlapping minute keys, exact OHLCV equality: 49/59 BTC, 55/59 ETH, 58/59 SOL. Mismatches require focused source/timestamp reconciliation; do not silently merge or average.
+- All 60 WS rows are closed according to the collector flag; final boundary and exchange timestamp semantics should remain in follow-up fixture tests.
+
+### REST throttling, derivatives and provenance
+
+- REST kline polling: BTC 59 polls / 295 returned rows / 236 saved / 59 active / 1 error; ETH 58 / 290 / 232 / 58 / 1; SOL 53 / 265 / 212 / 53 / 5. Seven REST error/rate-limit events report BingX code 100410 (“Too many requests”); collector applied shared cooldown and continued later polling.
+- Derivatives snapshots: 20 per symbol (BTC/ETH/SOL), each with mark price and funding rate present, approximately 180-second spacing, covering 12:50:17–13:47:17 UTC. These are sparse snapshots, not 1m mark-price history or a complete funding-settlement ledger.
+- Source separation: book_ticker_quotes and WS minute_candles came from WebSocket; rest_minute_candles and REST polling errors came from REST; derivatives_snapshots were collected on the collector derivatives polling path. No account-specific funding payments, fills, queue position or slippage captured.
+
+### Decision
+
+Status: LIMITED / useful for diagnostics, not trading conclusions. BTC/ETH BookTicker continuity is strong for this one hour; SOL continuity is not. REST throttling and non-identical overlapping WS/REST OHLCV require reconciliation. No profitability estimate, Strategy B adjustment, execution-cost assumption or production change is justified.
+
+## 9. Fresh 7-day execution-data pilot — launched once
+
+- Previous successful 7-day 14-symbol run [50543008064](https://github.com/danil0555/gold-bot/actions/runs/50543008064) predates the latest cumulative archive [51065231756](https://github.com/danil0555/gold-bot/actions/runs/51065231756); it is not a post-archive refresh.
+- Checked all 45 Actions runs on research/execution-data-collector: no active execution-data pilot; latest branch runs were docs/CI only. Existing marker-gated job invokes scripts.collect_execution_data --days 7 for the exact 14-symbol USDT-M universe and uploads bingx-execution-data-pilot-7d-14-symbols.
+- Created exactly one documentation-only commit 543a7af17d52933b8fb64625c0c7ffec8c027cd4 with commit marker [run-execution-pilot]; triggered run [51076103572](https://github.com/danil0555/gold-bot/actions/runs/51076103572). At the time of this note it is in progress; do not start a duplicate. Audit artifact after completion and fail closed on missing minute keys, timestamps or symbols.
