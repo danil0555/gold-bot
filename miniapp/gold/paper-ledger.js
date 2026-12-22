@@ -134,16 +134,33 @@ export function getPaperLedgerStats(ledger) {
   };
 }
 
+export function markPaperTradeFilled(ledger, tradeId, execution) {
+  const trade = ledger.trades.find(item => item.id === tradeId);
+  if (!trade || trade.status !== "PENDING_ENTRY") throw new Error("trade_not_pending");
+  if (ledger.activeTradeId !== tradeId) throw new Error("trade_not_active");
+  if (!execution || !Number.isFinite(execution.entryPrice) ||
+      !Number.isFinite(execution.filledAt) || execution.entryPrice <= 0 ||
+      execution.filledAt < trade.createdAt || execution.filledAt >= trade.expiresAt ||
+      execution.entryPrice < trade.entryMin || execution.entryPrice > trade.entryMax) {
+    throw new TypeError("entry execution is outside the valid forecast window or zone");
+  }
+  trade.status = "OPEN";
+  trade.entryPrice = execution.entryPrice;
+  trade.filledAt = execution.filledAt;
+  trade.entryExecutionSide = trade.side === "LONG" ? "ASK" : "BID";
+  return trade;
+}
+
 export function closePaperTrade(ledger, tradeId, result) {
   const trade = ledger.trades.find(item => item.id === tradeId);
-  if (!trade || trade.status !== "PENDING_ENTRY" && trade.status !== "OPEN") {
+  if (!trade || trade.status !== "OPEN") {
     throw new Error("trade_not_open");
   }
   if (ledger.activeTradeId !== tradeId) throw new Error("trade_not_active");
   if (!result || !Number.isFinite(result.exitPrice) || result.exitPrice <= 0 ||
       !Number.isFinite(result.grossPnlUsdt) || !Number.isFinite(result.costsUsdt) ||
       result.costsUsdt < 0 || !Number.isFinite(result.closedAt) ||
-      result.closedAt < trade.createdAt) {
+      result.closedAt < trade.filledAt) {
     throw new TypeError("close result is invalid");
   }
   const net = result.grossPnlUsdt - result.costsUsdt;
