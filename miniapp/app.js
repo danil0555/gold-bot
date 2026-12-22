@@ -124,9 +124,11 @@ function announceNewSignals(items){
  if(!fresh.length)return;
  fresh.forEach(x=>unreadSignalIds.add(Number(x.id)));renderSignalUnread();
  const first=fresh[0],toast=document.querySelector('#signal-toast');
- if(toast){toast.textContent='Новый сигнал: '+signalText(first.symbol,'монета')+' · '+String(first.side||'').toUpperCase()+' · '+fresh.length+' новых';toast.hidden=false;}
+ if(toast){toast.textContent='Новый сигнал: '+signalText(first.symbol,'монета')+' · '+signalSideLabel(first.side)+' · '+fresh.length+' новых';toast.hidden=false;}
 }
 function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
+function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
+function signalSideLabel(value){const side=normalizeSignalSide(value);return side==='LONG'?'LONG · ПОКУПКА':side==='SHORT'?'SHORT · ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';}
 function signalNumber(value){const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
 function renderBotSignals(items){
  const host=document.querySelector('#signals-list');if(!host)return;host.replaceChildren();
@@ -135,7 +137,7 @@ function renderBotSignals(items){
   const card=document.createElement('article');card.className='terminal-card';
   const head=document.createElement('div');head.className='section-heading';
   const name=document.createElement('b');name.textContent=signalText(item.symbol,'Инструмент');
-  const side=document.createElement('span');side.className='status-tag '+(String(item.side||'').toUpperCase().includes('LONG')?'':'neutral');side.textContent=String(item.side||'').toUpperCase().includes('LONG')?'ПОКУПКА':String(item.side||'').toUpperCase().includes('SHORT')?'ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';
+  const normalizedSide=normalizeSignalSide(item.side);const side=document.createElement('span');side.className='status-tag '+(normalizedSide==='LONG'?'signal-side-long':normalizedSide==='SHORT'?'signal-side-short':'neutral');side.textContent=signalSideLabel(item.side);
   head.append(name,side);card.append(head);
   const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
   const levels=document.createElement('div');levels.className='signal-levels';
@@ -144,7 +146,7 @@ function renderBotSignals(items){
   const levelRows=[['Вход',item.entry],['Stop Loss',item.sl],['Take Profit',item.tp]];
   for(const [label,source] of levelRows){const raw=rawLevel(source),row=document.createElement('div');row.className='signal-level-row';const caption=document.createElement('span');caption.textContent=label;const value=document.createElement('strong');value.textContent=raw??'—';value.className='signal-level-number';row.append(caption,value,copyButton(raw,label));levels.append(row);}
   const rr=document.createElement('p');rr.className='signal-rr';rr.textContent='Risk / Reward: '+signalNumber(item.net_rr??item.rr);levels.append(rr);
-  const allValues=[signalText(item.symbol,'Инструмент'),String(item.side||'').toUpperCase(),'ID: '+signalText(item.id),...levelRows.map(([label,value])=>{const raw=rawLevel(value);return raw?label+': '+raw:null;}).filter(Boolean)];
+  const allValues=[signalText(item.symbol,'Инструмент'),normalizedSide||'НАПРАВЛЕНИЕ НЕ УКАЗАНО','ID: '+signalText(item.id),...levelRows.map(([label,value])=>{const raw=rawLevel(value);return raw?label+': '+raw:null;}).filter(Boolean)];
   if(item.strategy_version)allValues.push('Стратегия: '+String(item.strategy_version));
   if(item.status)allValues.push('Статус: '+String(item.status));
   if(item.delivered_at||item.created_at)allValues.push('Время: '+String(item.delivered_at||item.created_at));
