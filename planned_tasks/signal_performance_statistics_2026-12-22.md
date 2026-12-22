@@ -99,3 +99,33 @@ A signal is eligible for the personal signal feed and any delivered-signal perfo
 ### Current level-entry limitation discovered during code audit
 
 Strategy B creates some `entry_mode='level'` signals with a human-readable confirmation rule ("hold the zone on 5m") and stores a price zone, but the current runtime does not record a deterministic confirmation/entry event for that rule. A zone touch alone is not proof of the required 5m hold. Therefore the research outcome resolver deliberately excludes level-entry signals as `UNSUPPORTED_ENTRY_MODE` rather than counting a mere zone touch as a trade. To include them, first define a machine-verifiable 5m confirmation predicate and append its timestamp/price as an immutable event; only then replay the resulting entry with the same conservative fill and cost rules.
+
+
+## Безопасность получения исторических доставленных сигналов — проверка 2026-12-22
+
+Проверены исходники `scripts/signal_api.py`, `scripts/telegram_outbox.py`, соответствующие участки `main.py` и `tests/test_signal_api.py` в GitHub. Production DB не открывалась и не копировалась; переменные окружения не менялись.
+
+### Что подтверждено кодом
+
+- Read-only API запускается только при `ENABLE_SIGNAL_API` со значением true/1/yes/on; значение по умолчанию — false. В ходе этой проверки API не включался.
+- API проверяет Telegram WebApp `initData` по HMAC, сроку действия, извлекает user_id только из подписанных данных, проверяет активного пользователя.
+- Запросы к SQLite выполняются через URI `mode=ro` плюс `PRAGMA query_only=ON`.
+- Список/детали ограничены получателем через `telegram_outbox.user_id`, `status='sent'` и ненулевой `sent_at`. Клиентский user_id не принимается.
+- Есть пагинация по `before_id`, лимит 50 записей на страницу; доступны active/history, детали сигнала и события. Legacy `signals.result` всегда очищается и возвращается как `NOT_TRACKED`.
+- В тестах есть проверки изоляции двух пользователей, отклонения pending/failed/inflight и sent без timestamp, запрета неактивного пользователя, HMAC/freshness, foreign origin и no-store.
+- Outbox после подтверждения отправки очищает `payload_json` до `{}`; поэтому исходный текст Telegram-сообщения не является надёжным историческим снимком в outbox. Для реконструкции доступны поля `signals` и timestamp доставки, но они не доказывают фактическое исполнение или точную цену fill.
+
+### Решение по offline replay
+
+**Сейчас нет разрешённого автоматического пути получить историческую recipient-scoped выборку в этой задаче.** API в production не подтверждён как включённый, а включать его или обращаться к production DB запрещено условиями текущей работы. В репозитории не найден уже существующий статический экспорт recipient-scoped доставленных сигналов, который можно безопасно присоединить к свежему архиву.
+
+Безопасный будущий путь:
+1. Отдельно согласовать кратковременное включение уже существующего read-only API или подготовить одноразовый экспортный endpoint с теми же HMAC/recipient checks и read-only соединением.
+2. Запрашивать только записи с `status='sent'` и `sent_at IS NOT NULL`, с пагинацией и без клиентского user_id.
+3. Сохранять минимальный research snapshot: signal id, user-scoped delivery timestamp, market/symbol/side, entry/SL/TP, entry_mode/zone/confirmation, expiry, strategy version, immutable provenance hash. Не включать username, balance или иные персональные поля.
+4. Экспорт подписать/хешировать, сохранить как отдельный research artifact и выполнить replay локально/offline, не соединяясь с production DB.
+5. Сначала проверить временное покрытие и тип входа. Level-entry исключать, пока нет машинно подтверждённого 5m hold event. Market-entry моделировать только по следующей полной минутной свече после sent_at, с drift gate и явной пометкой модельного входа.
+6. Не считать PnL, пока нет достоверных fees, bid/ask spread, slippage и funding exposure для конкретного периода/сделки. Свежий 7-дневный OHLC/funding архив не содержит bid/ask и fills.
+
+**Следствие:** новый семидневный архив готов к offline replay технически, но персональная когорта сигналов отсутствует. До безопасного recipient-scoped экспорта нельзя сообщать ни win rate, ни гипотетическую доходность. Не использовать все сигналы из таблицы без фильтра доставки и не подменять sent_at временем создания.
+
