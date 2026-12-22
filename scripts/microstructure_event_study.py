@@ -17,12 +17,18 @@ import pandas as pd
 MINUTE_MS = 60_000
 
 
-def load_panel(db_path: str) -> pd.DataFrame:
+def load_panel(db_path: str, candle_source: str = "ws") -> pd.DataFrame:
+    """Load one candle source only; WS and REST are never silently blended."""
+    tables = {"ws": "minute_candles", "rest": "rest_minute_candles"}
+    if candle_source not in tables:
+        raise ValueError("candle_source must be 'ws' or 'rest'")
+    candle_table = tables[candle_source]
     with sqlite3.connect(db_path) as db:
         candles = pd.read_sql_query(
-            "SELECT symbol, minute_ts, close FROM minute_candles WHERE is_closed=1",
+            f"SELECT symbol, minute_ts, close FROM {candle_table} WHERE is_closed=1",
             db,
         )
+        candles["candle_source"] = candle_source
         features = pd.read_sql_query("SELECT * FROM minute_features", db)
         derivatives = pd.read_sql_query(
             "SELECT symbol, ts_ms, open_interest_base, funding_rate, mark_price, index_price "
@@ -198,9 +204,10 @@ def summarize_events(panel: pd.DataFrame, cost_bps: float = 12.0, gap_minutes: i
 
 
 def run(args):
-    panel = load_panel(args.db)
+    panel = load_panel(args.db, args.candle_source)
     panel = add_past_only_events(panel, args.lookback, args.min_periods)
     report = summarize_events(panel, args.cost_bps, args.event_gap_minutes)
+    report["candle_source"] = args.candle_source
     report["symbols"] = sorted(panel["symbol"].dropna().unique().tolist())
     report["rows"] = int(len(panel))
     report["period_utc_ms"] = [
@@ -215,6 +222,8 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", required=True)
+    parser.add_argument("--candle-source", choices=("ws", "rest"), default="ws",
+                        help="Use one closed-candle source only; WS and REST are never blended.")
     parser.add_argument("--output", default="research-output/microstructure_event_study.json")
     parser.add_argument("--cost-bps", type=float, default=12.0)
     parser.add_argument("--lookback", type=int, default=120)

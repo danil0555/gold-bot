@@ -146,3 +146,37 @@ def test_past_only_windows_reset_after_capture_gap():
     # observations have accumulated inside the new segment.
     assert np.isnan(result.loc[159, "taker_q20"])
     assert np.isfinite(result.loc[160, "taker_q20"])
+
+def test_load_panel_can_select_rest_candles_without_blending_sources(tmp_path):
+    db_path = tmp_path / "rest-source.sqlite3"
+    with sqlite3.connect(db_path) as db:
+        db.executescript("""
+            CREATE TABLE minute_candles (
+                symbol TEXT, minute_ts INTEGER, close REAL, is_closed INTEGER
+            );
+            CREATE TABLE rest_minute_candles (
+                symbol TEXT, minute_ts INTEGER, close REAL, is_closed INTEGER
+            );
+            CREATE TABLE minute_features (
+                symbol TEXT, minute_ts INTEGER, taker_imbalance REAL
+            );
+            CREATE TABLE derivatives_snapshots (
+                symbol TEXT, ts_ms INTEGER, open_interest_base REAL,
+                funding_rate REAL, mark_price REAL, index_price REAL
+            );
+        """)
+        db.execute("INSERT INTO minute_candles VALUES (?,?,?,1)", ("BTC-USDT", 60_000, 99.0))
+        db.execute("INSERT INTO rest_minute_candles VALUES (?,?,?,1)", ("BTC-USDT", 60_000, 101.0))
+        db.execute("INSERT INTO minute_features VALUES (?,?,?)", ("BTC-USDT", 60_000, 0.2))
+    panel = load_panel(str(db_path), candle_source="rest")
+    assert panel["close"].tolist() == [101.0]
+    assert panel["candle_source"].tolist() == ["rest"]
+
+
+def test_load_panel_rejects_unknown_candle_source(tmp_path):
+    try:
+        load_panel(str(tmp_path / "unused.sqlite3"), candle_source="mixed")
+    except ValueError as exc:
+        assert "candle_source" in str(exc)
+    else:
+        raise AssertionError("unknown source must be rejected")
