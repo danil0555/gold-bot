@@ -20,7 +20,7 @@ from aiohttp import web
 
 log = logging.getLogger("TradingBot.SignalAPI")
 DEFAULT_ORIGIN = "https://danil0555.github.io"
-ACTIVE_STATES = ("ACTIVE", "WAITING_LEVEL")
+ACTIVE_STATES = ("ACTIVE", "WAITING_LEVEL", "NEW")
 SIGNAL_COLUMNS = (
     "id", "created_at", "updated_at", "market", "symbol", "side",
     "entry", "sl", "tp", "rr", "score", "reasons", "status", "result",
@@ -83,9 +83,10 @@ def _signal_dict(row: sqlite3.Row) -> dict[str, Any]:
     item = dict(row)
     if item.get("reasons"):
         try:
-            item["reasons"] = json.loads(item["reasons"])
+            parsed = json.loads(item["reasons"])
+            item["reasons"] = parsed if isinstance(parsed, list) else [str(parsed)]
         except (TypeError, ValueError):
-            item["reasons"] = []
+            item["reasons"] = [part.strip() for part in str(item["reasons"]).split(";") if part.strip()]
     else:
         item["reasons"] = []
     # A legacy result string is not trusted as a verified TP/SL outcome.
@@ -165,7 +166,7 @@ def create_app(
         if state == "active":
             where = "s.status IN (?, ?)"
         else:
-            where = "s.status NOT IN (?, ?)"
+            where = "UPPER(COALESCE(s.status, '')) NOT IN (?, ?, ?)"
         params: list[Any] = [user_id, *ACTIVE_STATES]
         if before_id is not None:
             where += " AND s.id < ?"
