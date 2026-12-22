@@ -102,7 +102,7 @@ try{
   }
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
-  const forbiddenTradeRequests=apiRequests.filter(url=>/\\/(order|orders|trade|trades|position|positions)(\\/|\\?|$)/i.test(new URL(url).pathname));
+  const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="learning"]').click();
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
