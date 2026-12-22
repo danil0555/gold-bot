@@ -19,3 +19,9 @@
 - No production main.py, DB, strategy, risk, secrets, FadeHost, deployment or order changes.
 
 Follow-up checkpoint at 17:00 Moscow: run #51076103572 syntax passed; collector step active, artifact upload pending. The same-chat one-time follow-up is scheduled for 17:20 Moscow. PR #268 exact-head CI #51072549830 passed; merged workflow pins, global concurrency and marker gate verified.
+
+
+## Follow-up checkpoint — 17:16 МСК
+- Rechecked [run #51076103572](https://github.com/danil0555/gold-bot/actions/runs/51076103572), branch `research/execution-data-collector`, commit `543a7af17d52933b8fb64625c0c7ffec8c027cd4`.
+- Overall run remains `in_progress`. Syntax job 157708873190 is success; collector job 157709376624 is still collecting 7-day public BingX data; artifact upload has not started. No artifact available for audit.
+- No duplicate, cancellation or rerun. Existing same-chat one-time follow-up remains at 17:20 МСК. Full-history status is not yet established.
