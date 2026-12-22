@@ -67,3 +67,12 @@ The browser uses `textContent` for signal values and toast content. Copy operati
 - Клик по toast нового сигнала теперь открывает вкладку «Сигналы» после сброса unread-счётчика; ранее toast только скрывался, не переводя пользователя к карточке.
 - Глобальный бейдж уточнён как «РЫНОЧНЫЕ ИССЛЕДОВАНИЯ · SIM», чтобы не смешивать исследовательские панели с реальной персональной лентой Telegram-сигналов.
 - Карточка обзора переименована из «Состояние бота» в «Рабочая конфигурация». Она больше не имитирует зелёный live-health статус: прямо указано, что heartbeat/время последнего сканирования пока не подключены. Данные Strategy B не изменялись.
+
+
+## Follow-up: pagination and CI status — 2026-12-22
+
+- Added a «Загрузить ещё» control to the personal signal feed. The Mini App now requests the next page using the API's `before_id` cursor and appends cards without replacing already displayed entries. Refresh and switching between Active/History reset the cursor safely. This uses the existing read-only API pagination; no backend or database changes.
+- Commits on `research/telegram-mini-app`: app pagination `c47b3d5`; HTML control `9365616`.
+- Exact-head push validation for `9365616` succeeded: JavaScript syntax, live read-only market proxy smoke test, static asset/API/security assertions. Run: https://github.com/danil0555/gold-bot/actions/runs/51150159258. Chromium/WebKit steps are skipped on push by workflow design; they are not yet verified for the toast relocation.
+- PR #277 remains open against `research/telegram-mini-app`. Its latest head was `402ae87` at last check and has no Actions run for that SHA. The old failing browser run tests an earlier SHA and is not evidence about the fixed toast. Do not merge until a fresh pull-request browser run tests the current source.
+- Pages publication is not performed. The user must run the manual publication workflow after review. No production `main`, Strategy B, DB, FadeHost, Worker deployment, risk settings, or order behavior changed.
