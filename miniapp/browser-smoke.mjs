@@ -50,7 +50,7 @@ try{
   if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
   if(process.env.LIVE_PROXY!=="1"){
     const candleTooltip=await page.locator("#candle-chart rect title").first().textContent();
-    if(!candleTooltip||!candleTooltip.includes("О ")||!candleTooltip.includes("М ")||!candleTooltip.includes("Объём"))throw new Error("Candle tooltip did not include OHLCV values");
+    if(!candleTooltip||!candleTooltip.includes("Откр.")||!candleTooltip.includes("Макс.")||!candleTooltip.includes("Мин.")||!candleTooltip.includes("Закр.")||!candleTooltip.includes("Объём"))throw new Error("Candle tooltip did not include localized OHLCV values");
   }
   let volumeBars=0;
   // The published GitHub Pages app is intentionally not updated by this research PR.
