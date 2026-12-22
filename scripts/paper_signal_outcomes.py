@@ -23,11 +23,10 @@ def _finite(value: Any) -> float | None:
 
 
 def _timestamp(value: Any) -> int | None:
-    try:
-        result = int(value)
-    except (TypeError, ValueError, OverflowError):
+    number = _finite(value)
+    if number is None or not number.is_integer() or number <= 0:
         return None
-    return result if result > 0 else None
+    return int(number)
 
 
 def _utc_ms(value: Any) -> int | None:
@@ -100,8 +99,11 @@ def resolve_market_signal(
     first_open = (delivered_ms // MINUTE_MS + 1) * MINUTE_MS
     if first_open >= expiry_ms:
         return blocked("EXPIRED_NO_ENTRY", "first_complete_candle_is_after_signal_expiry")
-    if max_holding_bars < 1:
-        raise ValueError("max_holding_bars must be positive")
+    drift_limit = _finite(max_entry_drift_r)
+    if drift_limit is None or drift_limit < 0:
+        raise ValueError("max_entry_drift_r must be a finite non-negative number")
+    if isinstance(max_holding_bars, bool) or not isinstance(max_holding_bars, int) or max_holding_bars < 1:
+        raise ValueError("max_holding_bars must be a positive integer")
 
     stop_distance = abs(entry_ref - stop)
     if stop_distance <= 0:
@@ -120,7 +122,7 @@ def resolve_market_signal(
         return blocked("DATA_UNAVAILABLE", "invalid_first_post_delivery_candle")
     entry_mid = first_bar["open"]
     drift_r = abs(entry_mid - entry_ref) / stop_distance
-    if drift_r > max_entry_drift_r:
+    if drift_r > drift_limit:
         return blocked("ENTRY_DRIFT_EXCEEDED", f"post_delivery_open_moved_{drift_r:.4f}R")
 
     exit_bar = None
