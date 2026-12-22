@@ -69,7 +69,11 @@ const chosen=levels.filter(x=>x.kind==='S'?x.price<current:x.price>current).sort
 const levelMarkup=chosen.map(level=>{const yy=y(level.price),color=level.kind==='S'?'#35d6a0':'#ffb45e',label=(level.kind==='S'?'ПОДДЕРЖКА':'СОПРОТИВЛЕНИЕ')+' · '+money.format(level.price)+' · '+level.touches+' кас.';return '<path d="M0 '+yy.toFixed(2)+'H'+plotWidth+'" stroke="'+color+'" stroke-width="1.2" stroke-dasharray="5 5" opacity=".8"/><text x="8" y="'+Math.max(12,yy-5).toFixed(2)+'" fill="'+color+'" font-size="12" font-weight="600">'+label+'</text>';}).join('');
 const highs=pivots.filter(x=>x.kind==='R').slice(-2),lows=pivots.filter(x=>x.kind==='S').slice(-2);
 const structure=highs.length===2&&lows.length===2?(highs[1].price>highs[0].price&&lows[1].price>lows[0].price?'ВОСХОДЯЩАЯ · HH / HL':highs[1].price<highs[0].price&&lows[1].price<lows[0].price?'НИСХОДЯЩАЯ · LH / LL':'СМЕШАННАЯ · БОКОВАЯ'):'НЕДОСТАТОЧНО ПОДТВЕРЖДЁННЫХ ЭКСТРЕМУМОВ';
-svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+levelMarkup+candles+currentLine;
+const pivotLabels=[];
+if(highs.length===2){highs.forEach((p,i)=>{const label=i===0?'H':(p.price>highs[0].price?'HH':'LH');pivotLabels.push({p,label,color:'#ffb45e'});});}
+if(lows.length===2){lows.forEach((p,i)=>{const label=i===0?'L':(p.price>lows[0].price?'HL':'LL');pivotLabels.push({p,label,color:'#35d6a0'});});}
+const pivotMarkup=pivotLabels.map(({p,label,color})=>{const x=pad.left+step*(p.index+.5),yy=y(p.price),ty=p.kind==='R'?Math.max(14,yy-9):Math.min(height-8,yy+17);return '<circle cx="'+x.toFixed(2)+'" cy="'+yy.toFixed(2)+'" r="3.2" fill="'+color+'" stroke="#101820" stroke-width="1.2"/><text x="'+x.toFixed(2)+'" y="'+ty.toFixed(2)+'" text-anchor="middle" fill="'+color+'" font-size="12" font-weight="700">'+label+'</text>';}).join('');
+svg.setAttribute('viewBox','0 0 1000 340');svg.innerHTML=grid+levelMarkup+candles+pivotMarkup+currentLine;
 renderVolumeChart(items);
 const first=items[0],last=items[items.length-1],periodPct=(last.close/first.open-1)*100,priceEl=document.querySelector('#chart-price');
 priceEl.firstChild.textContent='$'+money.format(current)+' ';
