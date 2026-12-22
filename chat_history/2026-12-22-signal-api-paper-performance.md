@@ -49,3 +49,12 @@ Continue project work while the four-hour public market-data pilot runs. The use
 2. Let the latest full CI complete; keep PR #252 Draft and research-only.
 3. Continue outcome/funding source integration without writing production DB or deploying the API.
 4. Only after separately approved production outcome capture can the Mini App show actual prospective performance statistics.
+
+## Merge and final safety verification
+- User explicitly approved merging the reviewed work into the working code.
+- PR #252 was marked ready and squash-merged: https://github.com/danil0555/gold-bot/pull/252
+- Merge commit on `main`: `5e8d53c82d8e26a339cc4caff2b7b8edad578c79`; its Git tree exactly matches the fully tested PR head `167fef6bbed526c2e4f5c21603e1f9b1c9a13780`.
+- Exact PR-head CI checks all succeeded: full Python validation `51062057109`, protected API validation `51062057163`, paper portfolio validation `51062057117`.
+- API listener startup default is `ENABLE_SIGNAL_API=false`; merge does not start the listener by default. No FadeHost configuration, API enablement, DB migration/write, outcome writer, strategy/risk change or intentional restart/deploy was performed.
+- Paper portfolio fail-closed change: if a gap-through-stop or unmodelled-liquidation result is excluded, status is `INCOMPLETE_UNMODELLED_OUTCOMES`; headline net return, final equity and drawdown are null. Tests assert this.
+- After merge, main branch SHA is `5e8d53c82d8e26a339cc4caff2b7b8edad578c79`. CI was validated against the identical tree on the PR head; the squash merge commit itself did not trigger the Python workflow because its push filter excludes main.
