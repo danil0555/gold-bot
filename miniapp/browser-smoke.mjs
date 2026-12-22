@@ -1,0 +1,56 @@
+import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+
+const root=resolve("miniapp");
+const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"};
+const server=createServer(async(req,res)=>{
+  try{
+    const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+    const file=resolve(root,"."+pathname);
+    if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+    const body=await readFile(file);
+    res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
+  }catch{res.writeHead(404).end("not found");}
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const address=server.address(),base=`http://127.0.0.1:${address.port}`;
+const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const pageErrors=[];
+page.on("pageerror",error=>pageErrors.push(error.message));
+const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
+const now=Date.now();
+await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
+  const url=new URL(route.request().url());let payload;
+  if(url.pathname==="/api/v1/ticker"){
+    payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
+  }else if(url.pathname==="/api/v1/klines"){
+    const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
+    const count=120,items=Array.from({length:count},(_,i)=>{const open=100+i*.1,close=open+(i%2?.15:-.08);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.2,low:Math.min(open,close)-.2,close,volume:1000+i};});
+    payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),interval,observed_at:new Date().toISOString(),items};
+  }else if(url.pathname==="/api/v1/depth"){
+    payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
+  }else{await route.fulfill({status:404,body:"not found"});return;}
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
+});
+try{
+  await page.goto(base+"/index.html",{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});
+  const ticker=await page.locator("#ticker article b").first().textContent();
+  if(!ticker||ticker==="—")throw new Error("Ticker UI did not render fixture price");
+  await page.locator('.bottom-nav [data-tab="chart"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
+  const candles=await page.locator("#candle-chart rect").count();
+  if(candles<50)throw new Error("Chart rendered fewer than 50 candle bodies: "+candles);
+  const chartStatus=await page.locator("#chart-status").textContent();
+  await page.locator('.bottom-nav [data-tab="flow"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  const bids=await page.locator("#depth-bids .depth-row").count();
+  if(bids<5)throw new Error("Order book UI rendered fewer than 5 bid rows");
+  await page.locator('.bottom-nav [data-tab="learning"]').click();
+  await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
+  if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
+  console.log(JSON.stringify({result:"PASS",ticker,candleBodies:candles,chartStatus,bidRows:bids,pageErrors},null,2));
+}finally{await browser.close();server.close();}
