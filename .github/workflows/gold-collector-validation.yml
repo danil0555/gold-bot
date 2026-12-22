@@ -37,4 +37,4 @@ jobs:
           grep -q 'crons = \["\*/5 \* \* \* \*"' miniapp/gold-collector/wrangler.toml
           grep -q "CREATE TABLE IF NOT EXISTS gold_candles" miniapp/gold-collector/migrations/0001_init.sql
           grep -q "CREATE TABLE IF NOT EXISTS collection_runs" miniapp/gold-collector/migrations/0001_init.sql
-          ! grep -qiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/*
+          ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
