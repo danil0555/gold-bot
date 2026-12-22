@@ -214,7 +214,7 @@ def replay_portfolio(
          if values["start_equity"] > 0 else None}
         for month, values in sorted(monthly.items())
     ]
-    net_pnl = equity - initial_equity
+    net_pnl = equity - initial_equity if closed else None
     return {
         "schema_version": 1,
         "status": "CALCULATED" if closed else "NO_VERIFIED_TRADES",
@@ -244,9 +244,9 @@ def replay_portfolio(
         "profit_factor": round(gross_profit / gross_loss, 6) if gross_loss else None,
         "profit_factor_status": "CALCULATED" if gross_loss else ("NO_LOSSES" if gross_profit else "NO_PROFIT_OR_LOSS"),
         "net_pnl": round(net_pnl, 8),
-        "net_return_pct": round(net_pnl / initial_equity * 100, 6),
+        "net_return_pct": round(net_pnl / initial_equity * 100, 6) if net_pnl is not None else None,
         "final_equity": round(equity, 8),
-        "max_realized_drawdown_pct": round(max_drawdown_pct, 6),
+        "max_realized_drawdown_pct": round(max_drawdown_pct, 6) if closed else None,
         "closed_trades": closed,
         "rejected_trades": rejected,
         "equity_curve": equity_curve,
