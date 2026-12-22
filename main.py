@@ -265,7 +265,7 @@ def format_ws_subscription_diagnostics(status: dict[str, Any]) -> str:
     epoch = max(0, int(safe_float(status.get("stream_epoch"), 0)))
     return (
         f"Подписки потока (подтверждено): {acknowledged}/{expected}\n"
-        f"Перезапусков потока: {epoch}\n"
+        f"Поколение потока: {epoch}\n"
         "<i>Поколение растёт после подтверждения всех подписок; "
         "это не гарантирует полноту потока данных.</i>"
     )
@@ -1932,7 +1932,7 @@ def position_size_text(signal, balance_usdt: float | None) -> str:
             if "zone_low" in sizing else ""
         )
         rr_line = (
-            f"Худший RR внутри зоны: <code>{zone_rr['gross_rr']:.2f}</code> | Net RR: <code>{zone_rr['net_rr']:.2f}</code>\n"
+            f"Худший RR внутри зоны: <code>{zone_rr['gross_rr']:.2f}</code> | Чистое RR: <code>{zone_rr['net_rr']:.2f}</code>\n"
             if zone_rr is not None else ""
         )
         return (
