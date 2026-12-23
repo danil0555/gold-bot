@@ -121,9 +121,9 @@ try{
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
   await page.locator("#signals-history").click();
-  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.startsWith("История сигналов"),null,{timeout:10000});
   const moreButton=page.locator("#signals-load-more");
-  await moreButton.waitFor({state:"visible",timeout:8000});
+  await moreButton.waitFor({state:"visible",timeout:5000});
   await moreButton.click();
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=3,null,{timeout:5000});
   if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
