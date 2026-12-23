@@ -160,24 +160,26 @@ async function loadMarket(db, now) {
   ]);
   const m1 = (m1Rows.results ?? []).reverse();
   const m5 = (m5Rows.results ?? []).reverse();
-  if (m1.length < 22 || m5.length < 22) return { m1, m5, quote, specs, reason: "INSUFFICIENT_CLOSED_CANDLES" };
+  const candlesAvailable = m1.length >= 22 && m5.length >= 22;
   const lastM1 = m1[m1.length - 1], lastM5 = m5[m5.length - 1];
-  if (now - (Number(lastM1.open_time) + 60_000) > 120_000 ||
-      now - (Number(lastM5.open_time) + 300_000) > 360_000) {
-    return { m1, m5, quote, specs, reason: "STALE_CANDLES" };
-  }
-  if (!quote || now - Number(quote.collected_at) > MAX_QUOTE_AGE_MS ||
-      now - Number(quote.observed_at) > MAX_QUOTE_AGE_MS) {
-    return { m1, m5, quote, specs, reason: "STALE_QUOTE" };
-  }
-  if (!specs || now - Number(specs.collected_at) > MAX_SPECS_AGE_MS ||
-      specs.taker_fee_rate == null || !finite(specs.taker_fee_rate) ||
-      !finite(specs.contract_size) || Number(specs.contract_size) <= 0 ||
-      !Number.isInteger(Number(specs.price_precision)) ||
-      !Number.isInteger(Number(specs.quantity_precision))) {
-    return { m1, m5, quote, specs, reason: "CONTRACT_SPECS_UNAVAILABLE_OR_STALE" };
-  }
-  return { m1, m5, quote, specs, reason: null };
+  const candlesFresh = candlesAvailable &&
+    now - (Number(lastM1.open_time) + 60_000) <= 120_000 &&
+    now - (Number(lastM5.open_time) + 300_000) <= 360_000;
+  const quoteFresh = Boolean(quote) &&
+    now - Number(quote.collected_at) <= MAX_QUOTE_AGE_MS &&
+    now - Number(quote.observed_at) <= MAX_QUOTE_AGE_MS;
+  const specsFresh = Boolean(specs) &&
+    now - Number(specs.collected_at) <= MAX_SPECS_AGE_MS &&
+    specs.taker_fee_rate != null && finite(specs.taker_fee_rate) &&
+    finite(specs.contract_size) && Number(specs.contract_size) > 0 &&
+    Number.isInteger(Number(specs.price_precision)) &&
+    Number.isInteger(Number(specs.quantity_precision));
+  let reason = null;
+  if (!candlesAvailable) reason = "INSUFFICIENT_CLOSED_CANDLES";
+  else if (!candlesFresh) reason = "STALE_CANDLES";
+  else if (!quoteFresh) reason = "STALE_QUOTE";
+  else if (!specsFresh) reason = "CONTRACT_SPECS_UNAVAILABLE_OR_STALE";
+  return { m1, m5, quote, specs, candlesFresh, quoteFresh, specsFresh, reason };
 }
 
 function executionPrice(trade, quote) {
@@ -195,7 +197,7 @@ async function manageActiveTrade(db, trade, market, now) {
       await expirePendingPaperTrade(db, now);
       return "PENDING_EXPIRED";
     }
-    if (market.reason) return "PENDING_WAITING_FOR_FRESH_DATA";
+    if (!market.quoteFresh || !market.specsFresh) return "PENDING_WAITING_FOR_FRESH_DATA";
     const entry = trade.side === "LONG" ? Number(market.quote.ask) : Number(market.quote.bid);
     if (entry >= Number(trade.entry_min) && entry <= Number(trade.entry_max)) {
       try {
@@ -213,7 +215,7 @@ async function manageActiveTrade(db, trade, market, now) {
     }
     return "PENDING_ENTRY_WAITING";
   }
-  if (trade.status !== "OPEN" || market.reason) return "OPEN_WAITING_FOR_FRESH_DATA";
+  if (trade.status !== "OPEN" || !market.quoteFresh) return "OPEN_WAITING_FOR_FRESH_DATA";
   const exit = executionPrice(trade, market.quote);
   let reason = null;
   if (trade.side === "LONG") {
