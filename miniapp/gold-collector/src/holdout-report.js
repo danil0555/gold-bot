@@ -8,6 +8,7 @@ const MIN_WINDOW_M5_CLOSES = 12;
 const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
 const MAX_QUOTE_GAP_MS = 90_000;
+const MAX_COLLECTION_RUN_DURATION_MS = 120_000;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
@@ -260,6 +261,7 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
           row.contract_specs_seen, row.contract_specs_history_seen]
           .every(value => typeof value === "number" && Number.isSafeInteger(value)) ||
         row.started_at <= 0 || row.completed_at < row.started_at ||
+        row.completed_at - row.started_at > MAX_COLLECTION_RUN_DURATION_MS ||
         row.candles_seen < 0 || row.quotes_seen < 0 ||
         ![0, 1].includes(row.contract_specs_seen) ||
         ![0, 1].includes(row.contract_specs_history_seen) ||
