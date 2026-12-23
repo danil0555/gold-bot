@@ -56,3 +56,11 @@ Date: 2026-12-23
 - Deployment-branch collector validation #51327814930 passed on `81c7bc1690f013b88b02b8ba2a01751818d722e1`.
 - The next guarded commit intentionally carries `[deploy-approved-gold-collector]` to trigger the isolated D1 migration and Worker deployment. This does not publish Pages or touch production trading.
 - Previous Cloudflare D1 API error 10000 remains a known possible blocker; if access is rejected, deployment should stop before migration/deploy and no success should be claimed.
+
+
+## First guarded deployment attempt — failed, root cause not yet retrieved
+- Deployment trigger commit: `7dcceff86ac02bf5764581b0d4bf9a32fb7120e9` (message includes `[deploy-approved-gold-collector]`).
+- Deployment run #51327922943 completed with conclusion `failure` (attempt 2). The job record has no step summaries and the GitHub job-log endpoint currently returns BlobNotFound/404; check-run output is empty. Therefore the exact failing step is not yet confirmed.
+- Collector validation #51327814930 and Mini App prototype validation #51327814907 both passed on the preceding deployment-branch source head `81c7bc1690f013b88b02b8ba2a01751818d722e1`.
+- No evidence yet that the D1 migration or Worker deployment ran; do not claim collector is live. Do not blindly re-trigger.
+- Next: retrieve check-run annotations/logs through GitHub Actions UI or API when available; identify whether failure was environment approval, credentials, D1 permission, Wrangler config, or deployment health. Only fix the confirmed cause and rerun after checking remote migration/deployment state to avoid duplicate/partial operations.
