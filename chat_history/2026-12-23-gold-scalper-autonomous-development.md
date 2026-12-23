@@ -89,3 +89,6 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Current code includes the 3-hour candle parser age needed for 26 M5 bars (130 minutes), plus a regression test rejecting a 4-hour-old candle.
 - Cloudflare Builds may be configured for automatic branch deploys; this environment cannot confirm the current live Worker version. The approval-gated deploy workflow was skipped. No deliberate manual Worker deployment, remote D1 migration 0003 or Pages publication was performed.
 - Next: verify CI, then run historical replay against actual research D1 exports after migration 0003 is separately approved. Keep all conclusions descriptive until a genuine out-of-sample sample exists.
+
+
+Follow-up: tightened ambiguous-bar replay exits. When an M1 bar touches both SL and TP, replay still resolves SL-first but now uses the worse of the stop level and the first stored executable Bid/Ask after that bar, avoiding an optimistic fill at the stop when the next snapshot has gapped adversely. Added a fixture assertion for this adverse-quote bound; CI is pending.
