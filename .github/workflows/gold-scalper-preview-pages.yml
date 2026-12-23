@@ -1,4 +1,4 @@
-name: Publish GOLD SCALPER read-only preview (manual approval only)
+name: Build GOLD SCALPER read-only preview artifact (no publication)
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gold-scalper-pages-preview
+  group: gold-scalper-preview-build
   cancel-in-progress: false
 
 jobs:
@@ -56,19 +56,3 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: _site
-
-  publish:
-    needs: build
-    if: github.ref == 'refs/heads/feature/gold-scalper-module' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-gold-preview]')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Publish approved static preview
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
