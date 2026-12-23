@@ -11,7 +11,7 @@
 - `chat_history/2026-12-23-gold-scalper-replay-boundary.md` — strict epoch-millisecond holdout split validation, regression tests and exact-head CI checkpoint.
 - `chat_history/2026-12-23-gold-scalper-candle-availability.md` — prevents late-persisted candles, future quote observations and future contract metadata from leaking into replay/live decisions; also enforces persistence-time availability in holdout warm-up; includes regression coverage and CI checkpoints; the holdout CLI now hashes the input dataset and exact runner/report-builder/replay implementation files.
 - `chat_history/2026-12-23-gold-scalper-holdout-accounting.md` — documents independent development/holdout replay balance resets, adds explicit report accounting metadata and regression coverage.
-- `chat_history/2026-12-23-gold-scalper-replay-censoring.md` — discloses pending/open trades at replay-window end, realized-only balance semantics and right-censoring, with regression tests and exact-head CI evidence.
+- `chat_history/2026-12-23-gold-scalper-replay-censoring.md` — also records duplicate normalized input-key rejection and replay report invariance under reversed input row ordering.
 
 ## Scope
 All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated Worker/D1 and `miniapp/gold/**`. Do not modify the production bot, `main.py`, FadeHost runtime, production DB, Strategy A/B, live risk, private BingX account APIs or real trading.
