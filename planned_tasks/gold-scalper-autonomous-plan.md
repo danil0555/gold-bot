@@ -114,3 +114,16 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Mini App validation runs `51407083668` (code commit) and `51407088163` (test commit) were still IN_PROGRESS at this update; no success is claimed for them.
 - Manual deployment workflows were SKIPPED by their approval gates. No D1 migration 0003, deliberate Worker deployment, Pages publication or secret change was performed.
 - Next: build a reproducible chronological holdout runner that consumes explicit research exports, preserves pre-holdout indicator warm-up while restricting execution quotes to the holdout window, and emits a machine-readable report. Real D1 export/replay remains blocked until migration 0003 and data export are separately approved/available.
+
+
+## Chronological holdout runner — 2026-12-23
+- Added `src/holdout-report.js` and `run-historical-holdout.mjs` to produce a machine-readable development/holdout report from an explicit normalized JSON export.
+- Split is strictly chronological: quotes before the supplied UTC/epoch boundary belong to development; quotes at or after it belong to holdout. The report requires both windows and at least 22 closed M1 and M5 warm-up candles plus prior contract metadata.
+- Both replay windows receive the full candle/spec history, but the replay engine only uses candles closed and contract metadata timestamped at or before each quote timestamp. Execution quotes are strictly restricted to the relevant window. This preserves indicator warm-up without using future candles/specs for decisions.
+- Report includes split metadata, data ranges, counts, PnL/performance metrics, quote-gap/staleness diagnostics and execution limitations. It explicitly warns against tuning on holdout and makes no profitability claim.
+- Added regression coverage for split boundary inclusivity, warm-up requirements, missing windows, invalid timestamp and actual CLI JSON file-in/file-out smoke test.
+- Files: `miniapp/gold-collector/src/holdout-report.js`, `miniapp/gold-collector/run-historical-holdout.mjs`, `miniapp/gold-collector/test-holdout-report.mjs`, `.github/workflows/gold-collector-validation.yml`.
+- Module commit: `82f92bad9113263bf9570e064104b450e4f7445d`; runner commit: `6c9a536109b54020a385004eb309f8781791b535`; test commit: `3501408b420cfb59cf379e5f2b2011d5c34f2244`; CI integration commit: `bb48eccb41c6552267cb0d9e34135b1f948f4d78`; CLI smoke-test commit / latest code head: `fe9b78eae6d17d7969e9742d95b920c3681b38c8`.
+- Exact-head collector validation run `51407951274` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51407951274. It runs the holdout builder tests, CLI smoke test, collector tests, D1 schema/repository tests and deployment-safety checks.
+- Mini App browser validation run `51407951280` was still IN_PROGRESS at this update. No result is claimed; no frontend files changed in this increment.
+- Next: use a user-approved D1 export (or a supplied normalized export) to execute the new runner on real observations; then report sample coverage and limitations before any OOS interpretation. Remote migration 0003 and deliberate Worker deployment remain approval-gated.
