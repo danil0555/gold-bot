@@ -22,10 +22,9 @@ The requested feature is a small reminder/estimate only: “If I had followed ev
 
 ## Fee research (official BingX help center)
 
-- BingX identifies GOLD among Commodity Perpetual products and states that their trading fee is calculated separately, with promotional rates as low as 0–0.003%; the same page warns promotional rates were gradually ending in some regions from 2026-03-11 and tells users to check the fee page for actual rates.
-- Source: https://bingxservice.zendesk.com/hc/en-001/articles/14044674770447-Commodity-Perpetual-Supports-Commodity-Trading-Pairs-Like-Gold-and-Silver-Access-Popular-Global-Markets-All-in-One-Place
-- Therefore 0.003% per side in this panel is an editable modeling assumption, not a verified user/account-specific tariff. The panel deliberately does not claim it is the user's actual fee.
-- Do not use the generic crypto perpetual 0.05% taker / 0.02% maker rate as the GOLD Commodity Perpetual tariff; BingX describes commodity fees separately.
+- BingX's current GOLD Futures page states that GOLD has a TradFi base fee from 0.003% in most regions, with maker fees from 0.0200% and taker fees from 0.0500%.
+- Source: https://bingx.com/en/gold-futures-trading (official BingX page; fee details are in the GOLD FAQ).
+- The panel defaults to 0.05% taker per side for a conservative market-like entry/exit. The 0.003% base fee and 0.0200% maker fee are alternatives, but the user's actual tariff may differ by region/account. The panel does not claim any public rate is the user's confirmed tariff.
 - BingX's article also lists regional restrictions for Commodity Perpetual, including the UK. Availability must be checked in the actual BingX product page for the user's region; this local calculator does not connect to or alter account access.
 
 ## Model limitations (must remain visible)
