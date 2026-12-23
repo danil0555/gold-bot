@@ -27,9 +27,9 @@ function runCursorParam(url, from, to) {
   const runFrom = Math.max(1, from - MAX_RUN_LOOKBACK_MS);
   const runQueryFrom = Math.max(1, runFrom - MAX_COLLECTION_RUN_MS);
   const value = integerParam(url.searchParams.get("runsAfter"), "runsAfter", {
-    optional: true, fallback: runQueryFrom - 1
+    optional: true, fallback: from - 1
   });
-  if (value < runQueryFrom - 1 || value >= to) throw new TypeError("runsAfter is outside the run lookback range");
+  if (value < from - 1 || value >= to) throw new TypeError("runsAfter is outside the decision-time range");
   return { runFrom, runQueryFrom, runsAfter: value };
 }
 
@@ -95,37 +95,40 @@ export async function exportHistoricalDataset(db, params) {
   if (!db || typeof db.batch !== "function") throw new TypeError("D1 batch binding is required");
   const { symbol, from, to, limit, runFrom, runQueryFrom, m1From, m5From } = params;
   const statements = [
+    db.prepare("SELECT COUNT(*) AS count FROM collection_runs WHERE completed_at >= ? AND completed_at < ? AND decision_at IS NULL").bind(Math.max(1, from - MAX_COLLECTION_RUN_MS), to),
     db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND open_time + 60000 >= ? AND open_time + 60000 <= ? AND collected_at < ?").bind(symbol, m1From, to, runFrom, to, to),
     db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND open_time + 300000 >= ? AND open_time + 300000 <= ? AND collected_at < ?").bind(symbol, m5From, to, runFrom, to, to),
-    db.prepare("SELECT COUNT(*) AS count FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, runFrom, to),
-    db.prepare("SELECT COUNT(*) AS count FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, runFrom, to),
-    db.prepare("SELECT COUNT(*) AS count FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND (r.started_at >= ? OR (r.status = 'success' AND EXISTS (SELECT 1 FROM gold_quotes q WHERE q.symbol = ? AND q.collected_at >= ? AND q.collected_at < ? AND q.collected_at >= r.started_at AND q.collected_at <= r.completed_at)))").bind(runQueryFrom, to, to, runFrom, symbol, runFrom, to),
+    db.prepare("SELECT COUNT(*) AS count FROM gold_quotes q WHERE q.symbol = ? AND q.collected_at >= ? AND q.collected_at < ? AND EXISTS (SELECT 1 FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ? AND q.collected_at >= r.started_at AND q.collected_at <= r.completed_at)").bind(symbol, runFrom, to, runQueryFrom, to, to, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM contract_specs_history s WHERE s.symbol = ? AND s.collected_at >= ? AND s.collected_at < ? AND EXISTS (SELECT 1 FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ? AND s.collected_at >= r.started_at AND s.collected_at <= r.completed_at)").bind(symbol, runFrom, to, runQueryFrom, to, to, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ?").bind(runQueryFrom, to, to, from, to),
     db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND open_time > ? AND open_time + 60000 >= ? AND open_time + 60000 <= ? AND collected_at < ? ORDER BY open_time ASC LIMIT ?").bind(symbol, m1From, to, params.m1After, runFrom, to, to, limit + 1),
     db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND open_time > ? AND open_time + 300000 >= ? AND open_time + 300000 <= ? AND collected_at < ? ORDER BY open_time ASC LIMIT ?").bind(symbol, m5From, to, params.m5After, runFrom, to, to, limit + 1),
-    db.prepare("SELECT symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND (collected_at > ? OR (collected_at = ? AND observed_at > ?)) ORDER BY collected_at ASC, observed_at ASC LIMIT ?").bind(symbol, runFrom, to, params.quotesAfterCollectedAt, params.quotesAfterCollectedAt, params.quotesAfterObservedAt, limit + 1),
-    db.prepare("SELECT symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND collected_at > ? ORDER BY collected_at ASC LIMIT ?").bind(symbol, runFrom, to, params.specsAfter, limit + 1),
-    db.prepare("SELECT r.run_id, r.started_at, r.completed_at, r.status, r.candles_seen, r.quotes_seen, r.contract_specs_seen, r.contract_specs_history_seen, r.error FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND (r.started_at >= ? OR (r.status = 'success' AND EXISTS (SELECT 1 FROM gold_quotes q WHERE q.symbol = ? AND q.collected_at >= ? AND q.collected_at < ? AND q.collected_at >= r.started_at AND q.collected_at <= r.completed_at))) AND (r.started_at > ? OR (r.started_at = ? AND r.run_id > ?)) ORDER BY r.started_at ASC, r.run_id ASC LIMIT ?").bind(runQueryFrom, to, to, runFrom, symbol, runFrom, to, params.runsAfter, params.runsAfter, params.runsAfterId, limit + 1)
+    db.prepare("SELECT q.symbol, q.observed_at, q.bid, q.ask, q.bid_qty, q.ask_qty, q.collected_at FROM gold_quotes q WHERE q.symbol = ? AND q.collected_at >= ? AND q.collected_at < ? AND EXISTS (SELECT 1 FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ? AND q.collected_at >= r.started_at AND q.collected_at <= r.completed_at) AND (q.collected_at > ? OR (q.collected_at = ? AND q.observed_at > ?)) ORDER BY q.collected_at ASC, q.observed_at ASC LIMIT ?").bind(symbol, runFrom, to, runQueryFrom, to, to, from, to, params.quotesAfterCollectedAt, params.quotesAfterCollectedAt, params.quotesAfterObservedAt, limit + 1),
+    db.prepare("SELECT s.symbol, s.collected_at, s.contract_size, s.quantity_precision, s.price_precision, s.maker_fee_rate, s.taker_fee_rate, s.min_quantity, s.min_notional_usdt FROM contract_specs_history s WHERE s.symbol = ? AND s.collected_at >= ? AND s.collected_at < ? AND EXISTS (SELECT 1 FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ? AND s.collected_at >= r.started_at AND s.collected_at <= r.completed_at) AND s.collected_at > ? ORDER BY s.collected_at ASC LIMIT ?").bind(symbol, runFrom, to, runQueryFrom, to, to, from, to, params.specsAfter, limit + 1),
+    db.prepare("SELECT r.run_id, r.started_at, r.completed_at, r.decision_at, r.status, r.candles_seen, r.quotes_seen, r.contract_specs_seen, r.contract_specs_history_seen, r.error FROM collection_runs r WHERE r.started_at >= ? AND r.started_at < ? AND r.completed_at < ? AND r.decision_at >= ? AND r.decision_at < ? AND (r.decision_at > ? OR (r.decision_at = ? AND r.run_id > ?)) ORDER BY r.decision_at ASC, r.run_id ASC LIMIT ?").bind(runQueryFrom, to, to, from, to, params.runsAfter, params.runsAfter, params.runsAfterId, limit + 1)
   ];
   // Counts and page rows are read in one D1 batch transaction so the source
   // manifest and exported rows describe the same database snapshot.
   const result = await db.batch(statements);
-  if (!Array.isArray(result) || result.length !== 10) {
+  if (!Array.isArray(result) || result.length !== 11) {
     throw new TypeError("D1 returned an incomplete history export batch");
   }
-  const m1Count = count(result[0]);
-  const m5Count = count(result[1]);
-  const quoteCount = count(result[2]);
-  const specCount = count(result[3]);
-  const runCount = count(result[4]);
-  const m1 = page(rows(result[5]), limit, row => ({ m1After: Number(row.open_time) }));
-  const m5 = page(rows(result[6]), limit, row => ({ m5After: Number(row.open_time) }));
-  const quotes = page(rows(result[7]), limit, row => ({
+  const missingDecisionAtCount = count(result[0]);
+  if (missingDecisionAtCount > 0) throw new TypeError("collection runs in the requested decision window are missing decision_at");
+  const m1Count = count(result[1]);
+  const m5Count = count(result[2]);
+  const quoteCount = count(result[3]);
+  const specCount = count(result[4]);
+  const runCount = count(result[5]);
+  const m1 = page(rows(result[6]), limit, row => ({ m1After: Number(row.open_time) }));
+  const m5 = page(rows(result[7]), limit, row => ({ m5After: Number(row.open_time) }));
+  const quotes = page(rows(result[8]), limit, row => ({
     quotesAfterCollectedAt: Number(row.collected_at),
     quotesAfterObservedAt: Number(row.observed_at)
   }));
-  const specs = page(rows(result[8]), limit, row => ({ specsAfter: Number(row.collected_at) }));
-  const runs = page(rows(result[9]), limit, row => ({
-    runsAfter: Number(row.started_at), runsAfterId: String(row.run_id)
+  const specs = page(rows(result[9]), limit, row => ({ specsAfter: Number(row.collected_at) }));
+  const runs = page(rows(result[10]), limit, row => ({
+    runsAfter: Number(row.decision_at), runsAfterId: String(row.run_id)
   }));
   return {
     symbol, range: { from, to, toExclusive: true, sourceLookbackFrom: runFrom, sourceRunLookbackFrom: runQueryFrom, m1WarmupFrom: m1From, m5WarmupFrom: m5From }, limit,
