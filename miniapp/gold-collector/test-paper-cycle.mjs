@@ -97,3 +97,37 @@ assert.ok(Math.abs(accounting.netPnlUsdt - 3.9875) < 1e-10);
 assert.equal(accounting.accountingModel, "linear_contract_one_tick_slippage_per_side");
 
 console.log("GOLD server-side paper-cycle tests passed.");
+
+import { runScheduledCycle } from "./src/index.js";
+
+const scheduleOrder = [];
+const fakeDb = {
+  prepare(sql) {
+    scheduleOrder.push("prepare");
+    assert.match(sql, /INSERT INTO collection_runs/);
+    return {
+      bind(...values) {
+        scheduleOrder.push("bind");
+        assert.equal(values[3], "error");
+        return { async run() { scheduleOrder.push("error_logged"); } };
+      }
+    };
+  }
+};
+await runScheduledCycle(
+  { GOLD_RESEARCH_DB: fakeDb },
+  1234,
+  async () => { scheduleOrder.push("collect"); throw new Error("bingx_unavailable"); },
+  async database => { assert.equal(database, fakeDb); scheduleOrder.push("paper_cycle"); }
+);
+assert.deepEqual(scheduleOrder, ["collect", "prepare", "bind", "error_logged", "paper_cycle"],
+  "paper lifecycle must run after a failed collection attempt is recorded");
+
+const noDatabaseOrder = [];
+await runScheduledCycle(
+  {},
+  1234,
+  async () => { noDatabaseOrder.push("collect"); throw new Error("d1_binding_missing"); },
+  async () => { noDatabaseOrder.push("paper_cycle"); }
+);
+assert.deepEqual(noDatabaseOrder, ["collect"], "paper cycle must not run without the research D1 binding");
