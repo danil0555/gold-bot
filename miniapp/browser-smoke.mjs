@@ -162,8 +162,8 @@ try{
     const price=await page.locator("#last-price").textContent();
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
     const currentPriceMarker=await page.locator("#chart-current-price").textContent();if(!currentPriceMarker||currentPriceMarker==="—")throw new Error("GOLD current-price marker is missing");const chartReadout=await page.locator("#chart-readout").textContent();if(!chartReadout?.includes("O ")||!chartReadout.includes("H ")||!chartReadout.includes("L ")||!chartReadout.includes("C "))throw new Error("GOLD OHLC readout is incomplete: "+chartReadout);const pinchState=await page.locator("#chart").evaluate(el=>{
-      const makeTouch=(identifier,clientX,clientY)=>new Touch({identifier,target:el,clientX,clientY});
-      const fire=(type,touches)=>el.dispatchEvent(new TouchEvent(type,{touches,changedTouches:touches,bubbles:true,cancelable:true}));
+      const makeTouch=(identifier,clientX,clientY)=>({identifier,target:el,clientX,clientY});
+      const fire=(type,touches)=>{const event=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(event,"touches",{value:touches});Object.defineProperty(event,"changedTouches",{value:touches});el.dispatchEvent(event);};
       const before=Number(el.dataset.visibleCandles||150);
       fire("touchstart",[makeTouch(1,100,100),makeTouch(2,200,100)]);
       fire("touchmove",[makeTouch(1,50,100),makeTouch(2,250,100)]);
