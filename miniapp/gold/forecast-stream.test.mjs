@@ -11,6 +11,7 @@ assert.equal(result.created,true);
 assert.equal(result.forecast.createdAt,slot);
 assert.equal(result.forecast.expiresAt,slot+300_000);
 assert.equal(result.forecast.side,"LONG");
+assert.equal(createDirectionalForecast({candles:history,now:slot+31_000,storage}).reason,"MISSED_FORECAST_BOUNDARY");
 assert.equal(result.forecast.execution,"NOT_SIMULATED");
 const duplicate=createDirectionalForecast({candles:history,analysis:null,now:slot+20_000,storage});
 assert.equal(duplicate.created,false);
