@@ -397,5 +397,15 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - `miniapp/gold/index.html` / `gold.css`: added accessible current-price badge, OHLC readout, hover/touch tooltip, higher contrast responsive styling, and asset cache version `gold-scalper-4`.
 - `miniapp/browser-smoke.mjs`: asserts current-price marker, OHLC fields, and crosshair tooltip after pointer movement; existing timeframe selection and fullscreen checks retained.
 - Scope is read-only presentation/test code. No forecast model, candle API, Cloudflare Worker, D1, production bot, FadeHost or trading behavior changed. No deployment or Pages publication performed.
-- At this checkpoint Mini App prototype validation #51457833637 was still running; do not merge or publish until Chromium, mobile WebKit, JS syntax and static/security checks finish successfully.
+- Follow-up: Mini App prototype validation #51457833637 completed SUCCESS. Chromium, mobile WebKit, frontend/Worker JS syntax, live read-only market-proxy smoke, and static/API/security checks all passed.
 - Separate PR #313's exact-head Mini App validation #51456812521 passed: Chromium, mobile WebKit, JS syntax and static/API/security checks; live market-proxy smoke was skipped. PR #313 itself remains open/unmerged pending review.
+
+
+## 2026-12-24 — Interactive Pro chart selected and merged (PR #314)
+- User selected concept #2, Interactive Pro, as the visual direction for GOLD SCALPER. The implementation was merged into `research/telegram-mini-app` via PR #314: https://github.com/danil0555/gold-bot/pull/314.
+- Squash merge SHA: `fe68d00906def8fd91fa0392cbd19a67c02bfa88`; PR head at merge `55525b77ab4c843e9fe1277215384aa13a5b9b3f`.
+- Exact code-head validation #51457833637 SUCCESS: Chromium and mobile WebKit browser tests, frontend/Worker JS syntax, live read-only market-proxy smoke, and static/API/security checks all passed. Workflow run: https://github.com/danil0555/gold-bot/actions/runs/51457833637.
+- The merged UI is presentation-only: price/time grid and scales, latest candle-close marker (not a live tick feed), OHLC readout, pointer/touch crosshair with OHLCV tooltip, improved volume panel and responsive styling. Forecast logic, data source, Worker, D1, real orders and production bot were not changed.
+- Cloudflare's separate automatic PR preview for `gold-scalper-shadow-collector` reported FAILED / Not deployed for the docs-updated PR head; this is unrelated to the static chart UI and no collector deployment occurred. Do not treat it as a passed Worker deploy.
+- No Pages publication or deployment was performed. The live Mini App remains the previously published version until a separately authorized static-only publication. No D1 migration, collector deployment, main/FadeHost/production DB change or real trading.
+- Next: verify post-merge branch state and, when authorized, publish the validated static Mini App preview. Separately continue chart UX review and preserve the one-active-virtual-trade/accounting safety blockers.
