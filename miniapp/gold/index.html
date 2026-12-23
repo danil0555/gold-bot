@@ -5,15 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d15">
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
-<meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
-<link rel="stylesheet" href="gold.css?v=gold-position-monitor-1">
+<link rel="stylesheet" href="gold.css?v=gold-scalper-2">
 </head>
 <body>
 <header class="topbar">
   <a class="back" href="../index.html" aria-label="Вернуться в Gold Bot">←</a>
-  <div class="brand"><b>GOLD SCALPER</b><small>ИССЛЕДОВАНИЕ ЗОЛОТА · 5–15 МИНУТ</small></div>
-  <span class="readonly">РУЧНАЯ ТОРГОВЛЯ</span>
+  <div class="brand"><b>GOLD SCALPER</b><small>ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
+  <span class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ</span>
 </header>
 <main>
   <section class="market-head">
@@ -26,21 +25,18 @@
       <div class="timeframes" id="timeframes">
         <button data-interval="1m" class="active">1М</button><button data-interval="5m">5М</button><button data-interval="15m">15М</button>
       </div>
-      <div class="toolbar-right chart-actions"><button id="chart-zoom-out" aria-label="Уменьшить масштаб">−</button><button id="chart-zoom-in" aria-label="Увеличить масштаб">+</button><button id="chart-reset">Сброс</button><button id="chart-collapse">Свернуть</button><button id="fullscreen" class="primary">⛶ На весь экран</button></div>
+      <div class="toolbar-right"><button id="fullscreen" class="primary">⛶ Во весь экран</button></div>
     </div>
-    <div class="layers" aria-label="Разметка графика">
-      <label><input type="checkbox" data-layer="levels" checked> Зоны S/R</label>
-      <label><input type="checkbox" data-layer="structure" checked> Структура BOS/CHoCH</label>
-      <label><input type="checkbox" data-layer="scenario" checked> Сценарий бота</label>
-      <label><input type="checkbox" data-layer="trendlines"> Трендовые линии</label>
-      <label><input type="checkbox" data-layer="ema9"> EMA 9</label>
-      <label><input type="checkbox" data-layer="ema21"> EMA 21</label>
+    <div class="layers" aria-label="Индикаторы">
+      <label><input type="checkbox" data-layer="ema9" checked> EMA 9</label>
+      <label><input type="checkbox" data-layer="ema21" checked> EMA 21</label>
       <label><input type="checkbox" data-layer="ema50"> EMA 50</label>
-      <label><input type="checkbox" data-layer="vwap"> VWAP UTC</label>
+      <label><input type="checkbox" data-layer="vwap" checked> VWAP UTC</label>
+      <label><input type="checkbox" data-layer="levels" checked> S/R</label>
+      <label><input type="checkbox" data-layer="structure" checked> HH/HL</label>
       <label><input type="checkbox" data-layer="volume" checked> Объём</label>
     </div>
-    <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
-    <div class="scenario-panel"><div class="scenario-head"><b>КАРТА РЫНКА</b><span>АНАЛИЗ ЗАКРЫТЫХ СВЕЧЕЙ</span></div><div class="scenario-metrics"><div><small>СТРУКТУРА</small><b id="market-structure">—</b></div><div><small>ПОСЛЕДНЕЕ СОБЫТИЕ</small><b id="market-event">—</b></div></div><div id="scenario-summary" class="scenario-summary neutral">Ожидаем подтверждённые свечи для расчёта сценария.</div><p class="scenario-disclaimer">Пунктирная траектория — иллюстрация технического сценария, а не обещание будущей цены и не торговая рекомендация. Уровни строятся по подтверждённым локальным экстремумам; касания не гарантируют реакцию цены.</p></div>
+    <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
     <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
   </section>
   <section class="card quote-card" aria-live="polite">
@@ -84,54 +80,36 @@
       <div class="metrics"><div><small>АКТИВНАЯ МОДЕЛЬ</small><b>НЕТ</b></div><div><small>НОВАЯ МОДЕЛЬ</small><b>SHADOW</b></div><div><small>КАЛИБРОВКА</small><b>НЕТ</b></div></div>
     </article>
   </section>
+  <section class="card paper-ledger-card" aria-live="polite">
+    <div class="card-title"><small>СЕРВЕРНЫЙ ВИРТУАЛЬНЫЙ ЖУРНАЛ</small><span id="paper-status" class="tag warn">ОЖИДАНИЕ API</span></div>
+    <div class="paper-summary">
+      <div><small>ВИРТУАЛЬНЫЙ БАЛАНС</small><b id="paper-balance">—</b></div>
+      <div><small>ПЛАНОВЫЙ ДЕПОЗИТ</small><b id="paper-start">100 USDT</b></div>
+      <div><small>ЧИСТЫЙ P&amp;L</small><b id="paper-pnl">—</b></div>
+      <div><small>ЗАКРЫТЫХ СДЕЛОК</small><b id="paper-closed">—</b></div>
+      <div><small>HIT RATE</small><b id="paper-hit-rate">—</b></div>
+    </div>
+    <div class="paper-active" id="paper-active">Ожидаем серверный журнал виртуальных сделок.</div>
+    <div class="paper-history" id="paper-history"><p>История появится после включения отдельной D1-миграции и движка.</p></div>
+    <p class="forecast-note">Источник истины — отдельный Worker и D1 GOLD SCALPER. Этот блок только читает серверные данные; браузер не может открывать, менять или закрывать виртуальные сделки.</p>
+  </section>
   <section class="card disclaimer">
     <b>Статус разработки</b>
-    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария выбирается динамически: 5, 7, 10 или 15 минут. Пока нет подтверждённого OOS-преимущества, торговые сигналы не выдаются.</p>
+    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Пока нет подтверждённого OOS-преимущества, торговые сигналы не выдаются.</p>
   </section>
-  <section class="card position-card" aria-live="polite">
-    <div class="card-title"><small>СОПРОВОЖДЕНИЕ ОТКРЫТОЙ СДЕЛКИ</small><span class="tag warn">РУЧНОЙ РЕЖИМ · ЛОКАЛЬНО</span></div>
-    <div class="position-state"><b id="position-state">ПОЗИЦИЯ НЕ ЗАДАНА</b><p id="position-detail">Добавь параметры вручную. Приложение не подключено к твоему аккаунту BingX.</p></div>
-    <form id="position-form" class="position-form">
-      <label>Направление<select id="manual-side"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></label>
-      <label>Цена входа<input id="manual-entry" type="number" min="0" step="any" required inputmode="decimal" placeholder="Например, 4300"></label>
-      <label>Stop Loss<input id="manual-sl" type="number" min="0" step="any" required inputmode="decimal"></label>
-      <label>Take Profit<input id="manual-tp" type="number" min="0" step="any" required inputmode="decimal"></label>
-      <label>Объём позиции, USDT<input id="manual-notional" type="number" min="0" step="any" value="50" required inputmode="decimal"></label>
-      <button class="primary" type="submit">Сохранить позицию</button>
-    </form>
-    <div id="position-active" hidden>
-      <div class="position-metrics">
-        <div><small>СТОРОНА</small><b id="position-side">—</b></div><div><small>ВХОД</small><b id="position-entry">—</b></div><div><small>SL</small><b id="position-sl">—</b></div><div><small>TP</small><b id="position-tp">—</b></div><div><small>НОМИНАЛ</small><b id="position-notional">—</b></div><div><small>ИСПОЛНИМАЯ СТОРОНА</small><b id="position-price">—</b></div><div><small>ОЦЕНКА PnL ПОСЛЕ КОМИССИИ</small><b id="position-pnl">—</b></div><div><small>СПРЕД</small><b id="position-spread">—</b></div><div><small>РИСК ДО SL С КОМИССИЕЙ</small><b id="position-risk">—</b></div>
-      </div>
-      <p id="position-alert" class="position-alert">Ожидаем свежую котировку.</p>
-      <div class="position-actions"><button id="position-close" class="primary" type="button">Я закрыл позицию в BingX</button><button id="position-reset" type="button">Сбросить локальную запись</button></div>
+  <section class="card forecast-card" aria-live="polite">
+    <div class="card-title"><small>ПЯТИМИНУТНЫЕ SHADOW-ПРОГНОЗЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
+    <div class="forecast-summary">
+      <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
+      <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
+      <div><small>НАПРАВЛЕНИЕ HIT RATE</small><b id="forecast-hit-rate">—</b></div>
+      <div><small>ОЖИДАЕТ</small><b id="forecast-pending">0</b></div>
+      <div><small>ПРОПУСКИ ДАННЫХ</small><b id="forecast-gaps">0</b></div>
     </div>
-    <p id="position-status" class="forecast-note">Данные вводятся вручную и сохраняются только в этом браузере.</p>
-    <p class="forecast-note">Оценка не является данными аккаунта или подтверждением исполнения. LONG оценивается по Bid, SHORT — по Ask. Риск до SL включает расчётную комиссию 0,05% за сторону и не учитывает проскальзывание, funding, разрывы цены, ликвидацию и задержки. Монитор работает только пока эта страница открыта; при отсутствии свежей котировки оценка блокируется. Закрытие фиксируется только после твоего подтверждения.</p>
-  </section>
-  <section class="card performance-card paper-server-card" aria-live="polite">
-    <div class="card-title"><small>СЕРВЕРНЫЙ ВИРТУАЛЬНЫЙ ЖУРНАЛ GOLD SCALPER</small><span id="paper-server-status" class="tag warn">ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ</span></div>
-    <div class="forecast-current" id="paper-server-forecast">Ожидаем первый серверный прогноз.</div>
-    <div class="forecast-history" id="paper-server-forecast-history"><p>История серверных прогнозов пока недоступна.</p></div>
-    <div class="performance-summary">
-      <div><small>ВИРТУАЛЬНЫЙ БАЛАНС</small><b id="paper-server-balance">100.00 USDT</b></div>
-      <div><small>ЧИСТЫЙ PnL</small><b id="paper-server-pnl">0.00 USDT</b></div>
-      <div><small>ЗАКРЫТЫХ СДЕЛОК</small><b id="paper-server-closed">0</b></div>
-      <div><small>WIN RATE</small><b id="paper-server-winrate">—</b></div>
-    </div>
-    <div class="position-state">
-      <b id="paper-server-active">Нет активной виртуальной сделки</b>
-      <p id="paper-server-detail">Серверный журнал появится после отдельного разрешённого развёртывания Worker и применения миграции D1 №3.</p>
-    </div>
-    <div class="performance-meta">
-      <span>Депозит: <b>100 USDT</b></span>
-      <span>Номинал: <b>до 10 USDT</b></span>
-      <span>Плечо: <b>не используется</b></span>
-      <span>Прогнозов: <b id="paper-server-forecast-count">0</b></span>
-    </div>
-    <div class="forecast-history" id="paper-server-history"><p>История виртуальных сделок пока недоступна.</p></div>
-    <p id="paper-server-note" class="forecast-note">Это серверная виртуальная симуляция, не реальные ордера и не данные аккаунта BingX. LONG открывается по Ask и закрывается по Bid; SHORT — по Bid и закрывается по Ask. Комиссии берутся из публичных спецификаций контракта, проскальзывание оценивается по одному ценовому тику на сторону. При неоднозначном касании TP и SL применяется SL-first.</p>
+    <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
+    <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
+    <p class="forecast-note">Экспериментальные прогнозы по закрытым 1М свечам. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
   </section>
 </main>
-<script type="module" src="gold.js?v=gold-position-monitor-1"></script>
+<script type="module" src="gold.js?v=gold-scalper-2"></script>
 </body></html>
