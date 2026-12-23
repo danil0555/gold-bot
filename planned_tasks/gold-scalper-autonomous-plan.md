@@ -213,6 +213,7 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Fixed live D1 engine candle queries to include `collected_at <= now`, so a delayed write cannot be consumed before it exists.
 - Added regression tests in both historical replay and SQLite-backed live engine tests: latest closed M1/M5 bars collected one millisecond after decision must not produce a forecast.
 - Commits: replay `28483ff564c793569705bb729512248356112b84`; live engine `f2e291b91fa629c6de4b79c3b3a24ea9d848f299`; replay test `4a9116d2746b3ecbc49fd64ee308b8477d9c736a`; live engine test / current code head `e32fef3c54b74ed57824b93efc228741ebb9fb3d`.
-- Exact-head Collector run `51418909466` queued; exact-head Mini App run `51418909379` in progress at browser dependency installation. No success claimed yet.
+- Exact-head Collector run `51418909466` SUCCESS on `f2e291b91fa629c6de4b79c3b3a24ea9d848f299`: https://github.com/danil0555/gold-bot/actions/runs/51418909466. Replay, live engine, D1 schema and safety checks passed.
+- Exact-head Mini App run `51418909379` remains IN_PROGRESS at Chromium/WebKit installation: https://github.com/danil0555/gold-bot/actions/runs/51418909379. No success claimed yet.
 - No D1 remote export/migration, Worker deployment, Pages publication, secret change or production bot modification occurred.
 - Next: verify both exact-head workflows, inspect any failures, then continue replay integrity audit (availability/coverage and contract metadata timing). Real-data OOS assessment remains blocked on authorized D1 export.
