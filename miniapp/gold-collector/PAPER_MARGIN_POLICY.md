@@ -67,3 +67,16 @@ This is the best direction if the goal is to simulate BingX USDT-M behavior rath
 ## Acceptance criteria
 
 The margin model is ready for implementation only when the exact contract inputs and source timestamps are available, the leverage/margin rule is explicit, all lifecycle transitions are idempotent and batch-atomic, and adverse LONG/SHORT paths settle without violating the selected account invariant. Passing unit tests alone does not authorize remote migration or deployment.
+
+## Verified public market-data path for future liquidation research
+
+The BingX public Swap Market API reference documents two usable mark-price sources:
+
+- Current mark price: `GET /openApi/swap/v2/quote/premiumIndex`, which returns `markPrice`, `indexPrice`, and `updateTime`.
+- Historical mark-price candles: `GET /openApi/swap/v1/market/markPriceKlines`, with 1-minute intervals documented and OHLC mark-price fields (`open`, `high`, `low`, `close`) plus `openTime` / `closeTime`.
+
+The existing collector does not call either endpoint and does not persist mark-price candles. It currently stores last-price M1/M5 OHLCV and sampled Bid/Ask book-ticker snapshots only. Therefore it cannot presently reproduce the exchange's mark-price liquidation trigger. The public API reference also documents `maxLongLeverage` and `maxShortLeverage` in contract metadata, but the listed contract-info and trading-rules fields do not provide the maintenance-margin tier/rate and maintenance amount needed for the liquidation calculation.
+
+API reference reviewed 2026-12-24: [BingX-API official swap-market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md) (sections 1, 4, 11, 13). The reference describes public market endpoints without API-key authentication; trading rules require a current millisecond timestamp but no signature. Do not treat current mark-price snapshots as a historical series.
+
+Implication: a future offline data-collection design can add 1m mark-price OHLC alongside last-price M1 candles, but that still yields candle-level trigger evidence, not the exact intraminute sequence of mark and last prices. The replay must report that limitation and conservatively classify ambiguous/gapped cases. Contract-specific maintenance-margin inputs remain a separate unresolved source requirement.
