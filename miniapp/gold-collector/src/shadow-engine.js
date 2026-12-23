@@ -6,6 +6,7 @@ import {
   expirePendingPaperTrade,
   getPaperSnapshot,
   markPaperFilled,
+  markPaperNotFilled,
   closePaperTradeInD1,
   recordPaperForecast
 } from "./paper-store.js";
@@ -204,7 +205,7 @@ async function manageActiveTrade(db, trade, market, now) {
         return "TRADE_FILLED";
       } catch (error) {
         if (String(error?.message).includes("paper_position_below_contract_minimum")) {
-          await expirePendingPaperTrade(db, Number(trade.expires_at));
+          await markPaperNotFilled(db, trade.trade_id, now, "CONTRACT_MINIMUM_REJECTION");
           return "PENDING_REJECTED_BY_CONTRACT_MINIMUM";
         }
         throw error;
@@ -259,6 +260,9 @@ export async function runShadowEngine(db, now = Date.now()) {
   const candidate = buildForecastCandidate({ ...market, now });
   if (!candidate.tradeAllowed) {
     return { status: "ok", tradeAction, forecastAction: "NO_SETUP", dataReason: candidate.reason };
+  }
+  if (now % 300_000 >= 60_000) {
+    return { status: "ok", tradeAction, forecastAction: "NOT_FIVE_MINUTE_BOUNDARY", dataReason: null };
   }
   const forecastId = ENGINE_VERSION + ":" + candidate.sourceM5OpenTime;
   const exists = await db.prepare("SELECT forecast_id FROM paper_forecasts WHERE forecast_id = ?").bind(forecastId).first();
