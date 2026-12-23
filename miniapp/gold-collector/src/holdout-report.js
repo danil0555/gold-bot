@@ -8,7 +8,7 @@ const MIN_WINDOW_M5_CLOSES = 12;
 const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
 const MAX_QUOTE_GAP_MS = 90_000;
-const MAX_COLLECTION_RUN_DURATION_MS = 90_000;
+const MAX_COLLECTION_RUN_DURATION_MS = 50_000;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
@@ -269,7 +269,7 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
       throw new TypeError("collection run source row is invalid");
     }
     if (row.completed_at - row.started_at > MAX_COLLECTION_RUN_DURATION_MS) {
-      throw new RangeError("collection run source interval exceeds 90 seconds");
+      throw new RangeError("collection run source interval exceeds 50 seconds");
     }
     if (ids.has(row.run_id)) throw new TypeError("duplicate collection run id");
     ids.add(row.run_id);
