@@ -140,11 +140,14 @@ async function collect(env) {
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
+  const contractSpecsPersisted = contractSpecs && contractSpecsTable ? 1 : 0;
+  const contractSpecsHistoryPersisted = contractSpecs && contractSpecsHistoryTable ? 1 : 0;
   statements.push(env.GOLD_RESEARCH_DB.prepare(
-    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
+    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1,
+    contractSpecsPersisted, contractSpecsHistoryPersisted));
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecs && contractSpecsTable ? 1 : 0, contract_specs_history_persisted: contractSpecs && contractSpecsHistoryTable ? 1 : 0, collected_at: new Date(now).toISOString() };
+  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecsPersisted, contract_specs_history_persisted: contractSpecsHistoryPersisted, collected_at: new Date(now).toISOString() };
 }
 
 export default {
