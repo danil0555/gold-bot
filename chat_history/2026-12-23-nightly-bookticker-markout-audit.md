@@ -16,7 +16,7 @@ Date/time: 2026-12-23 09:36 Europe/Moscow
 - Updated PR #230 branch research/book-ticker-entry-delay-guard.
 - Commits: 34e662bf0fb94b40507eb6ada06d750575b99f92, d03d99938b03b75f31d7ebb8c57895981955b455.
 - Added receive-clock ordering, rejects entries not observable before the horizon, requires exits observable after the target and after entry, bounds receive-time exit delay, and adds three regression tests.
-- Exact-head CI for d03d999... not yet verified; do not merge.
+- Exact-head push validation #51268171884 passed on d03d999...: 254 deterministic tests + 5 EVAA tests, safe defaults passed. Pull-request validation #51268181948 was still running at audit close; do not merge until that run also completes green.
 
 ## Guardrails
 No production runtime, main.py, FadeHost, DB/schema, strategies, risk, secrets, deployments or real orders changed.
