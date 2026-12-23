@@ -36,7 +36,9 @@ jobs:
         run: |
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
+          node --check miniapp/gold-collector/src/paper-cycle.js
           node miniapp/gold-collector/test.mjs
+          node miniapp/gold-collector/test-paper-cycle.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
           python3 miniapp/gold-collector/test-paper-schema.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
