@@ -1,32 +1,25 @@
-# GOLD SCALPER shadow collector
+# GOLD shadow market-data collector
 
-This is an isolated, read-only BingX market-data collector. It never submits orders and writes only to the dedicated D1 research database.
+Research-only scheduled collector for the BingX public GOLD USDT-M contract.
 
-## Dedicated database
-- Database name: `gold-scalper-research`
-- D1 binding: `GOLD_RESEARCH_DB`
-- Database ID is configured in `wrangler.toml`.
-- Migration: `migrations/0001_init.sql`
+## Stored data
 
-## Deploy
-A manual, approval-gated GitHub Actions workflow is provided:
-1. Open **Actions → Deploy GOLD shadow collector (manual approval only)**.
-2. Select branch `feature/gold-scalper-module`.
-3. Press **Run workflow** and enable the confirmation checkbox.
-4. The workflow applies the D1 migration remotely, deploys the isolated Worker and checks its `/health` endpoint.
-5. Verify the Cloudflare Worker Cron Trigger is `*/5 * * * *` (UTC), then inspect `collection_runs` and `gold_candles` in D1.
+- Closed 1m and 5m OHLCV candles.
+- Top-of-book Bid/Ask price and size snapshots from the public `/openApi/swap/v2/quote/bookTicker` endpoint.
+- Collection-run status and row counts.
 
-The GitHub Actions environment `miniapp-worker-production` must contain `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The API token needs permission to edit Workers Scripts and D1 databases. Secrets are never printed by the workflow.
+The schedule is one minute. This improves quote sampling from the previous five-minute cadence, but **one quote per minute is not tick data** and cannot reconstruct spread changes or executable fills between samples. Do not treat this dataset as proof of realistic fills or profitability.
 
-## What it records
-- Actual BingX 1m and 5m candles for the fixed symbol `NCCOGOLD2USD-USDT`.
-- Only after public contract metadata says the contract is active and the trading schedule says the market is open.
-- Candle rows are idempotent on (symbol, interval, open_time); reruns do not duplicate data.
-- Every run records success/error, counts and timestamps.
+## Integrity rules
 
-## Deliberate limitations
-- No forecast generation, paper fills, PnL or model training yet.
-- No credentials, account endpoints, trading endpoints or order permissions.
-- No fallback to XAUT or arbitrary symbols.
-- The API symbol still must be confirmed as the user's exact GOLD(XAU)-USDT instrument from a live BingX response. The collector fails closed if metadata/schedule do not match.
-- A successful schedule invocation does not guarantee candles are returned; inspect run status and database rows.
+- Only UTC-aligned candles whose full interval has elapsed are accepted.
+- At most the newest still-forming candle may be excluded from a response.
+- A gap or additional invalid candle rejects that interval's collection; partial windows are not marked successful.
+- Quotes must match the exact contract, have positive sizes, non-crossed Bid/Ask, and an exchange timestamp no older than 15 seconds.
+- No private account endpoints, credentials, order placement, or production database writes.
+
+## Current limitations
+
+- This collector does not backfill historical candles.
+- It stores only the top-of-book snapshot at collection time, not full depth or every quote update.
+- The collector's D1 deployment is separate and still requires its own approved deployment path. These source changes do not deploy it.
