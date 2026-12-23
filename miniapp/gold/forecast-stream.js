@@ -3,7 +3,7 @@
 import { analyze } from "./engine.js";
 
 export const FORECAST_KEY = "gold-scalper.forecasts.v1";
-export const FORECAST_MODEL_VERSION = "technical-bias-v1";
+export const FORECAST_MODEL_VERSION = "technical-bias-shadow-v2";
 const SLOT_MS = 5 * 60 * 1000;
 const CANDLE_MS = 60 * 1000;
 const CLOSE_GRACE_MS = 30_000;
@@ -24,6 +24,10 @@ function writeRows(storage, rows) {
   try { storage.setItem(FORECAST_KEY, JSON.stringify(rows.slice(-MAX_ROWS))); return true; }
   catch { return false; }
 }
+export function directionFromScore(score) {
+  if (!Number.isFinite(score)) return "NEUTRAL";
+  return score > 0 ? "LONG" : score < 0 ? "SHORT" : "NEUTRAL";
+}
 export function forecastSlot(now) {
   if (!Number.isFinite(now) || now < 0) throw new TypeError("invalid_now");
   return Math.floor(now / SLOT_MS) * SLOT_MS;
@@ -42,7 +46,8 @@ export function createDirectionalForecast({ candles, analysis, now, storage }) {
   if (slot - (last.time + CANDLE_MS) > 120000) return { ok:false, reason:"LATEST_CANDLE_TOO_OLD" };
   const rows = readRows(storage);
   if (rows.some(x => x.slot === slot)) return { ok:true, created:false, forecast:rows.find(x=>x.slot===slot), rows };
-  const side = closedAnalysis.combined >= 0.2 ? "LONG" : closedAnalysis.combined <= -0.2 ? "SHORT" : "NEUTRAL";
+  // Test mode deliberately emits a direction for every non-zero score; this is not a calibrated trade signal.
+  const side = directionFromScore(closedAnalysis.combined);
   const distance = Math.max(closedAnalysis.atr * 0.8, last.close * 0.0005);
   const forecast = {
     id: "gold-" + slot,
@@ -55,6 +60,7 @@ export function createDirectionalForecast({ candles, analysis, now, storage }) {
     takeProfit: side === "LONG" ? last.close + distance : side === "SHORT" ? last.close - distance : null,
     stopLoss: side === "LONG" ? last.close - distance : side === "SHORT" ? last.close + distance : null,
     modelVersion: FORECAST_MODEL_VERSION,
+    mode: "SHADOW_TEST_ONLY",
     score: closedAnalysis.combined,
     status: "PENDING",
     outcome: null,
