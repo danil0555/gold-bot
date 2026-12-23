@@ -4,7 +4,7 @@ from pathlib import Path
 root = Path(__file__).parent
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
-for name in ("0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql", "0004_history_export_indexes.sql"):
+for name in ("0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql", "0004_history_export_indexes.sql", "0005_collection_decision_time.sql"):
     db.executescript((root / "migrations" / name).read_text())
 
 account = db.execute(
@@ -27,6 +27,10 @@ quote_index_columns = [row[2] for row in db.execute("PRAGMA index_info(idx_gold_
 assert quote_index_columns == ["symbol", "collected_at", "observed_at"], quote_index_columns
 run_index_columns = [row[2] for row in db.execute("PRAGMA index_info(idx_collection_runs_started_id)")]
 assert run_index_columns == ["started_at", "run_id"], run_index_columns
+decision_columns = {row[1] for row in db.execute("PRAGMA table_info(collection_runs)")}
+assert "decision_at" in decision_columns
+decision_index_columns = [row[2] for row in db.execute("PRAGMA index_info(idx_collection_runs_decision_run_id)")]
+assert decision_index_columns == ["decision_at", "run_id"], decision_index_columns
 run_columns = {row[1] for row in db.execute("PRAGMA table_info(collection_runs)")}
 assert {"contract_specs_seen", "contract_specs_history_seen"} <= run_columns
 db.execute("""INSERT INTO collection_runs
