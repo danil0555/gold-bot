@@ -164,6 +164,14 @@ try {
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
   assert.equal(cliReport.provenance.inputBytes, Buffer.byteLength(inputContent));
+  const runnerBytes = readFileSync(cliPath);
+  const reportBuilderBytes = readFileSync(new URL("./src/holdout-report.js", import.meta.url));
+  const replayBytes = readFileSync(new URL("./src/historical-replay.js", import.meta.url));
+  assert.deepEqual(cliReport.provenance.implementationSha256, {
+    runner: createHash("sha256").update(runnerBytes).digest("hex"),
+    holdoutReport: createHash("sha256").update(reportBuilderBytes).digest("hex"),
+    historicalReplay: createHash("sha256").update(replayBytes).digest("hex")
+  });
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }
