@@ -174,6 +174,31 @@ try{
     if(pinchState.after>=pinchState.before||pinchState.touchAction!=="none"||pinchState.hasCrosshair)throw new Error("GOLD pinch zoom/crosshair contract failed: "+JSON.stringify(pinchState));
     const chartGeometry=await page.locator("#chart").evaluate(el=>({lastCandleX:Number(el.dataset.lastCandleX),projectionWidth:Number(el.dataset.projectionWidth),width:el.getBoundingClientRect().width}));
     if(!(chartGeometry.lastCandleX<chartGeometry.width*.78&&chartGeometry.projectionWidth>chartGeometry.width*.12))throw new Error("GOLD chart did not reserve a right-side trade projection lane: "+JSON.stringify(chartGeometry));
+    const projectionCases=[
+      {side:"LONG",expiresIn:120000,tp:4010,sl:3990,expected:"LONG",tpAbove:true},
+      {side:"SHORT",expiresIn:120000,tp:3990,sl:4010,expected:"SHORT",tpAbove:false},
+      {side:"LONG",expiresIn:-1000,tp:4010,sl:3990,expected:"NONE"},
+      {side:"NEUTRAL",expiresIn:120000,tp:null,sl:null,expected:"NONE"}
+    ];
+    for(const fixture of projectionCases){
+      await page.evaluate(f=>{
+        const now=Date.now(),slot=Math.floor(now/300000)*300000;
+        const row={id:"projection-fixture-"+f.side+"-"+f.expiresIn,slot,createdAt:slot,expiresAt:now+f.expiresIn,horizonMinutes:5,side:f.side,referencePrice:4000,takeProfit:f.tp,stopLoss:f.sl,modelVersion:"browser-contract-fixture",mode:"SHADOW_TEST_ONLY",score:f.side==="LONG"?1:f.side==="SHORT"?-1:0,status:"PENDING",outcome:null,resolvedAt:null,outcomePrice:null,outcomeReason:null,execution:"NOT_SIMULATED"};
+        localStorage.setItem("gold-scalper.forecasts.v1",JSON.stringify([row]));
+      },fixture);
+      await page.locator('[data-interval="1m"]').click();
+      await page.waitForFunction(expected=>document.querySelector("#chart")?.dataset.projectionSide===expected,fixture.expected,{timeout:5000});
+      const geometry=await page.locator("#chart").evaluate(el=>({active:el.dataset.projectionActive,side:el.dataset.projectionSide,entry:Number(el.dataset.projectionEntryY),tp:Number(el.dataset.projectionTpY),sl:Number(el.dataset.projectionSlY)}));
+      if(fixture.expected==="NONE"){
+        if(geometry.active!=="false"||geometry.side!=="NONE")throw new Error("Expired/neutral forecast must not draw a trade projection: "+JSON.stringify(geometry));
+      }else{
+        if(geometry.active!=="true"||geometry.side!==fixture.expected||![geometry.entry,geometry.tp,geometry.sl].every(Number.isFinite))throw new Error("Directional forecast projection is incomplete: "+JSON.stringify(geometry));
+        if(fixture.tpAbove&&!(geometry.tp<geometry.entry&&geometry.sl>geometry.entry))throw new Error("LONG projection levels are on the wrong side: "+JSON.stringify(geometry));
+        if(fixture.tpAbove===false&&!(geometry.tp>geometry.entry&&geometry.sl<geometry.entry))throw new Error("SHORT projection levels are on the wrong side: "+JSON.stringify(geometry));
+      }
+    }
+    await page.evaluate(()=>localStorage.removeItem("gold-scalper.forecasts.v1"));
+    await page.locator('[data-interval="1m"]').click();
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
     if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
     await page.locator('[data-layer="ema50"]').check();
