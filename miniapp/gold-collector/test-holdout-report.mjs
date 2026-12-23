@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -121,9 +122,10 @@ const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
 try {
   const inputPath = join(tempDir, "dataset.json");
   const outputPath = join(tempDir, "report.json");
-  writeFileSync(inputPath, JSON.stringify({
+  const inputContent = JSON.stringify({
     m1Candles, m5Candles, quotes, contractSpecsHistory
-  }));
+  });
+  writeFileSync(inputPath, inputContent);
   const cliPath = fileURLToPath(new URL("./run-historical-holdout.mjs", import.meta.url));
   const cli = spawnSync(process.execPath, [
     cliPath, "--input", inputPath,
@@ -134,6 +136,9 @@ try {
   const cliReport = JSON.parse(readFileSync(outputPath, "utf8"));
   assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v1");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
+  assert.equal(cliReport.provenance.inputSha256,
+    createHash("sha256").update(inputContent).digest("hex"));
+  assert.equal(cliReport.provenance.inputBytes, Buffer.byteLength(inputContent));
 } finally {
   rmSync(tempDir, { recursive: true, force: true });
 }
