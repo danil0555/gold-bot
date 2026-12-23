@@ -68,3 +68,6 @@ The collector now reads and persists the public BingX contract metadata required
 - maker and taker fee rates.
 
 Source fields follow the public BingX swap contract-info response. If required sizing or fee metadata is missing, market-data collection continues, but the future shadow execution engine must fail closed rather than invent contract units or fee assumptions. The metadata is refreshed on each successful collection cycle.
+
+
+Each virtual trade stores a snapshot of the contract rules used at entry. Position quantity is calculated as notional / (entry price × contract size), rounded down to the contract's quantity precision, and checked against the minimum quantity and minimum USDT notional. If required sizing or taker-fee metadata is missing, the forecast is recorded as NO_TRADE rather than inventing execution assumptions. The entry window expiry and the post-fill holding timeout are stored separately.
