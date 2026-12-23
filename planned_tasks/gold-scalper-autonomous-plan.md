@@ -191,3 +191,10 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Fix: barrier candle eligibility now starts no earlier than the later of exchange quote timestamp and recorded simulated fill time. Regression tests cover delayed Worker execution and ensure a pre-fill candle cannot trigger TP/SL. Replay fixture was aligned to include the next complete post-fill candle and the required exit/forecast snapshots.
 - The previous MVP scope reduction text is explicitly marked superseded; full original scope remains in force.
 - No remote D1 migration 0003, Worker deployment, Pages publication, secrets changes, main/FadeHost/production DB changes, private API or real orders.
+
+
+## 2026-12-23 PR #305 merged — D1 batch rollback injection
+- PR #305 merged by squash into research branch at `8e515e97f02c0a1571cf7fe8667b17dd9ffde894`; exact PR head `492476a5f3aeb44c954c71fc458ff7a7b0980557`.
+- Exact-head CI all passed: GOLD shadow collector #51399775047 SUCCESS, read-only API #51399774992 SUCCESS, Mini App prototype #51399774995 SUCCESS (Chromium + mobile WebKit).
+- Added failure injection after the first statement of a paper-ledger batch and assertions that forecast, trade, account active-trade reservation and event journal all roll back. Existing concurrency/idempotency tests remain in the same suite.
+- PR #306 is now in validation for paper statistics: classify break-even separately from losses and calculate win rate over decisive closes only. Do not merge until exact-head CI passes and the changed API statistic semantics are reviewed.
