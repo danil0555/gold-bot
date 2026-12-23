@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import {
+  isFreshPaperQuote,
+  findLatestForecastBoundary,
+  buildPaperForecast,
+  findPaperBarrierTrigger,
+  conservativePaperExitPrice,
+  calculatePaperCloseAccounting
+} from "./src/paper-cycle.js";
+
+const slot = 1_800_000_000_000;
+const candles = Array.from({length: 80}, (_, i) => {
+  const open = 2000 + i * 0.2;
+  const close = open + 0.2;
+  return {
+    open_time: slot - 80 * 60_000 + i * 60_000,
+    open, high: close + 0.1, low: open - 0.1, close, volume: 100 + i
+  };
+});
+const quote = {
+  bid: 2016.09, ask: 2016.1,
+  observed_at: slot + 400, collected_at: slot + 500
+};
+const specs = {
+  contract_size: 1, quantity_precision: 3, price_precision: 2,
+  taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5, collected_at: slot
+};
+
+assert.equal(findLatestForecastBoundary(candles, slot + 1000), slot);
+const delayedCandles = [...candles, {...candles.at(-1), open_time: slot}];
+assert.equal(findLatestForecastBoundary(delayedCandles, slot + 70_000), slot, "a delayed cron should still find the most recent closed five-minute boundary without lookahead");
+assert.equal(findLatestForecastBoundary(delayedCandles, slot + 100_000), null, "stale forecast boundaries must not be replayed");
+assert.equal(isFreshPaperQuote(quote, slot + 1000, 90_000, 0.05), true);
+assert.equal(isFreshPaperQuote({...quote, ask: 2016.2}, slot + 1000, 90_000, 0.05), false,
+  "wide spreads must block paper execution");
+assert.equal(isFreshPaperQuote({...quote, collected_at: slot - 100_000}, slot + 1000), false);
+assert.equal(isFreshPaperQuote({...quote, observed_at: slot + 30_000}, slot + 1000), false);
+
+const forecast = buildPaperForecast(candles, slot, quote, specs);
+assert.ok(forecast);
+assert.equal(forecast.side, "LONG");
+assert.equal(forecast.tradeAllowed, true);
+assert.equal(forecast.createdAt, slot);
+assert.ok(forecast.takeProfit > forecast.entryMax);
+assert.ok(forecast.stopLoss < forecast.entryMin);
+for (const level of [forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss]) {
+  assert.ok(Math.abs(level * 100 - Math.round(level * 100)) < 1e-8, "forecast levels must align to contract price precision");
+}
+assert.ok([5, 7, 10, 15].includes(forecast.payload.horizonMinutes));
+assert.equal(buildPaperForecast(candles.slice(0, 40), slot, quote, specs), null);
+assert.equal(buildPaperForecast(candles, slot, {...quote, collected_at: slot - 100_000}, specs).tradeAllowed, false);
+assert.equal(buildPaperForecast(candles, slot, quote, {...specs, taker_fee_rate: null}).tradeAllowed, false);
+const minimumBlocked = buildPaperForecast(candles, slot, quote, {...specs, min_notional_usdt: 20});
+assert.equal(minimumBlocked.tradeAllowed, false);
+assert.equal(minimumBlocked.noTradeReason, "POSITION_BELOW_CONTRACT_MINIMUM");
+
+const active = {
+  side: "LONG", filled_at: slot, stop_loss: 1998, take_profit: 2020
+};
+const ambiguous = findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2022, low: 1997, close: 2010, volume: 100
+}]);
+assert.deepEqual(ambiguous, {reason: "SL", candleOpenTime: slot, ambiguous: true});
+assert.equal(findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2022, low: 2001, close: 2010, volume: 100
+}]).reason, "TP");
+assert.deepEqual(findPaperBarrierTrigger(active, [{
+  open_time: slot + 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
+}], slot + 120_000), {reason: "DATA_GAP", candleOpenTime: slot + 60_000, ambiguous: false});
+assert.equal(findPaperBarrierTrigger(active, [], slot + 120_000).reason, "DATA_GAP",
+  "an open trade with no closed M1 history after one minute must fail closed");
+assert.equal(findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
+}], slot + 150_000).reason, "DATA_GAP",
+  "a trailing gap after the last closed M1 candle must also fail closed");
+const clockSkewedEntry = {...active, filled_at: slot + 100, entry_observed_at: slot - 100};
+assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
+  open_time: slot - 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
+}], slot + 30_000), null,
+  "M1 alignment must use the exchange quote timestamp, not the Worker clock");
+assert.equal(conservativePaperExitPrice(active, {bid: 2005, ask: 2005.1}, "SL"), 1998,
+  "LONG stop fill must not be better than stop price");
+assert.equal(conservativePaperExitPrice(active, {bid: 2025, ask: 2025.1}, "TP"), 2020,
+  "LONG target fill must not be better than target price");
+const shortActive = {side: "SHORT", stop_loss: 2020, take_profit: 1980};
+assert.equal(conservativePaperExitPrice(shortActive, {bid: 2019.9, ask: 2020}, "SL"), 2020);
+assert.equal(conservativePaperExitPrice(shortActive, {bid: 1979.9, ask: 1980}, "TP"), 1980);
+
+const accounting = calculatePaperCloseAccounting({
+  side: "LONG", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0.0005, price_precision: 2
+}, 2010, "TP", slot + 60_000);
+assert.equal(accounting.grossPnlUsdt, 5);
+assert.ok(Math.abs(accounting.feesUsdt - 1.0025) < 1e-10);
+assert.ok(Math.abs(accounting.slippageUsdt - 0.01) < 1e-10);
+assert.ok(Math.abs(accounting.netPnlUsdt - 3.9875) < 1e-10);
+assert.equal(accounting.accountingModel, "linear_contract_one_tick_slippage_per_side");
+
+console.log("GOLD server-side paper-cycle tests passed.");

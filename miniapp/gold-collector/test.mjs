@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-const source = await readFile(new URL("./src/index.js", import.meta.url), "utf8");
-const mod = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const { default: worker, parseCandle, parseQuote, parseCandleWindow } = mod;
+import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } from "./src/index.js";
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
@@ -16,9 +13,28 @@ assert.equal(parseCandle({ ...valid, time: fiveMinute }, "5m", now).close, 4005)
 assert.equal(parseCandle(valid, "2m", now), null);
 const quote = { symbol: "NCCOGOLD2USD-USDT", time: now, bidPrice: "4000", askPrice: "4000.5", bidQty: "2", askQty: "3" };
 assert.equal(parseQuote(quote, now).ask, 4000.5);
+const bingxQuote = { symbol: "NCCOGOLD2USD-USDT", time: now, bid_price: "3603.27", ask_price: "3603.28", bid_qty: "140.6971", ask_qty: "297.3634" };
+assert.deepEqual(parseQuote(bingxQuote, now), {
+  symbol: "NCCOGOLD2USD-USDT", observed_at: now, bid: 3603.27, ask: 3603.28, bid_qty: 140.6971, ask_qty: 297.3634
+}, "BingX book_ticker snake_case payload must be accepted");
 assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
+const contractSpecs = parseContractSpecs({
+  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+  quantityPrecision: 4, pricePrecision: 2,
+  makerFeeRate: "0.0002", takerFeeRate: "0.0005",
+  tradeMinQuantity: "0.0001", tradeMinUSDT: "2"
+}, now);
+assert.deepEqual(contractSpecs, {
+  symbol: "NCCOGOLD2USD-USDT", contract_size: 1,
+  quantity_precision: 4, price_precision: 2,
+  maker_fee_rate: 0.0002, taker_fee_rate: 0.0005,
+  min_quantity: 0.0001, min_notional_usdt: 2, collected_at: now
+});
+assert.equal(parseContractSpecs({ symbol: "NCCOGOLD2USD-USDT", size: "1" }, now), null,
+  "incomplete contract specifications must fail closed for paper execution");
+
 const nextMinute = Math.floor(now / 60_000) * 60_000;
 const forming = { ...valid, time: nextMinute };
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute}], "1m", now).length, 2);
@@ -28,7 +44,11 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
-assert.equal((await health.json()).mode, "scheduled-read-only");
-const missing = await worker.fetch(new Request("https://collector.example/"));
+assert.equal((await health.json()).mode, "scheduled-read-only-paper");
+const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
+assert.equal(stateUnavailable.status, 503);
+const preflight = await worker.fetch(new Request("https://collector.example/api/paper/state", { method: "OPTIONS" }));
+assert.equal(preflight.status, 204);
+const missing = await worker.fetch(new Request("https://collector.example/"), {});
 assert.equal(missing.status, 404);
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");

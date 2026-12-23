@@ -180,3 +180,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Deployment follow-up: feature branch collector #51327814930 and Mini App validation #51327814907 passed. Main control workflow #51328152430 stopped at D1 list API error 10000 after token-active verification; migration/deploy skipped. Main workflow lint fixes are in `3910fbf` and `587af18`; security audit #51328537712 pending Zizmor at latest poll. No Pages publish or active collection.
 
 - Follow-up direct D1 read probe #51328836011 also failed with Cloudflare 10000 after token-active verification; migration/deploy skipped. Need replace/update `CLOUDFLARE_API_TOKEN` in `miniapp-worker-production` with a token scoped for D1 Read or D1 Write on the same account. Pages publish #51328835900 skipped. GOLD deploy workflow actionlint clean; Zizmor now flags only pre-existing warnings in other workflows.
+
+
+- [2026-12-23 — GOLD SCALPER integration and server-cycle checkpoint](2026-12-23-gold-scalper-autonomous-development.md): PR #291 on `feature/gold-scalper-integrated` is based on current `research/telegram-mini-app`; server-side five-minute paper cycle, D1 ledger, `/api/paper/state`, Mini App server-ledger panel and tests are implemented in code. Exact-head CI is pending. Remote migration 0003 and Worker deployment remain unapproved; no Pages or `main` changes.

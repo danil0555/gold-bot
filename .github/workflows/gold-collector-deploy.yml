@@ -2,11 +2,11 @@ name: Deploy GOLD shadow collector (manual approval only)
 
 on:
   push:
-    branches: [feature/gold-scalper-module]
+    branches: [feature/gold-scalper-integrated]
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
-        description: "Apply the dedicated D1 migration and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
+        description: "Apply the dedicated D1 migrations and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
         type: boolean
         required: true
         default: false
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feature/gold-scalper-module' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
+    if: github.ref == 'refs/heads/feature/gold-scalper-integrated' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -30,12 +30,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: feature/gold-scalper-module
+          ref: feature/gold-scalper-integrated
 
       - name: Validate collector and dedicated D1 configuration
         run: |
           node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/src/paper-store.js
+          node --check miniapp/gold-collector/src/paper-cycle.js
           node miniapp/gold-collector/test.mjs
+          node miniapp/gold-collector/test-paper-cycle.mjs
+          node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
+          python3 miniapp/gold-collector/test-paper-schema.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml

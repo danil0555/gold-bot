@@ -2,7 +2,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [feature/gold-scalper-module]
+    branches: [feature/gold-scalper-integrated]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -32,8 +32,12 @@ jobs:
       - name: Validate collector source
         run: |
           node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/src/paper-store.js
+          node --check miniapp/gold-collector/src/paper-cycle.js
           node miniapp/gold-collector/test.mjs
-      - name: Validate D1 migration and isolated configuration
+          node miniapp/gold-collector/test-paper-cycle.mjs
+          node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
+      - name: Validate D1 migrations and persistent paper ledger
         run: |
           grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
           grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
@@ -43,13 +47,17 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS collection_runs" miniapp/gold-collector/migrations/0001_init.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_quotes" miniapp/gold-collector/migrations/0002_quotes.sql
           grep -q "quotes_seen" miniapp/gold-collector/migrations/0002_quotes.sql
+          grep -q "CREATE TABLE IF NOT EXISTS paper_accounts" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "idx_paper_one_active_trade" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          python3 miniapp/gold-collector/test-paper-schema.py
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_collector_deploy == true" .github/workflows/gold-collector-deploy.yml
-          grep -q "feature/gold-scalper-module" .github/workflows/gold-collector-deploy.yml
+          grep -q "feature/gold-scalper-integrated" .github/workflows/gold-collector-deploy.yml
           grep -q "d1 migrations apply gold-scalper-research --remote" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
           ! grep -qiE "REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET" .github/workflows/gold-collector-deploy.yml
