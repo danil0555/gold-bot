@@ -175,25 +175,37 @@ export default {
     return response({ error: "not_found" }, 404);
   },
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil((async () => {
-      const started = Date.now();
-      try {
-        await collect(env);
-      } catch (error) {
-        if (env.GOLD_RESEARCH_DB) {
-          await env.GOLD_RESEARCH_DB.prepare(
-            "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
-        }
-        return;
-      }
-      try {
-        await runPaperCycle(env.GOLD_RESEARCH_DB, Date.now());
-      } catch (error) {
-        console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
-      }
-    })());
+    ctx.waitUntil(runScheduledCycle(env));
   }
 };
+
+export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle) {
+  try {
+    await collectFn(env);
+  } catch (error) {
+    if (env.GOLD_RESEARCH_DB) {
+      try {
+        await env.GOLD_RESEARCH_DB.prepare(
+          "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
+      } catch (logError) {
+        console.error("gold_collection_error_log_failed", String(logError?.message || "unknown").slice(0, 200));
+      }
+    }
+    console.error("gold_collection_error", String(error?.message || "unknown").slice(0, 200));
+  }
+
+  // Always advance paper-state transitions after a collection attempt. The paper
+  // cycle independently rejects stale quotes, so a failed collection cannot
+  // create a fill or close using an expired book snapshot. Pending-entry expiry
+  // is local state and should not wait for the next successful market poll.
+  if (env.GOLD_RESEARCH_DB) {
+    try {
+      await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+    } catch (error) {
+      console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+    }
+  }
+}
 
 export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle };
