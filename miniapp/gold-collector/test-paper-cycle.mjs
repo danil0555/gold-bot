@@ -69,6 +69,10 @@ assert.deepEqual(findPaperBarrierTrigger(active, [{
 }], slot + 120_000), {reason: "DATA_GAP", candleOpenTime: slot + 60_000, ambiguous: false});
 assert.equal(findPaperBarrierTrigger(active, [], slot + 120_000).reason, "DATA_GAP",
   "an open trade with no closed M1 history after one minute must fail closed");
+assert.equal(findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
+}], slot + 150_000).reason, "DATA_GAP",
+  "a trailing gap after the last closed M1 candle must also fail closed");
 const clockSkewedEntry = {...active, filled_at: slot + 100, entry_observed_at: slot - 100};
 assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
   open_time: slot - 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
