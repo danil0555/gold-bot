@@ -52,3 +52,10 @@ Focused Node tests passed locally, including early TP/SL release. Exact-head Min
 - Regression tests now cover early TP close, close grace, and a real missing-candle case without a prior TP/SL. The first test run exposed that the old DATA_GAP fixture accidentally hit TP before the missing candle; the fixture was corrected to remain inside the barriers.
 - Local Node tests passed for the forecast stream and single-position ledger; JavaScript syntax checks passed. GitHub exact-head Actions are not yet visible for the final test commit `94e7e18cd270b5a0459286bb8982ba7b1e4d9cc4`; PR #285 remains open and must not be merged before fresh exact-head CI.
 - Next: validate final head, then implement independent 1m/5m/10m research candidates and durable state. Current generator remains 5m-only, foreground-only and localStorage-backed.
+
+
+## Final code checkpoint for this session — 2026-12-23
+
+- Added regression coverage for early SL and same-candle TP+SL ambiguity (SL-first). The initial fixture did not cross the ATR-scaled stop; adjusted the synthetic candle beyond the actual calculated barrier and reran successfully.
+- Final code/test checkpoint: `f147d75a9964977b731af53fed2e50f300510cd3`. Local Node tests passed for forecast-stream and single-position ledger; `node --check` passed for forecast stream source/test.
+- Latest code changes are not yet covered by a visible GitHub Actions run. PR #285 remains open; no merge or Pages publication.
