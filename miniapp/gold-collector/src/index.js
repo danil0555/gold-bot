@@ -44,6 +44,33 @@ function parseQuote(row, now) {
   if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
   return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
 }
+function parseContractSpecs(contract, collectedAt) {
+  if (!contract || contract.symbol !== SYMBOL) return null;
+  const contractSize = Number(contract.size);
+  const quantityPrecision = Number(contract.quantityPrecision);
+  const pricePrecision = Number(contract.pricePrecision);
+  const minQuantity = Number(contract.tradeMinQuantity);
+  const minNotionalUsdt = Number(contract.tradeMinUSDT);
+  const makerFeeRate = contract.makerFeeRate == null ? null : Number(contract.makerFeeRate);
+  const takerFeeRate = contract.takerFeeRate == null ? null : Number(contract.takerFeeRate);
+  if (![contractSize, quantityPrecision, pricePrecision, minQuantity, minNotionalUsdt].every(Number.isFinite)) return null;
+  if (contractSize <= 0 || !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
+      !Number.isInteger(pricePrecision) || pricePrecision < 0 || pricePrecision > 12 ||
+      minQuantity <= 0 || minNotionalUsdt <= 0) return null;
+  if ((makerFeeRate !== null && (!Number.isFinite(makerFeeRate) || makerFeeRate < 0)) ||
+      (takerFeeRate !== null && (!Number.isFinite(takerFeeRate) || takerFeeRate < 0))) return null;
+  return {
+    symbol: SYMBOL,
+    contract_size: contractSize,
+    quantity_precision: quantityPrecision,
+    price_precision: pricePrecision,
+    maker_fee_rate: makerFeeRate,
+    taker_fee_rate: takerFeeRate,
+    min_quantity: minQuantity,
+    min_notional_usdt: minNotionalUsdt,
+    collected_at: collectedAt
+  };
+}
 function parseCandleWindow(data, interval, now) {
   const step = INTERVAL_MS[interval];
   if (!step || !Array.isArray(data) || data.length < 2) return null;
@@ -73,6 +100,7 @@ async function collect(env) {
   const contracts = Array.isArray(contractData) ? contractData : [contractData];
   const contract = contracts.find(x => x && x.symbol === SYMBOL);
   if (!contract || Number(contract.status) !== 1) throw new Error("gold_contract_not_active");
+  const contractSpecs = parseContractSpecs(contract, Date.now());
   const scheduleData = await bingx(SCHEDULE + "?symbol=" + encodeURIComponent(SYMBOL));
   const schedules = Array.isArray(scheduleData) ? scheduleData : [scheduleData];
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
@@ -95,6 +123,13 @@ async function collect(env) {
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
+  if (contractSpecs) {
+    statements.push(env.GOLD_RESEARCH_DB.prepare(
+      "INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
+    ).bind(contractSpecs.symbol, contractSpecs.contract_size, contractSpecs.quantity_precision,
+      contractSpecs.price_precision, contractSpecs.maker_fee_rate, contractSpecs.taker_fee_rate,
+      contractSpecs.min_quantity, contractSpecs.min_notional_usdt, contractSpecs.collected_at));
+  }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
@@ -102,7 +137,7 @@ async function collect(env) {
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
   ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, collected_at: new Date(now).toISOString() };
+  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: contractSpecs ? 1 : 0, collected_at: new Date(now).toISOString() };
 }
 
 export default {
@@ -127,4 +162,4 @@ export default {
   }
 };
 
-export { collect, parseCandle, parseQuote, parseCandleWindow };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow };
