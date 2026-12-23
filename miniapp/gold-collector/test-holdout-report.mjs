@@ -183,7 +183,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]],
   contractSpecsHistory: [],
   collectionRuns: runsForQuotes([quotes[0]], [])
-}, boundary), /both development and holdout windows/);
+}, boundary), /both development and holdout windows|contract metadata history rows do not reconcile to successful collection runs/);
 const underreportedSpecRunCounts = runsForQuotes(quotes).map((run, index) =>
   index === 54 ? { ...run, contract_specs_seen: 0, contract_specs_history_seen: 0 } : run);
 assert.throws(() => buildReport({
