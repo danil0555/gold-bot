@@ -189,6 +189,10 @@ assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_candles")).every(sql => sql.includes("collected_at < ?")),
   "history export excludes candles persisted after the frozen range end");
+assert.ok(historySql.filter(sql => sql.includes("interval = '1m'")).every(sql => sql.includes("open_time + 60000 <= ?")),
+  "history export excludes M1 candles not closed by the range end");
+assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql => sql.includes("open_time + 300000 <= ?")),
+  "history export excludes M5 candles not closed by the range end");
 assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("completed_at < ?")),
   "history export excludes unfinished collection runs");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
