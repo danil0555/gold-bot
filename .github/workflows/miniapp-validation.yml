@@ -111,6 +111,19 @@ jobs:
           } else {
             console.log(`Live proxy OK: ticker=${ticker.items.length} symbols; BTC depth=${depth.bids.length}/${depth.asks.length} levels; BTC klines=${klines.items.length}; source=${ticker.source}`);
           }
+          const goldContract = await read("/api/v1/gold/contract");
+          if (goldContract.symbol !== "NCCOGOLD2USD-USDT" || Number(goldContract.status) !== 1 ||
+              !String(goldContract.display_name || "").toUpperCase().includes("GOLD") ||
+              goldContract.execution_metadata_ready !== true) {
+            throw new Error("Live GOLD contract identity/status/execution metadata verification failed");
+          }
+          const goldKlines = await read("/api/v1/gold/klines?interval=1m&limit=60");
+          if (goldKlines.__upstream_limited || goldKlines.symbol !== "NCCOGOLD2USD-USDT" ||
+              goldKlines.interval !== "1m" || !Array.isArray(goldKlines.items) ||
+              goldKlines.items.length < 55 || !Number.isFinite(Date.parse(goldKlines.observed_at))) {
+            throw new Error("Live GOLD 1m candles failed freshness/coverage checks");
+          }
+          console.log(`Live GOLD verified: ${goldContract.symbol}; 1m candles=${goldKlines.items.length}; execution metadata ready.`);
           JS
       - name: Validate static assets, API contract and security boundaries
         run: |
