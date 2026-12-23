@@ -429,7 +429,8 @@ try {
   assert.deepEqual(cliReport.sourceReconciliation, {
     totalRuns: 120, successfulRuns: 120, failedRuns: 0,
     contractSpecsPersistedRuns: 120, contractSpecsHistoryPersistedRuns: 120,
-    reconciledQuoteSnapshots: 120, maxRunStartGapMs: 60_000,
+    reconciledQuoteSnapshots: 120, reconciledContractSpecHistoryRows: 120,
+    maxRunStartGapMs: 60_000,
     development: {
       totalRuns: 60, successfulRuns: 60, failedRuns: 0,
       contractSpecsPersistedRuns: 60, contractSpecsHistoryPersistedRuns: 60
