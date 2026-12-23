@@ -236,7 +236,10 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Aligned normalized export validation with the stricter live/replay contract: quote `observed_at` must not exceed `collected_at`; even +1ms is rejected rather than tolerated by the prior +5s allowance.
 - Added a regression test for a +1ms future observation in imported normalized exports.
 - Implementation commit: `3be84aad9092ea26bdcd7830f5d5381d4a488130`; test / latest code head: `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`.
-- Exact-head Collector validation run `51419575687` is queued: https://github.com/danil0555/gold-bot/actions/runs/51419575687. Do not mark it passed until complete.
+- Exact-head Collector validation run `51419575687` completed SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51419575687.
 - Exact-head Mini App validation run `51419575859` is in progress: https://github.com/danil0555/gold-bot/actions/runs/51419575859.
 - Prior exact-head Collector run `51419338115` passed on `98b02df0dc48154c92d3118b361e5b9e65597b33`; the latest two commits tighten normalized export acceptance only.
 - No D1 export/migration, deployment, Pages publication, secret changes or production bot changes.
+
+- Exact-head Collector CI `51419575687` completed SUCCESS on `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`: https://github.com/danil0555/gold-bot/actions/runs/51419575687. The normalized export future-observation guard and all replay, shadow-engine, D1/schema and deployment-safety tests passed.
+- Exact-head Mini App CI `51419575859` remains in progress during Chromium/WebKit installation; no success claimed.
