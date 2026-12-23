@@ -201,6 +201,7 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Implementation commit: `d7daa8f10a2a433ab3f3cace4b738b57f390f7da`.
 - Initial regression run on intermediate commit `c22cf220a52b9ae04e3624404238e4480251c866` failed only because an existing assertion still expected the old error text. Inspected job log: failure was at the invalid-date assertion, not implementation behavior.
 - Corrected assertion in commit / latest code head: `f2a398d1674e935c4eb58683368e1366adbc5553`.
-- Exact-head Collector run `51418334373` queued; exact-head Mini App run `51418334370` in progress at checkpoint. Do not claim green until both finish.
+- Exact-head Collector run `51418334373` SUCCESS on `f2a398d1674e935c4eb58683368e1366adbc5553`: https://github.com/danil0555/gold-bot/actions/runs/51418334373. All collector source/replay, local D1 schema and deployment-safety checks passed.
+- Exact-head Mini App run `51418334370` remains IN_PROGRESS while installing Chromium/WebKit; no final result claimed: https://github.com/danil0555/gold-bot/actions/runs/51418334370.
 - No D1 export, migration, Worker deployment, Pages publication or production bot modification occurred.
 - Next: verify both exact-head workflows, then continue offline export/replay auditability. Real-data OOS assessment remains blocked on authorized D1 migration/export.
