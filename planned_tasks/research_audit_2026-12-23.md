@@ -19,7 +19,7 @@ Main commit inspected: https://github.com/danil0555/gold-bot/commit/9000c5fd8ff4
 - Totals: 20,160 mark rows, 20,160 contract rows, 42 settled funding rows.
 - Exact mark/contract timestamp alignment; zero duplicate symbol/time keys; zero missing minute bars; all symbols 100% coverage.
 - Funding: 42 records across 14 symbols, 40 positive and 2 negative; zero duplicate symbol/funding-time keys.
-- Nightly job log search found no BingX 100410 / HTTP 429 / rate-limit / cooldown messages. This is a log observation, not proof that no transient network errors occurred outside logged output.
+- Nightly job log search found no BingX 100410 / HTTP 429 / rate-limit / cooldown messages. Deterministic research tests: 62 passed, 1 non-blocking scikit-learn FutureWarning. This is a log observation, not proof that no transient network errors occurred outside logged output.
 
 ### Cumulative archive — downloaded and independently checked
 - Retention cap: 90 days; actual observed span: 2026-12-18 23:46 UTC through 2026-12-23 02:31 UTC (~4.1 days), not 90 days.
@@ -40,10 +40,13 @@ Main commit inspected: https://github.com/danil0555/gold-bot/commit/9000c5fd8ff4
 | Table | Rows |
 |---|---:|
 | book_ticker_quotes | 37,106 |
-| minute_features | 720 (240 per symbol) |
+| minute_features | 720 (240 per symbol; 195,004 aggregated trade events) |
+| depth samples | 172,325 total |
 | minute_candles | 1 total |
 | derivatives_snapshots | 240 (80 per symbol) |
 | collector_events | 29 |
+
+Aggregated channel counts by symbol: BTC trades 95,817 / depth 71,788; ETH trades 80,965 / depth 71,758; SOL trades 18,222 / depth 28,779. Collector events: 24 subscription acknowledgements, 2 WS connection epochs and 3 first-kline diagnostics.
 
 BookTicker rows by symbol:
 - BTC-USDT: 14,392; 7 missing one-second buckets across the span; 3 gaps over one second; max gap 6s.
@@ -74,6 +77,13 @@ Interpretation:
 - Manual current-main inspection of python-validation.yml, nightly-research.yml, ws-rest-artifact-reconciliation.yml and the Mini App deployment workflows confirms the sampled checkout/setup/upload/deploy actions are SHA-pinned; sampled checkouts use persist-credentials:false. This is a source review, not a substitute for zizmor.
 - Remaining likely warning to revalidate: miniapp-worker-deploy.yml and gemini-readonly-audit.yml consume repository-level secrets rather than a dedicated GitHub Environment. The GOLD collector deploy workflow does use miniapp-worker-production. The Mini App Worker deploy remains gated by explicit publish marker/manual boolean, but environment protection is still a separate boundary.
 - Do not claim the full security audit is clean: zizmor did not execute in this latest run. Prior findings must be reclassified only after a fresh successful zizmor pass; do not mark warnings resolved based solely on manual sampling.
+
+## Security hardening follow-up PR #281
+
+- Draft PR [#281](https://github.com/danil0555/gold-bot/pull/281), current head d1b3776976bcfde644bbb61b1d3d4332cc89a488.
+- The branch-push audit [#51269136650](https://github.com/danil0555/gold-bot/actions/runs/51269136650) completed actionlint successfully. Zizmor v1.33.0 reported only two remaining warnings, both for GEMINI_API_KEY being referenced outside a dedicated GitHub Environment (workflow lines 34 and 51); no unpinned action, shell injection, persisted checkout credential, broad permission, missing concurrency or other finding was emitted in this run.
+- Fixes since the first pass: actionlint's SC2251/SC2034 findings resolved; all three GOLD collector action pins now carry matching release comments; Mini App Worker deploy job is bound to the existing miniapp-worker-production environment. The two Gemini secret warnings remain intentionally visible; do not suppress them or claim the audit is green.
+- PR #281 also adds pull_request coverage for workflow-file changes. Its Python validation was still running at audit close; PR remains Draft and unmerged.
 
 ## Gemini read-only audit
 - Current main workflow remains read-only: checkout credentials disabled, contents:read, and Gemini tools limited to file/list/grep/glob operations. It explicitly prohibits shell/network/write operations and excludes secrets, DBs and chat history.
@@ -115,8 +125,14 @@ Other causal/model limitations:
 2. Define signal-time versus observable-entry-time semantics and implement explicit 1s/3s/5s horizons. Require receive-time causality, quote freshness, and a high-resolution (not one-row-per-second) data source.
 3. Improve bookTicker collector quality gates: symbol-specific coverage thresholds, per-symbol receive gaps and latency tails; exclude SOL from pooled markout until its coverage is adequate.
 4. Add an archive-level continuity alert for the shared 124-minute gap; keep missing bars explicit and do not interpolate.
-5. Repair the two ShellCheck findings in the deployment workflow in a narrowly scoped security PR, then rerun actionlint and zizmor. Reclassify all zizmor findings from a fresh run; do not lower severity policy to get green.
+5. Review PR #281 exact-head Python CI; decide whether to move GEMINI_API_KEY to a dedicated protected Environment (requires moving the secret in GitHub Settings) before expecting a clean zizmor gate. Do not lower severity policy to get green.
 6. Read today's Gemini report only after the scheduled run completes and the non-empty report artifact/summary is available.
 
 ## Agent/tool decision
-Do not install an autonomous coding agent yet. The current useful path is bounded GitHub Actions plus read-only Gemini, with research-only PRs and no merge/deploy capability. Open-source agents such as mini-SWE-agent or OpenHands still need a model backend, compute, secret isolation and per-run spending limits; a self-hosted orchestration layer is not justified while deterministic data-quality and CI gates remain incomplete. Prefer a disposable read-only checkout, scoped token, no production secrets, one issue per run and human-reviewed Draft PR output. GitHub's SHA pinning and least-privilege guidance: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles and https://docs.zizmor.sh/audits/#unpinned-uses.
+Agent/tool decision (current public docs checked 2026-12-23): GitHub Agentic Workflows is GA and latest stable gh-aw release observed is v1.4.8 (2026-12-05). It supports Copilot, Claude, Codex and Gemini, defaults to read-only with safe outputs, and documents 1 AIC = $0.01 plus per-run max-ai-credits. Copilot requires a Copilot plan; this user has none. Best fit once a Gemini key/quota is confirmed: one internal read-only issue/CI investigator with no write tools except a validated Draft-PR safe output, max-ai-credits cap, no production secrets and ephemeral runner. Sources: https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/about-github-agentic-workflows ; https://github.github.com/gh-aw/blog/2026-12-05-release-notes-v1-4-8/.
+
+OpenHands Agent Canvas is MIT/open-source and free to self-host, but requires a backend (local machine/VM/Docker) and bring-your-own LLM key; Teams pricing is $500/month. Not suitable for the 256MB FadeHost and laptop setup remains deferred. Sources: https://docs.openhands.dev/overview/introduction ; https://hub.openhands.dev/pricing.
+
+mini-swe-agent is MIT and lightweight, but still requires an LLM provider and isolated execution/sandbox; no reason to add it before the GitHub-native read-only workflow is stable. Source: https://github.com/SWE-agent/mini-swe-agent.
+
+Do not install an autonomous coding agent yet. Keep deterministic Actions plus read-only Gemini; use a disposable read-only checkout, scoped token, no production secrets, one issue per run and human-reviewed Draft PR output. GitHub SHA pinning guidance: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles and https://docs.zizmor.sh/audits/#unpinned-uses.
