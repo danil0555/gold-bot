@@ -60,10 +60,7 @@ const noSpecs = await recordPaperForecast(d1, forecast("f-no-specs", "LONG"));
 assert.equal(noSpecs.status, "NO_TRADE");
 assert.equal(noSpecs.status_reason, "CONTRACT_SPECS_UNAVAILABLE");
 
-sqlite.prepare("""INSERT INTO contract_specs
-  (symbol, contract_size, quantity_precision, price_precision,
-   maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at)
-  VALUES ('NCCOGOLD2USD-USDT', 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, 1000)""").run();
+sqlite.prepare("INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES ('NCCOGOLD2USD-USDT', 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, 1000)").run();
 
 const first = await recordPaperForecast(d1, forecast("f-long", "LONG"));
 assert.equal(first.status, "PENDING_ENTRY");
