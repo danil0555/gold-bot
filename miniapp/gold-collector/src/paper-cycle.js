@@ -65,8 +65,12 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
   const fast = ema(closes, 9), slow = ema(closes, 21), long = ema(closes, 50);
   if (![price, atrValue, fast, slow, long].every(Number.isFinite) || price <= 0 || atrValue <= 0) return null;
 
-  const momentum = Math.sign(fast - slow) * Math.min(1, Math.abs(fast - slow) / atrValue);
-  const trend = price > long ? 1 : price < long ? -1 : 0;
+  const momentumDelta = fast - slow;
+  const numericTolerance = Math.max(Math.abs(price) * 1e-12, Number.EPSILON);
+  const momentum = Math.abs(momentumDelta) <= numericTolerance ? 0 :
+    Math.sign(momentumDelta) * Math.min(1, Math.abs(momentumDelta) / atrValue);
+  const trendDelta = price - long;
+  const trend = trendDelta > numericTolerance ? 1 : trendDelta < -numericTolerance ? -1 : 0;
   const prior = rows.slice(-31, -1);
   const priorHigh = Math.max(...prior.map(c => Number(c.high)));
   const priorLow = Math.min(...prior.map(c => Number(c.low)));
