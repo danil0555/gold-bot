@@ -1,0 +1,69 @@
+# GOLD SCALPER paper-ledger margin and insolvency policy
+
+Status: **RESEARCH DECISION REQUIRED — no runtime or schema change authorized by this document**
+
+## Why the current ledger blocks an adverse close
+
+The current account schema requires `paper_accounts.balance_usdt >= 0`. The close transaction first marks a trade CLOSED, then applies `balance_usdt = balance_usdt + net_pnl_usdt` and clears the active-trade pointer in the same D1 batch. If the realized loss would make the balance negative, SQLite/D1 rejects the account update and the batch rolls back. The trade therefore remains OPEN and continues to occupy the single active slot. This is transactionally safe, but it is not a complete risk model.
+
+The current `position_notional_usdt = 10` is an exposure cap. It is not, by itself, a documented margin allocation or a guaranteed maximum-loss amount. The current schema and close accounting do not store leverage, initial margin, maintenance-margin tier, mark-price liquidation trigger, liquidation fee, or liquidation event.
+
+## Exchange mechanics that matter
+
+BingX documentation describes initial margin as position value divided by leverage and maintenance margin as a notional-based amount that depends on the applicable tier. Its forced-liquidation documentation describes liquidation when remaining position collateral is no longer sufficient for maintenance margin plus closing fees; it also distinguishes mark-price / risk calculations from a simple last-traded-price stop. See:
+
+- [BingX — Perpetual Futures Margin Trading Terms](https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms)
+- [BingX — Forced Liquidation Rules](https://bingx.com/en/support/articles/16934295548441)
+- [BingX — Leverage & Margin](https://bingx.com/en/support/articles/11263342608015)
+
+These general descriptions do not establish the current maintenance-margin tier, maintenance amount, leverage limit, mark-price feed, or liquidation fee for the exact `NCCOGOLD2USD-USDT` contract. Those values must be obtained from current contract-specific public exchange data / trade rules and timestamped. Do not copy a generic BTC/ETH tier into the GOLD contract.
+
+## Options considered
+
+### A. Keep the current non-negative balance constraint and reject any close that would go below zero
+
+- Preserves the database invariant and atomicity.
+- Incorrect operational outcome: a real loss cannot be recorded, so the trade remains OPEN indefinitely.
+- Not acceptable as the final ledger policy.
+
+### B. Allow a negative account balance
+
+- Allows every realized result to be recorded and makes close accounting straightforward.
+- Does not model isolated-margin liquidation, bankruptcy price, insurance-fund handling, or exchange loss limits.
+- A negative paper balance could misrepresent what a fully collateralized isolated-margin simulation is supposed to mean.
+- Not recommended without explicitly choosing an uncollateralized accounting model.
+
+### C. Model isolated margin and liquidation (recommended research direction)
+
+- Define a fixed leverage / initial-margin rule explicitly; do not infer leverage from the 10 USDT notional.
+- Reserve initial margin and opening fees at fill. Track available balance, reserved margin, unrealized PnL, and realized balance separately.
+- Persist the contract-specific maintenance-margin tier/rate and maintenance amount, plus the applicable closing/liquidation fee rate, all with source and collection timestamp.
+- Evaluate liquidation using the exchange's documented risk/mark-price mechanics, not only M1 last-price OHLC. If a valid mark-price history is unavailable, classify the liquidation result as unresolved rather than inventing a trigger.
+- Add an idempotent `LIQUIDATED` lifecycle event and a deterministic liquidation settlement rule (bankruptcy price / residual margin treatment) that has been independently reviewed.
+- Release remaining reserved margin and apply realized PnL / fees exactly once in one atomic transaction.
+- If contract-specific margin data or mark-price evidence is missing/stale, fail closed: do not open a virtual position.
+
+This is the best direction if the goal is to simulate BingX USDT-M behavior rather than a generic unleveraged CFD-like ledger. It is not yet implementation-ready because the exact GOLD contract's tier and required market-data evidence have not been verified.
+
+## Required decisions / evidence before migration 0004
+
+1. Confirm the exact contract category and contract-specific margin schedule for `NCCOGOLD2USD-USDT`.
+2. Select the simulated leverage and initial margin rule. The previous project target of 10 USDT notional remains an exposure cap, not an implicit leverage setting.
+3. Identify an authoritative public mark-price source and collection cadence, with gap/staleness policy.
+4. Confirm maintenance-margin rate, maintenance amount, closing fee, liquidation fee, and bankruptcy-price semantics for this contract.
+5. Define whether liquidation consumes only reserved position margin and how residual/insurance-fund shortfall is represented in a paper-only ledger.
+6. Specify schema fields, event types, idempotency keys, account invariants and replay semantics.
+7. Add tests for long and short liquidation, gap-through, stale mark price, fee rounding, concurrent close/liquidation, replay, and atomic rollback before any D1 migration.
+
+## Safe interim behavior
+
+- Keep remote D1 migration 0003 unapplied and do not create migration 0004.
+- Keep collector Worker deployment and Cron cycle disabled.
+- Keep real exchange orders disabled.
+- Preserve the current atomic close rollback as a safety stop; surface it as an operational blocker, not as a successful close.
+- Do not clamp PnL to zero, silently cap losses at notional, or mutate the account balance to force a close.
+- Continue offline replay and data-quality work; reports must disclose sampled Bid/Ask proxy fills and provisional one-tick-per-side slippage.
+
+## Acceptance criteria
+
+The margin model is ready for implementation only when the exact contract inputs and source timestamps are available, the leverage/margin rule is explicit, all lifecycle transitions are idempotent and batch-atomic, and adverse LONG/SHORT paths settle without violating the selected account invariant. Passing unit tests alone does not authorize remote migration or deployment.
