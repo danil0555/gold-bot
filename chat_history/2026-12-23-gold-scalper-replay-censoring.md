@@ -47,3 +47,11 @@ Complete exact-head Mini App validation. Continue offline export/replay audit; d
 - Exact-head Collector CI [51422629965](https://github.com/danil0555/gold-bot/actions/runs/51422629965) and Mini App CI [51422629993](https://github.com/danil0555/gold-bot/actions/runs/51422629993) were still running at this checkpoint; no pass claimed.
 - This task adds regression coverage to existing validation; it does not change the replay model or trade rules. No deployment, Pages publication, remote D1 migration/export or production change.
 - Next: verify both exact-head CI runs. Then audit malformed/omitted symbol rows and completeness of dataset export metadata; do not treat synthetic tests as a real-data holdout.
+
+
+## Duplicate-key regression correction — 2026-12-23
+- First test commit `f300ac46f7496ba8fd562be0e8ef1b8053451659` correctly triggered CI but one M1 duplicate fixture was malformed (its altered close made the OHLC envelope invalid before duplicate-key detection). Collector CI [51422629965](https://github.com/danil0555/gold-bot/actions/runs/51422629965) therefore failed at the new assertion; this was a test-fixture defect, not a production replay defect.
+- Corrected the conflicting duplicate M1 fixture by changing only volume while preserving a valid OHLC envelope. Corrected test commit / exact code head: `1e729a05aaefd5319120d7c8fb58e1e44bc2ef85`.
+- Exact-head Collector CI [51422757559](https://github.com/danil0555/gold-bot/actions/runs/51422757559) SUCCESS, including all holdout/replay tests, D1/schema checks and deployment safety gates.
+- Exact-head Mini App CI [51422757603](https://github.com/danil0555/gold-bot/actions/runs/51422757603) still running at this checkpoint, during Chromium/WebKit installation; no result claimed.
+- The duplicate-key tests now exercise conflicting-but-valid M1/M5/spec rows and full report invariance under reversing all input arrays. The earlier failed test is retained transparently in CI history.
