@@ -53,7 +53,7 @@ The Mini App reads this server snapshot from the dedicated Worker. Browser-local
 
 - `0001_init.sql`: market candles and collection runs.
 - `0002_quotes.sql`: quote snapshots.
-- `0003_paper_ledger.sql`: seeded 100 USDT paper account, 10 USDT fixed position notional, forecasts, trades, event journal, contract metadata snapshots and engine-run journal.
+- `0003_paper_ledger.sql`: seeded 100 USDT paper account, 10 USDT fixed position notional, forecasts, trades, event journal, current and timestamped contract metadata, and engine-run journal.
 
 Migration 0003 is present in the repository but has NOT been applied to remote D1. The Worker code has NOT been deliberately deployed with the new paper engine. The approval-gated deployment workflow must remain unused until the code, tests, token permissions and migration plan are reviewed and the user explicitly approves the remote change. Automatic branch builds, if enabled in Cloudflare, do not imply that remote migration 0003 was applied.
 
@@ -65,3 +65,10 @@ Migration 0003 is present in the repository but has NOT been applied to remote D
 - `python3 miniapp/gold-collector/test-paper-schema.py`
 
 These tests use local in-memory SQLite to verify schema constraints, atomic ledger transitions, concurrency, stale-data guards, entry/exit sides, timeout, fees, slippage, SL-first ambiguity handling and the read-only API. They do not prove live deployment or strategy profitability.
+
+
+## Historical quote-snapshot replay
+
+`src/historical-replay.js` replays the same v1 forecast and virtual execution rules against exported D1 candle, quote and `contract_specs_history` rows. It reports forecast/observation counts, fills, NOT_FILLED, closed trades, fees, one-tick-per-side slippage, net P&L, drawdown and quote gaps. It uses only the configured GOLD symbol and timestamp-valid contract metadata.
+
+The replay is deterministic and offline. It is not yet a result from the live D1 dataset: remote migration 0003 is still unapplied, and no live historical performance claim exists. The replay intentionally uses stored one-minute Bid/Ask snapshots; it cannot infer tick-level execution or intraminute order of TP/SL events.
