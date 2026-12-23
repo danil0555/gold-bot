@@ -61,8 +61,8 @@ const ambiguousBar = {
 const neutralQuote = {
   ...secondQuote, observed_at: now + 119_000,
   collected_at: now + 120_000,
-  bid: entryCandidate.stopLoss - 0.08,
-  ask: entryCandidate.stopLoss - 0.04
+  bid: entryCandidate.takeProfit + 0.08,
+  ask: entryCandidate.takeProfit + 0.12
 };
 const replay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
@@ -73,7 +73,7 @@ assert.equal(replay.counts.closedTrades, 1);
 assert.equal(replay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
 assert.equal(replay.trades[0].exitSource, "M1_BAR_SL_FIRST_CONSERVATIVE_QUOTE_BOUND");
 assert.equal(replay.trades[0].exitExecutionSide, "BID");
-assert.equal(replay.trades[0].exitPrice, neutralQuote.bid, "ambiguous long stop uses the worse post-bar executable Bid");
+assert.equal(replay.trades[0].exitPrice, entryCandidate.stopLoss, "ambiguous bar must resolve SL-first even when the next quote is beyond TP");
 assert.equal(replay.counts.ambiguousBars, 1);
 assert.equal(replay.trades[0].entryExecutionSide, "ASK");
 assert.equal(replay.trades[0].status, "CLOSED");
@@ -83,6 +83,21 @@ assert.ok(replay.trades[0].slippageUsdt > 0);
 assert.ok(replay.performance.finalBalanceUsdt < 100);
 assert.ok(replay.counts.quoteGapsOver90s === 0);
 assert.ok(replay.limitations.some(item => item.includes("one-minute quote snapshots")));
+
+const adverseQuote = {
+  ...secondQuote, observed_at: now + 119_000,
+  collected_at: now + 120_000,
+  bid: entryCandidate.stopLoss - 0.08,
+  ask: entryCandidate.stopLoss - 0.04
+};
+const adverseReplay = replayShadowHistory({
+  m1Candles: [...m1, ambiguousBar], m5Candles: m5,
+  quotes: [firstQuote, secondQuote, adverseQuote],
+  contractSpecsHistory: [specs]
+});
+assert.equal(adverseReplay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
+assert.equal(adverseReplay.trades[0].exitPrice, adverseQuote.bid,
+  "adverse post-bar Bid must worsen the stop-level estimate");
 
 const noFee = replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
