@@ -48,3 +48,15 @@ Date: 2026-12-23
 - Previous forecast-stream unit test failures were diagnosed from job logs and fixed: TP fixture distance and stale-window fixture inputs. Do not treat the earlier red runs as final; final exact-head run is pending.
 - No live GOLD Worker routes deployed, no GitHub Pages publication, no D1 migration/collection, no virtual fills/PnL, no production runtime or DB changes. Candidate BingX symbol remains unverified live.
 - Next: verify exact-head Chromium + mobile WebKit and unit test completion; then add final UI/static assertions and update PR summary. Only after contract and execution metadata are live-verified should paper execution be enabled.
+
+
+## GOLD UI integration and release checkpoint — 2026-12-23 12:31 Europe/Moscow
+- PR #279 was merged into `research/telegram-mini-app` by squash merge. Merge commit: `ac08b0ed44521bf1cbb165587868579df9a50b37`; reviewed feature head: `46c8a9486b16c52f44e32aed0fff360677eb794b`.
+- Exact-head checks passed: Mini App browser validation #51298024592 (Chromium + mobile WebKit + static/security assertions), read-only API validation #51298024390, collector source validation #51298024777. The Chromium/WebKit test now includes the GOLD quote panel fixture and the forecast panel.
+- Added local five-minute UTC directional shadow forecasts. They use only closed 1m candles, skip missed boundaries rather than backdate, require all five future 1m bars to score a forecast, mark missing windows as DATA_GAP and exclude them from hit-rate stats. Up to 200 forecasts persist in this browser only.
+- GOLD page remains forecast-only: no virtual fills, fees, PnL, model-training claims or real orders. Existing paper-ledger/execution primitives are not yet wired into the page.
+- Release workflow `.github/workflows/miniapp-pages.yml` now combines one explicit manual approval: deploy the read-only market proxy Worker first, then publish only the required static frontend/GOLD assets. It explicitly excludes Worker source, collector source and test files from Pages artifact. The merge push did NOT deploy anything: combined release jobs #51298363936 were skipped because no publication approval marker was present.
+- Post-merge Mini App validation #51298364890 was still running at checkpoint. Separate Worker deploy job #51298363679 was skipped; no Cloudflare deployment or Pages publication occurred.
+- D1 collector is still blocked by Cloudflare D1 API authorization (code 10000); this is independent of the GOLD page release and not required for visual/market-proxy testing.
+- Candidate symbol `NCCOGOLD2USD-USDT` remains unverified against the live BingX GOLD(XAU)-USDT instrument until the updated Worker is deployed and its contract/1m candles are checked. Fail closed; do not assume XAUT fallback.
+- Next action after post-merge validation: manually dispatch the combined Mini App release workflow on `research/telegram-mini-app` with `confirm_publication=true`. It deploys the read-only Worker and only then publishes the page. Afterward verify actual contract metadata, fresh 1m candles and Bid/Ask before implementing paper fills.
