@@ -30,3 +30,16 @@ Latest code/test SHA: `498850554f56067211aae6c0449598c1cc761e88`
 - No remote D1 migration, Worker deployment, Pages publication, secrets change or production bot modification.
 - Next: implement a deterministic chronological holdout runner for explicit research exports. It must keep pre-holdout candles available only for indicator warm-up, restrict fills/exits to quotes inside the holdout interval, and report data-quality diagnostics and performance separately for development and holdout windows.
 - Running against real D1 history remains blocked until the user separately approves migration 0003 and the required research data export is available.
+
+
+## Chronological holdout runner increment
+- Added a deterministic report builder and CLI for normalized research JSON exports.
+- The split boundary is explicit. Development uses quotes strictly before it; holdout uses quotes at/after it. Both require 22 closed M1/M5 warm-up candles and timestamped contract metadata before the split.
+- Full candles/spec history is supplied to each replay, but the replay's as-of checks prevent future candle/spec leakage; execution quotes are isolated by window.
+- The report exports machine-readable summary metrics and data-quality diagnostics without including raw trades by default. It clearly labels the replay as experimental and warns not to tune against holdout.
+- Added tests for strict split, warm-up, missing data, invalid timestamps and CLI JSON export.
+- New files: `miniapp/gold-collector/src/holdout-report.js`, `miniapp/gold-collector/run-historical-holdout.mjs`, `miniapp/gold-collector/test-holdout-report.mjs`; validation workflow now runs the holdout tests.
+- Latest code/test SHA: `fe9b78eae6d17d7969e9742d95b920c3681b38c8`.
+- Exact-head collector CI run `51407951274` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51407951274
+- Mini App CI run `51407951280` remained IN_PROGRESS at this checkpoint; it is unrelated to the collector-only files changed here.
+- No D1 remote migration, deployment, Pages publication or production changes.
