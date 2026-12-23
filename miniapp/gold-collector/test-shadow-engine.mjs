@@ -115,6 +115,36 @@ sqlite.prepare("INSERT INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty,
 
 const firstRun = await runShadowEngine(d1, now);
 assert.equal(firstRun.forecastAction, "PENDING_ENTRY");
+
+// A candle that closed before now but was persisted after now is not yet
+// available to the live engine and cannot satisfy its warm-up requirement.
+const lateDbSqlite = new DatabaseSync(":memory:");
+lateDbSqlite.exec("PRAGMA foreign_keys = ON");
+for (const name of ["0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql"]) {
+  lateDbSqlite.exec(await readFile(new URL("./migrations/" + name, import.meta.url), "utf8"));
+}
+const lateDb = new D1SQLite(lateDbSqlite);
+lateDbSqlite.prepare("INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+  .run(market.specs.symbol, market.specs.contract_size, market.specs.quantity_precision,
+    market.specs.price_precision, market.specs.maker_fee_rate, market.specs.taker_fee_rate,
+    market.specs.min_quantity, market.specs.min_notional_usdt, market.specs.collected_at);
+for (const candle of [...market.m1, ...market.m5]) {
+  const delayed = candle.open_time === market.m1.at(-1).open_time ||
+    candle.open_time === market.m5.at(-1).open_time;
+  const collectedAt = delayed ? now + 1 : candle.collected_at;
+  lateDbSqlite.prepare("INSERT INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(candle.symbol, candle.interval, candle.open_time, candle.open, candle.high,
+      candle.low, candle.close, candle.volume, collectedAt);
+}
+lateDbSqlite.prepare("INSERT INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+  .run(market.quote.symbol, market.quote.observed_at, market.quote.bid, market.quote.ask,
+    market.quote.bid_qty, market.quote.ask_qty, market.quote.collected_at);
+const delayedRun = await runShadowEngine(lateDb, now);
+assert.equal(delayedRun.forecastAction, "NO_SETUP",
+  "live engine must exclude closed candles not yet collected at decision time");
+assert.equal(lateDbSqlite.prepare("SELECT COUNT(*) AS n FROM paper_forecasts").get().n, 0);
+lateDbSqlite.close();
+
 const pending = sqlite.prepare("SELECT * FROM paper_trades WHERE status = 'PENDING_ENTRY'").get();
 assert.ok(pending);
 assert.equal(pending.model_version, "gold-shadow-v1");
