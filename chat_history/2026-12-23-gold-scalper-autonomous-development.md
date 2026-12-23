@@ -80,3 +80,13 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Cloudflare Preview build for PR #295: `fa1ab20c-f0df-4587-b04a-21059a903062`, FAILED / Not deployed. Cause remains unknown; inspect its logs before changing configuration.
 - No remote D1 migration 0003, Worker deployment, Pages publication, main-branch change, FadeHost change or real trading operation was performed. The deployed Worker remains an older version; merged research code is not live.
 - Next: verify historical replay harness presence, continue isolated test hardening, and wait for Cloudflare build logs. Deployment/migration require separate explicit authorization.
+
+
+## PR #296 — post-entry M1 barrier alignment — 2026-12-23
+- Reviewed the paper-cycle TP/SL candle selection and found that flooring the exchange entry time to the minute admitted the candle that began before an intra-minute fill. Its high/low could include pre-entry price movement and falsely close a newly opened virtual position.
+- Changed the first eligible candle boundary to the ceiling of the exchange entry timestamp to the next M1 open; only candles with `open_time >= expectedFirstOpen` are evaluated. Exact minute-boundary entries still evaluate that minute; intra-minute entries begin with the next complete minute.
+- Added regression coverage: containing candle crosses both TP and SL but is ignored; the next full candle is evaluated and can trigger TP. Existing exchange-clock-skew test remains.
+- PR #296: https://github.com/danil0555/gold-bot/pull/296; exact head `7a3694c3dada1b180beaf9d088d3eb62977dc7b2`; squash merge SHA `6d400147fc5b6d737f17bbf780d2ea6db70b4920`, target `research/telegram-mini-app`.
+- Exact-head CI: Collector #51373872849 SUCCESS; read-only API #51373872944 SUCCESS; Mini App #51373873047 SUCCESS. Browser tests passed Chromium and mobile WebKit. Live proxy smoke was skipped.
+- No Worker deployment, remote D1 migration, Pages publication, main/FadeHost/production DB change, secret change, private API call or real order.
+- Next: deterministic historical replay harness with provenance-aware fixtures and explicit sparse-quote limitations; adversarial D1 failure/concurrency tests; inspect Cloudflare Preview logs before any config changes. Migration 0003 and Worker deployment remain approval-gated.
