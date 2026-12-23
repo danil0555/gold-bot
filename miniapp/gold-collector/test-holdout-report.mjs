@@ -54,7 +54,7 @@ assert.ok(report.interpretation.some(line => line.includes("Do not tune paramete
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.slice(-10), m5Candles: m5Candles.slice(-10),
   quotes, contractSpecsHistory
-}, boundary), /lacks 22 closed M1\/M5 warm-up candles/);
+}, boundary), /lacks 22 recent continuous closed M1\/M5 warm-up candles/);
 
 // A raw row count is not enough: the live engine needs a fresh, continuous
 // tail of closed candles at the holdout boundary.
