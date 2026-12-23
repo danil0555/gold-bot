@@ -95,7 +95,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 }, boundary), /both development and holdout windows/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
-}, "not-a-date"), /epoch milliseconds or ISO-8601/);
+}, "not-a-date"), /positive safe-integer epoch millisecond timestamp/);
 for (const invalidBoundary of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "1.5"]) {
   assert.throws(() => buildChronologicalHoldoutReport({
     m1Candles, m5Candles, quotes, contractSpecsHistory
