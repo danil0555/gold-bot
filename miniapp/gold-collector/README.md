@@ -44,7 +44,7 @@ This is an experimental candidate model, not a validated trading strategy. It ha
 
 - `GET /health`: service status.
 - `GET /api/v1/paper/snapshot?limit=30`: virtual account, active trade, recent forecasts/trades and aggregate statistics.
-- CORS is allowed only for `https://danil0555.github.io`.
+- CORS is allowed for `https://danil0555.github.io` and loopback origins (`localhost` / `127.0.0.1`) for local browser testing only.
 - Public API exposes GET/OPTIONS only. No public forecast/trade mutation endpoint exists.
 
 The Mini App reads this server snapshot from the dedicated Worker. Browser-local forecast previews remain separately labelled and are not the source of truth for virtual balance or execution.
