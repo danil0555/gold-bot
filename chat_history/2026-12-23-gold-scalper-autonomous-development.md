@@ -326,3 +326,13 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Opened PR #312 against `research/telegram-mini-app`: https://github.com/danil0555/gold-bot/pull/312. It is test-only and unmerged. At the time of this checkpoint, GitHub had not returned any workflow runs or combined status checks for the exact head; do not treat the test as CI-passed.
 - The previous adverse-loss regression remains on the base branch at `ca4eed1b9ca5430a385bd8b88cc0862aa6c1d4c5`; PR #311 was closed unmerged because it contained no commits beyond the already-updated base.
 - No D1 migration, Worker deployment, Pages publication, main/FadeHost/production DB change or real trading. Account-deficit policy remains unresolved and is not changed by these tests.
+
+
+## 2026-12-24 — PR #312 exact-head validation started
+- Exact PR-head workflow runs have now appeared for `7894f6458940ca289edc641c3d613764078a7a3f`:
+  - GOLD shadow collector validation #51452120497 — SUCCESS, including collector source, D1 migrations/persistent ledger and deployment workflow safety-gate validation.
+  - Mini App read-only API validation #51452120442 — SUCCESS, including JS syntax and read-only Worker tests.
+  - Mini App prototype validation #51452120416 — IN_PROGRESS; browser installation is still running, Chromium and mobile WebKit tests have not yet started.
+  - Static preview #51452120418 — build in progress at artifact upload; publication step has not run.
+- These results are for PR #312 head, which includes both adverse-loss rollback and injected mid-batch rollback tests. Collector validation passing is good evidence, but the workflow log/step summary does not yet expose the individual test assertion output; wait for the full Mini App validation and inspect collector logs if needed before claiming every regression assertion was exercised.
+- PR #312 remains open and unmerged. No D1 migration, Worker deployment, Pages publication, main/FadeHost/production DB change or real trading.
