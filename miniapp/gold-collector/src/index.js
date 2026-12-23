@@ -1,6 +1,6 @@
 import { runShadowEngine } from "./shadow-engine.js";
 import { getPaperSnapshot } from "./paper-store.js";
-import { parseHistoryExportParams, exportHistoricalDataset } from "./history-export.js";
+import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./history-export.js";
 import { fetchBingx } from "./bingx-client.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
@@ -115,6 +115,10 @@ async function collect(env) {
     if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
     rows.push(...parsed);
   }
+  const completedAt = Date.now();
+  if (completedAt - now > MAX_COLLECTION_RUN_MS) {
+    throw new Error("collection_run_duration_exceeded");
+  }
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
@@ -145,7 +149,7 @@ async function collect(env) {
   const contractSpecsHistoryPersisted = contractSpecs && contractSpecsHistoryTable ? 1 : 0;
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1,
+  ).bind(crypto.randomUUID(), now, completedAt, "success", rows.length, 1,
     contractSpecsPersisted, contractSpecsHistoryPersisted));
   await env.GOLD_RESEARCH_DB.batch(statements);
   return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecsPersisted, contract_specs_history_persisted: contractSpecsHistoryPersisted, collected_at: new Date(now).toISOString() };
