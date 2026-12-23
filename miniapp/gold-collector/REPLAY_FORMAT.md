@@ -41,3 +41,13 @@ Input is bounded to 32 MiB, 12,000 M1 rows, 2,500 M5 rows and 12,000 quote rows.
 A one-minute Bid/Ask snapshot is not a tick stream and cannot establish queue position, executable depth, intraminute spread path, latency, market impact, or exchange-confirmed fills. M1 OHLC barrier detection is a conservative label, not a reconstruction of the exact tick path. The one-tick-per-side slippage parameter is a provisional assumption and must be sensitivity-tested.
 
 Do not interpret a successful deterministic fixture test as a historical performance result. Only replay reports produced from provenance-preserving real data can be used for research, and profitability claims require independent chronological out-of-sample validation.
+
+## Cost sensitivity report
+
+Every replay report includes a `costSensitivity` array with deterministic scenarios:
+- `BASE`: configured taker fee and one tick of provisional slippage per side.
+- `FEE_1_5X` and `FEE_2X`: higher taker-fee assumptions.
+- `SLIPPAGE_2_TICKS` and `SLIPPAGE_3_TICKS`: larger per-side slippage assumptions.
+- `STRESS_2X_FEE_3_TICKS`: combined conservative stress case.
+
+Each scenario reports gross PnL, fees, slippage, total costs, net PnL and net profit factor. These are deterministic what-if calculations over the same recorded fills; they do not model changed fills, order-book depth, spread widening, market impact, or path-dependent entry/exit changes. They are sensitivity checks, not independent historical performance evidence or a claim that any scenario matches actual exchange execution.

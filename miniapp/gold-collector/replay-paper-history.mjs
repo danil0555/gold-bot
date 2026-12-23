@@ -101,6 +101,58 @@ export function calculateNetProfitFactor(trades) {
   return loss > 0 ? profit / loss : null;
 }
 
+export function calculateCostSensitivity(trades, contractSpecs) {
+  if (!Array.isArray(trades) || !contractSpecs ||
+      !Number.isFinite(Number(contractSpecs.taker_fee_rate)) ||
+      Number(contractSpecs.taker_fee_rate) < 0 ||
+      !Number.isInteger(Number(contractSpecs.price_precision)) ||
+      Number(contractSpecs.price_precision) < 0 || Number(contractSpecs.price_precision) > 12) {
+    throw new TypeError("invalid_cost_sensitivity_inputs");
+  }
+  const closed = trades.filter(t => t?.status === "CLOSED");
+  const tick = 10 ** -Number(contractSpecs.price_precision);
+  const feeRate = Number(contractSpecs.taker_fee_rate);
+  const scenarios = [
+    { id: "BASE", feeMultiplier: 1, ticksPerSide: 1 },
+    { id: "FEE_1_5X", feeMultiplier: 1.5, ticksPerSide: 1 },
+    { id: "FEE_2X", feeMultiplier: 2, ticksPerSide: 1 },
+    { id: "SLIPPAGE_2_TICKS", feeMultiplier: 1, ticksPerSide: 2 },
+    { id: "SLIPPAGE_3_TICKS", feeMultiplier: 1, ticksPerSide: 3 },
+    { id: "STRESS_2X_FEE_3_TICKS", feeMultiplier: 2, ticksPerSide: 3 }
+  ];
+  return scenarios.map(scenario => {
+    let gross = 0, fees = 0, slippage = 0;
+    for (const trade of closed) {
+      const multiplier = Number(trade.actualNotionalUsdt) / Number(trade.entryPrice);
+      if (![trade.grossPnlUsdt, trade.entryPrice, trade.exitPrice, multiplier].every(Number.isFinite) ||
+          Number(trade.entryPrice) <= 0 || Number(trade.exitPrice) <= 0 || multiplier <= 0) {
+        throw new TypeError("closed_trade_missing_cost_sensitivity_fields");
+      }
+      gross += Number(trade.grossPnlUsdt);
+      fees += (Number(trade.entryPrice) + Number(trade.exitPrice)) * multiplier *
+        feeRate * scenario.feeMultiplier;
+      slippage += tick * multiplier * 2 * scenario.ticksPerSide;
+    }
+    return {
+      id: scenario.id, feeMultiplier: scenario.feeMultiplier,
+      slippageTicksPerSide: scenario.ticksPerSide,
+      closedTrades: closed.length, grossPnlUsdt: gross,
+      feesUsdt: fees, slippageUsdt: slippage,
+      totalCostsUsdt: fees + slippage,
+      netPnlUsdt: gross - fees - slippage,
+      profitFactor: calculateNetProfitFactor(closed.map(t => ({
+        status: "CLOSED",
+        netPnlUsdt: Number(t.grossPnlUsdt) -
+          (Number(t.entryPrice) + Number(t.exitPrice)) *
+            (Number(t.actualNotionalUsdt) / Number(t.entryPrice)) *
+            feeRate * scenario.feeMultiplier -
+          tick * (Number(t.actualNotionalUsdt) / Number(t.entryPrice)) * 2 *
+            scenario.ticksPerSide
+      })))
+    };
+  });
+}
+
 export function replayGoldScalper(input) {
   const { end, specs } = validateReplayFixture(input);
   const m1 = input.candlesM1;
@@ -236,6 +288,7 @@ export function replayGoldScalper(input) {
     pendingEntries: trades.filter(t=>t.status==="PENDING_UNRESOLVED").length,
     netPnlUsdt: closed.reduce((s,t)=>s+t.netPnlUsdt,0),
     netProfitFactor: calculateNetProfitFactor(closed),
+    costSensitivity: calculateCostSensitivity(trades, specs),
     forecasts, trades
   };
 }
