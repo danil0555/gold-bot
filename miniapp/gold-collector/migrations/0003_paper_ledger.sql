@@ -144,3 +144,17 @@ CREATE TABLE IF NOT EXISTS contract_specs (
 );
 CREATE INDEX IF NOT EXISTS idx_contract_specs_collected
   ON contract_specs(collected_at DESC);
+
+
+-- Auditable minute-by-minute shadow-engine decisions.
+CREATE TABLE IF NOT EXISTS paper_engine_runs (
+  run_id TEXT PRIMARY KEY,
+  started_at INTEGER NOT NULL,
+  completed_at INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('ok', 'skipped', 'error')),
+  trade_action TEXT,
+  forecast_action TEXT,
+  data_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_paper_engine_runs_started
+  ON paper_engine_runs(started_at DESC);
