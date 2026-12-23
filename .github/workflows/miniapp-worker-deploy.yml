@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   deploy:
+    environment:
+      name: miniapp-worker-production
     if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_worker_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15

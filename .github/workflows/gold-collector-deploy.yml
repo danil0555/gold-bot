@@ -19,7 +19,7 @@ jobs:
       name: miniapp-worker-production
     steps:
       - name: Checkout isolated GOLD feature branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: feature/gold-scalper-module
@@ -30,7 +30,10 @@ jobs:
           node miniapp/gold-collector/test.mjs
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
-          ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
+          if grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml; then
+            echo "::error::Replace all deployment placeholders before deploying"
+            exit 1
+          fi
           grep -q 'crons = \["\*/5 \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
 
       - name: Require Cloudflare credentials without printing them
@@ -42,7 +45,7 @@ jobs:
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
 
       - name: Apply isolated D1 migration
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -51,7 +54,7 @@ jobs:
           command: d1 migrations apply gold-scalper-research --remote
 
       - name: Deploy isolated scheduled collector
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -62,6 +65,7 @@ jobs:
       - name: Verify collector health endpoint
         run: |
           for attempt in 1 2 3 4 5; do
+            echo "Health check attempt ${attempt}/5"
             if curl --fail --silent --show-error https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health; then
               exit 0
             fi
