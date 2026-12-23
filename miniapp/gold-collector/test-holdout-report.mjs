@@ -172,7 +172,7 @@ assert.throws(() => buildReport({
   contractSpecsHistory: [{
     ...contractSpecsHistory[54], collected_at: boundary - 6 * 60_000
   }]
-}, boundary), /fresh valid contract metadata/);
+}, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
 }, boundary), /both development and holdout windows/);
