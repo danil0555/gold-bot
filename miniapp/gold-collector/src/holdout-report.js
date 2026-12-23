@@ -19,12 +19,79 @@ function summary(result) {
   };
 }
 
+function validateNormalizedRows(dataset) {
+  const symbolRows = key => dataset[key].filter(row => row?.symbol === SYMBOL);
+  const candles = [
+    ...symbolRows("m1Candles").map(row => ({ row, interval: "1m", step: 60_000 })),
+    ...symbolRows("m5Candles").map(row => ({ row, interval: "5m", step: 300_000 }))
+  ];
+  const candleKeys = new Set();
+  for (const { row, interval, step } of candles) {
+    const openTime = Number(row.open_time), collectedAt = Number(row.collected_at);
+    const open = Number(row.open), high = Number(row.high);
+    const low = Number(row.low), close = Number(row.close), volume = Number(row.volume);
+    const key = interval + ":" + openTime;
+    if (row.interval !== interval || !Number.isSafeInteger(openTime) ||
+        openTime <= 0 || openTime % step !== 0 ||
+        !Number.isSafeInteger(collectedAt) || collectedAt < openTime + step ||
+        ![open, high, low, close, volume].every(Number.isFinite) ||
+        open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0 ||
+        high < Math.max(open, low, close) || low > Math.min(open, high, close)) {
+      throw new TypeError("normalized candle row is invalid for " + interval);
+    }
+    if (candleKeys.has(key)) throw new TypeError("duplicate normalized candle timestamp: " + key);
+    candleKeys.add(key);
+  }
+
+  const quoteTimes = new Set(), observedTimes = new Set();
+  for (const row of symbolRows("quotes")) {
+    const collectedAt = Number(row.collected_at), observedAt = Number(row.observed_at);
+    const bid = Number(row.bid), ask = Number(row.ask);
+    const bidQty = Number(row.bid_qty), askQty = Number(row.ask_qty);
+    if (!Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
+        !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
+        observedAt > collectedAt + 5000 || collectedAt - observedAt > 15_000 ||
+        ![bid, ask, bidQty, askQty].every(Number.isFinite) ||
+        bid <= 0 || ask <= bid || bidQty <= 0 || askQty <= 0) {
+      throw new TypeError("normalized quote row is invalid");
+    }
+    if (quoteTimes.has(collectedAt) || observedTimes.has(observedAt)) {
+      throw new TypeError("duplicate normalized quote timestamp");
+    }
+    quoteTimes.add(collectedAt);
+    observedTimes.add(observedAt);
+  }
+
+  const specTimes = new Set();
+  for (const row of symbolRows("contractSpecsHistory")) {
+    const collectedAt = Number(row.collected_at);
+    const contractSize = Number(row.contract_size);
+    const quantityPrecision = Number(row.quantity_precision);
+    const pricePrecision = Number(row.price_precision);
+    const minQuantity = Number(row.min_quantity);
+    const minNotional = Number(row.min_notional_usdt);
+    const fee = row.taker_fee_rate == null ? null : Number(row.taker_fee_rate);
+    if (!Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
+        !Number.isFinite(contractSize) || contractSize <= 0 ||
+        !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
+        !Number.isInteger(pricePrecision) || pricePrecision < 0 || pricePrecision > 12 ||
+        !Number.isFinite(minQuantity) || minQuantity <= 0 ||
+        !Number.isFinite(minNotional) || minNotional <= 0 ||
+        (fee !== null && (!Number.isFinite(fee) || fee < 0))) {
+      throw new TypeError("normalized contract metadata row is invalid");
+    }
+    if (specTimes.has(collectedAt)) throw new TypeError("duplicate normalized contract metadata timestamp");
+    specTimes.add(collectedAt);
+  }
+}
+
 export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (!dataset || typeof dataset !== "object" ||
       !REQUIRED_ARRAYS.every(key => Array.isArray(dataset[key]))) {
     throw new TypeError("dataset must contain m1Candles, m5Candles, quotes and contractSpecsHistory arrays");
   }
   const boundary = timestamp(holdoutStart);
+  validateNormalizedRows(dataset);
   const quotes = dataset.quotes
     .filter(row => row.symbol === SYMBOL)
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
