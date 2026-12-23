@@ -42,7 +42,7 @@ Work is restricted to feature/gold-scalper-integrated, miniapp/gold-collector/**
 Snapshot contract specs into each virtual trade and derive rounded quantity from contract size/precision. Then implement the scheduled five-minute shadow engine and read-only state/history API. The new D1 migration remains unapplied remotely.
 
 
-## Integration and server-cycle checkpoint — 2026-12-23 17:30 UTC
+## Integration and server-cycle checkpoint — 2026-12-23 17:30 UTC+3
 - Created `feature/gold-scalper-integrated` directly from the current `research/telegram-mini-app` head. This avoids the divergent 219-commit branch history and preserves the newer chart, performance, and position-monitor UI already on the research branch.
 - Opened PR #291: https://github.com/danil0555/gold-bot/pull/291. Closed PR #290 as a divergent duplicate; no changes from #290 were merged. PR #291 is clean against the research base. It does not target `main`.
 - Added `src/paper-cycle.js` and wired it after successful collection in the Worker Cron. Forecast IDs are anchored to the last closed M1 candle's close boundary (not cron wall-clock timing), require current continuous M5, and are idempotent.
