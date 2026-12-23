@@ -116,17 +116,17 @@ jobs:
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-scalper-preview-pages.yml")'
+          python - <<'PY'
+          from pathlib import Path
           preview = Path(".github/workflows/gold-scalper-preview-pages.yml").read_text()
           assert "inputs.confirm_gold_scalper_preview == true" in preview
-          assert "Verify live GOLD contract and closed 1m candles" in preview
-          assert "/api/v1/gold/contract" in preview and "/api/v1/gold/klines?interval=1m&limit=60" in preview
           assert "default: false" in preview
           assert "refs/heads/feature/gold-scalper-module" in preview
           assert "[publish-approved-gold-preview]" in preview
           assert "test ! -e _site/gold-collector" in preview and "test ! -e _site/worker" in preview
           assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in preview
-          python - <<'PY'
-          from pathlib import Path
+          assert "Verify live GOLD contract and closed 1m candles" in preview
+          assert "/api/v1/gold/contract" in preview and "/api/v1/gold/klines?interval=1m&limit=60" in preview
           from html.parser import HTMLParser
           import re
           root = Path("miniapp")
