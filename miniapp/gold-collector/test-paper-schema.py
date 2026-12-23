@@ -23,6 +23,18 @@ specs = db.execute(
 ).fetchone()
 assert specs == (1.0, 4, 2, 0.0005), specs
 
+run_columns = {row[1] for row in db.execute("PRAGMA table_info(collection_runs)")}
+assert {"contract_specs_seen", "contract_specs_history_seen"} <= run_columns
+db.execute("""INSERT INTO collection_runs
+    (run_id, started_at, completed_at, status, candles_seen, quotes_seen,
+     contract_specs_seen, contract_specs_history_seen)
+    VALUES ('run-1', 1000, 2000, 'success', 56, 1, 1, 1)""")
+run_counts = db.execute(
+    "SELECT candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen "
+    "FROM collection_runs WHERE run_id='run-1'"
+).fetchone()
+assert run_counts == (56, 1, 1, 1), run_counts
+
 db.execute("""INSERT INTO contract_specs_history
     (symbol, collected_at, contract_size, quantity_precision, price_precision,
      maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt)
