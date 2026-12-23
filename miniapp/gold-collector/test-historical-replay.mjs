@@ -39,6 +39,21 @@ assert.equal(first.forecasts[0].status, "PENDING_ENTRY");
 assert.equal(first.counts.openAtEnd, 1);
 assert.equal(first.performance.finalBalanceUsdt, 100);
 
+// Late-persisted closed candles were not available at the earlier decision
+// timestamp and must not enter indicator warm-up or candidate generation.
+const lateM1 = m1.map((row, index) => index === m1.length - 1
+  ? { ...row, collected_at: now + 1 } : row);
+const lateM5 = m5.map((row, index) => index === m5.length - 1
+  ? { ...row, collected_at: now + 1 } : row);
+const noLookahead = replayShadowHistory({
+  m1Candles: lateM1, m5Candles: lateM5,
+  quotes: [firstQuote], contractSpecsHistory: [specs]
+});
+assert.equal(noLookahead.counts.candidates, 0,
+  "replay must not use candles collected after the decision timestamp");
+assert.equal(noLookahead.counts.filledTrades, 0);
+
+
 const secondQuote = {
   ...firstQuote, observed_at: now + 59_000,
   collected_at: now + 60_000
