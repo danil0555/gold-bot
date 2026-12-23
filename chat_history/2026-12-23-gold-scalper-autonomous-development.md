@@ -304,3 +304,8 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Inspected failed Mini App validation #51406430011 for PR #308 at `595b0cba4cce8fbc7a16835f311bccd0f7836e31`: Chromium and mobile WebKit passed; failure was the static/security step invoking Ruby, which is absent from the official Playwright container (`ruby: not found`, exit 127).
 - Updated only `.github/workflows/miniapp-validation.yml` on PR branch `ci/playwright-prebuilt-container` to install Ruby before the existing YAML validation. New PR head: `551b0ca43a975fc7fe6da536619d7316c11f2355`.
 - Retry Mini App validation #51450805489 is IN_PROGRESS at container initialization; static preview PR workflow #51450805377 is pending. No exact-head green result yet; PR #308 remains open and must not be merged until checks pass. Cloudflare preview failure at old head remains separate and unresolved.
+
+## 2026-12-24 — PR #308 second CI dependency fix
+- Retry #51450805489 at `551b0ca43a975fc7fe6da536619d7316c11f2355`: Chromium/WebKit and JS tests passed; Ruby install succeeded, but static contract validation then failed because `python` was absent from the Playwright container (`python: not found`, exit 127).
+- Updated PR #308 CI to install `ruby python3 python-is-python3` in the same tool-install step. New head `842f2d1face244f278ea4d9c8378c6a2c524988b`.
+- Exact-head validation #51451075592 is now IN_PROGRESS (container initialization at last check); static preview #51451075489 pending. Do not merge until validation succeeds. This is a CI image dependency issue, not an app runtime failure. No deployments or production changes.
