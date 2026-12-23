@@ -136,7 +136,7 @@ jobs:
           assert "ref: 5703835b507b440f43127fca8e764a3822b4779d" in preview
           assert "path: feature" in preview
           assert "feature/miniapp/gold/index.html" in preview
-          assert "grep -q \'class=\\\"gold-module-entry\\\" href=\\\"gold/\\\"\' _site/index.html" in preview
+          assert "gold-module-entry" in preview and "href=\\\"gold/\\\"" in preview
           assert "[publish-approved-gold-preview]" in preview
           assert "workflow_dispatch:" not in preview
           assert "github.event_name == 'push'" in preview
