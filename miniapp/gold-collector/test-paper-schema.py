@@ -22,6 +22,8 @@ specs = db.execute(
     "FROM contract_specs WHERE symbol = 'NCCOGOLD2USD-USDT'"
 ).fetchone()
 assert specs == (1.0, 4, 2, 0.0005), specs
+trade_columns = {row[1] for row in db.execute("PRAGMA table_info(paper_trades)")}
+assert "entry_observed_at" in trade_columns, trade_columns
 
 forecast_sql = """INSERT INTO paper_forecasts (
     forecast_id, created_at, expires_at, side, status,
