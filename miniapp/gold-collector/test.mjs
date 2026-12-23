@@ -114,6 +114,6 @@ const transientResult = await fetchBingx("https://open-api.bingx.com/openApi/swa
 });
 assert.deepEqual(transientResult, { ok: true });
 assert.equal(transientCalls, 3, "transient 100500 gets at most two retries");
-assert.deepEqual(transientDelays, [125, 250], "transient retries use bounded exponential delay plus jitter");
+assert.deepEqual(transientDelays, [250, 500], "transient retries use bounded exponential delay plus jitter");
 
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
