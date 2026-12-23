@@ -402,6 +402,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   }));
   const developmentQuotes = quotesWithDecisionAt.filter(row => row.decision_at < boundary);
   const holdoutQuotes = quotesWithDecisionAt.filter(row => row.decision_at >= boundary);
+  const developmentRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) < boundary);
+  const holdoutRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) >= boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
@@ -478,8 +480,12 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     initialBalanceUsdt,
     positionNotionalUsdt
   };
-  const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
-  const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
+  const development = replayShadowHistory({
+    ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns
+  });
+  const holdout = replayShadowHistory({
+    ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns
+  });
   return {
     reportVersion: "gold-scalper-chronological-holdout-v5",
     symbol: SYMBOL,
