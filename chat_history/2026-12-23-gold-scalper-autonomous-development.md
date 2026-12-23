@@ -19,14 +19,21 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 - Added miniapp/gold-collector/test-paper-schema.py.
   - Applies migrations 0001–0003 in an in-memory SQLite database.
   - Verifies account defaults, active-trade uniqueness, event-key idempotency and SQLite integrity.
-- Updated validation workflow and manual deploy preflight to run the new schema test.
-- Added implementation plan at planned_tasks/gold-scalper-autonomous-plan.md.
+- Added miniapp/gold-collector/src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and snapshot methods. Execution sides and quantity are derived by the server; insufficient balance is rejected; duplicate closes cannot apply P&L twice.
+- Added miniapp/gold-collector/test-paper-store.mjs, an integration suite using Node 22 node:sqlite to test real SQLite transaction behavior for the D1 repository.
+- Updated validation workflow and manual deploy preflight to syntax-check the repository and run both schema and repository tests.
+- Added implementation plan at planned_tasks/gold-scaler-autonomous-plan.md.
 
 ## Safety / deployment
 - No remote D1 migration was applied.
-- No Worker deployment was triggered.
+- The protected deployment workflow was skipped by its approval gate; no deliberate manual deployment was triggered. Cloudflare Builds may still auto-build the configured branch, but the new repository module is not imported by the live collector yet.
 - No Pages publication or production changes.
 - The new migration will be applied only by the separately approval-gated D1 migration workflow, not by the code commit itself.
 
+## CI evidence
+- Run #79: https://github.com/danil0555/gold-bot/actions/runs/51353677211 — success; repository integration tests and schema checks passed.
+- Run #80: https://github.com/danil0555/gold-bot/actions/runs/51353695623 — success at exact head SHA eaec8912cf43e0f7ae48d643b1202c947342676b.
+- Run #80's deploy workflow was skipped by the explicit manual-approval gate.
+
 ## Next
-Implement the D1 repository with atomic/idempotent state transitions and concurrency tests. Then wire the scheduled shadow engine to closed candles and fresh quote guards.
+Add adversarial duplicate-invocation/concurrency tests, then implement the scheduled five-minute shadow engine and read-only state/history API. The new D1 migration remains unapplied remotely.
