@@ -32,3 +32,9 @@ Date: 2026-12-24 (UTC+3)
 2. Check the published `https://danil0555.github.io/gold-bot/gold/` page on mobile; select 4H and confirm candles render.
 3. If 4H fails, inspect the browser network response and Worker logs before changing code. Do not infer success solely from the Wrangler deployment job.
 4. Keep all trading execution disabled; no D1 migration or virtual-ledger activation without separate explicit approval.
+
+
+## Follow-up — static Pages publication
+- Marker-triggered static-only Pages workflow #51444270878 completed SUCCESS on commit `969d4cf14881e95e1184a9e18c9bd7a7a57fe239`. The live GOLD contract/fresh M1 preflight, static build, artifact upload and `actions/deploy-pages` step all passed. The published URL is `https://danil0555.github.io/gold-bot/gold/`.
+- Index correction commit: `4c22929fb70850735c9432454fb73ba726e351f1`.
+- Direct external HTTP validation of the 4H candle payload remains outstanding; deployment success alone is not proof of a successful 4H response in the user's browser.
