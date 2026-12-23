@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
@@ -72,4 +73,47 @@ const writeAttempt = await worker.fetch(new Request("https://collector.example/a
 assert.equal(writeAttempt.status, 404, "public API must not expose mutation methods");
 const missing = await worker.fetch(new Request("https://collector.example/"));
 assert.equal(missing.status, 404);
+
+resetBingxCooldownsForTests();
+let fakeNow = 1_800_000_000_000;
+let rateLimitCalls = 0;
+const rateLimitedFetch = async () => {
+  rateLimitCalls++;
+  return new Response(JSON.stringify({
+    code: 100410,
+    msg: "Rate limit exceeded. Please retry after " + (fakeNow + 179_000) + " (in 179s)."
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+};
+await assert.rejects(
+  () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=NCCOGOLD2USD-USDT", {
+    fetchImpl: rateLimitedFetch, now: () => fakeNow, sleep: async () => {}, random: () => 0
+  }),
+  error => error.code === 100410 && error.retryAt === fakeNow + 300_000
+);
+assert.equal(rateLimitCalls, 1, "100410 must not be retried inside the same invocation");
+await assert.rejects(
+  () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=OTHER", {
+    fetchImpl: rateLimitedFetch, now: () => fakeNow + 60_000, sleep: async () => {}, random: () => 0
+  }),
+  error => error.code === 100410 && error.retryAt === fakeNow + 300_000
+);
+assert.equal(rateLimitCalls, 1, "endpoint cooldown must suppress subsequent scheduled requests within the isolate");
+resetBingxCooldownsForTests();
+
+let transientCalls = 0;
+const transientDelays = [];
+const transientFetch = async () => {
+  transientCalls++;
+  return new Response(JSON.stringify(transientCalls < 3
+    ? { code: 100500, msg: "system busy" }
+    : { code: 0, data: { ok: true } }), { status: 200 });
+};
+const transientResult = await fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/contracts", {
+  fetchImpl: transientFetch, now: () => fakeNow,
+  sleep: async ms => transientDelays.push(ms), random: () => 0.5
+});
+assert.deepEqual(transientResult, { ok: true });
+assert.equal(transientCalls, 3, "transient 100500 gets at most two retries");
+assert.deepEqual(transientDelays, [125, 250], "transient retries use bounded exponential delay plus jitter");
+
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
