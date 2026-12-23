@@ -106,3 +106,18 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 3. Obtain the latest Cloudflare Preview build log (PR #295 build above) before proposing a configuration/code correction; do not guess the failure cause.
 4. Keep remote migration 0003 and Worker deployment blocked until a separate explicit user approval and reviewed deployment plan.
 5. Accumulate sufficiently dense execution data before any meaningful fill/slippage or profitability conclusion; minute quote snapshots alone are insufficient.
+
+
+## 2026-12-23 autonomous continuation — PR #296 merged
+- PR #296 merged by squash into `research/telegram-mini-app`; exact head `7a3694c3dada1b180beaf9d088d3eb62977dc7b2`, merge SHA `6d400147fc5b6d737f17bbf780d2ea6db70b4920`.
+- Fix: TP/SL barrier scan now begins at the first M1 candle whose open timestamp is at or after the exchange entry timestamp (`ceil(entry_observed_at / 60s) * 60s`). The candle containing an intra-minute entry is excluded because its OHLC may include pre-entry movement.
+- Regression tests cover an intra-minute entry whose containing candle crosses both barriers (must be ignored), then a following complete M1 candle that validly triggers TP. Exchange timestamp, not Worker clock, remains authoritative.
+- Exact-head CI all passed: Collector #51373872849 SUCCESS; read-only API #51373872944 SUCCESS; Mini App prototype #51373873047 SUCCESS. Chromium and mobile WebKit passed. Live deployed-proxy smoke step was skipped; this is not evidence of live Worker health.
+- Research branch only. No main, FadeHost, production DB, remote D1 migration 0003, Worker deploy, Pages publish, secrets, private API or real orders changed.
+
+## Next ordered work
+1. Inspect the research tree and build a deterministic historical replay harness with explicit data provenance, candle/quote limitations, and reproducible fixtures; do not treat one-minute quote snapshots as tick-level fills.
+2. Add adversarial failure-injection tests around D1 batch failures, overlapping scheduled invocations, and idempotent fill/close behavior.
+3. Diagnose the latest Cloudflare Preview failure only from its actual build log; do not infer a cause from GitHub CI.
+4. Keep remote migration 0003 and Worker deployment blocked pending a separate explicit approval and reviewed plan.
+5. Keep OOS/walk-forward validation separate from implementation tests; make no profitability claim without independent holdout evidence.
