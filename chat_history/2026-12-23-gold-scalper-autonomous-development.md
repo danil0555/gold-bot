@@ -388,3 +388,14 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
   - Collector deployment #51456218004 SKIPPED (manual approval gate); combined Worker/Mini App deploy #51456217807 SKIPPED (manual approval gates).
 - The new Root directory setting has not yet been independently confirmed by a fresh Cloudflare build. Previous Cloudflare error was Wrangler command npx wrangler preview missing [previews]; the Production branch feature/gold-scalper-module also still has an older wrangler.toml without [previews]. Do not change Production branch or trigger any collector preview/deployment without a deliberate safe plan.
 - No D1 migration 0003, collector Worker deployment, Pages publication, main/FadeHost/production DB change or real exchange orders. Account-deficit/margin/liquidation policy remains unresolved and blocks paper-cycle activation.
+
+
+## 2026-12-24 — GOLD chart terminal visual upgrade (PR #314)
+- User asked to make the chart more legible and informative: price was not obvious, with missing/weak grid and no clear current-price location.
+- Opened PR #314: https://github.com/danil0555/gold-bot/pull/314; branch `feature/gold-chart-terminal-visuals`; head `debf1fdc1eba6c44e0cebfa02e15ff5248644e91` at initial CI dispatch.
+- `miniapp/gold/gold.js`: redesigned canvas plotting with five horizontal price levels, vertical time grid, right-hand price labels, bottom time labels (date+time for 4h), distinct volume subpanel, improved candle width, and persistent dotted latest-close line with gold edge marker. Added OHLCV crosshair tooltip on pointer/touch and a compact current-candle OHLC readout. Existing EMA/VWAP/S-R/structure layers remain toggleable.
+- `miniapp/gold/index.html` / `gold.css`: added accessible current-price badge, OHLC readout, hover/touch tooltip, higher contrast responsive styling, and asset cache version `gold-scalper-4`.
+- `miniapp/browser-smoke.mjs`: asserts current-price marker, OHLC fields, and crosshair tooltip after pointer movement; existing timeframe selection and fullscreen checks retained.
+- Scope is read-only presentation/test code. No forecast model, candle API, Cloudflare Worker, D1, production bot, FadeHost or trading behavior changed. No deployment or Pages publication performed.
+- At this checkpoint Mini App prototype validation #51457833637 was still running; do not merge or publish until Chromium, mobile WebKit, JS syntax and static/security checks finish successfully.
+- Separate PR #313's exact-head Mini App validation #51456812521 passed: Chromium, mobile WebKit, JS syntax and static/API/security checks; live market-proxy smoke was skipped. PR #313 itself remains open/unmerged pending review.
