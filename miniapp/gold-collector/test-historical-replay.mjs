@@ -58,7 +58,7 @@ const ambiguousBar = {
   low: entryCandidate.stopLoss - 0.2, close: last,
   collected_at: now + 120_000
 };
-const neutralQuote = {
+const postBarTpQuote = {
   ...secondQuote, observed_at: now + 119_000,
   collected_at: now + 120_000,
   bid: entryCandidate.takeProfit + 0.08,
@@ -66,7 +66,7 @@ const neutralQuote = {
 };
 const replay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
-  quotes: [firstQuote, secondQuote, neutralQuote],
+  quotes: [firstQuote, secondQuote, postBarTpQuote],
   contractSpecsHistory: [specs]
 });
 assert.equal(replay.counts.closedTrades, 1);
