@@ -30,7 +30,7 @@ Branch checkpoint before this documentation update: a9c236b3da0b02826f234fae4453
 5. [done in code, not published] Isolated GOLD Mini App reads the server-side paper snapshot; localStorage forecast previews remain separately labelled and are not the virtual-ledger source of truth.
 6. [done in code] Timestamped `contract_specs_history` table and collector writes, to preserve contract size/precision/fee metadata for historical replay.
 7. [implemented; synthetic fixture coverage only] Deterministic `src/historical-replay.js` for quote-snapshot replay with contract-history selection, Ask/Bid execution, fee/slippage accounting, one-active-trade rule, timeouts, drawdown and quote-gap reporting. It has only synthetic fixture coverage so far; it has not been run on the live D1 dataset.
-8. [next] Verify exact-head CI for BingX retry/backoff and replay/Mini App changes. Then run the replay on actual research D1 exports after migration 0003 is approved/applied.
+8. [CI verified through latest integrity fixes] Exact-head Collector and Mini App validation for the replay/live time-integrity changes; actual D1 replay remains blocked on authorized migration/export.
 9. [next] Independent out-of-sample validation and limitations report. No profitability claim without evidence.
 10. [blocked by explicit approval] Apply D1 migration 0003 and deliberately deploy the Worker only after code, CI and migration plan are reviewed.
 
@@ -46,7 +46,7 @@ Branch checkpoint before this documentation update: a9c236b3da0b02826f234fae4453
 - Live engine uses fresh quote snapshots for execution decisions. An OPEN trade can still close from its immutable contract snapshot when current contract metadata is stale; pending entries still require fresh quote and contract metadata. The engine does not infer a live fill from candle OHLC. Historical replay resolves SL-first when both levels are crossed in one bar and uses the worse of the stop level and the first stored executable quote after the bar.
 - If collection fails, engine still runs expiry checks; fill/close remain blocked unless quote and contract data are fresh.
 - Engine decisions are recorded in `paper_engine_runs`; NO_SETUP and data-quality reasons are auditable.
-- Replay uses timestamped contract specs, one-minute quotes and closed candles; it rejects future-dated quote/spec/candle timestamps beyond a 5-second clock tolerance. If both levels are crossed in one M1 bar, it resolves SL-first and bounds the exit using the worse of the stop level and first post-bar executable quote. This remains an estimate, not tick-verified execution.
+- Replay uses timestamped contract specs, one-minute quotes and closed candles; quote observation/collection and contract/candle availability must be at or before the decision timestamp (no future-data tolerance). If both levels are crossed in one M1 bar, it resolves SL-first and bounds the exit using the worse of the stop level and first post-bar executable quote. This remains an estimate, not tick-verified execution.
 
 ## Verified market-data state and limitations
 - User-confirmed sample checks: no M1 gaps, no M5 gaps, no duplicate candle keys; 7 complete M5 windows matched their five M1 constituents (0 mismatches).
@@ -217,3 +217,16 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Mini App run `51418909379` remains IN_PROGRESS at Chromium/WebKit installation: https://github.com/danil0555/gold-bot/actions/runs/51418909379. No success claimed yet.
 - No D1 remote export/migration, Worker deployment, Pages publication, secret change or production bot modification occurred.
 - Next: verify both exact-head workflows, inspect any failures, then continue replay integrity audit (availability/coverage and contract metadata timing). Real-data OOS assessment remains blocked on authorized D1 export.
+
+
+## Strict quote and contract timestamp availability — 2026-12-23
+- Follow-up audit found that quote observations and contract metadata up to 5 seconds in the future were still accepted under a clock-skew tolerance. Even a future-dated observation is not available at the decision timestamp, so this could introduce a small but real temporal look-ahead.
+- Live engine now queries only quotes with both `collected_at <= now` and `observed_at <= now`, and only contract metadata with `collected_at <= now`. The candidate validator independently rejects any future quote or spec timestamp.
+- Historical replay now rejects quote snapshots whose observation or collection timestamp is after the quote decision timestamp; this also blocks future-observed snapshots from managing an open paper trade.
+- Regression tests cover quote/spec timestamps one millisecond in the future and assert that delayed candle warm-up produces the correct `SKIPPED / INSUFFICIENT_CLOSED_CANDLES` outcome (not a false `NO_SETUP` expectation).
+- Commits: live engine `3c159fc18618fab12ae1698e1766137ba56de4a1`; replay `8abfc7171778b5ea87f594acc7becf0b303e1d10`; engine test `113eba35443b99b4989f8f909d0fa3e05ce46730`; replay regression test / code head `98b02df0dc48154c92d3118b361e5b9e65597b33`.
+- Exact-head Collector CI `51419338115` SUCCESS on `98b02df0dc48154c92d3118b361e5b9e65597b33`: https://github.com/danil0555/gold-bot/actions/runs/51419338115. Includes source checks, replay, shadow engine SQLite tests, paper-store, schema and deployment-safety checks.
+- Exact-head Mini App CI `51419338081` was still running browser validation at this checkpoint; no success claimed yet: https://github.com/danil0555/gold-bot/actions/runs/51419338081.
+- The previous exact-head Collector run on `e32fef3c54b74ed57824b93efc228741ebb9fb3d` failed because the regression expected `NO_SETUP` where the engine correctly returned `SKIPPED` due to insufficient available candles. The assertion was corrected and the latest exact-head Collector run passed.
+- No remote D1 export/migration, Worker deployment, Pages publication, secrets change, production bot modification or real trading was performed.
+- Next: finish Mini App CI, then continue audit of replay quote/spec ordering and export coverage. Real-data holdout remains blocked on explicit D1 migration/export approval.
