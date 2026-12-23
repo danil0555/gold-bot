@@ -238,3 +238,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — published shadow-stream runtime boundary](2026-12-23-gold-scalper-autonomous-development.md): source audit confirms LONG/SHORT shadow forecasts run in the browser refresh loop only while the page is open and persist in localStorage; no Telegram push or background scheduler exists yet. The public Worker remains read-only. Next: implement durable server-side shadow collection and Telegram delivery in research/test scope, with real exchange execution disabled and no Worker/D1 deployment absent separate approval.
+
+
+- [2026-12-24 — GOLD SCALPER chart stability and 4H timeframe](2026-12-23-gold-scalper-autonomous-development.md): hardened timeframe switching against out-of-order candle responses, retained the last good chart on transient fetch errors, added a 4H UI selector and Worker source allowlist, and extended browser smoke coverage for 15m → 5m → 4h → 1m. Commits: `e1e606f`, `4934e3e`, `61abbb5`, `1280f80`; session journal update `55baae2`. Validation pending. Worker source is not deployed, so 4H remains inactive on the live page until explicit Worker deployment approval; no Pages publication, D1 migration, main/FadeHost change, or real trading.
