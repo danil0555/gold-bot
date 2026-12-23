@@ -89,7 +89,7 @@ All timestamps are Unix epoch milliseconds (integer numbers), not seconds or ISO
 
 The runner validates every row for the configured GOLD symbol before replay. It rejects malformed OHLC envelopes, wrong/misaligned candle intervals, negative volume, duplicate candle/quote/spec timestamps, locked/crossed or zero Bid/Ask, invalid quote sizes or excessive observation delay, numeric strings instead of JSON numbers, and invalid contract sizing/precision/fee metadata. It fails the whole export closed rather than silently dropping malformed rows. Rows for other symbols are ignored.
 
-The runner also reconciles every stored quote snapshot to exactly one successful `collection_runs` row, checks the recorded success/error counters, rejects overlapping run intervals and collection-run start gaps over 120 seconds, and reports successful/failed source-run counts separately for development and holdout. This makes the exported source table part of the holdout integrity contract; exporting only the four market-data arrays is insufficient.
+The runner also reconciles every stored quote snapshot to exactly one successful `collection_runs` row, checks the recorded success/error counters, rejects overlapping run intervals and collection-run start gaps over 120 seconds, and reports successful/failed source-run counts separately for development and holdout. This makes the exported source table part of the holdout integrity contract; exporting only the four market-data arrays is insufficient. It also requires each successful run's `contract_specs_seen` and `contract_specs_history_seen` flags to agree with one another and reconciles every timestamped contract metadata history row to exactly one successful run. Missing or orphaned metadata rows, or metadata recorded in a run that says it was not persisted, invalidate the export.
 
 Example:
 
@@ -113,7 +113,7 @@ The CLI embeds a `provenance` object in each report with the exact input file's 
 - No real orders, private account API, leverage or exchange position access is involved.
 
 
-## Holdout v2 coverage gates
+## Holdout v3 coverage and source reconciliation gates
 
 The chronological holdout report now refuses to calculate replay metrics unless **each** development and holdout window contains at least 60 quote snapshots, at least 60 closed M1 intervals and 12 closed M5 intervals, at least 90% bidirectional M1 quote/candle coverage, at least 90% M5 close/quote coverage, and 90% or better coverage by fresh contract metadata (maximum metadata age: five minutes). Each quote is attributed to one UTC M1 close minute only; a snapshot cannot be reused to claim coverage for two candles. The report also exposes source row counts, quote gaps, maximum quote gap, M1/M5 candle gaps, bidirectional candle/quote coverage and contract-spec coverage.
 
