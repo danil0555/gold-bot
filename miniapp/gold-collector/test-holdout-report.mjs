@@ -55,6 +55,23 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.slice(-10), m5Candles: m5Candles.slice(-10),
   quotes, contractSpecsHistory
 }, boundary), /lacks 22 closed M1\/M5 warm-up candles/);
+
+// A raw row count is not enough: the live engine needs a fresh, continuous
+// tail of closed candles at the holdout boundary.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.filter((_, index) => index !== m1Candles.length - 3),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map(row => ({ ...row, open_time: row.open_time - 600_000 })),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: contractSpecsHistory.map(row => ({
+    ...row, collected_at: boundary - 6 * 60_000
+  }))
+}, boundary), /fresh valid contract metadata/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
 }, boundary), /both development and holdout windows/);
