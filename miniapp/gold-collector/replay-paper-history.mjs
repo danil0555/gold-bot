@@ -113,7 +113,18 @@ export function replayGoldScalper(input) {
         5 * (10 ** -Number(specs.price_precision))) &&
       (forecast.side === "LONG" ? Number(q.ask) : Number(q.bid)) >= forecast.entryMin &&
       (forecast.side === "LONG" ? Number(q.ask) : Number(q.bid)) <= forecast.entryMax);
-    if (!entryQuote) { record.status = "NOT_FILLED"; record.reason = "NO_RECORDED_ENTRY_SNAPSHOT_IN_ZONE"; continue; }
+    if (!entryQuote) {
+      if (end < forecast.expiresAt) {
+        record.status = "PENDING_UNRESOLVED";
+        record.reason = "REPLAY_WINDOW_ENDED_BEFORE_ENTRY_EXPIRY";
+        trades.push({ ...record });
+        active = { releaseAt: forecast.expiresAt };
+        break;
+      }
+      record.status = "NOT_FILLED";
+      record.reason = "NO_RECORDED_ENTRY_SNAPSHOT_IN_ZONE";
+      continue;
+    }
 
     const entryPrice = forecast.side === "LONG" ? Number(entryQuote.ask) : Number(entryQuote.bid);
     const rawQty = PAPER_POSITION_NOTIONAL_USDT / (entryPrice * Number(specs.contract_size));
@@ -168,6 +179,7 @@ export function replayGoldScalper(input) {
     const reason = effectiveTrigger?.reason ?? "TIME_EXIT";
     const exitPrice = conservativePaperExitPrice(active, exitQuote, reason);
     const accounting = calculatePaperCloseAccounting(active, exitPrice, reason, Number(exitQuote.collected_at));
+    record.status = "CLOSED";
     trades.push({ ...record, status: "CLOSED", exitReason: reason, exitPrice,
       exitObservedAt: Number(exitQuote.observed_at), triggerCandleOpenTime: effectiveTrigger?.candleOpenTime ?? null,
       ambiguousBarrier: Boolean(effectiveTrigger?.ambiguous), ...accounting });
@@ -194,6 +206,7 @@ export function replayGoldScalper(input) {
     forecastStatusCounts: Object.fromEntries([...new Set(forecasts.map(f=>f.status))].map(s=>[s,forecasts.filter(f=>f.status===s).length])),
     closedTrades: closed.length,
     unresolvedTrades: trades.filter(t=>t.status==="OPEN_UNRESOLVED").length,
+    pendingEntries: trades.filter(t=>t.status==="PENDING_UNRESOLVED").length,
     netPnlUsdt: closed.reduce((s,t)=>s+t.netPnlUsdt,0),
     profitFactor: grossLoss > 0 ? grossProfit / grossLoss : null,
     forecasts, trades
