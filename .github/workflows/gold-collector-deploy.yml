@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
-        description: "Apply the dedicated D1 migration and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
+        description: "Apply the dedicated D1 migrations and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
         type: boolean
         required: true
         default: false
@@ -36,6 +36,7 @@ jobs:
         run: |
           node --check miniapp/gold-collector/src/index.js
           node miniapp/gold-collector/test.mjs
+          python3 miniapp/gold-collector/test-paper-schema.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
