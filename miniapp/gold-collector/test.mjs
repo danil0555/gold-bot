@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-const mod = await import("./src/index.js");
+const mod = await import(new URL("./src/index.js", import.meta.url));
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
@@ -45,7 +45,7 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
-assert.equal((await health.json()).mode, "scheduled-read-only");
+assert.equal((await health.json()).mode, "scheduled-shadow-paper-only");
 const missing = await worker.fetch(new Request("https://collector.example/"));
 assert.equal(missing.status, 404);
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
