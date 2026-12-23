@@ -86,32 +86,25 @@ assert.equal(filledLong.entry_execution_side, "ASK");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
 assert.equal(filledLong.timeout_at, 901100);
 
-const closedLong = await closePaperTradeInD1(d1, "f-long", {
+const closePayload = {
   closedAt: 1200, exitPrice: 2020,
   grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
   costsUsdt: 0.025, netPnlUsdt: 0.05, reason: "TP"
-});
+};
+const concurrentClose = await Promise.allSettled([
+  closePaperTradeInD1(d1, "f-long", closePayload),
+  closePaperTradeInD1(d1, "f-long", closePayload)
+]);
+assert.equal(concurrentClose.filter(x => x.status === "fulfilled").length, 1,
+  "exactly one concurrent close may commit");
+assert.equal(concurrentClose.filter(x => x.status === "rejected").length, 1,
+  "the duplicate concurrent close must be rejected");
+const closedLong = concurrentClose.find(x => x.status === "fulfilled").value;
 assert.equal(closedLong.exit_execution_side, "BID");
 assert.equal(closedLong.status, "CLOSED");
 snapshot = await getPaperSnapshot(d1);
 assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
 assert.equal(snapshot.activeTrade, null);
-
-const replayClose = await Promise.allSettled([
-  closePaperTradeInD1(d1, "f-long", {
-    closedAt: 1201, exitPrice: 2020, grossPnlUsdt: 0.075,
-    feesUsdt: 0.02, slippageUsdt: 0.005, costsUsdt: 0.025,
-    netPnlUsdt: 0.05, reason: "TP"
-  }),
-  closePaperTradeInD1(d1, "f-long", {
-    closedAt: 1201, exitPrice: 2020, grossPnlUsdt: 0.075,
-    feesUsdt: 0.02, slippageUsdt: 0.005, costsUsdt: 0.025,
-    netPnlUsdt: 0.05, reason: "TP"
-  })
-]);
-assert.equal(replayClose.filter(x => x.status === "fulfilled").length, 0,
-  "replayed concurrent close must not succeed after the trade is already closed");
-assert.equal(replayClose.filter(x => x.status === "rejected").length, 2);
 assert.ok(Math.abs((await getPaperSnapshot(d1)).account.balance_usdt - 100.05) < 1e-10);
 
 const second = await recordPaperForecast(d1, forecast("f-short", "SHORT"));
