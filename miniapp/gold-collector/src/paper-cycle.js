@@ -72,7 +72,10 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
   const priorLow = Math.min(...prior.map(c => Number(c.low)));
   const breakout = price > priorHigh ? 1 : price < priorLow ? -1 : 0;
   const score = momentum * 0.55 + trend * 0.30 + breakout * 0.15;
-  const side = score >= 0 ? "LONG" : "SHORT";
+  // Match the browser forecast stream: a zero composite score has no direction.
+  // Do not persist a fabricated LONG merely because zero is non-negative.
+  if (!Number.isFinite(score) || score === 0) return null;
+  const side = score > 0 ? "LONG" : "SHORT";
   const direction = side === "LONG" ? 1 : -1;
   const pricePrecision = Number.isInteger(Number(contractSpecs?.price_precision)) &&
     Number(contractSpecs.price_precision) >= 0 && Number(contractSpecs.price_precision) <= 12
