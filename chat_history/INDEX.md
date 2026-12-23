@@ -189,3 +189,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER follow-up hardening](2026-12-23-gold-scalper-autonomous-development.md): PR #293's three GitHub Actions checks passed, but its second Cloudflare Preview Build still failed and was not deployed; new build logs remain to be inspected. Separate branch `fix/gold-scalper-cycle-on-collection-error` ensures the isolated paper lifecycle runs after collection errors, with freshness guards retained and regression coverage added. No remote migration, deployment, Pages or `main` changes.
+
+- [2026-12-23 — GOLD SCALPER scheduled-cycle recovery PR](2026-12-23-gold-scalper-autonomous-development.md): draft PR #294 targets `research/telegram-mini-app`; collector and read-only API checks passed, Mini App browser validation was still running at last check. Worker code now advances paper lifecycle after collection errors while retaining stale-quote fail-closed guards. Not merged or deployed.
