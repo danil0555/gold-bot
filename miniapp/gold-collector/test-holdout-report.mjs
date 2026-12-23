@@ -68,6 +68,20 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
 
+// Candles that were closed before the split but only persisted after it
+// were not available to the model at the boundary and cannot count as warm-up.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map((row, index) => index >= 22
+    ? { ...row, collected_at: boundary + 1 } : row),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles,
+  m5Candles: m5Candles.map((row, index) => index >= 21
+    ? { ...row, collected_at: boundary + 1 } : row),
+  quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+
 // Warm-up rows must match the declared timeframe and contain a coherent
 // positive OHLC envelope; malformed rows cannot satisfy the boundary contract.
 assert.throws(() => buildChronologicalHoldoutReport({
