@@ -43,6 +43,8 @@ assert.equal(calculateNetProfitFactor([
   {status:"CLOSED",netPnlUsdt:0}
 ]), 3, "breakeven trades do not change the profit/loss ratio");
 assert.throws(() => calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:NaN}]), /net PnL must be finite/);
+assert.throws(() => calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:null}]), /net PnL must be finite/);
+assert.throws(() => calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:"2"}]), /net PnL must be finite/);
 
 assert.equal(validateReplayFixture(fixture).end, fixture.replayEnd);
 const result = replayGoldScalper(fixture);
