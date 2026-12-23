@@ -19,3 +19,4 @@
 All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated Worker/D1 and `miniapp/gold/**`. Do not modify the production bot, `main.py`, FadeHost runtime, production DB, Strategy A/B, live risk, private BingX account APIs or real trading.
 
 - `chat_history/2026-12-23-gold-scalper-preview-integration.md` — records the read-only GOLD SCALPER Pages deployment, exact build/CI evidence, and remaining D1/ledger limitations.
+- `chat_history/2026-12-23-gold-scalper-input-symbol-validation.md` — also records strict JSON numeric-type validation for normalized candle/quote/contract fields, optional maker-fee checks, regression tests and exact-head Collector CI.
