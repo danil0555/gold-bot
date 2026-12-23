@@ -88,12 +88,12 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Post-merge prototype browser validation #51466248332 was still running at checkpoint; collector #51466248337 and static #51466248318 passed; publish/deploy skipped.
 - Next: audit real replay provenance, missing intervals, quote coverage/latency, mark vs last-price evidence; add deterministic tests. Do not enable paper cycle or deploy collector until margin and loss-settlement policy are resolved.
 
-## Next action
-1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
-2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
-3. After merge, obtain separate explicit approval for remote D1 migration 0003 and Worker deployment. Do not publish Pages or merge to `main` under the current scope.
-4. After the Worker is deployed, verify `/health`, `/api/paper/state`, Cron collection and server-ledger UI; then start a sustained shadow observation window.
-5. Run independent historical replay and out-of-sample validation before making any profitability claim.
+## Current next action — 2026-12-24
+1. Refresh the dedicated research D1 evidence with the SELECT-only queries in `miniapp/gold-collector/READ_ONLY_EXPORT.md`. Earlier real M1/M5 rows were observed, but current counts and raw exports are not verified.
+2. Preserve CSV exports unchanged and record export time. Do not fabricate row-level provenance: current candle/quote rows have no `run_id`, endpoint, capture ID or collector-version columns.
+3. Build a replay fixture only from the exported records and independently sourced contract metadata. Run `replay-data-quality.mjs` first, then `replay-paper-history.mjs`; report data-quality failures and cost sensitivity without treating snapshot fills as exchange fills.
+4. Keep exact GOLD maintenance-margin tier/amount unresolved. No exchange-equivalent liquidation model until authoritative current contract-specific values are available; no migration 0004.
+5. Remote D1 migration 0003, collector Worker/Cron deployment and paper-cycle activation remain separate approval gates. No production/main/FadeHost changes or real exchange orders.
 
 
 ## Integration checkpoint — PR #291
@@ -292,3 +292,12 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Earlier user-run D1 SQL had already found M1/M5 rows, no continuity gaps or duplicate candle keys, and seven complete M5 windows with no M1 aggregation mismatches.
 - Quote analysis found three approximately 120-second gaps, each containing two collection runs and one `bingx_code_100410` error.
 - Do not assume the D1 is empty. Refresh current counts and export immutable raw CSVs; current availability and replay fixture readiness are not reverified in this session. Row-to-run attribution is still unavailable.
+
+
+## 2026-12-24 — replay handoff and current D1 export gate
+- Re-read the current research-branch index, implementation plan, read-only export guide and replay format. The replay engine, six-scenario fee/slippage sensitivity and offline data-quality diagnostics already exist; do not add another synthetic-only analytics layer before running them on real exports.
+- The read-only export guide is `miniapp/gold-collector/READ_ONLY_EXPORT.md`; it uses SELECT-only queries against the dedicated `gold-scalper-research` D1 and covers collection runs, M1/M5 inventory, candle rows and Bid/Ask snapshots. It documents the current remote schema boundary (0001/0002 only), lack of row-level `run_id`/endpoint/capture provenance and absence of mark-price history.
+- Earlier user-run D1 queries did observe real M1/M5 rows, no gaps/duplicate candle keys in the checked sequences, seven complete M5 windows matching M1, and three ~120-second quote gaps associated with `bingx_code_100410`. These historical observations do not establish current counts or replay-fixture completeness.
+- Current GitHub push workflows for correction commit `12ab86d881e3d4ccc22127458be5960b0db4845c`: static-only Pages run #51467863304 SUCCESS; combined publish/deploy run #51467863322 SKIPPED; collector deploy run #51467863241 SKIPPED. No Worker deployment or D1 write/migration occurred.
+- No Cloudflare/D1 connector action is available in the connected tool inventory. Therefore a fresh remote query/export cannot be performed from this session. Do not claim current D1 row counts or that the collector is currently running.
+- Next: user exports the five SELECT result sets (runs, candle inventory, quote inventory, M1, M5 and quotes) as CSV from the Cloudflare D1 console, preserving originals and recording export time. Then run `replay-data-quality.mjs` and `replay-paper-history.mjs` offline against the raw-derived fixture. Keep missing provenance explicit; do not infer run IDs, capture IDs, price basis or contract metadata. No schema change, migration 0004, Worker/Cron deploy, paper-cycle activation or real orders.
