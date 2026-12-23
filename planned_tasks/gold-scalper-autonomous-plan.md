@@ -286,3 +286,9 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Collector deployment remains unconfirmed, so actual history availability is unknown. Use only the SELECT queries to inventory/export. No D1 writes or deployment from this task.
 - Next gating item: inspect actual row counts and export immutable M1/M5/quote CSVs. If empty, historical replay is blocked until deployment is separately approved. If nonempty, preserve provenance gaps explicitly.
 - No migration 0004, Worker/Cron deployment, paper-cycle activation, production DB changes or real orders authorized.
+
+
+## Evidence correction — existing historical rows were previously observed
+- Earlier user-run D1 SQL had already found M1/M5 rows, no continuity gaps or duplicate candle keys, and seven complete M5 windows with no M1 aggregation mismatches.
+- Quote analysis found three approximately 120-second gaps, each containing two collection runs and one `bingx_code_100410` error.
+- Do not assume the D1 is empty. Refresh current counts and export immutable raw CSVs; current availability and replay fixture readiness are not reverified in this session. Row-to-run attribution is still unavailable.
