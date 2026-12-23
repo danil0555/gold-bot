@@ -193,3 +193,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - README documents the provenance fields (documentation commit e1e6ec68cb2d132aa401fecfebb881be5c231b2d).
 - No D1 export, remote migration, Worker deployment, Pages publication or production bot modification was performed.
 - Next: verify Mini App CI on 5b75893e950a3d8da9516e1e9c3c49ffa0da63a4; then consider a read-only export/manifest handoff once D1 migration and export are explicitly authorized.
+
+## Holdout split timestamp validation — 2026-12-23
+- Code review found the split parser accepted fractional and negative epoch-millisecond boundaries. The replay split must be an exact, positive, safe-integer millisecond timestamp so quote partitioning and ISO serialization cannot be ambiguous.
+- Updated `src/holdout-report.js` to reject non-integer, unsafe, zero/negative and out-of-Date-range split boundaries; ISO-8601 inputs are still accepted after parsing.
+- Added regression cases for zero, negative, fractional, unsafe integer and numeric-decimal boundaries.
+- Implementation commit: `d7daa8f10a2a433ab3f3cace4b738b57f390f7da`.
+- Initial regression run on intermediate commit `c22cf220a52b9ae04e3624404238e4480251c866` failed only because an existing assertion still expected the old error text. Inspected job log: failure was at the invalid-date assertion, not implementation behavior.
+- Corrected assertion in commit / latest code head: `f2a398d1674e935c4eb58683368e1366adbc5553`.
+- Exact-head Collector run `51418334373` queued; exact-head Mini App run `51418334370` in progress at checkpoint. Do not claim green until both finish.
+- No D1 export, migration, Worker deployment, Pages publication or production bot modification occurred.
+- Next: verify both exact-head workflows, then continue offline export/replay auditability. Real-data OOS assessment remains blocked on authorized D1 migration/export.
