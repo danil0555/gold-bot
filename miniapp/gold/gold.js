@@ -1,7 +1,8 @@
 import {analyze} from "./engine.js";
 import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
-const PAPER_API=(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
+const IS_LOCAL_PREVIEW=["localhost","127.0.0.1"].includes(location.hostname);
+const PAPER_API=IS_LOCAL_PREVIEW?"":(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT"; // Candidate from BingX contract metadata research; verified against live contract endpoint before use.
 const $=s=>document.querySelector(s),canvas=$("#chart"),ctx=canvas.getContext("2d");
 let candles=[],interval="1m",analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null;
