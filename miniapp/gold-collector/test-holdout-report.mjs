@@ -330,6 +330,16 @@ assert.throws(() => buildChronologicalHoldoutReport({
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
     index === 0 ? { ...run, quotes_seen: 0 } : run)
 }, boundary), /successful collection run source counts are inconsistent/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) =>
+    index === 0 ? { ...run, contract_specs_seen: undefined } : run)
+}, boundary), /collection run source row is invalid/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) =>
+    index === 0 ? { ...run, contract_specs_seen: 0, contract_specs_history_seen: 1 } : run)
+}, boundary), /collection run source row is invalid/);
 const runRowsWithFailure = runsForQuotes(quotes);
 runRowsWithFailure.splice(1, 0, {
   run_id: "test-error-run", started_at: quotes[0].collected_at + 20,
