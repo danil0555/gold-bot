@@ -20,3 +20,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-23-gold-scalper-preview-integration.md` — records the read-only GOLD SCALPER Pages deployment, exact build/CI evidence, and remaining D1/ledger limitations.
 - `chat_history/2026-12-23-gold-scalper-input-symbol-validation.md` — also records strict JSON numeric-type validation for normalized candle/quote/contract fields, optional maker-fee checks, regression tests and exact-head Collector CI.
+
+- `chat_history/2026-12-23-gold-scalper-preview-integration.md` — records successful static-only Pages publication (Actions run 51428776735), exact URLs/artifact/commit, no Worker/D1 deployment, and observation-only UI limitations.
