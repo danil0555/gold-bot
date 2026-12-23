@@ -261,11 +261,16 @@ export function replayShadowHistory({
       filledTrades: trades.filter(t => ["OPEN","CLOSED"].includes(t.status)).length,
       closedTrades: closed.length, wins, losses,
       openAtEnd: trades.filter(t => t.status === "OPEN" || t.status === "PENDING_ENTRY").length,
+      pendingEntriesAtEnd: trades.filter(t => t.statusAtEnd === "PENDING_ENTRY").length,
+      openPositionsAtEnd: trades.filter(t => t.statusAtEnd === "OPEN").length,
+      unresolvedTradesAtEnd: trades.filter(t => t.statusAtEnd === "OPEN" || t.statusAtEnd === "PENDING_ENTRY").length,
       staleQuotes, quoteGapsOver90s, ambiguousBars
     },
     performance: {
       initialBalanceUsdt: initialBalanceUsdt,
       finalBalanceUsdt: balance,
+      balanceBasis: "realized_closed_trades_only",
+      unrealizedPnlAtWindowEndUsdt: null,
       netPnlUsdt: balance - initialBalanceUsdt,
       winRatePct: closed.length ? wins / closed.length * 100 : null,
       profitFactor: grossLosses > 0 ? grossWins / grossLosses : null,
@@ -281,6 +286,7 @@ export function replayShadowHistory({
       "If a single closed M1 bar spans both TP and SL, replay resolves SL-first and uses the worse of the stop level and the first stored executable quote after the bar; the intrabar fill remains unknowable.",
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
       "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
+      "Open positions and pending entries at the window end are right-censored: realized balance and closed-trade metrics exclude them; unrealized PnL is not estimated.",
       "This replay is research evidence only and does not establish profitability."
     ]
   };
