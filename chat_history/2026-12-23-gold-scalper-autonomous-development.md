@@ -47,3 +47,12 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 
 ## Next
 Snapshot contract specs into each virtual trade and derive rounded quantity from contract size/precision. Then implement the scheduled five-minute shadow engine and read-only state/history API. The new D1 migration remains unapplied remotely.
+
+
+## Follow-up checkpoint — 2026-12-23 17:25 local
+- Re-read the current feature-branch plan, session log, collector, D1 repository and PR history before continuing. PR #279 is merged into research/telegram-mini-app, not production main. The active feature branch remains feature/gold-scalper-module.
+- Latest verified branch commit before this log update: a1e6ece2032981f6661938565e526018074aa039 (documentation-only). Latest earlier exact-head collector validation run 51355197022 passed on d99b2310082fc4e14ada12e930100715ddd03fa5; Mini App prototype run 51355197349 passed on the same SHA.
+- Corrected an implementation mismatch against the user's agreed short holding horizon: src/paper-store.js previously defaulted to 15 minutes and allowed a maximum of 60 minutes. It now defaults to 10 minutes and clamps caller-supplied maxHoldingMs to 10 minutes (commit 0aee00e8cf1746e96ca9c845e6f8bbfd8599b2cc). The regression test now expects timeout_at = filledAt + 600000 (commit 5ba2c6798b4f017ffbab54eebff6369d76ce4162).
+- Exact-head collector validation for 5ba2c67 was queued at the time of this log; collector and Mini App workflows for parent commit 0aee00e were still running. No pass is claimed yet.
+- Important deployment distinction: workflow runs named "Deploy GOLD shadow collector (manual approval only)" ended skipped, as intended by their safety gate. No migration 0003 was applied remotely and no deliberate deployment or Pages publication was performed.
+- Next: verify CI for 5ba2c67; then implement the scheduled server-side engine. Keep its forecast logic separate and historically testable; enforce stale-data rejection, Ask/Bid execution sides, contract-derived sizing/fees, SL-first ambiguity handling, and a hard 10-minute timeout. Public endpoints must remain read-only.
