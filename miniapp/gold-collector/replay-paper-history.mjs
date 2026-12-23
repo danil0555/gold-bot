@@ -91,7 +91,7 @@ function continuousM5(rows, slot) {
 export function calculateNetProfitFactor(trades) {
   if (!Array.isArray(trades)) throw new TypeError("closed trades must be an array");
   const closed = trades.filter(trade => trade?.status === "CLOSED");
-  if (closed.some(trade => !Number.isFinite(Number(trade.netPnlUsdt)))) {
+  if (closed.some(trade => typeof trade.netPnlUsdt !== "number" || !Number.isFinite(trade.netPnlUsdt))) {
     throw new TypeError("closed trade net PnL must be finite");
   }
   if (!closed.length) return null;
