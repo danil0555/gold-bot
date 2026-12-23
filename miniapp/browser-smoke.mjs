@@ -154,6 +154,20 @@ try{
     const forecastStatus=await page.locator("#forecast-status").textContent();
     if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
     if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
+    await page.evaluate(()=>{
+      localStorage.setItem("gold-scalper.forecasts.v1",JSON.stringify([
+        {id:"smoke-long",side:"LONG",status:"RESOLVED",referencePrice:100,outcomePrice:101,outcomeReason:"TP",createdAt:1,resolvedAt:2},
+        {id:"smoke-short",side:"SHORT",status:"RESOLVED",referencePrice:100,outcomePrice:102,outcomeReason:"SL",createdAt:3,resolvedAt:4},
+        {id:"smoke-neutral",side:"NEUTRAL",status:"RESOLVED",referencePrice:100,outcomePrice:101,createdAt:5,resolvedAt:6},
+        {id:"smoke-gap",side:"LONG",status:"UNRESOLVED",outcomeReason:"DATA_GAP",referencePrice:100,createdAt:7}
+      ]));
+      document.querySelector("#paper-deposit").dispatchEvent(new Event("input",{bubbles:true}));
+    });
+    await page.waitForFunction(()=>document.querySelector("#paper-trades")?.textContent==="2",null,{timeout:3000});
+    if(!(await page.locator("#paper-return").textContent()).includes("-0.51%"))throw new Error("GOLD local PnL did not calculate return against deposit");
+    if((await page.locator("#paper-wl").textContent())!=="1 / 1")throw new Error("GOLD local PnL did not exclude neutral/data-gap forecasts correctly");
+    await page.locator("#paper-deposit").fill("200");
+    await page.waitForFunction(()=>document.querySelector("#paper-return")?.textContent.includes("-0.25%"),null,{timeout:3000});
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
