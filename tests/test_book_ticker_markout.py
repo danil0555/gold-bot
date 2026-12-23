@@ -141,3 +141,48 @@ def test_exit_quote_beyond_tolerance_is_unresolved():
     assert row["status"] == "unresolved"
     assert row["reason"] == "exit_quote_too_late"
     assert row["exit_delay_ms"] == 3_000
+
+
+
+def test_entry_quote_received_after_horizon_is_unresolved_even_if_exchange_time_is_early():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[
+            q(1_500, 100, 100.1, received=3_000),
+            q(2_000, 101, 101.1, received=3_001),
+        ],
+        horizons_ms=[1_000], max_entry_delay_ms=2_000, max_feed_latency_ms=2_000,
+    )
+    row = result["horizons"][0]
+    assert row["status"] == "unresolved"
+    assert row["reason"] == "entry_quote_at_or_after_horizon"
+    assert row["entry_delay_ms"] == 2_000
+
+
+def test_exit_receive_time_must_also_be_within_horizon_tolerance():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[
+            q(1_000, 100, 100.1),
+            q(2_000, 101, 101.1, received=5_000),
+        ],
+        horizons_ms=[1_000], max_feed_latency_ms=5_000, max_exit_delay_ms=2_000,
+    )
+    row = result["horizons"][0]
+    assert row["status"] == "unresolved"
+    assert row["reason"] == "exit_quote_too_late"
+    assert row["exit_delay_ms"] == 0
+    assert row["exit_receive_delay_ms"] == 3_000
+
+
+def test_receive_timestamp_regression_is_rejected_even_when_exchange_time_increases():
+    result = evaluate_book_ticker_markouts(
+        side="LONG", decision_time_ms=1_000,
+        quotes=[
+            q(1_000, 100, 100.1, received=1_100),
+            q(2_000, 101, 101.1, received=1_050),
+            q(61_000, 102, 102.1, received=61_100),
+        ],
+        horizons_ms=[60_000],
+    )
+    assert result["rejected_quote_counts"]["out_of_order"] == 1
