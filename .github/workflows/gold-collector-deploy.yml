@@ -2,12 +2,6 @@ name: Deploy GOLD shadow collector (manual approval only)
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm_gold_collector_deploy:
-        description: "Apply the dedicated D1 migration and deploy only the read-only GOLD collector from feature/gold-scalper-module"
-        type: boolean
-        required: true
-        default: false
 
 permissions:
   contents: read
@@ -18,7 +12,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_gold_collector_deploy == true
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
