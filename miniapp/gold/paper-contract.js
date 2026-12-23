@@ -24,7 +24,7 @@ export function calculatePaperPositionSizing({ metadata, price, notionalUsdt, le
   const validation = validatePaperContractMetadata(metadata);
   if (!validation.ready) return { ready: false, reason: validation.reason, missing: validation.missing || [] };
   if (![price, notionalUsdt, leverage].every(Number.isFinite) ||
-      price <= 0 || notionalUsdt <= 0 || leverage < 1 || leverage > 125) {
+      price <= 0 || notionalUsdt <= 0 || leverage < 1) {
     return { ready: false, reason: "INVALID_SIZING_INPUT" };
   }
   const scale = 10 ** metadata.quantity_precision;
