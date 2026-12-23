@@ -72,7 +72,7 @@ function buildReport(dataset, holdoutStart) {
 const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v2");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v3");
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 60);
 assert.equal(report.split.holdoutQuoteCount, 60);
@@ -383,7 +383,7 @@ try {
     development: { totalRuns: 60, successfulRuns: 60, failedRuns: 0 },
     holdout: { totalRuns: 60, successfulRuns: 60, failedRuns: 0 }
   });
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v2");
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v3");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
