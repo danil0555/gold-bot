@@ -12,6 +12,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-23 — GOLD continuous trade-cycle and single-position ledger](2026-12-23-gold-continuous-cycle.md): PR #284 chart/literature work merged to `research/telegram-mini-app` (`e497ad2b…`). New isolated branch `feature/gold-single-position-ledger` corrects overlapping hypothetical PnL so only one virtual position is counted at a time; overlapping/opposite forecasts remain visible but do not change balance. Exact commits: `7afb3231`, `68c023ef`, `f28d0025`; focused Node tests passed locally, GitHub exact-head CI pending. Current generator remains 5m/localStorage-only; next: validate independent 1m/5m/10m candidates on confirmed GOLD history and build durable lifecycle.
+
+
 - [2026-12-23 — GOLD market-map chart redesign](2026-12-23-gold-performance-and-chart.md): PR #284 expanded with swing-cluster support/resistance, HH/HL/LH/LL structure, BOS/CHoCH, optional trendlines and an ATR-scaled hypothetical scenario overlay. Code checkpoint `76d6b2868e4991d9b476b52ec0349108495311b4`; run #51311864448 caught and led to a browser-test syntax fix; exact-code-head run #51312141342 is in progress. PR remains Draft and unpublished; production, account and order boundaries unchanged.
 
 
