@@ -57,3 +57,14 @@ Before any remote migration, run the schema and repository integration tests:
 - node --experimental-sqlite test-paper-store.mjs
 
 Migration 0003 has been added to the repository but has NOT been applied to the remote D1 database. The guarded deployment workflow remains manual-approval-only.
+
+
+## Contract execution specifications
+
+The collector now reads and persists the public BingX contract metadata required for safe paper sizing:
+- contract size;
+- quantity and price precision;
+- minimum quantity and minimum USDT notional;
+- maker and taker fee rates.
+
+Source fields follow the public BingX swap contract-info response. If required sizing or fee metadata is missing, market-data collection continues, but the future shadow execution engine must fail closed rather than invent contract units or fee assumptions. The metadata is refreshed on each successful collection cycle.
