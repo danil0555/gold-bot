@@ -105,6 +105,10 @@ assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/
   /cannot exceed 90 days/);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1001")),
   /limit must be between/);
+const recentHistoryTo = Date.now() - 60_000;
+assert.throws(() => parseHistoryExportParams(new URL(
+  "https://collector.example/api/v1/history/export?from=" + (recentHistoryTo - 10_000) + "&to=" + recentHistoryTo
+)), /at least five minutes in the past/);
 
 const historyRows = {
   m1: [
@@ -153,6 +157,9 @@ const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyPara
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
+assert.deepEqual(exportedHistory.sourceCounts, {
+  gold_candles: 4, gold_quotes: 2, contract_specs_history: 2, collection_runs: 2
+});
 assert.deepEqual(exportedHistory.returnedCounts, {
   m1Candles: 1, m5Candles: 1, quotes: 1, contractSpecsHistory: 1, collectionRuns: 1
 });
@@ -162,6 +169,10 @@ assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 1000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 990);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
+assert.ok(historySql.filter(sql => sql.includes("FROM gold_candles")).every(sql => sql.includes("collected_at < ?")),
+  "history export excludes candles persisted after the frozen range end");
+assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("completed_at < ?")),
+  "history export excludes unfinished collection runs");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
 
 const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1", {
