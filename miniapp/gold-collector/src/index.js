@@ -159,7 +159,7 @@ export default {
     const cors = corsAllowed ? {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Accept",
+      "Access-Control-Allow-Headers": "Accept, Authorization",
       "Access-Control-Max-Age": "600",
       "Vary": "Origin"
     } : { "Vary": "Origin" };
@@ -173,6 +173,13 @@ export default {
       return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-shadow-paper-only", symbol: SYMBOL, writes: "separate D1 research database only; no exchange orders" }, 200, cors);
     }
     if (request.method === "GET" && url.pathname === "/api/v1/history/export") {
+      const exportToken = env?.GOLD_HISTORY_EXPORT_TOKEN;
+      if (typeof exportToken !== "string" || exportToken.length < 24) {
+        return response({ error: "history_export_not_enabled" }, 503, cors);
+      }
+      if (request.headers.get("Authorization") !== "Bearer " + exportToken) {
+        return response({ error: "history_export_unauthorized" }, 401, cors);
+      }
       let params;
       try {
         params = parseHistoryExportParams(url);
