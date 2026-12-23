@@ -91,7 +91,9 @@ export function buildForecastCandidate({ m1, m5, quote, specs, now }) {
     return { tradeAllowed: false, reason: "INSUFFICIENT_CLOSED_CANDLES" };
   }
   if (!quote || !specs) return { tradeAllowed: false, reason: "MARKET_DATA_UNAVAILABLE" };
-  if (now - Number(quote.collected_at) > MAX_QUOTE_AGE_MS ||
+  if (now - Number(quote.collected_at) < -5000 ||
+      now - Number(quote.observed_at) < -5000 ||
+      now - Number(quote.collected_at) > MAX_QUOTE_AGE_MS ||
       now - Number(quote.observed_at) > MAX_QUOTE_AGE_MS) {
     return { tradeAllowed: false, reason: "STALE_QUOTE" };
   }
@@ -166,6 +168,8 @@ async function loadMarket(db, now) {
     now - (Number(lastM1.open_time) + 60_000) <= 120_000 &&
     now - (Number(lastM5.open_time) + 300_000) <= 360_000;
   const quoteFresh = Boolean(quote) &&
+    now - Number(quote.collected_at) >= -5000 &&
+    now - Number(quote.observed_at) >= -5000 &&
     now - Number(quote.collected_at) <= MAX_QUOTE_AGE_MS &&
     now - Number(quote.observed_at) <= MAX_QUOTE_AGE_MS;
   const specsFresh = Boolean(specs) &&
