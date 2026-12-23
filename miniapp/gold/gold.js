@@ -71,6 +71,8 @@ function draw(){
   const hi=Math.max(...rows.map(x=>x.high),...levels),lo=Math.min(...rows.map(x=>x.low),...levels),extra=(hi-lo)*.09||Math.max(1,hi*.001),max=hi+extra,min=lo-extra;
   const y=v=>pad.t+(max-v)/(max-min)*plotH,candlePlotW=plotW*.78,x=i=>pad.l+(i+.5)*candlePlotW/rows.length,projectionLeft=pad.l+candlePlotW,projectionRight=plotRight;
   canvas.dataset.visibleCandles=String(rows.length);canvas.dataset.lastCandleX=String(x(rows.length-1));canvas.dataset.projectionWidth=String(projectionRight-projectionLeft);
+  canvas.dataset.projectionActive=projection?"true":"false";canvas.dataset.projectionSide=projection?.side||"NONE";
+  if(projection){const py=v=>y(v);canvas.dataset.projectionEntryY=String(py(projection.referencePrice));canvas.dataset.projectionTpY=String(py(projection.takeProfit));canvas.dataset.projectionSlY=String(py(projection.stopLoss));}else{delete canvas.dataset.projectionEntryY;delete canvas.dataset.projectionTpY;delete canvas.dataset.projectionSlY;}
   const candleWidth=Math.max(2,Math.min(11,candlePlotW/rows.length*.64));
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#0c1724");bg.addColorStop(1,"#08111b");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   ctx.font="10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textBaseline="middle";
