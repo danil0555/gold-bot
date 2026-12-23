@@ -25,6 +25,7 @@ const fixture = {
   candlesM1, candlesM5,
   quotes:[
     {bid:2015.99,ask:2016.00,observed_at:slot+30_000,collected_at:slot+30_100},
+    {bid:2015.99,ask:2016.00,observed_at:slot+60_000,collected_at:slot+60_100},
     {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100}
   ]
 };
