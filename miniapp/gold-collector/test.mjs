@@ -101,7 +101,10 @@ assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutatio
 const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
 assert.equal(historyParams.m1After, 999);
-assert.equal(historyParams.quotesAfterCollectedAt, 999);
+assert.equal(historyParams.quotesAfterCollectedAt, 0);
+assert.equal(historyParams.specsAfter, 0);
+assert.equal(historyParams.runsAfter, 0);
+assert.equal(historyParams.runFrom, 1);
 assert.equal(historyParams.limit, 1);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
   /cannot exceed 90 days/);
@@ -139,20 +142,20 @@ const fakeHistoryDb = {
   prepare(sql) {
     historySql.push(sql);
     return {
-      bind(...args) {
-        return {
-          async first() { return { count: 2 }; },
-          async all() {
-            if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
-            if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
-            if (sql.includes("FROM gold_quotes")) return { results: historyRows.quotes };
-            if (sql.includes("FROM contract_specs_history")) return { results: historyRows.specs };
-            if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
-            throw new Error("unexpected history SQL: " + sql);
-          }
-        };
-      }
+      bind(...args) { return { sql, args }; }
     };
+  },
+  async batch(statements) {
+    return statements.map(statement => {
+      const sql = statement.sql;
+      if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
+      if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
+      if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
+      if (sql.includes("FROM gold_quotes")) return { results: historyRows.quotes };
+      if (sql.includes("FROM contract_specs_history")) return { results: historyRows.specs };
+      if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
+      throw new Error("unexpected history SQL: " + sql);
+    });
   }
 };
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
