@@ -128,10 +128,16 @@ export function replayShadowHistory({
     evaluatedM5.add(num(latestM5.open_time));
     const closedM1 = m1.filter(c => num(c.open_time) + 60_000 <= now);
     const specs = latestAt(specsRows, now);
-    const candidate = buildForecastCandidate({
-      m1: closedM1.slice(-30), m5: closedM5.slice(-26),
-      quote, specs, now
-    });
+    const lastM1 = closedM1.at(-1), lastM5 = closedM5.at(-1);
+    const candleStale = !lastM1 || !lastM5 ||
+      now - (num(lastM1.open_time) + 60_000) > 120_000 ||
+      now - (num(lastM5.open_time) + 300_000) > 360_000;
+    const candidate = candleStale
+      ? { tradeAllowed: false, reason: "STALE_CANDLES" }
+      : buildForecastCandidate({
+          m1: closedM1.slice(-30), m5: closedM5.slice(-26),
+          quote, specs, now
+        });
     if (!candidate.tradeAllowed) {
       noSetup++;
       forecasts.push({
@@ -159,6 +165,13 @@ export function replayShadowHistory({
     if (!specs || specs.taker_fee_rate == null) {
       forecast.status = "NO_TRADE";
       forecast.reason = "CONTRACT_SPECS_UNAVAILABLE";
+      noSetup++;
+      forecasts.push(forecast);
+      continue;
+    }
+    if (balance < positionNotionalUsdt) {
+      forecast.status = "NO_TRADE";
+      forecast.reason = "INSUFFICIENT_PAPER_BALANCE";
       noSetup++;
       forecasts.push(forecast);
       continue;
