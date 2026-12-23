@@ -203,3 +203,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER PR #300/#301 continuation](2026-12-23-gold-scalper-autonomous-development.md): PR #300 scheduler failure-path tests merged research-only at `e8188edd092c0391fecac8e0496339cfc596b835` after all three `validate` checks passed; Cloudflare Builds failed and no deployment is claimed. PR #301 session-history/index documentation merged at `906c4db248c5606c79d7aab1e094a9e8bf48f719`; Cloudflare Builds also failed. Both merges target only `research/telegram-mini-app`. Remote D1 migration 0003 and Worker deployment remain blocked/unapproved; no Pages, `main`, FadeHost, production DB or real trading changes.
+
+
+- [2026-12-23 — GOLD SCALPER PR #302 and Cloudflare Builds diagnosis](2026-12-23-gold-scalper-autonomous-development.md): PR #302 adds LONG/SHORT accounting coverage across TP/SL/TIME_EXIT/DATA_GAP and fixes two stale validation guards. At checkpoint, read-only API and collector validation passed; Mini App browser validation was still running. Cloudflare docs confirm Builds settings are separate from Wrangler config, legacy previews use production settings, and Builds API requires a user-owned (not account-owned) API token. No Cloudflare settings, remote D1 migration 0003, Worker deploy, Pages or production changes.
