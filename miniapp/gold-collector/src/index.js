@@ -5,7 +5,7 @@ const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
 const SCHEDULE = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
 const KLINES = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
-const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const MAX_AGE_MS = 3 * 60 * 60 * 1000; // accommodates 26 contiguous 5m candles plus API delay
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
 
