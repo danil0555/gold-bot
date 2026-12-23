@@ -22,8 +22,8 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - NO_TRADE and NOT_FILLED do not change balance.
 
 ## Ordered implementation backlog
-1. [in progress] Persistent D1 paper-ledger schema with DB-enforced one-active-trade constraint and idempotent event journal.
-2. D1 repository layer with atomic state transitions, optimistic account versioning and event idempotency.
+1. [done] Persistent D1 paper-ledger schema with DB-enforced one-active-trade constraint and idempotent event journal.
+2. [in progress] D1 repository layer with atomic state transitions, optimistic account versioning and event idempotency.
 3. Scheduled server-side shadow engine; only closed M1/M5 candles; forecast generation every five minutes.
 4. Paper execution state machine: fresh Bid/Ask entry, quantity derived from 10 USDT notional, fees/slippage, TP/SL/time exit and conservative SL-first.
 5. Worker read API for current state, forecast list, active trade, closed history and aggregate stats.
@@ -38,7 +38,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Existing browser modules include miniapp/gold/paper-ledger.js and paper-execution.js; they are not yet connected to a persistent server-side ledger.
 - Added migration 0003_paper_ledger.sql for 100/10 USDT account seed, forecasts, virtual trades, idempotent events and a partial unique index allowing only one PENDING_ENTRY/OPEN trade.
 - Added test-paper-schema.py to apply migrations 0001–0003 in SQLite memory and verify the default account, active-trade uniqueness, event idempotency and DB integrity.
-- Updated validation workflow and manual deploy preflight to run the new schema test. No remote migration or deploy was run.
+- Added src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and read-snapshot operations. Quantity and Bid/Ask execution sides are derived server-side; insufficient paper balance is rejected; P&L is applied only once because the active account pointer is cleared in the same D1 batch.
+- Added test-paper-store.mjs using Node 22 node:sqlite to exercise repository operations against real SQLite semantics: one active trade, opposite observation, NO_TRADE, LONG Ask/Bid, net P&L, duplicate close, NOT_FILLED, insufficient balance and event uniqueness.
+- Updated validation and guarded deploy workflows to syntax-check the repository and run both schema and repository tests.
+- Exact-head CI passed: run #80 (SHA eaec8912cf43e0f7ae48d643b1202c947342676b) and run #79 (SHA 502c11ef01e90cb45df8867722f3b0407d00bbbf). The deploy workflow was skipped by its safety gate, as intended.
+- No remote migration was applied. No deliberate manual Worker deployment was triggered.
 
 ## Next action
 Implement and test the D1 repository module for atomic forecast/trade transitions. Ensure concurrent scheduled invocations cannot open a second trade or double-apply P&L. Only after code and CI pass should a separately approved remote migration/deployment be considered.
