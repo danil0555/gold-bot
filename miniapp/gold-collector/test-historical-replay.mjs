@@ -51,6 +51,30 @@ assert.equal(provisional.counts.filledTrades, 1);
 assert.equal(provisional.trades[0].statusAtEnd, "OPEN");
 assert.equal(provisional.forecasts[0].status, "OPEN");
 
+// Locked/crossed/zero-price and future-observed snapshots are not executable.
+// They must not trigger a stop, target, or fill in the replay.
+const malformedQuotes = [
+  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+    bid: 900, ask: 900 },
+  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+    bid: 901, ask: 900 },
+  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+    bid: 0, ask: 0 },
+  { ...secondQuote, observed_at: now + 126_000, collected_at: now + 120_000,
+    bid: 900, ask: 901 }
+];
+for (const malformed of malformedQuotes) {
+  const guarded = replayShadowHistory({
+    m1Candles: m1, m5Candles: m5,
+    quotes: [firstQuote, secondQuote, malformed],
+    contractSpecsHistory: [specs]
+  });
+  assert.equal(guarded.counts.closedTrades, 0,
+    "non-executable quote snapshots must not close an open paper trade");
+  assert.equal(guarded.counts.staleQuotes, 1);
+  assert.equal(guarded.trades[0].statusAtEnd, "OPEN");
+}
+
 const entryCandidate = provisional.forecasts[0];
 const ambiguousBar = {
   ...m1.at(-1), open_time: now + 60_000,
