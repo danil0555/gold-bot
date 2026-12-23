@@ -97,14 +97,21 @@ snapshot = await getPaperSnapshot(d1);
 assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
 assert.equal(snapshot.activeTrade, null);
 
-await assert.rejects(
+const replayClose = await Promise.allSettled([
   closePaperTradeInD1(d1, "f-long", {
     closedAt: 1201, exitPrice: 2020, grossPnlUsdt: 0.075,
     feesUsdt: 0.02, slippageUsdt: 0.005, costsUsdt: 0.025,
     netPnlUsdt: 0.05, reason: "TP"
   }),
-  /trade_not_open_or_not_active/
-);
+  closePaperTradeInD1(d1, "f-long", {
+    closedAt: 1201, exitPrice: 2020, grossPnlUsdt: 0.075,
+    feesUsdt: 0.02, slippageUsdt: 0.005, costsUsdt: 0.025,
+    netPnlUsdt: 0.05, reason: "TP"
+  })
+]);
+assert.equal(replayClose.filter(x => x.status === "fulfilled").length, 0,
+  "replayed concurrent close must not succeed after the trade is already closed");
+assert.equal(replayClose.filter(x => x.status === "rejected").length, 2);
 assert.ok(Math.abs((await getPaperSnapshot(d1)).account.balance_usdt - 100.05) < 1e-10);
 
 const second = await recordPaperForecast(d1, forecast("f-short", "SHORT"));
@@ -114,6 +121,19 @@ assert.equal(notFilled.status, "NOT_FILLED");
 snapshot = await getPaperSnapshot(d1);
 assert.equal(snapshot.activeTrade, null);
 assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
+
+const concurrent = await Promise.all([
+  recordPaperForecast(d1, forecast("f-concurrent-long", "LONG")),
+  recordPaperForecast(d1, forecast("f-concurrent-short", "SHORT"))
+]);
+assert.equal(concurrent.filter(x => x.status === "PENDING_ENTRY").length, 1,
+  "concurrent forecast creation must reserve only one active trade");
+assert.equal(concurrent.filter(x => x.status === "OBSERVATION_ONLY").length, 1,
+  "the overlapping forecast must remain observation-only");
+const concurrentActive = await getPaperSnapshot(d1);
+assert.ok(concurrentActive.activeTrade);
+await markPaperNotFilled(d1, concurrentActive.activeTrade.trade_id, 1350, "CONCURRENCY_TEST_RELEASE");
+assert.equal((await getPaperSnapshot(d1)).activeTrade, null);
 
 const third = await recordPaperForecast(d1, forecast("f-short-open", "SHORT"));
 assert.equal(third.status, "PENDING_ENTRY");
