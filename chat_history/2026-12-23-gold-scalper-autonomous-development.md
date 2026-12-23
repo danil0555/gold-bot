@@ -454,3 +454,15 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Earlier static build #51460045430 SUCCESS on UI commit 1622ac781b2bf2b237aa4107cb68e010ba4ad09b; its publish job was skipped as expected because it did not carry the publication marker. The successful publication is #51460236339.
 - User should reopen the direct GOLD URL in Telegram on iPhone to inspect the new composition. Agent environment still cannot independently render the live page because external DNS/network access is unavailable; Actions confirms the published artifact and deployment, not visual acceptance on the user's device.
 - No Worker/collector deployment, D1 migration 0003, paper-cycle activation, production main/FadeHost/database changes or real BingX orders.
+
+
+## 2026-12-24 — PR #315 pinch zoom restored; crosshair removed
+- User confirmed the premium redesign was working but requested two-finger pinch zoom on the chart and removal of the crosshair entirely.
+- PR #315: https://github.com/danil0555/gold-bot/pull/315 — `fix(gold-chart): restore two-finger pinch zoom and remove crosshair`. Scope is limited to `miniapp/gold/gold.js`, `index.html`, `gold.css`, and `miniapp/browser-smoke.mjs`.
+- Implementation removes pointer-follow crosshair/tooltip, restores two-finger pinch scaling by adjusting visible candle count (30–240), and applies `touch-action:none` with explicit touch handlers. Existing chart composition, current-candle-close marker, OHLC readout, indicators and market data are retained.
+- Initial exact-head browser run #51460944101 failed in the WebKit test fixture because the browser did not support constructing a synthetic `Touch` object. Replaced the fixture with synthetic Events carrying `touches`/ `changedTouches` properties; this is a test compatibility correction, not a production chart behavior change.
+- Final PR head: `9164151bd9e72959feabb49ffcf7fa4a75856410`. Exact-head CI: API validation #51461450859 SUCCESS; static preview build #51461450881 SUCCESS (publish skipped as expected on PR); full Mini App validation #51461450860 SUCCESS, including Chromium and mobile WebKit.
+- PR #315 squash-merged into `research/telegram-mini-app`; merge SHA `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`.
+- Post-merge validation #51461691315 was still installing Chromium/WebKit at the time of this journal update. Post-merge static build #51461691346 was queued. Do not claim post-merge checks or publication until their Actions runs complete.
+- The merge triggers for manual full-stack publication and collector deployment were skipped by their manual approval gates (#51461691359 and #51461691317). No collector Worker deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+- User's prior explicit authorization remains limited to static-only GitHub Pages publication of the read-only Mini App. Once post-merge validation and static build pass, publish via the approved static-only workflow marker `[publish-approved-gold-preview]`. Public URL: https://danil0555.github.io/gold-bot/gold/.
