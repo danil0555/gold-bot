@@ -192,3 +192,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER PR #296: post-entry candle alignment](2026-12-23-gold-scalper-autonomous-development.md): PR #296 merged by squash into `research/telegram-mini-app` at `6d400147fc5b6d737f17bbf780d2ea6db70b4920`; exact-head Collector #51373872849, read-only API #51373872944 and Mini App #51373873047 all passed. Chromium and mobile WebKit passed; live proxy smoke skipped. Fix excludes the M1 candle containing an intra-minute entry from TP/SL evaluation. No Worker/D1 deployment, migration 0003, Pages publish or main changes.
+
+
+- [2026-12-23 — GOLD SCALPER PR #297: deterministic historical snapshot replay](2026-12-23-gold-scalper-autonomous-development.md): PR #297 merged by squash into research/telegram-mini-app at 95e1d5ea53a269413b65001a23964408ef1f7d05; exact-head Collector #51378512027, read-only API #51378511832 and Mini App #51378511706 all passed (Chromium + mobile WebKit). Adds offline replay harness, strict as-of/time/data validation, net accounting, pending/unresolved states, one-active-trade guard and documented limitations for sparse minute Bid/Ask snapshots. No D1 migration 0003, Worker deploy, Pages publish or main changes.
