@@ -131,7 +131,10 @@ export async function exportHistoricalDataset(db, params) {
     runsAfter: Number(row.decision_at), runsAfterId: String(row.run_id)
   }));
   return {
-    symbol, range: { from, to, toExclusive: true, sourceLookbackFrom: runFrom, sourceRunLookbackFrom: runQueryFrom, m1WarmupFrom: m1From, m5WarmupFrom: m5From }, limit,
+    symbol,
+    decisionTimeBasis: "collection_runs.decision_at",
+    range: { from, to, toExclusive: true, sourceLookbackFrom: runFrom, sourceRunLookbackFrom: runQueryFrom, m1WarmupFrom: m1From, m5WarmupFrom: m5From },
+    limit,
     counts: {
       m1Candles: m1Count, m5Candles: m5Count, quotes: quoteCount,
       contractSpecsHistory: specCount, collectionRuns: runCount
