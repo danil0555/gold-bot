@@ -3,7 +3,7 @@
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
 Working branch: feature/gold-scalper-module
-Branch checkpoint before this documentation update: 4b08e87ae76c78e1ea90d9edeac4b2b55934cdf6
+Branch checkpoint before this documentation update: 6ef375443dc04abfd0b0d386e2cf55a3d7d7b29a
 
 ## Hard boundaries
 - Work only on the isolated GOLD SCALPER research product, its dedicated Worker/D1 and isolated `miniapp/gold/**` UI.
@@ -254,3 +254,12 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Mini App CI `51419976933` is still running browser dependency installation on the exact code head; no success claimed yet.
 - Previous exact-head baseline `ff23dd6bf90fd4b0ffd4b5711048eec728b73902` passed both Collector `51419575687` and Mini App `51419575859`.
 - No remote D1 export/migration, deployment, Pages publication, secret changes or production bot modifications.
+
+
+## Reproducible implementation provenance — 2026-12-23
+- Extended `run-historical-holdout.mjs` provenance beyond the normalized input SHA-256 and byte count. Each JSON report now also contains SHA-256 hashes for the exact runner, holdout-report builder and historical-replay implementation files used to produce it.
+- Regression test independently recomputes all three hashes from the source files and verifies exact equality with the emitted report.
+- Commits: runner `75dc6f6437c197fd5d1e3234c53ca797cf841d74`; regression test / current code head `6ef375443dc04abfd0b0d386e2cf55a3d7d7b29a`.
+- Exact-head Collector CI `51420266322` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51420266322. Holdout builder, CLI JSON smoke test, replay, engine, D1/schema and deployment-safety checks passed.
+- Exact-head Mini App CI `51420266285` still in progress at Chromium/WebKit installation; no success claimed.
+- The holdout report can now identify both the exact data input and the exact implementation bytes used for its metrics, improving auditability and reproducibility. This does not substitute for real-data holdout evaluation.
