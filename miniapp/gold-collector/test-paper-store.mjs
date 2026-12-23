@@ -210,6 +210,21 @@ assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10,
   "failed close must preserve the account balance");
 assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM paper_events WHERE event_key='trade:f-loss-open:closed'").get().n, 0,
   "failed close must not append a close event");
+// A synthetic failure after the trade row is updated but before the account
+// update must also roll back every statement in the D1 batch.
+d1.failAtStatement = 1;
+await assert.rejects(closePaperTradeInD1(d1, "f-loss-open", {
+  closedAt: 1750, exitPrice: 2005,
+  grossPnlUsdt: 0, feesUsdt: 0, slippageUsdt: 0,
+  costsUsdt: 0, netPnlUsdt: 0, reason: "TIME_EXIT"
+}), /injected_d1_batch_failure/);
+snapshot = await getPaperSnapshot(d1);
+assert.equal(snapshot.activeTrade.status, "OPEN",
+  "mid-batch failure must restore the trade to OPEN");
+assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10,
+  "mid-batch failure must preserve the account balance");
+assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM paper_events WHERE event_key='trade:f-loss-open:closed'").get().n, 0,
+  "mid-batch failure must not append a close event");
 // Recover the test fixture without deciding a real deficit/liquidation policy.
 await closePaperTradeInD1(d1, "f-loss-open", {
   closedAt: 1800, exitPrice: 2005,
