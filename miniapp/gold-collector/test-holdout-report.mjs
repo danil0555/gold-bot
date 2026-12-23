@@ -96,6 +96,11 @@ assert.throws(() => buildChronologicalHoldoutReport({
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /epoch milliseconds or ISO-8601/);
+for (const invalidBoundary of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "1.5"]) {
+  assert.throws(() => buildChronologicalHoldoutReport({
+    m1Candles, m5Candles, quotes, contractSpecsHistory
+  }, invalidBoundary), /positive safe-integer epoch millisecond timestamp/);
+}
 
 // Imported normalized exports are validated in full, not only at the split warm-up tail.
 assert.throws(() => buildChronologicalHoldoutReport({
