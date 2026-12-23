@@ -129,9 +129,9 @@ export function conservativePaperExitPrice(trade, quote, reason) {
   if (!Number.isFinite(executable) || executable <= 0) throw new TypeError("invalid_executable_exit_quote");
   if (barrier == null) return executable;
   if (!Number.isFinite(barrier) || barrier <= 0) throw new TypeError("invalid_exit_barrier");
-  if (trade.side === "LONG") return reason === "SL"
-    ? Math.min(executable, barrier) : Math.min(executable, barrier);
-  return reason === "SL" ? Math.max(executable, barrier) : Math.max(executable, barrier);
+  return trade.side === "LONG"
+    ? Math.min(executable, barrier)
+    : Math.max(executable, barrier);
 }
 
 export function calculatePaperCloseAccounting(trade, exitPrice, reason, closedAt) {
