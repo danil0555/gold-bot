@@ -76,10 +76,13 @@ export function replayShadowHistory({
       active = null;
     }
 
+    // Never use locked/crossed/zero-price or future-observed snapshots for
+    // either entry or exit decisions. A malformed quote must not close a trade.
     const quoteFresh = now - num(quote.observed_at) >= -5000 &&
       now - num(quote.observed_at) <= MAX_QUOTE_AGE_MS &&
+      now - num(quote.collected_at) >= -5000 &&
       now - num(quote.collected_at) <= MAX_QUOTE_AGE_MS;
-    if (!quoteFresh || num(quote.bid) <= 0 || num(quote.ask) < num(quote.bid)) {
+    if (!quoteFresh || num(quote.bid) <= 0 || num(quote.ask) <= num(quote.bid)) {
       staleQuotes++;
       continue;
     }
