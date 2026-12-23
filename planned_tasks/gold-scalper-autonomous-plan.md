@@ -160,3 +160,17 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - The prior baseline b24faa2f78cc16c414087591e288faf89c3730d2 remains green in Collector 51412923824 and Mini App 51412923672.
 - No remote D1 migration, Worker deploy, Pages publication or production bot modification was performed.
 - Next: verify both workflows on 2ed014b502c43e8f4946dcece1c40b4334d21878, then harden historical export/replay validation and coverage diagnostics.
+
+
+## Normalized historical export validation — 2026-12-23
+- Added fail-closed validation of every GOLD SCALPER row in imported normalized exports before replay, not only the candles around the split boundary.
+- Candles: enforce matching 1m/5m interval, epoch-ms safe integer/aligned open time, persisted collection time at or after candle close, finite positive OHLC, coherent high/low envelope, nonnegative volume, and no duplicate interval/open-time keys.
+- Quotes: enforce safe integer collection/observation timestamps, observation no more than 5s in the future, collection delay no more than 15s, positive uncrossed Bid/Ask, positive displayed quantities, and no duplicate collection/observation timestamps.
+- Contract history: enforce valid positive contract size/minimums, integer precision 0..12, nonnegative finite taker fee when present, and unique collection timestamps.
+- Added regression coverage for malformed OHLC outside the warm-up tail, locked quotes, duplicate quote timestamps and invalid contract metadata. Updated fixtures to include the persisted candle collected_at field and adjusted expected errors to the earlier validation layer.
+- Implementation commit: cbcb9b03fca1c30cafa380059f91a6d7d682fcc4. Fixture and validation test commits: 57cc6e3e5bb758c1a1e2b7b2920c24d437e830bd and 96e65183142ada19398cab25f6142bb5ecfbcf64 (latest code head at checkpoint).
+- Exact-head Collector validation run 51417223610 SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51417223610. All collector source, replay, D1 schema and deployment-safety checks passed.
+- Exact-head Mini App validation run 51417223599 was still in progress at checkpoint. Do not claim it passed until complete.
+- Intermediate Collector runs 51417050156 / 51417057366 / 51417077868 failed on tests before the final test/fixture corrections; logs were inspected and failures were assertion/fixture expectation mismatches, not hidden runtime regressions. Final exact-head run is green.
+- No remote D1 migration, Worker deploy, Pages publication, secrets change or production bot modification was performed.
+- Next: verify Mini App CI on 96e65183142ada19398cab25f6142bb5ecfbcf64, then add coverage summary/quality diagnostics to holdout reports and prepare a documented export schema. Real-data replay still requires an authorized D1 export or user-supplied normalized export.
