@@ -40,7 +40,7 @@ The API symbol still must be confirmed against the user's exact GOLD(XAU)-USDT i
 - The read-only paper snapshot API is `GET /api/paper/state`; the GOLD Mini App now reads balance, active trade, closed history and aggregate stats from this server endpoint.
 - Server-generated forecasts and virtual trades are displayed from the persistent D1 journal; the browser-local forecast stream and old leverage/margin calculator are no longer used as the GOLD SCALPER source of truth. The server ledger targets a maximum 10 USDT notional without leverage; actual quantity is rounded down to BingX contract precision and the resulting notional is stored.
 - Paper execution blocks spreads wider than five contract price ticks and blocks quotes older than 90 seconds by Worker receipt time.
-- Virtual exits use LONG Bid / SHORT Ask, BingX taker fee metadata, contract size, and a provisional one-tick-per-side slippage assumption. Same-candle TP/SL ambiguity is SL-first.
+- Virtual exits use LONG Bid / SHORT Ask, BingX taker fee metadata, contract size, and a provisional one-tick-per-side slippage assumption. Same-candle TP/SL ambiguity is SL-first. M1 candle alignment uses the exchange quote timestamp captured at entry; a missing M1 candle after entry causes a conservative DATA_GAP exit at the next fresh executable quote.
 - These are simulated research outcomes, not exchange fills. One quote snapshot per minute cannot reconstruct intraminute queue position or true execution.
 - No credentials, account endpoints, trading endpoints or order permissions.
 - No fallback to XAUT or arbitrary symbols.
