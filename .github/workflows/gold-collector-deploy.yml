@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
-        description: "Apply the dedicated D1 migration and deploy the read-only GOLD collector with a 5-minute Cron Trigger"
+        description: "Apply the dedicated D1 migration and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
         type: boolean
         required: true
         default: false
@@ -39,7 +39,7 @@ jobs:
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
-          grep -q 'crons = \["\*/5 \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\* \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
 
       - name: Require Cloudflare credentials without printing them
         env:
