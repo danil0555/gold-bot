@@ -195,3 +195,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER PR #297: deterministic historical snapshot replay](2026-12-23-gold-scalper-autonomous-development.md): PR #297 merged by squash into research/telegram-mini-app at 95e1d5ea53a269413b65001a23964408ef1f7d05; exact-head Collector #51378512027, read-only API #51378511832 and Mini App #51378511706 all passed (Chromium + mobile WebKit). Adds offline replay harness, strict as-of/time/data validation, net accounting, pending/unresolved states, one-active-trade guard and documented limitations for sparse minute Bid/Ask snapshots. No D1 migration 0003, Worker deploy, Pages publish or main changes.
+
+
+- [2026-12-23 — GOLD SCALPER PR #298: replay chronology and accounting guards](2026-12-23-gold-scalper-autonomous-development.md): PR #298 merged by squash into `research/telegram-mini-app` at `d925521438dfe871881599ca9480c9cda5222740`; exact-head Collector #51379514621, read-only API #51379514677 and Mini App #51379514678 all passed, including Chromium and mobile WebKit. Replay exchange timestamps are validated chronologically; invalid close sides are rejected and SHORT accounting is tested. Cloudflare Preview build `84263740-14da-4141-b83b-7ee6f31cabc2` failed / not deployed. No remote D1 migration 0003, Worker deploy, Pages publish or main changes.
