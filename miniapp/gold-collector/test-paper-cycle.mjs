@@ -3,6 +3,7 @@ import {
   isFreshPaperQuote,
   buildPaperForecast,
   findPaperBarrierTrigger,
+  conservativePaperExitPrice,
   calculatePaperCloseAccounting
 } from "./src/paper-cycle.js";
 
@@ -52,6 +53,13 @@ assert.deepEqual(ambiguous, {reason: "SL", candleOpenTime: slot, ambiguous: true
 assert.equal(findPaperBarrierTrigger(active, [{
   open_time: slot, open: 2005, high: 2022, low: 2001, close: 2010, volume: 100
 }]).reason, "TP");
+assert.equal(conservativePaperExitPrice(active, {bid: 2005, ask: 2005.1}, "SL"), 1998,
+  "LONG stop fill must not be better than stop price");
+assert.equal(conservativePaperExitPrice(active, {bid: 2025, ask: 2025.1}, "TP"), 2020,
+  "LONG target fill must not be better than target price");
+const shortActive = {side: "SHORT", stop_loss: 2020, take_profit: 1980};
+assert.equal(conservativePaperExitPrice(shortActive, {bid: 2019.9, ask: 2020}, "SL"), 2020);
+assert.equal(conservativePaperExitPrice(shortActive, {bid: 1979.9, ask: 1980}, "TP"), 1980);
 
 const accounting = calculatePaperCloseAccounting({
   side: "LONG", contract_size: 10, quantity: 0.05,
