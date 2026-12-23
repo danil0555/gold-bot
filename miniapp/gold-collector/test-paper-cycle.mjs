@@ -146,6 +146,26 @@ assert.throws(() => calculatePaperCloseAccounting({
 }, 1990, "TP", slot + 60_000), /invalid_paper_close_accounting_input/);
 
 
+
+for (const side of ["LONG", "SHORT"]) {
+  for (const reason of ["TP", "SL", "TIME_EXIT", "DATA_GAP"]) {
+    const entryPrice = 2000;
+    const exitPrice = side === "LONG" ? 1990 : 2010;
+    const result = calculatePaperCloseAccounting({
+      side, contract_size: 10, quantity: 0.05,
+      entry_price: entryPrice, taker_fee_rate: 0.0005, price_precision: 2
+    }, exitPrice, reason, slot + 120_000);
+    const expectedGross = (exitPrice - entryPrice) * (side === "LONG" ? 1 : -1) * 0.5;
+    assert.equal(result.grossPnlUsdt, expectedGross,
+      side + " " + reason + " gross PnL direction must be correct");
+    assert.ok(Math.abs(result.costsUsdt - result.feesUsdt - result.slippageUsdt) < 1e-10,
+      side + " " + reason + " costs must equal fees plus slippage");
+    assert.ok(Math.abs(result.netPnlUsdt - result.grossPnlUsdt + result.costsUsdt) < 1e-10,
+      side + " " + reason + " net PnL must deduct all execution costs");
+    assert.equal(result.reason, reason);
+  }
+}
+
 console.log("GOLD server-side paper-cycle tests passed.");
 
 import { runScheduledCycle } from "./src/index.js";
