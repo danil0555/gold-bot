@@ -56,6 +56,15 @@ let snapshot = await getPaperSnapshot(d1);
 assert.equal(snapshot.account.balance_usdt, 100);
 assert.equal(snapshot.account.position_notional_usdt, 10);
 
+const noSpecs = await recordPaperForecast(d1, forecast("f-no-specs", "LONG"));
+assert.equal(noSpecs.status, "NO_TRADE");
+assert.equal(noSpecs.status_reason, "CONTRACT_SPECS_UNAVAILABLE");
+
+sqlite.prepare("""INSERT INTO contract_specs
+  (symbol, contract_size, quantity_precision, price_precision,
+   maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at)
+  VALUES ('NCCOGOLD2USD-USDT', 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, 1000)""").run();
+
 const first = await recordPaperForecast(d1, forecast("f-long", "LONG"));
 assert.equal(first.status, "PENDING_ENTRY");
 snapshot = await getPaperSnapshot(d1);
@@ -74,7 +83,8 @@ assert.equal(blocked.status_reason, "STALE_DATA");
 
 const filledLong = await markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 });
 assert.equal(filledLong.entry_execution_side, "ASK");
-assert.ok(Math.abs(filledLong.quantity - (10 / 2005)) < 1e-12);
+assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
+assert.equal(filledLong.timeout_at, 901100);
 
 const closedLong = await closePaperTradeInD1(d1, "f-long", {
   closedAt: 1200, exitPrice: 2020,
@@ -109,6 +119,7 @@ const third = await recordPaperForecast(d1, forecast("f-short-open", "SHORT"));
 assert.equal(third.status, "PENDING_ENTRY");
 const filledShort = await markPaperFilled(d1, "f-short-open", { entryPrice: 1995, filledAt: 1400 });
 assert.equal(filledShort.entry_execution_side, "BID");
+assert.equal(filledShort.quantity, 0.005);
 const closedShort = await closePaperTradeInD1(d1, "f-short-open", {
   closedAt: 1500, exitPrice: 1980,
   grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
