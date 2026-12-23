@@ -167,11 +167,17 @@ assert.throws(() => buildReport({
     ? { ...row, high: row.close - 1 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/);
+const staleSpec = {
+  ...contractSpecsHistory[54], collected_at: boundary - 6 * 60_000
+};
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
-  contractSpecsHistory: [{
-    ...contractSpecsHistory[54], collected_at: boundary - 6 * 60_000
-  }]
+  contractSpecsHistory: [staleSpec],
+  collectionRuns: runsForQuotes(quotes, [staleSpec])
+}, boundary), /fresh valid contract metadata/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes, [])
 }, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
