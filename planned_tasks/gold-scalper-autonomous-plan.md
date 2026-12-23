@@ -97,3 +97,9 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Cloudflare then created a second Preview Build `a9cb5b1c-78d2-46a6-a662-13f7f20545e6`; it also reported Failed / Not deployed. The second failure log has not yet been retrieved, so do not assume the `[previews]` change solved the build. PR #293 remains draft/open; no deployment occurred.
 - Code review found that the Worker returned immediately after a collection failure, skipping `runPaperCycle`. This delayed local pending-entry expiry and all state reconciliation until a successful market poll. A separate follow-up branch `fix/gold-scalper-cycle-on-collection-error` now records the collection error and then invokes the paper cycle anyway when the research D1 binding exists. Existing freshness guards still block fill/close operations on stale quotes; the cycle can expire a pending entry without market data. A regression test is added to the already CI-executed `test-paper-cycle.mjs`.
 - This follow-up is code-only and isolated. It does not change the live Worker, remote D1, main bot, FadeHost, Pages, real trading or secrets. Await exact-head CI before merging into `research/telegram-mini-app`.
+
+
+## PR #294 validation status — 2026-12-23
+- Follow-up PR: https://github.com/danil0555/gold-bot/pull/294, head `9daf610097a5719aef5fcff3599e5dc177df41c6`, base `research/telegram-mini-app`. Draft/open; not merged.
+- Exact-head collector validation #51371009318 SUCCESS; read-only API validation #51371009373 SUCCESS. Mini App prototype validation #51371009316 is still in progress at the last check (browser dependencies installation); do not mark the PR fully green until it completes.
+- No production or remote changes.
