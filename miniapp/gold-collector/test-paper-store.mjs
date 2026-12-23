@@ -105,6 +105,18 @@ snapshot = await getPaperSnapshot(d1);
 assert.equal(snapshot.activeTrade, null);
 assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
 
+const third = await recordPaperForecast(d1, forecast("f-short-open", "SHORT"));
+assert.equal(third.status, "PENDING_ENTRY");
+const filledShort = await markPaperFilled(d1, "f-short-open", { entryPrice: 1995, filledAt: 1400 });
+assert.equal(filledShort.entry_execution_side, "BID");
+const closedShort = await closePaperTradeInD1(d1, "f-short-open", {
+  closedAt: 1500, exitPrice: 1980,
+  grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
+  costsUsdt: 0.025, netPnlUsdt: 0.05, reason: "TP"
+});
+assert.equal(closedShort.exit_execution_side, "ASK");
+assert.ok(Math.abs((await getPaperSnapshot(d1)).account.balance_usdt - 100.10) < 1e-10);
+
 sqlite.prepare("UPDATE paper_accounts SET balance_usdt = 5 WHERE account_id = 'gold-scalper-default'").run();
 const insufficient = await recordPaperForecast(d1, forecast("f-insufficient", "LONG"));
 assert.equal(insufficient.status, "NO_TRADE");
