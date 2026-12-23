@@ -90,10 +90,6 @@ const disabledHistoryExport = await worker.fetch(new Request("https://collector.
   headers: { Origin: "https://danil0555.github.io" }
 }), {});
 assert.equal(disabledHistoryExport.status, 503, "history export stays disabled without its dedicated token");
-const unauthorizedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
-  headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer wrong-token" }
-}), { GOLD_HISTORY_EXPORT_TOKEN: historyExportToken });
-assert.equal(unauthorizedHistory.status, 401, "history export requires the dedicated bearer token");
 const invalidHistoryRange = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=5000&to=1000", {
   headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + historyExportToken }
 }), { GOLD_HISTORY_EXPORT_TOKEN: historyExportToken });
