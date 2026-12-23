@@ -1,0 +1,44 @@
+# GOLD SCALPER — implementation plan
+
+Updated: 2026-12-23
+Repository: danil0555/gold-bot
+Working branch: feature/gold-scalper-module
+Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini App shadow product only.
+
+## Hard boundaries
+- Do not modify main.py, main, FadeHost runtime, production DB/schema, Strategy A/B, live risk or live-trading settings.
+- No private BingX account API, real orders, leverage, Pages publication or secret changes.
+- Remote D1 migrations and Worker deployment require a separate explicit user approval.
+- REAL_TRADING_ENABLED remains False.
+
+## Product invariants
+- Instrument: NCCOGOLD2USD-USDT (public market-data endpoint only).
+- Forecast cadence: 5 minutes, based only on closed candles.
+- Virtual starting balance: 100 USDT; fixed position notional: 10 USDT.
+- At most one active virtual trade globally.
+- Opposite forecasts while a trade is active are retained as observation-only forecasts.
+- LONG entry uses Ask and exit uses Bid; SHORT entry uses Bid and exit uses Ask.
+- Apply fees, slippage and stale-quote guards; TP/SL/timeout; SL-first when both stop and target are crossed.
+- NO_TRADE and NOT_FILLED do not change balance.
+
+## Ordered implementation backlog
+1. [in progress] Persistent D1 paper-ledger schema with DB-enforced one-active-trade constraint and idempotent event journal.
+2. D1 repository layer with atomic state transitions, optimistic account versioning and event idempotency.
+3. Scheduled server-side shadow engine; only closed M1/M5 candles; forecast generation every five minutes.
+4. Paper execution state machine: fresh Bid/Ask entry, quantity derived from 10 USDT notional, fees/slippage, TP/SL/time exit and conservative SL-first.
+5. Worker read API for current state, forecast list, active trade, closed history and aggregate stats.
+6. Mini App wiring to server-side API; remove browser-only ledger as source of truth.
+7. Deterministic unit/integration tests and adversarial concurrency/idempotency tests.
+8. Independent historical replay and out-of-sample validation; report limitations and do not claim profitability without evidence.
+
+## 2026-12-23 implementation checkpoint
+- Collector operates in a dedicated D1 and has recorded market candles and quote snapshots.
+- User-confirmed checks on the current sample: no M1 gaps, no M5 gaps, no duplicate candle keys, and 7 complete M5 windows matched their five M1 constituents (0 mismatches).
+- Quote diagnostics showed three approximately 120-second quote gaps; all three intervals had two Worker runs and a bingx_code_100410 error in the run log. Do not treat minute snapshots as tick-level execution history.
+- Existing browser modules include miniapp/gold/paper-ledger.js and paper-execution.js; they are not yet connected to a persistent server-side ledger.
+- Added migration 0003_paper_ledger.sql for 100/10 USDT account seed, forecasts, virtual trades, idempotent events and a partial unique index allowing only one PENDING_ENTRY/OPEN trade.
+- Added test-paper-schema.py to apply migrations 0001–0003 in SQLite memory and verify the default account, active-trade uniqueness, event idempotency and DB integrity.
+- Updated validation workflow and manual deploy preflight to run the new schema test. No remote migration or deploy was run.
+
+## Next action
+Implement and test the D1 repository module for atomic forecast/trade transitions. Ensure concurrent scheduled invocations cannot open a second trade or double-apply P&L. Only after code and CI pass should a separately approved remote migration/deployment be considered.
