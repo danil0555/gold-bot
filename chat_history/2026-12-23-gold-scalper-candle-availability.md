@@ -27,3 +27,15 @@ No remote D1 export/migration, Worker deployment, Pages publication, secret chan
 ## CI follow-up
 - Exact-head Collector [51418909466](https://github.com/danil0555/gold-bot/actions/runs/51418909466) completed SUCCESS on `f2e291b91fa629c6de4b79c3b3a24ea9d848f299`; all replay/live-engine/schema/safety validation steps passed.
 - Exact-head Mini App [51418909379](https://github.com/danil0555/gold-bot/actions/runs/51418909379) remained IN_PROGRESS at Chromium/WebKit installation at this checkpoint.
+
+
+## Follow-up: quote and contract availability timestamps
+- Tightened temporal integrity after identifying that the former 5-second future-clock tolerance could admit a quote observation or contract metadata timestamp later than the decision time.
+- Live D1 quote query now filters both `collected_at <= now` and `observed_at <= now`; contract query filters `collected_at <= now`. Candidate validation also fails closed on any future timestamp.
+- Historical replay rejects any quote with `observed_at > collected_at`/decision time or future collection timestamp. This prevents a future quote from filling or closing a trade.
+- Regression tests added for +1ms future quote and contract metadata. The delayed-candle test now correctly expects `SKIPPED` with `INSUFFICIENT_CLOSED_CANDLES`.
+- Commits: `3c159fc18618fab12ae1698e1766137ba56de4a1`, `8abfc7171778b5ea87f594acc7becf0b303e1d10`, `113eba35443b99b4989f8f909d0fa3e05ce46730`, latest code/test head `98b02df0dc48154c92d3118b361e5b9e65597b33`.
+- Collector CI [51419338115](https://github.com/danil0555/gold-bot/actions/runs/51419338115) SUCCESS on the exact latest code head.
+- Mini App CI [51419338081](https://github.com/danil0555/gold-bot/actions/runs/51419338081) was still in progress at this update; no success claimed.
+- Earlier Collector CI [51418925290](https://github.com/danil0555/gold-bot/actions/runs/51418925290) failed only on the incorrect expected status (`NO_SETUP` vs actual `SKIPPED`); the corrected exact-head run is green.
+- No remote migration/export, deployment, Pages publication, secret or production runtime changes were performed.
