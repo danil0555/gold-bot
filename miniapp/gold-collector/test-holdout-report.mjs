@@ -163,7 +163,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 // Conflicting duplicate candle/spec keys must fail closed instead of making
 // the replay depend on input ordering or silently choosing one row.
 assert.throws(() => buildChronologicalHoldoutReport({
-  m1Candles: [...m1Candles, { ...m1Candles[0], close: m1Candles[0].close + 1 }],
+  m1Candles: [...m1Candles, { ...m1Candles[0], volume: m1Candles[0].volume + 1 }],
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /duplicate normalized candle timestamp/);
 assert.throws(() => buildChronologicalHoldoutReport({
