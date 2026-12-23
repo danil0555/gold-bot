@@ -64,3 +64,14 @@ Branch: feature/gold-scalper-module
 - The existing combined publication workflow's `publish` and `deploy_worker` jobs were skipped. Dedicated collector deployment remains skipped. No Worker deployment, D1 migration, secrets, private account API, or real trading was performed.
 - Current demo is observation-only: public market data, local analysis and browser-local shadow forecasts. Persistent server ledger/virtual trade history is not yet available; planned balance is not an active balance.
 - Next work: continue normalized dataset/source-count and candle/quote/contract coverage audit; real-data holdout remains gated on a separately approved D1 export/migration.
+
+
+## Static-only Pages publication completed — 2026-12-23
+- Canonical workflow `.github/workflows/gold-scalper-static-pages.yml` was triggered by the user-authorized `[publish-approved-gold-preview]` commit.
+- Deployment commit: `2a9064117666f4dd3b4ac0557c32e238e0f45fd0`.
+- Exact GitHub Actions run [51428776735](https://github.com/danil0555/gold-bot/actions/runs/51428776735) completed with both `build` and `publish` jobs SUCCESS. The deploy-pages log confirms: artifact ID `17702594805`, Pages build version `2a9064117666f4dd3b4ac0557c32e238e0f45fd0`, “Reported success!”, and evaluated environment URL `https://danil0555.github.io/gold-bot/`.
+- User-facing GOLD route: `https://danil0555.github.io/gold-bot/gold/`.
+- The published artifact is static-only: current Mini App shell plus GOLD SCALPER UI. It calls the existing public read-only market proxy for live market data; it does not contain the collector or Worker runtime.
+- The combined Mini App/Worker publication workflow skipped both `deploy_worker` and `publish`; the dedicated collector deployment workflow was also skipped. No D1 migration/export, Worker deployment, secret change, private account API, or exchange order occurred.
+- The UI is explicitly observation-only. The server paper ledger is not deployed; 100 USDT is a planned deposit, not an active balance. Local forecast history stays in the browser.
+- Continue normalized source reconciliation and per-collection-run counts, persistence-time-aware M1/M5 coverage, contract metadata completeness, and holdout statistical-power review. Do not enable the server ledger or collector without separate approval.
