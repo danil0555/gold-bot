@@ -3,7 +3,7 @@
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
 Working branch: feature/gold-scalper-module
-Branch checkpoint before this documentation update: f60a4964b3e3d75c64ed2738d166460eccc9d500
+Branch checkpoint before this documentation update: 18e2701e652700dc09655db8905115df5a3eeb2c
 
 ## Hard boundaries
 - Work only on the isolated GOLD SCALPER research product, its dedicated Worker/D1 and isolated `miniapp/gold/**` UI.
@@ -43,10 +43,10 @@ Branch checkpoint before this documentation update: f60a4964b3e3d75c64ed2738d166
 - TP distance is 1.25 ATR; SL distance is 0.90 ATR; post-fill timeout is 10 minutes.
 - LONG entry/exit = Ask/Bid; SHORT entry/exit = Bid/Ask.
 - Fee uses the trade's immutable taker-fee snapshot. Slippage is charged as one price tick per side; spread is naturally reflected in Ask/Bid execution.
-- Live engine uses fresh quote snapshots for execution decisions. It does not infer a live fill from candle OHLC. The historical bar resolver returns SL-first when both levels are crossed in one bar.
+- Live engine uses fresh quote snapshots for execution decisions. An OPEN trade can still close from its immutable contract snapshot when current contract metadata is stale; pending entries still require fresh quote and contract metadata. The engine does not infer a live fill from candle OHLC. Historical replay resolves SL-first when both levels are crossed in one bar and uses the worse of the stop level and the first stored executable quote after the bar.
 - If collection fails, engine still runs expiry checks; fill/close remain blocked unless quote and contract data are fresh.
 - Engine decisions are recorded in `paper_engine_runs`; NO_SETUP and data-quality reasons are auditable.
-- Replay uses timestamped contract specs, one-minute quotes and closed candles. It cannot reconstruct tick-level execution, queue position or intraminute stop/target path.
+- Replay uses timestamped contract specs, one-minute quotes and closed candles; it rejects future-dated quote/spec/candle timestamps beyond a 5-second clock tolerance. If both levels are crossed in one M1 bar, it resolves SL-first and bounds the exit using the worse of the stop level and first post-bar executable quote. This remains an estimate, not tick-verified execution.
 
 ## Verified market-data state and limitations
 - User-confirmed sample checks: no M1 gaps, no M5 gaps, no duplicate candle keys; 7 complete M5 windows matched their five M1 constituents (0 mismatches).
@@ -72,7 +72,7 @@ Branch checkpoint before this documentation update: f60a4964b3e3d75c64ed2738d166
 - Exact-head collector validation run 51357338608 passed on SHA 91a6c75a622c82ca34167dfe0e80667cd7181f4e, covering the engine and read-only API before the historical replay addition.
 - Parser-age correction validation run 51357842346 passed on SHA a00eb144bd40e04cea479626cc437ec955928e8e.
 - A Mini App WebKit run 51357503187 and a follow-up run 51357972372 failed because local browser smoke tests attempted the remote Worker API, which correctly rejected non-Pages CORS. Fixed by skipping the remote paper API on loopback previews and retaining Pages-only production CORS.
-- At documentation time, latest collector validation run 51359070954 and Mini App validation run 51359071150 were queued on SHA f60a4964b3e3d75c64ed2738d166460eccc9d500. Do not mark them passed until GitHub reports success.
+- At documentation time, replay/engine validation runs 51359983674 (SHA 290d50efaf5be1579e5b093031d91191408c9648) and 51359960030 (SHA d24c8fedbaf31936ab42a9c36d5a62f39e957a32) were queued; Mini App validation run 51359977670 was queued on SHA 9404396342ce3353dacdea4ff5c42da5e0a70419. The latest fixture label-only test commit 18e2701 may trigger another run. Do not mark pending runs passed.
 - Protected deploy workflow runs are skipped by the manual-approval gate. Cloudflare Builds may be configured to auto-deploy this branch; current live Worker version cannot be confirmed from this chat. Remote D1 migration 0003 remains unapplied. No Pages publication or deliberate manual deployment was performed.
 
 ## Next action
@@ -80,3 +80,6 @@ Verify exact-head CI for replay and Mini App local-preview changes. Then use tim
 
 
 The historical replay resolves ambiguous M1 bars SL-first and uses the worse of the stop level and the first stored executable quote after the bar. This is a conservative quote-bound estimate, not a tick-verified intrabar fill.
+
+
+The replay now resolves ambiguous M1 bars SL-first and bounds the exit at the worse of the stop level and the first stored executable Bid/Ask after the bar. This avoids optimistic stop-level fills after an adverse quote gap, but remains an estimate rather than tick-verified intrabar execution. Open-trade closes use the trade's immutable contract snapshot and require only a fresh executable quote; pending entries still require fresh current contract metadata.
