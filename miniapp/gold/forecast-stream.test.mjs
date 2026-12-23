@@ -40,6 +40,23 @@ assert.equal(early.rows[0].status,"RESOLVED");
 assert.equal(early.rows[0].outcomeReason,"TP");
 assert.equal(early.rows[0].resolvedAt,slot+60_000);
 
+// A stop hit also releases the slot on the first completed 1m candle.
+const slStore=new Map();
+const slStorage={getItem:k=>slStore.get(k)??null,setItem:(k,v)=>slStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:slStorage});
+const slCandle={time:slot,open:2023.7,high:2023.8,low:2023.2,close:2023.4,volume:180};
+const slResult=resolveDirectionalForecasts({candles:[...history,slCandle],now:slot+90_000,storage:slStorage});
+assert.equal(slResult.rows[0].outcomeReason,"SL");
+assert.equal(slResult.rows[0].resolvedAt,slot+60_000);
+
+// If both barriers lie inside one OHLC candle, retain the conservative SL-first rule.
+const ambiguousStore=new Map();
+const ambiguousStorage={getItem:k=>ambiguousStore.get(k)??null,setItem:(k,v)=>ambiguousStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:ambiguousStorage});
+const ambiguousCandle={time:slot,open:2023.7,high:2024.3,low:2023.2,close:2023.8,volume:180};
+const ambiguous=resolveDirectionalForecasts({candles:[...history,ambiguousCandle],now:slot+90_000,storage:ambiguousStorage});
+assert.equal(ambiguous.rows[0].outcomeReason,"SL");
+
 // Do not resolve before the first post-entry candle is closed and grace has elapsed.
 const graceStore=new Map();
 const graceStorage={getItem:k=>graceStore.get(k)??null,setItem:(k,v)=>graceStore.set(k,v)};
