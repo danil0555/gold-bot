@@ -70,6 +70,12 @@ assert.equal(report.development.dataRange.firstQuoteAt, boundary - 60 * 60_000);
 assert.equal(report.holdout.dataRange.firstQuoteAt, boundary);
 assert.equal(report.coverage.development.quoteCoveragePct, 100);
 assert.equal(report.coverage.holdout.quoteCoveragePct, 100);
+assert.equal(report.coverage.development.m1BarCoveragePct, 100);
+assert.equal(report.coverage.holdout.m1BarCoveragePct, 100);
+assert.equal(report.coverage.development.m5CloseCoveragePct, 100);
+assert.equal(report.coverage.holdout.m5CloseCoveragePct, 100);
+assert.equal(report.coverage.development.expectedM5Closes, 12);
+assert.equal(report.coverage.holdout.expectedM5Closes, 12);
 assert.equal(report.coverage.development.freshContractSpecCoveragePct, 100);
 assert.equal(report.coverage.holdout.freshContractSpecCoveragePct, 100);
 assert.equal(report.coverage.development.expectedM1Closes, 60);
@@ -175,6 +181,16 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
 }, boundary), /normalized contract metadata row is invalid/);
+
+// Missing candle rows cannot be hidden by otherwise continuous quote snapshots.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.filter((_, index) => index < 30 || index > 39),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /development window has insufficient M1 candle\/quote coverage/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles: m5Candles.filter((_, index) => index !== 11 && index !== 12),
+  quotes, contractSpecsHistory
+}, boundary), /development window has insufficient M5 close\/quote coverage/);
 
 // Sparse quote feeds and stale contract metadata must not produce holdout metrics.
 const sparseHoldoutQuotes = [
