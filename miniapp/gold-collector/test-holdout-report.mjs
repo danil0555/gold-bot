@@ -309,6 +309,9 @@ assert.equal(otherSymbolReport.inputCounts.m1Candles.otherSymbols, 1);
 assert.equal(report.sourceReconciliation.reconciledQuoteSnapshots, quotes.length);
 assert.equal(report.sourceReconciliation.successfulRuns, quotes.length);
 assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory
+}, boundary), /collectionRuns arrays/);
+assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: []
 }, boundary), /non-empty collectionRuns source history/);
