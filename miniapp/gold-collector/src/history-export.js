@@ -2,7 +2,7 @@ const SYMBOL = "NCCOGOLD2USD-USDT";
 const MAX_RANGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_PAGE_SIZE = 1000;
 const MAX_RUN_LOOKBACK_MS = 120_000;
-export const MAX_COLLECTION_RUN_MS = 90_000;
+export const MAX_COLLECTION_RUN_MS = 50_000;
 const MIN_EXPORT_SETTLE_MS = 5 * 60_000;
 
 function integerParam(value, name, { optional = false, fallback = null } = {}) {
