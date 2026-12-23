@@ -44,14 +44,26 @@ function parseQuote(row, now) {
   if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
   return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
 }
-function validateCandleWindow(candles, interval) {
+function parseCandleWindow(data, interval, now) {
   const step = INTERVAL_MS[interval];
-  if (!step || !Array.isArray(candles) || candles.length < 2) return false;
-  const ordered = [...candles].sort((a, b) => a.open_time - b.open_time);
-  for (let i = 1; i < ordered.length; i++) {
-    if (ordered[i].open_time - ordered[i - 1].open_time !== step) return false;
+  if (!step || !Array.isArray(data) || data.length < 2) return null;
+  const candles = [];
+  let previousTime = null;
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    const time = Number(row?.time ?? row?.t);
+    if (!Number.isFinite(time) || time <= 0 || time % step !== 0) return null;
+    if (previousTime !== null && time - previousTime !== step) return null;
+    previousTime = time;
+    const candle = parseCandle(row, interval, now);
+    if (candle) {
+      candles.push(candle);
+      continue;
+    }
+    const isNewestForming = i === data.length - 1 && time <= now + 5000 && time + step > now;
+    if (!isNewestForming || !parseCandle(row, interval, now + step)) return null;
   }
-  return true;
+  return candles.length >= 2 ? candles : null;
 }
 async function collect(env) {
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
@@ -74,10 +86,8 @@ async function collect(env) {
     const limit = interval === "1m" ? 10 : 4;
     const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit);
     if (!Array.isArray(data) || data.length < 3) throw new Error("invalid_klines_payload_" + interval);
-    const parsed = data.map(item => parseCandle(item, interval, now)).filter(Boolean);
-    if (parsed.length < data.length - 1 || !validateCandleWindow(parsed, interval)) {
-      throw new Error("incomplete_or_gapped_candles_" + interval);
-    }
+    const parsed = parseCandleWindow(data, interval, now);
+    if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
     rows.push(...parsed);
   }
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
@@ -115,4 +125,4 @@ export default {
   }
 };
 
-export { collect, parseCandle, parseQuote, validateCandleWindow };
+export { collect, parseCandle, parseQuote, parseCandleWindow };
