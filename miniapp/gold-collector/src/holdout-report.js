@@ -17,6 +17,12 @@ function summary(result) {
     dataRange: result.dataRange,
     counts: result.counts,
     performance: result.performance,
+    endOfWindow: {
+      pendingEntries: result.counts.pendingEntriesAtEnd,
+      openPositions: result.counts.openPositionsAtEnd,
+      unresolvedTrades: result.counts.unresolvedTradesAtEnd,
+      rightCensored: result.counts.unresolvedTradesAtEnd > 0
+    },
     limitations: result.limitations
   };
 }
