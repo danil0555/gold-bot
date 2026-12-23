@@ -37,3 +37,9 @@ Date: 2026-12-23
 - Main control workflow deployment attempt #51328152430: collector validation, credential presence and token-active verification passed; D1 database-list endpoint failed with code 10000. Migration, deploy and health checks were skipped. This is a hard stop, not a partially deployed collector.
 - Main workflow lint corrections: commit `3910fbf92b8088a05c53ae9e4f20feda259ab67e`; pinned Wrangler action comments added in `587af1832be8a4c615da9f8ec2a37315612e8ffd`. Follow-up audit #51328537712: ShellCheck/lint passed; Zizmor still running at last poll.
 - Pages publish jobs were skipped. No production runtime, DB, strategy, risk, account API or real orders changed.
+
+
+## Direct D1 endpoint probe
+- To rule out a D1-list-only API issue, main control workflow commit `4c580b6aed1fd318dfea48c08c49346bddb591e9` changed the preflight to GET the exact known database UUID. Guarded run #51328836011 again verified the token is active, then direct database GET failed with error 10000. Migration/deploy/health were skipped. The collector remains inactive.
+- This confirms a scope/account authorization problem for the configured GitHub secret, not merely a database-list API issue. The D1 endpoint docs accept D1 Metadata Read, D1 Read or D1 Write; the secret must carry D1 Read or D1 Write on the same account. A fresh token may need to replace the existing `CLOUDFLARE_API_TOKEN` value in the `miniapp-worker-production` GitHub Environment.
+- Latest deployment workflow lint is green. Zizmor still exits 13 only for pre-existing secret-environment warnings in `gemini-readonly-audit.yml` and `miniapp-worker-deploy.yml`; no Zizmor warning remains in the new GOLD deploy workflow. Pages publish run #51328835900 was skipped.
