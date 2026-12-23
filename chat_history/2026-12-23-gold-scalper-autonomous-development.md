@@ -346,3 +346,10 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - PR #312 remains OPEN and UNMERGED; GitHub currently reports `mergeable=false`. No merge was attempted. Keep the Cloudflare preview failure as a separate unresolved deployment issue; do not deploy the collector or apply D1 migration 0003.
 - This test-only work did not activate server paper trading, change account-deficit semantics, publish Pages, deploy Workers, modify main/FadeHost/production DB, or place real exchange orders.
 - Next: diagnose the Cloudflare build from its dashboard logs before any collector deployment decision. Independently define virtual-account deficit/margin/liquidation policy before enabling the persistent paper cycle. The current tests establish rollback safety, not a complete economic model.
+
+
+## 2026-12-24 — documentation corrected for inactive server ledger
+- Reviewed the collector README against the actual deployment state and found it overstated the runtime: it described the D1 paper API and server-side forecasts as if they were already the live Mini App source of truth.
+- Corrected `miniapp/gold-collector/README.md` to distinguish implemented source from deployed runtime: collector Worker is not deployed, migration 0003 is not applied remotely, `/api/paper/state` is source-only, and the published preview still uses browser-side shadow forecasts/localStorage.
+- Added explicit activation blockers: account-deficit/margin/liquidation policy, live verification of the exact BingX GOLD contract symbol/specs, diagnosis of the Cloudflare preview failure, and separate deployment approval.
+- Documentation commit: `b22979cea2374d7f2e41f3303b120f255f60b737`. No application logic, D1 database, Worker, Pages, main/FadeHost or exchange trading behavior changed.
