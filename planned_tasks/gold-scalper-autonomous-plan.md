@@ -35,7 +35,7 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Collector operates in a dedicated D1 and has recorded market candles and quote snapshots.
 - User-confirmed checks on the current sample: no M1 gaps, no M5 gaps, no duplicate candle keys, and 7 complete M5 windows matched their five M1 constituents (0 mismatches).
 - Quote diagnostics showed three approximately 120-second quote gaps; all three intervals had two Worker runs and a bingx_code_100410 error in the run log. Do not treat minute snapshots as tick-level execution history.
-- Existing browser modules include miniapp/gold/paper-ledger.js and paper-execution.js; they are not yet connected to a persistent server-side ledger.
+- Existing browser-local forecast previews remain separate; the GOLD Mini App now reads the persistent server-side paper account as its source of truth.
 - Added migration 0003_paper_ledger.sql for 100/10 USDT account seed, forecasts, virtual trades, idempotent events and a partial unique index allowing only one PENDING_ENTRY/OPEN trade.
 - Added contract_specs to migration 0003 and extended the collector to persist public BingX contract size, quantity/price precision, minimum quantity/notional and maker/taker fee rates whenever the metadata is complete. Missing specs do not stop market-data collection, but must block virtual fills.
 - Added parser and schema regression coverage for the contract metadata.
@@ -46,7 +46,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - No remote migration was applied. No deliberate manual Worker deployment was triggered.
 
 ## Next action
-Implement and test the D1 repository module for atomic forecast/trade transitions. Ensure concurrent scheduled invocations cannot open a second trade or double-apply P&L. Only after code and CI pass should a separately approved remote migration/deployment be considered.
+1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
+2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
+3. After merge, obtain separate explicit approval for remote D1 migration 0003 and Worker deployment. Do not publish Pages or merge to `main` under the current scope.
+4. After the Worker is deployed, verify `/health`, `/api/paper/state`, Cron collection and server-ledger UI; then start a sustained shadow observation window.
+5. Run independent historical replay and out-of-sample validation before making any profitability claim.
 
 
 ## Integration checkpoint — PR #291
@@ -67,4 +71,4 @@ Implement and test the D1 repository module for atomic forecast/trade transition
 - `miniapp/gold/gold.js` now polls `GET /api/paper/state` every 30 seconds and renders balance, net PnL, win rate, active trade and recent history.
 - Updated `miniapp/browser-smoke.mjs` to fixture the paper API and verify the server-backed panel without contacting the live collector.
 - The API and Cron integration are code-complete in the integration branch, but not active until the manual deployment workflow applies migration 0003 and deploys the isolated Worker.
-- Added a five-tick maximum spread guard; TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
+- Added a five-tick maximum spread guard, contract-minimum preflight for the fixed 10 USDT notional, and contract-precision rounding for Entry/TP/SL. TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
