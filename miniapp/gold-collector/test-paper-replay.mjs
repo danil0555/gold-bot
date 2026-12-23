@@ -54,6 +54,10 @@ assert.throws(() => validateReplayFixture({...fixture,contractSpecs:{...fixture.
 assert.throws(() => validateReplayFixture({...fixture,quotes:[{...fixture.quotes[0],observed_at:null}]}),
   /non-null integer milliseconds/);
 assert.throws(() => validateReplayFixture({...fixture,quotes:[...fixture.quotes,...fixture.quotes]}), /unique and chronological/);
+assert.throws(() => validateReplayFixture({...fixture,quotes:[
+  fixture.quotes[0], {...fixture.quotes[1],observed_at:slot+20_000},
+  {...fixture.quotes[2],observed_at:slot+10_000}
+]}), /exchange timestamps must be chronological/);
 assert.throws(() => validateReplayFixture({...fixture,candlesM1:[...fixture.candlesM1].reverse()}), /chronological/);
 
 const pendingFixture = {
