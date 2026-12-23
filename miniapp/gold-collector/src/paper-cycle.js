@@ -66,10 +66,17 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
   const score = momentum * 0.55 + trend * 0.30 + breakout * 0.15;
   const side = score >= 0 ? "LONG" : "SHORT";
   const direction = side === "LONG" ? 1 : -1;
-  const entryMin = price - atrValue * 0.10;
-  const entryMax = price + atrValue * 0.10;
-  const takeProfit = price + direction * atrValue * 1.25;
-  const stopLoss = price - direction * atrValue * 0.80;
+  const pricePrecision = Number.isInteger(Number(contractSpecs?.price_precision)) &&
+    Number(contractSpecs.price_precision) >= 0 && Number(contractSpecs.price_precision) <= 12
+    ? Number(contractSpecs.price_precision) : 8;
+  const roundPrice = value => Number(Number(value).toFixed(pricePrecision));
+  const entryMin = roundPrice(price - atrValue * 0.10);
+  const entryMax = roundPrice(price + atrValue * 0.10);
+  const takeProfit = roundPrice(price + direction * atrValue * 1.25);
+  const stopLoss = roundPrice(price - direction * atrValue * 0.80);
+  if (entryMax < entryMin ||
+      (side === "LONG" && !(stopLoss < entryMin && takeProfit > entryMax)) ||
+      (side === "SHORT" && !(takeProfit < entryMin && stopLoss > entryMax))) return null;
   const strength = Math.abs(score);
   const horizonMinutes = strength >= 0.65 ? 5 : strength >= 0.50 ? 7 : strength >= 0.40 ? 10 : 15;
   const expiresAt = slot + horizonMinutes * 60_000;
