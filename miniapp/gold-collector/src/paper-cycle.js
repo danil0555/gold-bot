@@ -135,12 +135,13 @@ export function findPaperBarrierTrigger(trade, candles, now = Number(trade?.fill
   if (!trade || !Array.isArray(candles)) return null;
   const side = trade.side;
   const filledAt = Number(trade.filled_at);
-  const afterEntry = candles.filter(c => Number(c.open_time) + 60_000 > filledAt);
+  const entryMarketTime = Number(trade.entry_observed_at ?? trade.filled_at);
+  const afterEntry = candles.filter(c => Number(c.open_time) + 60_000 > entryMarketTime);
   if (!afterEntry.length) {
     return Number.isFinite(now) && now - filledAt > 60_000
       ? { reason: "DATA_GAP", candleOpenTime: null, ambiguous: false } : null;
   }
-  const expectedFirstOpen = Math.floor(filledAt / 60_000) * 60_000;
+  const expectedFirstOpen = Math.floor(entryMarketTime / 60_000) * 60_000;
   if (Number(afterEntry[0].open_time) !== expectedFirstOpen) {
     return { reason: "DATA_GAP", candleOpenTime: Number(afterEntry[0].open_time), ambiguous: false };
   }
@@ -225,7 +226,7 @@ export async function runPaperCycle(db, now = Date.now()) {
       if (entryPrice >= Number(active.entry_min) && entryPrice <= Number(active.entry_max)) {
         try {
           await markPaperFilled(db, active.trade_id, {
-            entryPrice, filledAt: now,
+            entryPrice, filledAt: now, entryObservedAt: Number(quote.observed_at),
             maxHoldingMs: Math.max(300_000, Number(active.expires_at) - Number(active.created_at))
           });
           tradeAction = "FILLED";
