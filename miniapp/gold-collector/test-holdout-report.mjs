@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildChronologicalHoldoutReport } from "./src/holdout-report.js";
 
 const boundary = 12_000_000;
@@ -57,4 +62,26 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /epoch milliseconds or ISO-8601/);
 
-console.log("GOLD chronological holdout tests passed: strict quote split, pre-boundary candle/spec warm-up, no-overlap windows and fail-closed invalid inputs.");
+// Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
+const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
+try {
+  const inputPath = join(tempDir, "dataset.json");
+  const outputPath = join(tempDir, "report.json");
+  writeFileSync(inputPath, JSON.stringify({
+    m1Candles, m5Candles, quotes, contractSpecsHistory
+  }));
+  const cliPath = fileURLToPath(new URL("./run-historical-holdout.mjs", import.meta.url));
+  const cli = spawnSync(process.execPath, [
+    cliPath, "--input", inputPath,
+    "--holdout-start", new Date(boundary).toISOString(),
+    "--output", outputPath
+  ], { encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  const cliReport = JSON.parse(readFileSync(outputPath, "utf8"));
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v1");
+  assert.equal(cliReport.split.holdoutStartMs, boundary);
+} finally {
+  rmSync(tempDir, { recursive: true, force: true });
+}
+
+console.log("GOLD chronological holdout tests passed: strict quote split, pre-boundary candle/spec warm-up, no-overlap windows, fail-closed inputs and CLI JSON export.");
