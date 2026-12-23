@@ -299,3 +299,8 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Exact-head GOLD shadow collector validation #51450631144 SUCCESS. Static preview build #51450615278 SUCCESS, publish skipped. No Worker deployment, remote D1 migration, Pages publication, main/FadeHost/production DB change or real trading.
 - PR #308 remains open and unmerged; its earlier Cloudflare Preview build for `595b0cba4cce8fbc7a16835f311bccd0f7836e31` reported Failed / Not deployed. Do not merge without exact-head green GitHub validation and a clear assessment of the Cloudflare build signal.
 - Next: continue adversarial D1 state-transition tests and define an explicit virtual-account deficit policy before any server paper-cycle activation. Keep all work on `research/telegram-mini-app`; deployment/migration remain separately gated.
+
+## 2026-12-24 — PR #308 CI failure diagnosis and retry
+- Inspected failed Mini App validation #51406430011 for PR #308 at `595b0cba4cce8fbc7a16835f311bccd0f7836e31`: Chromium and mobile WebKit passed; failure was the static/security step invoking Ruby, which is absent from the official Playwright container (`ruby: not found`, exit 127).
+- Updated only `.github/workflows/miniapp-validation.yml` on PR branch `ci/playwright-prebuilt-container` to install Ruby before the existing YAML validation. New PR head: `551b0ca43a975fc7fe6da536619d7316c11f2355`.
+- Retry Mini App validation #51450805489 is IN_PROGRESS at container initialization; static preview PR workflow #51450805377 is pending. No exact-head green result yet; PR #308 remains open and must not be merged until checks pass. Cloudflare preview failure at old head remains separate and unresolved.
