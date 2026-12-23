@@ -138,6 +138,7 @@ const historyRows = {
   ]
 };
 const historySql = [];
+let historyBatchCalls = 0;
 const fakeHistoryDb = {
   prepare(sql) {
     historySql.push(sql);
@@ -146,8 +147,9 @@ const fakeHistoryDb = {
     };
   },
   async batch(statements) {
-    return statements.map(statement => {
-      const sql = statement.sql;
+    historyBatchCalls++;
+    assert.equal(statements.length, 10, "counts and data pages share one D1 batch snapshot");
+    return statements.map(({ sql }) => {
       if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
@@ -159,6 +161,7 @@ const fakeHistoryDb = {
   }
 };
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
+assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
