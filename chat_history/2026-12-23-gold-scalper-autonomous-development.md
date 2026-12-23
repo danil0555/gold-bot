@@ -229,3 +229,9 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - New exact-head CI run has not yet appeared in the commit-run query at the time of this note. Do not claim validation is green until the new run completes.
 - No Pages publication, Worker deployment, D1 migration, main/FadeHost change, or real order execution was performed.
 - Next: verify CI for `ad64d5c`; if green, proceed with the already-defined static-only preview publication gate, then verify the deployed Mini App URL and shadow stream.
+
+
+### Follow-up check — 2026-12-23 20:33 UTC
+- Validation rerun #51431600733 (`ad64d5c`) is in progress; browser installation step is active, later browser/syntax/proxy/static checks are pending. No conclusion yet.
+- Static-only preview build #51431600813 for the same commit is queued. It is build-only unless the explicit `[publish-approved-gold-preview]` push gate is met.
+- The full Mini App/Worker publish workflow #51431644813 was skipped as expected (manual approval gate); collector deployment workflow #51431644768 was also skipped. No deployment has occurred.
