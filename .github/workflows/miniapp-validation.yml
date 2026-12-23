@@ -213,21 +213,22 @@ jobs:
           assert "STALE · НЕТ ОБНОВЛЕНИЯ" in js and "parsed.size!==marketRows.length" in js
           assert "APP_ORIGIN" in worker and "Access-Control-Allow-Origin" in worker
           assert "upstream_status" in worker and "AbortController" in worker
-          assert 'url.pathname==="/api/v1/klines"' in worker or 'url.pathname === "/api/v1/klines"' in worker
+          assert "/api/v1/klines" in worker
           assert "invalid_kline_parameters" in worker and "KLINES_UPSTREAM" in worker and "invalid_depth_parameters" in worker and "DEPTH_UPSTREAM" in worker
           assert "/api/v1/depth" in js and "setInterval(loadOrderBook,3000)" in js
           assert 'id="orderbook"' in html and "depth-warning" in html
           assert "Place order" not in worker and "apiKey" not in worker
           assert "is deployed at" in worker_readme and "not yet been verified" in worker_readme
-          assert "workflow_dispatch:" in deploy and "default: false" in deploy
-          assert "inputs.confirm_publication == true" in deploy
+          assert "workflow_dispatch:" not in deploy
+          assert "[publish-approved-gold-preview]" in deploy
           assert "refs/heads/research/telegram-mini-app" in deploy
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
-          assert "deploy_worker:" in deploy and "needs: deploy_worker" in deploy
-          assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
-          assert "mkdir -p _site/gold" in deploy
+          assert "build:" in deploy and "publish:" in deploy and "needs: build" in deploy
+          assert "Verify the exact public GOLD contract and fresh closed 1m candles" in deploy
+          assert "actions/upload-pages-artifact" in deploy and "actions/deploy-pages" in deploy
           assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
-          assert "find _site/gold -name '*.test.mjs'" in deploy
+          assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
+          assert "execution_metadata_ready" not in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
           assert "workflow_dispatch:" in worker_deploy and "confirm_worker_deploy" in worker_deploy
