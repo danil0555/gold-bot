@@ -80,6 +80,41 @@ function parseContractSpecs(contract, collectedAt) {
     collected_at: collectedAt
   };
 }
+function parseMarkPriceRow(row, now, allowForming = false) {
+  const time = Number(row?.openTime ?? row?.open_time);
+  const open = Number(row?.open), high = Number(row?.high);
+  const low = Number(row?.low), close = Number(row?.close);
+  const volume = row?.volume == null ? 0 : Number(row.volume);
+  if (![time, open, high, low, close, volume].every(Number.isFinite)) return null;
+  if (!Number.isSafeInteger(time) || time <= 0 || time > now + 5000 ||
+      time % 60_000 !== 0 || (!allowForming && time + 60_000 > now)) return null;
+  if ([open, high, low, close].some(value => value <= 0) || volume < 0 ||
+      high < Math.max(open, close, low) || low > Math.min(open, close, high)) return null;
+  const closeTime = row?.closeTime == null ? null : Number(row.closeTime);
+  if (closeTime !== null && (!Number.isSafeInteger(closeTime) || closeTime < time || closeTime >= time + 60_000)) return null;
+  return { symbol: SYMBOL, interval: "1m", open_time: time, open, high, low, close, volume };
+}
+export function parseMarkPriceCandle(row, now) {
+  return parseMarkPriceRow(row, now, false);
+}
+export function parseMarkPriceWindow(data, now) {
+  if (!Array.isArray(data) || data.length < 2 || !Number.isFinite(now)) return null;
+  const ordered = [...data].sort((a,b) => Number(a?.openTime ?? a?.open_time) - Number(b?.openTime ?? b?.open_time));
+  const result = [];
+  let previous = null;
+  for (let i=0;i<ordered.length;i++) {
+    const row = ordered[i];
+    const time = Number(row?.openTime ?? row?.open_time);
+    if (!Number.isSafeInteger(time) || time <= 0 || time % 60_000 !== 0 ||
+        (previous !== null && time - previous !== 60_000)) return null;
+    previous = time;
+    const candle = parseMarkPriceRow(row, now, i === ordered.length - 1);
+    if (!candle) return null;
+    if (time + 60_000 <= now) result.push(candle);
+    else if (i !== ordered.length - 1) return null;
+  }
+  return result.length >= 2 ? result : null;
+}
 function parseCandleWindow(data, interval, now) {
   const step = INTERVAL_MS[interval];
   if (!step || !Array.isArray(data) || data.length < 2) return null;
