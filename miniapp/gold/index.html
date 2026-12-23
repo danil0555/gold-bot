@@ -84,6 +84,18 @@
     <b>Статус разработки</b>
     <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария выбирается динамически: 5, 7, 10 или 15 минут. Пока нет подтверждённого OOS-преимущества, торговые сигналы не выдаются.</p>
   </section>
+  <section class="card forecast-card" aria-live="polite">
+    <div class="card-title"><small>ПЯТИМИНУТНЫЕ SHADOW-ПРОГНОЗЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
+    <div class="forecast-summary">
+      <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
+      <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
+      <div><small>НАПРАВЛЕНИЕ HIT RATE</small><b id="forecast-hit-rate">—</b></div>
+      <div><small>ОЖИДАЕТ</small><b id="forecast-pending">0</b></div>
+    </div>
+    <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
+    <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
+    <p class="forecast-note">Экспериментальные прогнозы по закрытым 1М свечам. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
+  </section>
 </main>
 <script type="module" src="gold.js?v=gold-scalper-2"></script>
 </body></html>
