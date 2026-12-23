@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+import { readFile, writeFile } from "node:fs/promises";
+import { buildChronologicalHoldoutReport } from "./src/holdout-report.js";
+
+function arg(name) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : null;
+}
+const inputPath = arg("--input");
+const holdoutStart = arg("--holdout-start");
+const outputPath = arg("--output");
+if (!inputPath || !holdoutStart || !outputPath) {
+  process.stderr.write("Usage: node run-historical-holdout.mjs --input dataset.json --holdout-start 2026-12-01T00:00:00Z --output report.json\n");
+  process.exitCode = 2;
+} else {
+  try {
+    const dataset = JSON.parse(await readFile(inputPath, "utf8"));
+    const report = buildChronologicalHoldoutReport(dataset, holdoutStart);
+    await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+    process.stdout.write(JSON.stringify({
+      output: outputPath,
+      split: report.split,
+      development: report.development.performance,
+      holdout: report.holdout.performance
+    }, null, 2) + "\n");
+  } catch (error) {
+    process.stderr.write("Historical holdout failed closed: " + (error?.message || String(error)) + "\n");
+    process.exitCode = 1;
+  }
+}
