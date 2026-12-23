@@ -1,0 +1,60 @@
+name: Publish GOLD SCALPER read-only preview (manual approval only)
+
+on:
+  push:
+    branches: [feature/gold-scalper-module]
+  workflow_dispatch:
+    inputs:
+      confirm_gold_scalper_preview:
+        description: "I approve publishing the read-only GOLD SCALPER preview to the existing GitHub Pages site"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-scalper-pages-preview
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/feature/gold-scalper-module' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_scalper_preview == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-gold-preview]')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout isolated GOLD feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: feature/gold-scalper-module
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - name: Assemble static Mini App and GOLD SCALPER only
+        run: |
+          mkdir -p _site
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
+          cp miniapp/session_open_event_study.json _site/
+          mkdir -p _site/gold
+          cp miniapp/gold/index.html miniapp/gold/gold.css miniapp/gold/gold.js miniapp/gold/engine.js miniapp/gold/forecast-stream.js _site/gold/
+          test -s _site/index.html
+          test -s _site/gold/index.html
+          test -s _site/gold/gold.js
+          test ! -e _site/worker
+          test ! -e _site/gold-collector
+          ! find _site -name '*.test.mjs' | grep -q .
+      - name: Upload static Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: _site
+      - name: Publish approved preview
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
