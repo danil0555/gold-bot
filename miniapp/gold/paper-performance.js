@@ -4,7 +4,7 @@ export const DEFAULT_PERFORMANCE_CONFIG = Object.freeze({
   depositUsdt: 100,
   marginPct: 10,
   leverage: 5,
-  feePctPerSide: 0.003,
+  feePctPerSide: 0.05,
 });
 
 export function calculateShadowPerformance(rows, config = DEFAULT_PERFORMANCE_CONFIG) {
