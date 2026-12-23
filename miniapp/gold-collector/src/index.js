@@ -91,7 +91,7 @@ function parseMarkPriceRow(row, now, allowForming = false) {
   if ([open, high, low, close].some(value => value <= 0) || volume < 0 ||
       high < Math.max(open, close, low) || low > Math.min(open, close, high)) return null;
   const closeTime = row?.closeTime == null ? null : Number(row.closeTime);
-  if (closeTime !== null && (!Number.isSafeInteger(closeTime) || closeTime < time || closeTime > now + 5000)) return null;
+  if (closeTime !== null && (!Number.isSafeInteger(closeTime) || closeTime < time || closeTime >= time + 60_000)) return null;
   return { symbol: SYMBOL, interval: "1m", open_time: time, open, high, low, close, volume };
 }
 export function parseMarkPriceCandle(row, now) {
