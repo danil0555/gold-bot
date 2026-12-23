@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d15">
+<meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
+<title>GOLD SCALPER — Gold Bot</title>
+<link rel="stylesheet" href="gold.css?v=gold-scalper-2">
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="../index.html" aria-label="Вернуться в Gold Bot">←</a>
+  <div class="brand"><b>GOLD SCALPER</b><small>ИССЛЕДОВАНИЕ ЗОЛОТА · 5–15 МИНУТ</small></div>
+  <span class="readonly">РУЧНАЯ ТОРГОВЛЯ</span>
+</header>
+<main>
+  <section class="market-head">
+    <div><small>ЦЕЛЕВОЙ КОНТРАКТ BINGX</small><h1>GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p></div>
+    <div class="last-price"><small>ЗАКРЫТИЕ ПОСЛЕДНЕЙ СВЕЧИ</small><b id="last-price">—</b><span id="price-stamp">НЕТ ДАННЫХ</span></div>
+  </section>
+  <div class="quality" id="quality" aria-live="polite"><span>ИСТОЧНИК: ПРОВЕРКА</span><span>СВЕЧИ: —</span><span>СТАКАН: —</span><span>РЕЖИМ: ИССЛЕДОВАНИЕ</span></div>
+  <section class="chart-card" id="chart-card">
+    <div class="chart-toolbar">
+      <div class="timeframes" id="timeframes">
+        <button data-interval="1m" class="active">1М</button><button data-interval="5m">5М</button><button data-interval="15m">15М</button>
+      </div>
+      <div class="toolbar-right"><button id="fullscreen" class="primary">⛶ Во весь экран</button></div>
+    </div>
+    <div class="layers" aria-label="Индикаторы">
+      <label><input type="checkbox" data-layer="ema9" checked> EMA 9</label>
+      <label><input type="checkbox" data-layer="ema21" checked> EMA 21</label>
+      <label><input type="checkbox" data-layer="ema50"> EMA 50</label>
+      <label><input type="checkbox" data-layer="vwap" checked> VWAP UTC</label>
+      <label><input type="checkbox" data-layer="levels" checked> S/R</label>
+      <label><input type="checkbox" data-layer="structure" checked> HH/HL</label>
+      <label><input type="checkbox" data-layer="volume" checked> Объём</label>
+    </div>
+    <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
+    <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
+  </section>
+  <section class="card quote-card" aria-live="polite">
+    <div class="card-title"><small>ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX</small><span id="quote-status" class="tag warn">ОЖИДАНИЕ</span></div>
+    <div class="quote-grid">
+      <div><small>BEST BID · ПРОДАЖА</small><b id="quote-bid">—</b></div>
+      <div><small>BEST ASK · ПОКУПКА</small><b id="quote-ask">—</b></div>
+      <div><small>СПРЕД</small><b id="quote-spread">—</b></div>
+      <div><small>ВОЗРАСТ СНИМКА</small><b id="quote-age">—</b></div>
+    </div>
+    <p id="quote-note">Котировка будет показана только после проверки точного контракта и свежести биржевого снимка. Это данные рынка, не исполнение сделки.</p>
+  </section>
+  <section class="grid">
+    <article class="card">
+      <div class="card-title"><small>АНАЛИЗ РЕЖИМА</small><span id="regime-tag" class="tag neutral">ОЖИДАНИЕ</span></div>
+      <h2 id="regime">Недостаточно данных</h2>
+      <p id="regime-detail">После получения свечей оценим тренд, волатильность и качество данных.</p>
+      <div class="metrics"><div><small>ATR 14</small><b id="atr">—</b></div><div><small>СПРЕД</small><b id="spread">—</b></div><div><small>ОБЪЁМ</small><b id="volume">—</b></div></div>
+    </article>
+    <article class="card bias-card">
+      <div class="card-title"><small>СВОДНЫЙ АНАЛИТИЧЕСКИЙ УКЛОН</small><span class="tag warn">НЕ ТОРГОВЫЙ СИГНАЛ</span></div>
+      <h2 id="bias">НЕТ ОЦЕНКИ</h2>
+      <p id="bias-detail">Модельные оценки будут показаны только как исследовательские признаки. Вероятности пока не откалиброваны.</p>
+      <div class="score-row"><span>Импульс</span><b id="momentum-score">—</b></div>
+      <div class="score-row"><span>VWAP</span><b id="vwap-score">—</b></div>
+      <div class="score-row"><span>Пробой диапазона</span><b id="breakout-score">—</b></div>
+      <div class="locked">СИГНАЛЫ LONG / SHORT ЗАБЛОКИРОВАНЫ ДО НЕЗАВИСИМОЙ OOS-ПРОВЕРКИ</div>
+    </article>
+  </section>
+  <section class="grid">
+    <article class="card">
+      <div class="card-title"><small>НОВОСТИ И МАКРОФАКТОРЫ</small><span class="tag warn">ИСТОЧНИК НЕ ПОДКЛЮЧЁН</span></div>
+      <h2>Новостной фильтр</h2>
+      <p>Плановые публикации США, ФРС, доллар и доходности облигаций будут добавлены после проверки надёжных источников и временных меток. Пока система не делает выводов о направлении по новостям.</p>
+      <div class="locked">ПЕРЕД ВАЖНЫМИ СОБЫТИЯМИ — РЕЖИМ ОСТОРОЖНОСТИ, НЕ ПРОГНОЗ</div>
+    </article>
+    <article class="card">
+      <div class="card-title"><small>АДАПТАЦИЯ МОДЕЛЕЙ</small><span class="tag neutral">SHADOW MODE</span></div>
+      <h2>Champion / Challenger</h2>
+      <p>Новые модели будут обучаться отдельно, сравниваться на walk-forward и нетронутых OOS-данных. Автоматическая замена действующей модели выключена.</p>
+      <div class="metrics"><div><small>АКТИВНАЯ МОДЕЛЬ</small><b>НЕТ</b></div><div><small>НОВАЯ МОДЕЛЬ</small><b>SHADOW</b></div><div><small>КАЛИБРОВКА</small><b>НЕТ</b></div></div>
+    </article>
+  </section>
+  <section class="card disclaimer">
+    <b>Статус разработки</b>
+    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария выбирается динамически: 5, 7, 10 или 15 минут. Пока нет подтверждённого OOS-преимущества, торговые сигналы не выдаются.</p>
+  </section>
+  <section class="card forecast-card" aria-live="polite">
+    <div class="card-title"><small>ПЯТИМИНУТНЫЕ SHADOW-ПРОГНОЗЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
+    <div class="forecast-summary">
+      <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
+      <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
+      <div><small>НАПРАВЛЕНИЕ HIT RATE</small><b id="forecast-hit-rate">—</b></div>
+      <div><small>ОЖИДАЕТ</small><b id="forecast-pending">0</b></div>
+      <div><small>ПРОПУСКИ ДАННЫХ</small><b id="forecast-gaps">0</b></div>
+    </div>
+    <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
+    <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
+    <p class="forecast-note">Экспериментальные прогнозы по закрытым 1М свечам. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
+  </section>
+</main>
+<script type="module" src="gold.js?v=gold-scalper-2"></script>
+</body></html>

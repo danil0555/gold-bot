@@ -133,3 +133,187 @@
 
 ### Статус
 Это исследовательские требования и гипотезы, не утверждение о наличии прибыльной модели. Сначала проверить публичные источники/доступность данных и построить воспроизводимый датасет. Реализация, live-сигналы и публикация — только после отдельного разрешения пользователя.
+
+
+## Реализация GOLD SCALPER — первый изолированный инкремент
+
+Дата начала: 2026-12-23  
+Рабочая ветка: `feature/gold-scalper-module`  
+База ветки: `research/telegram-mini-app` на коммите `f44857ff259079c9c7d3017384309ab4dc1ef93c`.  
+Статус: код подготовлен к первому CI/PR циклу; live-публикация и Worker deploy не выполнялись.
+
+### Что уже добавлено
+- Отдельная статическая страница `miniapp/gold/index.html`, собственные `gold.css`, `gold.js` и чистый расчётный модуль `engine.js`; существующий общий `app.js` не содержит новую торговую/аналитическую логику.
+- В основной Mini App добавлена компактная ссылка-вход в GOLD SCALPER; GitHub Pages workflow дополнен копированием изолированной папки `miniapp/gold` в публичный артефакт.
+- График с 1m/5m/15m, свечами и переключаемыми слоями EMA 9/21/50, VWAP UTC-day, поддержка/сопротивление, swing structure и объём.
+- Полноэкранный режим графика, попытка заблокировать альбомную ориентацию при поддержке браузером, responsive CSS для landscape и выход по кнопке/Escape.
+- Исследовательский расчёт EMA, ATR, VWAP (сброс по UTC-дню), уровней и структуры; regime summary и технический уклон. Это не торговый сигнал и не probability estimate.
+- В UI прямо заблокирована выдача LONG/SHORT-сигналов до независимой OOS-валидации; нет полей установки плеча, ордеров или управления позициями.
+- В Worker source добавлены строго фиксированные read-only GOLD routes: проверка метаданных контракта, klines и depth. Никакого произвольного symbol/URL proxy.
+- Worker tests расширены на fixed-symbol GOLD contract/klines/depth, exchange timestamps и неверные параметры. Добавлен отдельный unit test расчётного engine.
+- CI дополнен проверками нового модуля и его тестами.
+
+### Инструмент и проверка символа
+Предварительный API-кандидат: `NCCOGOLD2USD-USDT`, отображаемое название GOLD(XAU)-USDT. Это не должно считаться окончательным только по стороннему справочнику. Worker перед выдачей свечей сначала делает публичный запрос contract metadata и требует точного совпадения символа; UI также сверяет ответ. Если контракт не найден/не совпадает — market data закрываются fail-closed, а не подменяются XAUT или другим инструментом.
+Официальная BingX документация описывает публичные swap market endpoints для contract metadata, klines и depth: https://developers.bingx.com/ . Официальная страница инструмента: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT . API symbol требует подтверждения ответом контракта в live Worker.
+Региональная доступность commodity perpetual и условия доступа зависят от страны и аккаунта; ориентироваться на фактическую доступность у пользователя в BingX, не обходить ограничения.
+
+### Известные незавершённые части
+- Новые Worker routes пока находятся только в исходниках ветки и не развернуты в Cloudflare; текущий публичный Worker их не обслуживает.
+- Новый frontend ещё не опубликован на GitHub Pages.
+- Нужно дождаться CI, включая Chromium/WebKit regression для основного Mini App, unit tests GOLD engine и Worker API tests.
+- Не проверено live-получение metadata/klines/depth именно для GOLD в реальном Worker.
+- Не подключены реальные потоки trades/WebSocket, open interest, funding/mark/index, новостной календарь, DXY/доходности, макро-релизы и news timestamps.
+- Нет исторического датасета и backtest; никакие модели не обучены, не калиброваны и не допущены к сигналам.
+- VWAP сейчас считается от начала UTC-дня в полученном окне; необходимо дополнительно проверить границы доступных сессий/данных и корректность на переходе суток.
+- Нет полноценной проверки полноэкранного/landscape поведения на реальном iPhone; поддержка Screen Orientation API зависит от браузера/Telegram WebView.
+
+### Защита и правила продолжения
+- Не менять `main`, Strategy B, production DB, FadeHost или настройки реальной торговли.
+- Не включать реальные ордера, аккаунтные API или плечо.
+- Не публиковать Pages и не развертывать Worker до прохождения CI и review; для публичной публикации использовать только существующий manual approval gate.
+- Следующий этап: создать PR в `research/telegram-mini-app`, дождаться конкретных CI результатов, исправить только выявленные ошибки, затем провести live Worker verification после отдельного guarded deploy.
+
+
+### PR / CI checkpoint — 2026-12-23
+- Draft PR: https://github.com/danil0555/gold-bot/pull/279 (base `research/telegram-mini-app`; current head at checkpoint `1b8aa3d93a7198db87ae5085ecd8644d3f0053af`).
+- Worker/API validation completed successfully on earlier exact PR heads, including fixed-symbol GOLD route tests, JavaScript syntax checks and the GOLD engine unit tests. Latest rerun is pending.
+- Chromium browser smoke passed on an earlier PR head and verified the main Mini App plus the GOLD fixture route, price rendering, chart canvas and fullscreen enter/exit. Mobile WebKit initially failed because `AbortSignal.timeout` was not supported in that browser build; frontend timeout was changed to `AbortController` + `setTimeout`. Final WebKit regression after that fix is still pending.
+- A subsequent test addition asserts that GOLD UI makes no order/trade/position API requests.
+- PR remains draft and unmerged until final exact-head Chromium/WebKit and Worker checks pass.
+- Nothing has been deployed: public Worker and GitHub Pages still use the previously published code. No production service, database, Strategy B or real-trading setting was changed.
+
+
+## Продолжение реализации — виртуальный контур и CI (2026-12-23)
+
+### Новые компоненты
+- Добавлен `miniapp/gold/scenario-engine.js`: детерминированный выбор горизонта из 5/7/10/15 минут на основе расчётного времени до цели, оставшегося времени валидности структуры и возраста данных. Это правило, не ML и не вероятность. Требуется минимум 15% временного буфера; при недостаточной свежести/возможности цель не допускается.
+- Добавлен тест `miniapp/gold/scenario-engine.test.mjs`: горизонты, stale data, недостижимая цель, SL-first при двойном касании, gap-through-stop, TP, time exit и игнорирование свечи до прогноза.
+- Paper ledger теперь требует явного перехода PENDING_ENTRY → OPEN через `markPaperTradeFilled`; LONG помечается как исполнение по ASK, SHORT — BID. Вход принимается только внутри зоны и до expiry. Закрыть PENDING_ENTRY теперь нельзя.
+- Противоположный/повторный прогноз при занятом слоте маркируется `OBSERVATION_ONLY`; виртуальный депозит и активная сделка не меняются.
+- CI workflow теперь слушает push в `feature/**`, чтобы проверка этой ветки не зависела только от PR webhook. Это только тестовый workflow; Pages/Worker deploy не запускается.
+
+### Важные ограничения и замечания
+- Paper ledger пока не является полным симулятором: нет quantity/размера позиции, executable Bid/Ask потока, комиссии/проскальзывания, автоматического входа/выхода и персистентного хранилища. Без согласованного размера виртуальной позиции PnL в USDT и процентах показывать нельзя.
+- Candle exit evaluator сейчас принимает OHLC и является исследовательским примитивом; он не моделирует Bid/Ask и не должен напрямую использоваться для финальной статистики до реализации bid/ask-aware исполнения.
+- UI пока не интегрирован с ledger/scenario engine; торговые сигналы по-прежнему заблокированы.
+- В интерфейсе/старых разделах документации ещё могут встречаться старые формулировки горизонта 5–10 минут. Актуальное уточнение пользователя: динамический горизонт 5/7/10/15 минут, без принудительного выхода ровно через 5 минут.
+- CI запуск по push для нового коммита ещё не подтверждён через GitHub Actions API. Не считать тесты пройденными до появления успешного run для точного head SHA.
+- Текущий контракт API symbol `NCCOGOLD2USD-USDT` всё ещё кандидат, live metadata не подтверждены. Не включать live сигналы.
+
+### Безопасность
+Ветка остаётся изолированной. Не изменялись main, production DB, FadeHost, Strategy B, реальные ордера или API credentials. PR #279 остаётся draft; публикации нет.
+
+
+### Дополнение — Bid/Ask-aware виртуальное исполнение (2026-12-23)
+- Добавлены `miniapp/gold/paper-execution.js` и тесты `paper-execution.test.mjs`.
+- LONG-вход оценивается по Ask, SHORT-вход — по Bid; LONG-выход — по Bid, SHORT-выход — по Ask.
+- Проверяется свежесть котировки через явные `observedAt/maxAgeMs/now`; устаревшие или некорректные Bid/Ask отклоняются.
+- Расчёт требует явно переданные quantity, feeRate и slippagePerUnit. Нет значений по умолчанию и не выдумывается размер виртуальной позиции. Рассчитываются gross PnL, комиссии round-trip, slippage и net PnL.
+- OHLC-оценщик теперь игнорирует свечи до фактического времени заполнения входа, чтобы цена до виртуального исполнения не закрывала сделку.
+- Новый тест включён в miniapp-validation workflow.
+- Ограничение: пока нет проверенного источника живых Bid/Ask для точного контракта GOLD(XAU)-USDT и нет согласованного quantity. Поэтому модуль является арифметическим ядром, не подключён к интерфейсу и не производит отчётную доходность.
+
+### Проверка
+- GitHub Actions API по последним feature-коммитам по-прежнему не возвращает run. Нельзя считать локальные/CI тесты пройденными; нужен реальный workflow run на точном head SHA.
+- Не было деплоя, merge, production DB writes или real-order integration.
+
+
+### Дополнение — контроль спреда и выход по исполнимой котировке (2026-12-23)
+- В `paper-execution.js` добавлен обязательный явный лимит `maxSpread`. Если спред шире допустимого, виртуальный вход/выход блокируется; числовой лимит по умолчанию не придумывается.
+- Добавлен `evaluatePaperExitQuote`: LONG контролируется и закрывается по Bid, SHORT — по Ask; TP/SL проверяются по исполнимой стороне рынка, затем применяется плановый time-exit.
+- При одновременном пересечении TP и SL консервативно выбирается SL. При чрезмерном спреде возвращается HOLD_BLOCKED, чтобы не фиксировать искусственную цену закрытия.
+- Тесты расширены на stale quote, spread cap, фактическое исполнение exit-side, TP/SL и временной выход.
+- Важно: это детерминированная расчётная библиотека. Она ещё не получает live quote из Worker, не управляет таймером/опросом, не сохраняет ledger и не соединена с UI. Виртуальный PnL не отображается и не считается без утверждённого размера позиции и проверенных параметров комиссий/проскальзывания.
+
+### Дополнение — read-only Bid/Ask quote route (2026-12-23)
+- В `miniapp/worker/src/index.js` добавлен `GET /api/v1/gold/quote`.
+- Маршрут перед выдачей котировки сверяет фиксированный `NCCOGOLD2USD-USDT` с публичной metadata BingX; произвольный symbol/URL от клиента не принимается.
+- Bid/Ask берутся из верхнего уровня публичного BingX order book snapshot. Возвращаются `bid`, `ask`, размеры лучшего уровня, биржевой timestamp `T`, локальное `observed_at` и источник timestamp. Пересечённый/пустой стакан, неверный timestamp и upstream errors закрываются ошибкой.
+- Ответ кэшируется максимум на 1 секунду; маршрут только GET/read-only, без ключей и торговых API. Для виртуального исполнения дополнительно требуется проверка возраста котировки и maxSpread на стороне paper-execution.
+- Добавлен fixture-тест контракта маршрута: правильные Bid/Ask, объёмы и exchange timestamp.
+- Официальная документация BingX подтверждает публичный swap depth и ticker endpoints; ticker содержит Bid/Ask, но это 24h ticker, поэтому для исполнения выбран order-book snapshot с биржевым временем события. Документация: https://developers.bingx.com/
+- Ограничения: точный контракт `NCCOGOLD2USD-USDT` по-прежнему не подтверждён живым ответом BingX из этого этапа; fixture-тест не является live-проверкой. Worker не развёртывался. Quote route не подключён к UI/ledger; свежесть, polling и виртуальные входы/выходы ещё не автоматизированы. CI run для нового head отсутствует, поэтому тесты не объявляются пройденными.
+### Дополнение — защита quote snapshot от устаревания (2026-12-23)
+- `/api/v1/gold/quote` теперь отклоняет стакан, если биржевой timestamp старше 10 секунд или опережает часы Worker более чем на 5 секунд. Возраст и максимальный возраст возвращаются в payload.
+- Добавлен тест на stale order-book snapshot; успешный fixture использует актуальное тестовое время, а отдельный сценарий проверяет fail-closed для старой метки.
+- Это дополнительная серверная защита поверх клиентских `maxAgeMs` и `maxSpread`; она не заменяет повторную проверку возраста непосредственно перед виртуальным исполнением.
+- Проверка GitHub Actions для нового exact head ещё выполняется/ожидает; не объявлять тесты успешными до зелёного run.
+### Дополнение — локальное сохранение виртуального журнала (2026-12-23)
+- Добавлены `miniapp/gold/paper-storage.js` и `paper-storage.test.mjs`: versioned JSON envelope, round-trip сохранение/чтение/очистка, проверка структуры, уникальности ID и инварианта максимум одной активной сделки.
+- Хранилище использует переданный storage adapter (в браузере это будет localStorage), не отправляет данные в сеть и не содержит API keys. Явно маркируется `THIS_BROWSER_DEVICE_ONLY`: данные не синхронизируются между устройствами/браузерами и могут быть очищены браузером.
+- Повреждённые/неподдерживаемые записи не загружаются как валидный ledger; quota/security errors возвращаются как ошибки, без ложного сообщения об успешном сохранении.
+- Добавлен тест storage в miniapp-validation workflow.
+- Ограничения: адаптер пока не подключён к UI и не создаёт виртуальный депозит по умолчанию. Сумма стартового депозита, quantity и параметры комиссий остаются не заданными; PnL не отображается. Нет синхронизации с Worker/облаком и автоматического восстановления через другое устройство.
+### CI regression and correction — 2026-12-23
+- Первый прогон после quote freshness guard показал: Chromium и mobile WebKit smoke проходят; Worker tests, GOLD engine и paper-ledger tests прошли. Затем `paper-execution.test.mjs` упал на строгом сравнении floating-point `0.04000000000000001` с `0.04`.
+- Исправлены проверки вычислений в тесте на сравнение с допуском `1e-10`; расчётная логика не менялась. Это тестовая коррекция, не изменение торговой математики.
+- В тот же workflow позже добавлен `paper-storage.test.mjs`; новый exact-head push run должен подтвердить полный набор тестов. До его завершения CI для текущего HEAD не считается зелёным.
+### Исправление упаковки GOLD для GitHub Pages — 2026-12-23
+- Exact-head static/security validation выявил не торговую ошибку, а рассинхронизацию: GOLD module добавлен в Mini App и CI проверяет его наличие, но ручной Pages artifact собирал только корневые `index.html`, `styles.css`, `app.js`, не включая каталог `miniapp/gold`.
+- Исправлен `.github/workflows/miniapp-pages.yml`: сборка публичного статического артефакта теперь копирует `miniapp/gold` в `_site/gold`. Worker source, секреты и внутренние документы по-прежнему не включаются.
+- Важно: это только корректировка состава будущего артефакта. Публикация не запускалась; workflow по-прежнему требует явного ручного подтверждения и работает только для `research/telegram-mini-app`.
+### Live Bid/Ask quote panel — 2026-12-23
+- В GOLD UI добавлена отдельная панель исполняемой публичной котировки: Best Bid, Best Ask, спред и возраст биржевого снимка.
+- UI запрашивает только фиксированный Worker route `/api/v1/gold/quote`, который сам проверяет точный контракт BingX по публичной metadata и отклоняет stale/future/crossed/empty snapshots. Polling в UI — раз в 2 секунды; при ошибке все числовые поля очищаются, статус показывает отсутствие свежих данных.
+- Quote panel явно отделяет рыночную котировку от фактического исполнения. Она не открывает виртуальную сделку, не меняет депозит и не подтверждает fill.
+- В workflow добавлены статические проверки наличия полей панели и polling guard. Следующий exact-head CI должен подтвердить синтаксис, браузерный smoke и live read-only proxy.
+- Ограничения: точный контракт должен подтвердиться Worker metadata при реальном запросе; если BingX не подтверждает символ или quote устарела, панель остаётся заблокированной. Quote panel пока не подключена к paper ledger; размер позиции, комиссия и проскальзывание не задаются автоматически.
+
+
+### Защита от неактивного контракта BingX — 2026-12-23
+- По актуальной схеме публичного BingX Swap Contract Info поле `status` определяет доступность контракта: `1` — active; прочие состояния нельзя считать разрешением на торговлю. Для TradFi дополнительно существует расписание рынка, поэтому одной проверки наличия symbol недостаточно.
+- Worker теперь fail-closed отклоняет GOLD metadata, klines и executable quote, если фиксированный контракт отсутствует или `Number(status) !== 1`. Котировки не выдаются только потому, что API вернул совпадающий symbol.
+- Добавлены Worker fixture-тесты для статуса offline: metadata, candles и quote должны вернуть ошибку `gold_contract_not_active`; активный fixture по-прежнему проверяет штатные ответы.
+- Это усиливает проверку статуса, но не подтверждает, что кандидат `NCCOGOLD2USD-USDT` — именно доступный пользователю GOLD(XAU)-USDT. Также ещё нужна проверка TradFi trading schedule (marketStatus pause/close) и реальный запрос к BingX после ручного Worker deploy. Live-сигналы и paper execution остаются заблокированы.
+- Никаких production-настроек, реальных ордеров, деплоя Worker или публикации Mini App не менялось.
+
+
+### Фильтр торгового расписания TradFi — 2026-12-23
+- В документации BingX найден отдельный публичный endpoint `/openApi/swap/v1/quote/tradingSchedule` для TradFi perpetuals. Он возвращает `marketStatus`: `open`, `close` или `pause`; одного `status=1` из contract metadata недостаточно, чтобы считать рынок открытым.
+- Worker получил read-only маршрут `GET /api/v1/gold/schedule` с фиксированным GOLD symbol, проверкой наличия записи и допустимых состояний, коротким кэшированием через общий cache helper.
+- `/api/v1/gold/quote` теперь выдаёт исполнимую котировку только если metadata показывает активный контракт (`status=1`) и расписание явно сообщает `marketStatus=open`. При `close`, `pause`, неподдерживаемом символе или ошибке upstream — fail-closed, без Bid/Ask для paper execution.
+- Worker tests расширены: открытое расписание проходит; `close` и `pause` блокируют quote; inactive contract по-прежнему блокирует metadata/klines/quote.
+- Документация BingX: https://developers.bingx.com/ (Swap Market → Contract Info / Trading Schedule). Schedule относится только к PROD и поддерживаемым non-crypto perpetuals; если BingX не поддерживает конкретный символ, модуль останется заблокированным, а не переключится на другой инструмент.
+- Live schedule/contract ещё не проверены на реально развёрнутом Worker. Деплой не выполнялся. Текущие изменения изолированы в feature-ветке.
+
+- В quote panel добавлено отдельное понятное состояние «РЫНОК ЗАКРЫТ / ПАУЗА» вместо общего сообщения об отсутствии данных, когда BingX schedule запрещает торги. Числа Bid/Ask при этом очищаются.
+
+
+## Уточнение виртуального капитала — 2026-12-23
+
+- Начальный виртуальный депозит по согласованию с пользователем: **100 USDT**.
+- Фиксированный номинал одной виртуальной позиции: **10 USDT** (10% депозита по номиналу; это не риск и не маржа, плечо не моделируется).
+- В `paper-ledger.js` добавлены defaults и валидация: размер позиции положительный и не превышает виртуальный депозит; значение сохраняется на каждой виртуальной сделке. Storage adapter проверяет целостность этого параметра.
+- Эти параметры задают только масштаб бумажного эксперимента. Реальный расчёт количества контрактов/PnL пока заблокирован до проверки BingX contractSize, qtyStep, minQty/minNotional, точных комиссий и правил исполнения для подтверждённого инструмента. Нельзя механически считать количество как 10 / цену золота без знания множителя контракта.
+- CI на предыдущем исправлении расписания прошёл успешно: run 51199471951. Новые коммиты конфигурации требуют повторной проверки.
+- Текущий GOLD UI пока не содержит панели истории/баланса, а live forecast generator и постоянный серверный collector не подключены. Локальный storage не работает как ночной серверный процесс. Не заявлять, что накопление данных идёт в фоне, пока отдельный collector и хранилище не развернуты.
+
+### Проверка последнего набора и расширение метаданных контракта — 2026-12-23
+- На кодовом HEAD `46eb434d02090c0f1d59177b1a215e38856fd88c` run `51200756283` завершился успешно: Chromium, mobile WebKit, Worker tests, синтаксис, статические проверки и live smoke существующего read-only proxy — success. Live smoke относится к уже развёрнутому общему proxy, а не доказывает live-доступность GOLD routes из feature-ветки.
+- На HEAD `4b479b36d71d045de0999698e00633327dda6d82` prototype validation run `51200769991` также success: Chromium и WebKit, GOLD fixture UI, Worker unit tests и security checks. Отдельный API validation run `51200769890` cancelled; это не отменяет успешный полный validation run выше.
+- PR #279 остаётся draft, не слит; feature branch не развёрнута. PR body содержит устаревшие checkpoint notes и нуждается в синхронизации перед review.
+- Worker `/api/v1/gold/contract` расширен полями, которые нужны для последующей точной paper-математики: contract size, quantity/price precision, maker/taker fee rates, min quantity и min USDT notional. Отсутствующие/некорректные поля нормализуются в null; `execution_metadata_ready` true только при наличии всех семи валидных параметров.
+- Коммиты расширения: `9752202bd5f525ede0aa1c6016d6cf52060dfaa7` (Worker metadata) и `6cf45bab963b1697dcb83f045b3918ed3f1d1cb6` (fixture tests). Обязателен новый exact-head CI; fixture values — только тестовые и не являются реальными параметрами BingX.
+- Подтверждённый по независимым рыночным справочникам API-кандидат остаётся `NCCOGOLD2USD-USDT`; точные значения contract metadata нужно получить из живого ответа BingX после guarded Worker deploy. До этого виртуальное количество и PnL не рассчитывать.
+- Для сбора данных во время отсутствия пользователя выбран технический кандидат: отдельный Cloudflare Worker Cron Trigger (UTC, каждые 5 минут) + отдельная D1 research database, не production DB. Cloudflare документирует `scheduled()` и cron triggers, а D1 поддерживает binding в Worker config. Пока нет D1 ресурса/binding, collector не работает; ни один прогноз/результат не должен выдаваться как накопленный.
+- Следующий шаг: отдельный collector с идемпотентной записью пятиминутных snapshots/SHADOW forecasts и последующей оценкой по будущим свечам; не открывать виртуальные позиции/PnL до live metadata и cost model. Затем добавить D1 migration, manual deploy gate и UI чтения журнала. Создание D1 и deployment должны оставаться отдельными явными действиями; существующий deploy workflow target only research branch и требует manual confirmation.
+- Render workspace проверен: нет services, cron jobs, workflows, Postgres или Key Value; поэтому Render не является готовым местом для фонового сбора. Существующий Cloudflare Worker есть, но текущая feature-ветка и GOLD routes ещё не deployed.
+
+### Изолированный scheduled shadow collector — 2026-12-23
+- Создан отдельный Worker в `miniapp/gold-collector/`, не смешанный с публичным market proxy. Cron задан каждые 5 минут (`*/5 * * * *`, UTC).
+- Collector читает только публичные BingX contract metadata, trading schedule, 1m и 5m klines для фиксированного `NCCOGOLD2USD-USDT`; проверяет активность контракта, открытое расписание, целостность/свежесть свечей. Нет credentials, аккаунтных/торговых endpoints, ордеров или произвольного символа.
+- D1 схема отдельная: `gold_candles` с уникальным ключом (symbol, interval, open_time) для идемпотентной записи и `collection_runs` для аудита успешных/ошибочных запусков. SQL migration: `miniapp/gold-collector/migrations/0001_init.sql`.
+- Код/конфиг/тесты: `miniapp/gold-collector/src/index.js`, `wrangler.toml`, `test.mjs`, `README.md`. Worker имеет только `/health` HTTP endpoint; сбор запускается Cron Trigger.
+- В `wrangler.toml` намеренно оставлен `REPLACE_WITH_NEW_DEDICATED_D1_DATABASE_ID`. До создания новой D1 базы и замены ID deploy невозможен; не использовать существующие production databases. Никакой D1 пока не создана, collector не deployed, данных не собирает.
+- Добавлен workflow `.github/workflows/gold-collector-validation.yml`, который проверяет синтаксис/тесты, миграцию и отсутствие production references. Run `51202371801` запущен; следующий workflow fix commit также должен пройти exact-head validation.
+- Следующие действия после CI: проверить schema/SQL локально в CI; затем попросить пользователя создать отдельную D1 через Cloudflare Dashboard (один безопасный UI шаг), подставить ID, применить migration и только после явного подтверждения deploy создать Cron Worker. После deploy проверить первый run и реальные строки в D1.
+- Collector пока не создаёт прогнозы, paper trades или PnL и не обучает модель; сейчас это только честный сбор исходных реальных свечей. Следующий исследовательский этап — детерминированные shadow features/forecasts с неизменяемыми timestamp/model version и outcome evaluation по будущим свечам.
+
+
+### Dedicated Cloudflare D1 created — 2026-12-23
+- Пользователь создал отдельную Cloudflare D1 database `gold-scalper-research`, выбранный им Database ID: `8f2c116c-6342-4e90-b34f-70d162207d00`.
+- ID внесён в `miniapp/gold-collector/wrangler.toml` для binding `GOLD_RESEARCH_DB`; имя Worker: `gold-scalper-shadow-collector`; cron остаётся каждые 5 минут UTC.
+- Конфигурационный commit: `277888a272d509d0632a97119bcc3424a6b93745`.
+- Создание D1 само по себе не запускает сбор. Требуются применение migration `miniapp/gold-collector/migrations/0001_init.sql`, отдельная проверка/настройка deployment credentials и явный ручной deploy Worker. До успешного deploy и проверки записей в D1 сбор НЕ считается активным.
+- Перед deploy подтвердить, что база действительно создана в EU jurisdiction (а не только выбран регион размещения); если настройка не подтверждена, не заявлять EU residency.

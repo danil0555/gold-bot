@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const source = await readFile(new URL("./src/index.js", import.meta.url), "utf8");
+const mod = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const { default: worker, parseCandle } = mod;
+const now = Date.now();
+const valid = { time: now - 60_000, open: "4000", high: "4010", low: "3990", close: "4005", volume: "12" };
+assert.equal(parseCandle(valid, "1m", now).close, 4005);
+assert.equal(parseCandle({ ...valid, high: "3999" }, "1m", now), null);
+assert.equal(parseCandle({ ...valid, time: now + 60_000 }, "1m", now), null);
+assert.equal(parseCandle({ ...valid, time: now - 3 * 60 * 60 * 1000 }, "1m", now), null);
+const health = await worker.fetch(new Request("https://collector.example/health"));
+assert.equal(health.status, 200);
+assert.equal((await health.json()).mode, "scheduled-read-only");
+const missing = await worker.fetch(new Request("https://collector.example/"));
+assert.equal(missing.status, 404);
+console.log("GOLD collector tests passed: candle validation, stale/future rejection, health route and 404.");
