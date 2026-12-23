@@ -80,3 +80,16 @@ The existing collector does not call either endpoint and does not persist mark-p
 API reference reviewed 2026-12-24: [BingX-API official swap-market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md) (sections 1, 4, 11, 13). The reference describes public market endpoints without API-key authentication; trading rules require a current millisecond timestamp but no signature. Do not treat current mark-price snapshots as a historical series.
 
 Implication: a future offline data-collection design can add 1m mark-price OHLC alongside last-price M1 candles, but that still yields candle-level trigger evidence, not the exact intraminute sequence of mark and last prices. The replay must report that limitation and conservatively classify ambiguous/gapped cases. Contract-specific maintenance-margin inputs remain a separate unresolved source requirement.
+
+## Additional finding: maintenance-margin ratio endpoint is private
+
+The current BingX API reference / endpoint catalogue lists `GET /openApi/swap/v1/maintMarginRatio` as a **private** swap endpoint (CCXT maps it to `swapV1PrivateGetMaintMarginRatio`). It is not part of the public, unauthenticated market-data API. Public contract metadata and public trading-rules data therefore do not, on the evidence reviewed, supply the maintenance-margin tier/rate needed to calculate liquidation.
+
+This changes the implementation boundary:
+- Do not add a private endpoint call to the read-only public collector.
+- Do not ask the user to paste API secrets or add exchange credentials to the collector.
+- Do not infer maintenance margin from `maxLongLeverage`, order limits, or generic BTC/ETH examples.
+- A paper model may proceed only if BingX publishes an authoritative public contract-specific margin schedule, or the project explicitly chooses a clearly labelled approximation with disclosed assumptions and no claim of exchange-equivalent liquidation.
+- For a conservative exact-exchange model, remain blocked pending an approved and secure source for contract-specific MMR / maintenance amount. User private account data is not required for the current research and must not be collected.
+
+Additional reference: [CCXT BingX implicit API endpoint catalogue](https://docs.ccxt.com/docs/exchanges/bingx/implicit-api), which identifies `swapV1PrivateGetMaintMarginRatio` as private. BingX's official public API index lists market-data endpoints separately: [BingX API docs](https://developers.bingx.com/).
