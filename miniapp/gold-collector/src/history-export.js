@@ -91,11 +91,11 @@ export async function exportHistoricalDataset(db, params) {
   if (!db || typeof db.batch !== "function") throw new TypeError("D1 batch binding is required");
   const { symbol, from, to, limit, runFrom } = params;
   const statements = [
-    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND collected_at < ?").bind(symbol, from, to, to),
-    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND collected_at < ?").bind(symbol, from, to, to),
+    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND collected_at < ? AND collected_at < ?").bind(symbol, from, to, to),
+    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND collected_at < ? AND collected_at < ?").bind(symbol, from, to, to),
     db.prepare("SELECT COUNT(*) AS count FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, runFrom, to),
     db.prepare("SELECT COUNT(*) AS count FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, runFrom, to),
-    db.prepare("SELECT COUNT(*) AS count FROM collection_runs WHERE started_at >= ? AND started_at < ? AND completed_at < ?").bind(runFrom, to, to),
+    db.prepare("SELECT COUNT(*) AS count FROM collection_runs WHERE started_at >= ? AND started_at < ? AND completed_at < ? AND completed_at < ?").bind(runFrom, to, to),
     db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND open_time > ? AND collected_at < ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, params.m1After, to, limit + 1),
     db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND open_time > ? AND collected_at < ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, params.m5After, to, limit + 1),
     db.prepare("SELECT symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND (collected_at > ? OR (collected_at = ? AND observed_at > ?)) ORDER BY collected_at ASC, observed_at ASC LIMIT ?").bind(symbol, runFrom, to, params.quotesAfterCollectedAt, params.quotesAfterCollectedAt, params.quotesAfterObservedAt, limit + 1),
