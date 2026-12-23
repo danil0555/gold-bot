@@ -18,9 +18,20 @@ if (!inputPath || !holdoutStart || !outputPath) {
     const inputBytes = await readFile(inputPath);
     const dataset = JSON.parse(inputBytes.toString("utf8"));
     const report = buildChronologicalHoldoutReport(dataset, holdoutStart);
+    const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+    const [runnerBytes, reportBuilderBytes, replayBytes] = await Promise.all([
+      readFile(new URL("./run-historical-holdout.mjs", import.meta.url)),
+      readFile(new URL("./src/holdout-report.js", import.meta.url)),
+      readFile(new URL("./src/historical-replay.js", import.meta.url))
+    ]);
     report.provenance = {
-      inputSha256: createHash("sha256").update(inputBytes).digest("hex"),
-      inputBytes: inputBytes.length
+      inputSha256: sha256(inputBytes),
+      inputBytes: inputBytes.length,
+      implementationSha256: {
+        runner: sha256(runnerBytes),
+        holdoutReport: sha256(reportBuilderBytes),
+        historicalReplay: sha256(replayBytes)
+      }
     };
     await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
     process.stdout.write(JSON.stringify({
