@@ -177,6 +177,8 @@ jobs:
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
           assert "deploy_worker:" in deploy and "needs: deploy_worker" in deploy
           assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
+          assert "Verify live GOLD contract and fresh 1m candles" in deploy
+          assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
           assert "mkdir -p _site/gold" in deploy
           assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
           assert "find _site/gold -name '*.test.mjs'" in deploy
