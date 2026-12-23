@@ -96,6 +96,26 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /epoch milliseconds or ISO-8601/);
 
+// Imported normalized exports are validated in full, not only at the split warm-up tail.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map((row, index) => index === 0
+    ? { ...row, high: row.close - 1 } : row),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /normalized candle row is invalid/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles,
+  quotes: quotes.map((row, index) => index === 0 ? { ...row, ask: row.bid } : row),
+  contractSpecsHistory
+}, boundary), /normalized quote row is invalid/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes: [...quotes, { ...quotes[0] }],
+  contractSpecsHistory
+}, boundary), /duplicate normalized quote timestamp/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
+}, boundary), /normalized contract metadata row is invalid/);
+
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
 const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
 try {
