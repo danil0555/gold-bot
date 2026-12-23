@@ -170,3 +170,11 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - PR #302 merged at `5141cbbc1e0ca5ef511273b0fc022787e2aa9aac`; all three exact-head GitHub validation checks passed. Cloudflare Preview still failed / not deployed. D1 migration workflow previously failed with 7403.
 - Acceleration approach: reuse passing CI results, do not rerun unchanged suites, parallelize independent research/code work, focus critical path on Cloudflare access/build diagnosis, prepare deployment/smoke tests ahead of time, and run final integrated validation after infrastructure unblocks.
 - No remote D1 migration 0003, Worker deployment, Pages publication, secrets change or production/main/FadeHost modification is authorized by the user's scope decision.
+
+
+## 2026-12-23 — PR #303 CI trigger repair and PR #304 fill-time integrity
+- PR #303 merged by squash into `research/telegram-mini-app` at `e465a7b93a66bc2abe6914a8410d605902fa17bf`. Exact-head collector validation run #51398460222 passed all six validation steps. The collector push trigger now follows the active research branch rather than the retired feature branch.
+- During further review, identified a delayed-cycle edge case: a quote can remain eligible under the 90-second stored receipt-age guard even though the Worker records the virtual fill after the M1 candle has begun. Using only the exchange quote timestamp could allow pre-fill movement in that candle to trigger TP/SL.
+- PR #304 (`fix/gold-paper-entry-candle-boundary`) changes the barrier resolver to use the later of exchange quote time and recorded fill time, and adds a regression test for the delayed-cycle case. First CI attempt failed in historical replay because its fixture expected the candle containing the later recorded fill to trigger TP. This exposed an outdated fixture assumption, not a reason to revert the conservative fix. Fixture was updated to add a subsequent complete M1 candle and exit quote; exact-head CI after this correction is pending verification.
+- Collector parseQuote freshness remains 15 seconds at ingestion; paper-cycle stored quote receipt freshness is 90 seconds. They are separate safeguards.
+- No Cloudflare configuration, remote D1 migration 0003, Worker deployment, Pages, secrets, main/FadeHost/production DB, private API or real orders changed.
