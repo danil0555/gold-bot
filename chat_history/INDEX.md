@@ -209,3 +209,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER MVP scope reduction and PR #302 merge](2026-12-23-gold-scalper-autonomous-development.md): PR #302 merged into `research/telegram-mini-app` at `5141cbbc1e0ca5ef511273b0fc022787e2aa9aac`. Exact-head GitHub validations passed (read-only API, collector, Mini App browser); Cloudflare Preview build `b360a89c-3217-4bdb-8f47-e468ff2b1d99` failed / not deployed. MVP retains public collector, 5-minute forecast, one-active-trade virtual ledger, execution-cost accounting, safety checks and basic Mini App; advanced analytics/OOS study deferred. Remote D1 migration 0003 and Worker deployment still not performed; Cloudflare 7403 / Preview failure remain launch blockers.
+
+
+- [2026-12-23 — GOLD SCALPER full-scope decision](2026-12-23-gold-scalper-autonomous-development.md): User explicitly retained the complete original project scope; the earlier MVP reduction proposal is superseded. No features or validations are to be removed/deferred. Accelerate through sequencing, reuse of passed CI, parallel independent work and Cloudflare critical-path resolution. PR #302 merged at `5141cbbc1e0ca5ef511273b0fc022787e2aa9aac`; Cloudflare Preview and D1 7403 remain blockers. No remote migration or deployment authorized.
