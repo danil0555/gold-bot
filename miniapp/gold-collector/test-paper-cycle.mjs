@@ -181,3 +181,50 @@ await runScheduledCycle(
   async () => { noDatabaseOrder.push("paper_cycle"); }
 );
 assert.deepEqual(noDatabaseOrder, ["collect"], "paper cycle must not run without the research D1 binding");
+
+
+// A failed collection-error log must not prevent the independent paper
+// lifecycle from advancing. This models a D1 write failure in the error path.
+const logFailureOrder = [];
+const logFailureDb = {
+  prepare(sql) {
+    logFailureOrder.push("prepare_error_log");
+    assert.match(sql, /INSERT INTO collection_runs/);
+    return {
+      bind() {
+        return { async run() { logFailureOrder.push("error_log_failed"); throw new Error("d1_write_failed"); } };
+      }
+    };
+  }
+};
+const originalConsoleError = console.error;
+console.error = () => {};
+try {
+  await runScheduledCycle(
+    { GOLD_RESEARCH_DB: logFailureDb },
+    5678,
+    async () => { logFailureOrder.push("collect_failed"); throw new Error("bingx_unavailable"); },
+    async database => { assert.equal(database, logFailureDb); logFailureOrder.push("paper_cycle_after_log_failure"); }
+  );
+} finally {
+  console.error = originalConsoleError;
+}
+assert.deepEqual(logFailureOrder, [
+  "collect_failed", "prepare_error_log", "error_log_failed", "paper_cycle_after_log_failure"
+], "D1 collection-error logging failure must not block paper lifecycle");
+
+const paperFailureOrder = [];
+const originalPaperConsoleError = console.error;
+console.error = () => {};
+try {
+  await runScheduledCycle(
+    { GOLD_RESEARCH_DB: {} },
+    9012,
+    async () => { paperFailureOrder.push("collect_success"); },
+    async () => { paperFailureOrder.push("paper_cycle_failed"); throw new Error("paper_d1_batch_failed"); }
+  );
+} finally {
+  console.error = originalPaperConsoleError;
+}
+assert.deepEqual(paperFailureOrder, ["collect_success", "paper_cycle_failed"],
+  "a paper-cycle D1 failure must be contained by the scheduled handler");
