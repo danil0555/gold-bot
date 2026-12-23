@@ -2,6 +2,12 @@ import { replayShadowHistory } from "./historical-replay.js";
 
 const REQUIRED_ARRAYS = ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"];
 const SYMBOL = "NCCOGOLD2USD-USDT";
+const MIN_WINDOW_QUOTES = 60;
+const MIN_WINDOW_M1_CLOSES = 60;
+const MIN_QUOTE_COVERAGE_PCT = 90;
+const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
+const MAX_CANDLE_QUOTE_DELAY_MS = 90_000;
+const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
   const parsed = typeof value === "string" && !/^\d+(\.\d+)?$/.test(value)
@@ -103,6 +109,88 @@ function validateNormalizedRows(dataset) {
   }
 }
 
+
+function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
+  const orderedQuotes = [...quotes].sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
+  const firstAt = Number(orderedQuotes[0]?.collected_at);
+  const lastAt = Number(orderedQuotes.at(-1)?.collected_at);
+  const inWindow = (rows, step) => rows
+    .filter(row => row.symbol === SYMBOL)
+    .map(row => ({ row, closeAt: Number(row.open_time) + step }))
+    .filter(item => item.closeAt >= firstAt && item.closeAt <= lastAt)
+    .sort((a, b) => a.closeAt - b.closeAt);
+  const expectedM1 = inWindow(m1Candles, 60_000);
+  const expectedM5 = inWindow(m5Candles, 300_000);
+  let quoteIndex = 0, matchedM1Closes = 0;
+  for (const candle of expectedM1) {
+    while (quoteIndex < orderedQuotes.length &&
+      Number(orderedQuotes[quoteIndex].collected_at) < candle.closeAt) quoteIndex++;
+    const quote = orderedQuotes[quoteIndex];
+    if (quote && Number(quote.collected_at) <= candle.closeAt + MAX_CANDLE_QUOTE_DELAY_MS) {
+      matchedM1Closes++;
+      quoteIndex++;
+    }
+  }
+
+  const specs = contractSpecsHistory
+    .filter(row => row.symbol === SYMBOL)
+    .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
+  let specIndex = 0, latestSpec = null, freshSpecQuotes = 0;
+  for (const quote of orderedQuotes) {
+    const at = Number(quote.collected_at);
+    while (specIndex < specs.length && Number(specs[specIndex].collected_at) <= at) {
+      latestSpec = specs[specIndex++];
+    }
+    if (latestSpec && at - Number(latestSpec.collected_at) <= MAX_SPECS_AGE_MS &&
+        latestSpec.taker_fee_rate != null && Number.isFinite(Number(latestSpec.taker_fee_rate)) &&
+        Number(latestSpec.taker_fee_rate) >= 0) freshSpecQuotes++;
+  }
+
+  const gapStats = (rows, step) => {
+    const times = rows.map(item => item.closeAt);
+    let gaps = 0, maxGapMs = 0;
+    for (let i = 1; i < times.length; i++) {
+      const gap = times[i] - times[i - 1];
+      if (gap > step) gaps++;
+      maxGapMs = Math.max(maxGapMs, gap);
+    }
+    return { gaps, maxGapMs };
+  };
+  let quoteGapsOver90s = 0, maxQuoteGapMs = 0;
+  for (let i = 1; i < orderedQuotes.length; i++) {
+    const gap = Number(orderedQuotes[i].collected_at) - Number(orderedQuotes[i - 1].collected_at);
+    if (gap > 90_000) quoteGapsOver90s++;
+    maxQuoteGapMs = Math.max(maxQuoteGapMs, gap);
+  }
+  const m1Gaps = gapStats(expectedM1, 60_000);
+  const m5Gaps = gapStats(expectedM5, 300_000);
+  const quoteCoveragePct = expectedM1.length
+    ? matchedM1Closes / expectedM1.length * 100 : 0;
+  const freshSpecCoveragePct = orderedQuotes.length
+    ? freshSpecQuotes / orderedQuotes.length * 100 : 0;
+  return {
+    quoteSnapshots: orderedQuotes.length,
+    expectedM1Closes: expectedM1.length,
+    matchedM1Closes,
+    quoteCoveragePct: Number(quoteCoveragePct.toFixed(2)),
+    freshContractSpecQuotes: freshSpecQuotes,
+    freshContractSpecCoveragePct: Number(freshSpecCoveragePct.toFixed(2)),
+    quoteGapsOver90s,
+    maxQuoteGapMs,
+    m1CandleGaps: m1Gaps.gaps,
+    maxM1CandleGapMs: m1Gaps.maxGapMs,
+    m5CandleGaps: m5Gaps.gaps,
+    maxM5CandleGapMs: m5Gaps.maxGapMs
+  };
+}
+
+function normalizedInputCounts(dataset) {
+  return Object.fromEntries(REQUIRED_ARRAYS.map(key => {
+    const target = dataset[key].filter(row => row.symbol === SYMBOL).length;
+    return [key, { total: dataset[key].length, targetSymbol: target, otherSymbols: dataset[key].length - target }];
+  }));
+}
+
 export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (!dataset || typeof dataset !== "object" ||
       !REQUIRED_ARRAYS.every(key => Array.isArray(dataset[key]))) {
@@ -117,6 +205,22 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const holdoutQuotes = quotes.filter(row => Number(row.collected_at) >= boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
+  }
+  const coverage = {
+    development: windowCoverage(developmentQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory),
+    holdout: windowCoverage(holdoutQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory)
+  };
+  for (const [windowName, metrics] of Object.entries(coverage)) {
+    if (metrics.quoteSnapshots < MIN_WINDOW_QUOTES) {
+      throw new RangeError(windowName + " window requires at least " + MIN_WINDOW_QUOTES + " quote snapshots");
+    }
+    if (metrics.expectedM1Closes < MIN_WINDOW_M1_CLOSES ||
+        metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
+      throw new RangeError(windowName + " window has insufficient M1 candle/quote coverage");
+    }
+    if (metrics.freshContractSpecCoveragePct < MIN_FRESH_SPEC_COVERAGE_PCT) {
+      throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
+    }
   }
   // Match the live engine's actual warm-up contract: the latest closed bars
   // at the split must be valid, recent and consecutive, not merely 22 scattered rows.
@@ -170,7 +274,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
   const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v1",
+    reportVersion: "gold-scalper-chronological-holdout-v2",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
@@ -183,6 +287,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       carryDevelopmentPnlIntoHoldout: false,
       explanation: "Development and holdout are replayed independently from the same configured starting balance; no position or realized PnL is carried across the split."
     },
+    inputCounts: normalizedInputCounts(dataset),
+    coverage,
     split: {
       holdoutStartMs: boundary,
       holdoutStartIso: new Date(boundary).toISOString(),
@@ -198,6 +304,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       "The holdout window is strictly later than the development window; quotes at the split timestamp belong only to holdout.",
       "Pre-holdout candles and contract metadata are available for indicator warm-up, but replay decisions are made only at timestamps represented by the selected window's quotes.",
       "This is a chronological evaluation of a frozen experimental model, not evidence of profitable deployment. Do not tune parameters against holdout results.",
+      "Each split must contain at least 60 quote snapshots, at least 90% matched closed-M1 quote coverage, and at least 90% fresh contract-metadata coverage. These are minimum integrity gates, not statistical-power thresholds.",
       "One-minute Bid/Ask snapshots cannot reconstruct tick-level fills, intraminute spread changes, queue position or exact TP/SL ordering."
     ]
   };
