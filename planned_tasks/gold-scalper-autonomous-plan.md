@@ -77,6 +77,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - They cannot replace private maintMarginRatio or historical mark-price trigger evidence. Do not integrate into the public collector or treat them as exact paper-liquidation inputs.
 - Exact exchange-equivalent liquidation remains blocked absent authoritative public contract-specific maintenance schedule; otherwise a labelled approximation requires explicit product decision.
 
+## 2026-12-24 GOLD-specific MMR notice
+- BingX notice explicitly names NCCOGOLD2USDUSDT and states its MMR rules were updated 2026-01-13. Formula and liquidation threshold are described, but no numeric current tier table or maintenance amounts are provided.
+- Current exact GOLD tier still unverified; do not hardcode. Need current authoritative timestamped numeric schedule.
+- PR #326 adds offline replay fee/slippage sensitivity scenarios; await exact-head checks.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
