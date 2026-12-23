@@ -165,9 +165,9 @@ const fakeHistoryDb = {
       if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
+      if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
       if (sql.includes("FROM gold_quotes")) return { results: historyRows.quotes };
       if (sql.includes("FROM contract_specs_history")) return { results: historyRows.specs };
-      if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
       throw new Error("unexpected history SQL: " + sql);
     });
   }
