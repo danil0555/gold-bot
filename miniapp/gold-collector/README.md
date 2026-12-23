@@ -1,79 +1,67 @@
-# GOLD SCALPER shadow collector
+# GOLD SCALPER — isolated market collector and paper engine
 
-This is an isolated, read-only BingX market-data collector. It never submits orders and writes only to the dedicated D1 research database.
+This Worker is an isolated research service. It reads public BingX market data and writes only to the dedicated `gold-scalper-research` D1 database. It never uses private account APIs and never submits, modifies or cancels exchange orders.
 
-## Dedicated database
+## Infrastructure
 
-- Database name: `gold-scalper-research`
-- D1 binding: `GOLD_RESEARCH_DB`
-- Database ID is configured in `wrangler.toml`.
-- Migrations: `migrations/0001_init.sql` and `migrations/0002_quotes.sql`.
+- Worker: `gold-scalper-shadow-collector`
+- D1: `gold-scalper-research`
+- Binding: `GOLD_RESEARCH_DB`
+- Contract candidate: `NCCOGOLD2USD-USDT`
+- Cron: once per minute
+- Wrangler root: `miniapp/gold-collector`
 
-## Deploy
+## Collection
 
-A manual, approval-gated GitHub Actions workflow is provided on the isolated `feature/gold-scalper-module` branch. Deployment requires a separate explicit approval and the Cloudflare credentials in the `miniapp-worker-production` GitHub Environment. Do not dispatch it until the Cloudflare D1 authorization issue has been resolved and the migration plan has been reviewed.
+Each successful scheduled collection records:
+- closed 1m and 5m candles (30 M1 and 26 M5 bars requested);
+- one public best Bid/Ask and size snapshot;
+- public contract size, quantity/price precision, minimum quantity/notional and maker/taker fee metadata;
+- collection-run status.
 
-When approved, the workflow applies the D1 migrations remotely, deploys the isolated Worker and checks its `/health` endpoint. The Cron Trigger is configured for once per minute (UTC). These source changes and the research PR do not deploy the collector.
+The collector rejects forming, invalid, stale or gapped candles. It requires a matching active contract and an open BingX trading schedule. Quote timestamps must be no older than 15 seconds. Contract metadata is refreshed on each successful collection. The optional contract-spec write is guarded so the market-data collector continues to work before migration 0003 is applied.
 
-## What it records
+## Server-side virtual engine
 
-- Closed BingX 1m and 5m candles for the fixed symbol `NCCOGOLD2USD-USDT`.
-- One public top-of-book Bid/Ask price and size snapshot per scheduled minute via `GET /openApi/swap/v2/quote/bookTicker`.
-- Collection-run status, candle count, quote count and timestamps.
-- Data is collected only after public contract metadata says the contract is active and the trading schedule says the market is open.
-- Candle rows are idempotent on (symbol, interval, open_time); quote rows are idempotent on (symbol, observed_at).
+`src/shadow-engine.js` runs after each collection attempt. It can expire pending entries even when collection fails; fills and closes require fresh quote and contract data and fail closed otherwise.
 
-The API symbol still must be confirmed against the user's exact GOLD(XAU)-USDT instrument from a live BingX response. The collector fails closed if metadata/schedule do not match.
+- Existing pending/open virtual trades are managed every minute.
+- New candidate forecasts are evaluated only at five-minute boundaries, using at least 22 continuous closed M1 and 22 continuous closed M5 candles.
+- Experimental model v1: M5 EMA 8/21 trend alignment + M1 EMA 5/13 momentum + bullish/bearish candle and volume confirmation; M1 ATR sets levels.
+- Entry zone: ±0.10 ATR around the executable entry quote; pending window: 90 seconds.
+- TP distance: 1.25 ATR; SL distance: 0.90 ATR.
+- Maximum virtual holding time: 10 minutes.
+- LONG entry uses Ask and exit uses Bid; SHORT entry uses Bid and exit uses Ask.
+- Quantity is derived from the fixed 10 USDT notional, contract size and quantity precision; missing/stale sizing or taker-fee metadata blocks execution.
+- Fees use the trade's immutable taker-fee snapshot. Slippage is charged conservatively at one contract price tick per side. Spread is naturally included by the Ask/Bid execution sides.
+- Only one virtual trade can be active globally. Other forecasts remain observation-only.
+- NO_TRADE and NOT_FILLED do not change the virtual balance.
+- The historical bar resolver applies SL-first if both TP and SL are touched in one candle.
 
-## Integrity rules
+This is an experimental candidate model, not a validated trading strategy. It has not been independently replayed or shown to have positive expectancy. A single quote snapshot per minute cannot reconstruct tick-level execution, spread evolution, queue position or intraminute stop/target ordering. Live shadow results must be treated as approximate paper observations, not proof of fill quality or profitability.
 
-- Only UTC-aligned candles whose full interval has elapsed are accepted.
-- At most the newest still-forming candle may be excluded from a response.
-- A gap or additional invalid candle rejects that interval's collection; partial windows are not marked successful.
-- Quotes must match the exact contract, have positive sizes, non-crossed Bid/Ask, and an exchange timestamp no older than 15 seconds.
+## Read-only Mini App API
 
-## Deliberate limitations
+- `GET /health`: service status.
+- `GET /api/v1/paper/snapshot?limit=30`: virtual account, active trade, recent forecasts/trades and aggregate statistics.
+- CORS is allowed only for `https://danil0555.github.io`.
+- Public API exposes GET/OPTIONS only. No public forecast/trade mutation endpoint exists.
 
-- No historical backfill; data accumulates only after a separately approved deployment.
-- One quote snapshot per minute is not tick data. It cannot reconstruct intraminute spread changes, queue position, slippage, or actual fills.
-- No forecast generation, paper fills, PnL or model training.
-- No credentials, account endpoints, trading endpoints or order permissions.
-- No fallback to XAUT or arbitrary symbols.
-- A successful collection is not evidence of a profitable strategy.
+The Mini App reads this server snapshot from the dedicated Worker. Browser-local forecast previews remain separately labelled and are not the source of truth for virtual balance or execution.
 
+## D1 schema and deployment gates
 
-## Persistent virtual ledger (migration 0003)
+- `0001_init.sql`: market candles and collection runs.
+- `0002_quotes.sql`: quote snapshots.
+- `0003_paper_ledger.sql`: seeded 100 USDT paper account, 10 USDT fixed position notional, forecasts, trades, event journal, contract metadata snapshots and engine-run journal.
 
-The isolated research D1 now has a third migration, 0003_paper_ledger.sql, which adds:
-- One seeded paper account: 100 USDT starting balance and 10 USDT fixed position notional.
-- Forecast, virtual-trade and append-only event tables.
-- A database-level unique partial index that permits at most one PENDING_ENTRY or OPEN virtual trade.
-- Unique event keys for idempotent event writes.
+Migration 0003 is present in the repository but has NOT been applied to remote D1. The Worker code has NOT been deliberately deployed with the new paper engine. The approval-gated deployment workflow must remain unused until the code, tests, token permissions and migration plan are reviewed and the user explicitly approves the remote change. Automatic branch builds, if enabled in Cloudflare, do not imply that remote migration 0003 was applied.
 
-The D1 repository is in src/paper-store.js. It uses D1 batch transactions for state changes and never calls BingX account or order endpoints. LONG entry/exit sides are Ask/Bid; SHORT entry/exit sides are Bid/Ask. Quantity is derived from the fixed notional and fill price. A close updates the account balance once and releases the active-trade pointer in the same transaction.
+## Validation
 
-Before any remote migration, run the schema and repository integration tests:
-- python3 test-paper-schema.py
-- node --experimental-sqlite test-paper-store.mjs
+- `node miniapp/gold-collector/test.mjs`
+- `node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs`
+- `node --experimental-sqlite miniapp/gold-collector/test-shadow-engine.mjs`
+- `python3 miniapp/gold-collector/test-paper-schema.py`
 
-Migration 0003 has been added to the repository but has NOT been applied to the remote D1 database. The guarded deployment workflow remains manual-approval-only.
-
-
-## Contract execution specifications
-
-The collector now reads and persists the public BingX contract metadata required for safe paper sizing:
-- contract size;
-- quantity and price precision;
-- minimum quantity and minimum USDT notional;
-- maker and taker fee rates.
-
-Source fields follow the public BingX swap contract-info response. If required sizing or fee metadata is missing, market-data collection continues, but the future shadow execution engine must fail closed rather than invent contract units or fee assumptions. The metadata is refreshed on each successful collection cycle.
-
-
-Each virtual trade stores a snapshot of the contract rules used at entry. Position quantity is calculated as notional / (entry price × contract size), rounded down to the contract's quantity precision, and checked against the minimum quantity and minimum USDT notional. If required sizing or taker-fee metadata is missing, the forecast is recorded as NO_TRADE rather than inventing execution assumptions. The entry window expiry and the post-fill holding timeout are stored separately.
-
-
-Pending entry windows expire atomically: the trade is marked NOT_FILLED, the active-trade pointer is released, and an idempotent event is written. This transition never changes the virtual balance. The trade's entry expiry and post-fill holding timeout remain separate timestamps.
-
-
-Compatibility note: the collector checks whether contract_specs exists before writing the optional contract metadata row. Thus the public candle/quote path remains usable before remote migration 0003 is applied; contract metadata begins persisting after the migration is present.
+These tests use local in-memory SQLite to verify schema constraints, atomic ledger transitions, concurrency, stale-data guards, entry/exit sides, timeout, fees, slippage, SL-first ambiguity handling and the read-only API. They do not prove live deployment or strategy profitability.
