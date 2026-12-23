@@ -153,7 +153,7 @@ async function collect(env) {
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
   ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: contractSpecs ? 1 : 0, collected_at: new Date(now).toISOString() };
+  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecs && contractSpecsTable ? 1 : 0, contract_specs_history_persisted: contractSpecs && contractSpecsHistoryTable ? 1 : 0, collected_at: new Date(now).toISOString() };
 }
 
 export default {
