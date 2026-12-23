@@ -32,7 +32,14 @@ function renderForecastStream(){
     }else if(created.reason==="SELECT_1M_TIMEFRAME"){
       current.textContent="Для выпуска нового прогноза выбери таймфрейм 1М. Старые прогнозы сохраняются.";
     }else if(created.reason){
-      current.textContent="Новый прогноз пропущен: "+created.reason;
+      const nextSlot=new Date(Math.floor(Date.now()/300000)*300000+300000);
+      const reasons={
+        MISSED_FORECAST_BOUNDARY:"Текущая пятиминутная граница уже прошла. Следующий выпуск: "+nextSlot.toLocaleTimeString("ru-RU",{timeZone:"UTC"})+" UTC.",
+        LATEST_CANDLE_TOO_OLD:"Минутные данные запаздывают. Прогноз не создаём до восстановления свежести.",
+        INSUFFICIENT_CLOSED_1M_CANDLES:"Нужно не менее 55 закрытых минутных свечей.",
+        CLOSED_CANDLE_ANALYSIS_NOT_READY:"Закрытых данных пока недостаточно для расчёта."
+      };
+      current.textContent=reasons[created.reason]||("Новый прогноз пропущен: "+created.reason);
     }
     history.replaceChildren();
     for(const f of rows.slice(0,8)){
