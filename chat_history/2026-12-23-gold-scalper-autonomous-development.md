@@ -58,3 +58,14 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 
 - Execution hardening after the first paper-cycle implementation: D1 migration 0003 now stores `entry_observed_at` from BingX, and M1 barrier evaluation aligns to that exchange timestamp rather than Worker time. Missing/late M1 history after an open entry triggers a `DATA_GAP` close at the next fresh executable quote instead of guessing the missing path.
 - Scheduled state transitions now tolerate overlapping Worker invocations; repository tests use concurrent forecast creation, fill and close attempts to verify only one active trade and one P&L application. Actual filled notional is stored after quantity precision rounding and cannot exceed the 10 USDT cap.
+
+
+## Post-merge verification — 2026-12-23 18:23 UTC+3
+- Retrieved PR #291 metadata and exact head: `feature/gold-scalper-integrated` at `67bedb022443c71d2fc0369d01e68c0fd6050497`, base `research/telegram-mini-app` at `c1cd9057d9a2a1cb7e12dc3bfcdf5492f972a148`; PR was open, non-draft and mergeable.
+- Exact-head GitHub Actions all passed: collector validation #51361348272; read-only API validation #51361348483; Mini App prototype validation #51361348315. Chromium + mobile WebKit passed; live proxy test was intentionally skipped.
+- Retrieved old collector failure log #51360156072: the historical-replay fixture asserted net profit factor should be null with no winning trades, but superseded module branch returned 0. The integrated PR head has a separate successful collector test run. Old Mini App run #51360156137 succeeded.
+- Cloudflare Workers Builds PR comment reported preview build FAILED / Not deployed for `67bedb0` (build id `d605f8cb-0c00-4b1a-81e8-9deedd3a8459`). No Worker deployment occurred. Failure logs still need inspection.
+- Squash-merged PR #291 into `research/telegram-mini-app` with expected head SHA guard. Merge commit: `b0753574410019756300d67dad4b54c47a12fe92`. PR #291 is closed/merged. This is a research branch integration, not production `main`.
+- Post-merge workflow query for the merge SHA returned no push runs. Exact PR-head checks above are the validation evidence; do not claim new merge-commit CI ran.
+- Re-read deploy workflow on research branch: deployment job only targets `feature/gold-scalper-integrated` and requires explicit boolean approval or special commit marker. No approval was supplied, so no migration/deploy was initiated.
+- Remote migration 0003 remains unconfirmed/unapplied per latest deployment notes; Worker Builds remains configured to old `feature/gold-scalper-module`. Next: diagnose Cloudflare preview failure, reconcile build branch safely, verify remote migration state, then request explicit approval before remote migration/deploy. No Pages publish, production main, FadeHost or real trading changes.
