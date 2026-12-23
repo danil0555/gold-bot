@@ -289,7 +289,7 @@ assert.deepEqual(shuffledReport, report);
 // A malformed row must never disappear through target-symbol filtering.
 for (const key of ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"]) {
   for (const malformedRow of [null, {}, { symbol: "" }, { symbol: "   " }, { symbol: 7 }]) {
-    const dataset = { m1Candles, m5Candles, quotes, contractSpecsHistory };
+    const dataset = { m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: runsForQuotes(quotes) };
     dataset[key] = [...dataset[key], malformedRow];
     assert.throws(() => buildChronologicalHoldoutReport(dataset, boundary),
       new RegExp("normalized " + key + " row must be an object with a non-empty symbol"));
