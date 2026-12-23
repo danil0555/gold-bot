@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
-import { parseHistoryExportParams, exportHistoricalDataset } from "./src/history-export.js";
+import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./src/history-export.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
@@ -103,6 +103,7 @@ const historyWriteAttempt = await worker.fetch(new Request("https://collector.ex
 }), {});
 assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutation method");
 
+assert.equal(MAX_COLLECTION_RUN_MS, 90_000, "collector and history exporter share the same run-duration limit");
 const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
 assert.equal(historyParams.m1After, 819999);
