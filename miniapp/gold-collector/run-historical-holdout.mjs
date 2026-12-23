@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { buildChronologicalHoldoutReport } from "./src/holdout-report.js";
 
 function arg(name) {
@@ -14,8 +15,13 @@ if (!inputPath || !holdoutStart || !outputPath) {
   process.exitCode = 2;
 } else {
   try {
-    const dataset = JSON.parse(await readFile(inputPath, "utf8"));
+    const inputBytes = await readFile(inputPath);
+    const dataset = JSON.parse(inputBytes.toString("utf8"));
     const report = buildChronologicalHoldoutReport(dataset, holdoutStart);
+    report.provenance = {
+      inputSha256: createHash("sha256").update(inputBytes).digest("hex"),
+      inputBytes: inputBytes.length
+    };
     await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
     process.stdout.write(JSON.stringify({
       output: outputPath,
