@@ -161,7 +161,7 @@ try{
     }
     const price=await page.locator("#last-price").textContent();
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
-    const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
+    const currentPriceMarker=await page.locator("#chart-current-price").textContent();if(!currentPriceMarker||currentPriceMarker==="—")throw new Error("GOLD current-price marker is missing");const chartReadout=await page.locator("#chart-readout").textContent();if(!chartReadout?.includes("O ")||!chartReadout.includes("H ")||!chartReadout.includes("L ")||!chartReadout.includes("C "))throw new Error("GOLD OHLC readout is incomplete: "+chartReadout);const chartRect=await page.locator("#chart").boundingBox();await page.mouse.move(chartRect.x+chartRect.width*.48,chartRect.y+chartRect.height*.45);await page.waitForFunction(()=>!document.querySelector("#chart-hover")?.hidden,null,{timeout:3000});const hoverText=await page.locator("#chart-hover").textContent();if(!hoverText?.includes("O ")||!hoverText.includes("VOL "))throw new Error("GOLD crosshair tooltip is incomplete: "+hoverText);const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
     if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
     await page.locator('[data-layer="ema50"]').check();
     await page.locator("#fullscreen").click();
