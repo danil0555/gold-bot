@@ -102,6 +102,24 @@ export async function markPaperNotFilled(db, tradeId, occurredAt, reason = "ENTR
   return db.prepare("SELECT * FROM paper_trades WHERE trade_id = ?").bind(id).first();
 }
 
+export async function expirePendingPaperTrade(db, now) {
+  finitePositive(now, "now");
+  const trade = await db.prepare(
+    "SELECT t.* FROM paper_trades t JOIN paper_accounts a ON a.account_id = ? AND a.active_trade_id = t.trade_id WHERE t.status = 'PENDING_ENTRY' AND t.expires_at <= ?"
+  ).bind(ACCOUNT_ID, now).first();
+  if (!trade) return null;
+  const id = trade.trade_id;
+  const statements = [
+    db.prepare("UPDATE paper_trades SET status = 'NOT_FILLED', status_reason = 'ENTRY_WINDOW_EXPIRED' WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND expires_at <= ? AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(id, now, ACCOUNT_ID, id),
+    db.prepare("UPDATE paper_accounts SET active_trade_id = NULL, state_version = state_version + 1, updated_at = ? WHERE account_id = ? AND active_trade_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'NOT_FILLED' AND status_reason = 'ENTRY_WINDOW_EXPIRED')").bind(now, ACCOUNT_ID, id, id),
+    db.prepare("UPDATE paper_forecasts SET status = 'NOT_FILLED', status_reason = 'ENTRY_WINDOW_EXPIRED' WHERE forecast_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'NOT_FILLED' AND status_reason = 'ENTRY_WINDOW_EXPIRED')").bind(id, id),
+    db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'ENTRY_WINDOW_EXPIRED', forecast_id, trade_id, ?, '{}' FROM paper_trades WHERE trade_id = ? AND status = 'NOT_FILLED' AND status_reason = 'ENTRY_WINDOW_EXPIRED'").bind(crypto.randomUUID(), "trade:" + id + ":entry-expired", now, id)
+  ];
+  const results = await db.batch(statements);
+  if (!Number(results?.[0]?.meta?.changes ?? 0)) return null;
+  return db.prepare("SELECT * FROM paper_trades WHERE trade_id = ?").bind(id).first();
+}
+
 export async function markPaperFilled(db, tradeId, execution) {
   const id = requiredText(tradeId, "tradeId");
   const entryPrice = finitePositive(execution?.entryPrice, "execution.entryPrice");
