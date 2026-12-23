@@ -102,3 +102,13 @@ Follow-up: tightened ambiguous-bar replay exits. When an M1 bar touches both SL 
 - Added regression coverage for future timestamps and for closing an OPEN trade with stale current specs but fresh quote.
 - Latest relevant CI runs remained queued at documentation time: collector validation 51359983674 (SHA 290d50efaf5be1579e5b093031d91191408c9648), collector validation 51359960030 (SHA d24c8fedbaf31936ab42a9c36d5a62f39e957a32), and Mini App validation 51359977670 (SHA 9404396342ce3353dacdea4ff5c42da5e0a70419). No pass is claimed for the latest replay changes.
 - No remote D1 migration 0003, deliberate Worker deployment or Pages publication. Cloudflare Builds may still auto-deploy the configured branch; current live version is not verifiable from this chat.
+
+
+## Latest checkpoint — execution guards and replay metrics (2026-12-23)
+- Reviewed the server engine lifecycle. An OPEN trade now closes using its immutable per-trade contract snapshot and only requires a fresh executable quote; it does not remain stuck merely because the current contract metadata later becomes stale. A PENDING_ENTRY still requires both fresh quote and fresh contract metadata.
+- Added lower and upper timestamp bounds (5-second future-clock tolerance) for quote snapshots and contract metadata; added equivalent future-candle rejection to engine market loading and historical replay. This prevents future-dated records from silently passing stale-data guards.
+- Historical replay ambiguous-bar SL-first handling uses the worse of the stop level and the first stored executable Bid/Ask after the bar. Added an adverse-gap fixture assertion.
+- Replay metrics now distinguish conventional gross profit factor from net profit factor and label drawdown as realized-only (closed-trade equity); added fixture assertions for realized drawdown and undefined net PF when there are no net winners.
+- Exact code/test commit with the latest metric assertions: `2e9933b6037e7ba33d4444112378e8d7f3c6eced`. Validation runs `51360156072` (collector) and `51360156137` (Mini App) were queued when checked. The latest verified successful collector validation remains run `51359434072` on commit `51c0b88ae25dc9441ce5a71c4b322afc8e34a0a6`; it predates the later replay/clock-guard refinements.
+- Current branch head at this checkpoint: `715c4fc4268d53b7bad62195082e261ef1d76ab0` (docs-only descendant of the code/test commit above).
+- Remote D1 migration 0003 remains unapplied; the historical replay has not yet been run against live D1 history. No deliberate Worker deployment, Pages publication or production/main changes were made.
