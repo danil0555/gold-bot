@@ -3,7 +3,7 @@
 Date: 2026-12-23
 Branch: feature/gold-position-monitor
 Base commit: b3dd2f8d499ef3b2d4d3bd41398a7d91c973f53c
-Status: research-only implementation; no Mini App UI wiring or publication yet.
+Status: research-only monitor engine and manual Mini App UI merged into `research/telegram-mini-app`; not published to Pages and not integrated with real trading.
 
 ## User's requested workflow
 - Search for the next qualifying GOLD setup continuously, including while a manual trade is open.
@@ -39,8 +39,15 @@ A target/stop touch is a market-price observation, not proof of exchange fill. A
 - miniapp/gold/position-monitor.test.mjs: deterministic tests for bid/ask exit valuation, stale quote fail-safe, SL/TP touch notices, spread warning, near-stop warning, two-distinct-candle invalidation, opposite setup watch and risk estimate.
 - Monitor labels and alerts are advisory only; no order execution is possible from this module.
 
+## Delivered implementation
+- PR #286 advisory engine merged at `7335141e81ea07219661cbac620e05ba1c4268ce`.
+- PR #287 manual/local UI merged at `e5ff3ffea65de9eaa83e59b19ff7a40adf0338a8`.
+- Exact-head CI: prototype run #51323534929 passed; read-only API run #51323534951 passed; second prototype run #51323527743 passed including live proxy smoke.
+- The monitor uses the current public quote and independently polled 1m candles; structural analysis uses only the penultimate closed candle and fails closed on stale candle/quote data.
+- Local journal requires explicit user confirmation of manual closure. No actual BingX account state or fills are verified.
+
 ## Current limitations
-- The monitor module is not yet connected to the GOLD page or a persistent position input UI.
+- The monitor is foreground-only and localStorage-based; closing the page stops monitoring. It is not a background service.
 - Default spread/ATR/cooldown thresholds are provisional engineering guardrails, not empirically calibrated market parameters. They must be validated against observed GOLD quote history before production use.
 - Current engine.js scenario is an unvalidated research heuristic and must not be treated as an actionable opposite setup.
 - Current GOLD forecast generation remains 5m, browser foreground/localStorage only. It is not a continuous server-side signal service.
@@ -48,13 +55,11 @@ A target/stop touch is a market-price observation, not proof of exchange fill. A
 - No validated profitable model exists yet. The monitor cannot make an unprofitable entry strategy profitable.
 
 ## Next implementation sequence
-1. Run exact-head CI for this pure monitor module and tests.
-2. Add a compact manual-position card to Mini App, clearly labeled manual/local only, with side, entry, SL, TP and notional fields; one active position at a time.
-3. Wire public quote polling and 1m closed-candle structure checks to the monitor. Do not monitor on stale data or unconfirmed candles.
-4. Display position state, executable-side PnL estimate, risk-at-stop, warning reasons and a distinct opposite-scenario watch. Do not display unvalidated engine scenarios as qualified signals.
-5. Add explicit user controls for confirming closure and resetting local position; closure writes to local history and immediately re-evaluates candidates only when the model is validated.
-6. In a separate research task, implement and validate 1m/5m/10m candidate evaluators using confirmed historical GOLD bid/ask data, realistic costs, walk-forward and untouched holdout.
-7. Only after durable state is available, move monitoring/scanning to a server-side scheduler/worker so it can continue while the page is closed. Until then, clearly state that monitoring runs only while the page is open.
+1. Separately approve Pages publication before testing the merged panel on the real iPhone; this merge itself did not publish anything.
+2. Validate manual SHORT valuation (Ask), stale quote/candle states, stop/target touch wording, local close journal and persistence after reload in a real browser session.
+3. Build and validate 1m/5m/10m candidate evaluators using historical GOLD bid/ask data, realistic costs, walk-forward and untouched holdout. Keep unvalidated technical scenarios out of actionable signals.
+4. Resolve durable server-side scanning/persistence so monitoring can continue while the page is closed; do not ask the user to revisit Cloudflare UI without a materially simpler path.
+5. Calibrate provisional spread/ATR/cooldown and fee assumptions against captured GOLD quote history before production integration.
 
 ## Safety boundary
 Research branch only. No production main.py, DB/schema, Strategy A/B, leverage/risk settings, secrets, private BingX account API, real orders, FadeHost or Pages publication changes.
