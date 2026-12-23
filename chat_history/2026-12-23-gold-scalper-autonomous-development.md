@@ -388,3 +388,11 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
   - Collector deployment #51456218004 SKIPPED (manual approval gate); combined Worker/Mini App deploy #51456217807 SKIPPED (manual approval gates).
 - The new Root directory setting has not yet been independently confirmed by a fresh Cloudflare build. Previous Cloudflare error was Wrangler command npx wrangler preview missing [previews]; the Production branch feature/gold-scalper-module also still has an older wrangler.toml without [previews]. Do not change Production branch or trigger any collector preview/deployment without a deliberate safe plan.
 - No D1 migration 0003, collector Worker deployment, Pages publication, main/FadeHost/production DB change or real exchange orders. Account-deficit/margin/liquidation policy remains unresolved and blocks paper-cycle activation.
+
+
+## 2026-12-24 — PR #313: explicit GOLD 4H kline contract coverage
+- Reviewed the GOLD Worker route and test fixture. The generic market kline route had an interval matrix including `4h`, but the dedicated `/api/v1/gold/klines` route was only explicitly tested at `1m`; the UI browser smoke selected `4h` but did not assert upstream candle timestamp spacing.
+- Opened PR #313: https://github.com/danil0555/gold-bot/pull/313
+- Test commit `a9a851e64a6c602b1bc7f131bf9bac68b51ba5b7` adds explicit GOLD kline assertions for `1m`, `3m`, `5m`, `15m`, and `4h`, including symbol, returned interval, 120 candles and exact timestamp deltas (4h = 14,400,000 ms). Test fixture now generates interval-correct timestamps.
+- Scope is test-only. No runtime Worker code, Cloudflare settings/deploy, D1 migration, Pages publication, production bot, FadeHost or real trading changed.
+- Exact-head CI lookup had not yet returned workflow runs at the time of this checkpoint; PR #313 remains open/unmerged. Do not merge until the GOLD collector / Worker validation runs and reports success.
