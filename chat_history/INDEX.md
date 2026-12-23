@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-23 — GOLD market-map chart redesign](2026-12-23-gold-performance-and-chart.md): PR #284 expanded with swing-cluster support/resistance, HH/HL/LH/LL structure, BOS/CHoCH, optional trendlines and an ATR-scaled hypothetical scenario overlay. Code checkpoint `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`; exact-head validation #51311864448 is running. PR remains Draft and unpublished; production, account and order boundaries unchanged.
+- [2026-12-23 — GOLD market-map chart redesign](2026-12-23-gold-performance-and-chart.md): PR #284 expanded with swing-cluster support/resistance, HH/HL/LH/LL structure, BOS/CHoCH, optional trendlines and an ATR-scaled hypothetical scenario overlay. Code checkpoint `76d6b2868e4991d9b476b52ec0349108495311b4`; run #51311864448 caught and led to a browser-test syntax fix; exact-code-head run #51312141342 is in progress. PR remains Draft and unpublished; production, account and order boundaries unchanged.
 
 
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
