@@ -14,7 +14,7 @@ const m1Candles = Array.from({ length: 27 }, (_, i) => {
     symbol, interval: "1m",
     open_time: boundary - 27 * 60_000 + i * 60_000,
     open: close - 0.1, high: close + 0.5, low: close - 0.5,
-    close, volume: i === 26 ? 130 : 100
+    close, volume: i === 26 ? 130 : 100, collected_at: boundary
   };
 });
 const m5Candles = Array.from({ length: 23 }, (_, i) => {
@@ -23,7 +23,7 @@ const m5Candles = Array.from({ length: 23 }, (_, i) => {
     symbol, interval: "5m",
     open_time: boundary - 23 * 300_000 + i * 300_000,
     open: close - 0.1, high: close + 0.5, low: close - 0.5,
-    close, volume: 500
+    close, volume: 500, collected_at: boundary
   };
 });
 const quotes = [
