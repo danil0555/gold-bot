@@ -350,3 +350,11 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Mini App CI [51425307109](https://github.com/danil0555/gold-bot/actions/runs/51425307109) was still running browser dependency installation at documentation time; do not mark it green until complete.
 - Earlier Collector CI failure on `1690e63992031ef551e1faa7b2d5ee5e942cd483` was caused by a stale-metadata test fixture that collapsed timestamps to one duplicate value. The fixture was corrected to use a single stale metadata row; subsequent Collector CI passed on `45e0c053164a76188f2473b4e82a9ac431e6e2bc`, before the additional bidirectional coverage checks.
 - Next: wait for Mini App CI on `ba5db0d1`; if green, publish the static-only preview using the explicit `[publish-approved-gold-preview]` commit marker. Then continue dataset source completeness and longer holdout statistical-power review. Do not deploy the shadow collector or apply D1 migration 0003.
+
+
+## Persistence-time-aware coverage audit — 2026-12-23
+- Dataset completeness review found that bidirectional M1/M5 quote-candle coverage matched by close-minute only. A candle persisted after the matching quote could therefore be counted as if it were already available at decision time.
+- `miniapp/gold-collector/src/holdout-report.js` now matches each quote minute only when the corresponding closed M1/M5 candle has `collected_at <= quote.collected_at`. Close-time alignment without persistence-time availability is not accepted.
+- Regression tests delay holdout M1 and M5 candle persistence independently and require each corresponding coverage gate to reject the window.
+- Exact-head Collector CI [51427206117](https://github.com/danil0555/gold-bot/actions/runs/51427206117) SUCCESS on `6b13e121fd7250179c4faea505038167ec037844`.
+- This is an integrity gate only. Real D1 table counts and full historical export reconciliation remain unverified until separately approved remote export/migration work.
