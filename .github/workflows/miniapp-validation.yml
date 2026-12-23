@@ -219,7 +219,7 @@ jobs:
           assert "github.ref == 'refs/heads/research/telegram-mini-app'" in gold_preview
           assert "[publish-approved-gold-preview]" in gold_preview
           assert "deploy_worker" not in gold_preview and "cloudflare" not in gold_preview.lower()
-          assert "execution_metadata_ready!==true" in gold_preview
+          assert "Verify live GOLD contract and fresh M1 data" in gold_preview and "execution_metadata_ready" not in gold_preview
           assert "--connect-timeout 5 --max-time 20" in gold_preview
           assert "test ! -e _site/worker" in gold_preview and "test ! -e _site/gold-collector" in gold_preview
           assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in gold_preview
