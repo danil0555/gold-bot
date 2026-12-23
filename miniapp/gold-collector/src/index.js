@@ -115,10 +115,6 @@ async function collect(env) {
     if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
     rows.push(...parsed);
   }
-  const completedAt = Date.now();
-  if (completedAt - now > MAX_COLLECTION_RUN_MS) {
-    throw new Error("collection_run_duration_exceeded");
-  }
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
@@ -147,6 +143,10 @@ async function collect(env) {
   ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
   const contractSpecsPersisted = contractSpecs && contractSpecsTable ? 1 : 0;
   const contractSpecsHistoryPersisted = contractSpecs && contractSpecsHistoryTable ? 1 : 0;
+  const completedAt = Date.now();
+  if (completedAt - now > MAX_COLLECTION_RUN_MS) {
+    throw new Error("collection_run_duration_exceeded");
+  }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)"
   ).bind(crypto.randomUUID(), now, completedAt, "success", rows.length, 1,
