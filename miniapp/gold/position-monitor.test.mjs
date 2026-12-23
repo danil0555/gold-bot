@@ -15,6 +15,9 @@ assert.equal(short.executablePrice,2005.2,"short exits use ask");
 const stale=evaluatePositionMonitor({position,quote:{...quote,observedAt:80_000},now:101_000});
 assert.equal(stale.status,"DATA_STALE");
 assert.equal(stale.executablePrice,null);
+const staleCandles=evaluatePositionMonitor({position,quote,now:101_000,analysis:{dataStale:true}});
+assert.equal(staleCandles.status,"DATA_STALE");
+assert.equal(staleCandles.executablePrice,quote.bid);
 
 const stop=evaluatePositionMonitor({position,quote:{bid:1989,ask:1989.2,observedAt:100_000},now:101_000});
 assert.equal(stop.status,"STOP_LEVEL_TOUCHED");
