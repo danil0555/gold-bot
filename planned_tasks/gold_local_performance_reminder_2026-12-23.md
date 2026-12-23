@@ -29,7 +29,7 @@ The requested feature is a small reminder/estimate only: “If I had followed ev
 
 ## Model limitations (must remain visible)
 
-- Forecasts are generated only while the GOLD page is open; this is not a server-side record of every signal ever generated.
+- Forecasts are generated only while the GOLD page is open and the 1m timeframe is selected; this is not a server-side record of every signal ever generated.
 - Only completed local five-minute directional shadow forecasts are counted; this is not a validated production signal stream.
 - Entry is approximated by forecast reference close; exit by the existing forecast outcome (TP/SL or horizon close).
 - Spread, slippage, funding, liquidation, gaps/market reopen effects and execution delays are not modeled.
