@@ -275,7 +275,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: sparseHoldoutQuotes,
   contractSpecsHistory: contractSpecsHistory.filter(spec =>
     sparseHoldoutQuotes.some(quote => quote.collected_at === spec.collected_at))
-}, boundary), /holdout window has insufficient M1 candle\/quote coverage/);
+}, boundary), /quote snapshot gap over 90 seconds/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.filter(row => row.collected_at < boundary).slice(0, 59).concat(quotes.filter(row => row.collected_at >= boundary)),
