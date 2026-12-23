@@ -77,3 +77,6 @@ Branch checkpoint before this documentation update: f60a4964b3e3d75c64ed2738d166
 
 ## Next action
 Verify exact-head CI for replay and Mini App local-preview changes. Then use timestamped D1 exports to run the historical quote replay after the remote migration is separately approved. Do not apply migration 0003 or deliberately deploy remotely without separate explicit approval.
+
+
+The historical replay resolves ambiguous M1 bars SL-first and uses the worse of the stop level and the first stored executable quote after the bar. This is a conservative quote-bound estimate, not a tick-verified intrabar fill.
