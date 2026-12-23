@@ -56,3 +56,14 @@ Purpose: move GOLD SCALPER from independent 5-minute local forecasts toward a co
 ## Safety boundary
 
 No production `main.py`, FadeHost, production DB/schema, Strategy A/B, risk/leverage, secrets, BingX private/account API, real orders or Pages publication changed. Research branch only.
+
+
+## Latest continuation checkpoint — 2026-12-23
+
+- User confirmed the target is a continuous manual-trading workflow: one virtual position at a time; after TP/SL/expiry, evaluate again immediately and present the next qualifying candidate. Signal quality takes priority over a forced 5–10-minute cadence.
+- Audit found the existing 5m resolver waited for the full horizon and stamped TP/SL at `expiresAt`, even when a barrier was touched in an earlier 1m candle. Updated `forecast-stream.js` to resolve on the first fully closed 1m candle plus 30s grace; same-candle TP/SL ambiguity remains SL-first. Added explicit `horizonMinutes: 5`.
+- Exact commits: resolver `406aadd3b4d7c2db22758a8bf54517b6a6987319`; regression test `9070d4c8a553d0c554aeaf189e10e2b27fe52ed5`; corrected missing-data fixture `94e7e18cd270b5a0459286bb8982ba7b1e4d9cc4`.
+- Local Node execution passed for forecast-stream tests (including early TP timestamp, close grace, and genuine DATA_GAP) and single-position ledger tests; syntax checks passed. GitHub exact-head Actions were not observed for the later commits; do not merge until a fresh exact-head Mini App run is green.
+- Current PR head before the docs update: `94e7e18cd270b5a0459286bb8982ba7b1e4d9cc4`. No Pages publish, production runtime/DB, Strategy A/B, private API or real orders changed.
+- Remaining critical gaps: forecast generation is still 5m UTC-slot-only, localStorage-only, foreground-only; no independent 1m/5m/10m selection; no durable server-side lifecycle; no validated trading edge; PnL omits observed spread/slippage/funding/latency and is hypothetical.
+- Next: validate the new exact head; then build independent horizon candidates and compare them on identical confirmed GOLD history with bid/ask-aware costs, walk-forward and untouched holdout. Keep real trading disabled.
