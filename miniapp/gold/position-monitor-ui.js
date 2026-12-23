@@ -37,7 +37,7 @@ function renderResult(result,deposit){
   };
   const [title,detail]=labels[result.status]||["МОНИТОРИНГ",result.status];
   setStatus(title,detail);
-  $("position-status").textContent=result.status==="DATA_STALE"?"НЕТ СВЕЖЕЙ КОТИРОВКИ":"КОТИРОВКА ПРОВЕРЕНА";
+  $("position-status").textContent=result.status==="DATA_STALE"?"НЕТ СВЕЖИХ ДАННЫХ":"КОТИРОВКА ПРОВЕРЕНА";
   $("position-price").textContent=fmt(result.executablePrice);
   $("position-pnl").textContent=result.pnl?money(result.pnl.estimatedNetUsdt):"—";
   $("position-pnl").className=result.pnl?(result.pnl.estimatedNetUsdt>0?"positive":result.pnl.estimatedNetUsdt<0?"negative":""):"";
