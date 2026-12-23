@@ -229,3 +229,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-23 — Mini App validation failure isolated and assertion corrected](2026-12-23-gold-scalper-autonomous-development.md): run #51430971896 failed only on a stale static-validation assertion; browser, JS syntax and live read-only proxy checks passed. Assertion corrected in `ad64d5c`; exact-head CI rerun pending. No publication or deployment.
 
   - Follow-up: validation rerun #51431600733 is installing browsers; static-only preview build #51431600813 is queued. Full Mini App/Worker publish and collector deploy were skipped by their manual approval gates. Latest checkpoint recorded in the same session summary.
+
+
+- [2026-12-23 — GOLD SCALPER LONG/SHORT shadow validation passed](2026-12-23-gold-scalper-autonomous-development.md): exact-head Mini App validation #51431600733 and static preview build #51431600813 both passed on code SHA `ad64d5c0ab1214e5199e735f456e6f584206303d`. Chromium, mobile WebKit, JS syntax, live read-only market proxy and static/security checks all green. Dedicated static-only Pages publication is now being triggered; Worker deploy, D1 migration, main/FadeHost and real orders remain untouched. [publish-approved-gold-preview]
