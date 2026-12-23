@@ -333,7 +333,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [...contractSpecsHistory, {
-    ...contractSpecsHistory[0], collected_at: contractSpecsHistory[0].collected_at + 30
+    ...contractSpecsHistory[0], collected_at: contractSpecsHistory[0].collected_at + 5
   }],
   collectionRuns: runsForQuotes(quotes)
 }, boundary), /multiple contract metadata rows match one collection run/);
