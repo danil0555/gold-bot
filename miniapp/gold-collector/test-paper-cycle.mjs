@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   isFreshPaperQuote,
+  findLatestForecastBoundary,
   buildPaperForecast,
   findPaperBarrierTrigger,
   conservativePaperExitPrice,
@@ -25,6 +26,10 @@ const specs = {
   taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5, collected_at: slot
 };
 
+assert.equal(findLatestForecastBoundary(candles, slot + 1000), slot);
+const delayedCandles = [...candles, {...candles.at(-1), open_time: slot}];
+assert.equal(findLatestForecastBoundary(delayedCandles, slot + 70_000), slot, "a delayed cron should still find the most recent closed five-minute boundary without lookahead");
+assert.equal(findLatestForecastBoundary(delayedCandles, slot + 100_000), null, "stale forecast boundaries must not be replayed");
 assert.equal(isFreshPaperQuote(quote, slot + 1000, 90_000, 0.05), true);
 assert.equal(isFreshPaperQuote({...quote, ask: 2016.2}, slot + 1000, 90_000, 0.05), false,
   "wide spreads must block paper execution");
