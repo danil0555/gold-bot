@@ -134,9 +134,9 @@ assert.throws(() => buildChronologicalHoldoutReport({
 }, boundary), /normalized candle row is invalid/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
-  contractSpecsHistory: contractSpecsHistory.map(row => ({
-    ...row, collected_at: boundary - 6 * 60_000
-  }))
+  contractSpecsHistory: [{
+    ...contractSpecsHistory[0], collected_at: boundary - 6 * 60_000
+  }]
 }, boundary), /fresh valid contract metadata/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
