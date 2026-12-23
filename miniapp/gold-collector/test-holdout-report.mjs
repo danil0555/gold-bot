@@ -9,43 +9,51 @@ import { buildChronologicalHoldoutReport } from "./src/holdout-report.js";
 
 const boundary = 12_000_000;
 const symbol = "NCCOGOLD2USD-USDT";
-const m1Candles = Array.from({ length: 27 }, (_, i) => {
+const m1Candles = Array.from({ length: 207 }, (_, i) => {
+  const openTime = boundary - 87 * 60_000 + i * 60_000;
   const close = 1000 + i * 0.2;
   return {
     symbol, interval: "1m",
-    open_time: boundary - 27 * 60_000 + i * 60_000,
+    open_time: openTime,
     open: close - 0.1, high: close + 0.5, low: close - 0.5,
-    close, volume: i === 26 ? 130 : 100, collected_at: boundary
+    close, volume: i === 206 ? 130 : 100, collected_at: openTime + 60_000
   };
 });
-const m5Candles = Array.from({ length: 23 }, (_, i) => {
+const m5Candles = Array.from({ length: 35 }, (_, i) => {
+  const openTime = boundary - 23 * 300_000 + i * 300_000;
   const close = 1000 + i * 0.2;
   return {
     symbol, interval: "5m",
-    open_time: boundary - 23 * 300_000 + i * 300_000,
+    open_time: openTime,
     open: close - 0.1, high: close + 0.5, low: close - 0.5,
-    close, volume: 500, collected_at: boundary
+    close, volume: 500, collected_at: openTime + 300_000
   };
 });
 const quotes = [
-  { symbol, observed_at: boundary - 300_000, collected_at: boundary - 300_000,
-    bid: 1004.98, ask: 1005.02, bid_qty: 10, ask_qty: 10 },
-  { symbol, observed_at: boundary, collected_at: boundary,
-    bid: 1005.18, ask: 1005.22, bid_qty: 10, ask_qty: 10 }
+  ...Array.from({ length: 60 }, (_, i) => {
+    const collectedAt = boundary - 60 * 60_000 + i * 60_000;
+    return { symbol, observed_at: collectedAt, collected_at: collectedAt,
+      bid: 1004.98 + i * 0.01, ask: 1005.02 + i * 0.01, bid_qty: 10, ask_qty: 10 };
+  }),
+  ...Array.from({ length: 60 }, (_, i) => {
+    const collectedAt = boundary + i * 60_000;
+    return { symbol, observed_at: collectedAt, collected_at: collectedAt,
+      bid: 1005.18 + i * 0.01, ask: 1005.22 + i * 0.01, bid_qty: 10, ask_qty: 10 };
+  })
 ];
-const contractSpecsHistory = [{
-  symbol, collected_at: boundary - 300_000, contract_size: 1,
+const contractSpecsHistory = quotes.map(quote => ({
+  symbol, collected_at: quote.collected_at, contract_size: 1,
   quantity_precision: 4, price_precision: 2, taker_fee_rate: 0.0005,
   min_quantity: 0.0001, min_notional_usdt: 2
-}];
+}));
 
 const report = buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v1");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v2");
 assert.equal(report.split.holdoutStartMs, boundary);
-assert.equal(report.split.developmentQuoteCount, 1);
-assert.equal(report.split.holdoutQuoteCount, 1);
+assert.equal(report.split.developmentQuoteCount, 60);
+assert.equal(report.split.holdoutQuoteCount, 60);
 assert.deepEqual(report.accounting, {
   mode: "independent_window_replay",
   initialBalanceUsdt: 100,
@@ -58,8 +66,16 @@ assert.deepEqual(report.accounting, {
 });
 assert.ok(report.split.warmupClosedM1Candles >= 22);
 assert.ok(report.split.warmupClosedM5Candles >= 22);
-assert.equal(report.development.dataRange.firstQuoteAt, boundary - 300_000);
+assert.equal(report.development.dataRange.firstQuoteAt, boundary - 60 * 60_000);
 assert.equal(report.holdout.dataRange.firstQuoteAt, boundary);
+assert.equal(report.coverage.development.quoteCoveragePct, 100);
+assert.equal(report.coverage.holdout.quoteCoveragePct, 100);
+assert.equal(report.coverage.development.freshContractSpecCoveragePct, 100);
+assert.equal(report.coverage.holdout.freshContractSpecCoveragePct, 100);
+assert.equal(report.coverage.development.expectedM1Closes, 60);
+assert.equal(report.coverage.holdout.expectedM1Closes, 60);
+assert.equal(report.inputCounts.m1Candles.targetSymbol, m1Candles.length);
+
 const customAccountReport = buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   initialBalanceUsdt: 250, positionNotionalUsdt: 25
@@ -160,6 +176,25 @@ assert.throws(() => buildChronologicalHoldoutReport({
   contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
 }, boundary), /normalized contract metadata row is invalid/);
 
+// Sparse quote feeds and stale contract metadata must not produce holdout metrics.
+const sparseHoldoutQuotes = [
+  ...quotes.filter(row => row.collected_at < boundary),
+  ...quotes.filter(row => row.collected_at >= boundary).filter((_, index) => index % 2 === 0)
+    .map(row => ({ ...row, collected_at: row.collected_at + 60_000, observed_at: row.observed_at + 60_000 }))
+];
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes: sparseHoldoutQuotes, contractSpecsHistory
+}, boundary), /holdout window has insufficient M1 candle\/quote coverage/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles,
+  quotes: quotes.filter(row => row.collected_at < boundary).slice(0, 59).concat(quotes.filter(row => row.collected_at >= boundary)),
+  contractSpecsHistory
+}, boundary), /development window requires at least 60 quote snapshots/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: [contractSpecsHistory[0], contractSpecsHistory[60]]
+}, boundary), /development window has insufficient fresh contract metadata coverage/);
+
 // Conflicting duplicate candle/spec keys must fail closed instead of making
 // the replay depend on input ordering or silently choosing one row.
 assert.throws(() => buildChronologicalHoldoutReport({
@@ -202,7 +237,10 @@ const otherSymbolReport = buildChronologicalHoldoutReport({
   m5Candles, quotes: [...quotes, { ...quotes[0], symbol: "OTHER-USDT", collected_at: quotes[0].collected_at + 1 }],
   contractSpecsHistory: [...contractSpecsHistory, { ...contractSpecsHistory[0], symbol: "OTHER-USDT", collected_at: contractSpecsHistory[0].collected_at + 1 }]
 }, boundary);
-assert.deepEqual(otherSymbolReport, report);
+assert.deepEqual(otherSymbolReport.development, report.development);
+assert.deepEqual(otherSymbolReport.holdout, report.holdout);
+assert.deepEqual(otherSymbolReport.coverage, report.coverage);
+assert.equal(otherSymbolReport.inputCounts.m1Candles.otherSymbols, 1);
 
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
 const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
@@ -221,7 +259,7 @@ try {
   ], { encoding: "utf8" });
   assert.equal(cli.status, 0, cli.stderr);
   const cliReport = JSON.parse(readFileSync(outputPath, "utf8"));
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v1");
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v2");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
