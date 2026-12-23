@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-24 — GOLD-specific maintenance-margin notice](2026-12-23-gold-scalper-autonomous-development.md): BingX confirms NCCOGOLD2USDUSDT had MMR rules updated 2026-01-13 and documents formula/threshold, but no numeric current tier table is exposed. Exact current GOLD rate/maintenance amount remains unverified. PR #325 merged; PR #326 replay fee/slippage sensitivity awaits CI.
+
 - [2026-12-24 — BingX liquidation analytics API limitations](2026-12-23-gold-scalper-autonomous-development.md): updated `PAPER_MARGIN_POLICY.md`: new liquidationMap/Heatmap/Stats APIs require signature and provide only latest estimated snapshots, not exact per-position liquidation prices or historical MMR tiers. They cannot replace private `maintMarginRatio` or mark-price replay evidence. No signed integration or runtime changes.
 
 - [2026-12-24 — mark-price parser merged and MMR source boundary](2026-12-23-gold-scalper-autonomous-development.md): PR #323 merged (`4f20c9675403a1c66ca462cc900f88fe9b8e1b15`); collector/API/Chromium/mobile WebKit checks passed. PR #324 docs checkpoint merged (`701ff029b06745a53edb9fb1706236ada0052a84`). BingX MMR endpoint is private, not public market data; exact GOLD liquidation remains blocked absent authoritative public contract-specific maintenance tier. No private credentials, migration or deployment. Next: verify any public maintenance-tier/liquidation-level source.
