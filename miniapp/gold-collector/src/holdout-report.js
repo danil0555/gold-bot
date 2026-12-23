@@ -396,11 +396,12 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const sourceValidation = validateCollectionRuns(dataset.collectionRuns, quotes, dataset.contractSpecsHistory, boundary);
   const sourceReconciliation = sourceValidation.summary;
   const decisionAtByQuote = sourceValidation.decisionAtByQuote;
-  const decisionAt = quote => decisionAtByQuote.get(Number(quote.collected_at));
-  const developmentQuotes = quotes.filter(row => decisionAt(row) < boundary);
-  const holdoutQuotes = quotes.filter(row => decisionAt(row) >= boundary);
-  const developmentRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) < boundary);
-  const holdoutRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) >= boundary);
+  const quotesWithDecisionAt = quotes.map(row => ({
+    ...row,
+    decision_at: decisionAtByQuote.get(Number(row.collected_at))
+  }));
+  const developmentQuotes = quotesWithDecisionAt.filter(row => row.decision_at < boundary);
+  const holdoutQuotes = quotesWithDecisionAt.filter(row => row.decision_at >= boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
@@ -477,8 +478,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     initialBalanceUsdt,
     positionNotionalUsdt
   };
-  const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns });
-  const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns });
+  const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
+  const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
   return {
     reportVersion: "gold-scalper-chronological-holdout-v5",
     symbol: SYMBOL,
