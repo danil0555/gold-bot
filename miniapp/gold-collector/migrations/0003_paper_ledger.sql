@@ -1,4 +1,8 @@
 -- Persistent, isolated virtual ledger for GOLD SCALPER. No exchange orders.
+-- Persist per-run metadata counts so incomplete D1 history cannot look like a full collection.
+ALTER TABLE collection_runs ADD COLUMN contract_specs_seen INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE collection_runs ADD COLUMN contract_specs_history_seen INTEGER NOT NULL DEFAULT 0;
+
 -- One active virtual trade is enforced at the database layer, not just in UI code.
 CREATE TABLE IF NOT EXISTS paper_accounts (
   account_id TEXT PRIMARY KEY,
