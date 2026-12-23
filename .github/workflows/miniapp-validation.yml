@@ -50,6 +50,7 @@ jobs:
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
+          node --check miniapp/gold/position-monitor-ui.js
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
