@@ -2,7 +2,7 @@ name: Deploy GOLD shadow collector (manual approval only)
 
 on:
   push:
-    branches: [feature/gold-scalper-module]
+    branches: [feature/gold-scalper-integrated]
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feature/gold-scalper-module' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
+    if: github.ref == 'refs/heads/feature/gold-scalper-integrated' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: feature/gold-scalper-module
+          ref: feature/gold-scalper-integrated
 
       - name: Validate collector and dedicated D1 configuration
         run: |
