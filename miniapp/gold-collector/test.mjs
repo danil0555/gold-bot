@@ -124,24 +124,24 @@ assert.throws(() => parseHistoryExportParams(new URL(
 
 const historyRows = {
   m1: [
-    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1000000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1060001 },
-    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1300000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1360001 }
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 900000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 960001 },
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1200000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1260001 }
   ],
   m5: [
     { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 1000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1010 },
     { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 2000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 2010 }
   ],
   quotes: [
-    { symbol: "NCCOGOLD2USD-USDT", observed_at: 999990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 1000000 },
-    { symbol: "NCCOGOLD2USD-USDT", observed_at: 1299990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 1300000 }
+    { symbol: "NCCOGOLD2USD-USDT", observed_at: 899990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 900000 },
+    { symbol: "NCCOGOLD2USD-USDT", observed_at: 1199990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 1200000 }
   ],
   specs: [
-    { symbol: "NCCOGOLD2USD-USDT", collected_at: 1000000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 },
-    { symbol: "NCCOGOLD2USD-USDT", collected_at: 1300000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
+    { symbol: "NCCOGOLD2USD-USDT", collected_at: 900000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 },
+    { symbol: "NCCOGOLD2USD-USDT", collected_at: 1200000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
   ],
   runs: [
-    { run_id: "r1", started_at: 1000000, completed_at: 1000010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
-    { run_id: "r2", started_at: 1300000, completed_at: 1300010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
+    { run_id: "r1", started_at: 900000, completed_at: 900010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
+    { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
   ]
 };
 const historySql = [];
@@ -179,9 +179,9 @@ assert.deepEqual(exportedHistory.returnedCounts, {
   m1Candles: 1, m5Candles: 1, quotes: 1, contractSpecsHistory: 1, collectionRuns: 1
 });
 assert.ok(Object.values(exportedHistory.hasMore).every(Boolean), "each table exposes its own pagination state");
-assert.equal(exportedHistory.nextCursor.m1After, 1000000);
-assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 1000000);
-assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 999990);
+assert.equal(exportedHistory.nextCursor.m1After, 900000);
+assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 900000);
+assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.equal(exportedHistory.range.sourceLookbackFrom, 1);
 assert.equal(exportedHistory.range.sourceRunLookbackFrom, 1);
