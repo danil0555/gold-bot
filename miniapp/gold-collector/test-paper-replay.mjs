@@ -50,4 +50,19 @@ assert.throws(() => validateReplayFixture({...fixture,symbol:"BTC-USDT"}), /unsu
 assert.throws(() => validateReplayFixture({...fixture,quotes:[...fixture.quotes,...fixture.quotes]}), /unique and chronological/);
 assert.throws(() => validateReplayFixture({...fixture,candlesM1:[...fixture.candlesM1].reverse()}), /chronological/);
 
+const pendingFixture = {
+  ...fixture,
+  replayEnd: slot + 90_000,
+  candlesM1: candlesM1.slice(0, 81),
+  quotes: fixture.quotes.slice(0, 1)
+};
+const pending = replayGoldScalper(pendingFixture);
+assert.equal(pending.pendingEntries, 1,
+  "a replay ending before the entry window expires must preserve a pending, unresolved forecast");
+assert.equal(pending.forecasts[0].status, "PENDING_UNRESOLVED");
+assert.throws(() => validateReplayFixture({...fixture,quotes:[...fixture.quotes,
+  {bid:2016,ask:2016.01,observed_at:slot+240_000,collected_at:slot+240_100}]}),
+  /after replayEnd/);
+
+
 console.log("GOLD historical replay tests passed.");
