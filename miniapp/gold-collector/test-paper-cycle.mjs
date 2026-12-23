@@ -38,6 +38,9 @@ assert.equal(forecast.tradeAllowed, true);
 assert.equal(forecast.createdAt, slot);
 assert.ok(forecast.takeProfit > forecast.entryMax);
 assert.ok(forecast.stopLoss < forecast.entryMin);
+for (const level of [forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss]) {
+  assert.ok(Math.abs(level * 100 - Math.round(level * 100)) < 1e-8, "forecast levels must align to contract price precision");
+}
 assert.ok([5, 7, 10, 15].includes(forecast.payload.horizonMinutes));
 assert.equal(buildPaperForecast(candles.slice(0, 40), slot, quote, specs), null);
 assert.equal(buildPaperForecast(candles, slot, {...quote, collected_at: slot - 100_000}, specs).tradeAllowed, false);
