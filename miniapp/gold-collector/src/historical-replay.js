@@ -45,7 +45,8 @@ export function replayShadowHistory({
   }
   const m1 = m1Candles.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.open_time)-num(b.open_time));
   const m5 = m5Candles.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.open_time)-num(b.open_time));
-  const quoteRows = quotes.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
+  const quoteRows = quotes.filter(row => row.symbol === SYMBOL)
+    .sort((a,b)=>num(a.decision_at ?? a.collected_at)-num(b.decision_at ?? b.collected_at));
   const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   const runRows = [...collectionRuns].sort((a,b)=>num(a.decision_at)-num(b.decision_at));
   const quoteByRun = new Map();
