@@ -128,3 +128,12 @@ Coverage now also requires each matched M1/M5 candle to have been persisted no l
 ## Preview composition and limits
 
 The read-only static preview combines the current Telegram Mini App shell pinned to research revision `5703835b507b440f43127fca8e764a3822b4779d` with the isolated GOLD SCALPER UI from the feature branch. The preview build verifies the active `NCCOGOLD2USD-USDT` contract and fresh M1 candles through the existing read-only market proxy. It packages no Worker or collector source, applies no D1 migration, and does not start scheduled collection. The server paper-ledger API is deliberately disabled in this preview; the 100 USDT value is a planned deposit, not an active balance. Local forecasts are observations, not trades or exchange orders.
+
+
+## Read-only historical export API (not deployed)
+
+The Worker code now includes `GET /api/v1/history/export?from=<epoch-ms>&to=<epoch-ms>&limit=500`. It returns paginated M1/M5 candles, Bid/Ask quote snapshots, contract-spec history, and per-run collection ledger rows. The response includes total source counts, returned counts, per-table continuation cursors, and `hasMore` flags. Each request is limited to a 90-day range and at most 1,000 rows per table. Cursor pagination uses stable composite keys for quote snapshots and collection runs.
+
+The endpoint is read-only and deliberately excludes all `paper_*` tables. It fails closed if D1 is missing or returns malformed result shapes. Regression tests use a fake D1 binding and assert that every SQL statement is SELECT-only. The endpoint is code-only until the separately approved Worker deployment and D1 migration; no remote migration or deployment has been run.
+
+Migration `0004_history_export_indexes.sql` adds indexes for the export's persistence-time quote scan and collection-run keyset pagination. It is included in local schema tests but has not been applied to remote D1.
