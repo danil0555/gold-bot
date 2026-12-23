@@ -63,3 +63,5 @@ Date: 2026-12-23
 
 - Release-gate hardening follow-up, commit `6da3f2517eb21cf964168c8755c13693a17af1e8`: after Worker deploy, the combined release workflow now calls the live `/api/v1/gold/contract` and `/api/v1/gold/klines?interval=1m&limit=60` routes with the allowed GitHub Pages Origin. It requires the fixed GOLD symbol to be active and at least 55 1m candles before Pages can publish. A failed live contract check blocks publication. No deployment was triggered.
 - Post-merge Mini App validation on the latest release-gate commit: run #51298616460 in progress at checkpoint; the feature-head exact browser/API/collector checks had already passed before merge. Current public page and Worker are unchanged until manual dispatch.
+
+- Post-merge validation completed successfully on release-gate source commit `6da3f2517eb21cf964168c8755c13693a17af1e8`: run #51298616460, including Chromium, mobile WebKit, JS syntax, static/security assertions and workflow YAML parsing. No release/deployment was run; the manual approval gate remains pending.
