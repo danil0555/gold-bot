@@ -144,7 +144,7 @@ jobs:
 
   publish_gold_preview:
     needs: build_gold_preview
-    if: github.ref == 'refs/heads/research/telegram-mini-app' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-gold-preview]')
+    if: false # Superseded by the validated isolated gold-scalper-static-pages.yml publisher.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
