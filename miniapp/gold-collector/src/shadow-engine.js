@@ -91,13 +91,13 @@ export function buildForecastCandidate({ m1, m5, quote, specs, now }) {
     return { tradeAllowed: false, reason: "INSUFFICIENT_CLOSED_CANDLES" };
   }
   if (!quote || !specs) return { tradeAllowed: false, reason: "MARKET_DATA_UNAVAILABLE" };
-  if (now - Number(quote.collected_at) < -5000 ||
-      now - Number(quote.observed_at) < -5000 ||
+  if (Number(quote.collected_at) > now ||
+      Number(quote.observed_at) > now ||
       now - Number(quote.collected_at) > MAX_QUOTE_AGE_MS ||
       now - Number(quote.observed_at) > MAX_QUOTE_AGE_MS) {
     return { tradeAllowed: false, reason: "STALE_QUOTE" };
   }
-  if (now - Number(specs.collected_at) < -5000 ||
+  if (Number(specs.collected_at) > now ||
       now - Number(specs.collected_at) > MAX_SPECS_AGE_MS) {
     return { tradeAllowed: false, reason: "STALE_CONTRACT_SPECS" };
   }
@@ -158,8 +158,8 @@ async function loadMarket(db, now) {
   const [m1Rows, m5Rows, quote, specs] = await Promise.all([
     db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '1m' AND collected_at <= ? ORDER BY open_time DESC LIMIT 30").bind(SYMBOL, now).all(),
     db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '5m' AND collected_at <= ? ORDER BY open_time DESC LIMIT 26").bind(SYMBOL, now).all(),
-    db.prepare("SELECT * FROM gold_quotes WHERE symbol = ? ORDER BY collected_at DESC LIMIT 1").bind(SYMBOL).first(),
-    db.prepare("SELECT * FROM contract_specs WHERE symbol = ? LIMIT 1").bind(SYMBOL).first()
+    db.prepare("SELECT * FROM gold_quotes WHERE symbol = ? AND collected_at <= ? AND observed_at <= ? ORDER BY collected_at DESC LIMIT 1").bind(SYMBOL, now, now).first(),
+    db.prepare("SELECT * FROM contract_specs WHERE symbol = ? AND collected_at <= ? LIMIT 1").bind(SYMBOL, now).first()
   ]);
   const m1 = (m1Rows.results ?? []).reverse();
   const m5 = (m5Rows.results ?? []).reverse();
@@ -171,13 +171,13 @@ async function loadMarket(db, now) {
     m1Age >= -5000 && m5Age >= -5000 &&
     m1Age <= 120_000 && m5Age <= 360_000;
   const quoteFresh = Boolean(quote) &&
-    now - Number(quote.collected_at) >= -5000 &&
-    now - Number(quote.observed_at) >= -5000 &&
+    Number(quote.collected_at) <= now &&
+    Number(quote.observed_at) <= now &&
     now - Number(quote.collected_at) <= MAX_QUOTE_AGE_MS &&
     now - Number(quote.observed_at) <= MAX_QUOTE_AGE_MS;
   const specsAge = now - Number(specs?.collected_at);
   const specsFresh = Boolean(specs) &&
-    specsAge >= -5000 && specsAge <= MAX_SPECS_AGE_MS &&
+    specsAge >= 0 && specsAge <= MAX_SPECS_AGE_MS &&
     specs.taker_fee_rate != null && finite(specs.taker_fee_rate) &&
     finite(specs.contract_size) && Number(specs.contract_size) > 0 &&
     Number.isInteger(Number(specs.price_precision)) &&
