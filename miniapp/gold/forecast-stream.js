@@ -51,7 +51,7 @@ function validForecastRow(row) {
 function readRows(storage) {
   try {
     const raw = storage?.getItem(FORECAST_KEY);
-    if (raw === null || raw === undefined || raw === "") return { ok:true, rows:[] };
+    if (raw === null || raw === undefined) return { ok:true, rows:[] };
     const value = JSON.parse(raw);
     if (!Array.isArray(value)) return { ok:false, reason:"INVALID_FORECAST_HISTORY" };
     const ids = new Set(), slots = new Set();
