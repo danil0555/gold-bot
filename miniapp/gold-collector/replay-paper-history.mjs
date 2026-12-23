@@ -55,11 +55,11 @@ export function validateReplayFixture(input) {
   return { end, specs };
 }
 
-function latestQuoteAtOrAfter(quotes, time, maxExchangeLag = MAX_QUOTE_RECEIPT_AGE_MS) {
+function latestQuoteAtOrAfter(quotes, time, pricePrecision, maxExchangeLag = MAX_QUOTE_RECEIPT_AGE_MS) {
   return quotes.find(q => Number(q.observed_at) >= time &&
     Number(q.observed_at) - time <= maxExchangeLag &&
     isFreshPaperQuote(q, Number(q.collected_at), MAX_QUOTE_RECEIPT_AGE_MS,
-      5 * (10 ** -Number(q.price_precision ?? 8)))) ?? null;
+      5 * (10 ** -Number(pricePrecision)))) ?? null;
 }
 
 function continuousM5(rows, slot) {
@@ -148,7 +148,7 @@ export function replayGoldScalper(input) {
       active = { ...active, unresolved: true };
       break;
     }
-    const exitQuote = latestQuoteAtOrAfter(quotes, exitEventAt);
+    const exitQuote = latestQuoteAtOrAfter(quotes, exitEventAt, Number(specs.price_precision));
     if (!exitQuote) {
       trades.push({ ...record, status: "OPEN_UNRESOLVED", reason: "NO_EXECUTABLE_QUOTE_AFTER_EXIT_EVENT",
         exitEventAt, barrier: trigger?.reason ?? "TIME_EXIT" });
