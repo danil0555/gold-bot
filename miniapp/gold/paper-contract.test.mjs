@@ -12,7 +12,7 @@ assert.equal(sized.quantity,0.05);
 assert.equal(sized.actualNotionalUsdt,100);
 assert.equal(sized.estimatedInitialMarginUsdt,10);
 assert.equal(sized.estimatedOneWayTakerFeeUsdt,0.05);
-assert.equal(calculatePaperPositionSizing({metadata,price:2000,notionalUsdt:4,leverage:10}).reason,"BELOW_MINIMUM_QUANTITY");
+assert.equal(calculatePaperPositionSizing({metadata,price:2000,notionalUsdt:4,leverage:10}).reason,"BELOW_MINIMUM_NOTIONAL");
 assert.equal(calculatePaperPositionSizing({metadata:{...metadata,contract_size:null},price:2000,notionalUsdt:100,leverage:10}).reason,"EXECUTION_METADATA_INCOMPLETE");
 assert.equal(calculatePaperPositionSizing({metadata,price:2000,notionalUsdt:100,leverage:0}).reason,"INVALID_SIZING_INPUT");
 
