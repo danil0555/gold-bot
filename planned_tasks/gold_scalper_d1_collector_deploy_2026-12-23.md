@@ -37,3 +37,14 @@ Date: 2026-12-23
 - To keep the feature code isolated while allowing a one-tap manual dispatch, an inert deployment-control workflow was added to `main` at `.github/workflows/gold-collector-deploy.yml`. It only checks out `feature/gold-scalper-module`, applies the dedicated D1 migration, deploys the separate read-only collector and checks its health endpoint.
 - This is a workflow-only control-plane change: it does not change bot runtime code, Strategy B, production DB, FadeHost or real-trading settings. The workflow does nothing unless manually run from `main` with its confirmation checkbox enabled.
 - The deployment has not yet been executed. User must trigger the workflow once from GitHub Actions; after that, verify the Worker and D1 rows before claiming collection is active.
+
+
+## UI forecast-stream checkpoint — 2026-12-23 12:20 Europe/Moscow
+- Feature branch head at checkpoint: `3d8aa09459140e7f7d9d4a80dbbdb6b6d53acdf7`.
+- Added `miniapp/gold/forecast-stream.js`: local-only five-minute UTC directional forecasts; closed 1m candles only; skips a missed boundary rather than backdating; resolves on later closed candles with SL-first ambiguous-bar handling; retains at most 200 records in browser localStorage.
+- Added visible forecast summary/history panel to `miniapp/gold/index.html`, styles in `gold.css`, and connected it to `gold.js`. UI explicitly labels the output as shadow forecasts, not executed trades; no paper PnL is shown.
+- Added deterministic `forecast-stream.test.mjs`; included it in Mini App and Worker validation workflows.
+- CI: collector validation #51296393904 passed; read-only API validation #51296393957 passed on exact head. Mini App prototype validation #51296393925 was still running at checkpoint; run #51296384654 is a duplicate in progress from the same head. Check exact-head browser results before considering this UI increment complete.
+- Previous forecast-stream unit test failures were diagnosed from job logs and fixed: TP fixture distance and stale-window fixture inputs. Do not treat the earlier red runs as final; final exact-head run is pending.
+- No live GOLD Worker routes deployed, no GitHub Pages publication, no D1 migration/collection, no virtual fills/PnL, no production runtime or DB changes. Candidate BingX symbol remains unverified live.
+- Next: verify exact-head Chromium + mobile WebKit and unit test completion; then add final UI/static assertions and update PR summary. Only after contract and execution metadata are live-verified should paper execution be enabled.
