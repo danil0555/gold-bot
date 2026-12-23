@@ -23,5 +23,5 @@ assert.equal(resolved.rows[0].outcomeReason,"TP");
 assert.equal(summarizeForecasts(resolved.rows).resolved,1);
 assert.equal(summarizeForecasts(resolved.rows).localOnly,true);
 assert.equal(createDirectionalForecast({candles:history,now:slot+300_000,storage:{getItem:()=>null,setItem:()=>{throw new Error("quota");}}}).reason,"LOCAL_STORAGE_UNAVAILABLE");
-assert.equal(createDirectionalForecast({candles:history,now:slot+300_000,storage}).created,true);
+assert.equal(createDirectionalForecast({candles:[...history,...future],now:slot+301_000,storage}).created,true);
 console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, idempotency, delayed resolution and local persistence.");
