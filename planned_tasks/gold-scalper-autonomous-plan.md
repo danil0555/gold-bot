@@ -54,6 +54,13 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - No migration 0004, remote D1 changes, Worker deployment, Cron activation or real orders are authorized by this research record.
 - Next: verify current public contract/trade-info metadata for this exact symbol, determine whether mark-price history can be collected at adequate cadence, and continue offline replay data-quality/sensitivity tests.
 
+## 2026-12-24 verified mark-price data path
+- BingX public Swap Market API reference documents current mark price at `/openApi/swap/v2/quote/premiumIndex` and historical mark-price OHLC candles at `/openApi/swap/v1/market/markPriceKlines`, including 1m data.
+- Contract metadata lists maxLongLeverage/maxShortLeverage, but the documented contract-info and trading-rules fields do not include maintenance-margin tier/rate and maintenance amount.
+- Current collector persists last-price M1/M5 OHLCV and sampled Bid/Ask only; it does not collect mark-price data. Candle-level mark data would improve liquidation research but does not reconstruct exact intraminute mark/last sequence.
+- Evidence and limits added to `miniapp/gold-collector/PAPER_MARGIN_POLICY.md`. This is documentation only; no collector/schema change.
+- Next: independently verify the exact symbol's current margin tier through BingX trade-info sources and design mark-price candle collection as an unactivated migration proposal.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
