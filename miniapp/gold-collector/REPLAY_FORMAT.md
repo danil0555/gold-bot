@@ -23,7 +23,7 @@ Top-level fields:
 - `candlesM5`: chronological, unique, five-minute-aligned OHLCV rows with the same fields. The complete supplied closed M5 sequence must be continuous and end at the forecast boundary.
 - `quotes`: chronological Bid/Ask snapshots with `bid`, `ask`, `observed_at`, `collected_at` (epoch milliseconds). The replay rejects future snapshots, invalid spreads, duplicate/non-monotonic receipt timestamps and stale/clock-skewed quotes at execution points.
 
-All timestamps are milliseconds, not seconds. Preserve the exchange-provided `observed_at` and the collector receipt timestamp `collected_at`; do not replace one with the other.
+Input is bounded to 32 MiB, 12,000 M1 rows, 2,500 M5 rows and 12,000 quote rows. All timestamps are milliseconds, not seconds. Preserve the exchange-provided `observed_at` and the collector receipt timestamp `collected_at`; do not replace one with the other.
 
 ## Replay semantics
 
