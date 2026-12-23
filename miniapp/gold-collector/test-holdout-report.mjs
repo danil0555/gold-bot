@@ -68,18 +68,28 @@ function runsForQuotes(rows, specs = contractSpecsHistory) {
       };
     });
 }
+function sourceCountsFor(dataset) {
+  return {
+    gold_candles: dataset.m1Candles.length + dataset.m5Candles.length,
+    gold_quotes: dataset.quotes.length,
+    contract_specs_history: dataset.contractSpecsHistory.length,
+    collection_runs: (dataset.collectionRuns ?? []).length
+  };
+}
 function buildReport(dataset, holdoutStart) {
-  return buildChronologicalHoldoutReport({
+  const normalized = {
     ...dataset,
     collectionRuns: dataset.collectionRuns ??
       runsForQuotes(dataset.quotes ?? quotes, dataset.contractSpecsHistory ?? contractSpecsHistory)
-  }, holdoutStart);
+  };
+  normalized.sourceCounts = dataset.sourceCounts ?? sourceCountsFor(normalized);
+  return buildChronologicalHoldoutReport(normalized, holdoutStart);
 }
 
 const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v3");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v4");
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 60);
 assert.equal(report.split.holdoutQuoteCount, 60);
@@ -333,6 +343,7 @@ for (const key of ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"]) 
   for (const malformedRow of [null, {}, { symbol: "" }, { symbol: "   " }, { symbol: 7 }]) {
     const dataset = { m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: runsForQuotes(quotes) };
     dataset[key] = [...dataset[key], malformedRow];
+    dataset.sourceCounts = sourceCountsFor(dataset);
     assert.throws(() => buildChronologicalHoldoutReport(dataset, boundary),
       new RegExp("normalized " + key + " row must be an object with a non-empty symbol"));
   }
@@ -353,6 +364,24 @@ assert.equal(report.sourceReconciliation.successfulRuns, quotes.length);
 assert.equal(report.sourceReconciliation.contractSpecsPersistedRuns, quotes.length);
 assert.equal(report.sourceReconciliation.contractSpecsHistoryPersistedRuns, quotes.length);
 assert.equal(report.sourceReconciliation.reconciledContractSpecHistoryRows, contractSpecsHistory.length);
+assert.deepEqual(report.sourceCounts, sourceCountsFor({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: runsForQuotes(quotes)
+}));
+for (const table of ["gold_candles", "gold_quotes", "contract_specs_history", "collection_runs"]) {
+  const sourceCounts = sourceCountsFor({
+    m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: runsForQuotes(quotes)
+  });
+  sourceCounts[table] += 1;
+  assert.throws(() => buildReport({
+    m1Candles, m5Candles, quotes, contractSpecsHistory,
+    sourceCounts
+  }, boundary), new RegExp("source table row count mismatch for " + table));
+}
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes)
+}, boundary), /dataset must include sourceCounts/);
+
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.slice(1),
@@ -369,11 +398,13 @@ assert.throws(() => buildChronologicalHoldoutReport({
 assert.equal(report.sourceReconciliation.development.contractSpecsHistoryPersistedRuns, 60);
 assert.equal(report.sourceReconciliation.holdout.contractSpecsHistoryPersistedRuns, 60);
 assert.throws(() => buildChronologicalHoldoutReport({
-  m1Candles, m5Candles, quotes, contractSpecsHistory
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory })
 }, boundary), /collectionRuns arrays/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
-  collectionRuns: []
+  collectionRuns: [],
+  sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: [] })
 }, boundary), /non-empty collectionRuns source history/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
@@ -430,7 +461,9 @@ try {
   const outputPath = join(tempDir, "report.json");
   const inputContent = JSON.stringify({
     m1Candles, m5Candles, quotes, contractSpecsHistory,
-    collectionRuns: runsForQuotes(quotes)
+    collectionRuns: runsForQuotes(quotes),
+    sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory,
+      collectionRuns: runsForQuotes(quotes) })
   });
   writeFileSync(inputPath, inputContent);
   const cliPath = fileURLToPath(new URL("./run-historical-holdout.mjs", import.meta.url));
@@ -455,7 +488,11 @@ try {
       contractSpecsPersistedRuns: 60, contractSpecsHistoryPersistedRuns: 60
     }
   });
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v3");
+  assert.deepEqual(cliReport.sourceCounts, sourceCountsFor({
+    m1Candles, m5Candles, quotes, contractSpecsHistory,
+    collectionRuns: runsForQuotes(quotes)
+  }));
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v4");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
