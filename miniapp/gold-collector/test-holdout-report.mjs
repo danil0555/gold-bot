@@ -57,6 +57,8 @@ function runsForQuotes(rows) {
       status: "success",
       candles_seen: 54,
       quotes_seen: 1,
+      contract_specs_seen: 1,
+      contract_specs_history_seen: 1,
       error: null
     }));
 }
@@ -308,6 +310,10 @@ assert.deepEqual(otherSymbolReport.coverage, report.coverage);
 assert.equal(otherSymbolReport.inputCounts.m1Candles.otherSymbols, 1);
 assert.equal(report.sourceReconciliation.reconciledQuoteSnapshots, quotes.length);
 assert.equal(report.sourceReconciliation.successfulRuns, quotes.length);
+assert.equal(report.sourceReconciliation.contractSpecsPersistedRuns, quotes.length);
+assert.equal(report.sourceReconciliation.contractSpecsHistoryPersistedRuns, quotes.length);
+assert.equal(report.sourceReconciliation.development.contractSpecsHistoryPersistedRuns, 60);
+assert.equal(report.sourceReconciliation.holdout.contractSpecsHistoryPersistedRuns, 60);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, boundary), /collectionRuns arrays/);
@@ -328,7 +334,9 @@ const runRowsWithFailure = runsForQuotes(quotes);
 runRowsWithFailure.splice(1, 0, {
   run_id: "test-error-run", started_at: quotes[0].collected_at + 20,
   completed_at: quotes[0].collected_at + 30, status: "error",
-  candles_seen: 0, quotes_seen: 0, error: "temporary_public_api_error"
+  candles_seen: 0, quotes_seen: 0,
+  contract_specs_seen: 0, contract_specs_history_seen: 0,
+  error: "temporary_public_api_error"
 });
 const failureRunReport = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
