@@ -53,6 +53,17 @@ assert.equal(noLookahead.counts.candidates, 0,
   "replay must not use candles collected after the decision timestamp");
 assert.equal(noLookahead.counts.filledTrades, 0);
 
+// A quote observed even one millisecond after its collection/decision time
+// is not available yet and must be excluded rather than tolerated by a clock
+// skew allowance.
+const futureObserved = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [{ ...firstQuote, observed_at: now + 1 }],
+  contractSpecsHistory: [specs]
+});
+assert.equal(futureObserved.counts.candidates, 0);
+assert.equal(futureObserved.counts.staleQuotes, 1);
+
 
 const secondQuote = {
   ...firstQuote, observed_at: now + 59_000,
