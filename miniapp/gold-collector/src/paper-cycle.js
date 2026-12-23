@@ -210,18 +210,41 @@ export async function runPaperCycle(db, now = Date.now()) {
     if (fresh) {
       const entryPrice = active.side === "LONG" ? Number(quote.ask) : Number(quote.bid);
       if (entryPrice >= Number(active.entry_min) && entryPrice <= Number(active.entry_max)) {
-        await markPaperFilled(db, active.trade_id, {
-          entryPrice, filledAt: now,
-          maxHoldingMs: Math.max(300_000, Number(active.expires_at) - Number(active.created_at))
-        });
-        tradeAction = "FILLED";
+        try {
+          await markPaperFilled(db, active.trade_id, {
+            entryPrice, filledAt: now,
+            maxHoldingMs: Math.max(300_000, Number(active.expires_at) - Number(active.created_at))
+          });
+          tradeAction = "FILLED";
+        } catch (error) {
+          if (error?.message === "paper_position_below_contract_minimum") {
+            try {
+              await markPaperNotFilled(db, active.trade_id, now, "CONTRACT_MINIMUM_NOT_MET_AT_FILL");
+              tradeAction = "NOT_FILLED_CONTRACT_MINIMUM";
+            } catch (releaseError) {
+              if (releaseError?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
+              else throw releaseError;
+            }
+          } else if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
+          else throw error;
+        }
       } else if (now >= Number(active.expires_at)) {
-        await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED");
-        tradeAction = "NOT_FILLED";
+        try {
+          await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED");
+          tradeAction = "NOT_FILLED";
+        } catch (error) {
+          if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
+          else throw error;
+        }
       }
     } else if (now >= Number(active.expires_at)) {
-      await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED_WITH_STALE_QUOTE");
-      tradeAction = "NOT_FILLED";
+      try {
+        await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED_WITH_STALE_QUOTE");
+        tradeAction = "NOT_FILLED";
+      } catch (error) {
+        if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
+        else throw error;
+      }
     }
   } else if (active?.status === "OPEN" && fresh) {
     const trigger = findPaperBarrierTrigger(active, candles);
@@ -230,8 +253,13 @@ export async function runPaperCycle(db, now = Date.now()) {
       const reason = trigger?.reason ?? "TIME_EXIT";
       const exitPrice = conservativePaperExitPrice(active, quote, reason);
       const accounting = calculatePaperCloseAccounting(active, exitPrice, reason, now);
-      await closePaperTradeInD1(db, active.trade_id, accounting);
-      tradeAction = "CLOSED_" + reason + (trigger?.ambiguous ? "_SL_FIRST" : "");
+      try {
+        await closePaperTradeInD1(db, active.trade_id, accounting);
+        tradeAction = "CLOSED_" + reason + (trigger?.ambiguous ? "_SL_FIRST" : "");
+      } catch (error) {
+        if (error?.message === "trade_not_open_or_not_active") tradeAction = "ALREADY_CLOSED";
+        else throw error;
+      }
     }
   }
 
