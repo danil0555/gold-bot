@@ -21,6 +21,7 @@ function renderForecastStream(){
     $("#forecast-total").textContent=String(stats.total);
     $("#forecast-resolved").textContent=String(stats.resolved);
     $("#forecast-pending").textContent=String(stats.pending);
+    $("#forecast-gaps").textContent=String(stats.unresolvedDataGaps);
     $("#forecast-hit-rate").textContent=stats.hitRatePct===null?"—":stats.hitRatePct.toFixed(1)+"%";
     status.textContent=interval==="1m"?"ЛОКАЛЬНЫЙ SHADOW":"ВЫБЕРИ 1М";
     status.className="tag "+(interval==="1m"?"good":"warn");
@@ -48,7 +49,7 @@ function renderForecastStream(){
       const title=document.createElement("b"),detail=document.createElement("small"),result=document.createElement("b");
       title.textContent=(f.side==="LONG"?"LONG":f.side==="SHORT"?"SHORT":"NEUTRAL")+" · "+fmt(f.referencePrice);
       detail.textContent=new Date(f.createdAt).toLocaleString("ru-RU")+" · "+f.modelVersion+" · score "+Number(f.score).toFixed(2);
-      result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):"ОЖИДАНИЕ";
+      result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):f.status==="UNRESOLVED"?"DATA GAP · исключён":"ОЖИДАНИЕ";
       left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
     }
     if(!rows.length)history.textContent="История прогнозов появится после первой пятиминутной границы.";
