@@ -5,7 +5,7 @@ import { analyze } from "./engine.js";
 export const FORECAST_KEY = "gold-scalper.forecasts.v1";
 export const FORECAST_MODEL_VERSION = "technical-bias-v1";
 const SLOT_MS = 5 * 60 * 1000;
-const MAX_ROWS = 200;
+const MAX_ROWS = 2000;
 
 function validCandle(c) {
   return c && [c.time,c.open,c.high,c.low,c.close,c.volume].every(Number.isFinite) &&

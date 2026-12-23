@@ -1,5 +1,6 @@
 import {analyze} from "./engine.js";
-import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
+import {FORECAST_KEY,createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
+import {calculateShadowPerformance,DEFAULT_PERFORMANCE_CONFIG} from "./paper-performance.js";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT"; // Candidate from BingX contract metadata research; verified against live contract endpoint before use.
 const $=s=>document.querySelector(s),canvas=$("#chart"),ctx=canvas.getContext("2d");
@@ -10,6 +11,41 @@ function setQuality(name,state){const el=[...$(".quality").children].find(x=>x.t
 async function loadCandles(){if(!contractVerified)return;try{const data=await get("/api/v1/gold/klines?interval="+interval+"&limit=240");if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||data.items.length<55)throw new Error("Неподтверждённый контракт или неполная история");candles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)})).filter(x=>Object.values(x).every(Number.isFinite)&&x.low>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(candles.length<55)throw new Error("Недостаточно корректных свечей");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+data.symbol+" · API symbol BingX";$("#last-price").textContent=fmt(candles.at(-1).close);$("#price-stamp").textContent="СВЕЧА "+new Date(candles.at(-1).time).toLocaleTimeString("ru-RU");setQuality("СВЕЧИ","OK");$("#chart-empty").hidden=true;analysis=analyze(candles);renderAnalysis();if(interval==="1m")renderForecastStream();draw();$("#chart-meta").textContent=candles.length+" свечей · "+interval+" · "+new Date().toLocaleTimeString("ru-RU");}catch(e){$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свежие свечи временно недоступны: "+e.message;$("#contract-status").textContent="Контракт подтверждён; проблема получения свечей";setQuality("СВЕЧИ","ОШИБКА");}}
 async function loadQuote(){if(!contractVerified)return;try{const q=await get("/api/v1/gold/quote");const bid=Number(q.bid),ask=Number(q.ask),age=Number(q.quote_age_ms);if(q.symbol!==CONTRACT_SYMBOL||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(age)||age< -5000||age>10000)throw new Error("Некорректная или устаревшая котировка");$("#quote-bid").textContent=fmt(bid);$("#quote-ask").textContent=fmt(ask);$("#quote-spread").textContent=fmt(ask-bid);$("#quote-age").textContent=Math.max(0,age)+" мс";$("#quote-status").textContent="LIVE · СВЕЖАЯ";$("#quote-status").className="tag good";$("#quote-note").textContent="Источник: публичный стакан BingX · "+new Date(q.exchange_timestamp).toLocaleTimeString("ru-RU")+" · котировка не является подтверждением виртуального или реального исполнения.";}catch(e){const marketClosed=e.message==="gold_market_not_open";$("#quote-status").textContent=marketClosed?"РЫНОК ЗАКРЫТ / ПАУЗА":"НЕТ СВЕЖИХ ДАННЫХ";$("#quote-status").className="tag warn";$("#quote-note").textContent=marketClosed?"Расписание BingX не разрешает торговлю сейчас. Bid/Ask для виртуального исполнения заблокированы.":"Котировка заблокирована: "+e.message;$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";}}
 async function loadDepth(){try{const d=await get("/api/v1/gold/depth?limit=20");if(d.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Date.parse(d.observed_at)))throw new Error("Некорректный снимок стакана");lastDepth=d;const bid=Number(d.bids[0]?.[0]),ask=Number(d.asks[0]?.[0]);$("#spread").textContent=Number.isFinite(bid)&&Number.isFinite(ask)?fmt(ask-bid):"—";setQuality("СТАКАН","OK");}catch(_){setQuality("СТАКАН","НЕТ ДАННЫХ");}}
+function renderPaperPerformance(){
+  const ids=["paper-deposit","paper-margin","paper-leverage","paper-fee"];
+  const fields=ids.map(id=>document.getElementById(id));
+  if(fields.some(x=>!x))return;
+  const settingsKey="gold-scalper.performance-settings.v1";
+  try{
+    const saved=JSON.parse(localStorage.getItem(settingsKey)||"null");
+    if(saved&&!fields[0].dataset.loaded){
+      fields[0].value=saved.depositUsdt??DEFAULT_PERFORMANCE_CONFIG.depositUsdt;
+      fields[1].value=saved.marginPct??DEFAULT_PERFORMANCE_CONFIG.marginPct;
+      fields[2].value=saved.leverage??DEFAULT_PERFORMANCE_CONFIG.leverage;
+      fields[3].value=saved.feePctPerSide??DEFAULT_PERFORMANCE_CONFIG.feePctPerSide;
+      fields[0].dataset.loaded="1";
+    }
+    const config={depositUsdt:Number(fields[0].value),marginPct:Number(fields[1].value),leverage:Number(fields[2].value),feePctPerSide:Number(fields[3].value)};
+    const rows=JSON.parse(localStorage.getItem(FORECAST_KEY)||"[]");
+    const stats=calculateShadowPerformance(rows,config);
+    if(!stats.ready){$("#paper-note").textContent="Проверь депозит, долю маржи, плечо и комиссию.";return;}
+    const money=n=>(n<0?"−":"+")+fmt(Math.abs(n))+" USDT";
+    $("#paper-pnl").textContent=money(stats.netPnlUsdt);
+    $("#paper-pnl").className=stats.netPnlUsdt>0?"positive":stats.netPnlUsdt<0?"negative":"";
+    $("#paper-return").textContent=(stats.returnPct>0?"+":"")+stats.returnPct.toFixed(2)+"%";
+    $("#paper-return").className=stats.returnPct>0?"positive":stats.returnPct<0?"negative":"";
+    $("#paper-wl").textContent=stats.wins+" / "+stats.losses;
+    $("#paper-fees").textContent=fmt(stats.feesUsdt)+" USDT";
+    $("#paper-trades").textContent=String(stats.tradeCount);
+    $("#paper-pending").textContent=String(stats.pendingDirectional);
+    $("#paper-size").textContent=fmt(stats.notionalPerTradeUsdt)+" USDT";
+    $("#paper-dd").textContent=fmt(stats.maxDrawdownUsdt)+" USDT";
+    $("#paper-note").textContent=stats.tradeCount
+      ? "Расчёт по "+stats.tradeCount+" закрытым LONG/SHORT прогнозам. Маржа "+fmt(stats.marginPerTradeUsdt)+" USDT, экспозиция "+fmt(stats.notionalPerTradeUsdt)+" USDT на прогноз. Нейтральные, ожидающие и DATA GAP исключены. Размер позиции фиксирован от начального депозита, без реинвестирования."
+      : "Пока нет закрытых направленных прогнозов. Результат появится после полного пятиминутного окна.";
+    localStorage.setItem(settingsKey,JSON.stringify(config));
+  }catch(e){$("#paper-note").textContent="Локальный расчёт недоступен: "+e.message;}
+}
 function renderForecastStream(){
   const status=$("#forecast-status"),current=$("#forecast-current"),history=$("#forecast-history");
   try{
@@ -54,6 +90,7 @@ function renderForecastStream(){
     }
     if(!rows.length)history.textContent="История прогнозов появится после первой пятиминутной границы.";
     if(!created.ok&&created.reason==="LOCAL_STORAGE_UNAVAILABLE")status.textContent="НЕТ ЛОКАЛЬНОГО ХРАНИЛИЩА";
+    renderPaperPerformance();
   }catch(error){status.textContent="ОШИБКА ЖУРНАЛА";status.className="tag warn";current.textContent="Локальная история недоступна: "+error.message;}
 }
 function renderAnalysis(){if(!analysis?.ready)return;$("#regime").textContent=analysis.regime;$("#regime-tag").textContent="РАСЧЁТ ПО СВЕЧАМ";$("#regime-detail").textContent="Режим оценивается по ATR и структуре EMA; это не подтверждённый прогноз.";$("#atr").textContent=fmt(analysis.atr);$("#volume").textContent=fmt(candles.at(-1).volume);$("#bias").textContent=analysis.researchBias;$("#bias-detail").textContent="Сводный технический уклон без вероятности и без разрешения на вход. До независимого OOS-теста это только исследовательская оценка.";$("#momentum-score").textContent=analysis.scores.momentum.toFixed(2);$("#vwap-score").textContent=analysis.scores.vwap.toFixed(2);$("#breakout-score").textContent=analysis.scores.breakout.toFixed(2);}
@@ -65,4 +102,5 @@ async function leaveFullscreen(){const card=$("#chart-card");fullscreen=false;ca
 $("#fullscreen").addEventListener("click",enterFullscreen);$("#exit-fullscreen").addEventListener("click",leaveFullscreen);document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreen){$("#chart-card").classList.remove("fullscreen-active");fullscreen=false;$("#exit-fullscreen").hidden=true;}draw();});window.addEventListener("resize",draw);window.addEventListener("orientationchange",()=>setTimeout(draw,180));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreen)leaveFullscreen();});
 async function loadContract(){try{const data=await get("/api/v1/gold/contract");if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);}catch(e){contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Торговые данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
+document.querySelectorAll("#paper-deposit,#paper-margin,#paper-leverage,#paper-fee").forEach(el=>el.addEventListener("input",renderPaperPerformance));
 loadContract();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);

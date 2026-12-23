@@ -48,6 +48,7 @@ jobs:
           node --check miniapp/app.js
           node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
+          node --check miniapp/gold/paper-performance.js
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
@@ -55,6 +56,7 @@ jobs:
           node miniapp/gold/paper-storage.test.mjs
           node miniapp/gold/scenario-engine.test.mjs
           node miniapp/gold/forecast-stream.test.mjs
+          node miniapp/gold/paper-performance.test.mjs
       - name: Live smoke test of deployed read-only market proxy
         if: github.event_name == 'push'
         run: |
@@ -148,8 +150,10 @@ jobs:
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
           assert all(x in gold_html for x in ['id="forecast-status"', 'id="forecast-total"', 'id="forecast-history"', 'id="forecast-gaps"'])
           assert (root / "gold/forecast-stream.js").exists() and "renderForecastStream()" in gold_js
+          assert (root / "gold/paper-performance.js").exists() and "renderPaperPerformance()" in gold_js
+          assert all(x in gold_html for x in ['id="paper-deposit"', 'id="paper-margin"', 'id="paper-leverage"', 'id="paper-fee"', 'id="paper-return"'])
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
-          assert "mkdir -p _site/gold" in deploy and "forecast-stream.js _site/gold/" in deploy
+          assert "mkdir -p _site/gold" in deploy and "forecast-stream.js miniapp/gold/paper-performance.js _site/gold/" in deploy
           assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
           assert 'https://telegram.org/js/telegram-web-app.js?62' in html
           assert 'telegramApp.ready()' in js and 'telegramApp.expand()' in js
@@ -180,7 +184,7 @@ jobs:
           assert "Verify live GOLD contract and fresh 1m candles" in deploy
           assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
           assert "mkdir -p _site/gold" in deploy
-          assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
+          assert "miniapp/gold/forecast-stream.js" in deploy and "miniapp/gold/paper-performance.js _site/gold/" in deploy
           assert "find _site/gold -name '*.test.mjs'" in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
