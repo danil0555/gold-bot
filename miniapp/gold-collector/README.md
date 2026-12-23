@@ -108,3 +108,10 @@ The CLI embeds a `provenance` object in each report with the exact input file's 
 - Publication is explicitly gated: workflow dispatch requires `confirm_gold_scalper_preview=true` (default false), or a commit message must contain `[publish-approved-gold-preview]`.
 - This static-only workflow does not deploy a Worker, apply D1 migrations, or include collector source in the public artifact. The read-only market proxy is already validated separately; the server paper-ledger panel remains unavailable until the dedicated collector/D1 deployment is separately approved.
 - No real orders, private account API, leverage or exchange position access is involved.
+
+
+## Holdout v2 coverage gates
+
+The chronological holdout report now refuses to calculate replay metrics unless **each** development and holdout window contains at least 60 quote snapshots, at least 60 closed M1 candle intervals with 90% or better one-quote-per-minute coverage, and 90% or better coverage by fresh contract metadata (maximum metadata age: five minutes). Each quote is attributed to one UTC M1 close minute only; a snapshot cannot be reused to claim coverage for two candles. The report also exposes source row counts, quote gaps, maximum quote gap, M1/M5 candle gaps and contract-spec coverage.
+
+These are minimum data-integrity gates, not statistical-power thresholds. Passing them does not make a short holdout statistically meaningful and does not establish positive expectancy. Longer independent development and holdout windows are still required.
