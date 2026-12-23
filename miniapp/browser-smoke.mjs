@@ -95,7 +95,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-co
   const payload={
     account:{account_id:"gold-scalper-default",initial_balance_usdt:100,balance_usdt:100.25,position_notional_usdt:10},
     activeTrade:null,
-    forecasts:[{forecast_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now}],
+    forecasts:[{forecast_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now,expires_at:now+300000,entry_min:2010,entry_max:2012,take_profit:2025,stop_loss:1998,score:0.72,model_version:"gold-shadow-ema-atr-v1",status_reason:null}],
     trades:[{trade_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now,position_notional_usdt:10,net_pnl_usdt:0.25,close_reason:"TP"}],
     stats:{closedTrades:1,wins:1,losses:0,winRatePct:100,netPnlUsdt:0.25,lastCloseAt:now}
   };
@@ -201,9 +201,10 @@ try{
     await page.waitForFunction(()=>document.querySelector("#position-form")?.hidden===false,null,{timeout:3000});
     const closeJournal=await page.evaluate(()=>JSON.parse(localStorage.getItem("gold-scalper.manual-position-history.v1")||"[]"));
     if(closeJournal.length!==1||closeJournal[0].closureConfirmedByUser!==true)throw new Error("User-confirmed local close was not journaled");
-    const forecastStatus=await page.locator("#forecast-status").textContent();
-    if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
-    if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
+    if(!(await page.locator("#paper-server-forecast").textContent()).includes("LONG"))throw new Error("Server five-minute forecast was not rendered");
+    if(!(await page.locator("#paper-server-forecast").textContent()).includes("TP 2,025"))throw new Error("Server forecast TP level was not rendered");
+    if(!(await page.locator("#paper-server-forecast-history").isVisible()))throw new Error("Server forecast history panel is not visible");
+    if((await page.locator("#paper-server-forecast-count").textContent())!=="1")throw new Error("Server forecast count was not rendered");
     await page.waitForFunction(()=>document.querySelector("#paper-server-status")?.textContent.includes("СЕРВЕР"),null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector("#paper-server-balance")?.textContent.includes("100.25"),null,{timeout:5000});
     if(!(await page.locator("#paper-server-pnl").textContent()).includes("+0.25"))throw new Error("Server paper ledger net PnL was not rendered");
