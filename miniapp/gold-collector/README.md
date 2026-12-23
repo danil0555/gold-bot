@@ -36,7 +36,7 @@ The collector rejects forming, invalid, stale or gapped candles. It requires a m
 - Fees use the trade's immutable taker-fee snapshot. Slippage is charged conservatively at one contract price tick per side. Spread is naturally included by the Ask/Bid execution sides.
 - Only one virtual trade can be active globally. Other forecasts remain observation-only.
 - NO_TRADE and NOT_FILLED do not change the virtual balance.
-- The historical bar resolver applies SL-first if both TP and SL are touched in one candle.
+- The historical replay applies SL-first if both TP and SL are touched in one M1 bar, then uses the worse of the stop level and the first stored executable Bid/Ask after that bar. This is a conservative quote-bound estimate, not a tick-verified intrabar fill.
 
 This is an experimental candidate model, not a validated trading strategy. It has not been independently replayed or shown to have positive expectancy. A single quote snapshot per minute cannot reconstruct tick-level execution, spread evolution, queue position or intraminute stop/target ordering. Live shadow results must be treated as approximate paper observations, not proof of fill quality or profitability.
 
@@ -71,4 +71,4 @@ These tests use local in-memory SQLite to verify schema constraints, atomic ledg
 
 `src/historical-replay.js` replays the same v1 forecast and virtual execution rules against exported D1 candle, quote and `contract_specs_history` rows. It reports forecast/observation counts, fills, NOT_FILLED, closed trades, fees, one-tick-per-side slippage, net P&L, drawdown and quote gaps. It uses only the configured GOLD symbol and timestamp-valid contract metadata.
 
-The replay is deterministic and offline. It is not yet a result from the live D1 dataset: remote migration 0003 is still unapplied, and no live historical performance claim exists. The replay intentionally uses stored one-minute Bid/Ask snapshots; it cannot infer tick-level execution or intraminute order of TP/SL events.
+The replay is deterministic and offline. It is not yet a result from the live D1 dataset: remote migration 0003 is still unapplied, and no live historical performance claim exists. The replay intentionally uses stored one-minute Bid/Ask snapshots; it cannot infer tick-level execution or intraminute order of TP/SL events. When both levels are crossed in one M1 bar, it resolves SL-first and bounds the exit using the worse of the stop and the first executable quote after the bar.
