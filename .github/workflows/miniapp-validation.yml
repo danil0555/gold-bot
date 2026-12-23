@@ -176,7 +176,9 @@ jobs:
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
           assert "deploy_worker:" in deploy and "needs: deploy_worker" in deploy
           assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
-          assert "cp -R miniapp/gold _site/gold" in deploy
+          assert "mkdir -p _site/gold" in deploy
+          assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
+          assert "find _site/gold -name '*.test.mjs'" in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
           assert "workflow_dispatch:" in worker_deploy and "confirm_worker_deploy" in worker_deploy
