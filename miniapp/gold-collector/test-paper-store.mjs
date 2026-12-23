@@ -64,6 +64,9 @@ sqlite.prepare("INSERT INTO contract_specs (symbol, contract_size, quantity_prec
 
 const first = await recordPaperForecast(d1, forecast("f-long", "LONG"));
 assert.equal(first.status, "PENDING_ENTRY");
+const duplicateFirst = await recordPaperForecast(d1, forecast("f-long", "LONG"));
+assert.equal(duplicateFirst.status, "PENDING_ENTRY", "replayed forecast must be idempotent");
+assert.equal((await getPaperSnapshot(d1)).trades.length, 1, "duplicate forecast must not create another trade");
 snapshot = await getPaperSnapshot(d1);
 assert.equal(snapshot.activeTrade.trade_id, "f-long");
 
