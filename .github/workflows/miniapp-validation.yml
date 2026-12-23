@@ -121,6 +121,11 @@ jobs:
             console.log(`Live proxy OK: ticker=${ticker.items.length} symbols; BTC depth=${depth.bids.length}/${depth.asks.length} levels; BTC klines=${klines.items.length}; source=${ticker.source}`);
           }
           JS
+      - name: Install Ruby for workflow YAML validation
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ruby
+          rm -rf /var/lib/apt/lists/*
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
