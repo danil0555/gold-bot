@@ -42,10 +42,10 @@ export function replayShadowHistory({
       positionNotionalUsdt > initialBalanceUsdt) {
     throw new TypeError("replay account parameters are invalid");
   }
-  const m1 = [...m1Candles].sort((a,b)=>num(a.open_time)-num(b.open_time));
-  const m5 = [...m5Candles].sort((a,b)=>num(a.open_time)-num(b.open_time));
-  const quoteRows = [...quotes].sort((a,b)=>num(a.collected_at)-num(b.collected_at));
-  const specsRows = [...contractSpecsHistory].sort((a,b)=>num(a.collected_at)-num(b.collected_at));
+  const m1 = m1Candles.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.open_time)-num(b.open_time));
+  const m5 = m5Candles.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.open_time)-num(b.open_time));
+  const quoteRows = quotes.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
+  const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   let balance = initialBalanceUsdt, active = null, lastQuoteAt = null;
   let maxBalance = balance, maxDrawdownUsdt = 0, grossWins = 0, grossLosses = 0;
   let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0;
