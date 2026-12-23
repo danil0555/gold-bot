@@ -1,0 +1,58 @@
+# GOLD SCALPER — continuous single-position cycle
+
+Date: 2026-12-23  
+Branch: `feature/gold-single-position-ledger`  
+Base: `research/telegram-mini-app`  
+Purpose: move GOLD SCALPER from independent 5-minute local forecasts toward a continuous, auditable virtual-trade cycle.
+
+## User's required end state
+
+- Evaluate the market on closed data and choose among 1m, 5m, 10m or another empirically justified horizon.
+- Emit a clear LONG/SHORT setup only when its model and execution assumptions have passed independent validation.
+- Track one active virtual trade at a time against the virtual deposit.
+- Keep opposite or overlapping forecasts visible as forecasts/warnings only; they must not open another position, alter the active position or affect the virtual balance.
+- Resolve the active trade on target, stop, or horizon expiry; missing/ambiguous data remains unresolved and is never silently scored as a win/loss.
+- After the active lifecycle ends, evaluate again and open the next qualifying setup. Do not force a trade when there is no edge.
+- Persist the full forecast/trade lifecycle and provide reproducible performance statistics.
+
+## Delivered in this branch
+
+- Reworked `miniapp/gold/paper-performance.js` to replay forecast lifecycles chronologically and enforce a single active virtual position.
+- An overlapping LONG/SHORT candidate is retained in forecast history but excluded from virtual trades and PnL while another position is active.
+- A candidate created exactly at the previous horizon end may be selected; the slot is released at the recorded expiry.
+- A selected pending candidate reserves the slot. A selected DATA_GAP candidate occupies only its stated horizon, contributes no PnL, and then releases the slot.
+- Added explicit metrics `selectedForecasts`, `suppressedByActive`, and `lifecycleUnknown`.
+- Updated the Mini App performance note to show how many overlapping forecasts were excluded from the virtual ledger.
+- Added deterministic tests for overlapping horizons, opposite-side suppression, pending-position reservation, reopening at expiry, DATA_GAP release, fees and config validation.
+- Exact local Node test command: `node --experimental-default-type=module miniapp/gold/paper-performance.test.mjs`; equivalent focused test fixture passed in the isolated local check.
+
+## Exact code checkpoints
+
+- `miniapp/gold/paper-performance.js`: commit `7afb323155ea569e8d6a2626fb763dee1e8c1cd2`.
+- `miniapp/gold/paper-performance.test.mjs`: commit `68c023ef9c89be553bbfcb8720130d31e1962366`.
+- `miniapp/gold/gold.js`: commit `f28d0025e7d8a71f7de19e08f86070e28a7c9a7a`.
+- Local focused Node tests passed after implementation. GitHub exact-head CI is still required before merge.
+
+## Important current limitations — not solved by this change
+
+- Forecast generation remains local to an open page and still emits one 5-minute forecast per UTC slot. This branch does not yet implement independent 1m/5m/10m candidate models or choose a best horizon.
+- Forecast history remains browser localStorage, capped at 2,000 rows. It is not a durable server-side ledger and does not continue while the page is closed.
+- The current scenario/forecast engine is a technical heuristic, not a validated trading strategy. No calibrated probabilities or demonstrated edge.
+- The paper PnL calculator still uses a simplified fixed initial deposit allocation and a configurable taker-fee assumption; it does not include observed bid/ask, slippage, funding, latency, liquidation, gaps or confirmed fills. It must not be presented as real PnL or as a complete execution backtest.
+- The current one-position rule is enforced in the local performance replay. The visible forecast stream itself remains a set of forecasts and is not yet a durable trade-state machine.
+- GOLD candidate contract identity and long-history availability still require confirmation against the live contract metadata/data source. The separate Cloudflare D1 collector remains blocked; do not claim historical capture is running.
+- The chart scenario overlay remains a visualization, not an actionable signal.
+
+## Next implementation sequence
+
+1. **Finish and merge this isolated ledger correction** only after exact-head Mini App CI (Chromium, mobile WebKit, engine/performance tests, static/security checks) passes and the final diff is reviewed.
+2. Build independent 1m/5m/10m candidate evaluators as research-only modules. Do not use the chart's current composite score as a validated selector.
+3. Build a common GOLD replay harness against confirmed contract history. Compare trend/channel, range rejection, breakout/retest, session filters and simple baselines on identical data and costs. Require chronological walk-forward plus untouched holdout, LONG/SHORT and regime splits, sample counts, confidence intervals and multiple-testing controls.
+4. Use only a horizon/model with positive out-of-sample net expectancy, stable drawdown and adequate independent sample size. If none qualifies, keep signal generation disabled and continue collecting.
+5. Replace localStorage-only state with a durable, idempotent event ledger. The D1 path is blocked at account access code 10000 and must be fixed independently; do not ask the user to revisit Cloudflare UI without a verified new route.
+6. Implement a persistent one-position state machine: `FORECASTED -> OPEN_VIRTUAL -> CLOSED_TP/SL/EXPIRY/UNRESOLVED`. Opposite forecasts during an active position remain warnings only. At close, re-evaluate immediately from fresh closed data.
+7. Only then connect the validated research candidate to the GOLD Mini App UI. Keep account APIs and real orders disabled; Pages publication requires separate explicit approval.
+
+## Safety boundary
+
+No production `main.py`, FadeHost, production DB/schema, Strategy A/B, risk/leverage, secrets, BingX private/account API, real orders or Pages publication changed. Research branch only.
