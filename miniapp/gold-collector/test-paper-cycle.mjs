@@ -4,7 +4,7 @@ import {
   buildPaperForecast,
   findPaperBarrierTrigger,
   calculatePaperCloseAccounting
-} from "./paper-cycle.js";
+} from "./src/paper-cycle.js";
 
 const slot = 1_800_000_000_000;
 const candles = Array.from({length: 80}, (_, i) => {
