@@ -72,17 +72,17 @@ assert.throws(() => buildChronologicalHoldoutReport({
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.map(row => ({ ...row, interval: "5m" })),
   m5Candles, quotes, contractSpecsHistory
-}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+}, boundary), /normalized candle row is invalid/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.map((row, index) => index >= 22
     ? { ...row, open: -1 } : row),
   m5Candles, quotes, contractSpecsHistory
-}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+}, boundary), /normalized candle row is invalid/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.map((row, index) => index >= 22
     ? { ...row, high: row.close - 1 } : row),
   m5Candles, quotes, contractSpecsHistory
-}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+}, boundary), /normalized candle row is invalid/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map(row => ({
