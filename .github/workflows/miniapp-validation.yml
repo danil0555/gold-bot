@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Checkout pinned current Mini App shell for integration checks
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: 5703835b507b440f43127fca8e764a3822b4779d
+          path: research-shell
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
         with:
           node-version: "22"
@@ -47,6 +53,9 @@ jobs:
         run: node miniapp/browser-smoke.mjs
       - name: Validate frontend and Worker JavaScript syntax
         run: |
+          node --check research-shell/miniapp/app.js
+          node --check research-shell/miniapp/worker/src/index.js
+          node research-shell/miniapp/worker/test.mjs
           node --check miniapp/app.js
           node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
@@ -145,7 +154,8 @@ jobs:
           assert "/api/v1/gold/contract" in preview and "/api/v1/gold/klines?interval=1m&limit=60" in preview
           from html.parser import HTMLParser
           import re
-          root = Path("miniapp")
+          root = Path("research-shell/miniapp")
+          gold_root = Path("miniapp/gold")
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
@@ -163,21 +173,21 @@ jobs:
           assert not missing_ids, f"app.js references missing HTML IDs: {missing_ids}"
           worker = (root / "worker/src/index.js").read_text()
           worker_readme = (root / "worker/README.md").read_text()
-          deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
-          worker_deploy = Path(".github/workflows/miniapp-worker-deploy.yml").read_text()
+          deploy = Path("research-shell/.github/workflows/miniapp-pages.yml").read_text()
+          worker_deploy = Path("research-shell/.github/workflows/miniapp-worker-deploy.yml").read_text()
           deploy_doc = (root / "DEPLOYMENT.md").read_text()
           class Check(HTMLParser):
               pass
           Check().feed(html)
           assert 'href="styles.css' in html and 'src="app.js' in html
           assert 'class="gold-module-entry" href="gold/"' in html
-          assert (root / "gold/index.html").exists() and (root / "gold/gold.js").exists() and (root / "gold/engine.js").exists()
-          gold_html = (root / "gold/index.html").read_text()
-          gold_js = (root / "gold/gold.js").read_text()
+          assert (gold_root / "index.html").exists() and (gold_root / "gold.js").exists() and (gold_root / "engine.js").exists()
+          gold_html = (gold_root / "index.html").read_text()
+          gold_js = (gold_root / "gold.js").read_text()
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
           assert all(x in gold_html for x in ['id="forecast-status"', 'id="forecast-total"', 'id="forecast-history"', 'id="forecast-gaps"'])
           assert "ТОЛЬКО НАБЛЮДЕНИЕ" in gold_html and "не выставляет ордера" in gold_html
-          assert (root / "gold/forecast-stream.js").exists() and "renderForecastStream()" in gold_js
+          assert (gold_root / "forecast-stream.js").exists() and "renderForecastStream()" in gold_js
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
           assert "mkdir -p _site/gold" in deploy and "forecast-stream.js _site/gold/" in deploy
           assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
