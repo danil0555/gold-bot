@@ -169,3 +169,9 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Critical remaining launch gates: resolve Cloudflare Preview/deployment path; resolve GitHub Environment D1 authorization error 7403; apply migration 0003 only to dedicated research D1 after explicit user approval; deploy only isolated Worker after explicit user approval; verify /health, /api/paper/state, Cron D1 writes and Mini App server-ledger display.
 - No remote D1 migration 0003, Worker deployment, Pages publication, secrets changes, main/FadeHost/production DB changes, private BingX API or real orders.
 - Historical replay/OOS profitability validation is deferred from MVP, not declared complete. Minute-sampled Bid/Ask data cannot prove tick-level fills or profitability.
+
+
+## User decision — retain full original scope; accelerate execution only
+- User explicitly rejected feature/scope reduction. Keep every planned GOLD SCALPER function, validation, replay, analytics and UI work in the original plan; do not remove, disable, or defer features on the assumption of an MVP cut.
+- Acceleration is process-only: reuse already-passing exact-head CI evidence; avoid rerunning unchanged suites; work on independent research/code tasks in parallel where safe; make Cloudflare diagnosis the critical path; prepare deployment and smoke-test steps in advance; batch final verification once a blocking fix lands.
+- No code scope reduction is authorized. No deployment, remote D1 migration 0003, Pages publication, secrets modification or production/main/FadeHost change is authorized by this decision.
