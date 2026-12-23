@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
+
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
 
 - [2026-12-22 — fresh 7-day BingX execution-data pilot audit](2026-12-22-execution-data-pilot-audit.md): run #51076103572 succeeded; independently verified 141,120 contract and 141,120 mark-price 1m rows across 14 symbols, exact 100% minute coverage, no missing/duplicate/out-of-range timestamps, 294 funding settlements; archive SHA-256 matches GitHub. Research-only OHLC/funding proxies, not fills or account PnL. No production changes.
