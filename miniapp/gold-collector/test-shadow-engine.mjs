@@ -85,6 +85,9 @@ assert.equal(buildForecastCandidate({
 assert.equal(buildForecastCandidate({
   ...market, now, quote: { ...market.quote, observed_at: now + 6000 }
 }).reason, "STALE_QUOTE");
+assert.equal(buildForecastCandidate({
+  ...market, now, specs: { ...market.specs, collected_at: now + 6000 }
+}).reason, "STALE_CONTRACT_SPECS");
 
 const bothLong = resolveBarExit("LONG", 100, 103, 98, { high: 104, low: 97 });
 assert.equal(bothLong.reason, "SL", "ambiguous long bar must resolve SL-first");
