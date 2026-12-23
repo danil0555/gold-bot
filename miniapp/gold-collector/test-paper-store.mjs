@@ -79,6 +79,12 @@ const blocked = await recordPaperForecast(d1, forecast("f-no-trade", "SHORT", {
 assert.equal(blocked.status, "NO_TRADE");
 assert.equal(blocked.status_reason, "STALE_DATA");
 
+sqlite.prepare("UPDATE contract_specs SET min_quantity = 0.01 WHERE symbol = 'NCCOGOLD2USD-USDT'").run();
+await assert.rejects(
+  markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 }),
+  /paper_position_below_contract_minimum/
+);
+sqlite.prepare("UPDATE contract_specs SET min_quantity = 0.0001 WHERE symbol = 'NCCOGOLD2USD-USDT'").run();
 const filledLong = await markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 });
 assert.equal(filledLong.entry_execution_side, "ASK");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
