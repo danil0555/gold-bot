@@ -28,7 +28,17 @@ function summary(result) {
 }
 
 function validateNormalizedRows(dataset) {
-  const symbolRows = key => dataset[key].filter(row => row?.symbol === SYMBOL);
+  // Every exported row must identify its market. Silently filtering null,
+  // malformed or symbol-less rows would hide an incomplete/corrupt export.
+  for (const key of REQUIRED_ARRAYS) {
+    for (const row of dataset[key]) {
+      if (!row || typeof row !== "object" || Array.isArray(row) ||
+          typeof row.symbol !== "string" || !row.symbol.trim()) {
+        throw new TypeError("normalized " + key + " row must be an object with a non-empty symbol");
+      }
+    }
+  }
+  const symbolRows = key => dataset[key].filter(row => row.symbol === SYMBOL);
   const candles = [
     ...symbolRows("m1Candles").map(row => ({ row, interval: "1m", step: 60_000 })),
     ...symbolRows("m5Candles").map(row => ({ row, interval: "5m", step: 300_000 }))
