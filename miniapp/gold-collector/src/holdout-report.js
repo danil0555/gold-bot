@@ -9,6 +9,7 @@ const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
 const MAX_QUOTE_GAP_MS = 90_000;
 const MAX_COLLECTION_RUN_DURATION_MS = 50_000;
+const MAX_DECISION_DELAY_MS = 15_000;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
@@ -252,28 +253,32 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
   if (!Array.isArray(rows) || !rows.length) {
     throw new TypeError("dataset must contain non-empty collectionRuns source history");
   }
-  const ids = new Set();
-  const ordered = [...rows].sort((a, b) => Number(a?.started_at) - Number(b?.started_at));
+  const ids = new Set(), decisionTimes = new Set();
+  const ordered = [...rows].sort((a, b) => Number(a?.decision_at) - Number(b?.decision_at));
   for (const row of ordered) {
     if (!row || typeof row !== "object" || Array.isArray(row) ||
         typeof row.run_id !== "string" || !row.run_id.trim() ||
         !["success", "error"].includes(row.status) ||
-        ![row.started_at, row.completed_at, row.candles_seen, row.quotes_seen,
+        ![row.started_at, row.completed_at, row.decision_at, row.candles_seen, row.quotes_seen,
           row.contract_specs_seen, row.contract_specs_history_seen]
           .every(value => typeof value === "number" && Number.isSafeInteger(value)) ||
         row.started_at <= 0 || row.completed_at < row.started_at ||
+        row.decision_at < row.completed_at ||
+        row.decision_at - row.completed_at > MAX_DECISION_DELAY_MS ||
         row.candles_seen < 0 || row.quotes_seen < 0 ||
         ![0, 1].includes(row.contract_specs_seen) ||
         ![0, 1].includes(row.contract_specs_history_seen) ||
         row.contract_specs_history_seen !== row.contract_specs_seen ||
         (row.error != null && typeof row.error !== "string")) {
-      throw new TypeError("collection run source row is invalid");
+      throw new TypeError("collection run source row or decision timestamp is invalid");
     }
     if (row.completed_at - row.started_at > MAX_COLLECTION_RUN_DURATION_MS) {
       throw new RangeError("collection run source interval exceeds 50 seconds");
     }
     if (ids.has(row.run_id)) throw new TypeError("duplicate collection run id");
+    if (decisionTimes.has(row.decision_at)) throw new TypeError("duplicate collection decision timestamp");
     ids.add(row.run_id);
+    decisionTimes.add(row.decision_at);
     if (row.status === "success") {
       if (row.candles_seen < 4 || row.candles_seen > 56 ||
           row.quotes_seen !== 1 || row.error != null) {
@@ -286,22 +291,27 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
     }
   }
 
-  let maxRunStartGapMs = 0;
-  for (let i = 1; i < ordered.length; i++) {
-    if (ordered[i].started_at < ordered[i - 1].completed_at) {
+  const byStart = [...ordered].sort((a, b) => a.started_at - b.started_at);
+  let maxRunStartGapMs = 0, maxDecisionGapMs = 0;
+  for (let i = 1; i < byStart.length; i++) {
+    if (byStart[i].started_at < byStart[i - 1].completed_at) {
       throw new TypeError("collection run source intervals overlap");
     }
     maxRunStartGapMs = Math.max(maxRunStartGapMs,
-      ordered[i].started_at - ordered[i - 1].started_at);
+      byStart[i].started_at - byStart[i - 1].started_at);
   }
-  if (maxRunStartGapMs > 120_000) {
-    throw new RangeError("collection run source history has a gap over 120 seconds");
+  for (let i = 1; i < ordered.length; i++) {
+    maxDecisionGapMs = Math.max(maxDecisionGapMs,
+      ordered[i].decision_at - ordered[i - 1].decision_at);
+  }
+  if (maxRunStartGapMs > 120_000 || maxDecisionGapMs > 120_000) {
+    throw new RangeError("collection decision source history has a gap over 120 seconds");
   }
 
   const specs = contractSpecsHistory.filter(row => row.symbol === SYMBOL);
   const matchedSpecTimes = new Set();
   const matchedQuoteIds = new Set();
-  const runTimes = new Map();
+  const decisionAtByQuote = new Map();
   for (const run of ordered) {
     const matched = quotes.filter(quote =>
       Number(quote.collected_at) >= run.started_at &&
@@ -322,17 +332,14 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
       const quoteAt = Number(matched[0].collected_at);
       if (matchedQuoteIds.has(quoteAt)) throw new TypeError("quote snapshot is assigned to multiple collection runs");
       matchedQuoteIds.add(quoteAt);
+      decisionAtByQuote.set(quoteAt, run.decision_at);
       if (matchedSpecs.length) {
         const specAt = Number(matchedSpecs[0].collected_at);
         if (matchedSpecTimes.has(specAt)) throw new TypeError("contract metadata row is assigned to multiple collection runs");
         matchedSpecTimes.add(specAt);
       }
-      runTimes.set(run.run_id, quoteAt);
-    } else {
-      if (matched.length) {
-        throw new TypeError("failed collection run unexpectedly reconciles to a stored quote");
-      }
-      runTimes.set(run.run_id, run.started_at);
+    } else if (matched.length) {
+      throw new TypeError("failed collection run unexpectedly reconciles to a stored quote");
     }
   }
   if (matchedQuoteIds.size !== quotes.length) {
@@ -342,10 +349,8 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
     throw new TypeError("contract metadata history rows do not reconcile to successful collection runs");
   }
 
-  const inWindow = (run, name) => {
-    const at = runTimes.get(run.run_id);
-    return name === "development" ? at < boundary : at >= boundary;
-  };
+  const inWindow = (run, name) =>
+    name === "development" ? run.decision_at < boundary : run.decision_at >= boundary;
   const countWindow = name => {
     const selected = ordered.filter(run => inWindow(run, name));
     return {
@@ -357,16 +362,20 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
     };
   };
   return {
-    totalRuns: ordered.length,
-    successfulRuns: ordered.filter(row => row.status === "success").length,
-    failedRuns: ordered.filter(row => row.status === "error").length,
-    contractSpecsPersistedRuns: ordered.filter(row => row.contract_specs_seen === 1).length,
-    contractSpecsHistoryPersistedRuns: ordered.filter(row => row.contract_specs_history_seen === 1).length,
-    reconciledQuoteSnapshots: matchedQuoteIds.size,
-    reconciledContractSpecHistoryRows: matchedSpecTimes.size,
-    maxRunStartGapMs,
-    development: countWindow("development"),
-    holdout: countWindow("holdout")
+    summary: {
+      totalRuns: ordered.length,
+      successfulRuns: ordered.filter(row => row.status === "success").length,
+      failedRuns: ordered.filter(row => row.status === "error").length,
+      contractSpecsPersistedRuns: ordered.filter(row => row.contract_specs_seen === 1).length,
+      contractSpecsHistoryPersistedRuns: ordered.filter(row => row.contract_specs_history_seen === 1).length,
+      reconciledQuoteSnapshots: matchedQuoteIds.size,
+      reconciledContractSpecHistoryRows: matchedSpecTimes.size,
+      maxRunStartGapMs,
+      maxDecisionGapMs,
+      development: countWindow("development"),
+      holdout: countWindow("holdout")
+    },
+    decisionAtByQuote
   };
 }
 
