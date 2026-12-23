@@ -84,6 +84,9 @@ assert.equal(blocked.status_reason, "STALE_DATA");
 const filledLong = await markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 });
 assert.equal(filledLong.entry_execution_side, "ASK");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
+assert.ok(Math.abs(filledLong.position_notional_usdt - 9.8245) < 1e-10,
+  "trade must store actual notional after quantity precision rounding");
+assert.ok(filledLong.position_notional_usdt <= 10, "actual notional must never exceed the fixed 10 USDT cap");
 assert.equal(filledLong.timeout_at, 901100);
 
 const closePayload = {
@@ -133,6 +136,7 @@ assert.equal(third.status, "PENDING_ENTRY");
 const filledShort = await markPaperFilled(d1, "f-short-open", { entryPrice: 1995, filledAt: 1400 });
 assert.equal(filledShort.entry_execution_side, "BID");
 assert.equal(filledShort.quantity, 0.005);
+assert.ok(Math.abs(filledShort.position_notional_usdt - 9.975) < 1e-10);
 const closedShort = await closePaperTradeInD1(d1, "f-short-open", {
   closedAt: 1500, exitPrice: 1980,
   grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
