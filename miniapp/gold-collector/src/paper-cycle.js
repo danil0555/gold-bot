@@ -156,6 +156,10 @@ export function findPaperBarrierTrigger(trade, candles, now = Number(trade?.fill
     if (stopHit) return { reason: "SL", candleOpenTime: Number(candle.open_time), ambiguous: targetHit };
     if (targetHit) return { reason: "TP", candleOpenTime: Number(candle.open_time), ambiguous: false };
   }
+  const lastClosedAt = Number(afterEntry.at(-1).open_time) + 60_000;
+  if (Number.isFinite(now) && now - lastClosedAt > 75_000) {
+    return { reason: "DATA_GAP", candleOpenTime: lastClosedAt, ambiguous: false };
+  }
   return null;
 }
 
