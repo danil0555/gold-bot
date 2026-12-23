@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-23 — nightly archive, bookTicker pilot and markout causality](2026-12-23-nightly-bookticker-markout-audit.md): verified Nightly run #51228937914 and artifacts #17618394220/#17619831466; daily 14-symbol 1m coverage complete, cumulative archive ~4.1 days with one shared 123-minute gap; independently audited bookTicker pilot #50695963071 (SOL coverage weak, one WS candle only); security audit #51230110948 stopped at actionlint before zizmor; added receive-time no-lookahead guard/tests to PR #230 head d03d999..., pending exact-head CI. No production changes.
+
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
 
 - [2026-12-22 — fresh 7-day BingX execution-data pilot audit](2026-12-22-execution-data-pilot-audit.md): run #51076103572 succeeded; independently verified 141,120 contract and 141,120 mark-price 1m rows across 14 symbols, exact 100% minute coverage, no missing/duplicate/out-of-range timestamps, 294 funding settlements; archive SHA-256 matches GitHub. Research-only OHLC/funding proxies, not fills or account PnL. No production changes.
