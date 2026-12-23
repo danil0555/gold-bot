@@ -455,8 +455,8 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) => index === 0
-    ? { ...run, completed_at: run.started_at + 120_001 } : run)
-}, boundary), /collection run source interval exceeds 120 seconds/);
+    ? { ...run, completed_at: run.started_at + 90_001 } : run)
+}, boundary), /collection run source interval exceeds 90 seconds/);
 
 
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
