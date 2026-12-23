@@ -82,6 +82,12 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Current exact GOLD tier still unverified; do not hardcode. Need current authoritative timestamped numeric schedule.
 - PR #326 adds offline replay fee/slippage sensitivity scenarios; await exact-head checks.
 
+## 2026-12-24 replay and margin checkpoint
+- PR #326 merged: offline replay cost sensitivity (fee ×1.5/×2, slippage 2/3 ticks per side, combined stress). Exact-head collector/API/browser/static checks passed.
+- PR #327 merged: official BingX notice confirms GOLD-specific MMR update/formula/threshold, but no current numeric tier schedule. Exact-head collector/API/browser/static checks passed.
+- Post-merge prototype browser validation #51466248332 was still running at checkpoint; collector #51466248337 and static #51466248318 passed; publish/deploy skipped.
+- Next: audit real replay provenance, missing intervals, quote coverage/latency, mark vs last-price evidence; add deterministic tests. Do not enable paper cycle or deploy collector until margin and loss-settlement policy are resolved.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.

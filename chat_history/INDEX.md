@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-24 — replay cost sensitivity and GOLD margin checkpoint](2026-12-23-gold-scalper-autonomous-development.md): PR #326 adds six deterministic cost scenarios; PR #327 records official GOLD-specific MMR update/formula while numeric current tiers remain unverified. Exact-head checks passed; post-merge browser run was still in progress at checkpoint.
+
 - [2026-12-24 — GOLD-specific maintenance-margin notice](2026-12-23-gold-scalper-autonomous-development.md): BingX confirms NCCOGOLD2USDUSDT had MMR rules updated 2026-01-13 and documents formula/threshold, but no numeric current tier table is exposed. Exact current GOLD rate/maintenance amount remains unverified. PR #325 merged; PR #326 replay fee/slippage sensitivity awaits CI.
 
 - [2026-12-24 — BingX liquidation analytics API limitations](2026-12-23-gold-scalper-autonomous-development.md): updated `PAPER_MARGIN_POLICY.md`: new liquidationMap/Heatmap/Stats APIs require signature and provide only latest estimated snapshots, not exact per-position liquidation prices or historical MMR tiers. They cannot replace private `maintMarginRatio` or mark-price replay evidence. No signed integration or runtime changes.
