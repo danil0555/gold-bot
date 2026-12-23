@@ -218,8 +218,11 @@ assert.ok(historySql.filter(sql => sql.includes("interval = '1m'")).every(sql =>
 assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql =>
   sql.includes("open_time + 300000 >= ?") && sql.includes("open_time + 300000 <= ?")),
   "history export includes M5 warmup candles closing at the source start and excludes unclosed bars");
-assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs r")).every(sql => sql.includes("completed_at < ?") && sql.includes("decision_at >= ?")),
-  "history export excludes unfinished collection runs");
+assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs r") && sql.includes("r.decision_at >= ?"))
+  .every(sql => sql.includes("r.completed_at < ?")),
+  "decision-windowed history queries exclude unfinished collection runs");
+assert.ok(historySql.some(sql => sql.includes("r.decision_at IS NULL") && sql.includes("r.completed_at < ?")),
+  "history export fails closed when a completed run has no recorded decision timestamp");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
 
 const unauthorizedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1", {
