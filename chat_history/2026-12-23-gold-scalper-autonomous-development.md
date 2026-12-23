@@ -1,0 +1,42 @@
+# GOLD SCALPER development log — 2026-12-23
+
+## Scope and guardrails
+Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, and isolated GOLD research files. No changes to the main bot, main.py, FadeHost runtime, production database, Strategy A/B, live risk, private BingX account API, real orders, leverage, secrets or Pages publication.
+
+## Verified market-data integrity
+- User ran M1 continuity SQL: no rows returned.
+- User ran M5 continuity SQL: no rows returned.
+- User ran duplicate candle-key SQL: no rows returned.
+- User compared complete M5 candles to their five constituent M1 candles: 7 complete windows, 0 mismatches.
+- Latest quote-gap analysis found three ~120-second intervals. Each interval contained two Worker runs and one recorded bingx_code_100410. This indicates API errors during scheduled collection, not absence of Cron invocations. Sparse one-minute book snapshots cannot reconstruct intraminute fills or stop/target path.
+
+## Code changes in this checkpoint
+- Added miniapp/gold-collector/migrations/0003_paper_ledger.sql.
+  - Seeds one paper account at 100 USDT, fixed notional 10 USDT.
+  - Adds forecast, trade and event tables with constraints and indexes.
+  - Adds a partial unique index that enforces at most one globally active virtual trade (PENDING_ENTRY or OPEN).
+  - Adds a unique event key for idempotent writes.
+- Added miniapp/gold-collector/test-paper-schema.py.
+  - Applies migrations 0001–0003 in an in-memory SQLite database.
+  - Verifies account defaults, active-trade uniqueness, event-key idempotency and SQLite integrity.
+- Added miniapp/gold-collector/src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and snapshot methods. Execution sides and quantity are derived by the server; insufficient balance is rejected; duplicate closes cannot apply P&L twice.
+- Extended migration 0003 with contract_specs. The collector now parses and persists public BingX contract size, quantity/price precision, minimum quantity/notional and maker/taker fee rates when complete. It continues market-data collection if optional contract metadata is incomplete; the future paper engine must fail closed and not fill without required specs.
+- Added miniapp/gold-collector/test-paper-store.mjs, an integration suite using Node 22 node:sqlite to test real SQLite transaction behavior for the D1 repository.
+- Updated validation workflow and manual deploy preflight to syntax-check the repository and run both schema and repository tests.
+- Added implementation plan at planned_tasks/gold-scalper-autonomous-plan.md.
+
+## Safety / deployment
+- No remote D1 migration was applied.
+- The protected deployment workflow was skipped by its approval gate; no deliberate manual deployment was triggered. Cloudflare Builds may still auto-build the configured branch, but the new repository module is not imported by the live collector yet.
+- No Pages publication or production changes.
+- The new migration will be applied only by the separately approval-gated D1 migration workflow, not by the code commit itself.
+
+## CI evidence
+- Run #79: https://github.com/danil0555/gold-bot/actions/runs/51353677211 — success; repository integration tests and schema checks passed.
+- Run #80: https://github.com/danil0555/gold-bot/actions/runs/51353695623 — success at SHA eaec8912cf43e0f7ae48d643b1202c947342676b.
+- Run #82: https://github.com/danil0555/gold-bot/actions/runs/51353955036 — success at SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a; added SHORT Bid/Ask integration coverage.
+- Run #86: https://github.com/danil0555/gold-bot/actions/runs/51354287237 — success at SHA 79d7c7599eeee39553e788e3362cd2dd45432ece; contract metadata parser and schema tests passed.
+- Run #80's deploy workflow was skipped by the explicit manual-approval gate.
+
+## Next
+Snapshot contract specs into each virtual trade and derive rounded quantity from contract size/precision. Then implement the scheduled five-minute shadow engine and read-only state/history API. The new D1 migration remains unapplied remotely.

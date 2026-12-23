@@ -32,8 +32,10 @@ jobs:
       - name: Validate collector source
         run: |
           node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/src/paper-store.js
           node miniapp/gold-collector/test.mjs
-      - name: Validate D1 migration and isolated configuration
+          node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
+      - name: Validate D1 migrations and persistent paper ledger
         run: |
           grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
           grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
@@ -43,6 +45,10 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS collection_runs" miniapp/gold-collector/migrations/0001_init.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_quotes" miniapp/gold-collector/migrations/0002_quotes.sql
           grep -q "quotes_seen" miniapp/gold-collector/migrations/0002_quotes.sql
+          grep -q "CREATE TABLE IF NOT EXISTS paper_accounts" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "idx_paper_one_active_trade" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          python3 miniapp/gold-collector/test-paper-schema.py
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
