@@ -1,6 +1,6 @@
 # GOLD SCALPER shadow collector
 
-This is an isolated, read-only BingX market-data collector. It never submits orders and writes only to the dedicated D1 research database.
+This directory contains an isolated, read-only BingX market-data collector and an **unactivated** server-side paper-ledger implementation. It never submits orders. The collector/ledger Worker has not been deployed and D1 migration `0003_paper_ledger.sql` has not been applied remotely. The paper-cycle code is research-only until the account-deficit policy is defined and deployment is separately approved.
 
 ## Dedicated database
 
@@ -36,9 +36,9 @@ The API symbol still must be confirmed against the exact GOLD(XAU)-USDT instrume
 
 - No historical backfill; data accumulates only after deployment.
 - One quote snapshot per minute is not tick data. It cannot reconstruct intraminute spread changes, queue position, slippage, or actual fills.
-- The server-side five-minute shadow cycle is implemented in `src/paper-cycle.js`; it creates closed-candle forecasts, reserves at most one virtual trade, attempts fills only on fresh Bid/Ask, and evaluates TP/SL/timeout from closed 1m candles plus a fresh executable quote.
-- The read-only paper snapshot API is `GET /api/paper/state`; the GOLD Mini App reads balance, active trade, closed history and aggregate stats from this server endpoint.
-- Server-generated forecasts and virtual trades are displayed from the persistent D1 journal; the browser-local forecast stream and old leverage/margin calculator are no longer used as the GOLD SCALPER source of truth. The server ledger targets a maximum 10 USDT notional without leverage; actual quantity is rounded down to BingX contract precision and the resulting notional is stored.
+- The server-side five-minute shadow cycle is implemented in `src/paper-cycle.js`, but is not active in a deployed Worker. Its intended behavior is to create closed-candle forecasts, reserve at most one virtual trade, attempt fills only on fresh Bid/Ask, and evaluate TP/SL/timeout from closed 1m candles plus a fresh executable quote.
+- The read-only paper snapshot route `GET /api/paper/state` exists in source only. It is not a live endpoint until the dedicated collector Worker and D1 schema are deployed.
+- The current published GOLD SCALPER preview continues to use its browser-side shadow forecast stream and localStorage history. Persistent server forecasts/trades are not yet the live source of truth. The proposed server ledger targets a maximum 10 USDT notional without leverage; actual quantity is rounded down to BingX contract precision and the resulting notional is stored.
 - Paper execution blocks spreads wider than five contract price ticks and blocks quotes older than 90 seconds by Worker receipt time.
 - Virtual exits use LONG Bid / SHORT Ask, BingX taker fee metadata, contract size, and a provisional one-tick-per-side slippage assumption. Same-candle TP/SL ambiguity is SL-first. M1 candle alignment uses the exchange quote timestamp captured at entry; a missing M1 candle after entry causes a conservative DATA_GAP exit at the next fresh executable quote.
 - These are simulated research outcomes, not exchange fills. One quote snapshot per minute cannot reconstruct intraminute queue position or true execution.
@@ -48,7 +48,7 @@ The API symbol still must be confirmed against the exact GOLD(XAU)-USDT instrume
 
 ## Persistent virtual ledger (migration 0003)
 
-The isolated research D1 includes a third migration, `0003_paper_ledger.sql`, which adds:
+The isolated research D1 migration file `0003_paper_ledger.sql` is prepared but **not applied remotely**. If separately approved and deployed, it will add:
 - One seeded paper account: 100 USDT starting balance and 10 USDT fixed position notional.
 - Forecast, virtual-trade and append-only event tables.
 - A database-level unique partial index that permits at most one PENDING_ENTRY or OPEN virtual trade.
@@ -69,3 +69,10 @@ The collector reads and persists the public BingX contract metadata required for
 - maker and taker fee rates.
 
 If required sizing or fee metadata is missing, market-data collection may continue, but the virtual execution engine fails closed rather than inventing contract units or fee assumptions.
+
+## Activation blockers (must be resolved before deployment)
+
+- Define how the virtual account handles losses that exceed remaining equity: permitted negative balance/deficit, collateral or margin model, liquidation behavior, and maximum-loss policy. Current schema enforces a non-negative balance, so an over-equity close rolls back atomically; this is a safety property, not a complete account model.
+- Verify the exact BingX GOLD contract symbol and public contract specifications against a live response.
+- Diagnose the Cloudflare Git integration preview build failure recorded for PR #312 before deciding on collector deployment.
+- Obtain explicit deployment approval before applying migration 0003 or deploying the collector Worker.
