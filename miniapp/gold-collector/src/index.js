@@ -1,3 +1,6 @@
+import { getPaperSnapshot } from "./paper-store.js";
+import { runPaperCycle } from "./paper-cycle.js";
+
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
 const SCHEDULE = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
@@ -7,7 +10,13 @@ const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
 
 function response(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  return new Response(JSON.stringify(data), { status, headers: {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Content-Type"
+  } });
 }
 async function bingx(url) {
   const controller = new AbortController();
@@ -141,10 +150,29 @@ async function collect(env) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method !== "GET" || url.pathname !== "/health") return response({ error: "not_found" }, 404);
-    return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only", symbol: SYMBOL, writes: "separate D1 research database only" });
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Accept, Content-Type",
+      "Access-Control-Max-Age": "600"
+    } });
+    if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
+    if (url.pathname === "/health") {
+      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-paper", symbol: SYMBOL, writes: "separate D1 research database only" });
+    }
+    if (url.pathname === "/api/paper/state") {
+      if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
+      try {
+        const forecastLimit = Math.max(1, Math.min(100, Number(url.searchParams.get("forecasts")) || 30));
+        const tradeLimit = Math.max(1, Math.min(100, Number(url.searchParams.get("trades")) || 30));
+        return response(await getPaperSnapshot(env.GOLD_RESEARCH_DB, { forecastLimit, tradeLimit }));
+      } catch (error) {
+        return response({ error: "paper_state_unavailable", detail: String(error?.message || "unknown").slice(0, 120) }, 503);
+      }
+    }
+    return response({ error: "not_found" }, 404);
   },
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil((async () => {
@@ -157,9 +185,15 @@ export default {
             "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
           ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
         }
+        return;
+      }
+      try {
+        await runPaperCycle(env.GOLD_RESEARCH_DB, Date.now());
+      } catch (error) {
+        console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
       }
     })());
   }
 };
 
-export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle };
