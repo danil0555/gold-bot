@@ -197,10 +197,10 @@ assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 900000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
 assert.equal(exportedHistory.nextCursor.runsAfter, 900020);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
-assert.equal(exportedHistory.range.sourceLookbackFrom, 880000);
-assert.equal(exportedHistory.range.sourceRunLookbackFrom, 830000);
-assert.equal(exportedHistory.range.m1WarmupFrom, 820000);
-assert.equal(exportedHistory.range.m5WarmupFrom, 580000);
+assert.equal(exportedHistory.range.sourceLookbackFrom, 780000);
+assert.equal(exportedHistory.range.sourceRunLookbackFrom, 730000);
+assert.equal(exportedHistory.range.m1WarmupFrom, 720000);
+assert.equal(exportedHistory.range.m5WarmupFrom, 480000);
 assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("EXISTS (SELECT 1 FROM gold_quotes")),
   "history export includes successful runs crossing the source lookback boundary");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
