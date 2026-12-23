@@ -88,7 +88,7 @@ sqlite.prepare("UPDATE paper_trades SET min_quantity = 0.0001 WHERE trade_id = '
 const filledLong = await markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 });
 assert.equal(filledLong.entry_execution_side, "ASK");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
-assert.equal(filledLong.timeout_at, 901100);
+assert.equal(filledLong.timeout_at, 601100, "default virtual holding period is capped at ten minutes");
 
 const closedLong = await closePaperTradeInD1(d1, "f-long", {
   closedAt: 1200, exitPrice: 2020,
