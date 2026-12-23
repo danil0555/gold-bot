@@ -251,13 +251,10 @@ export async function runShadowEngine(db, now = Date.now()) {
   let tradeAction = "NO_ACTIVE_TRADE";
   if (active) tradeAction = await manageActiveTrade(db, active, market, now);
 
-  if (now % 300_000 >= 60_000) {
-    return { status: "ok", tradeAction, forecastAction: "NOT_FIVE_MINUTE_BOUNDARY", dataReason: market.reason };
-  }
   if (market.reason) {
     return { status: "ok", tradeAction, forecastAction: "SKIPPED", dataReason: market.reason };
   }
-  const candidate = buildForecastCandidate(market);
+  const candidate = buildForecastCandidate({ ...market, now });
   if (!candidate.tradeAllowed) {
     return { status: "ok", tradeAction, forecastAction: "NO_SETUP", dataReason: candidate.reason };
   }
