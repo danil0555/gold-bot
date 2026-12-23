@@ -35,6 +35,9 @@ jobs:
           node --check miniapp/gold-collector/src/paper-store.js
           node --check miniapp/gold-collector/src/shadow-engine.js
           node --check miniapp/gold-collector/src/historical-replay.js
+          node --check miniapp/gold-collector/src/holdout-report.js
+          node --check miniapp/gold-collector/run-historical-holdout.mjs
+          node miniapp/gold-collector/test-holdout-report.mjs
           node miniapp/gold-collector/test.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
           node --experimental-sqlite miniapp/gold-collector/test-shadow-engine.mjs
