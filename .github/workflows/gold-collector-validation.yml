@@ -67,4 +67,11 @@ jobs:
           grep -q "feature/gold-scalper-module" .github/workflows/gold-collector-deploy.yml
           grep -q "d1 migrations apply gold-scalper-research --remote" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
+          grep -q "test-holdout-report.mjs" .github/workflows/gold-collector-deploy.yml
+          grep -q "test-shadow-engine.mjs" .github/workflows/gold-collector-deploy.yml
+          grep -q "test-historical-replay.mjs" .github/workflows/gold-collector-deploy.yml
+          grep -q "Verify the exact public GOLD contract" .github/workflows/gold-collector-deploy.yml
+          grep -q "/api/v1/gold/contract" .github/workflows/gold-collector-deploy.yml
+          grep -q "/api/v1/gold/klines?interval=1m&limit=60" .github/workflows/gold-collector-deploy.yml
+          grep -q "scheduled-shadow-paper-only" .github/workflows/gold-collector-deploy.yml
           ! grep -qiE "REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET" .github/workflows/gold-collector-deploy.yml
