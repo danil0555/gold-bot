@@ -121,6 +121,31 @@ assert.equal(report.coverage.holdout.freshContractSpecCoveragePct, 100);
 assert.equal(report.coverage.development.expectedM1Closes, 60);
 assert.equal(report.coverage.holdout.expectedM1Closes, 60);
 assert.equal(report.inputCounts.m1Candles.targetSymbol, m1Candles.length);
+const boundaryCrossQuotes = quotes.map((row, index) => index === 59
+  ? { ...row, collected_at: boundary - 1_000, observed_at: boundary - 1_000 }
+  : row);
+boundaryCrossQuotes.push({
+  ...quotes[58], collected_at: boundary - 90_000, observed_at: boundary - 90_000
+});
+const boundaryCrossSpecs = boundaryCrossQuotes.map(quote => ({
+  ...contractSpecsHistory[0], collected_at: quote.collected_at
+}));
+const shiftedQuoteAt = boundary - 1_000;
+const boundaryCrossRuns = runsForQuotes(boundaryCrossQuotes, boundaryCrossSpecs).map(run =>
+  run.started_at === shiftedQuoteAt - 10
+    ? { ...run, decision_at: boundary + 10 }
+    : run);
+const decisionSplitReport = buildReport({
+  m1Candles, m5Candles, quotes: boundaryCrossQuotes,
+  contractSpecsHistory: boundaryCrossSpecs,
+  collectionRuns: boundaryCrossRuns
+}, boundary);
+assert.equal(decisionSplitReport.split.decisionTimeBasis, "collection_runs.decision_at");
+assert.equal(decisionSplitReport.split.developmentQuoteCount, 60);
+assert.equal(decisionSplitReport.split.holdoutQuoteCount, 61);
+assert.equal(decisionSplitReport.holdout.dataRange.firstQuoteAt, shiftedQuoteAt);
+assert.equal(decisionSplitReport.holdout.dataRange.firstDecisionAt, boundary + 10);
+
 
 const customAccountReport = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
@@ -425,7 +450,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
     index === 0 ? { ...run, contract_specs_seen: 0, contract_specs_history_seen: 1 } : run)
-}, boundary), /collection run source row is invalid/);
+}, boundary), /collection run source row or decision timestamp is invalid/);
 const runRowsWithFailure = runsForQuotes(quotes);
 runRowsWithFailure.splice(1, 0, {
   run_id: "test-error-run", started_at: quotes[0].collected_at + 20,
@@ -456,8 +481,24 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) => index === 0
-    ? { ...run, completed_at: run.started_at + 50_001 } : run)
+    ? { ...run, completed_at: run.started_at + 50_001, decision_at: run.started_at + 50_010 } : run)
 }, boundary), /collection run source interval exceeds 50 seconds/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) => index === 0
+    ? { ...run, decision_at: undefined } : run)
+}, boundary), /collection run source row or decision timestamp is invalid/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) => index === 0
+    ? { ...run, decision_at: run.completed_at + 15_001 } : run)
+}, boundary), /collection run source row or decision timestamp is invalid/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) => index === 1
+    ? { ...run, decision_at: runsForQuotes(quotes)[0].decision_at } : run)
+}, boundary), /duplicate collection decision timestamp/);
+
 
 
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
