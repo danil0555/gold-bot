@@ -30,7 +30,7 @@ try:
     db.execute(trade_sql, ("t2", "f2", "SHORT", 1990, 2000, 1970, 2020))
     raise AssertionError("database allowed a second active virtual trade")
 except sqlite3.IntegrityError:
-    pass
+    db.execute("DELETE FROM paper_forecasts WHERE forecast_id='f2'")
 
 db.execute("UPDATE paper_trades SET status='NOT_FILLED' WHERE trade_id='t1'")
 db.execute(forecast_sql, ("f2", "SHORT", 1990, 2000, 1970, 2020))
