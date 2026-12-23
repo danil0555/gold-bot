@@ -180,7 +180,8 @@ assert.throws(() => buildReport({
   collectionRuns: runsForQuotes(quotes, [])
 }, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildReport({
-  m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
+  m1Candles, m5Candles, quotes: [quotes[0]],
+  contractSpecsHistory: [contractSpecsHistory[0]]
 }, boundary), /both development and holdout windows/);
 const underreportedSpecRunCounts = runsForQuotes(quotes).map((run, index) =>
   index === 54 ? { ...run, contract_specs_seen: 0, contract_specs_history_seen: 0 } : run);
