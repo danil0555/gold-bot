@@ -115,6 +115,7 @@ assert.equal(historyParams.quotesAfterCollectedAt, 0);
 assert.equal(historyParams.specsAfter, 0);
 assert.equal(historyParams.runsAfter, 0);
 assert.equal(historyParams.runFrom, 1);
+assert.equal(historyParams.runQueryFrom, 1);
 assert.equal(historyParams.limit, 1);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
   /cannot exceed 90 days/);
@@ -186,6 +187,10 @@ assert.equal(exportedHistory.nextCursor.m1After, 1000);
 assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 1000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 990);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
+assert.equal(exportedHistory.range.sourceLookbackFrom, 1);
+assert.equal(exportedHistory.range.sourceRunLookbackFrom, 1);
+assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("EXISTS (SELECT 1 FROM gold_quotes")),
+  "history export includes successful runs crossing the source lookback boundary");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_candles")).every(sql => sql.includes("collected_at < ?")),
   "history export excludes candles persisted after the frozen range end");
