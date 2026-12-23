@@ -37,7 +37,13 @@ const first = replayShadowHistory({
 assert.equal(first.counts.candidates, 1);
 assert.equal(first.forecasts[0].status, "PENDING_ENTRY");
 assert.equal(first.counts.openAtEnd, 1);
+assert.equal(first.counts.pendingEntriesAtEnd, 1);
+assert.equal(first.counts.openPositionsAtEnd, 0);
+assert.equal(first.counts.unresolvedTradesAtEnd, 1);
 assert.equal(first.performance.finalBalanceUsdt, 100);
+assert.equal(first.performance.balanceBasis, "realized_closed_trades_only");
+assert.equal(first.performance.unrealizedPnlAtWindowEndUsdt, null);
+assert.ok(first.limitations.some(item => item.includes("right-censored")));
 
 // Late-persisted closed candles were not available at the earlier decision
 // timestamp and must not enter indicator warm-up or candidate generation.
@@ -75,6 +81,9 @@ const provisional = replayShadowHistory({
 });
 assert.equal(provisional.counts.filledTrades, 1);
 assert.equal(provisional.trades[0].statusAtEnd, "OPEN");
+assert.equal(provisional.counts.pendingEntriesAtEnd, 0);
+assert.equal(provisional.counts.openPositionsAtEnd, 1);
+assert.equal(provisional.counts.unresolvedTradesAtEnd, 1);
 assert.equal(provisional.forecasts[0].status, "OPEN");
 
 // Locked/crossed/zero-price and future-observed snapshots are not executable.
