@@ -86,7 +86,7 @@ export function replayGoldScalper(input) {
   for (const slot of boundaries) {
     if (active?.releaseAt != null && active.releaseAt <= slot) active = null;
     const history = m1.filter(c => Number(c.open_time) + MINUTE <= slot);
-    if (history.length < 55 || !continuousM5(m5, slot)) continue;
+    if (history.length < 55 || !continuousM5(m5, slot) || Number(specs.collected_at) > slot) continue;
     const quote = quotes.filter(q => Number(q.collected_at) >= slot &&
       Number(q.collected_at) <= Math.min(end, slot + MAX_QUOTE_RECEIPT_AGE_MS)).at(-1);
     if (!quote) continue;
@@ -105,7 +105,7 @@ export function replayGoldScalper(input) {
     forecasts.push(record);
     if (!forecast.tradeAllowed) continue;
 
-    const entryQuote = quotes.find(q => Number(q.collected_at) >= slot &&
+    const entryQuote = quotes.find(q => Number(q.collected_at) > Number(quote.collected_at) &&
       Number(q.collected_at) < forecast.expiresAt &&
       isFreshPaperQuote(q, Number(q.collected_at), MAX_QUOTE_RECEIPT_AGE_MS,
         5 * (10 ** -Number(specs.price_precision))) &&
