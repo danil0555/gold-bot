@@ -49,6 +49,7 @@ jobs:
           node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
+          node --check miniapp/gold/position-monitor.js
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
@@ -57,6 +58,7 @@ jobs:
           node miniapp/gold/scenario-engine.test.mjs
           node miniapp/gold/forecast-stream.test.mjs
           node miniapp/gold/paper-performance.test.mjs
+          node miniapp/gold/position-monitor.test.mjs
       - name: Live smoke test of deployed read-only market proxy
         if: github.event_name == 'push'
         run: |
