@@ -115,7 +115,9 @@ export function replayShadowHistory({
       let exitPrice = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
       let reason = null, exitSource = "QUOTE_SNAPSHOT";
       const lastClosedBar = [...m1].reverse().find(bar =>
-        num(bar.open_time) >= active.entryAt && num(bar.open_time) + 60_000 <= now);
+        num(bar.open_time) >= active.entryAt &&
+        num(bar.open_time) + 60_000 <= now &&
+        num(bar.collected_at) <= now);
       if (lastClosedBar) {
         const bothTouched = active.side === "LONG"
           ? num(lastClosedBar.low) <= active.stopLoss && num(lastClosedBar.high) >= active.takeProfit
@@ -165,11 +167,16 @@ export function replayShadowHistory({
     }
 
     if (now % 300_000 >= 60_000) continue;
-    const closedM5 = m5.filter(c => num(c.open_time) + 300_000 <= now);
+    // A candle is usable only after both its interval has closed and the
+    // collector had actually persisted it. Filtering by close time alone
+    // introduces look-ahead when historical rows arrive late.
+    const closedM5 = m5.filter(c =>
+      num(c.open_time) + 300_000 <= now && num(c.collected_at) <= now);
     const latestM5 = closedM5.at(-1);
     if (!latestM5 || evaluatedM5.has(num(latestM5.open_time))) continue;
     evaluatedM5.add(num(latestM5.open_time));
-    const closedM1 = m1.filter(c => num(c.open_time) + 60_000 <= now);
+    const closedM1 = m1.filter(c =>
+      num(c.open_time) + 60_000 <= now && num(c.collected_at) <= now);
     const specs = latestAt(specsRows, now);
     const lastM1 = closedM1.at(-1), lastM5 = closedM5.at(-1);
     const m1Age = lastM1 ? now - (num(lastM1.open_time) + 60_000) : Infinity;
