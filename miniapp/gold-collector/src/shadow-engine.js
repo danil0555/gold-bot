@@ -156,8 +156,8 @@ export function buildForecastCandidate({ m1, m5, quote, specs, now }) {
 
 async function loadMarket(db, now) {
   const [m1Rows, m5Rows, quote, specs] = await Promise.all([
-    db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '1m' ORDER BY open_time DESC LIMIT 30").bind(SYMBOL).all(),
-    db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '5m' ORDER BY open_time DESC LIMIT 26").bind(SYMBOL).all(),
+    db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '1m' AND collected_at <= ? ORDER BY open_time DESC LIMIT 30").bind(SYMBOL, now).all(),
+    db.prepare("SELECT * FROM gold_candles WHERE symbol = ? AND interval = '5m' AND collected_at <= ? ORDER BY open_time DESC LIMIT 26").bind(SYMBOL, now).all(),
     db.prepare("SELECT * FROM gold_quotes WHERE symbol = ? ORDER BY collected_at DESC LIMIT 1").bind(SYMBOL).first(),
     db.prepare("SELECT * FROM contract_specs WHERE symbol = ? LIMIT 1").bind(SYMBOL).first()
   ]);
