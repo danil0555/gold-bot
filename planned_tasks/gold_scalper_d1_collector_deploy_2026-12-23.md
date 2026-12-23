@@ -48,3 +48,11 @@ Date: 2026-12-23
 - Previous forecast-stream unit test failures were diagnosed from job logs and fixed: TP fixture distance and stale-window fixture inputs. Do not treat the earlier red runs as final; final exact-head run is pending.
 - No live GOLD Worker routes deployed, no GitHub Pages publication, no D1 migration/collection, no virtual fills/PnL, no production runtime or DB changes. Candidate BingX symbol remains unverified live.
 - Next: verify exact-head Chromium + mobile WebKit and unit test completion; then add final UI/static assertions and update PR summary. Only after contract and execution metadata are live-verified should paper execution be enabled.
+
+
+## Deployment attempt authorized after exact-head collector validation — 2026-12-23
+- User explicitly requested launch after checks pass.
+- Reviewed collector source/migration synced from PR #289 merge `daee01286a9b3e0996016a552b81293021dd147c`.
+- Deployment-branch collector validation #51327814930 passed on `81c7bc1690f013b88b02b8ba2a01751818d722e1`.
+- The next guarded commit intentionally carries `[deploy-approved-gold-collector]` to trigger the isolated D1 migration and Worker deployment. This does not publish Pages or touch production trading.
+- Previous Cloudflare D1 API error 10000 remains a known possible blocker; if access is rejected, deployment should stop before migration/deploy and no success should be claimed.
