@@ -227,3 +227,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - `chat_history/2026-12-23-gold-scalper-static-preview.md` — records the read-only GOLD SCALPER Pages deployment, exact build/CI evidence, and remaining D1/ledger limitations.
 
 - [2026-12-23 — Mini App validation failure isolated and assertion corrected](2026-12-23-gold-scalper-autonomous-development.md): run #51430971896 failed only on a stale static-validation assertion; browser, JS syntax and live read-only proxy checks passed. Assertion corrected in `ad64d5c`; exact-head CI rerun pending. No publication or deployment.
+
+  - Follow-up: validation rerun #51431600733 is installing browsers; static-only preview build #51431600813 is queued. Full Mini App/Worker publish and collector deploy were skipped by their manual approval gates. Latest checkpoint recorded in the same session summary.
