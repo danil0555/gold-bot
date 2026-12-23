@@ -147,6 +147,9 @@ try{
     await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
     const goldContract=await page.locator("#contract-status").textContent();
     if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
+    const forecastStatus=await page.locator("#forecast-status").textContent();
+    if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
+    if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
