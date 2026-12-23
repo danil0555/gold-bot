@@ -70,9 +70,17 @@ export function resolveDirectionalForecasts({ candles, now, storage }) {
   let changed = false;
   const closed = candles.filter(validCandle).sort((a,b)=>a.time-b.time);
   for (const f of rows) {
-    if (f.status !== "PENDING" || now < f.expiresAt) continue;
+    if (f.status !== "PENDING" || now < f.expiresAt + 30000) continue;
     const window = closed.filter(c => c.time >= f.createdAt && c.time + 60000 <= f.expiresAt && c.time + 60000 <= now);
-    if (!window.length) continue;
+    const expectedTimes = Array.from({length:5},(_,i)=>f.createdAt+i*60000);
+    const uniqueTimes = new Set(window.map(c=>c.time));
+    if (window.length !== 5 || uniqueTimes.size !== 5 || !expectedTimes.every(t=>uniqueTimes.has(t))) {
+      f.status = "UNRESOLVED";
+      f.outcomeReason = "DATA_GAP";
+      f.resolvedAt = f.expiresAt;
+      changed = true;
+      continue;
+    }
     let reason = "HORIZON_CLOSE", price = window.at(-1).close;
     if (f.side !== "NEUTRAL") {
       for (const c of window) {
@@ -99,6 +107,7 @@ export function summarizeForecasts(rows) {
   return {
     total: rows.length,
     pending: rows.filter(x => x.status === "PENDING").length,
+    unresolvedDataGaps: rows.filter(x => x.status === "UNRESOLVED" && x.outcomeReason === "DATA_GAP").length,
     resolved: resolved.length,
     directional: rows.filter(x => x.side !== "NEUTRAL").length,
     hitRatePct: resolved.length ? wins / resolved.length * 100 : null,
