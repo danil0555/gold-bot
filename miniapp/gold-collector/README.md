@@ -36,8 +36,10 @@ The API symbol still must be confirmed against the user's exact GOLD(XAU)-USDT i
 
 - No historical backfill; data accumulates only after a separately approved deployment.
 - One quote snapshot per minute is not tick data. It cannot reconstruct intraminute spread changes, queue position, slippage, or actual fills.
-- The server-side five-minute shadow cycle is implemented in `src/paper-cycle.js`; it creates closed-candle forecasts, reserves at most one virtual trade, attempts fills only on fresh Bid/Ask, and evaluates TP/SL/timeout from closed 1m candles plus a fresh executable quote.
-- The read-only paper snapshot API is `GET /api/paper/state`.
+- The server-side five-minute shadow cycle is implemented in `src/paper-cycle.js`; it creates closed-candle forecasts, reserves at most one virtual trade, attempts fills only on fresh Bid/Ask, and evaluates TP/SL/timeout from closed 1m candles plus a fresh executable quote. The Mini App is wired to the persistent read API, but the new server-side cycle/API are not active until the manual deployment applies migration 0003.
+- The read-only paper snapshot API is `GET /api/paper/state`; the GOLD Mini App now reads balance, active trade, closed history and aggregate stats from this server endpoint.
+- Browser-local directional forecasts remain a separate exploratory view and are not the source of truth for the persistent virtual account. The old leverage/margin calculator was removed from the GOLD SCALPER journal; the server ledger uses a fixed 10 USDT notional without leverage.
+- Paper execution blocks spreads wider than five contract price ticks and blocks quotes older than 90 seconds by Worker receipt time.
 - Virtual exits use LONG Bid / SHORT Ask, BingX taker fee metadata, contract size, and a provisional one-tick-per-side slippage assumption. Same-candle TP/SL ambiguity is SL-first.
 - These are simulated research outcomes, not exchange fills. One quote snapshot per minute cannot reconstruct intraminute queue position or true execution.
 - No credentials, account endpoints, trading endpoints or order permissions.
