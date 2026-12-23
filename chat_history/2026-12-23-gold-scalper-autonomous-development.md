@@ -69,3 +69,11 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Post-merge workflow query for the merge SHA returned no push runs. Exact PR-head checks above are the validation evidence; do not claim new merge-commit CI ran.
 - Re-read deploy workflow on research branch: deployment job only targets `feature/gold-scalper-integrated` and requires explicit boolean approval or special commit marker. No approval was supplied, so no migration/deploy was initiated.
 - Remote migration 0003 remains unconfirmed/unapplied per latest deployment notes; Worker Builds remains configured to old `feature/gold-scalper-module`. Next: diagnose Cloudflare preview failure, reconcile build branch safely, verify remote migration state, then request explicit approval before remote migration/deploy. No Pages publish, production main, FadeHost or real trading changes.
+
+
+
+## Follow-up hardening — 2026-12-23
+- PR #293 exact-head SHA `c7330ed5ff1c54ceae1fb9d79fbb030d7f2b3d34`: collector validation #51369914697 SUCCESS, read-only API #51369915217 SUCCESS, Mini App validation #51369914727 SUCCESS. The Cloudflare bot subsequently reported Preview Build `a9cb5b1c-78d2-46a6-a662-13f7f20545e6` FAILED / Not deployed. Its new logs are not yet available; PR #293 remains draft/open. This does not represent a production deploy.
+- Reviewed the integrated Worker scheduled handler. It previously returned immediately when `collect(env)` failed, so pending-entry expiry and paper-state reconciliation did not run on that Cron tick. Added `runScheduledCycle`: it records collection failure (logging errors are isolated), then still runs the paper cycle if the dedicated research D1 binding exists. Existing quote freshness checks continue to fail closed, preventing fills/exits from stale quotes; pending expiry does not require a live quote.
+- Added regression assertions to the existing CI-invoked `test-paper-cycle.mjs` for order of operations and no-DB behavior. Follow-up branch: `fix/gold-scalper-cycle-on-collection-error`. Awaiting exact-head CI and PR creation; no merge/deployment/migration performed.
+- All work remains restricted to GOLD SCALPER files and the research branch. No main.py, FadeHost, production DB, Strategy A/B, live risk, private API, real orders, leverage, secrets or Pages changes.
