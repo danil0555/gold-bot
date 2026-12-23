@@ -329,3 +329,5 @@
 - Remaining: manual release; verify live `NCCOGOLD2USD-USDT` contract metadata, fresh 1m candles and Bid/Ask; only then connect the existing paper ledger/execution modules with contract size, precision, fees and slippage. Do not enable live orders or call forecasts profitable.
 
 - Release-gate hardening: combined approval workflow deploys the read-only Worker, verifies the live fixed GOLD contract is active and at least 55 fresh 1m candles are returned, then publishes allowlisted frontend assets. Failed contract/candle verification blocks Pages publication. Commit `6da3f2517eb21cf964168c8755c13693a17af1e8`; no public deployment has run.
+
+- Post-merge release-gate validation #51298616460 passed on source SHA `6da3f2517eb21cf964168c8755c13693a17af1e8`: Chromium + mobile WebKit, JS syntax, static/security checks and workflow YAML. The public deployment remains intentionally untriggered pending user approval.
