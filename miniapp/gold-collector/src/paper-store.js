@@ -150,6 +150,12 @@ export async function closePaperTradeInD1(db, tradeId, result) {
   if ([result.feesUsdt, result.slippageUsdt, result.costsUsdt].some(value => value < 0)) {
     throw new TypeError("execution costs cannot be negative");
   }
+  if (Math.abs(result.costsUsdt - (result.feesUsdt + result.slippageUsdt)) > 1e-8) {
+    throw new TypeError("total costs must equal fees plus slippage");
+  }
+  if (!["TP", "SL", "TIME_EXIT", "DATA_GAP"].includes(result.reason)) {
+    throw new TypeError("close reason is invalid");
+  }
   if (Math.abs(result.netPnlUsdt - (result.grossPnlUsdt - result.costsUsdt)) > 1e-8) {
     throw new TypeError("net PnL must equal gross PnL minus costs");
   }
