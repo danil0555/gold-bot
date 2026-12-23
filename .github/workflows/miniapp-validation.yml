@@ -147,9 +147,10 @@ jobs:
           Check().feed(html)
           assert 'href="styles.css' in html and 'src="app.js' in html
           assert 'class="gold-module-entry" href="gold/"' in html
-          assert (root / "gold/index.html").exists() and (root / "gold/gold.js").exists() and (root / "gold/engine.js").exists()\n          assert (root / "gold/position-monitor.js").exists() and (root / "gold/position-monitor-ui.js").exists() and "initPositionMonitor" in gold_js
           gold_html = (root / "gold/index.html").read_text()
           gold_js = (root / "gold/gold.js").read_text()
+          assert (root / "gold/index.html").exists() and (root / "gold/gold.js").exists() and (root / "gold/engine.js").exists()
+          assert (root / "gold/position-monitor.js").exists() and (root / "gold/position-monitor-ui.js").exists() and "initPositionMonitor" in gold_js
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
           assert all(x in gold_html for x in ['id="forecast-status"', 'id="forecast-total"', 'id="forecast-history"', 'id="forecast-gaps"'])
           assert (root / "gold/forecast-stream.js").exists() and "renderForecastStream()" in gold_js
