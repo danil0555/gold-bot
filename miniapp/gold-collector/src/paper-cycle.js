@@ -122,6 +122,18 @@ export function findPaperBarrierTrigger(trade, candles) {
   return null;
 }
 
+export function conservativePaperExitPrice(trade, quote, reason) {
+  const executable = trade.side === "LONG" ? Number(quote.bid) : Number(quote.ask);
+  const barrier = reason === "SL" ? Number(trade.stop_loss) :
+    reason === "TP" ? Number(trade.take_profit) : null;
+  if (!Number.isFinite(executable) || executable <= 0) throw new TypeError("invalid_executable_exit_quote");
+  if (barrier == null) return executable;
+  if (!Number.isFinite(barrier) || barrier <= 0) throw new TypeError("invalid_exit_barrier");
+  if (trade.side === "LONG") return reason === "SL"
+    ? Math.min(executable, barrier) : Math.min(executable, barrier);
+  return reason === "SL" ? Math.max(executable, barrier) : Math.max(executable, barrier);
+}
+
 export function calculatePaperCloseAccounting(trade, exitPrice, reason, closedAt) {
   const contractSize = Number(trade.contract_size);
   const quantity = Number(trade.quantity);
@@ -192,8 +204,8 @@ export async function runPaperCycle(db, now = Date.now()) {
     const trigger = findPaperBarrierTrigger(active, candles);
     const timedOut = now >= Number(active.timeout_at);
     if (trigger || timedOut) {
-      const exitPrice = active.side === "LONG" ? Number(quote.bid) : Number(quote.ask);
       const reason = trigger?.reason ?? "TIME_EXIT";
+      const exitPrice = conservativePaperExitPrice(active, quote, reason);
       const accounting = calculatePaperCloseAccounting(active, exitPrice, reason, now);
       await closePaperTradeInD1(db, active.trade_id, accounting);
       tradeAction = "CLOSED_" + reason + (trigger?.ambiguous ? "_SL_FIRST" : "");
