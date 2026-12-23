@@ -22,6 +22,7 @@ Current feature head: `b1752db24f489dddb90d1e5708397e652445d54b`
 - Computes funding only from explicitly supplied settlement events that occur strictly after entry and at/before exit. Positive rates charge LONG and credit SHORT; no funding schedule or rate is inferred.
 - `paper-contract.test.mjs` covers metadata rejection, sizing, minimums, margin, fee arithmetic and explicit funding events.
 - Mini App validation workflow includes the new test.
+- Corrected the visible GOLD horizon from 5–15 to 5–10 minutes (candidate horizons 5/7/10) to match the user's explicit maximum duration.
 
 ## Safety and integration boundary
 
@@ -39,4 +40,4 @@ Current feature head: `b1752db24f489dddb90d1e5708397e652445d54b`
   - #51300683220 (pull_request, current head)
   - #51300683340 (read-only API validation, pull_request)
 - Earlier intermediate push runs were triggered by the initial file commits; do not use them as final validation.
-- Required next gate: inspect current-head run #51300646779 and PR validation #51300683220; read failures and fix them. Then review exact PR diff and tests before considering merge.
+- The contract arithmetic test passed in a local Node.js run. Latest full browser validation on the code head was still running at checkpoint: push #51300848704 and PR #51300858533; read-only API validation #51300858503 was queued. Check these exact-head results and review the diff before considering merge.
