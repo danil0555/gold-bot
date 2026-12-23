@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { replayShadowHistory } from "./src/historical-replay.js";
+
+const now = 9_000_000;
+const m1 = [], m5 = [];
+for (let i = 0; i < 22; i++) {
+  const close = 1000 + i * 0.2;
+  m1.push({
+    symbol: "NCCOGOLD2USD-USDT", interval: "1m",
+    open_time: now - 22 * 60_000 + i * 60_000,
+    open: close - 0.1, high: close + 0.5, low: close - 0.5,
+    close, volume: i === 21 ? 130 : 100, collected_at: now
+  });
+  m5.push({
+    symbol: "NCCOGOLD2USD-USDT", interval: "5m",
+    open_time: now - 22 * 300_000 + i * 300_000,
+    open: close - 0.1, high: close + 0.5, low: close - 0.5,
+    close, volume: 500, collected_at: now
+  });
+}
+const last = m1.at(-1).close;
+const firstQuote = {
+  symbol: "NCCOGOLD2USD-USDT", observed_at: now,
+  bid: last - 0.02, ask: last + 0.02,
+  bid_qty: 10, ask_qty: 10, collected_at: now
+};
+const specs = {
+  symbol: "NCCOGOLD2USD-USDT", collected_at: now - 1000,
+  contract_size: 1, quantity_precision: 4, price_precision: 2,
+  maker_fee_rate: 0.0002, taker_fee_rate: 0.0005,
+  min_quantity: 0.0001, min_notional_usdt: 2
+};
+const first = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [firstQuote], contractSpecsHistory: [specs]
+});
+assert.equal(first.counts.candidates, 1);
+assert.equal(first.forecasts[0].status, "PENDING_ENTRY");
+assert.equal(first.counts.openAtEnd, 1);
+assert.equal(first.performance.finalBalanceUsdt, 100);
+
+const secondQuote = {
+  ...firstQuote, observed_at: now + 59_000,
+  collected_at: now + 60_000
+};
+const provisional = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [firstQuote, secondQuote], contractSpecsHistory: [specs]
+});
+assert.equal(provisional.counts.filledTrades, 1);
+assert.equal(provisional.trades[0].statusAtEnd, "OPEN");
+assert.equal(provisional.forecasts[0].status, "OPEN");
+
+const entryCandidate = provisional.forecasts[0];
+const stopQuote = {
+  ...secondQuote,
+  observed_at: now + 119_000,
+  collected_at: now + 120_000,
+  bid: entryCandidate.stopLoss - 0.02,
+  ask: entryCandidate.stopLoss + 0.02
+};
+const replay = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [firstQuote, secondQuote, stopQuote],
+  contractSpecsHistory: [specs]
+});
+assert.equal(replay.counts.closedTrades, 1);
+assert.equal(replay.trades[0].closeReason, "SL");
+assert.equal(replay.trades[0].entryExecutionSide, "ASK");
+assert.equal(replay.trades[0].status, "CLOSED");
+assert.equal(replay.forecasts[0].status, "CLOSED");
+assert.ok(replay.trades[0].feesUsdt > 0);
+assert.ok(replay.trades[0].slippageUsdt > 0);
+assert.ok(replay.performance.finalBalanceUsdt < 100);
+assert.ok(replay.counts.quoteGapsOver90s === 0);
+assert.ok(replay.limitations.some(item => item.includes("one-minute quote snapshots")));
+
+const noFee = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [{ ...specs, taker_fee_rate: null }]
+});
+assert.equal(noFee.counts.candidates, 0);
+assert.equal(noFee.counts.noSetup, 1);
+assert.equal(noFee.performance.finalBalanceUsdt, 100);
+
+const noFunds = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [specs], initialBalanceUsdt: 5, positionNotionalUsdt: 10
+});
+assert.equal(noFunds.forecasts.length, 0, "invalid initial account settings are rejected");
+console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, quote-side SL, fees/slippage, lifecycle updates and fail-closed fee metadata.");
