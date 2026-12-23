@@ -45,6 +45,15 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Exact-head CI passed: run #80 (SHA eaec8912cf43e0f7ae48d643b1202c947342676b), run #79 (SHA 502c11ef01e90cb45df8867722f3b0407d00bbbf), run #82 (SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a), and run #86 (SHA 79d7c7599eeee39553e788e3362cd2dd45432ece). Run #82 includes LONG Ask/Bid and SHORT Bid/Ask integration cases; run #86 adds contract metadata parsing and schema coverage. The deploy workflow was skipped by its safety gate, as intended.
 - No remote migration was applied. No deliberate manual Worker deployment was triggered.
 
+## 2026-12-24 margin / liquidation risk gate
+- Added `miniapp/gold-collector/PAPER_MARGIN_POLICY.md` as a research decision record.
+- Current `balance_usdt >= 0` constraint causes an adverse close that would cross zero to roll back the entire D1 batch, leaving the trade OPEN and active. This is safe from partial writes but incomplete as a trading lifecycle.
+- Do not interpret the 10 USDT position notional cap as margin or maximum loss. Current code does not define leverage, reserve margin, maintenance margin, mark-price liquidation, bankruptcy price or liquidation fee.
+- Research direction: isolated-margin ledger with explicit leverage, reserved initial margin, contract-specific maintenance tier/amount, closing/liquidation fees, timestamped mark-price evidence and an idempotent LIQUIDATED event. Missing contract-specific inputs or mark-price evidence must fail closed.
+- BingX generic docs describe margin and liquidation mechanics, but do not establish the exact current tier for `NCCOGOLD2USD-USDT`; obtain exact contract rules before coding a migration.
+- No migration 0004, remote D1 changes, Worker deployment, Cron activation or real orders are authorized by this research record.
+- Next: verify current public contract/trade-info metadata for this exact symbol, determine whether mark-price history can be collected at adequate cadence, and continue offline replay data-quality/sensitivity tests.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
