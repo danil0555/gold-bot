@@ -22,7 +22,7 @@ assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
 const nextMinute = Math.floor(now / 60_000) * 60_000;
 const forming = { ...valid, time: nextMinute };
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute}], "1m", now).length, 2);
-assert.equal(parseCandleWindow([{...valid, time: minute}, forming], "1m", now).length, 1, "only newest forming candle may be excluded");
+assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute}, forming], "1m", now).length, 2, "only newest forming candle may be excluded");
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000, high: "3999"}, {...valid, time: minute}], "1m", now), null, "invalid oldest candle must reject the entire window");
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute + 60_000}], "1m", now), null, "gapped window must reject");
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
