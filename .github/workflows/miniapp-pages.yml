@@ -74,10 +74,12 @@ jobs:
         run: |
           mkdir -p _site
           cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
-          cp -R miniapp/gold _site/gold
+          mkdir -p _site/gold
+          cp miniapp/gold/index.html miniapp/gold/gold.css miniapp/gold/gold.js miniapp/gold/engine.js miniapp/gold/forecast-stream.js _site/gold/
           cp miniapp/session_open_event_study.json _site/
           test ! -e _site/worker
           test ! -e _site/gold-collector
+          ! find _site/gold -name '*.test.mjs' | grep -q .
       - name: Upload static Mini App only
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
