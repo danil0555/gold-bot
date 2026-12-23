@@ -3,7 +3,7 @@
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
 Working branch: feature/gold-scalper-module
-Branch checkpoint before this documentation update: a9c236b3da0b02826f234fae4453ea06944fb95e
+Branch checkpoint before this documentation update: 4b08e87ae76c78e1ea90d9edeac4b2b55934cdf6
 
 ## Hard boundaries
 - Work only on the isolated GOLD SCALPER research product, its dedicated Worker/D1 and isolated `miniapp/gold/**` UI.
@@ -243,3 +243,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 
 - Exact-head Collector CI `51419575687` completed SUCCESS on `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`: https://github.com/danil0555/gold-bot/actions/runs/51419575687. The normalized export future-observation guard and all replay, shadow-engine, D1/schema and deployment-safety tests passed.
 - Exact-head Mini App CI `51419575859` remains in progress during Chromium/WebKit installation; no success claimed.
+
+
+## Holdout candle persistence-time correction — 2026-12-23
+- Audit found a second holdout-boundary warm-up leak: `continuousWarmup` required candles to be closed by the split, but did not require their `collected_at` persistence timestamp to be at or before the split. Late-persisted historical candles could inflate the warm-up count even though the replay engine would not have had them at decision time.
+- Fixed warm-up eligibility to require a safe-integer `collected_at <= boundary`, in addition to interval close <= boundary and valid OHLCV shape.
+- Added regression tests where the final six M1 or final two M5 candles are closed by the boundary but only collected at boundary +1ms; the holdout builder must reject both datasets because fewer than 22 actually available continuous candles remain.
+- Implementation commit: `1af302160b7da11592e34c14d3e1542a66c72c0d`; regression-test/current code head: `4b08e87ae76c78e1ea90d9edeac4b2b55934cdf6`.
+- Collector CI on implementation commit `51419970055` SUCCESS; exact-head Collector CI on regression-test commit `51419976931` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51419976931.
+- Mini App CI `51419976933` is still running browser dependency installation on the exact code head; no success claimed yet.
+- Previous exact-head baseline `ff23dd6bf90fd4b0ffd4b5711048eec728b73902` passed both Collector `51419575687` and Mini App `51419575859`.
+- No remote D1 export/migration, deployment, Pages publication, secret changes or production bot modifications.
