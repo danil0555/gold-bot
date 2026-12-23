@@ -52,7 +52,7 @@ function validateNormalizedRows(dataset) {
     const bidQty = Number(row.bid_qty), askQty = Number(row.ask_qty);
     if (!Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
         !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
-        observedAt > collectedAt + 5000 || collectedAt - observedAt > 15_000 ||
+        observedAt > collectedAt || collectedAt - observedAt > 15_000 ||
         ![bid, ask, bidQty, askQty].every(Number.isFinite) ||
         bid <= 0 || ask <= bid || bidQty <= 0 || askQty <= 0) {
       throw new TypeError("normalized quote row is invalid");
