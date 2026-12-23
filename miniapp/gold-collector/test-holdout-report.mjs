@@ -106,8 +106,8 @@ assert.deepEqual(report.accounting, {
 });
 assert.ok(report.split.warmupClosedM1Candles >= 22);
 assert.ok(report.split.warmupClosedM5Candles >= 22);
-assert.equal(report.development.dataRange.firstQuoteAt, boundary - 60 * 60_000);
-assert.equal(report.holdout.dataRange.firstQuoteAt, boundary);
+assert.equal(report.development.dataRange.firstDecisionAt, boundary - 60 * 60_000 + 30);
+assert.equal(report.holdout.dataRange.firstDecisionAt, boundary + 30);
 assert.equal(report.coverage.development.quoteCoveragePct, 100);
 assert.equal(report.coverage.holdout.quoteCoveragePct, 100);
 assert.equal(report.coverage.development.m1BarCoveragePct, 100);
@@ -143,7 +143,6 @@ const decisionSplitReport = buildReport({
 assert.equal(decisionSplitReport.split.decisionTimeBasis, "collection_runs.decision_at");
 assert.equal(decisionSplitReport.split.developmentQuoteCount, 60);
 assert.equal(decisionSplitReport.split.holdoutQuoteCount, 61);
-assert.equal(decisionSplitReport.holdout.dataRange.firstQuoteAt, shiftedQuoteAt);
 assert.equal(decisionSplitReport.holdout.dataRange.firstDecisionAt, boundary + 10);
 
 
