@@ -1,3 +1,5 @@
+import { runShadowEngine } from "./shadow-engine.js";
+
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
 const SCHEDULE = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
@@ -113,7 +115,7 @@ async function collect(env) {
   const intervals = ["1m", "5m"];
   const rows = [];
   for (const interval of intervals) {
-    const limit = interval === "1m" ? 10 : 4;
+    const limit = interval === "1m" ? 30 : 26;
     const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit);
     if (!Array.isArray(data) || data.length < 3) throw new Error("invalid_klines_payload_" + interval);
     const parsed = parseCandleWindow(data, interval, now);
@@ -147,7 +149,7 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method !== "GET" || url.pathname !== "/health") return response({ error: "not_found" }, 404);
-    return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only", symbol: SYMBOL, writes: "separate D1 research database only" });
+    return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-shadow-paper-only", symbol: SYMBOL, writes: "separate D1 research database only; no exchange orders" });
   },
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil((async () => {
@@ -159,6 +161,31 @@ export default {
           await env.GOLD_RESEARCH_DB.prepare(
             "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
           ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
+        }
+        return;
+      }
+
+      try {
+        const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, Date.now());
+        const journal = await env.GOLD_RESEARCH_DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
+        ).first();
+        if (journal) {
+          await env.GOLD_RESEARCH_DB.prepare(
+            "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, ?, ?, ?, ?)"
+          ).bind(crypto.randomUUID(), started, Date.now(), engine.status,
+            engine.tradeAction ?? null, engine.forecastAction ?? null,
+            engine.dataReason ?? engine.reason ?? null).run();
+        }
+      } catch (error) {
+        const journal = await env.GOLD_RESEARCH_DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
+        ).first();
+        if (journal) {
+          await env.GOLD_RESEARCH_DB.prepare(
+            "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, 'error', NULL, NULL, ?)"
+          ).bind(crypto.randomUUID(), started, Date.now(),
+            String(error?.message || "unknown").slice(0, 200)).run();
         }
       }
     })());
