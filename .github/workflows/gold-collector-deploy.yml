@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           token_response="$(curl --silent --show-error --fail \
             -H "Authorization: Bearer $CF_TOKEN" \
-            "https://api.cloudflare.com/client/v4/user/tokens/verify")"
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/tokens/verify")"
           printf '%s' "$token_response" | jq -e '.success == true and .result.status == "active"' >/dev/null || {
             echo "::error::Cloudflare token verification failed or token is not active"
             printf '%s' "$token_response" | jq -r '.errors[]? | "Cloudflare error code: " + (.code|tostring) + " (message omitted)"'
