@@ -12,7 +12,8 @@ const candlesM1 = Array.from({length:80}, (_,i) => {
 // barriers. It must not be used to close the position.
 candlesM1.push(
   {open_time:slot, open:2016.0, high:2020, low:2010, close:2016.2, volume:200},
-  {open_time:slot+60_000, open:2016.2, high:2025, low:2016.1, close:2016.8, volume:220},\n  {open_time:slot+120_000, open:2016.8, high:2025, low:2016.7, close:2017.2, volume:230}
+  {open_time:slot+60_000, open:2016.2, high:2025, low:2016.1, close:2016.8, volume:220},
+  {open_time:slot+120_000, open:2016.8, high:2025, low:2016.7, close:2017.2, volume:230}
 );
 const candlesM5 = [
   {open_time:slot-600_000, open:2015, high:2016, low:2014, close:2015.5, volume:500},
@@ -26,7 +27,8 @@ const fixture = {
   quotes:[
     {bid:2015.99,ask:2016.00,observed_at:slot+30_000,collected_at:slot+30_100},
     {bid:2015.99,ask:2016.00,observed_at:slot+60_000,collected_at:slot+60_100},
-    {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100},\n    {bid:2017.19,ask:2017.20,observed_at:slot+180_000,collected_at:slot+180_100}
+    {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100},
+    {bid:2017.19,ask:2017.20,observed_at:slot+180_000,collected_at:slot+180_100}
   ]
 };
 
