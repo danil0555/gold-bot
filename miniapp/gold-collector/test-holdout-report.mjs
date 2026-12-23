@@ -47,25 +47,32 @@ const contractSpecsHistory = quotes.map(quote => ({
   min_quantity: 0.0001, min_notional_usdt: 2
 }));
 
-function runsForQuotes(rows) {
+function runsForQuotes(rows, specs = contractSpecsHistory) {
   return rows.filter(row => row.symbol === symbol)
     .sort((a, b) => a.collected_at - b.collected_at)
-    .map((quote, index) => ({
-      run_id: "test-run-" + index,
-      started_at: quote.collected_at - 10,
-      completed_at: quote.collected_at + 10,
-      status: "success",
-      candles_seen: 54,
-      quotes_seen: 1,
-      contract_specs_seen: 1,
-      contract_specs_history_seen: 1,
-      error: null
-    }));
+    .map((quote, index) => {
+      const start = quote.collected_at - 10;
+      const end = quote.collected_at + 10;
+      const hasSpec = specs.some(spec => spec.symbol === symbol &&
+        spec.collected_at >= start && spec.collected_at <= end);
+      return {
+        run_id: "test-run-" + index,
+        started_at: start,
+        completed_at: end,
+        status: "success",
+        candles_seen: 54,
+        quotes_seen: 1,
+        contract_specs_seen: hasSpec ? 1 : 0,
+        contract_specs_history_seen: hasSpec ? 1 : 0,
+        error: null
+      };
+    });
 }
 function buildReport(dataset, holdoutStart) {
   return buildChronologicalHoldoutReport({
     ...dataset,
-    collectionRuns: dataset.collectionRuns ?? runsForQuotes(dataset.quotes ?? quotes)
+    collectionRuns: dataset.collectionRuns ??
+      runsForQuotes(dataset.quotes ?? quotes, dataset.contractSpecsHistory ?? contractSpecsHistory)
   }, holdoutStart);
 }
 
@@ -163,7 +170,7 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [{
-    ...contractSpecsHistory[0], collected_at: boundary - 6 * 60_000
+    ...contractSpecsHistory[54], collected_at: boundary - 6 * 60_000
   }]
 }, boundary), /fresh valid contract metadata/);
 assert.throws(() => buildReport({
@@ -250,12 +257,17 @@ const sparseHoldoutQuotes = [
   })
 ];
 assert.throws(() => buildReport({
-  m1Candles, m5Candles, quotes: sparseHoldoutQuotes, contractSpecsHistory
+  m1Candles, m5Candles, quotes: sparseHoldoutQuotes,
+  contractSpecsHistory: contractSpecsHistory.filter(spec =>
+    sparseHoldoutQuotes.some(quote => quote.collected_at === spec.collected_at))
 }, boundary), /holdout window has insufficient M1 candle\/quote coverage/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.filter(row => row.collected_at < boundary).slice(0, 59).concat(quotes.filter(row => row.collected_at >= boundary)),
-  contractSpecsHistory
+  contractSpecsHistory: contractSpecsHistory.filter(spec =>
+    quotes.filter(row => row.collected_at < boundary).slice(0, 59)
+      .concat(quotes.filter(row => row.collected_at >= boundary))
+      .some(quote => quote.collected_at === spec.collected_at))
 }, boundary), /development window requires at least 60 quote snapshots/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
@@ -312,6 +324,20 @@ assert.equal(report.sourceReconciliation.reconciledQuoteSnapshots, quotes.length
 assert.equal(report.sourceReconciliation.successfulRuns, quotes.length);
 assert.equal(report.sourceReconciliation.contractSpecsPersistedRuns, quotes.length);
 assert.equal(report.sourceReconciliation.contractSpecsHistoryPersistedRuns, quotes.length);
+assert.equal(report.sourceReconciliation.reconciledContractSpecHistoryRows, contractSpecsHistory.length);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: contractSpecsHistory.slice(1),
+  collectionRuns: runsForQuotes(quotes)
+}, boundary), /collection run contract metadata history count does not match persisted rows/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: [...contractSpecsHistory, {
+    ...contractSpecsHistory[0], collected_at: contractSpecsHistory[0].collected_at + 30
+  }],
+  collectionRuns: runsForQuotes(quotes)
+}, boundary), /multiple contract metadata rows match one collection run/);
+
 assert.equal(report.sourceReconciliation.development.contractSpecsHistoryPersistedRuns, 60);
 assert.equal(report.sourceReconciliation.holdout.contractSpecsHistoryPersistedRuns, 60);
 assert.throws(() => buildChronologicalHoldoutReport({
