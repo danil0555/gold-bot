@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-const source = await readFile(new URL("./src/index.js", import.meta.url), "utf8");
-const mod = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
+import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } from "./src/index.js";
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
@@ -47,7 +44,11 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
-assert.equal((await health.json()).mode, "scheduled-read-only");
-const missing = await worker.fetch(new Request("https://collector.example/"));
+assert.equal((await health.json()).mode, "scheduled-read-only-paper");
+const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
+assert.equal(stateUnavailable.status, 503);
+const preflight = await worker.fetch(new Request("https://collector.example/api/paper/state", { method: "OPTIONS" }));
+assert.equal(preflight.status, 204);
+const missing = await worker.fetch(new Request("https://collector.example/"), {});
 assert.equal(missing.status, 404);
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
