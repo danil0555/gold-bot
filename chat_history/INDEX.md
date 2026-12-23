@@ -24,3 +24,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-23-gold-scalper-preview-integration.md` — records successful static-only Pages publication (Actions run 51428776735), exact URLs/artifact/commit, no Worker/D1 deployment, and observation-only UI limitations.
 
 - `chat_history/2026-12-23-gold-scalper-input-symbol-validation.md` — follow-up: per-run reconciliation of collection_runs to quote and contract-history rows, stale/missing metadata fixtures, run interval/gap validation, and exact-head CI pending status.
+
+- `chat_history/2026-12-23-gold-scalper-preview-integration.md` — includes holdout v3 source-run/metadata reconciliation, 90-second quote continuity, persistence-time coverage, and exact Collector CI evidence.
