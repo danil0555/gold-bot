@@ -317,3 +317,13 @@
 - Конфигурационный commit: `277888a272d509d0632a97119bcc3424a6b93745`.
 - Создание D1 само по себе не запускает сбор. Требуются применение migration `miniapp/gold-collector/migrations/0001_init.sql`, отдельная проверка/настройка deployment credentials и явный ручной deploy Worker. До успешного deploy и проверки записей в D1 сбор НЕ считается активным.
 - Перед deploy подтвердить, что база действительно создана в EU jurisdiction (а не только выбран регион размещения); если настройка не подтверждена, не заявлять EU residency.
+
+
+### Реализация локального shadow forecast UI — 2026-12-23
+- PR #279 merged into `research/telegram-mini-app` at `ac08b0ed44521bf1cbb165587868579df9a50b37`. Exact-head checks on feature SHA `46c8a9486b16c52f44e32aed0fff360677eb794b`: Mini App Chromium/mobile WebKit #51298024592 success; read-only API #51298024390 success; collector source #51298024777 success.
+- В GOLD UI добавлена пятиминутная лента directional shadow forecasts (LONG/SHORT/NEUTRAL), local history, TP/SL reference levels and directional hit rate. No trade execution or PnL is shown.
+- Anti-lookahead: analysis only from closed 1m candles; one forecast per UTC 5m slot; missed boundary is skipped, never backdated. Outcome waits for five complete future 1m candles; missing candle window becomes DATA_GAP and is excluded from hit rate. SL wins ties when TP and SL occur in the same bar.
+- Browser localStorage retains up to 200 records on this device only; generation runs only while GOLD page is open. No server-side background forecast service yet.
+- Added mobile/desktop browser checks for GOLD quote panel and forecast UI. Browser fixture uses synthetic data only; it does not validate live BingX GOLD contract.
+- Release path is one manually approved workflow: deploy read-only market proxy, then publish allowlisted static assets only. No automatic deploy on merge.
+- Remaining: manual release; verify live `NCCOGOLD2USD-USDT` contract metadata, fresh 1m candles and Bid/Ask; only then connect the existing paper ledger/execution modules with contract size, precision, fees and slippage. Do not enable live orders or call forecasts profitable.
