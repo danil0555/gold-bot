@@ -16,7 +16,7 @@ const candles = Array.from({length: 80}, (_, i) => {
   };
 });
 const quote = {
-  bid: 2015.9, ask: 2016.1,
+  bid: 2016.09, ask: 2016.1,
   observed_at: slot + 400, collected_at: slot + 500
 };
 const specs = {
@@ -24,7 +24,9 @@ const specs = {
   taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5, collected_at: slot
 };
 
-assert.equal(isFreshPaperQuote(quote, slot + 1000), true);
+assert.equal(isFreshPaperQuote(quote, slot + 1000, 90_000, 0.05), true);
+assert.equal(isFreshPaperQuote({...quote, ask: 2016.2}, slot + 1000, 90_000, 0.05), false,
+  "wide spreads must block paper execution");
 assert.equal(isFreshPaperQuote({...quote, collected_at: slot - 100_000}, slot + 1000), false);
 assert.equal(isFreshPaperQuote({...quote, observed_at: slot + 30_000}, slot + 1000), false);
 
