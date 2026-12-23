@@ -1,4 +1,5 @@
 import { runShadowEngine } from "./shadow-engine.js";
+import { getPaperSnapshot } from "./paper-store.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
@@ -8,8 +9,8 @@ const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
 
-function response(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+function response(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders } });
 }
 async function bingx(url) {
   const controller = new AbortController();
@@ -146,10 +147,42 @@ async function collect(env) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method !== "GET" || url.pathname !== "/health") return response({ error: "not_found" }, 404);
-    return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-shadow-paper-only", symbol: SYMBOL, writes: "separate D1 research database only; no exchange orders" });
+    const origin = request.headers.get("Origin") || "";
+    const cors = origin === "https://danil0555.github.io" ? {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Accept",
+      "Access-Control-Max-Age": "600",
+      "Vary": "Origin"
+    } : { "Vary": "Origin" };
+    if (request.method === "OPTIONS") {
+      if (url.pathname !== "/api/v1/paper/snapshot" || !cors["Access-Control-Allow-Origin"]) {
+        return response({ error: "cors_origin_not_allowed" }, 403);
+      }
+      return new Response(null, { status: 204, headers: cors });
+    }
+    if (request.method === "GET" && url.pathname === "/health") {
+      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-shadow-paper-only", symbol: SYMBOL, writes: "separate D1 research database only; no exchange orders" }, 200, cors);
+    }
+    if (request.method === "GET" && url.pathname === "/api/v1/paper/snapshot") {
+      try {
+        const requestedLimit = Number(url.searchParams.get("limit") || 30);
+        const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, Math.trunc(requestedLimit))) : 30;
+        const snapshot = await getPaperSnapshot(env?.GOLD_RESEARCH_DB, { forecastLimit: limit, tradeLimit: limit });
+        return response({
+          service: "gold-scalper-paper-ledger",
+          mode: "read-only",
+          symbol: SYMBOL,
+          generatedAt: Date.now(),
+          ...snapshot
+        }, 200, cors);
+      } catch {
+        return response({ error: "paper_ledger_not_initialized" }, 503, cors);
+      }
+    }
+    return response({ error: "not_found" }, 404, cors);
   },
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil((async () => {
