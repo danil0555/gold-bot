@@ -5,7 +5,7 @@ const IS_LOCAL_PREVIEW=["localhost","127.0.0.1"].includes(location.hostname);
 const PAPER_API=IS_LOCAL_PREVIEW?"":(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT"; // Candidate from BingX contract metadata research; verified against live contract endpoint before use.
 const $=s=>document.querySelector(s),canvas=$("#chart"),ctx=canvas.getContext("2d");
-let candles=[],interval="1m",displayedInterval="1m",candleRequestId=0,analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null,visibleCandleCount=150,pinchStart=null;
+let candles=[],interval="1m",displayedInterval="1m",candleRequestId=0,analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null,visibleCandleCount=150,pinchStart=null,chartForecast=null;
 const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(n):"—";
 async function get(path){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"HTTP "+r.status);return j;}finally{clearTimeout(timeout);}}
 function setQuality(name,state){const el=[...$(".quality").children].find(x=>x.textContent.startsWith(name));if(!el)return;el.className=state==="OK"?"good":state==="ОШИБКА"?"bad":"warn";el.textContent=name+": "+state;}
@@ -19,6 +19,7 @@ function renderForecastStream(){
     const resolved=resolveDirectionalForecasts({candles,now:Date.now(),storage});
     const created=interval==="1m"?createDirectionalForecast({candles,analysis,now:Date.now(),storage}):{ok:false,reason:"SELECT_1M_TIMEFRAME"};
     const rows=(created.rows||resolved.rows||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);
+    chartForecast=rows.find(f=>f.status==="PENDING"&&f.side!=="NEUTRAL"&&Number(f.expiresAt)>Date.now()&&[f.referencePrice,f.takeProfit,f.stopLoss].every(Number.isFinite))||null;
     const stats=summarizeForecasts(rows);
     $("#forecast-total").textContent=String(stats.total);
     $("#forecast-resolved").textContent=String(stats.resolved);
@@ -65,10 +66,12 @@ function draw(){
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
   const pad={l:12,r:82,t:42,b:show.volume?76:42},plotH=h-pad.t-pad.b,plotW=w-pad.l-pad.r,plotRight=pad.l+plotW,plotBottom=pad.t+plotH;
-  const rows=candles.slice(-visibleCandleCount),hi=Math.max(...rows.map(x=>x.high)),lo=Math.min(...rows.map(x=>x.low)),extra=(hi-lo)*.09||Math.max(1,hi*.001),max=hi+extra,min=lo-extra;
-  const y=v=>pad.t+(max-v)/(max-min)*plotH,x=i=>pad.l+(i+.5)*plotW/rows.length;
-  canvas.dataset.visibleCandles=String(rows.length);
-  const candleWidth=Math.max(2,Math.min(11,plotW/rows.length*.64));
+  const rows=candles.slice(-visibleCandleCount),projection=chartForecast&&chartForecast.expiresAt>Date.now()?chartForecast:null;
+  const levels=projection?[projection.referencePrice,projection.takeProfit,projection.stopLoss]:[];
+  const hi=Math.max(...rows.map(x=>x.high),...levels),lo=Math.min(...rows.map(x=>x.low),...levels),extra=(hi-lo)*.09||Math.max(1,hi*.001),max=hi+extra,min=lo-extra;
+  const y=v=>pad.t+(max-v)/(max-min)*plotH,candlePlotW=plotW*.78,x=i=>pad.l+(i+.5)*candlePlotW/rows.length,projectionLeft=pad.l+candlePlotW,projectionRight=plotRight;
+  canvas.dataset.visibleCandles=String(rows.length);canvas.dataset.lastCandleX=String(x(rows.length-1));canvas.dataset.projectionWidth=String(projectionRight-projectionLeft);
+  const candleWidth=Math.max(2,Math.min(11,candlePlotW/rows.length*.64));
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#0c1724");bg.addColorStop(1,"#08111b");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   ctx.font="10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textBaseline="middle";
   // Price grid and right-hand price scale.
@@ -84,6 +87,26 @@ function draw(){
     ctx.beginPath();ctx.setLineDash([2,5]);ctx.strokeStyle="#1c2b3d";ctx.moveTo(xx,pad.t);ctx.lineTo(xx,plotBottom);ctx.stroke();ctx.setLineDash([]);
     const label=displayedInterval==="4h"?stamp.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"})+" "+stamp.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):stamp.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
     ctx.fillStyle="#91a2b7";ctx.textAlign="center";ctx.fillText(label,Math.max(24,Math.min(w-24,xx)),plotBottom+17);
+  }
+  // Reserve a dedicated right-hand projection lane; never crowd the latest candle against the edge.
+  ctx.fillStyle="rgba(214,182,110,.035)";ctx.fillRect(projectionLeft,pad.t,projectionRight-projectionLeft,plotH);
+  ctx.setLineDash([3,5]);ctx.strokeStyle="rgba(214,182,110,.28)";ctx.beginPath();ctx.moveTo(projectionLeft,pad.t);ctx.lineTo(projectionLeft,plotBottom);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9aa9b9";ctx.font="bold 8px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textAlign="left";ctx.fillText("ПРОЕКЦИЯ",projectionLeft+5,pad.t+10);
+  if(projection){
+    const long=projection.side==="LONG",entryY=y(projection.referencePrice),tpY=y(projection.takeProfit),slY=y(projection.stopLoss),zoneX=projectionLeft+2,zoneW=Math.max(0,projectionRight-zoneX-2);
+    const targetTop=Math.min(entryY,tpY),targetHeight=Math.max(2,Math.abs(entryY-tpY)),stopTop=Math.min(entryY,slY),stopHeight=Math.max(2,Math.abs(entryY-slY));
+    ctx.fillStyle="rgba(66,223,173,.19)";ctx.fillRect(zoneX,targetTop,zoneW,targetHeight);
+    ctx.fillStyle="rgba(255,117,132,.19)";ctx.fillRect(zoneX,stopTop,zoneW,stopHeight);
+    ctx.setLineDash([5,4]);ctx.lineWidth=1.15;
+    ctx.strokeStyle="#42dfad";ctx.beginPath();ctx.moveTo(projectionLeft,tpY);ctx.lineTo(plotRight,tpY);ctx.stroke();
+    ctx.strokeStyle="#ff7584";ctx.beginPath();ctx.moveTo(projectionLeft,slY);ctx.lineTo(plotRight,slY);ctx.stroke();
+    ctx.strokeStyle="#e7c77f";ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(projectionLeft,entryY);ctx.lineTo(plotRight,entryY);ctx.stroke();ctx.setLineDash([]);
+    ctx.font="bold 9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textAlign="left";
+    ctx.fillStyle="#8ce8c4";ctx.fillText("TP "+fmt(projection.takeProfit),projectionLeft+5,Math.max(pad.t+23,Math.min(plotBottom-24,tpY+(long?10:-10))));
+    ctx.fillStyle="#ff9ca5";ctx.fillText("SL "+fmt(projection.stopLoss),projectionLeft+5,Math.max(pad.t+23,Math.min(plotBottom-12,slY+(long?-10:10))));
+    ctx.fillStyle="#e7c77f";ctx.fillText((long?"LONG":"SHORT")+" · ENTRY",projectionLeft+5,Math.max(pad.t+23,Math.min(plotBottom-12,entryY-10)));
+  }else{
+    ctx.fillStyle="#68798d";ctx.font="9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textAlign="left";ctx.fillText("НЕТ АКТИВНОГО",projectionLeft+5,pad.t+27);ctx.fillText("SHADOW",projectionLeft+5,pad.t+39);
   }
   // Volume sub-panel.
   if(show.volume){

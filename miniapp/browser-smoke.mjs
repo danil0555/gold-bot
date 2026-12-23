@@ -172,6 +172,8 @@ try{
       return {before,after,touchAction:getComputedStyle(el).touchAction,hasCrosshair:!!document.querySelector("#chart-hover")};
     });
     if(pinchState.after>=pinchState.before||pinchState.touchAction!=="none"||pinchState.hasCrosshair)throw new Error("GOLD pinch zoom/crosshair contract failed: "+JSON.stringify(pinchState));
+    const chartGeometry=await page.locator("#chart").evaluate(el=>({lastCandleX:Number(el.dataset.lastCandleX),projectionWidth:Number(el.dataset.projectionWidth),width:el.getBoundingClientRect().width}));
+    if(!(chartGeometry.lastCandleX<chartGeometry.width*.78&&chartGeometry.projectionWidth>chartGeometry.width*.12))throw new Error("GOLD chart did not reserve a right-side trade projection lane: "+JSON.stringify(chartGeometry));
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
     if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
     await page.locator('[data-layer="ema50"]').check();
