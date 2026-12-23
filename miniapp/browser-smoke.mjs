@@ -141,7 +141,7 @@ try{
     const price=await page.locator("#last-price").textContent();
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
-    if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
+    if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));\n    for(const id of ["market-structure","market-event","scenario-summary"])if(!(await page.locator("#"+id).count()))throw new Error("GOLD market map element is missing: "+id);\n    for(const layer of ["levels","structure","scenario"])if(!(await page.locator(`[data-layer="${layer}"]`).isChecked()))throw new Error("GOLD default market overlay is not enabled: "+layer);\n    const scenarioText=await page.locator("#scenario-summary").textContent();if(!scenarioText)throw new Error("GOLD scenario explanation is empty");
     const chartActions=await page.locator("#chart-zoom-in,#chart-zoom-out,#chart-reset,#chart-collapse").count();
     if(chartActions!==4)throw new Error("GOLD chart controls are incomplete: "+chartActions);
     await page.locator("#chart-zoom-in").click();
