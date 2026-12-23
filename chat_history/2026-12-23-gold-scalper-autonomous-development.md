@@ -473,3 +473,12 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Post-merge static Pages build #51461691346 SUCCESS: live GOLD contract/fresh M1 verification, static-only assembly and Pages artifact upload passed.
 - Redundant post-merge browser run #51461691315 remained at browser installation step. The identical application code already passed the exact-head PR browser suite; no application code changed after that suite.
 - User's prior explicit approval to publish only the static read-only Mini App remains applicable. This checkpoint carries `[publish-approved-gold-preview]` to trigger the static-only Pages workflow. It does NOT approve Worker/collector deployment, D1 migration 0003, paper-cycle activation, full-stack/manual deployment, production bot changes or real exchange orders.
+
+
+## 2026-12-24 — pinch zoom fix published to GitHub Pages
+- Static-only Pages workflow #51461834776 completed SUCCESS on publication checkpoint `4e6fc2b95a024b334646a7c7e67b0d7a79d009de`: https://github.com/danil0555/gold-bot/actions/runs/51461834776
+- Build job #159028860000 SUCCESS: live GOLD contract identity and fresh M1 checks passed; static Mini App/GOLD-only assembly passed; Pages artifact upload passed.
+- Publish job #159029024844 SUCCESS: `Publish approved static-only preview` completed. Updated public URL: https://danil0555.github.io/gold-bot/gold/.
+- Application changes are in merge SHA `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`; exact PR-head validation #51461450860 passed Chromium and mobile WebKit, API #51461450859 passed, static build #51461450881 passed. Post-merge duplicate browser run #51461691315 remained slow at browser installation; this did not change the already-green exact-head result or static publication gate.
+- Only static GitHub Pages publication occurred. Full-stack/manual workflow #51461786787 skipped publish/deploy jobs; collector deployment #51461786948 skipped. No Worker deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+- User acceptance check: reopen https://danil0555.github.io/gold-bot/gold/ inside Telegram on iPhone. The chart should no longer show a crosshair/hover tooltip; pinch outward should zoom in and pinch inward should zoom out. If Telegram retains the old asset, fully close and reopen the Mini App once to refresh its webview cache.
