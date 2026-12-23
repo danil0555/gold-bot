@@ -198,3 +198,24 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Reviewed `0003_paper_ledger.sql`, `paper-cycle.js`, `paper-store.js`, and collector README. The ledger records a 100 USDT initial balance and 10 USDT fixed position notional; README explicitly says no leverage. It does not define 10 USDT as margin/collateral. Close transaction adds full net PnL to `balance_usdt`, whose schema check requires non-negative balance. An extreme adverse SHORT result below zero would make the D1 transaction fail/roll back, potentially leaving the trade OPEN and account reservation held.
 - Do not silently clamp balance to zero, delete the CHECK, or invent an exchange-style liquidation rule. The account-level loss/capital policy must be explicit first. Proposed interpretations to decide: (A) full 100 USDT account equity backs the 10 USDT notional, with account bankruptcy handling; (B) 10 USDT is isolated collateral and losses are capped to that reserve. The current specification supports neither isolated-margin assumption nor leveraged liquidation. User has not selected a model; implementation is intentionally unchanged.
 - No code, production settings, Cloudflare resources, remote D1 migrations, Worker deployment, Pages, secrets, main/FadeHost, private API or real orders changed in this session.
+
+
+## 2026-12-23 — Mini App LONG/SHORT shadow signals unlocked
+
+User explicitly approved enabling both LONG and SHORT outputs for testing before the overall project is complete, with no intention to trade on them yet. This is a shadow-observation requirement, not permission for real or simulated orders.
+
+Implemented on `research/telegram-mini-app`:
+- `miniapp/gold/forecast-stream.js`: removed the fixed ±0.20 directional cutoff. Every finite non-zero technical composite now emits LONG (positive) or SHORT (negative); exact zero/invalid score remains NEUTRAL. Forecast model version is `technical-bias-shadow-v2`; records carry `mode: SHADOW_TEST_ONLY` and `execution: NOT_SIMULATED`.
+- `miniapp/gold/forecast-stream.test.mjs`: added checks for weak positive/negative scores, zero, invalid score, and shadow-only metadata.
+- `miniapp/gold/index.html`: removed the OOS lock message and clearly labels the feature as experimental, uncalibrated, and non-trading.
+
+Commits (sequential, all on the research branch):
+- `35037ee98fd7fb3d1d65f0a0ae45a0761f72938a` — directional shadow logic.
+- `7a6015efddaa0a8519a5ab0ba227bb5538613eb1` — tests.
+- `0567b20cc8a8b32d7af4fc548fa3baa38439ab7e` — UI unlock and disclosures.
+
+Validation run #51430971896 was created for exact HEAD `0567b20c`; it was queued at the last status check, not yet passed. Static Pages publication has not yet been triggered for this change.
+
+Important limitations: forecasts are created only at five-minute UTC slots from at least 55 fresh, closed 1-minute candles, with a 30-second creation grace. History remains in browser localStorage, not a durable server ledger; there is no Telegram push delivery from this local stream. This change does not enable main bot notifications, Worker/D1 deployment, virtual ledger execution, or any real exchange orders. Production `main`, FadeHost and real-trading settings remain untouched.
+
+Next: wait for exact-head validation #51430971896; fix any failures; publish the static-only GOLD preview after checks pass; then verify the actual Telegram Mini App displays the unlocked shadow stream. Continue the separate durable server ledger and Telegram delivery integration afterward.
