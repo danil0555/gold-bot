@@ -68,7 +68,14 @@ $("#fullscreen").addEventListener("click",enterFullscreen);$("#exit-fullscreen")
 
 async function loadPaperLedger(){
   const status=$("#paper-status"),active=$("#paper-active"),history=$("#paper-history");
-  if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
+  if(!PAPER_API){
+    status.textContent="НЕ РАЗВЁРНУТ";
+    status.className="tag warn";
+    active.textContent="Постоянный серверный баланс и журнал пока не подключены. Сейчас доступны публичные рыночные данные и локальный анализ; D1/Worker будут включены после отдельной проверки.";
+    history.textContent="История виртуальных сделок на сервере пока не ведётся.";
+    $("#paper-balance").textContent=$("#paper-pnl").textContent=$("#paper-closed").textContent=$("#paper-hit-rate").textContent="—";
+    return;
+  }
   try{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
     let response,data;
