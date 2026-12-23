@@ -105,13 +105,15 @@ assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutatio
 
 const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
-assert.equal(historyParams.m1After, 879999);
-assert.equal(historyParams.m5After, 879999);
+assert.equal(historyParams.m1After, 819999);
+assert.equal(historyParams.m5After, 579999);
 assert.equal(historyParams.quotesAfterCollectedAt, 879999);
 assert.equal(historyParams.specsAfter, 879999);
-assert.equal(historyParams.runsAfter, 879999);
+assert.equal(historyParams.runsAfter, 789999);
 assert.equal(historyParams.runFrom, 880000);
-assert.equal(historyParams.runQueryFrom, 1);
+assert.equal(historyParams.runQueryFrom, 790000);
+assert.equal(historyParams.m1From, 820000);
+assert.equal(historyParams.m5From, 580000);
 assert.equal(historyParams.limit, 1);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
   /cannot exceed 90 days/);
@@ -124,12 +126,12 @@ assert.throws(() => parseHistoryExportParams(new URL(
 
 const historyRows = {
   m1: [
-    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 900000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 960001 },
-    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1200000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1260001 }
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 840000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 900000 },
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1140000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1200000 }
   ],
   m5: [
-    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 1000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1010 },
-    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 2000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 2010 }
+    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 600000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 900000 },
+    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 900000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1200000 }
   ],
   quotes: [
     { symbol: "NCCOGOLD2USD-USDT", observed_at: 899990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 900000 },
@@ -140,7 +142,7 @@ const historyRows = {
     { symbol: "NCCOGOLD2USD-USDT", collected_at: 1200000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
   ],
   runs: [
-    { run_id: "r1", started_at: 900000, completed_at: 900010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
+    { run_id: "r1", started_at: 879990, completed_at: 900010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
     { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
   ]
 };
@@ -179,12 +181,14 @@ assert.deepEqual(exportedHistory.returnedCounts, {
   m1Candles: 1, m5Candles: 1, quotes: 1, contractSpecsHistory: 1, collectionRuns: 1
 });
 assert.ok(Object.values(exportedHistory.hasMore).every(Boolean), "each table exposes its own pagination state");
-assert.equal(exportedHistory.nextCursor.m1After, 900000);
+assert.equal(exportedHistory.nextCursor.m1After, 840000);
 assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 900000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
-assert.equal(exportedHistory.range.sourceLookbackFrom, 1);
-assert.equal(exportedHistory.range.sourceRunLookbackFrom, 1);
+assert.equal(exportedHistory.range.sourceLookbackFrom, 880000);
+assert.equal(exportedHistory.range.sourceRunLookbackFrom, 790000);
+assert.equal(exportedHistory.range.m1WarmupFrom, 820000);
+assert.equal(exportedHistory.range.m5WarmupFrom, 580000);
 assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("EXISTS (SELECT 1 FROM gold_quotes")),
   "history export includes successful runs crossing the source lookback boundary");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
