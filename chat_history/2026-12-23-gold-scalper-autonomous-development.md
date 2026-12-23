@@ -319,3 +319,10 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - The earlier PR #308 exact-head run #51451075592 is green, but that validates the CI image/workflow and not the new ledger regression. The missing live proxy smoke step is explicitly recorded.
 - Remaining blocker unchanged: the schema rejects negative balances, so a close whose loss exceeds remaining equity rolls back. The intended virtual-account deficit, margin, liquidation and maximum-loss policy remains undefined. Do not change schema or invent policy; do not activate D1 paper cycle or deploy migration 0003.
 - Next: arrange an exact-head collector test run for `ca4eed1b9ca5430a385bd8b88cc0862aa6c1d4c5` (or reproduce the same test locally in a controlled environment), then continue testing state transitions and balance/event atomicity. Keep PR #308 open/unmerged pending its separate Cloudflare preview assessment.
+
+
+## 2026-12-24 — additional D1 close-batch failure test
+- Added a second adversarial case on test branch `test/paper-ledger-close-batch-rollback`, commit `7894f6458940ca289edc641c3d613764078a7a3f`: inject a failure after the trade row is changed to CLOSED but before the account update, then assert the transaction restores OPEN status, unchanged balance and no close event.
+- Opened PR #312 against `research/telegram-mini-app`: https://github.com/danil0555/gold-bot/pull/312. It is test-only and unmerged. At the time of this checkpoint, GitHub had not returned any workflow runs or combined status checks for the exact head; do not treat the test as CI-passed.
+- The previous adverse-loss regression remains on the base branch at `ca4eed1b9ca5430a385bd8b88cc0862aa6c1d4c5`; PR #311 was closed unmerged because it contained no commits beyond the already-updated base.
+- No D1 migration, Worker deployment, Pages publication, main/FadeHost/production DB change or real trading. Account-deficit policy remains unresolved and is not changed by these tests.
