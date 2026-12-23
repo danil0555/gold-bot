@@ -41,7 +41,10 @@ assert.equal(result.trades[0].exitReason,"TP",
 assert.equal(result.trades[0].ambiguousBarrier,false,
   "the pre-entry candle crossing both barriers must be excluded");
 assert.equal(result.executionEvidence,"RECORDED_ONE_MINUTE_BID_ASK_SNAPSHOT_PROXY");
-assert.ok(result.trades[0].grossPnlUsdt > 0);\nassert.ok(result.trades[0].netPnlUsdt < 0,\n  "fees and provisional slippage can exceed a small gross target; report net loss rather than gross TP success");\nassert.ok(Math.abs(result.trades[0].netPnlUsdt - (result.trades[0].grossPnlUsdt - result.trades[0].costsUsdt)) < 1e-10);
+assert.ok(result.trades[0].grossPnlUsdt > 0);
+assert.ok(result.trades[0].netPnlUsdt < 0,
+  "fees and provisional slippage can exceed a small gross target; report net loss rather than gross TP success");
+assert.ok(Math.abs(result.trades[0].netPnlUsdt - (result.trades[0].grossPnlUsdt - result.trades[0].costsUsdt)) < 1e-10);
 
 assert.throws(() => validateReplayFixture({...fixture,symbol:"BTC-USDT"}), /unsupported replay symbol/);
 assert.throws(() => validateReplayFixture({...fixture,quotes:[...fixture.quotes,...fixture.quotes]}), /unique and chronological/);
