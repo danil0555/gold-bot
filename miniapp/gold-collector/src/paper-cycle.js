@@ -131,11 +131,24 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
   };
 }
 
-export function findPaperBarrierTrigger(trade, candles) {
+export function findPaperBarrierTrigger(trade, candles, now = Number(trade?.filled_at)) {
   if (!trade || !Array.isArray(candles)) return null;
   const side = trade.side;
-  const afterEntry = candles.filter(c => Number(c.open_time) + 60_000 > Number(trade.filled_at));
-  for (const candle of afterEntry) {
+  const filledAt = Number(trade.filled_at);
+  const afterEntry = candles.filter(c => Number(c.open_time) + 60_000 > filledAt);
+  if (!afterEntry.length) {
+    return Number.isFinite(now) && now - filledAt > 60_000
+      ? { reason: "DATA_GAP", candleOpenTime: null, ambiguous: false } : null;
+  }
+  const expectedFirstOpen = Math.floor(filledAt / 60_000) * 60_000;
+  if (Number(afterEntry[0].open_time) !== expectedFirstOpen) {
+    return { reason: "DATA_GAP", candleOpenTime: Number(afterEntry[0].open_time), ambiguous: false };
+  }
+  for (let i = 0; i < afterEntry.length; i++) {
+    const candle = afterEntry[i];
+    if (i > 0 && Number(candle.open_time) - Number(afterEntry[i - 1].open_time) !== 60_000) {
+      return { reason: "DATA_GAP", candleOpenTime: Number(candle.open_time), ambiguous: false };
+    }
     const high = Number(candle.high), low = Number(candle.low);
     const stopHit = side === "LONG" ? low <= Number(trade.stop_loss) : high >= Number(trade.stop_loss);
     const targetHit = side === "LONG" ? high >= Number(trade.take_profit) : low <= Number(trade.take_profit);
@@ -247,7 +260,7 @@ export async function runPaperCycle(db, now = Date.now()) {
       }
     }
   } else if (active?.status === "OPEN" && fresh) {
-    const trigger = findPaperBarrierTrigger(active, candles);
+    const trigger = findPaperBarrierTrigger(active, candles, now);
     const timedOut = now >= Number(active.timeout_at);
     if (trigger || timedOut) {
       const reason = trigger?.reason ?? "TIME_EXIT";
