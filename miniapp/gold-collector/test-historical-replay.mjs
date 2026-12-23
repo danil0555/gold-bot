@@ -82,7 +82,7 @@ assert.ok(replay.trades[0].feesUsdt > 0);
 assert.ok(replay.trades[0].slippageUsdt > 0);
 assert.ok(replay.performance.finalBalanceUsdt < 100);
 assert.ok(replay.performance.realizedMaxDrawdownUsdt > 0);
-assert.equal(replay.performance.netProfitFactor, null, "net profit factor is undefined when the sample has no net winning trades");
+assert.equal(replay.performance.netProfitFactor, 0, "net profit factor is zero when the sample has losses but no net winning trades");
 assert.ok(replay.counts.quoteGapsOver90s === 0);
 assert.ok(replay.limitations.some(item => item.includes("one-minute quote snapshots")));
 
