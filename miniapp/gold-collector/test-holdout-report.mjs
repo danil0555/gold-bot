@@ -160,6 +160,32 @@ assert.throws(() => buildChronologicalHoldoutReport({
   contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
 }, boundary), /normalized contract metadata row is invalid/);
 
+// Conflicting duplicate candle/spec keys must fail closed instead of making
+// the replay depend on input ordering or silently choosing one row.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: [...m1Candles, { ...m1Candles[0], close: m1Candles[0].close + 1 }],
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /duplicate normalized candle timestamp/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles: [...m5Candles, { ...m5Candles[0], volume: m5Candles[0].volume + 1 }],
+  quotes, contractSpecsHistory
+}, boundary), /duplicate normalized candle timestamp/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: [...contractSpecsHistory, {
+    ...contractSpecsHistory[0], contract_size: contractSpecsHistory[0].contract_size + 1
+  }]
+}, boundary), /duplicate normalized contract metadata timestamp/);
+
+// Unique timestamp keys make output independent of JSON row order.
+const shuffledReport = buildChronologicalHoldoutReport({
+  m1Candles: [...m1Candles].reverse(),
+  m5Candles: [...m5Candles].reverse(),
+  quotes: [...quotes].reverse(),
+  contractSpecsHistory: [...contractSpecsHistory].reverse()
+}, boundary);
+assert.deepEqual(shuffledReport, report);
+
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
 const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
 try {
