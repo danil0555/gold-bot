@@ -70,8 +70,9 @@ export async function recordPaperForecast(db, input) {
 
   const statements = [
     db.prepare(
-      "INSERT INTO paper_forecasts (forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json) VALUES (?, ?, ?, ?, CASE WHEN ? = 0 THEN 'NO_TRADE' WHEN EXISTS (SELECT 1 FROM paper_trades WHERE status IN " + ACTIVE + ") THEN 'OBSERVATION_ONLY' ELSE 'PENDING_ENTRY' END, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(id, createdAt, expiresAt, side, tradeAllowed ? 1 : 0, statusReason,
+      "INSERT INTO paper_forecasts (forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json) VALUES (?, ?, ?, ?, CASE WHEN ? = 0 THEN 'NO_TRADE' WHEN NOT EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND balance_usdt >= position_notional_usdt) THEN 'NO_TRADE' WHEN EXISTS (SELECT 1 FROM paper_trades WHERE status IN " + ACTIVE + ") THEN 'OBSERVATION_ONLY' ELSE 'PENDING_ENTRY' END, CASE WHEN ? = 0 THEN ? WHEN NOT EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND balance_usdt >= position_notional_usdt) THEN 'INSUFFICIENT_PAPER_BALANCE' WHEN EXISTS (SELECT 1 FROM paper_trades WHERE status IN " + ACTIVE + ") THEN CASE WHEN EXISTS (SELECT 1 FROM paper_trades WHERE status IN " + ACTIVE + " AND side != ?) THEN 'OPPOSITE_FORECAST_WHILE_ACTIVE' ELSE 'ONE_ACTIVE_TRADE_LIMIT' END ELSE NULL END, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(id, createdAt, expiresAt, side, tradeAllowed ? 1 : 0, ACCOUNT_ID,
+      tradeAllowed ? 1 : 0, statusReason, ACCOUNT_ID, side,
       entryMin, entryMax, takeProfit, stopLoss, modelVersion, score,
       input.sourceM1OpenTime ?? null, input.sourceM5OpenTime ?? null,
       input.sourceQuoteObservedAt ?? null, payload),
