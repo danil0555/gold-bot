@@ -13,6 +13,7 @@ on:
       - ".github/workflows/miniapp-validation.yml"
       - ".github/workflows/miniapp-pages.yml"
       - ".github/workflows/miniapp-worker-deploy.yml"
+      - ".github/workflows/gold-scalper-static-pages.yml"
   pull_request:
     paths:
       - "miniapp/**"
@@ -119,6 +120,7 @@ jobs:
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-scalper-static-pages.yml")'
           python - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
@@ -144,6 +146,8 @@ jobs:
           deploy = Path(".github/workflows/miniapp-pages.yml").read_text()
           worker_deploy = Path(".github/workflows/miniapp-worker-deploy.yml").read_text()
           deploy_doc = (root / "DEPLOYMENT.md").read_text()
+          gold_preview = Path(".github/workflows/gold-scalper-static-pages.yml").read_text()
+          ruby_preview = Path(".github/workflows/gold-scalper-static-pages.yml")
           class Check(HTMLParser):
               pass
           Check().feed(html)
@@ -152,16 +156,17 @@ jobs:
           gold_html = (root / "gold/index.html").read_text()
           gold_js = (root / "gold/gold.js").read_text()
           assert (root / "gold/index.html").exists() and (root / "gold/gold.js").exists() and (root / "gold/engine.js").exists()
-          assert (root / "gold/position-monitor.js").exists() and (root / "gold/position-monitor-ui.js").exists() and "initPositionMonitor" in gold_js
+          assert (root / "gold/forecast-stream.js").exists()
+          assert 'class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ' in gold_html
+          assert 'name="gold-api"' in gold_html and 'name="gold-paper-api"' not in gold_html
+          assert 'id="chart"' in gold_html and 'id="quality"' in gold_html
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
-          assert all(x in gold_html for x in ['id="paper-server-forecast"', 'id="paper-server-forecast-history"', 'id="paper-server-forecast-count"'])
-          assert (root / "gold/forecast-stream.js").exists() and "loadServerPaperState()" in gold_js
-          assert (root / "gold/paper-performance.js").exists(), "legacy analysis helper may remain but is not the server ledger"
-          assert 'name="gold-paper-api"' in gold_html and "loadServerPaperState()" in gold_js
-          assert "/api/paper/state" in gold_js
-          assert all(x in gold_html for x in ['id="paper-server-status"', 'id="paper-server-balance"', 'id="paper-server-pnl"', 'id="paper-server-active"', 'id="paper-server-history"', 'id="paper-server-forecast"', 'id="paper-server-forecast-history"', 'id="paper-server-forecast-count"'])
+          assert 'id="paper-status"' in gold_html and 'id="paper-balance"' in gold_html
+          assert 'ПЛАНОВЫЙ ДЕПОЗИТ' in gold_html and 'НЕ ТОРГОВЫЙ СИГНАЛ' in gold_html
+          assert "createDirectionalForecast" in gold_js and "resolveDirectionalForecasts" in gold_js
+          assert "НЕ РАЗВЁРНУТ" in gold_js and "loadPaperLedger()" in gold_js
+          assert "/api/paper/state" not in gold_js and "/trade/order" not in gold_js and "openApi.bingx.com" not in gold_js
           assert "paper-leverage" not in gold_html and "paper-margin" not in gold_html
-          assert all(x in gold_html for x in ['id="position-form"', 'id="manual-side"', 'id="manual-entry"', 'id="manual-sl"', 'id="manual-tp"', 'id="manual-notional"', 'id="position-close"', 'id="position-reset"'])
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
           assert "mkdir -p _site/gold" in deploy and "forecast-stream.js miniapp/gold/paper-performance.js miniapp/gold/position-monitor.js miniapp/gold/position-monitor-ui.js _site/gold/" in deploy
           assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
@@ -210,6 +215,14 @@ jobs:
           assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in deploy
           assert "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d" in deploy
           assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in deploy
+          assert "pull_request:" in gold_preview and "branches: [research/telegram-mini-app]" in gold_preview
+          assert "github.ref == 'refs/heads/research/telegram-mini-app'" in gold_preview
+          assert "[publish-approved-gold-preview]" in gold_preview
+          assert "deploy_worker" not in gold_preview and "cloudflare" not in gold_preview.lower()
+          assert "execution_metadata_ready!==true" in gold_preview
+          assert "--connect-timeout 5 --max-time 20" in gold_preview
+          assert "test ! -e _site/worker" in gold_preview and "test ! -e _site/gold-collector" in gold_preview
+          assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in gold_preview
           assert "miniapp/worker/**" in worker_deploy
           assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in worker_deploy
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
