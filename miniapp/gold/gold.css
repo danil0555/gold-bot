@@ -23,3 +23,18 @@
 .chart-collapsed .chart-toolbar{justify-content:space-between}
 .chart-foot{font-variant-numeric:tabular-nums}
 @media(max-width:520px){.chart-actions{width:100%;justify-content:flex-end}.chart-actions button{padding:7px 8px;font-size:9px}.canvas-wrap{height:390px}.layers{gap:10px;font-size:9px}}
+
+/* Market map and directional scenario annotations */
+.scenario-panel{margin-top:10px;padding:12px;border:1px solid #26394d;border-radius:10px;background:linear-gradient(120deg,#101d2b,#0b1420)}
+.scenario-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scenario-head b{font-size:10px;letter-spacing:.8px;color:#e2bf72}
+.scenario-head span{font-size:8px;letter-spacing:.5px;color:var(--muted)}
+.scenario-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:11px 0}
+.scenario-metrics small{display:block;font-size:8px;color:var(--muted);letter-spacing:.5px}
+.scenario-metrics b{display:block;margin-top:4px;font-size:11px}
+.scenario-summary{padding:10px;border-radius:8px;border:1px solid var(--line);background:#09131f;font-size:11px;line-height:1.5;font-weight:750}
+.scenario-summary.long{color:var(--green);border-color:#286b56}
+.scenario-summary.short{color:var(--red);border-color:#75404a}
+.scenario-summary.neutral{color:var(--gold)}
+.scenario-disclaimer{margin:8px 0 0!important;font-size:9px!important;line-height:1.5!important}
+@media(max-width:480px){.scenario-panel{padding:10px}.scenario-head span{font-size:7px}.scenario-metrics{gap:7px}}
