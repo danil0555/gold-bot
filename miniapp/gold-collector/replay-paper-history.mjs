@@ -45,6 +45,8 @@ export function validateReplayFixture(input) {
   const end = Number(input.replayEnd);
   assert(Number.isSafeInteger(end) && end > Number(input.candlesM1[0].open_time), "replayEnd must be an epoch-millisecond timestamp");
   assert(Number(input.candlesM1.at(-1).open_time) + MINUTE <= end, "last M1 candle must be closed by replayEnd");
+  assert(input.candlesM5.every(c => Number(c.open_time) + FIVE_MINUTES <= end),
+    "unfinished or future M5 candles are forbidden");
   assert(Number.isSafeInteger(Number(specs.collected_at)) && Number(specs.collected_at) <= end, "contract metadata timestamp must be valid and no later than replayEnd");
   let previousCollected = -Infinity;
   for (const q of input.quotes) {
