@@ -32,3 +32,12 @@
 ## Final test-fixture correction in this pass — 2026-12-23
 - Additional exact CI log review found another stale assertion: a sparse 120-second holdout quote stream is now correctly rejected by the new maximum 90-second quote-gap guard before the downstream candle-coverage gate. Updated that regression expectation accordingly. Also isolated the single-window fixture by providing a matching empty contract-history/run-ledger pair, so it tests the intended missing holdout window rather than failing source reconciliation first.
 - Latest code/test SHA: `b1da5496978a11981171def2014d8673afa06835`. Exact-head Collector CI [51429937991](https://github.com/danil0555/gold-bot/actions/runs/51429937991) and Mini App CI [51429937988](https://github.com/danil0555/gold-bot/actions/runs/51429937988) queued at time of record; do not claim green until complete. Deployment gate [51429937922](https://github.com/danil0555/gold-bot/actions/runs/51429937922) skipped.
+
+
+
+## D1 source-count manifest and paginated export — 2026-12-23
+- Added strict same-snapshot source-count reconciliation for exported `gold_candles`, `gold_quotes`, `contract_specs_history`, and `collection_runs` rows. The normalized holdout runner rejects missing or mismatched counts.
+- Added per-run quote and contract-history reconciliation, success/error counter checks, overlapping-run rejection, a 50-second collection duration cap for the one-minute cron, 120-second maximum run-start gap, and 90-second maximum quote-snapshot gap.
+- Added read-only paginated D1 history export with one-batch counts/pages, source lookback, closed-candle/persistence filters and a separate Bearer-token gate. The endpoint remains disabled until `GOLD_HISTORY_EXPORT_TOKEN` is configured; no secret or deployment was performed.
+- Current code/test head: `c1ebca035c2b3966e1a901f72c4746ba97ed253c`. Collector CI [51433395314](https://github.com/danil0555/gold-bot/actions/runs/51433395314) and Mini App CI [51433395423](https://github.com/danil0555/gold-bot/actions/runs/51433395423) were still running; static preview artifact build [51433395336](https://github.com/danil0555/gold-bot/actions/runs/51433395336) SUCCESS; deployment skipped.
+- Next: verify CI, build a paginated export assembler, and keep remote migration/export gated.
