@@ -324,7 +324,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes.slice(1))
-}, boundary), /successful collection run does not reconcile to exactly one stored quote/);
+}, boundary), /stored quote snapshots do not reconcile to successful collection runs/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
