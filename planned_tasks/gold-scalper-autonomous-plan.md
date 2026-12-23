@@ -29,8 +29,8 @@ Branch checkpoint before this documentation update: a9c236b3da0b02826f234fae4453
 4. [done in code] Read-only Worker endpoint `GET /api/v1/paper/snapshot`; public write methods are not exposed.
 5. [done in code, not published] Isolated GOLD Mini App reads the server-side paper snapshot; localStorage forecast previews remain separately labelled and are not the virtual-ledger source of truth.
 6. [done in code] Timestamped `contract_specs_history` table and collector writes, to preserve contract size/precision/fee metadata for historical replay.
-7. [implemented; CI pending] Deterministic `src/historical-replay.js` for quote-snapshot replay with contract-history selection, Ask/Bid execution, fee/slippage accounting, one-active-trade rule, timeouts, drawdown and quote-gap reporting. It has only synthetic fixture coverage so far; it has not been run on the live D1 dataset.
-8. [next] Verify exact-head CI for replay and Mini App changes. Then run the replay on actual research D1 exports after migration 0003 is approved/applied.
+7. [implemented; synthetic fixture coverage only] Deterministic `src/historical-replay.js` for quote-snapshot replay with contract-history selection, Ask/Bid execution, fee/slippage accounting, one-active-trade rule, timeouts, drawdown and quote-gap reporting. It has only synthetic fixture coverage so far; it has not been run on the live D1 dataset.
+8. [next] Verify exact-head CI for BingX retry/backoff and replay/Mini App changes. Then run the replay on actual research D1 exports after migration 0003 is approved/applied.
 9. [next] Independent out-of-sample validation and limitations report. No profitability claim without evidence.
 10. [blocked by explicit approval] Apply D1 migration 0003 and deliberately deploy the Worker only after code, CI and migration plan are reviewed.
 
@@ -86,3 +86,13 @@ The replay now resolves ambiguous M1 bars SL-first and bounds the exit at the wo
 
 
 Replay performance reports gross profit factor before fees, net profit factor after costs, and realized-only drawdown from closed-trade equity. A sample with losses but no net wins has net profit factor 0; a sample with no net losses has an undefined (null) denominator.
+
+
+## BingX 100410 handling checkpoint — 2026-12-23
+- Official BingX docs checked 2026-12-23: 100410 imposes a fixed 300-second cooldown scoped to the endpoint; honor Retry-After and the retry timestamp in msg. Repeated requests during cooldown do not extend the block. Sources: https://developers.bingx.com/ and https://bingx.com/en/support/articles/18616973128975
+- Added `src/bingx-client.js`: no same-invocation retry for 100410, isolate-local endpoint cooldown of at least 300 seconds, bounded exponential+jitter retry (max two retries) for 100500, HTTP 429/5xx and network failures; 8-second timeout.
+- Collector now uses the shared client. Failed collection exits before the atomic market-data insert batch; scheduled handler writes an error run with zero candle/quote counts, so it cannot fabricate a quote.
+- Regression tests added for 100410 cooldown/no-retry and 100500 retry bounds.
+- Exact code head: 88226cdc5e80f0330e11145d3e6e6fc95db2e4be. Collector CI run 51406393134 queued; Mini App run 51406393229 in progress at checkpoint. Links: https://github.com/danil0555/gold-bot/actions/runs/51406393134 and https://github.com/danil0555/gold-bot/actions/runs/51406393229
+- Implementation log: chat_history/2026-12-23-gold-scalper-bingx-backoff.md
+- Limitation: cooldown map is isolate-local and best-effort across Worker eviction. BingX enforces its own fixed cooldown; durable local suppression would need a separately reviewed D1 addition. No remote migration/deploy or Pages publication was performed.
