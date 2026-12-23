@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { replayGoldScalper, validateReplayFixture, calculateNetProfitFactor } from "./replay-paper-history.mjs";
+import { replayGoldScalper, validateReplayFixture, calculateNetProfitFactor, calculateCostSensitivity } from "./replay-paper-history.mjs";
 
 const slot = 1_800_000_000_000;
 const candlesM1 = Array.from({length:80}, (_,i) => {
@@ -63,6 +63,21 @@ assert.ok(result.trades[0].grossPnlUsdt > 0);
 assert.ok(result.trades[0].netPnlUsdt < 0,
   "fees and provisional slippage can exceed a small gross target; report net loss rather than gross TP success");
 assert.ok(Math.abs(result.trades[0].netPnlUsdt - (result.trades[0].grossPnlUsdt - result.trades[0].costsUsdt)) < 1e-10);
+assert.equal(result.costSensitivity.length, 6);
+assert.equal(result.costSensitivity[0].id, "BASE");
+assert.ok(result.costSensitivity[1].netPnlUsdt < result.costSensitivity[0].netPnlUsdt,
+  "higher fees must not improve net PnL");
+assert.ok(result.costSensitivity[2].netPnlUsdt < result.costSensitivity[1].netPnlUsdt,
+  "doubling fees must worsen or preserve net PnL");
+assert.ok(result.costSensitivity[3].netPnlUsdt < result.costSensitivity[0].netPnlUsdt,
+  "two ticks per side must cost more than one");
+assert.ok(result.costSensitivity[4].netPnlUsdt < result.costSensitivity[3].netPnlUsdt,
+  "three ticks per side must cost more than two");
+assert.ok(result.costSensitivity[5].netPnlUsdt < result.costSensitivity[4].netPnlUsdt,
+  "combined stress scenario must be the most conservative");
+assert.throws(() => calculateCostSensitivity([], {taker_fee_rate:-1,price_precision:2}),
+  /invalid_cost_sensitivity_inputs/);
+
 
 assert.throws(() => validateReplayFixture({...fixture,symbol:"BTC-USDT"}), /unsupported replay symbol/);
 assert.throws(() => validateReplayFixture({...fixture,candlesM1:Array(12_001).fill(candlesM1[0])}),
