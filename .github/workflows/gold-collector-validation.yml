@@ -31,6 +31,7 @@ jobs:
           node-version: "22"
       - name: Validate collector source
         run: |
+          node --check miniapp/gold-collector/src/history-export.js
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
           node --check miniapp/gold-collector/src/shadow-engine.js
