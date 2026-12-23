@@ -82,7 +82,7 @@ The offline chronological holdout runner accepts one UTF-8 JSON object with thes
 - `m5Candles`: same candle fields with `interval: "5m"`.
 - `quotes`: rows with `symbol`, `observed_at`, `bid`, `ask`, `bid_qty`, `ask_qty`, `collected_at`.
 - `contractSpecsHistory`: rows with `symbol`, `collected_at`, `contract_size`, `quantity_precision`, `price_precision`, `taker_fee_rate`, `min_quantity`, `min_notional_usdt` (maker fee may also be included).
-- `collectionRuns`: every corresponding `collection_runs` table row with `run_id`, `started_at`, `completed_at`, `status`, `candles_seen`, `quotes_seen`, and `error`. Include both successful and failed collection attempts for the complete development/holdout period.
+- `collectionRuns`: every corresponding `collection_runs` table row with `run_id`, `started_at`, `completed_at`, `status`, `candles_seen`, `quotes_seen`, `contract_specs_seen`, `contract_specs_history_seen`, and `error`. Include both successful and failed collection attempts for the complete development/holdout period.
 - Optional `initialBalanceUsdt` and `positionNotionalUsdt`; defaults are 100 and 10 USDT.
 
 All timestamps are Unix epoch milliseconds (integer numbers), not seconds or ISO strings. Candle `open_time` is the candle start; `collected_at` must be at or after its close. Quote `observed_at` is the exchange snapshot time and `collected_at` is local collection time. Contract metadata is timestamped by `collected_at`. Numeric values must be JSON numbers, not formatted strings.
