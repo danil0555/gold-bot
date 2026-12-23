@@ -1,0 +1,42 @@
+# GOLD SCALPER — contract-aware paper math checkpoint
+
+Date: 2026-12-23  
+Base: `research/telegram-mini-app` at `3e05b94703c93786d07cc52eda1e1ec4ce443068`  
+Feature branch: `feature/gold-paper-contract-math-20261223`  
+PR: https://github.com/danil0555/gold-bot/pull/282  
+Current feature head: `b1752db24f489dddb90d1e5708397e652445d54b`
+
+## Release verification preceding this work
+
+- Manual release workflow #51299400649 completed successfully.
+- Worker deploy job #158470305966 succeeded. Cloudflare Worker version: `0c971305-60cf-4a2a-bb7d-982430dfd07f`.
+- Its live gate confirmed active BingX contract `NCCOGOLD2USD-USDT` and 60 returned 1m candles.
+- Pages publish job #158470796713 succeeded.
+- This proves the configured symbol and candle route were accepted at release time; it does not prove executable size/fee metadata is complete, the quote route is currently open/fresh, or that a strategy has predictive edge.
+
+## Implemented in this increment
+
+- `miniapp/gold/paper-contract.js` validates exact contract metadata and fails closed if contract size, quantity/price precision, taker fee, minimum quantity or minimum notional is missing/invalid.
+- Computes a quantity rounded down to exchange quantity precision from explicit notional, price and contract multiplier.
+- Reports resulting notional, estimated initial margin for an explicitly supplied leverage and one-way taker fee.
+- Computes funding only from explicitly supplied settlement events that occur strictly after entry and at/before exit. Positive rates charge LONG and credit SHORT; no funding schedule or rate is inferred.
+- `paper-contract.test.mjs` covers metadata rejection, sizing, minimums, margin, fee arithmetic and explicit funding events.
+- Mini App validation workflow includes the new test.
+
+## Safety and integration boundary
+
+- No exchange order/API calls, credentials, Worker changes, production runtime/DB/schema, Strategy A/B, FadeHost or real-trading settings changed.
+- This module is not wired into the published UI and does not create virtual trades.
+- Existing five-minute directional forecasts are experimental local shadow forecasts, not validated entry signals. They must not be automatically converted into fills.
+- Existing paper ledger/execution modules still require a separately audited bridge: explicit entry zone/expiry, current executable Bid/Ask, quote freshness/spread gates, contract sizing, fee/slippage assumptions, funding events and single-active-trade invariant.
+- Do not enable the paper ledger with invented fees, contract multiplier, funding or slippage. Do not equate estimated margin with liquidation modeling.
+- Current UI static Pages allowlist does not include paper modules; this branch is a draft PR only and is not published.
+
+## CI
+
+- Push and pull-request validation runs were queued/in progress at checkpoint:
+  - #51300646779 (push, current head)
+  - #51300683220 (pull_request, current head)
+  - #51300683340 (read-only API validation, pull_request)
+- Earlier intermediate push runs were triggered by the initial file commits; do not use them as final validation.
+- Required next gate: inspect current-head run #51300646779 and PR validation #51300683220; read failures and fix them. Then review exact PR diff and tests before considering merge.
