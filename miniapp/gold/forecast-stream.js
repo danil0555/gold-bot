@@ -1,5 +1,7 @@
 // Local-only five-minute directional shadow forecast stream.
 // No paper fills, PnL, exchange orders, or claims of predictive accuracy.
+import { analyze } from "./engine.js";
+
 export const FORECAST_KEY = "gold-scalper.forecasts.v1";
 export const FORECAST_MODEL_VERSION = "technical-bias-v1";
 const SLOT_MS = 5 * 60 * 1000;
@@ -25,19 +27,20 @@ export function forecastSlot(now) {
   return Math.floor(now / SLOT_MS) * SLOT_MS;
 }
 export function createDirectionalForecast({ candles, analysis, now, storage }) {
-  if (!Array.isArray(candles) || !analysis?.ready || !Number.isFinite(analysis.atr) ||
-      analysis.atr <= 0 || !Number.isFinite(analysis.combined) || !Number.isFinite(now)) {
+  if (!Array.isArray(candles) || !Number.isFinite(now)) {
     return { ok:false, reason:"INSUFFICIENT_CLOSED_MARKET_DATA" };
   }
   const slot = forecastSlot(now);
   const closed = candles.filter(validCandle).filter(c => c.time + 60000 <= slot).sort((a,b)=>a.time-b.time);
   if (closed.length < 55) return { ok:false, reason:"INSUFFICIENT_CLOSED_1M_CANDLES" };
+  const closedAnalysis = analyze(closed);
+  if (!closedAnalysis.ready || !Number.isFinite(closedAnalysis.atr) || closedAnalysis.atr <= 0 || !Number.isFinite(closedAnalysis.combined)) return { ok:false, reason:"CLOSED_CANDLE_ANALYSIS_NOT_READY" };
   const last = closed.at(-1);
   if (slot - (last.time + 60000) > 120000) return { ok:false, reason:"LATEST_CANDLE_TOO_OLD" };
   const rows = readRows(storage);
   if (rows.some(x => x.slot === slot)) return { ok:true, created:false, forecast:rows.find(x=>x.slot===slot), rows };
-  const side = analysis.combined >= 0.2 ? "LONG" : analysis.combined <= -0.2 ? "SHORT" : "NEUTRAL";
-  const distance = Math.max(analysis.atr * 0.8, last.close * 0.0005);
+  const side = closedAnalysis.combined >= 0.2 ? "LONG" : closedAnalysis.combined <= -0.2 ? "SHORT" : "NEUTRAL";
+  const distance = Math.max(closedAnalysis.atr * 0.8, last.close * 0.0005);
   const forecast = {
     id: "gold-" + slot,
     slot,
@@ -48,7 +51,7 @@ export function createDirectionalForecast({ candles, analysis, now, storage }) {
     takeProfit: side === "LONG" ? last.close + distance : side === "SHORT" ? last.close - distance : null,
     stopLoss: side === "LONG" ? last.close - distance : side === "SHORT" ? last.close + distance : null,
     modelVersion: FORECAST_MODEL_VERSION,
-    score: analysis.combined,
+    score: closedAnalysis.combined,
     status: "PENDING",
     outcome: null,
     resolvedAt: null,
