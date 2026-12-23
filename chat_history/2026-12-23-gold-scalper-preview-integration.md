@@ -36,3 +36,11 @@ Branch: feature/gold-scalper-module
 - Exact-head Mini App CI [51425307109](https://github.com/danil0555/gold-bot/actions/runs/51425307109) was still running browser dependency installation at documentation time; do not mark it green until complete.
 - Earlier Collector CI failure on `1690e63992031ef551e1faa7b2d5ee5e942cd483` was caused by a stale-metadata test fixture that collapsed timestamps to one duplicate value. The fixture was corrected to use a single stale metadata row; subsequent Collector CI passed on `45e0c053164a76188f2473b4e82a9ac431e6e2bc`, before the additional bidirectional coverage checks.
 - Next: wait for Mini App CI on `ba5db0d1`; if green, publish the static-only preview using the explicit `[publish-approved-gold-preview]` commit marker. Then continue dataset source completeness and longer holdout statistical-power review. Do not deploy the shadow collector or apply D1 migration 0003.
+
+
+## User-authorized static preview publication
+- User explicitly requested a working demonstration and confirmed it is for observation only, not trading. The static-only Pages publication is therefore authorized.
+- Publication commit is deliberately marked `[publish-approved-gold-preview]`; the workflow still requires its live read-only contract and M1 feed smoke checks to pass before uploading the static artifact.
+- The artifact contains only `miniapp/index.html`, `styles.css`, `app.js`, the required static research JSON and `miniapp/gold/{index.html,gold.css,gold.js,engine.js,forecast-stream.js}`. It excludes the collector and Worker, and does not apply D1 migrations.
+- The GOLD UI now explicitly marks the server paper ledger `НЕ РАЗВЁРНУТ`, labels the 100 USDT as a planned deposit, and explains that only public market data and local analysis are currently available. This avoids repeated requests to a not-yet-deployed Worker and prevents the planned deposit from appearing as an active server balance.
+- Mini App CI on `f945837b00c52c32386132a58594a85df33bfab1` was still running browser dependency installation when this publication trigger was prepared. Previous full Chromium/WebKit and live proxy validation passed on `4ea9b65f3bea9615dab623e83b1c7d0c688e6e4d`; the current publication workflow independently rechecks the live contract and M1 feed.
