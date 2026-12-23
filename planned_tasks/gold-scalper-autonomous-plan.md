@@ -183,3 +183,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - PR #304's first CI run exposed a replay fixture that assumed a candle could trigger after a quote timestamp even though the recorded fill was later. The fixture was corrected to require the next full candle after fill and a subsequent exit quote. Do not treat the first failed run as a production-code regression; rerun validation on the corrected PR head and review all exact-head checks before merge.
 - Runtime collector independently rejects exchange quotes older than 15 seconds at collection. The 90-second value is the stored-quote receipt-age guard in the paper-cycle; these are distinct freshness checks.
 - No Worker deployment, remote D1 migration 0003, Pages publication, secrets changes, main/FadeHost/production DB changes, private BingX API or real orders.
+
+
+## 2026-12-23 PR #304 merged — fill-time candle integrity
+- PR #304 merged by squash into `research/telegram-mini-app`; merge SHA `2b16c3856e9eb4b95720084e5bcda227117c55dd`; exact PR head `2159d4bc78b4569f0c1749cad27a147293f44afd`.
+- Exact-head CI: GOLD shadow collector validation #51399262350 SUCCESS; Mini App read-only API #51399262060 SUCCESS; Mini App prototype #51399261898 SUCCESS (Chromium, mobile WebKit, JS syntax, static/API/security checks). The live smoke test of the deployed read-only proxy was SKIPPED by workflow configuration; do not describe it as passed.
+- Fix: barrier candle eligibility now starts no earlier than the later of exchange quote timestamp and recorded simulated fill time. Regression tests cover delayed Worker execution and ensure a pre-fill candle cannot trigger TP/SL. Replay fixture was aligned to include the next complete post-fill candle and the required exit/forecast snapshots.
+- The previous MVP scope reduction text is explicitly marked superseded; full original scope remains in force.
+- No remote D1 migration 0003, Worker deployment, Pages publication, secrets changes, main/FadeHost/production DB changes, private API or real orders.
