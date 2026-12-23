@@ -1,5 +1,6 @@
 import { runShadowEngine } from "./shadow-engine.js";
 import { getPaperSnapshot } from "./paper-store.js";
+import { parseHistoryExportParams, exportHistoricalDataset } from "./history-export.js";
 import { fetchBingx } from "./bingx-client.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
@@ -163,13 +164,31 @@ export default {
       "Vary": "Origin"
     } : { "Vary": "Origin" };
     if (request.method === "OPTIONS") {
-      if (url.pathname !== "/api/v1/paper/snapshot" || !cors["Access-Control-Allow-Origin"]) {
+      if (!["/api/v1/paper/snapshot", "/api/v1/history/export"].includes(url.pathname) || !cors["Access-Control-Allow-Origin"]) {
         return response({ error: "cors_origin_not_allowed" }, 403);
       }
       return new Response(null, { status: 204, headers: cors });
     }
     if (request.method === "GET" && url.pathname === "/health") {
       return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-shadow-paper-only", symbol: SYMBOL, writes: "separate D1 research database only; no exchange orders" }, 200, cors);
+    }
+    if (request.method === "GET" && url.pathname === "/api/v1/history/export") {
+      let params;
+      try {
+        params = parseHistoryExportParams(url);
+      } catch {
+        return response({ error: "invalid_history_export_parameters" }, 400, cors);
+      }
+      try {
+        const dataset = await exportHistoricalDataset(env?.GOLD_RESEARCH_DB, params);
+        return response({
+          service: "gold-scalper-history-export",
+          mode: "read-only",
+          ...dataset
+        }, 200, cors);
+      } catch {
+        return response({ error: "history_export_unavailable" }, 503, cors);
+      }
     }
     if (request.method === "GET" && url.pathname === "/api/v1/paper/snapshot") {
       try {
