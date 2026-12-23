@@ -149,6 +149,7 @@ const historyRows = {
 };
 const historySql = [];
 let historyBatchCalls = 0;
+let historyBatchStatements;
 const fakeHistoryDb = {
   prepare(sql) {
     historySql.push(sql);
@@ -158,6 +159,7 @@ const fakeHistoryDb = {
   },
   async batch(statements) {
     historyBatchCalls++;
+    historyBatchStatements = statements;
     assert.equal(statements.length, 10, "counts and data pages share one D1 batch snapshot");
     return statements.map(({ sql }) => {
       if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
@@ -172,6 +174,11 @@ const fakeHistoryDb = {
 };
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
 assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
+assert.deepEqual(historyBatchStatements[0].args, ["NCCOGOLD2USD-USDT", 820000, 10000000, 880000, 10000000, 10000000]);
+assert.deepEqual(historyBatchStatements[4].args, [790000, 10000000, 10000000, 880000, "NCCOGOLD2USD-USDT", 880000, 10000000]);
+assert.deepEqual(historyBatchStatements[5].args, ["NCCOGOLD2USD-USDT", 820000, 10000000, 819999, 880000, 10000000, 10000000, 2]);
+assert.deepEqual(historyBatchStatements[7].args, ["NCCOGOLD2USD-USDT", 880000, 10000000, 879999, 879999, 0, 2]);
+assert.deepEqual(historyBatchStatements[9].args, [790000, 10000000, 10000000, 880000, "NCCOGOLD2USD-USDT", 880000, 10000000, 789999, 789999, "", 2]);
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
