@@ -22,6 +22,8 @@ The user wants more than a stream of entry signals. While manually trading a sig
 - Added miniapp/gold/position-monitor.js and miniapp/gold/position-monitor.test.mjs.
 - Pure advisory engine is merged in `research/telegram-mini-app` at `7335141e81ea07219661cbac620e05ba1c4268ce`.
 - PR #287 adds a local-only manual position form, one-position persistence, live Bid/Ask valuation, estimated PnL/risk, explicit user-confirmed close and local closure journal. UI branch: `feature/gold-position-monitor-ui`.
+- The monitor now fetches its own 1m candles independently of the chart timeframe, evaluates only the penultimate (closed) candle, rejects candles older than 2 minutes after their expected close, and enters DATA_STALE if closed-candle data is missing/stale. Quote freshness remains independently enforced.
+- Initial CI failure was caused by an escaped newline in the static Python assertion block; fixed in CI commits. Exact-head browser validation is being rerun after these corrections.
 - Monitor UI remains foreground-only and does not connect to a BingX account or submit orders.
 - Default spread/ATR/cooldown parameters are provisional and must be calibrated against observed GOLD quote data before production use.
 
