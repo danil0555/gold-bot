@@ -42,3 +42,13 @@ Focused Node tests passed locally, including early TP/SL release. Exact-head Min
 - Confirm the exact BingX GOLD contract and historical data availability before any strategy inference. D1 collector remains blocked by Cloudflare account API code 10000; no claim of ongoing historical capture.
 - After validation, build durable event lifecycle `FORECASTED -> OPEN_VIRTUAL -> CLOSED_TP/SL/EXPIRY/UNRESOLVED`, preserving one active position and immediate re-evaluation after close.
 - No production code, DB/schema, Strategy A/B, risk/leverage, FadeHost, private/account API, real orders or Pages publication changed.
+
+
+## Follow-up — early barrier-close timestamp correction
+
+- User clarified that the next setup should follow the completion of the previous virtual trade, not wait for an arbitrary fixed 5–10-minute delay. The intended cadence is continuous re-evaluation after TP/SL/expiry, with no forced trade when no validated edge exists.
+- Found that the 5m forecast resolver only evaluated after the full horizon and always set `resolvedAt = expiresAt`, even if TP/SL had already been touched in an earlier closed 1m candle.
+- Corrected the resolver to process each completed 1m candle after a 30s close grace, stop at the first TP/SL touch, stamp the actual candle-close time, and retain conservative SL-first handling when both barriers are inside one candle. Added `horizonMinutes: 5` to forecast records.
+- Regression tests now cover early TP close, close grace, and a real missing-candle case without a prior TP/SL. The first test run exposed that the old DATA_GAP fixture accidentally hit TP before the missing candle; the fixture was corrected to remain inside the barriers.
+- Local Node tests passed for the forecast stream and single-position ledger; JavaScript syntax checks passed. GitHub exact-head Actions are not yet visible for the final test commit `94e7e18cd270b5a0459286bb8982ba7b1e4d9cc4`; PR #285 remains open and must not be merged before fresh exact-head CI.
+- Next: validate final head, then implement independent 1m/5m/10m research candidates and durable state. Current generator remains 5m-only, foreground-only and localStorage-backed.
