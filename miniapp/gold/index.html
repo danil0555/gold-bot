@@ -109,21 +109,10 @@
     <p id="position-status" class="forecast-note">Данные вводятся вручную и сохраняются только в этом браузере.</p>
     <p class="forecast-note">Оценка не является данными аккаунта или подтверждением исполнения. LONG оценивается по Bid, SHORT — по Ask. Риск до SL включает расчётную комиссию 0,05% за сторону и не учитывает проскальзывание, funding, разрывы цены, ликвидацию и задержки. Монитор работает только пока эта страница открыта; при отсутствии свежей котировки оценка блокируется. Закрытие фиксируется только после твоего подтверждения.</p>
   </section>
-  <section class="card forecast-card" aria-live="polite">
-    <div class="card-title"><small>ПЯТИМИНУТНЫЕ SHADOW-ПРОГНОЗЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
-    <div class="forecast-summary">
-      <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
-      <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
-      <div><small>НАПРАВЛЕНИЕ HIT RATE</small><b id="forecast-hit-rate">—</b></div>
-      <div><small>ОЖИДАЕТ</small><b id="forecast-pending">0</b></div>
-      <div><small>ПРОПУСКИ ДАННЫХ</small><b id="forecast-gaps">0</b></div>
-    </div>
-    <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
-    <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
-    <p class="forecast-note">Экспериментальные 5-минутные прогнозы по закрытым 1М свечам. Они создаются только пока страница открыта и выбран таймфрейм 1М; история хранится локально в браузере. Это не подтверждённые торговые сигналы.</p>
-  </section>
   <section class="card performance-card paper-server-card" aria-live="polite">
     <div class="card-title"><small>СЕРВЕРНЫЙ ВИРТУАЛЬНЫЙ ЖУРНАЛ GOLD SCALPER</small><span id="paper-server-status" class="tag warn">ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ</span></div>
+    <div class="forecast-current" id="paper-server-forecast">Ожидаем первый серверный прогноз.</div>
+    <div class="forecast-history" id="paper-server-forecasts"><p>История серверных прогнозов пока недоступна.</p></div>
     <div class="performance-summary">
       <div><small>ВИРТУАЛЬНЫЙ БАЛАНС</small><b id="paper-server-balance">100.00 USDT</b></div>
       <div><small>ЧИСТЫЙ PnL</small><b id="paper-server-pnl">0.00 USDT</b></div>
