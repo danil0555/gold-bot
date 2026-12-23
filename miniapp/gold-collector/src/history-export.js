@@ -1,6 +1,7 @@
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const MAX_RANGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_PAGE_SIZE = 1000;
+const MAX_RUN_LOOKBACK_MS = 120_000;
 const MIN_EXPORT_SETTLE_MS = 5 * 60_000;
 
 function integerParam(value, name, { optional = false, fallback = null } = {}) {
@@ -20,6 +21,14 @@ function cursorParam(url, name, from, to) {
   });
   if (value < from - 1 || value >= to) throw new TypeError(name + " is outside the requested range");
   return value;
+}
+function runCursorParam(url, from, to) {
+  const runFrom = Math.max(1, from - MAX_RUN_LOOKBACK_MS);
+  const value = integerParam(url.searchParams.get("runsAfter"), "runsAfter", {
+    optional: true, fallback: runFrom - 1
+  });
+  if (value < runFrom - 1 || value >= to) throw new TypeError("runsAfter is outside the run lookback range");
+  return { runFrom, runsAfter: value };
 }
 
 export function parseHistoryExportParams(url) {
@@ -42,7 +51,7 @@ export function parseHistoryExportParams(url) {
   const quotesAfterObservedAt = integerParam(url.searchParams.get("quotesAfterObservedAt"), "quotesAfterObservedAt", {
     optional: true, fallback: 0
   });
-  const runsAfter = cursorParam(url, "runsAfter", from, to);
+  const { runFrom, runsAfter } = runCursorParam(url, from, to);
   const runsAfterId = url.searchParams.get("runsAfterId") || "";
   if (runsAfterId.length > 256) throw new TypeError("runsAfterId is too long");
   return {
@@ -51,7 +60,7 @@ export function parseHistoryExportParams(url) {
     m5After: cursorParam(url, "m5After", from, to),
     quotesAfterCollectedAt, quotesAfterObservedAt,
     specsAfter: cursorParam(url, "specsAfter", from, to),
-    runsAfter, runsAfterId
+    runFrom, runsAfter, runsAfterId
   };
 }
 
@@ -62,8 +71,9 @@ function rows(result) {
   return result.results;
 }
 function count(result) {
-  if (!result || result.count == null) throw new TypeError("D1 omitted a required source count");
-  const value = Number(result.count);
+  const row = rows(result)[0];
+  if (!row || row.count == null) throw new TypeError("D1 omitted a required source count");
+  const value = Number(row.count);
   if (!Number.isSafeInteger(value) || value < 0) throw new TypeError("D1 returned an invalid source count");
   return value;
 }
@@ -78,44 +88,52 @@ function page(items, limit, cursorFromLast) {
 }
 
 export async function exportHistoricalDataset(db, params) {
-  if (!db) throw new TypeError("D1 binding is required");
-  const { symbol, from, to, limit } = params;
-  const [m1Count, m5Count, quoteCount, specCount, runCount,
-    m1Result, m5Result, quoteResult, specResult, runResult] = await Promise.all([
-    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND collected_at < ?").bind(symbol, from, to, to).first(),
-    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND collected_at < ?").bind(symbol, from, to, to).first(),
-    db.prepare("SELECT COUNT(*) AS count FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, from, to).first(),
-    db.prepare("SELECT COUNT(*) AS count FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, from, to).first(),
-    db.prepare("SELECT COUNT(*) AS count FROM collection_runs WHERE started_at >= ? AND started_at < ? AND completed_at < ?").bind(from, to, to).first(),
-    db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND collected_at < ? AND open_time > ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, to, params.m1After, limit + 1).all(),
-    db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND collected_at < ? AND open_time > ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, to, params.m5After, limit + 1).all(),
-    db.prepare("SELECT symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND (collected_at > ? OR (collected_at = ? AND observed_at > ?)) ORDER BY collected_at ASC, observed_at ASC LIMIT ?").bind(symbol, from, to, params.quotesAfterCollectedAt, params.quotesAfterCollectedAt, params.quotesAfterObservedAt, limit + 1).all(),
-    db.prepare("SELECT symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND collected_at > ? ORDER BY collected_at ASC LIMIT ?").bind(symbol, from, to, params.specsAfter, limit + 1).all(),
-    db.prepare("SELECT run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error FROM collection_runs WHERE started_at >= ? AND started_at < ? AND completed_at < ? AND (started_at > ? OR (started_at = ? AND run_id > ?)) ORDER BY started_at ASC, run_id ASC LIMIT ?").bind(from, to, to, params.runsAfter, params.runsAfter, params.runsAfterId, limit + 1).all()
-  ]);
-
-  const m1 = page(rows(m1Result), limit, row => ({ m1After: Number(row.open_time) }));
-  const m5 = page(rows(m5Result), limit, row => ({ m5After: Number(row.open_time) }));
-  const quotes = page(rows(quoteResult), limit, row => ({
+  if (!db || typeof db.batch !== "function") throw new TypeError("D1 batch binding is required");
+  const { symbol, from, to, limit, runFrom } = params;
+  const statements = [
+    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ?").bind(symbol, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ?").bind(symbol, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ?").bind(symbol, from, to),
+    db.prepare("SELECT COUNT(*) AS count FROM collection_runs WHERE started_at >= ? AND started_at < ?").bind(runFrom, to),
+    db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '1m' AND open_time >= ? AND open_time < ? AND open_time > ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, params.m1After, limit + 1),
+    db.prepare("SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE symbol = ? AND interval = '5m' AND open_time >= ? AND open_time < ? AND open_time > ? ORDER BY open_time ASC LIMIT ?").bind(symbol, from, to, params.m5After, limit + 1),
+    db.prepare("SELECT symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at FROM gold_quotes WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND (collected_at > ? OR (collected_at = ? AND observed_at > ?)) ORDER BY collected_at ASC, observed_at ASC LIMIT ?").bind(symbol, from, to, params.quotesAfterCollectedAt, params.quotesAfterCollectedAt, params.quotesAfterObservedAt, limit + 1),
+    db.prepare("SELECT symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM contract_specs_history WHERE symbol = ? AND collected_at >= ? AND collected_at < ? AND collected_at > ? ORDER BY collected_at ASC LIMIT ?").bind(symbol, from, to, params.specsAfter, limit + 1),
+    db.prepare("SELECT run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error FROM collection_runs WHERE started_at >= ? AND started_at < ? AND (started_at > ? OR (started_at = ? AND run_id > ?)) ORDER BY started_at ASC, run_id ASC LIMIT ?").bind(runFrom, to, params.runsAfter, params.runsAfter, params.runsAfterId, limit + 1)
+  ];
+  // Counts and page rows are read in one D1 batch transaction so the source
+  // manifest and exported rows describe the same database snapshot.
+  const result = await db.batch(statements);
+  if (!Array.isArray(result) || result.length !== 10) {
+    throw new TypeError("D1 returned an incomplete history export batch");
+  }
+  const m1Count = count(result[0]);
+  const m5Count = count(result[1]);
+  const quoteCount = count(result[2]);
+  const specCount = count(result[3]);
+  const runCount = count(result[4]);
+  const m1 = page(rows(result[5]), limit, row => ({ m1After: Number(row.open_time) }));
+  const m5 = page(rows(result[6]), limit, row => ({ m5After: Number(row.open_time) }));
+  const quotes = page(rows(result[7]), limit, row => ({
     quotesAfterCollectedAt: Number(row.collected_at),
     quotesAfterObservedAt: Number(row.observed_at)
   }));
-  const specs = page(rows(specResult), limit, row => ({ specsAfter: Number(row.collected_at) }));
-  const runs = page(rows(runResult), limit, row => ({
+  const specs = page(rows(result[8]), limit, row => ({ specsAfter: Number(row.collected_at) }));
+  const runs = page(rows(result[9]), limit, row => ({
     runsAfter: Number(row.started_at), runsAfterId: String(row.run_id)
   }));
   return {
-    symbol, range: { from, to, toExclusive: true }, limit,
+    symbol, range: { from, to, toExclusive: true, collectionRunsFrom: runFrom }, limit,
     counts: {
-      m1Candles: count(m1Count), m5Candles: count(m5Count),
-      quotes: count(quoteCount), contractSpecsHistory: count(specCount),
-      collectionRuns: count(runCount)
+      m1Candles: m1Count, m5Candles: m5Count, quotes: quoteCount,
+      contractSpecsHistory: specCount, collectionRuns: runCount
     },
     sourceCounts: {
-      gold_candles: count(m1Count) + count(m5Count),
-      gold_quotes: count(quoteCount),
-      contract_specs_history: count(specCount),
-      collection_runs: count(runCount)
+      gold_candles: m1Count + m5Count,
+      gold_quotes: quoteCount,
+      contract_specs_history: specCount,
+      collection_runs: runCount
     },
     returnedCounts: {
       m1Candles: m1.items.length, m5Candles: m5.items.length,
