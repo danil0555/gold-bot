@@ -42,7 +42,7 @@ function renderPaperPerformance(){
     $("#paper-size").textContent=fmt(stats.notionalPerTradeUsdt)+" USDT";
     $("#paper-dd").textContent=fmt(stats.maxDrawdownUsdt)+" USDT";
     $("#paper-note").textContent=stats.tradeCount
-      ? "Расчёт по "+stats.tradeCount+" закрытым LONG/SHORT прогнозам. Маржа "+fmt(stats.marginPerTradeUsdt)+" USDT, экспозиция "+fmt(stats.notionalPerTradeUsdt)+" USDT на прогноз. Нейтральные, ожидающие и DATA GAP исключены. Размер позиции фиксирован от начального депозита, без реинвестирования."
+      ? "Расчёт по "+stats.tradeCount+" закрытым LONG/SHORT прогнозам. Маржа "+fmt(stats.marginPerTradeUsdt)+" USDT, экспозиция "+fmt(stats.notionalPerTradeUsdt)+" USDT на прогноз. Нейтральные и DATA GAP не дают PnL. Одновременно учитывается только одна виртуальная позиция; "+stats.suppressedByActive+" перекрывающихся прогнозов оставлены только в истории. Размер позиции фиксирован от начального депозита, без реинвестирования."
       : "Пока нет закрытых направленных прогнозов. Результат появится после полного пятиминутного окна.";
     localStorage.setItem(settingsKey,JSON.stringify(config));
   }catch(e){$("#paper-note").textContent="Локальный расчёт недоступен: "+e.message;}

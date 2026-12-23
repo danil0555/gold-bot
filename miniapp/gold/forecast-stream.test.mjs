@@ -10,6 +10,7 @@ assert.equal(result.ok,true);
 assert.equal(result.created,true);
 assert.equal(result.forecast.createdAt,slot);
 assert.equal(result.forecast.expiresAt,slot+300_000);
+assert.equal(result.forecast.horizonMinutes,5);
 assert.equal(result.forecast.side,"LONG");
 assert.equal(createDirectionalForecast({candles:history,now:slot+31_000,storage}).reason,"MISSED_FORECAST_BOUNDARY");
 assert.equal(result.forecast.execution,"NOT_SIMULATED");
@@ -21,19 +22,56 @@ const resolved=resolveDirectionalForecasts({candles:[...history,...future],now:s
 assert.equal(resolved.changed,true);
 assert.equal(resolved.rows[0].status,"RESOLVED");
 assert.equal(resolved.rows[0].outcomeReason,"TP");
+assert.equal(resolved.rows[0].resolvedAt,slot+60_000);
 assert.equal(summarizeForecasts(resolved.rows).resolved,1);
 assert.equal(summarizeForecasts(resolved.rows).unresolvedDataGaps,0);
 assert.equal(summarizeForecasts(resolved.rows).localOnly,true);
 assert.equal(createDirectionalForecast({candles:[...history,...future],now:slot+301_000,storage:{getItem:()=>null,setItem:()=>{throw new Error("quota");}}}).reason,"LOCAL_STORAGE_UNAVAILABLE");
 assert.equal(createDirectionalForecast({candles:[...history,...future],now:slot+301_000,storage}).created,true);
 
+// TP is resolved as soon as its first closed candle and grace period are available,
+// not delayed until the forecast's full five-minute horizon expires.
+const earlyStore=new Map();
+const earlyStorage={getItem:k=>earlyStore.get(k)??null,setItem:(k,v)=>earlyStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:earlyStorage});
+const early=resolveDirectionalForecasts({candles:[...history,future[0]],now:slot+90_000,storage:earlyStorage});
+assert.equal(early.changed,true);
+assert.equal(early.rows[0].status,"RESOLVED");
+assert.equal(early.rows[0].outcomeReason,"TP");
+assert.equal(early.rows[0].resolvedAt,slot+60_000);
+
+// A stop hit also releases the slot on the first completed 1m candle.
+const slStore=new Map();
+const slStorage={getItem:k=>slStore.get(k)??null,setItem:(k,v)=>slStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:slStorage});
+const slCandle={time:slot,open:2023.7,high:2023.8,low:2022.5,close:2023.0,volume:180};
+const slResult=resolveDirectionalForecasts({candles:[...history,slCandle],now:slot+90_000,storage:slStorage});
+assert.equal(slResult.rows[0].outcomeReason,"SL");
+assert.equal(slResult.rows[0].resolvedAt,slot+60_000);
+
+// If both barriers lie inside one OHLC candle, retain the conservative SL-first rule.
+const ambiguousStore=new Map();
+const ambiguousStorage={getItem:k=>ambiguousStore.get(k)??null,setItem:(k,v)=>ambiguousStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:ambiguousStorage});
+const ambiguousCandle={time:slot,open:2023.7,high:2025.0,low:2022.5,close:2023.8,volume:180};
+const ambiguous=resolveDirectionalForecasts({candles:[...history,ambiguousCandle],now:slot+90_000,storage:ambiguousStorage});
+assert.equal(ambiguous.rows[0].outcomeReason,"SL");
+
+// Do not resolve before the first post-entry candle is closed and grace has elapsed.
+const graceStore=new Map();
+const graceStorage={getItem:k=>graceStore.get(k)??null,setItem:(k,v)=>graceStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:graceStorage});
+const beforeGrace=resolveDirectionalForecasts({candles:[...history,future[0]],now:slot+80_000,storage:graceStorage});
+assert.equal(beforeGrace.rows[0].status,"PENDING");
+
 const gapStore=new Map();
 const gapStorage={getItem:k=>gapStore.get(k)??null,setItem:(k,v)=>gapStore.set(k,v)};
 createDirectionalForecast({candles:history,now:slot+1000,storage:gapStorage});
-resolveDirectionalForecasts({candles:[...history,...future.slice(0,4)],now:slot+330_000,storage:gapStorage});
+const noHitBars=Array.from({length:4},(_,i)=>{const open=2023.65,close=2023.7;return {time:slot+i*60_000,open,high:2023.8,low:2023.6,close,volume:180};});
+resolveDirectionalForecasts({candles:[...history,...noHitBars],now:slot+330_000,storage:gapStorage});
 const gapRows=JSON.parse(gapStore.get("gold-scalper.forecasts.v1"));
 assert.equal(gapRows[0].status,"UNRESOLVED");
 assert.equal(gapRows[0].outcomeReason,"DATA_GAP");
 assert.equal(summarizeForecasts(gapRows).unresolvedDataGaps,1);
 
-console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, idempotency, delayed resolution and local persistence.");
+console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, early TP/SL close time, grace period, idempotency, data gaps and local persistence.");
