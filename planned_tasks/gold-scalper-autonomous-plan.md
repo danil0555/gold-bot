@@ -137,3 +137,5 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head collector CI run 51412775039 and Mini App CI run 51412775120 were queued at checkpoint. Manual deploy run 51412775056 was skipped by its approval gate.
 - Detail: chat_history/2026-12-23-gold-scalper-holdout-warmup.md.
 - Next: verify both exact-head CI runs. Then validate normalized export format/data-quality coverage. Actual D1 replay remains blocked until the user separately approves migration 0003 and data export/deployment operations.
+
+- CI follow-up: first run 51412775039 failed because one old assertion regex did not match the improved error text; corrected in test commit b24faa2f78cc16c414087591e288faf89c3730d2. Exact-head collector run 51412923824 then passed. Mini App run 51412923672 was still running at this update.
