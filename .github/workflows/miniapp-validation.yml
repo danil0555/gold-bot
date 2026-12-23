@@ -20,6 +20,10 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    # Prebuilt, version-matched browsers and OS dependencies avoid downloading
+    # Chromium/WebKit and apt packages on every pull-request run.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,7 +35,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
         run: |
           npm install --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium webkit
+          npx playwright --version
       # Pull requests validate the candidate code against deterministic fixtures.
       # Feature-branch pushes validate browser UI against deterministic fixtures; research pushes also validate deployed proxy.
       # This avoids running both browser suites twice for the same change.
