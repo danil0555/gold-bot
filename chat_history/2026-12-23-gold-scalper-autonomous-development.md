@@ -219,3 +219,13 @@ Validation run #51430971896 was created for exact HEAD `0567b20c`; it was queued
 Important limitations: forecasts are created only at five-minute UTC slots from at least 55 fresh, closed 1-minute candles, with a 30-second creation grace. History remains in browser localStorage, not a durable server ledger; there is no Telegram push delivery from this local stream. This change does not enable main bot notifications, Worker/D1 deployment, virtual ledger execution, or any real exchange orders. Production `main`, FadeHost and real-trading settings remain untouched.
 
 Next: wait for exact-head validation #51430971896; fix any failures; publish the static-only GOLD preview after checks pass; then verify the actual Telegram Mini App displays the unlocked shadow stream. Continue the separate durable server ledger and Telegram delivery integration afterward.
+
+
+## 2026-12-23 — Mini App validation failure isolated and assertion corrected
+
+- Exact-head run #51430971896 for `0567b20cc8a8b32d7af4fc548fa3baa38439ab7e` completed with failure. Chromium, mobile WebKit, JavaScript syntax, and live read-only market proxy smoke tests all passed. Only the final static/API/security-boundary assertion script failed.
+- Job log identifies Python heredoc line 98. The failure was a stale validation assertion expecting `execution_metadata_ready!==true` in `.github/workflows/gold-scalper-static-pages.yml`. The current workflow has since been deliberately simplified to verify the live GOLD contract and fresh M1 data directly; the obsolete identifier is no longer present. This was a test expectation drift, not a runtime/browser/proxy failure.
+- Corrected `.github/workflows/miniapp-validation.yml` on `research/telegram-mini-app` in commit `ad64d5c0ab1214e5199e735f456e6f584206303d`: the assertion now checks for the current “Verify live GOLD contract and fresh M1 data” step and absence of the obsolete identifier.
+- New exact-head CI run has not yet appeared in the commit-run query at the time of this note. Do not claim validation is green until the new run completes.
+- No Pages publication, Worker deployment, D1 migration, main/FadeHost change, or real order execution was performed.
+- Next: verify CI for `ad64d5c`; if green, proceed with the already-defined static-only preview publication gate, then verify the deployed Mini App URL and shadow stream.
