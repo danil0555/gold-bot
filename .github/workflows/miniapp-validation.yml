@@ -20,6 +20,7 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     # Prebuilt, version-matched browsers and OS dependencies avoid downloading
     # Chromium/WebKit and apt packages on every pull-request run.
     container:
