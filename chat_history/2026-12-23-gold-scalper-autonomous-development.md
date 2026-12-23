@@ -22,7 +22,7 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 - Added miniapp/gold-collector/src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and snapshot methods. Execution sides and quantity are derived by the server; insufficient balance is rejected; duplicate closes cannot apply P&L twice.
 - Added miniapp/gold-collector/test-paper-store.mjs, an integration suite using Node 22 node:sqlite to test real SQLite transaction behavior for the D1 repository.
 - Updated validation workflow and manual deploy preflight to syntax-check the repository and run both schema and repository tests.
-- Added implementation plan at planned_tasks/gold-scaler-autonomous-plan.md.
+- Added implementation plan at planned_tasks/gold-scalper-autonomous-plan.md.
 
 ## Safety / deployment
 - No remote D1 migration was applied.
