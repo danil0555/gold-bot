@@ -224,7 +224,7 @@ jobs:
           assert "refs/heads/research/telegram-mini-app" in deploy
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
           assert "build:" in deploy and "publish:" in deploy and "needs: build" in deploy
-          assert "Verify the exact public GOLD contract and fresh closed 1m candles" in deploy
+          assert "Verify live GOLD contract and fresh M1 data" in deploy
           assert "actions/upload-pages-artifact" in deploy and "actions/deploy-pages" in deploy
           assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
