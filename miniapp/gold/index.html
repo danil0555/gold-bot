@@ -63,7 +63,7 @@
       <div class="score-row"><span>Импульс</span><b id="momentum-score">—</b></div>
       <div class="score-row"><span>VWAP</span><b id="vwap-score">—</b></div>
       <div class="score-row"><span>Пробой диапазона</span><b id="breakout-score">—</b></div>
-      <div class="locked">СИГНАЛЫ LONG / SHORT ЗАБЛОКИРОВАНЫ ДО НЕЗАВИСИМОЙ OOS-ПРОВЕРКИ</div>
+      <div class="locked">LONG / SHORT ВКЛЮЧЕНЫ · SHADOW TEST ONLY · БЕЗ РЕАЛЬНОЙ ТОРГОВЛИ</div>
     </article>
   </section>
   <section class="grid">
@@ -95,10 +95,10 @@
   </section>
   <section class="card disclaimer">
     <b>Статус разработки</b>
-    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Пока нет подтверждённого OOS-преимущества, торговые сигналы не выдаются.</p>
+    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
   </section>
   <section class="card forecast-card" aria-live="polite">
-    <div class="card-title"><small>ПЯТИМИНУТНЫЕ SHADOW-ПРОГНОЗЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
+    <div class="card-title"><small>ПЯТИМИНУТНЫЕ LONG / SHORT SHADOW-СИГНАЛЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
     <div class="forecast-summary">
       <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
       <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
@@ -108,7 +108,7 @@
     </div>
     <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
     <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
-    <p class="forecast-note">Экспериментальные прогнозы по закрытым 1М свечам. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
+    <p class="forecast-note">ТЕСТОВЫЙ РЕЖИМ: LONG / SHORT формируются по знаку технического уклона на закрытых 1М свечах каждые 5 минут. Даже слабый уклон может дать направление. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
   </section>
 </main>
 <script type="module" src="gold.js?v=gold-scalper-2"></script>
