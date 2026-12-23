@@ -31,3 +31,9 @@ Date: 2026-12-23
 - Current adaptive horizon requirement supersedes older 5–10-minute wording elsewhere in earlier planning notes: choose among candidate horizons 5/7/10/15 minutes based on the setup and measured conditions; do not force every scenario to five minutes.
 - The collector only stores real 1m/5m market candles. It does not create forecasts, virtual trades, PnL or model-learning outcomes.
 - The API symbol candidate remains unverified because a direct public metadata lookup could not be completed in this environment. Deployment is read-only and fail-closed; verify the first `collection_runs` rows for the actual BingX response.
+
+## GitHub Actions dispatch availability
+- GitHub requires a `workflow_dispatch` workflow file to exist on the repository default branch. The repository default branch is `main`.
+- To keep the feature code isolated while allowing a one-tap manual dispatch, an inert deployment-control workflow was added to `main` at `.github/workflows/gold-collector-deploy.yml`. It only checks out `feature/gold-scalper-module`, applies the dedicated D1 migration, deploys the separate read-only collector and checks its health endpoint.
+- This is a workflow-only control-plane change: it does not change bot runtime code, Strategy B, production DB, FadeHost or real-trading settings. The workflow does nothing unless manually run from `main` with its confirmation checkbox enabled.
+- The deployment has not yet been executed. User must trigger the workflow once from GitHub Actions; after that, verify the Worker and D1 rows before claiming collection is active.
