@@ -142,8 +142,8 @@ const historyRows = {
     { symbol: "NCCOGOLD2USD-USDT", collected_at: 1200000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
   ],
   runs: [
-    { run_id: "r1", started_at: 879990, completed_at: 900010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
-    { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
+    { run_id: "r1", started_at: 879990, completed_at: 900010, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
+    { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
   ]
 };
 const historySql = [];
@@ -194,10 +194,12 @@ assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(s
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_candles")).every(sql => sql.includes("collected_at < ?")),
   "history export excludes candles persisted after the frozen range end");
-assert.ok(historySql.filter(sql => sql.includes("interval = '1m'")).every(sql => sql.includes("open_time + 60000 <= ?")),
-  "history export excludes M1 candles not closed by the range end");
-assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql => sql.includes("open_time + 300000 <= ?")),
-  "history export excludes M5 candles not closed by the range end");
+assert.ok(historySql.filter(sql => sql.includes("interval = '1m'")).every(sql =>
+  sql.includes("open_time + 60000 >= ?") && sql.includes("open_time + 60000 <= ?")),
+  "history export includes M1 warmup candles closing at the source start and excludes unclosed bars");
+assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql =>
+  sql.includes("open_time + 300000 >= ?") && sql.includes("open_time + 300000 <= ?")),
+  "history export includes M5 warmup candles closing at the source start and excludes unclosed bars");
 assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("completed_at < ?")),
   "history export excludes unfinished collection runs");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
