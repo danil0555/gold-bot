@@ -280,11 +280,11 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
     const matchedSpecs = specs.filter(spec =>
       Number(spec.collected_at) >= run.started_at &&
       Number(spec.collected_at) <= run.completed_at);
-    if (matchedSpecs.length !== run.contract_specs_history_seen) {
-      throw new TypeError("collection run contract metadata history count does not match persisted rows");
-    }
     if (matchedSpecs.length > 1) {
       throw new TypeError("multiple contract metadata rows match one collection run");
+    }
+    if (matchedSpecs.length !== run.contract_specs_history_seen) {
+      throw new TypeError("collection run contract metadata history count does not match persisted rows");
     }
     if (run.status === "success") {
       if (matched.length !== 1) {
