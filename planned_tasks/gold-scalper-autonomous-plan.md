@@ -3,7 +3,7 @@
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
 Working branch: feature/gold-scalper-module
-Current branch checkpoint before this documentation update: 5ba2c6798b4f017ffbab54eebff6369d76ce4162
+Current branch checkpoint before this documentation update: cfb47fd1a2605d35d64c7d1eb3af8197c698c5d4
 
 ## Hard boundaries
 - Work only on the isolated GOLD SCALPER research product and its dedicated Worker/D1.
@@ -45,7 +45,7 @@ Current branch checkpoint before this documentation update: 5ba2c6798b4f017ffbab
 - D1 migration 0003 and src/paper-store.js are present in the feature branch.
 - Repository tests cover single active trade, opposite observation, NO_TRADE, LONG/SHORT Bid/Ask, contract minimums, quantity rounding, net P&L once-only, pending expiry, concurrency and event idempotency.
 - Found and corrected a product-rule mismatch: paper-store.js previously defaulted to 15 minutes and allowed up to 60 minutes, although the agreed GOLD SCALPER horizon is 5–10 minutes. Commit 0aee00e8cf1746e96ca9c845e6f8bbfd8599b2cc changes default and hard cap to 10 minutes; commit 5ba2c6798b4f017ffbab54eebff6369d76ce4162 updates the regression assertion to 10 minutes.
-- Exact-head CI for 0aee00e and 5ba2c67 was queued/in progress at documentation time; do not mark it passed until GitHub reports success.
+- Exact-head collector validation run 51355640015 passed on 5ba2c6798b4f017ffbab54eebff6369d76ce4162. Parent run 51355626955 failed only because its test still expected the old 15-minute timeout (actual corrected value was 10 minutes); the test expectation was updated in 5ba2c67 and exact-head validation then passed.
 - Latest earlier collector validation: run 51355197022 passed on d99b2310082fc4e14ada12e930100715ddd03fa5. Mini App prototype validation run 51355197349 passed on the same SHA.
 - Protected deploy workflow runs are skipped by the manual-approval gate. This is expected; it does not mean a deployment happened.
 - Remote D1 migration 0003 has not been applied. No deliberate manual Worker deployment or Pages publication was performed.
