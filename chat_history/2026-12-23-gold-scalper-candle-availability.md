@@ -60,3 +60,11 @@ No remote D1 export/migration, Worker deployment, Pages publication, secret chan
 - Collector CI [51419970055](https://github.com/danil0555/gold-bot/actions/runs/51419970055) passed on implementation commit; exact-head Collector CI [51419976931](https://github.com/danil0555/gold-bot/actions/runs/51419976931) passed on test commit/current code head.
 - Exact-head Mini App CI [51419976933](https://github.com/danil0555/gold-bot/actions/runs/51419976933) still in progress at Chromium/WebKit installation; no success claimed.
 - This is a validation-tool correction, not a change to the live trading model or deployment.
+
+
+## Holdout report implementation provenance — 2026-12-23
+- Added SHA-256 provenance for the exact runner, holdout report builder and historical replay source files to each CLI report, alongside the existing normalized input SHA-256 and byte count.
+- CLI regression test independently hashes all three source files and checks the emitted values.
+- Runner commit `75dc6f6437c197fd5d1e3234c53ca797cf841d74`; test/current code head `6ef375443dc04abfd0b0d386e2cf55a3d7d7b29a`.
+- Exact-head Collector CI [51420266322](https://github.com/danil0555/gold-bot/actions/runs/51420266322) SUCCESS on the current code head.
+- Exact-head Mini App CI [51420266285](https://github.com/danil0555/gold-bot/actions/runs/51420266285) still running browser dependency installation; no success claimed.
