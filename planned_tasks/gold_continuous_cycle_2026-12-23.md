@@ -67,3 +67,10 @@ No production `main.py`, FadeHost, production DB/schema, Strategy A/B, risk/leve
 - Current PR head before the docs update: `94e7e18cd270b5a0459286bb8982ba7b1e4d9cc4`. No Pages publish, production runtime/DB, Strategy A/B, private API or real orders changed.
 - Remaining critical gaps: forecast generation is still 5m UTC-slot-only, localStorage-only, foreground-only; no independent 1m/5m/10m selection; no durable server-side lifecycle; no validated trading edge; PnL omits observed spread/slippage/funding/latency and is hypothetical.
 - Next: validate the new exact head; then build independent horizon candidates and compare them on identical confirmed GOLD history with bid/ask-aware costs, walk-forward and untouched holdout. Keep real trading disabled.
+
+
+## Final code checkpoint for this session — 2026-12-23
+
+- Added regression coverage for early SL and same-candle TP+SL ambiguity (SL-first). The initial fixture did not cross the ATR-scaled stop; adjusted the synthetic candle beyond the actual calculated barrier and reran successfully.
+- Final code/test checkpoint: `f147d75a9964977b731af53fed2e50f300510cd3`. Local Node tests passed for forecast-stream and single-position ledger; `node --check` passed for forecast stream source/test.
+- Latest code changes are not yet covered by a visible GitHub Actions run. PR #285 remains open; no merge or Pages publication.
