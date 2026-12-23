@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("./src/index.js", import.meta.url), "utf8");
 const mod = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const { default: worker, parseCandle, parseQuote, parseCandleWindow } = mod;
+const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
@@ -23,6 +23,21 @@ assert.deepEqual(parseQuote(bingxQuote, now), {
 assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
+const contractSpecs = parseContractSpecs({
+  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+  quantityPrecision: 4, pricePrecision: 2,
+  makerFeeRate: "0.0002", takerFeeRate: "0.0005",
+  tradeMinQuantity: "0.0001", tradeMinUSDT: "2"
+}, now);
+assert.deepEqual(contractSpecs, {
+  symbol: "NCCOGOLD2USD-USDT", contract_size: 1,
+  quantity_precision: 4, price_precision: 2,
+  maker_fee_rate: 0.0002, taker_fee_rate: 0.0005,
+  min_quantity: 0.0001, min_notional_usdt: 2, collected_at: now
+});
+assert.equal(parseContractSpecs({ symbol: "NCCOGOLD2USD-USDT", size: "1" }, now), null,
+  "incomplete contract specifications must fail closed for paper execution");
+
 const nextMinute = Math.floor(now / 60_000) * 60_000;
 const forming = { ...valid, time: nextMinute };
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute}], "1m", now).length, 2);
