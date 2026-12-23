@@ -45,7 +45,7 @@ export function validateReplayFixture(input) {
   const end = Number(input.replayEnd);
   assert(Number.isSafeInteger(end) && end > Number(input.candlesM1[0].open_time), "replayEnd must be an epoch-millisecond timestamp");
   assert(Number(input.candlesM1.at(-1).open_time) + MINUTE <= end, "last M1 candle must be closed by replayEnd");
-  assert(Number(specs.collected_at) <= end, "contract metadata cannot be collected after replayEnd");
+  assert(Number.isSafeInteger(Number(specs.collected_at)) && Number(specs.collected_at) <= end, "contract metadata timestamp must be valid and no later than replayEnd");
   let previousCollected = -Infinity;
   for (const q of input.quotes) {
     assert(finite(q.bid) && finite(q.ask) && Number(q.bid) > 0 && Number(q.ask) >= Number(q.bid), "invalid Bid/Ask snapshot");
@@ -189,10 +189,10 @@ export function replayGoldScalper(input) {
   }
 
   const closed = trades.filter(t => t.status === "CLOSED");
-  const grossWins = closed.filter(t => t.netPnlUsdt > 0);
-  const grossLosses = closed.filter(t => t.netPnlUsdt < 0);
-  const grossProfit = grossWins.reduce((s,t)=>s+t.netPnlUsdt,0);
-  const grossLoss = -grossLosses.reduce((s,t)=>s+t.netPnlUsdt,0);
+  const netWins = closed.filter(t => t.netPnlUsdt > 0);
+  const netLosses = closed.filter(t => t.netPnlUsdt < 0);
+  const netProfit = netWins.reduce((s,t)=>s+t.netPnlUsdt,0);
+  const netLoss = -netLosses.reduce((s,t)=>s+t.netPnlUsdt,0);
   return {
     schemaVersion: 1, symbol: SYMBOL, replayEnd: end,
     executionEvidence: "RECORDED_ONE_MINUTE_BID_ASK_SNAPSHOT_PROXY",
@@ -208,7 +208,7 @@ export function replayGoldScalper(input) {
     unresolvedTrades: trades.filter(t=>t.status==="OPEN_UNRESOLVED").length,
     pendingEntries: trades.filter(t=>t.status==="PENDING_UNRESOLVED").length,
     netPnlUsdt: closed.reduce((s,t)=>s+t.netPnlUsdt,0),
-    profitFactor: grossLoss > 0 ? grossProfit / grossLoss : null,
+    netProfitFactor: netLoss > 0 ? netProfit / netLoss : null,
     forecasts, trades
   };
 }
