@@ -100,7 +100,8 @@ assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutatio
 
 const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
-assert.equal(historyParams.m1After, 999);
+assert.equal(historyParams.m1After, 0);
+assert.equal(historyParams.m5After, 0);
 assert.equal(historyParams.quotesAfterCollectedAt, 0);
 assert.equal(historyParams.specsAfter, 0);
 assert.equal(historyParams.runsAfter, 0);
