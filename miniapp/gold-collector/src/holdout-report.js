@@ -55,8 +55,10 @@ function validateNormalizedRows(dataset) {
     const open = Number(row.open), high = Number(row.high);
     const low = Number(row.low), close = Number(row.close), volume = Number(row.volume);
     const key = interval + ":" + openTime;
-    if (row.interval !== interval || !Number.isSafeInteger(openTime) ||
-        openTime <= 0 || openTime % step !== 0 ||
+    if (row.interval !== interval ||
+        ![row.open_time, row.collected_at, row.open, row.high, row.low, row.close, row.volume]
+          .every(value => typeof value === "number" && Number.isFinite(value)) ||
+        !Number.isSafeInteger(openTime) || openTime <= 0 || openTime % step !== 0 ||
         !Number.isSafeInteger(collectedAt) || collectedAt < openTime + step ||
         ![open, high, low, close, volume].every(Number.isFinite) ||
         open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0 ||
@@ -72,7 +74,9 @@ function validateNormalizedRows(dataset) {
     const collectedAt = Number(row.collected_at), observedAt = Number(row.observed_at);
     const bid = Number(row.bid), ask = Number(row.ask);
     const bidQty = Number(row.bid_qty), askQty = Number(row.ask_qty);
-    if (!Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
+    if (![row.collected_at, row.observed_at, row.bid, row.ask, row.bid_qty, row.ask_qty]
+          .every(value => typeof value === "number" && Number.isFinite(value)) ||
+        !Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
         !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
         observedAt > collectedAt || collectedAt - observedAt > 15_000 ||
         ![bid, ask, bidQty, askQty].every(Number.isFinite) ||
@@ -95,13 +99,20 @@ function validateNormalizedRows(dataset) {
     const minQuantity = Number(row.min_quantity);
     const minNotional = Number(row.min_notional_usdt);
     const fee = row.taker_fee_rate == null ? null : Number(row.taker_fee_rate);
-    if (!Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
+    const makerFee = row.maker_fee_rate == null ? null : Number(row.maker_fee_rate);
+    const numericFields = [row.collected_at, row.contract_size, row.quantity_precision,
+      row.price_precision, row.min_quantity, row.min_notional_usdt];
+    if (!numericFields.every(value => typeof value === "number" && Number.isFinite(value)) ||
+        (row.taker_fee_rate != null && (typeof row.taker_fee_rate !== "number" || !Number.isFinite(fee))) ||
+        (row.maker_fee_rate != null && (typeof row.maker_fee_rate !== "number" || !Number.isFinite(makerFee))) ||
+        !Number.isSafeInteger(collectedAt) || collectedAt <= 0 ||
         !Number.isFinite(contractSize) || contractSize <= 0 ||
         !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
         !Number.isInteger(pricePrecision) || pricePrecision < 0 || pricePrecision > 12 ||
         !Number.isFinite(minQuantity) || minQuantity <= 0 ||
         !Number.isFinite(minNotional) || minNotional <= 0 ||
-        (fee !== null && (!Number.isFinite(fee) || fee < 0))) {
+        (fee !== null && (!Number.isFinite(fee) || fee < 0)) ||
+        (makerFee !== null && (!Number.isFinite(makerFee) || makerFee < 0))) {
       throw new TypeError("normalized contract metadata row is invalid");
     }
     if (specTimes.has(collectedAt)) throw new TypeError("duplicate normalized contract metadata timestamp");
