@@ -16,7 +16,7 @@ assert.equal(result.forecast.execution,"NOT_SIMULATED");
 const duplicate=createDirectionalForecast({candles:history,analysis:null,now:slot+20_000,storage});
 assert.equal(duplicate.created,false);
 assert.equal(duplicate.forecast.id,result.forecast.id);
-const future=Array.from({length:5},(_,i)=>{const open=2024+i*.1,close=open+.1;return {time:slot+i*60_000,open,high:close+.1,low:open-.1,close,volume:200};});
+const future=Array.from({length:5},(_,i)=>{const open=2025.5+i*.1,close=open+.1;return {time:slot+i*60_000,open,high:close+.1,low:open-.1,close,volume:200};});
 const resolved=resolveDirectionalForecasts({candles:[...history,...future],now:slot+300_000,storage});
 assert.equal(resolved.changed,true);
 assert.equal(resolved.rows[0].status,"RESOLVED");
