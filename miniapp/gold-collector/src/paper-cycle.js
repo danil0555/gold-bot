@@ -46,6 +46,14 @@ export function isFreshPaperQuote(quote, now, maxReceiptAgeMs = MAX_QUOTE_RECEIP
     Math.abs(exchangeClockDelta) <= MAX_EXCHANGE_CLOCK_DELTA_MS;
 }
 
+export function findLatestForecastBoundary(candles, now) {
+  if (!Array.isArray(candles) || !Number.isFinite(now)) return null;
+  for (let i = candles.length - 1; i >= 0; i--) {
+    const closedAt = Number(candles[i].open_time) + 60_000;
+    if (Number.isFinite(closedAt) && closedAt % 300_000 === 0 && closedAt <= now && now - closedAt <= MAX_QUOTE_RECEIPT_AGE_MS) return closedAt;
+  }
+  return null;
+}
 export function buildPaperForecast(candles, slot, quote, contractSpecs, now = slot + 30_000) {
   if (!Array.isArray(candles) || candles.length < 55 || !Number.isFinite(slot)) return null;
   const rows = [...candles].sort((a, b) => Number(a.open_time) - Number(b.open_time));
@@ -227,21 +235,21 @@ export async function runPaperCycle(db, now = Date.now()) {
     }
   }
 
-  const forecastSlot = candles.length ? Number(candles.at(-1).open_time) + 60_000 : 0;
-  const m5Continuous = m5.length >= 2 && m5.every((c, i) =>
-    i === 0 || Number(c.open_time) - Number(m5[i - 1].open_time) === 300_000
+  const forecastSlot = findLatestForecastBoundary(candles, now);
+  const forecastCandles = forecastSlot ? candles.filter(c => Number(c.open_time) + 60_000 <= forecastSlot) : [];
+  const closedM5 = forecastSlot ? m5.filter(c => Number(c.open_time) + 300_000 <= forecastSlot) : [];
+  const m5Continuous = closedM5.length >= 2 && closedM5.every((c, i) =>
+    i === 0 || Number(c.open_time) - Number(closedM5[i - 1].open_time) === 300_000
   );
   let forecastAction = "NOT_BOUNDARY";
-  if (candles.length >= 55 && forecastSlot > 0 &&
-      forecastSlot % 300_000 === 0 && now >= forecastSlot &&
-      now - forecastSlot <= MAX_QUOTE_RECEIPT_AGE_MS &&
-      m5Continuous && Number(m5.at(-1).open_time) === forecastSlot - 300_000) {
+  if (forecastSlot && forecastCandles.length >= 55 &&
+      m5Continuous && Number(closedM5.at(-1).open_time) === forecastSlot - 300_000) {
     const id = "gold-" + forecastSlot;
     const existing = await db.prepare("SELECT forecast_id FROM paper_forecasts WHERE forecast_id = ?").bind(id).first();
     if (!existing) {
-      const forecast = buildPaperForecast(candles, forecastSlot, quote, specs, now);
+      const forecast = buildPaperForecast(forecastCandles, forecastSlot, quote, specs, now);
       if (forecast) {
-        forecast.sourceM5OpenTime = Number(m5.at(-1).open_time);
+        forecast.sourceM5OpenTime = Number(closedM5.at(-1).open_time);
         await recordPaperForecast(db, forecast);
         forecastAction = forecast.tradeAllowed ? "FORECAST_RECORDED" : "NO_TRADE_" + forecast.noTradeReason;
       } else forecastAction = "INSUFFICIENT_OR_GAPPED_CANDLES";
