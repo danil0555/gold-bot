@@ -331,3 +331,10 @@
 - Release-gate hardening: combined approval workflow deploys the read-only Worker, verifies the live fixed GOLD contract is active and at least 55 fresh 1m candles are returned, then publishes allowlisted frontend assets. Failed contract/candle verification blocks Pages publication. Commit `6da3f2517eb21cf964168c8755c13693a17af1e8`; no public deployment has run.
 
 - Post-merge release-gate validation #51298616460 passed on source SHA `6da3f2517eb21cf964168c8755c13693a17af1e8`: Chromium + mobile WebKit, JS syntax, static/security checks and workflow YAML. The public deployment remains intentionally untriggered pending user approval.
+
+
+## Paper-account insolvency policy — decision required before changing close accounting
+- Current defaults: 100 USDT initial virtual account balance; 10 USDT position notional; no leverage. Position notional is not documented as margin/collateral.
+- Current close operation adds full net PnL to account balance under D1 CHECK `balance_usdt >= 0`. A sufficiently adverse SHORT close can violate the check, causing the atomic close batch to roll back and leave the trade/reservation active.
+- Do not remove the CHECK or clamp losses without a defined accounting policy. Decide whether the account is fully cross-backed by its 100 USDT equity (including a defined bankruptcy/zero-equity state) or whether 10 USDT is isolated collateral with an explicit capped-loss model. The latter must not be presented as exchange liquidation unless the contract/margin rules are actually modeled.
+- Keep this unresolved until user confirms the intended virtual capital model; do not infer leverage or collateral from the 10 USDT notional.
