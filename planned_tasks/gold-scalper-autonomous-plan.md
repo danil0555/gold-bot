@@ -230,3 +230,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - The previous exact-head Collector run on `e32fef3c54b74ed57824b93efc228741ebb9fb3d` failed because the regression expected `NO_SETUP` where the engine correctly returned `SKIPPED` due to insufficient available candles. The assertion was corrected and the latest exact-head Collector run passed.
 - No remote D1 export/migration, Worker deployment, Pages publication, secrets change, production bot modification or real trading was performed.
 - Next: finish Mini App CI, then continue audit of replay quote/spec ordering and export coverage. Real-data holdout remains blocked on explicit D1 migration/export approval.
+
+
+## Normalized export future-observation guard — 2026-12-23
+- Aligned normalized export validation with the stricter live/replay contract: quote `observed_at` must not exceed `collected_at`; even +1ms is rejected rather than tolerated by the prior +5s allowance.
+- Added a regression test for a +1ms future observation in imported normalized exports.
+- Implementation commit: `3be84aad9092ea26bdcd7830f5d5381d4a488130`; test / latest code head: `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`.
+- Exact-head Collector validation run `51419575687` is queued: https://github.com/danil0555/gold-bot/actions/runs/51419575687. Do not mark it passed until complete.
+- Exact-head Mini App validation run `51419575859` is in progress: https://github.com/danil0555/gold-bot/actions/runs/51419575859.
+- Prior exact-head Collector run `51419338115` passed on `98b02df0dc48154c92d3118b361e5b9e65597b33`; the latest two commits tighten normalized export acceptance only.
+- No D1 export/migration, deployment, Pages publication, secret changes or production bot changes.
