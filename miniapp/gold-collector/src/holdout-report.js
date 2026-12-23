@@ -123,10 +123,16 @@ function validateNormalizedRows(dataset) {
 }
 
 
-function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
-  const orderedQuotes = [...quotes].sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
-  const firstAt = Number(orderedQuotes[0]?.collected_at);
-  const lastAt = Number(orderedQuotes.at(-1)?.collected_at);
+function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory, decisionAtByQuote) {
+  const orderedQuotes = quotes.map(quote => {
+    const decisionAt = decisionAtByQuote.get(Number(quote.collected_at));
+    if (!Number.isSafeInteger(decisionAt)) {
+      throw new TypeError("quote snapshot has no reconciled engine decision timestamp");
+    }
+    return { quote, decisionAt };
+  }).sort((a, b) => a.decisionAt - b.decisionAt);
+  const firstAt = orderedQuotes[0]?.decisionAt ?? 0;
+  const lastAt = orderedQuotes[orderedQuotes.length - 1]?.decisionAt ?? 0;
   const inWindow = (rows, step) => rows
     .filter(row => row.symbol === SYMBOL)
     .map(row => ({ row, closeAt: Number(row.open_time) + step }))
@@ -134,26 +140,22 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
     .sort((a, b) => a.closeAt - b.closeAt);
   const expectedM1 = inWindow(m1Candles, 60_000);
   const expectedM5 = inWindow(m5Candles, 300_000);
-  const quoteMinutes = new Set(orderedQuotes.map(quote =>
-    Math.floor(Number(quote.collected_at) / 60_000) * 60_000));
+  const quoteMinutes = new Set(orderedQuotes.map(item =>
+    Math.floor(item.decisionAt / 60_000) * 60_000));
   const expectedM1ByClose = new Map(expectedM1.map(item => [item.closeAt, item.row]));
   const expectedM5ByClose = new Map(expectedM5.map(item => [item.closeAt, item.row]));
   const matchedM1CloseTimes = new Set();
   const matchedM5CloseTimes = new Set();
-  for (const quote of orderedQuotes) {
-    const quoteAt = Number(quote.collected_at);
-    const closeMinute = Math.floor(quoteAt / 60_000) * 60_000;
+  for (const { decisionAt } of orderedQuotes) {
+    const closeMinute = Math.floor(decisionAt / 60_000) * 60_000;
     const m1 = expectedM1ByClose.get(closeMinute);
     const m5 = expectedM5ByClose.get(closeMinute);
-    // A candle only covers a quote if the candle had already been persisted
-    // when that quote was collected. Close-time alignment alone is insufficient.
-    if (m1 && Number(m1.collected_at) <= quoteAt) matchedM1CloseTimes.add(closeMinute);
-    if (m5 && Number(m5.collected_at) <= quoteAt) matchedM5CloseTimes.add(closeMinute);
+    // Availability is measured at the actual engine decision, not quote-fetch time.
+    if (m1 && Number(m1.collected_at) <= decisionAt) matchedM1CloseTimes.add(closeMinute);
+    if (m5 && Number(m5.collected_at) <= decisionAt) matchedM5CloseTimes.add(closeMinute);
   }
   const matchedM1Closes = matchedM1CloseTimes.size;
   const matchedM5Closes = matchedM5CloseTimes.size;
-  // A candle row must exist for each quote minute as well as a quote for each
-  // expected candle close. The two directions expose missing bars and sparse quotes.
   const m1BarCoveragePct = quoteMinutes.size
     ? matchedM1CloseTimes.size / quoteMinutes.size * 100 : 0;
 
@@ -161,12 +163,11 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
     .filter(row => row.symbol === SYMBOL)
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
   let specIndex = 0, latestSpec = null, freshSpecQuotes = 0;
-  for (const quote of orderedQuotes) {
-    const at = Number(quote.collected_at);
-    while (specIndex < specs.length && Number(specs[specIndex].collected_at) <= at) {
+  for (const { decisionAt } of orderedQuotes) {
+    while (specIndex < specs.length && Number(specs[specIndex].collected_at) <= decisionAt) {
       latestSpec = specs[specIndex++];
     }
-    if (latestSpec && at - Number(latestSpec.collected_at) <= MAX_SPECS_AGE_MS &&
+    if (latestSpec && decisionAt - Number(latestSpec.collected_at) <= MAX_SPECS_AGE_MS &&
         latestSpec.taker_fee_rate != null && Number.isFinite(Number(latestSpec.taker_fee_rate)) &&
         Number(latestSpec.taker_fee_rate) >= 0) freshSpecQuotes++;
   }
@@ -183,8 +184,8 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
   };
   let quoteGapsOver90s = 0, maxQuoteGapMs = 0;
   for (let i = 1; i < orderedQuotes.length; i++) {
-    const gap = Number(orderedQuotes[i].collected_at) - Number(orderedQuotes[i - 1].collected_at);
-    if (gap > 90_000) quoteGapsOver90s++;
+    const gap = orderedQuotes[i].decisionAt - orderedQuotes[i - 1].decisionAt;
+    if (gap > MAX_QUOTE_GAP_MS) quoteGapsOver90s++;
     maxQuoteGapMs = Math.max(maxQuoteGapMs, gap);
   }
   const m1Gaps = gapStats(expectedM1, 60_000);
