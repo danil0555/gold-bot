@@ -42,7 +42,7 @@ jobs:
       - name: Validate D1 migrations and persistent paper ledger
         run: |
           grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
-          grep -q 'crons = \\["\\* \\* \\* \\* \\*"' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
           grep -q "CREATE TABLE IF NOT EXISTS gold_candles" miniapp/gold-collector/migrations/0001_init.sql
