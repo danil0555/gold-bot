@@ -276,3 +276,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-24 — Interactive Pro static Pages release completed](2026-12-23-gold-scalper-autonomous-development.md): static-only Pages workflow #51459292173 SUCCESS. GOLD contract/fresh M1 checks, static build and artifact upload passed; publish job #159020732599 SUCCESS. Published URL: https://danil0555.github.io/gold-bot/gold/. Agent environment could not independently fetch github.io due DNS, so verify rendering in Telegram Mini App. No Worker/collector deploy, D1 migration 0003, production bot changes or real orders. PR #313 remains open/unmerged and is not part of this release.
+
+
+- **2026-12-24 — Interactive Pro visual redesign:** fixed stale JS cache key and rebuilt the Mini App visual layer (premium graphite/bronze palette, market hero, chart controls, quote/metrics/forecast/ledger hierarchy, responsive iPhone layout). CSS 36f4a5fd978995cf6ff186b3b3c363490d9d6db2; HTML/cache 1622ac781b2bf2b237aa4107cb68e010ba4ad09b. Exact-head static build #51460039705 must pass before static-only Pages publication. No collector Worker/D1/real trading changes.
