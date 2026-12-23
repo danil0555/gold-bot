@@ -46,10 +46,28 @@ assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v1");
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 1);
 assert.equal(report.split.holdoutQuoteCount, 1);
+assert.deepEqual(report.accounting, {
+  mode: "independent_window_replay",
+  initialBalanceUsdt: 100,
+  positionNotionalUsdt: 10,
+  developmentStartsWithFreshBalance: true,
+  holdoutStartsWithFreshBalance: true,
+  carryOpenTradeAcrossSplit: false,
+  carryDevelopmentPnlIntoHoldout: false,
+  explanation: "Development and holdout are replayed independently from the same configured starting balance; no position or realized PnL is carried across the split."
+});
 assert.ok(report.split.warmupClosedM1Candles >= 22);
 assert.ok(report.split.warmupClosedM5Candles >= 22);
 assert.equal(report.development.dataRange.firstQuoteAt, boundary - 300_000);
 assert.equal(report.holdout.dataRange.firstQuoteAt, boundary);
+const customAccountReport = buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  initialBalanceUsdt: 250, positionNotionalUsdt: 25
+}, boundary);
+assert.equal(customAccountReport.accounting.initialBalanceUsdt, 250);
+assert.equal(customAccountReport.accounting.positionNotionalUsdt, 25);
+assert.equal(customAccountReport.development.performance.initialBalanceUsdt, 250);
+assert.equal(customAccountReport.holdout.performance.initialBalanceUsdt, 250);
 assert.ok(report.interpretation.some(line => line.includes("Do not tune parameters")));
 
 assert.throws(() => buildChronologicalHoldoutReport({
