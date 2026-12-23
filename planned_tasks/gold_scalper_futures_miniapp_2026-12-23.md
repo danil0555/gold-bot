@@ -327,3 +327,5 @@
 - Added mobile/desktop browser checks for GOLD quote panel and forecast UI. Browser fixture uses synthetic data only; it does not validate live BingX GOLD contract.
 - Release path is one manually approved workflow: deploy read-only market proxy, then publish allowlisted static assets only. No automatic deploy on merge.
 - Remaining: manual release; verify live `NCCOGOLD2USD-USDT` contract metadata, fresh 1m candles and Bid/Ask; only then connect the existing paper ledger/execution modules with contract size, precision, fees and slippage. Do not enable live orders or call forecasts profitable.
+
+- Release-gate hardening: combined approval workflow deploys the read-only Worker, verifies the live fixed GOLD contract is active and at least 55 fresh 1m candles are returned, then publishes allowlisted frontend assets. Failed contract/candle verification blocks Pages publication. Commit `6da3f2517eb21cf964168c8755c13693a17af1e8`; no public deployment has run.
