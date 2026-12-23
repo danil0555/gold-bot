@@ -29,9 +29,10 @@ forecast_sql = """INSERT INTO paper_forecasts (
 ) VALUES (?, 1000, 2000, ?, 'PENDING_ENTRY', ?, ?, ?, ?, 'test-v1')"""
 trade_sql = """INSERT INTO paper_trades (
     trade_id, forecast_id, side, status, created_at, expires_at,
-    position_notional_usdt, entry_min, entry_max, take_profit, stop_loss,
-    model_version
-) VALUES (?, ?, ?, 'PENDING_ENTRY', 1000, 2000, 10, ?, ?, ?, ?, 'test-v1')"""
+    position_notional_usdt, contract_size, quantity_precision, price_precision,
+    maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt,
+    entry_min, entry_max, take_profit, stop_loss, model_version
+) VALUES (?, ?, ?, 'PENDING_ENTRY', 1000, 2000, 10, 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, ?, ?, ?, ?, 'test-v1')""
 
 db.execute(forecast_sql, ("f1", "LONG", 2000, 2010, 2030, 1980))
 db.execute(trade_sql, ("t1", "f1", "LONG", 2000, 2010, 2030, 1980))
