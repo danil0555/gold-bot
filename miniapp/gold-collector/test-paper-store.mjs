@@ -81,7 +81,13 @@ const blocked = await recordPaperForecast(d1, forecast("f-no-trade", "SHORT", {
 assert.equal(blocked.status, "NO_TRADE");
 assert.equal(blocked.status_reason, "STALE_DATA");
 
-const filledLong = await markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 });
+const concurrentFill = await Promise.allSettled([
+  markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 }),
+  markPaperFilled(d1, "f-long", { entryPrice: 2005, filledAt: 1100 })
+]);
+assert.equal(concurrentFill.filter(x => x.status === "fulfilled").length, 1, "only one concurrent fill may commit");
+assert.equal(concurrentFill.filter(x => x.status === "rejected").length, 1, "duplicate concurrent fill must be rejected");
+const filledLong = concurrentFill.find(x => x.status === "fulfilled").value;
 assert.equal(filledLong.entry_execution_side, "ASK");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
 assert.ok(Math.abs(filledLong.position_notional_usdt - 9.8245) < 1e-10,
