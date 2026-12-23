@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 
 import aiohttp
 
+from scripts.book_ticker_capture import normalize_book_ticker
+
 BASE = "https://open-api.bingx.com"
 WS_URL = "wss://open-api-swap.bingx.com/swap-market"
 DEPTH_LEVEL = 20
@@ -123,6 +125,21 @@ class MarketMinuteAggregator:
             is_closed INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY(symbol, minute_ts)
         );
+        CREATE TABLE IF NOT EXISTS book_ticker_quotes (
+            symbol TEXT NOT NULL,
+            bucket_ts_ms INTEGER NOT NULL,
+            exchange_ts_ms INTEGER NOT NULL,
+            received_ts_ms INTEGER NOT NULL,
+            bid_price REAL NOT NULL,
+            bid_qty REAL NOT NULL,
+            ask_price REAL NOT NULL,
+            ask_qty REAL NOT NULL,
+            spread_bps REAL NOT NULL,
+            feed_latency_ms INTEGER NOT NULL,
+            PRIMARY KEY(symbol, bucket_ts_ms)
+        );
+        CREATE INDEX IF NOT EXISTS idx_book_ticker_exchange_ts
+            ON book_ticker_quotes(symbol, exchange_ts_ms);
         CREATE TABLE IF NOT EXISTS derivatives_snapshots (
             symbol TEXT NOT NULL,
             ts_ms INTEGER NOT NULL,
@@ -152,6 +169,37 @@ class MarketMinuteAggregator:
         self.kline_diagnostics_seen = set()
         # Buffer minute-aligned T-only updates until a later minute proves closure.
         self.pending_klines = {}
+        self.book_ticker_rejected = {}
+        self.book_ticker_saved = 0
+        self.last_book_ticker_commit_ms = 0
+        # Keep this separate research archive bounded to 30 days.
+        self.db.execute(
+            "DELETE FROM book_ticker_quotes WHERE bucket_ts_ms < ?",
+            (int(time.time() * 1000) - 30 * 24 * 60 * 60 * 1000,),
+        )
+        self.db.commit()
+
+    def save_book_ticker(self, payload, received_ts_ms):
+        result = normalize_book_ticker(payload, received_ts_ms)
+        if result.quote is None:
+            self.book_ticker_rejected[result.reason] = (
+                self.book_ticker_rejected.get(result.reason, 0) + 1
+            )
+            return result.reason
+        quote = result.quote
+        bucket = quote.received_ts_ms // 1_000 * 1_000
+        self.db.execute("""
+            INSERT OR REPLACE INTO book_ticker_quotes
+            (symbol,bucket_ts_ms,exchange_ts_ms,received_ts_ms,
+             bid_price,bid_qty,ask_price,ask_qty,spread_bps,feed_latency_ms)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
+        """, (
+            quote.symbol, bucket, quote.exchange_ts_ms, quote.received_ts_ms,
+            quote.bid_price, quote.bid_qty, quote.ask_price, quote.ask_qty,
+            quote.spread_bps, quote.feed_latency_ms,
+        ))
+        self.book_ticker_saved += 1
+        return "accepted"
 
     def _window(self, symbol, timestamp_ms):
         minute_ts = int(timestamp_ms // 60_000 * 60_000)
@@ -419,6 +467,7 @@ async def websocket_loop(session, aggregator, symbols):
     for symbol in symbols:
         channels.append(f"{symbol}@depth{DEPTH_LEVEL}@{DEPTH_INTERVAL}")
         channels.append(f"{symbol}@trade")
+        channels.append(f"{symbol}@bookTicker")
         channels.append(f"{symbol}@kline_1m")
     backoff = 1
     while True:
@@ -469,7 +518,13 @@ async def websocket_loop(session, aggregator, symbols):
                             continue
                         data = decoded
                     now_ms = int(time.time()*1000)
-                    if data_type.endswith("@trade") and isinstance(data, list):
+                    if data_type.endswith("@bookTicker") and isinstance(data, dict):
+                        aggregator.save_book_ticker(decoded, now_ms)
+                        # Commit at most once per second; retain the latest sample in each bucket.
+                        if now_ms - aggregator.last_book_ticker_commit_ms >= 1_000:
+                            aggregator.db.commit()
+                            aggregator.last_book_ticker_commit_ms = now_ms
+                    elif data_type.endswith("@trade") and isinstance(data, list):
                         for trade in data:
                             aggregator.process_trade(trade)
                             try:
@@ -534,6 +589,7 @@ async def run_collector(symbols, db_path, duration_hours, derivatives_interval):
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
     finally:
+        aggregator.db.commit()
         aggregator.close()
 
 
