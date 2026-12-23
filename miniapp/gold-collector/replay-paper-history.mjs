@@ -24,7 +24,9 @@ export function validateReplayFixture(input) {
   assert(Array.isArray(input.candlesM5) && input.candlesM5.length >= 2, "at least 2 M5 candles are required");
   assert(Array.isArray(input.quotes) && input.quotes.length > 0, "at least one recorded quote is required");
   const specs = input.contractSpecs;
-  assert(specs && ["contract_size","quantity_precision","price_precision","min_quantity","min_notional_usdt","taker_fee_rate","collected_at"].every(k => finite(specs[k])), "complete contract specs are required");
+  const requiredSpecKeys = ["contract_size","quantity_precision","price_precision","min_quantity","min_notional_usdt","taker_fee_rate","collected_at"];
+  assert(specs && requiredSpecKeys.every(k => specs[k] != null && finite(specs[k])),
+    "complete non-null contract specs, including taker_fee_rate, are required");
   assert(Number(specs.contract_size) > 0 && Number(specs.min_quantity) > 0 && Number(specs.min_notional_usdt) > 0, "contract limits must be positive");
   assert(Number.isInteger(Number(specs.quantity_precision)) && Number(specs.quantity_precision) >= 0 && Number(specs.quantity_precision) <= 12, "invalid quantity precision");
   assert(Number.isInteger(Number(specs.price_precision)) && Number(specs.price_precision) >= 0 && Number(specs.price_precision) <= 12, "invalid price precision");
@@ -35,13 +37,15 @@ export function validateReplayFixture(input) {
     for (const row of rows) {
       const t = Number(row.open_time);
       assert(Number.isSafeInteger(t) && t % step === 0 && t > previous, label + " timestamps must be aligned, unique and chronological");
-      assert(["open","high","low","close","volume"].every(k => finite(row[k])), label + " candle has non-numeric OHLCV");
+      assert(["open","high","low","close","volume"].every(k => row[k] != null && finite(row[k])),
+        label + " candle has missing or non-numeric OHLCV");
       assert(Number(row.low) > 0 && Number(row.high) >= Math.max(Number(row.open), Number(row.close), Number(row.low)) &&
         Number(row.low) <= Math.min(Number(row.open), Number(row.close)), label + " candle OHLC is inconsistent");
       assert(Number(row.volume) >= 0, label + " volume cannot be negative");
       previous = t;
     }
   }
+  assert(input.replayEnd != null, "replayEnd is required");
   const end = Number(input.replayEnd);
   assert(Number.isSafeInteger(end) && end > Number(input.candlesM1[0].open_time), "replayEnd must be an epoch-millisecond timestamp");
   assert(Number(input.candlesM1.at(-1).open_time) + MINUTE <= end, "last M1 candle must be closed by replayEnd");
@@ -51,7 +55,9 @@ export function validateReplayFixture(input) {
   let previousCollected = -Infinity;
   for (const q of input.quotes) {
     assert(finite(q.bid) && finite(q.ask) && Number(q.bid) > 0 && Number(q.ask) >= Number(q.bid), "invalid Bid/Ask snapshot");
-    assert(Number.isSafeInteger(Number(q.observed_at)) && Number.isSafeInteger(Number(q.collected_at)), "quote timestamps must be integer milliseconds");
+    assert(q.observed_at != null && q.collected_at != null &&
+      Number.isSafeInteger(Number(q.observed_at)) && Number.isSafeInteger(Number(q.collected_at)),
+      "quote timestamps must be non-null integer milliseconds");
     assert(Number(q.collected_at) > previousCollected, "quote collection timestamps must be unique and chronological");
     assert(Number(q.collected_at) <= end && Number(q.observed_at) <= end, "quotes after replayEnd are forbidden");
     previousCollected = Number(q.collected_at);
