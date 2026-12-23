@@ -170,8 +170,10 @@ async function loadMarket(db, now) {
     return { m1, m5, quote, specs, reason: "STALE_QUOTE" };
   }
   if (!specs || now - Number(specs.collected_at) > MAX_SPECS_AGE_MS ||
-      !finite(specs.taker_fee_rate) || !finite(specs.contract_size) ||
-      !finite(specs.price_precision) || !finite(specs.quantity_precision)) {
+      specs.taker_fee_rate == null || !finite(specs.taker_fee_rate) ||
+      !finite(specs.contract_size) || Number(specs.contract_size) <= 0 ||
+      !Number.isInteger(Number(specs.price_precision)) ||
+      !Number.isInteger(Number(specs.quantity_precision))) {
     return { m1, m5, quote, specs, reason: "CONTRACT_SPECS_UNAVAILABLE_OR_STALE" };
   }
   return { m1, m5, quote, specs, reason: null };
