@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
+import { parseHistoryExportParams, exportHistoricalDataset } from "./src/history-export.js";
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
@@ -73,6 +74,102 @@ const writeAttempt = await worker.fetch(new Request("https://collector.example/a
 assert.equal(writeAttempt.status, 404, "public API must not expose mutation methods");
 const missing = await worker.fetch(new Request("https://collector.example/"));
 assert.equal(missing.status, 404);
+
+const historyPreflight = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
+  method: "OPTIONS", headers: { Origin: "https://danil0555.github.io" }
+}));
+assert.equal(historyPreflight.status, 204, "history export permits Pages CORS preflight");
+const historyLocalPreflight = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
+  method: "OPTIONS", headers: { Origin: "http://127.0.0.1:4173" }
+}));
+assert.equal(historyLocalPreflight.status, 403, "history export does not grant loopback CORS");
+const invalidHistoryRange = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=5000&to=1000", {
+  headers: { Origin: "https://danil0555.github.io" }
+}), {});
+assert.equal(invalidHistoryRange.status, 400, "invalid history range is rejected before D1 access");
+const unavailableHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
+  headers: { Origin: "https://danil0555.github.io" }
+}), {});
+assert.equal(unavailableHistory.status, 503, "history export fails closed without the D1 binding");
+const historyWriteAttempt = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
+  method: "POST", headers: { Origin: "https://danil0555.github.io" }
+}), {});
+assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutation method");
+
+const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1"));
+assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
+assert.equal(historyParams.m1After, 999);
+assert.equal(historyParams.quotesAfterCollectedAt, 999);
+assert.equal(historyParams.limit, 1);
+assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
+  /cannot exceed 90 days/);
+assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1001")),
+  /limit must be between/);
+
+const historyRows = {
+  m1: [
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 1000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1010 },
+    { symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: 2000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 2010 }
+  ],
+  m5: [
+    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 1000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 1010 },
+    { symbol: "NCCOGOLD2USD-USDT", interval: "5m", open_time: 2000, open: 1, high: 2, low: 1, close: 2, volume: 3, collected_at: 2010 }
+  ],
+  quotes: [
+    { symbol: "NCCOGOLD2USD-USDT", observed_at: 990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 1000 },
+    { symbol: "NCCOGOLD2USD-USDT", observed_at: 1990, bid: 1, ask: 2, bid_qty: 3, ask_qty: 4, collected_at: 2000 }
+  ],
+  specs: [
+    { symbol: "NCCOGOLD2USD-USDT", collected_at: 1000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 },
+    { symbol: "NCCOGOLD2USD-USDT", collected_at: 2000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
+  ],
+  runs: [
+    { run_id: "r1", started_at: 1000, completed_at: 1010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
+    { run_id: "r2", started_at: 2000, completed_at: 2010, status: "success", candles_seen: 2, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
+  ]
+};
+const historySql = [];
+const fakeHistoryDb = {
+  prepare(sql) {
+    historySql.push(sql);
+    return {
+      bind(...args) {
+        return {
+          async first() { return { count: 2 }; },
+          async all() {
+            if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
+            if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
+            if (sql.includes("FROM gold_quotes")) return { results: historyRows.quotes };
+            if (sql.includes("FROM contract_specs_history")) return { results: historyRows.specs };
+            if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
+            throw new Error("unexpected history SQL: " + sql);
+          }
+        };
+      }
+    };
+  }
+};
+const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
+assert.deepEqual(exportedHistory.counts, {
+  m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
+});
+assert.deepEqual(exportedHistory.returnedCounts, {
+  m1Candles: 1, m5Candles: 1, quotes: 1, contractSpecsHistory: 1, collectionRuns: 1
+});
+assert.ok(Object.values(exportedHistory.hasMore).every(Boolean), "each table exposes its own pagination state");
+assert.equal(exportedHistory.nextCursor.m1After, 1000);
+assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 1000);
+assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 990);
+assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
+assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
+assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
+
+const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1", {
+  headers: { Origin: "https://danil0555.github.io" }
+}), { GOLD_RESEARCH_DB: fakeHistoryDb });
+assert.equal(routedHistory.status, 200);
+assert.equal(routedHistory.headers.get("Access-Control-Allow-Origin"), "https://danil0555.github.io");
+assert.equal((await routedHistory.json()).service, "gold-scalper-history-export");
 
 resetBingxCooldownsForTests();
 let fakeNow = 1_800_000_000_000;
