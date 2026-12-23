@@ -40,3 +40,20 @@ The API symbol still must be confirmed against the user's exact GOLD(XAU)-USDT i
 - No credentials, account endpoints, trading endpoints or order permissions.
 - No fallback to XAUT or arbitrary symbols.
 - A successful collection is not evidence of a profitable strategy.
+
+
+## Persistent virtual ledger (migration 0003)
+
+The isolated research D1 now has a third migration, 0003_paper_ledger.sql, which adds:
+- One seeded paper account: 100 USDT starting balance and 10 USDT fixed position notional.
+- Forecast, virtual-trade and append-only event tables.
+- A database-level unique partial index that permits at most one PENDING_ENTRY or OPEN virtual trade.
+- Unique event keys for idempotent event writes.
+
+The D1 repository is in src/paper-store.js. It uses D1 batch transactions for state changes and never calls BingX account or order endpoints. LONG entry/exit sides are Ask/Bid; SHORT entry/exit sides are Bid/Ask. Quantity is derived from the fixed notional and fill price. A close updates the account balance once and releases the active-trade pointer in the same transaction.
+
+Before any remote migration, run the schema and repository integration tests:
+- python3 test-paper-schema.py
+- node --experimental-sqlite test-paper-store.mjs
+
+Migration 0003 has been added to the repository but has NOT been applied to the remote D1 database. The guarded deployment workflow remains manual-approval-only.
