@@ -103,3 +103,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - 100410 error message now includes the exact endpoint path for auditability; regression test asserts it.
 - Latest code SHA: 3c454a8b05a2f6067aceaff5b95e906ec36c26d2. Exact-head collector run 51406666497 and Mini App run 51406666434 are in progress. Final green status is pending.
 - Full session detail: chat_history/2026-12-23-gold-scalper-bingx-backoff.md
+
+
+## Replay quote-integrity follow-up — 2026-12-23
+- Additional review found that replay quote validation allowed locked quotes (Ask == Bid), although the live forecast candidate requires a strictly positive spread. That could allow a malformed quote to affect management of an already-open paper trade.
+- Updated `src/historical-replay.js` to reject locked/crossed/zero-price snapshots and quote observation/collection timestamps more than 5 seconds in the future. Invalid snapshots increment staleQuotes and cannot fill or close a trade.
+- Added regression cases for locked, crossed, zero-price and future-observed snapshots. Each must leave the open paper trade unchanged.
+- Code commit: `c494f7f1bbfec89c651f1a4705ebef039893fe12`; exact collector validation run `51407083877` SUCCESS.
+- Regression-test commit / latest code head: `498850554f56067211aae6c0449598c1cc761e88`; exact collector validation run `51407087967` SUCCESS.
+- Mini App validation runs `51407083668` (code commit) and `51407088163` (test commit) were still IN_PROGRESS at this update; no success is claimed for them.
+- Manual deployment workflows were SKIPPED by their approval gates. No D1 migration 0003, deliberate Worker deployment, Pages publication or secret change was performed.
+- Next: build a reproducible chronological holdout runner that consumes explicit research exports, preserves pre-holdout indicator warm-up while restricting execution quotes to the holdout window, and emits a machine-readable report. Real D1 export/replay remains blocked until migration 0003 and data export are separately approved/available.
