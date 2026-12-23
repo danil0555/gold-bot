@@ -20,7 +20,7 @@ Create an attractive, understandable, mobile-friendly chart that looks like a tr
 
 ## Validation checkpoint
 - Exact head: `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`.
-- Mini App validation run #51311864448: IN PROGRESS at 13:40 Moscow. Browser engines and static/security checks have not yet been confirmed on this expanded head.
+- Mini App validation run #51311864448 failed in the browser-smoke step because two literal escaped newlines caused a JavaScript syntax error in the test file; the application source was not reached. Fixed in `76d6b2868e4991d9b476b52ec0349108495311b4`. New exact-code-head run #51312141342 is IN PROGRESS; browser installation is still running.
 - Earlier UX-only head `abd8678a3b2bb1254610af03af45081d090d8b35` passed run #51309961032, but that run does not validate the expanded market-map code.
 - Do not merge until run #51311864448 (or a later exact-head run) completes successfully and its jobs are inspected.
 - PR #284 remains Draft and not merged. No Pages publish has been initiated.
