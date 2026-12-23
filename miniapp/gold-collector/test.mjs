@@ -25,7 +25,7 @@ assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minut
 assert.equal(parseCandleWindow([{...valid, time: minute}, forming], "1m", now).length, 1, "only newest forming candle may be excluded");
 assert.equal(parseCandleWindow([{...valid, time: minute, high: "3999"}, {...valid, time: minute + 60_000}], "1m", now), null, "invalid oldest candle must reject the entire window");
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute + 120_000}], "1m", now), null, "gapped window must reject");
-assert.equal(parseCandleWindow([{...valid, time: minute + 60_000}, {...valid, time: minute}], "1m", now), null, "out-of-order window must reject");
+assert.equal(parseCandleWindow([{...valid, time: minute + 60_000}, {...valid, time: minute}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
 assert.equal((await health.json()).mode, "scheduled-read-only");
