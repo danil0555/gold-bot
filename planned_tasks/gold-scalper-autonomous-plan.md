@@ -358,3 +358,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Regression tests delay holdout M1 and M5 candle persistence independently and require each corresponding coverage gate to reject the window.
 - Exact-head Collector CI [51427206117](https://github.com/danil0555/gold-bot/actions/runs/51427206117) SUCCESS on `6b13e121fd7250179c4faea505038167ec037844`.
 - This is an integrity gate only. Real D1 table counts and full historical export reconciliation remain unverified until separately approved remote export/migration work.
+
+
+## Static preview deployment verified — 2026-12-23
+- Dedicated static-only Pages workflow completed successfully: [run 51427962646](https://github.com/danil0555/gold-bot/actions/runs/51427962646), commit `85d84b34bb7d14fe8d261c0545f0980ca47b7639`.
+- Build verified the exact live GOLD contract (`NCCOGOLD2USD-USDT`), `execution_metadata_ready`, and fresh M1 candle history; the artifact contains the existing Mini App shell and `/gold/index.html` module only.
+- `actions/deploy-pages` reported `Reported success!`; evaluated Pages base URL: `https://danil0555.github.io/gold-bot/`. GOLD module path in the uploaded artifact: `https://danil0555.github.io/gold-bot/gold/`.
+- Post-merge Mini App CI [51427801251](https://github.com/danil0555/gold-bot/actions/runs/51427801251) SUCCESS on merge commit `1c66c86e4b527109740d042e6e6b4c98b7de5be0`.
+- The existing combined publication workflow's `publish` and `deploy_worker` jobs were skipped. Dedicated collector deployment remains skipped. No Worker deployment, D1 migration, secrets, private account API, or real trading was performed.
+- Current demo is observation-only: public market data, local analysis and browser-local shadow forecasts. Persistent server ledger/virtual trade history is not yet available; planned balance is not an active balance.
+- Next work: continue normalized dataset/source-count and candle/quote/contract coverage audit; real-data holdout remains gated on a separately approved D1 export/migration.
