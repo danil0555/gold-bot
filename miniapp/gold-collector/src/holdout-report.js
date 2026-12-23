@@ -123,10 +123,20 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
   const expectedM5 = inWindow(m5Candles, 300_000);
   const quoteMinutes = new Set(orderedQuotes.map(quote =>
     Math.floor(Number(quote.collected_at) / 60_000) * 60_000));
-  const expectedM1CloseTimes = new Set(expectedM1.map(item => item.closeAt));
-  const expectedM5CloseTimes = new Set(expectedM5.map(item => item.closeAt));
-  const matchedM1CloseTimes = new Set([...quoteMinutes].filter(at => expectedM1CloseTimes.has(at)));
-  const matchedM5CloseTimes = new Set([...quoteMinutes].filter(at => expectedM5CloseTimes.has(at)));
+  const expectedM1ByClose = new Map(expectedM1.map(item => [item.closeAt, item.row]));
+  const expectedM5ByClose = new Map(expectedM5.map(item => [item.closeAt, item.row]));
+  const matchedM1CloseTimes = new Set();
+  const matchedM5CloseTimes = new Set();
+  for (const quote of orderedQuotes) {
+    const quoteAt = Number(quote.collected_at);
+    const closeMinute = Math.floor(quoteAt / 60_000) * 60_000;
+    const m1 = expectedM1ByClose.get(closeMinute);
+    const m5 = expectedM5ByClose.get(closeMinute);
+    // A candle only covers a quote if the candle had already been persisted
+    // when that quote was collected. Close-time alignment alone is insufficient.
+    if (m1 && Number(m1.collected_at) <= quoteAt) matchedM1CloseTimes.add(closeMinute);
+    if (m5 && Number(m5.collected_at) <= quoteAt) matchedM5CloseTimes.add(closeMinute);
+  }
   const matchedM1Closes = matchedM1CloseTimes.size;
   const matchedM5Closes = matchedM5CloseTimes.size;
   // A candle row must exist for each quote minute as well as a quote for each
