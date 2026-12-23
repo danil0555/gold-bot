@@ -114,6 +114,12 @@ assert.throws(() => buildChronologicalHoldoutReport({
   contractSpecsHistory
 }, boundary), /normalized quote row is invalid/);
 assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles,
+  quotes: quotes.map((row, index) => index === 0 ? { ...row, observed_at: row.collected_at + 1 } : row),
+  contractSpecsHistory
+}, boundary), /normalized quote row is invalid/,
+"normalized exports must reject even one-millisecond future quote observations");
+assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes: [...quotes, { ...quotes[0] }],
   contractSpecsHistory
 }, boundary), /duplicate normalized quote timestamp/);
