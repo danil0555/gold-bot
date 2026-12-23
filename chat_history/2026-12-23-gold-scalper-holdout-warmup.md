@@ -66,3 +66,11 @@ The runner is ready for a normalized export, but actual research D1 data cannot 
 - Intermediate Collector runs 51417050156 / 51417057366 / 51417077868 failed on tests before the final test/fixture corrections; logs were inspected and failures were assertion/fixture expectation mismatches, not hidden runtime regressions. Final exact-head run is green.
 - No remote D1 migration, Worker deploy, Pages publication, secrets change or production bot modification was performed.
 - Next: verify Mini App CI on 96e65183142ada19398cab25f6142bb5ecfbcf64, then add coverage summary/quality diagnostics to holdout reports and prepare a documented export schema. Real-data replay still requires an authorized D1 export or user-supplied normalized export.
+
+
+## Export format documentation — 2026-12-23
+- Added a README contract for the normalized JSON export: exact top-level arrays, required row fields, Unix-millisecond timestamp semantics, validation/rejection rules and CLI invocation.
+- Clarified that the runner is offline and does not export D1; a consistent read-only export still requires user authorization after the schema is initialized. Preserve the source export and checksum; never tune on holdout.
+- Documentation commit: a2ed06d33d12b484f1e8448be52c300010b625c0.
+- Latest code head remains 96e65183142ada19398cab25f6142bb5ecfbcf64. Collector CI 51417223610 passed exact head. Mini App CI 51417223599 remained in progress at this checkpoint (Chromium browser smoke was running).
+- Next: verify Mini App CI; then prepare a non-invasive local export validation utility/checksum manifest and wait for an authorized real D1 export before any empirical strategy assessment.
