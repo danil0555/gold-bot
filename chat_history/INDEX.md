@@ -235,3 +235,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER static Pages publication completed](2026-12-23-gold-scalper-autonomous-development.md): static-only Pages workflow #51433979407 passed build and publish, including live GOLD contract and fresh M1 checks. Extra build #51433960203 passed with publish skipped. Combined Worker/Mini App publisher #51433978936 and shadow collector deploy #51433979001 both skipped deployment jobs. Expected URL `https://danil0555.github.io/gold-bot/gold/`; external HTTP verification remains outstanding because the agent environment could not resolve/open GitHub Pages. No Worker, D1, main/FadeHost or exchange-order changes.
+
+
+- [2026-12-23 — published shadow-stream runtime boundary](2026-12-23-gold-scalper-autonomous-development.md): source audit confirms LONG/SHORT shadow forecasts run in the browser refresh loop only while the page is open and persist in localStorage; no Telegram push or background scheduler exists yet. The public Worker remains read-only. Next: implement durable server-side shadow collection and Telegram delivery in research/test scope, with real exchange execution disabled and no Worker/D1 deployment absent separate approval.
