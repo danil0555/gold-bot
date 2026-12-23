@@ -19,7 +19,7 @@ Create an attractive, understandable, mobile-friendly chart that looks like a tr
 - Browser candle fixture now has oscillation plus drift so the smoke test exercises actual swing pivots and trendlines, not only a monotonic series.
 
 ## Validation checkpoint
-- Exact head: `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`.
+- Code checkpoint SHA: `76d6b2868e4991d9b476b52ec0349108495311b4` (browser test syntax fix).
 - Mini App validation run #51311864448 failed in the browser-smoke step because two literal escaped newlines caused a JavaScript syntax error in the test file; the application source was not reached. Fixed in `76d6b2868e4991d9b476b52ec0349108495311b4`. New exact-code-head run #51312141342 is IN PROGRESS; browser installation is still running.
 - Earlier UX-only head `abd8678a3b2bb1254610af03af45081d090d8b35` passed run #51309961032, but that run does not validate the expanded market-map code.
 - Do not merge until run #51311864448 (or a later exact-head run) completes successfully and its jobs are inspected.
@@ -38,3 +38,10 @@ Create an attractive, understandable, mobile-friendly chart that looks like a tr
 2. Review the final PR diff and confirm no Worker source, account integration or order API changes.
 3. Only after exact-head CI passes, consider merging to `research/telegram-mini-app`; do not publish Pages without the separate manual approval.
 4. After the user checks it on iPhone, tune density/labels if necessary.
+
+## External gold-strategy evidence review (2026-12-23)
+- Added `research/gold-strategy-literature-review-2026-12-23.md` with peer-reviewed research and a research-only candidate matrix.
+- Core finding: no universally best gold strategy. Intraday technical predictability is inconsistent and often disappears after costs and data-snooping controls. Longer-horizon commodity trend-following has broader empirical support, but does not establish intraday XAU/BingX profitability.
+- Candidate families for independent replay only: regime-gated trend/channel, volatility breakout/retest, range-only zone rejection, session/liquidity features, macro-event risk filters, simple lagged-return/regression model, and feed-validated order-flow features.
+- Mandatory gates: target-contract history and contract metadata; UTC/closed-candle correctness; bid/ask and realistic fees/slippage/funding; walk-forward OOS + untouched holdout; multiple-testing correction; independent trade count and cluster uncertainty; long/short and regime splits; random/always-flat/simple baselines.
+- No strategy parameters or production code changed. Next research task is to formalize these candidates in a common offline benchmark harness, not to enable them in the live engine.
