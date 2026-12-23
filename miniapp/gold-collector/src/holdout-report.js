@@ -142,12 +142,14 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (warmupM1 < 22 || warmupM5 < 22 || !warmupSpecs) {
     throw new RangeError("holdout boundary lacks 22 recent continuous closed M1/M5 warm-up candles or fresh valid contract metadata");
   }
+  const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
+  const positionNotionalUsdt = dataset.positionNotionalUsdt ?? 10;
   const replayInputs = {
     m1Candles: dataset.m1Candles,
     m5Candles: dataset.m5Candles,
     contractSpecsHistory: dataset.contractSpecsHistory,
-    initialBalanceUsdt: dataset.initialBalanceUsdt ?? 100,
-    positionNotionalUsdt: dataset.positionNotionalUsdt ?? 10
+    initialBalanceUsdt,
+    positionNotionalUsdt
   };
   const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
   const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
@@ -155,6 +157,16 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     reportVersion: "gold-scalper-chronological-holdout-v1",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
+    accounting: {
+      mode: "independent_window_replay",
+      initialBalanceUsdt,
+      positionNotionalUsdt,
+      developmentStartsWithFreshBalance: true,
+      holdoutStartsWithFreshBalance: true,
+      carryOpenTradeAcrossSplit: false,
+      carryDevelopmentPnlIntoHoldout: false,
+      explanation: "Development and holdout are replayed independently from the same configured starting balance; no position or realized PnL is carried across the split."
+    },
     split: {
       holdoutStartMs: boundary,
       holdoutStartIso: new Date(boundary).toISOString(),
