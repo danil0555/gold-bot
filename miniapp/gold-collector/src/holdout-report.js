@@ -6,7 +6,9 @@ const SYMBOL = "NCCOGOLD2USD-USDT";
 function timestamp(value) {
   const parsed = typeof value === "string" && !/^\d+(\.\d+)?$/.test(value)
     ? Date.parse(value) : Number(value);
-  if (!Number.isFinite(parsed)) throw new TypeError("holdoutStartMs must be epoch milliseconds or ISO-8601");
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > 8.64e15) {
+    throw new TypeError("holdoutStartMs must resolve to a positive safe-integer epoch millisecond timestamp");
+  }
   return parsed;
 }
 
