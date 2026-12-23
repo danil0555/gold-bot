@@ -31,11 +31,12 @@ function closeTrade(trade, quote, now, reason, exitPrice, balance) {
 }
 
 export function replayShadowHistory({
-  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns,
   initialBalanceUsdt = 100, positionNotionalUsdt = 10
 }) {
-  if (![m1Candles, m5Candles, quotes, contractSpecsHistory].every(Array.isArray)) {
-    throw new TypeError("replay inputs must be arrays");
+  if (![m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns].every(Array.isArray) ||
+      !collectionRuns.length) {
+    throw new TypeError("replay inputs must include candles, quotes, contract metadata and collectionRuns");
   }
   if (!Number.isFinite(initialBalanceUsdt) || initialBalanceUsdt <= 0 ||
       !Number.isFinite(positionNotionalUsdt) || positionNotionalUsdt <= 0 ||
@@ -46,11 +47,29 @@ export function replayShadowHistory({
   const m5 = m5Candles.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.open_time)-num(b.open_time));
   const quoteRows = quotes.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
-  let balance = initialBalanceUsdt, active = null, lastQuoteAt = null;
+  const runRows = [...collectionRuns].sort((a,b)=>num(a.decision_at)-num(b.decision_at));
+  const quoteByRun = new Map();
+  for (const run of runRows) {
+    const matches = run.status === "success" ? quoteRows.filter(quote =>
+      num(quote.collected_at) >= num(run.started_at) &&
+      num(quote.collected_at) <= num(run.completed_at)) : [];
+    if (run.status === "success" && matches.length !== 1) {
+      throw new TypeError("successful replay decision must map to exactly one quote snapshot");
+    }
+    if (run.status === "error" && quoteRows.some(quote =>
+      num(quote.collected_at) >= num(run.started_at) &&
+      num(quote.collected_at) <= num(run.completed_at))) {
+      throw new TypeError("failed replay decision unexpectedly maps to a quote snapshot");
+    }
+    if (matches.length) quoteByRun.set(run.run_id, matches[0]);
+  }
+
+  let balance = initialBalanceUsdt, active = null, lastQuote = null, lastSuccessfulDecisionAt = null;
   let maxBalance = balance, realizedMaxDrawdownUsdt = 0;
   let grossWins = 0, grossLosses = 0, netWins = 0, netLosses = 0;
-  let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0, ambiguousBars = 0;
-  const forecasts = [], trades = [], equity = [{ at: quoteRows[0]?.collected_at ?? null, balance }];
+  let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0;
+  let observationOnly = 0, notFilled = 0, ambiguousBars = 0, collectionErrors = 0;
+  const forecasts = [], trades = [], equity = [{ at: runRows[0]?.decision_at ?? null, balance }];
   const evaluatedM5 = new Set();
   const updateForecastStatus = (id, status, reason = null) => {
     const forecast = forecasts.find(item => item.id === id);
@@ -60,13 +79,20 @@ export function replayShadowHistory({
     }
   };
 
-  for (const quote of quoteRows) {
-    const now = num(quote.collected_at);
-    if (!Number.isFinite(now) || !Number.isFinite(num(quote.observed_at)) ||
-        !Number.isFinite(num(quote.bid)) || !Number.isFinite(num(quote.ask))) continue;
-    if (lastQuoteAt !== null && now - lastQuoteAt > 90_000) quoteGapsOver90s++;
-    lastQuoteAt = now;
+  for (const run of runRows) {
+    const now = num(run.decision_at);
+    if (!Number.isSafeInteger(now) || now <= 0) continue;
+    if (run.status === "error") {
+      collectionErrors++;
+    } else {
+      const currentQuote = quoteByRun.get(run.run_id);
+      if (!currentQuote) throw new TypeError("successful replay decision is missing its quote snapshot");
+      lastQuote = currentQuote;
+      if (lastSuccessfulDecisionAt !== null && now - lastSuccessfulDecisionAt > 90_000) quoteGapsOver90s++;
+      lastSuccessfulDecisionAt = now;
+    }
 
+    // Pending-entry expiry is a time event and must advance even when collection fails.
     if (active?.status === "PENDING_ENTRY" && now >= active.expiresAt) {
       active.status = "NOT_FILLED";
       active.statusReason = "ENTRY_WINDOW_EXPIRED";
@@ -75,9 +101,13 @@ export function replayShadowHistory({
       trades.push(active);
       active = null;
     }
+    if (!lastQuote) continue;
 
-    // Never use locked/crossed/zero-price or future-observed snapshots for
-    // either entry or exit decisions. A malformed quote must not close a trade.
+    // On a failed collection run the live engine sees the last stored quote.
+    // Reuse it only while it remains fresh at this run's actual decision time.
+    const quote = lastQuote;
+    if (!Number.isFinite(num(quote.observed_at)) ||
+        !Number.isFinite(num(quote.bid)) || !Number.isFinite(num(quote.ask))) continue;
     const quoteFresh = num(quote.observed_at) <= now &&
       num(quote.collected_at) <= now &&
       now - num(quote.observed_at) <= MAX_QUOTE_AGE_MS &&
@@ -127,8 +157,6 @@ export function replayShadowHistory({
             active.takeProfit, active.stopLoss, lastClosedBar);
           if (conservative?.reason === "SL") {
             reason = "SL_AMBIGUOUS_BAR";
-            // Use the worse of the stop level and the first stored executable
-            // quote after the bar. The intrabar fill is unknowable from snapshots.
             const executableQuote = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
             exitPrice = active.side === "LONG"
               ? Math.min(active.stopLoss, executableQuote)
@@ -167,9 +195,6 @@ export function replayShadowHistory({
     }
 
     if (now % 300_000 >= 60_000) continue;
-    // A candle is usable only after both its interval has closed and the
-    // collector had actually persisted it. Filtering by close time alone
-    // introduces look-ahead when historical rows arrive late.
     const closedM5 = m5.filter(c =>
       num(c.open_time) + 300_000 <= now && num(c.collected_at) <= now);
     const latestM5 = closedM5.at(-1);
@@ -249,15 +274,17 @@ export function replayShadowHistory({
     modelVersion: MODEL_VERSION,
     symbol: SYMBOL,
     dataRange: {
-      firstQuoteAt: quoteRows[0]?.collected_at ?? null,
-      lastQuoteAt: quoteRows.at(-1)?.collected_at ?? null,
+      firstDecisionAt: runRows[0]?.decision_at ?? null,
+      lastDecisionAt: runRows.at(-1)?.decision_at ?? null,
       quoteCount: quoteRows.length,
+      collectionRunCount: runRows.length,
       m1Count: m1.length,
       m5Count: m5.length
     },
     counts: {
       evaluatedCycles: evaluatedM5.size, forecasts: forecasts.length,
       candidates, noSetup, observationOnly, notFilled,
+      collectionErrors,
       filledTrades: trades.filter(t => ["OPEN","CLOSED"].includes(t.status)).length,
       closedTrades: closed.length, wins, losses,
       openAtEnd: trades.filter(t => t.status === "OPEN" || t.status === "PENDING_ENTRY").length,
@@ -267,7 +294,7 @@ export function replayShadowHistory({
       staleQuotes, quoteGapsOver90s, ambiguousBars
     },
     performance: {
-      initialBalanceUsdt: initialBalanceUsdt,
+      initialBalanceUsdt,
       finalBalanceUsdt: balance,
       balanceBasis: "realized_closed_trades_only",
       unrealizedPnlAtWindowEndUsdt: null,
@@ -282,6 +309,8 @@ export function replayShadowHistory({
     forecasts, trades, equity,
     limitations: [
       "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
+      "Each replay decision uses the recorded collection_runs.decision_at timestamp, after the source batch is committed and immediately before the live shadow engine is invoked.",
+      "Failed collection runs advance time and pending-entry expiry; the last stored quote is reused only while fresh at the decision timestamp.",
       "A trade is filled only when a stored executable Ask/Bid snapshot enters its forecast entry zone.",
       "If a single closed M1 bar spans both TP and SL, replay resolves SL-first and uses the worse of the stop level and the first stored executable quote after the bar; the intrabar fill remains unknowable.",
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
