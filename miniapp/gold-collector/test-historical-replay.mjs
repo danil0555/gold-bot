@@ -46,6 +46,14 @@ assert.equal(first.performance.finalBalanceUsdt, 100);
 assert.equal(first.performance.balanceBasis, "realized_closed_trades_only");
 assert.equal(first.performance.unrealizedPnlAtWindowEndUsdt, null);
 assert.ok(first.limitations.some(item => item.includes("right-censored")));
+assert.equal(first.dataRange.firstDecisionAt, now + 20);
+assert.equal(first.dataRange.lastDecisionAt, now + 20);
+assert.throws(() => replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [{ ...firstQuote, decision_at: now + 21 }],
+  contractSpecsHistory: [specs], collectionRuns: [run1]
+}), /replay quote decision timestamp does not match its collection run/);
+
 
 // Late-persisted closed candles were not available at the earlier decision
 // timestamp and must not enter indicator warm-up or candidate generation.
