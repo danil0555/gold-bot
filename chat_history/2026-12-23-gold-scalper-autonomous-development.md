@@ -178,3 +178,10 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - PR #304 (`fix/gold-paper-entry-candle-boundary`) changes the barrier resolver to use the later of exchange quote time and recorded fill time, and adds a regression test for the delayed-cycle case. First CI attempt failed in historical replay because its fixture expected the candle containing the later recorded fill to trigger TP. This exposed an outdated fixture assumption, not a reason to revert the conservative fix. Fixture was updated to add a subsequent complete M1 candle and exit quote; exact-head CI after this correction is pending verification.
 - Collector parseQuote freshness remains 15 seconds at ingestion; paper-cycle stored quote receipt freshness is 90 seconds. They are separate safeguards.
 - No Cloudflare configuration, remote D1 migration 0003, Worker deployment, Pages, secrets, main/FadeHost/production DB, private API or real orders changed.
+
+
+### PR #304 completion
+- PR #304 merged by squash into `research/telegram-mini-app` at `2b16c3856e9eb4b95720084e5bcda227117c55dd` (exact head `2159d4bc78b4569f0c1749cad27a147293f44afd`).
+- All three exact-head CI workflows passed: GOLD collector #51399262350, read-only API #51399262060, Mini App prototype #51399261898. Chromium and mobile WebKit passed. The deployed-proxy live smoke test was skipped by workflow configuration, not passed.
+- Fix is now integrated in research branch: eligible TP/SL candle starts at or after max(exchange quote timestamp, recorded simulated fill time); delayed-cycle regression coverage and replay fixture corrections passed.
+- Full GOLD SCALPER scope remains intact; MVP scope cut is superseded. No deployment, remote D1 migration 0003, Pages, secrets, main/FadeHost/production DB, private API or real orders.
