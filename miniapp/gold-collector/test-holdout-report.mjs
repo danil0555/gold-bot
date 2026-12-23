@@ -382,12 +382,12 @@ assert.throws(() => buildChronologicalHoldoutReport({
   collectionRuns: runsForQuotes(quotes)
 }, boundary), /dataset must include sourceCounts/);
 
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.slice(1),
   collectionRuns: runsForQuotes(quotes)
 }, boundary), /collection run contract metadata history count does not match persisted rows/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [...contractSpecsHistory, {
     ...contractSpecsHistory[0], collected_at: contractSpecsHistory[0].collected_at + 5
@@ -406,11 +406,11 @@ assert.throws(() => buildChronologicalHoldoutReport({
   collectionRuns: [],
   sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns: [] })
 }, boundary), /non-empty collectionRuns source history/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes.slice(1))
 }, boundary), /stored quote snapshots do not reconcile to successful collection runs/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
     index === 0 ? { ...run, quotes_seen: 0 } : run)
@@ -439,13 +439,13 @@ const failureRunReport = buildReport({
 }, boundary);
 assert.equal(failureRunReport.sourceReconciliation.failedRuns, 1);
 assert.equal(failureRunReport.sourceReconciliation.development.failedRuns, 1);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runRowsWithFailure.map((run, index) =>
     run.status === "error" ? { ...run, quotes_seen: 1 } : run)
 }, boundary), /failed collection run source counts are inconsistent/);
 
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: [...runsForQuotes(quotes), {
     ...runsForQuotes(quotes)[0], run_id: "overlap", started_at: quotes[0].collected_at,
