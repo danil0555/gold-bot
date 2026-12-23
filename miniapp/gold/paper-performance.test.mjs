@@ -28,6 +28,13 @@ const sequential=calculateShadowPerformance(overlapping);
 assert.equal(sequential.tradeCount,2);
 assert.equal(sequential.suppressedByActive,1);
 
+// A verified early TP/SL releases the slot at resolvedAt, not at the maximum horizon.
+const earlyClose=buildSinglePositionLedger([
+{id:"early-tp",side:"LONG",status:"RESOLVED",createdAt:1000,expiresAt:601000,resolvedAt:121000},
+{id:"next-at-close",side:"SHORT",status:"RESOLVED",createdAt:121000,expiresAt:181000,resolvedAt:181000,referencePrice:100,outcomePrice:99}
+]);
+assert.deepEqual(earlyClose.selected.map(r=>r.id),["early-tp","next-at-close"]);
+
 // A pending position reserves the slot; opposite forecasts stay forecasts only.
 const pending=buildSinglePositionLedger([
 {id:"active",side:"LONG",status:"PENDING",createdAt:10,expiresAt:310},
