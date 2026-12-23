@@ -89,3 +89,20 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Cloudflare Workers Builds bot reported preview build FAILED / Not deployed for SHA `67bedb0`; inspect its build logs before any attempt to change the Workers Builds branch. This is not a production deploy.
 - Deployment workflow is still protected by explicit approval; no remote D1 migration 0003, Worker deployment, Pages publication or `main` change was performed. Workers Builds configuration still points to `feature/gold-scalper-module`; do not change it without a deliberate deployment plan.
 - Next: diagnose the Cloudflare preview failure and reconcile the configured branch with the integrated research branch; independently verify remote D1 migration status. Only after code/config review request explicit user approval for migration 0003 + Worker deployment. Then verify `/health`, `/api/paper/state`, Cron D1 writes and Mini App. Continue OOS validation; no profitability claim.
+
+
+## 2026-12-23 autonomous continuation — PR #293 and #295
+- PR #293 merged into `research/telegram-mini-app`; merge SHA `f1f461bd99537c3dddcc870e101aa84044758fa8`. It adds the Wrangler `[previews]` config block only. Cloudflare Preview build `a9cb5b1c-78d2-46a6-a662-13f7f20545e6` still failed / Not deployed; its second failure cause is not yet known.
+- PR #294 was closed as an obsolete duplicate after the base branch advanced.
+- PR #295 merged into `research/telegram-mini-app` by squash; exact PR head `17b5a11b3f93d631e6ee2f753d3f1f3d8cf05610`, merge SHA `96b9ec8de14dd1ef7565a5b2f957ce9e07771a20`.
+- Exact-head CI: Collector #51371675460 SUCCESS; read-only API #51371675197 SUCCESS; Mini App #51371675384 SUCCESS including Chromium and mobile WebKit. Live proxy smoke was skipped by design.
+- Cloudflare Preview for PR #295 failed / Not deployed (build `fa1ab20c-f0df-4587-b04a-21059a903062`). This is separate from GitHub CI; root cause remains unknown pending build log inspection.
+- PR #295 changes scheduled Worker orchestration so paper-state transitions are attempted after collection errors; collection-error logging is isolated; paper-cycle freshness guards remain authoritative. Tests assert execution ordering and no D1-less paper cycle.
+- PR #291, #293 and #295 are research-branch changes only. No remote D1 migration 0003, Worker deployment, Pages publication or `main` change has occurred. The currently deployed Worker must still be treated as the older version.
+
+## Next ordered work
+1. Inspect the research branch for the historical replay harness and identify exact data/validation gaps.
+2. Continue adversarial D1 concurrency/failure-injection and paper-cycle tests without touching production resources.
+3. Obtain the latest Cloudflare Preview build log (PR #295 build above) before proposing a configuration/code correction; do not guess the failure cause.
+4. Keep remote migration 0003 and Worker deployment blocked until a separate explicit user approval and reviewed deployment plan.
+5. Accumulate sufficiently dense execution data before any meaningful fill/slippage or profitability conclusion; minute quote snapshots alone are insufficient.
