@@ -5,6 +5,7 @@ import {
   getPaperSnapshot,
   recordPaperForecast,
   markPaperNotFilled,
+  expirePendingPaperTrade,
   markPaperFilled,
   closePaperTradeInD1
 } from "./src/paper-store.js";
@@ -111,6 +112,23 @@ assert.equal(notFilled.status, "NOT_FILLED");
 snapshot = await getPaperSnapshot(d1);
 assert.equal(snapshot.activeTrade, null);
 assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
+
+const expiring = await recordPaperForecast(d1, forecast("f-expiring", "LONG", { expiresAt: 1400 }));
+assert.equal(expiring.status, "PENDING_ENTRY");
+const expired = await expirePendingPaperTrade(d1, 1400);
+assert.equal(expired.status, "NOT_FILLED");
+assert.equal(expired.status_reason, "ENTRY_WINDOW_EXPIRED");
+snapshot = await getPaperSnapshot(d1);
+assert.equal(snapshot.activeTrade, null);
+assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
+
+const raced = await Promise.all([
+  recordPaperForecast(d1, forecast("f-race-long", "LONG")),
+  recordPaperForecast(d1, forecast("f-race-short", "SHORT"))
+]);
+assert.deepEqual(raced.map(item => item.status).sort(), ["OBSERVATION_ONLY", "PENDING_ENTRY"]);
+assert.equal((await getPaperSnapshot(d1)).trades.filter(item => ["PENDING_ENTRY", "OPEN"].includes(item.status)).length, 1);
+await markPaperNotFilled(d1, raced.find(item => item.status === "PENDING_ENTRY").forecast_id, 1600, "CONCURRENCY_TEST_CLEANUP");
 
 const third = await recordPaperForecast(d1, forecast("f-short-open", "SHORT"));
 assert.equal(third.status, "PENDING_ENTRY");
