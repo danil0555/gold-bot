@@ -79,13 +79,13 @@ const noFee = replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
   contractSpecsHistory: [{ ...specs, taker_fee_rate: null }]
 });
-assert.equal(noFee.counts.candidates, 0);
+assert.equal(noFee.counts.candidates, 1);
 assert.equal(noFee.counts.noSetup, 1);
+assert.equal(noFee.forecasts[0].status, "NO_TRADE");
 assert.equal(noFee.performance.finalBalanceUsdt, 100);
 
-const noFunds = replayShadowHistory({
+assert.throws(() => replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
   contractSpecsHistory: [specs], initialBalanceUsdt: 5, positionNotionalUsdt: 10
-});
-assert.equal(noFunds.forecasts.length, 0, "invalid initial account settings are rejected");
+}), /replay account parameters are invalid/);
 console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, quote-side SL, fees/slippage, lifecycle updates and fail-closed fee metadata.");
