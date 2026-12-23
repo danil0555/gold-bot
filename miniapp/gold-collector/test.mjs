@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
-const mod = await import(new URL("./src/index.js", import.meta.url));
 import { parseHistoryExportParams, exportHistoricalDataset } from "./src/history-export.js";
+const mod = await import(new URL("./src/index.js", import.meta.url));
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
