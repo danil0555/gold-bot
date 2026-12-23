@@ -43,3 +43,11 @@ The requested feature is a small reminder/estimate only: “If I had followed ev
 - Confirm Pages allowlist includes `paper-performance.js` but excludes test files and Worker source.
 - Review PR diff; keep draft until exact-head CI is green.
 - Later, if the user wants, consider a more realistic bid/ask-aware model using only public quotes already exposed by the read-only market proxy. Do not add account connectivity or real orders.
+
+## Validation checkpoint
+
+- Functional PnL/UI code head: `173c65c545fc1fdf95d479edc64425ae868d03c9`.
+- Push validation #51303732057 passed on that functional head: Chromium, mobile WebKit, JS syntax, GOLD paper-performance tests, existing GOLD ledger/execution/forecast tests, live read-only market proxy smoke, and static/security checks.
+- After that green functional validation, only documentation and explanatory fee/1m-collection copy were adjusted. Latest exact-head browser validation was queued/in progress at checkpoint: #51303953481 on `8221c0d43709919f22900db0aa1966e8c122f228`.
+- PR #283 remains Draft and is not merged or published: https://github.com/danil0555/gold-bot/pull/283
+- Previous contract-sizing Draft PR #282 was closed as superseded; no code from it was merged.
