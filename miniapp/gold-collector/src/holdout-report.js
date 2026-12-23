@@ -35,15 +35,19 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   }
   // Match the live engine's actual warm-up contract: the latest closed bars
   // at the split must be valid, recent and consecutive, not merely 22 scattered rows.
-  function continuousWarmup(rows, step, maxAge) {
-    const eligible = rows.filter(row => row.symbol === SYMBOL &&
-      Number.isFinite(Number(row.open_time)) &&
-      Number(row.open_time) + step <= boundary &&
-      [row.open, row.high, row.low, row.close, row.volume].every(value =>
-        Number.isFinite(Number(value))) &&
-      Number(row.low) > 0 && Number(row.high) >= Number(row.low) &&
-      Number(row.close) > 0 && Number(row.volume) >= 0)
-      .sort((a, b) => Number(a.open_time) - Number(b.open_time));
+  function continuousWarmup(rows, step, maxAge, interval) {
+    const eligible = rows.filter(row => {
+      const open = Number(row.open), high = Number(row.high);
+      const low = Number(row.low), close = Number(row.close);
+      const volume = Number(row.volume);
+      return row.symbol === SYMBOL && row.interval === interval &&
+        Number.isFinite(Number(row.open_time)) &&
+        Number(row.open_time) + step <= boundary &&
+        [open, high, low, close, volume].every(Number.isFinite) &&
+        open > 0 && high > 0 && low > 0 && close > 0 && volume >= 0 &&
+        high >= Math.max(open, low, close) &&
+        low <= Math.min(open, high, close);
+    }).sort((a, b) => Number(a.open_time) - Number(b.open_time));
     if (!eligible.length) return 0;
     const latest = eligible[eligible.length - 1];
     const age = boundary - (Number(latest.open_time) + step);
@@ -55,8 +59,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     }
     return count;
   }
-  const warmupM1 = continuousWarmup(dataset.m1Candles, 60_000, 120_000);
-  const warmupM5 = continuousWarmup(dataset.m5Candles, 300_000, 360_000);
+  const warmupM1 = continuousWarmup(dataset.m1Candles, 60_000, 120_000, "1m");
+  const warmupM5 = continuousWarmup(dataset.m5Candles, 300_000, 360_000, "5m");
   const warmupSpecs = dataset.contractSpecsHistory.some(row =>
     row.symbol === SYMBOL && Number.isFinite(Number(row.collected_at)) &&
     Number(row.collected_at) <= boundary && Number(row.collected_at) >= boundary - 5 * 60_000 &&
