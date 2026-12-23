@@ -53,6 +53,7 @@ jobs:
           node miniapp/gold/paper-ledger.test.mjs
           node miniapp/gold/paper-execution.test.mjs
           node miniapp/gold/paper-storage.test.mjs
+          node miniapp/gold/paper-contract.test.mjs
           node miniapp/gold/scenario-engine.test.mjs
           node miniapp/gold/forecast-stream.test.mjs
       - name: Live smoke test of deployed read-only market proxy
