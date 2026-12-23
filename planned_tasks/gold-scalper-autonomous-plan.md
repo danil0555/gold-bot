@@ -72,6 +72,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - BingX endpoint catalogue identifies `/openApi/swap/v1/maintMarginRatio` as private, not a public market-data endpoint. Do not put private endpoints/secrets into the read-only collector or infer maintenance margin from max leverage.
 - Next: search for authoritative public GOLD-specific maintenance tiers / public liquidation level semantics. If unavailable, keep exact-equivalence model blocked and prepare clearly labelled approximation decision; no code or migration until the model is chosen.
 
+## 2026-12-24 liquidation analytics API limitation
+- BingX recently announced liquidationMap/Heatmap/Stats and market statistics APIs; these require signature verification and return latest snapshots only. Map/heatmap values are estimates, not deterministic individual liquidation prices or MMR tiers.
+- They cannot replace private maintMarginRatio or historical mark-price trigger evidence. Do not integrate into the public collector or treat them as exact paper-liquidation inputs.
+- Exact exchange-equivalent liquidation remains blocked absent authoritative public contract-specific maintenance schedule; otherwise a labelled approximation requires explicit product decision.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
