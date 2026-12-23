@@ -61,6 +61,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Evidence and limits added to `miniapp/gold-collector/PAPER_MARGIN_POLICY.md`. This is documentation only; no collector/schema change.
 - Next: independently verify the exact symbol's current margin tier through BingX trade-info sources and design mark-price candle collection as an unactivated migration proposal.
 
+## 2026-12-24 mark-price parser groundwork
+- PR #323 adds a pure parser for the documented BingX 1m markPriceKlines response and deterministic collector tests. It does not collect or persist mark data.
+- Exact-head collector validation #51465346872 and read-only API validation #51465346876 passed. Browser validation #51465346978 was still installing Chromium/WebKit at checkpoint; do not merge until final-head required checks pass.
+- After merge, next safe implementation step is a design-only proposal for mark-price persistence and replay evidence. No D1 migration 0004 or deployment until explicit approval.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
