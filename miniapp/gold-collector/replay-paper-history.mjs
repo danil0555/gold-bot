@@ -42,16 +42,18 @@ export function validateReplayFixture(input) {
       previous = t;
     }
   }
+  const end = Number(input.replayEnd);
+  assert(Number.isSafeInteger(end) && end > Number(input.candlesM1[0].open_time), "replayEnd must be an epoch-millisecond timestamp");
+  assert(Number(input.candlesM1.at(-1).open_time) + MINUTE <= end, "last M1 candle must be closed by replayEnd");
+  assert(Number(specs.collected_at) <= end, "contract metadata cannot be collected after replayEnd");
   let previousCollected = -Infinity;
   for (const q of input.quotes) {
     assert(finite(q.bid) && finite(q.ask) && Number(q.bid) > 0 && Number(q.ask) >= Number(q.bid), "invalid Bid/Ask snapshot");
     assert(Number.isSafeInteger(Number(q.observed_at)) && Number.isSafeInteger(Number(q.collected_at)), "quote timestamps must be integer milliseconds");
     assert(Number(q.collected_at) > previousCollected, "quote collection timestamps must be unique and chronological");
+    assert(Number(q.collected_at) <= end && Number(q.observed_at) <= end, "quotes after replayEnd are forbidden");
     previousCollected = Number(q.collected_at);
   }
-  const end = Number(input.replayEnd);
-  assert(Number.isSafeInteger(end) && end > Number(input.candlesM1[0].open_time), "replayEnd must be an epoch-millisecond timestamp");
-  assert(Number(input.candlesM1.at(-1).open_time) + MINUTE <= end, "last M1 candle must be closed by replayEnd");
   return { end, specs };
 }
 
@@ -65,7 +67,7 @@ function latestQuoteAtOrAfter(quotes, time, pricePrecision, maxExchangeLag = MAX
 function continuousM5(rows, slot) {
   const closed = rows.filter(c => Number(c.open_time) + FIVE_MINUTES <= slot);
   if (closed.length < 2 || Number(closed.at(-1).open_time) !== slot - FIVE_MINUTES) return false;
-  return closed.slice(-2).every((c, i, a) => i === 0 || Number(c.open_time) - Number(a[i - 1].open_time) === FIVE_MINUTES);
+  return closed.every((c, i, a) => i === 0 || Number(c.open_time) - Number(a[i - 1].open_time) === FIVE_MINUTES);
 }
 
 export function replayGoldScalper(input) {
@@ -82,10 +84,11 @@ export function replayGoldScalper(input) {
     .filter(t => t % FIVE_MINUTES === 0 && t <= end))].sort((a,b) => a-b);
 
   for (const slot of boundaries) {
+    if (active?.releaseAt != null && active.releaseAt <= slot) active = null;
     const history = m1.filter(c => Number(c.open_time) + MINUTE <= slot);
     if (history.length < 55 || !continuousM5(m5, slot)) continue;
-    const quote = quotes.find(q => Number(q.collected_at) >= slot &&
-      Number(q.collected_at) <= slot + MAX_QUOTE_RECEIPT_AGE_MS);
+    const quote = quotes.filter(q => Number(q.collected_at) >= slot &&
+      Number(q.collected_at) <= Math.min(end, slot + MAX_QUOTE_RECEIPT_AGE_MS)).at(-1);
     if (!quote) continue;
     const forecast = buildPaperForecast(history, slot, quote, specs, Number(quote.collected_at));
     if (!forecast) continue;
@@ -140,9 +143,14 @@ export function replayGoldScalper(input) {
     // the production barrier resolver. Trigger time is the candle close, not its open.
     const closedAfterEntry = m1.filter(c => Number(c.open_time) + MINUTE <= end);
     const trigger = findPaperBarrierTrigger(active, closedAfterEntry, end);
-    const triggerAt = trigger ? Number(trigger.candleOpenTime ?? active.filled_at) + MINUTE : null;
+    const triggerAt = trigger ? (trigger.reason === "DATA_GAP"
+      ? Number(trigger.candleOpenTime ?? (active.entry_observed_at + MINUTE))
+      : Number(trigger.candleOpenTime) + MINUTE) : null;
     const timeoutAt = active.timeout_at <= end ? active.timeout_at : null;
-    const exitEventAt = triggerAt != null ? triggerAt : timeoutAt;
+    const useBarrier = triggerAt != null && triggerAt <= end &&
+      (timeoutAt == null || triggerAt <= timeoutAt);
+    const effectiveTrigger = useBarrier ? trigger : null;
+    const exitEventAt = useBarrier ? triggerAt : timeoutAt;
     if (exitEventAt == null) {
       trades.push({ ...record, status: "OPEN_UNRESOLVED", reason: "REPLAY_WINDOW_ENDED_BEFORE_EXIT" });
       active = { ...active, unresolved: true };
@@ -151,17 +159,19 @@ export function replayGoldScalper(input) {
     const exitQuote = latestQuoteAtOrAfter(quotes, exitEventAt, Number(specs.price_precision));
     if (!exitQuote) {
       trades.push({ ...record, status: "OPEN_UNRESOLVED", reason: "NO_EXECUTABLE_QUOTE_AFTER_EXIT_EVENT",
-        exitEventAt, barrier: trigger?.reason ?? "TIME_EXIT" });
+        exitEventAt, barrier: effectiveTrigger?.reason ?? "TIME_EXIT" });
       active = { ...active, unresolved: true };
       break;
     }
-    const reason = trigger?.reason ?? "TIME_EXIT";
+    const reason = effectiveTrigger?.reason ?? "TIME_EXIT";
     const exitPrice = conservativePaperExitPrice(active, exitQuote, reason);
     const accounting = calculatePaperCloseAccounting(active, exitPrice, reason, Number(exitQuote.collected_at));
     trades.push({ ...record, status: "CLOSED", exitReason: reason, exitPrice,
-      exitObservedAt: Number(exitQuote.observed_at), triggerCandleOpenTime: trigger?.candleOpenTime ?? null,
-      ambiguousBarrier: Boolean(trigger?.ambiguous), ...accounting });
-    active = null;
+      exitObservedAt: Number(exitQuote.observed_at), triggerCandleOpenTime: effectiveTrigger?.candleOpenTime ?? null,
+      ambiguousBarrier: Boolean(effectiveTrigger?.ambiguous), ...accounting });
+    // The trade remains the sole active position until the exit snapshot itself
+    // has been observed; later forecast boundaries before that time stay observational.
+    active = { releaseAt: Number(exitQuote.collected_at) };
   }
 
   const closed = trades.filter(t => t.status === "CLOSED");
