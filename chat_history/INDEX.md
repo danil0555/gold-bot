@@ -223,3 +223,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER read-only preview integration and release](2026-12-23-gold-scalper-preview-release.md): PR #310 merged to `research/telegram-mini-app` at `1c66c86e4b527109740d042e6e6b4c98b7de5be0`; exact PR-head browser validation, read-only API validation and static artifact build passed. Dedicated Pages build verified the active GOLD contract and fresh M1 data; static publication is being initiated with the explicit `[publish-approved-gold-preview]` gate. Legacy pinned GOLD publisher disabled to prevent a competing stale deployment. No Worker deployment, D1 migration or real trading.
+
+- `chat_history/2026-12-23-gold-scalper-static-preview.md` — records the read-only GOLD SCALPER Pages deployment, exact build/CI evidence, and remaining D1/ledger limitations.
