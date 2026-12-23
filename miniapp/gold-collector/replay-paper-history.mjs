@@ -60,14 +60,17 @@ export function validateReplayFixture(input) {
     "unfinished or future M5 candles are forbidden");
   assert(Number.isSafeInteger(Number(specs.collected_at)) && Number(specs.collected_at) <= end, "contract metadata timestamp must be valid and no later than replayEnd");
   let previousCollected = -Infinity;
+  let previousObserved = -Infinity;
   for (const q of input.quotes) {
     assert(finite(q.bid) && finite(q.ask) && Number(q.bid) > 0 && Number(q.ask) >= Number(q.bid), "invalid Bid/Ask snapshot");
     assert(q.observed_at != null && q.collected_at != null &&
       Number.isSafeInteger(Number(q.observed_at)) && Number.isSafeInteger(Number(q.collected_at)),
       "quote timestamps must be non-null integer milliseconds");
     assert(Number(q.collected_at) > previousCollected, "quote collection timestamps must be unique and chronological");
+    assert(Number(q.observed_at) >= previousObserved, "quote exchange timestamps must be chronological");
     assert(Number(q.collected_at) <= end && Number(q.observed_at) <= end, "quotes after replayEnd are forbidden");
     previousCollected = Number(q.collected_at);
+    previousObserved = Number(q.observed_at);
   }
   return { end, specs };
 }
