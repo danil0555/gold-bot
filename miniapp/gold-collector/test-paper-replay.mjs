@@ -47,6 +47,8 @@ assert.ok(result.trades[0].netPnlUsdt < 0,
 assert.ok(Math.abs(result.trades[0].netPnlUsdt - (result.trades[0].grossPnlUsdt - result.trades[0].costsUsdt)) < 1e-10);
 
 assert.throws(() => validateReplayFixture({...fixture,symbol:"BTC-USDT"}), /unsupported replay symbol/);
+assert.throws(() => validateReplayFixture({...fixture,candlesM1:Array(12_001).fill(candlesM1[0])}),
+  /M1 rows must be between/);
 assert.throws(() => validateReplayFixture({...fixture,contractSpecs:{...fixture.contractSpecs,taker_fee_rate:null}}),
   /complete non-null contract specs/);
 assert.throws(() => validateReplayFixture({...fixture,quotes:[{...fixture.quotes[0],observed_at:null}]}),
