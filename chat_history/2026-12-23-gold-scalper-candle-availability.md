@@ -39,3 +39,11 @@ No remote D1 export/migration, Worker deployment, Pages publication, secret chan
 - Mini App CI [51419338081](https://github.com/danil0555/gold-bot/actions/runs/51419338081) was still in progress at this update; no success claimed.
 - Earlier Collector CI [51418925290](https://github.com/danil0555/gold-bot/actions/runs/51418925290) failed only on the incorrect expected status (`NO_SETUP` vs actual `SKIPPED`); the corrected exact-head run is green.
 - No remote migration/export, deployment, Pages publication, secret or production runtime changes were performed.
+
+
+## Normalized export timestamp alignment
+- Tightened `holdout-report.js`: imported quote observations later than their collection timestamp are now invalid, including a +1ms offset. This aligns export validation with the strict live engine and replay availability rule.
+- Added a regression test for +1ms future-observed quote input.
+- Implementation `3be84aad9092ea26bdcd7830f5d5381d4a488130`; test/current code head `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`.
+- Collector CI [51419575687](https://github.com/danil0555/gold-bot/actions/runs/51419575687) queued; Mini App CI [51419575859](https://github.com/danil0555/gold-bot/actions/runs/51419575859) in progress at checkpoint. No final result claimed.
+- Previous exact-head Collector run [51419338115](https://github.com/danil0555/gold-bot/actions/runs/51419338115) passed on `98b02df0dc48154c92d3118b361e5b9e65597b33`.
