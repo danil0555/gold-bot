@@ -7,6 +7,7 @@ const MIN_WINDOW_M1_CLOSES = 60;
 const MIN_WINDOW_M5_CLOSES = 12;
 const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
+const MAX_QUOTE_GAP_MS = 90_000;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
@@ -404,6 +405,9 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   for (const [windowName, metrics] of Object.entries(coverage)) {
     if (metrics.quoteSnapshots < MIN_WINDOW_QUOTES) {
       throw new RangeError(windowName + " window requires at least " + MIN_WINDOW_QUOTES + " quote snapshots");
+    }
+    if (metrics.maxQuoteGapMs > MAX_QUOTE_GAP_MS) {
+      throw new RangeError(windowName + " window has a quote snapshot gap over 90 seconds");
     }
     if (metrics.expectedM1Closes < MIN_WINDOW_M1_CLOSES ||
         metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT ||
