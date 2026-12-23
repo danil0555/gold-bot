@@ -263,3 +263,21 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Collector CI `51420266322` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51420266322. Holdout builder, CLI JSON smoke test, replay, engine, D1/schema and deployment-safety checks passed.
 - Exact-head Mini App CI `51420266285` still in progress at Chromium/WebKit installation; no success claimed.
 - The holdout report can now identify both the exact data input and the exact implementation bytes used for its metrics, improving auditability and reproducibility. This does not substitute for real-data holdout evaluation.
+
+
+## Independent development/holdout accounting disclosure — 2026-12-23
+- Audit confirmed the chronological report replays development and holdout in two separate calls to `replayShadowHistory`; each call starts with the configured initial balance, and neither open positions nor development PnL are carried across the split.
+- This is a legitimate independent-window evaluation design, but the report previously left the reset semantics implicit. Added an explicit top-level `accounting` block identifying `independent_window_replay`, the shared initial balance/notional, fresh-balance start for both windows, and no position/PnL carryover.
+- Added regression assertions for default 100/10 USDT settings and custom 250/25 settings, including both windows' initial balances.
+- Implementation commit: `fab79b7bea54b6938c6b053f64a6b7eeacbe91b5`; regression-test/current branch head: `21c1d03b61d9dfd0065d759c9ab727fbec05eaea`.
+- Collector CI on implementation commit `51420757452` queued; Mini App CI `51420758388` in progress. These are not exact-head confirmation for the test commit; await exact-head status before marking complete.
+- The independent reset does not represent a single continuous account through the split. Holdout metrics are a fresh 100 USDT (or configured) paper account, not compounded development equity. No trading logic, live settings, D1, deployment or production bot files changed.
+- Next: verify exact-head CI for `21c1d03...`; continue audit for export reproducibility and replay edge cases. Real D1 export/replay remains blocked on explicit migration/export approval.
+
+
+## Independent holdout accounting disclosure — 2026-12-23
+- The development and holdout windows are replayed independently; each begins at the same configured starting balance and position notional. No open position or realized development PnL carries into holdout.
+- Added explicit report accounting metadata and regression coverage for default and custom balances. This clarifies that OOS metrics are from a fresh independent paper account, not a compounded continuation.
+- Implementation `fab79b7bea54b6938c6b053f64a6b7eeacbe91b5`; test/current branch head `21c1d03b61d9dfd0065d759c9ab727fbec05eaea`.
+- CI on implementation SHA: Collector `51420757452` queued; Mini App `51420758388` in progress. Exact-head test validation pending.
+- No live-trading, D1, deployment or production changes.
