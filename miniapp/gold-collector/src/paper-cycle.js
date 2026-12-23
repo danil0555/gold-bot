@@ -71,7 +71,8 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs) {
   const horizonMinutes = strength >= 0.65 ? 5 : strength >= 0.50 ? 7 : strength >= 0.40 ? 10 : 15;
   const expiresAt = slot + horizonMinutes * 60_000;
   const quoteFresh = isFreshPaperQuote(quote, slot + 30_000);
-  const specsReady = contractSpecs && Number(contractSpecs.contract_size) > 0 &&
+  const specsReady = contractSpecs && contractSpecs.taker_fee_rate != null &&
+    Number(contractSpecs.contract_size) > 0 &&
     Number.isInteger(Number(contractSpecs.quantity_precision)) &&
     Number.isInteger(Number(contractSpecs.price_precision)) &&
     Number(contractSpecs.min_quantity) > 0 && Number(contractSpecs.min_notional_usdt) > 0 &&
@@ -188,10 +189,13 @@ export async function runPaperCycle(db, now = Date.now()) {
   }
 
   const slot = Math.floor(now / 300_000) * 300_000;
+  const m5Continuous = m5.length >= 2 && m5.every((c, i) =>
+    i === 0 || Number(c.open_time) - Number(m5[i - 1].open_time) === 300_000
+  );
   let forecastAction = "NOT_BOUNDARY";
   if (now - slot <= 30_000 && candles.length >= 55 &&
       Number(candles.at(-1).open_time) === slot - 60_000 &&
-      m5.length && Number(m5.at(-1).open_time) + 300_000 <= slot) {
+      m5Continuous && Number(m5.at(-1).open_time) + 300_000 <= slot) {
     const id = "gold-" + slot;
     const existing = await db.prepare("SELECT forecast_id FROM paper_forecasts WHERE forecast_id = ?").bind(id).first();
     if (!existing) {
@@ -204,9 +208,10 @@ export async function runPaperCycle(db, now = Date.now()) {
     } else forecastAction = "ALREADY_RECORDED";
   }
 
+  const latest = await getPaperSnapshot(db, { forecastLimit: 10, tradeLimit: 10 });
   return {
     ok: true, quoteFresh: fresh, tradeAction, forecastAction,
-    activeTradeId: snapshot.activeTrade?.trade_id ?? null,
+    activeTradeId: latest.activeTrade?.trade_id ?? null,
     modelVersion: PAPER_MODEL_VERSION,
     observedAt: Number(quote?.observed_at) || null
   };
