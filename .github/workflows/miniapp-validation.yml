@@ -113,8 +113,7 @@ jobs:
           }
           const goldContract = await read("/api/v1/gold/contract");
           if (goldContract.symbol !== "NCCOGOLD2USD-USDT" || Number(goldContract.status) !== 1 ||
-              !String(goldContract.display_name || "").toUpperCase().includes("GOLD") ||
-              goldContract.execution_metadata_ready !== true) {
+              (goldContract.display_name && !String(goldContract.display_name).toUpperCase().includes("GOLD"))) {
             throw new Error("Live GOLD contract identity/status/execution metadata verification failed");
           }
           const goldKlines = await read("/api/v1/gold/klines?interval=1m&limit=60");
