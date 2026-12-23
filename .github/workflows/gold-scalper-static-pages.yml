@@ -1,0 +1,67 @@
+name: Publish GOLD SCALPER static preview (read-only)
+
+on:
+  pull_request:
+    branches: [research/telegram-mini-app]
+  push:
+    branches: [research/telegram-mini-app]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-scalper-static-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout approved research shell
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify live GOLD contract and fresh M1 data
+        run: |
+          set -euo pipefail
+          base="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"
+          origin="https://danil0555.github.io"
+          curl --connect-timeout 5 --max-time 20 --retry 2 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/contract" -o /tmp/gold-contract.json
+          node -e 'const x=require("/tmp/gold-contract.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || Number(x.status)!==1 || !String(x.display_name||"").toUpperCase().includes("GOLD") || x.execution_metadata_ready!==true) { console.error("Configured GOLD contract identity/status/metadata is not verified"); process.exit(1); } console.log("Verified active GOLD contract: "+x.symbol);'
+          curl --connect-timeout 5 --max-time 20 --retry 2 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/klines?interval=1m&limit=60" -o /tmp/gold-klines.json
+          node -e 'const x=require("/tmp/gold-klines.json"); const observed=Date.parse(x.observed_at); if(x.symbol!=="NCCOGOLD2USD-USDT" || x.interval!=="1m" || !Array.isArray(x.items) || x.items.length<55 || !Number.isFinite(observed) || Date.now()-observed>120000 || observed>Date.now()+30000) { console.error("GOLD M1 candles are not fresh/complete enough"); process.exit(1); } console.log("Verified GOLD M1 history: "+x.items.length+" bars");'
+      - name: Assemble static Mini App and GOLD SCALPER only
+        run: |
+          set -euo pipefail
+          mkdir -p _site/gold
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
+          cp miniapp/session_open_event_study.json _site/
+          cp miniapp/gold/index.html miniapp/gold/gold.css miniapp/gold/gold.js miniapp/gold/engine.js miniapp/gold/forecast-stream.js _site/gold/
+          grep -q 'class="gold-module-entry" href="gold/"' _site/index.html
+          test -s _site/gold/index.html
+          test -s _site/gold/gold.js
+          test ! -e _site/worker
+          test ! -e _site/gold-collector
+          ! find _site -name '*.test.mjs' | grep -q .
+      - name: Upload validated Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: _site
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-gold-preview]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish approved static-only preview
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
