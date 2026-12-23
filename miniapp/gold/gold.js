@@ -5,7 +5,7 @@ const IS_LOCAL_PREVIEW=["localhost","127.0.0.1"].includes(location.hostname);
 const PAPER_API=IS_LOCAL_PREVIEW?"":(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT"; // Candidate from BingX contract metadata research; verified against live contract endpoint before use.
 const $=s=>document.querySelector(s),canvas=$("#chart"),ctx=canvas.getContext("2d");
-let candles=[],interval="1m",displayedInterval="1m",candleRequestId=0,analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null,chartPointer=null;
+let candles=[],interval="1m",displayedInterval="1m",candleRequestId=0,analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null,visibleCandleCount=150,pinchStart=null;
 const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(n):"—";
 async function get(path){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"HTTP "+r.status);return j;}finally{clearTimeout(timeout);}}
 function setQuality(name,state){const el=[...$(".quality").children].find(x=>x.textContent.startsWith(name));if(!el)return;el.className=state==="OK"?"good":state==="ОШИБКА"?"bad":"warn";el.textContent=name+": "+state;}
@@ -65,8 +65,9 @@ function draw(){
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,w,h);
   const pad={l:12,r:82,t:42,b:show.volume?76:42},plotH=h-pad.t-pad.b,plotW=w-pad.l-pad.r,plotRight=pad.l+plotW,plotBottom=pad.t+plotH;
-  const rows=candles.slice(-150),hi=Math.max(...rows.map(x=>x.high)),lo=Math.min(...rows.map(x=>x.low)),extra=(hi-lo)*.09||Math.max(1,hi*.001),max=hi+extra,min=lo-extra;
+  const rows=candles.slice(-visibleCandleCount),hi=Math.max(...rows.map(x=>x.high)),lo=Math.min(...rows.map(x=>x.low)),extra=(hi-lo)*.09||Math.max(1,hi*.001),max=hi+extra,min=lo-extra;
   const y=v=>pad.t+(max-v)/(max-min)*plotH,x=i=>pad.l+(i+.5)*plotW/rows.length;
+  canvas.dataset.visibleCandles=String(rows.length);
   const candleWidth=Math.max(2,Math.min(11,plotW/rows.length*.64));
   const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#0c1724");bg.addColorStop(1,"#08111b");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   ctx.font="10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.textBaseline="middle";
@@ -122,19 +123,31 @@ function draw(){
   const marker=$("#chart-current-price");if(marker){marker.textContent=fmt(latest.close);marker.style.top=priceY+"px";}
   const readout=$("#chart-readout");if(readout)readout.textContent="O "+fmt(latest.open)+"   H "+fmt(latest.high)+"   L "+fmt(latest.low)+"   C "+fmt(latest.close);
   ctx.font="9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.fillStyle="#91a2b7";ctx.textAlign="right";ctx.fillText("BINGX · "+displayedInterval.toUpperCase(),plotRight,17);
-  // Crosshair follows mouse or touch and reports the selected candle.
-  if(chartPointer&&chartPointer.x>=pad.l&&chartPointer.x<=plotRight&&chartPointer.y>=pad.t&&chartPointer.y<=plotBottom){
-    const index=Math.max(0,Math.min(rows.length-1,Math.floor((chartPointer.x-pad.l)/plotW*rows.length))),c=rows[index],xx=x(index),yy=Math.max(pad.t,Math.min(plotBottom,chartPointer.y)),cross=$("#chart-hover");
-    ctx.setLineDash([3,4]);ctx.strokeStyle="rgba(220,232,245,.65)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,pad.t);ctx.lineTo(xx,plotBottom);ctx.moveTo(pad.l,yy);ctx.lineTo(plotRight,yy);ctx.stroke();ctx.setLineDash([]);
-    if(cross){cross.hidden=false;cross.textContent=new Date(c.time).toLocaleString("ru-RU")+" · O "+fmt(c.open)+" H "+fmt(c.high)+" L "+fmt(c.low)+" C "+fmt(c.close)+" · VOL "+fmt(c.volume);cross.style.left=Math.max(6,Math.min(w-210,chartPointer.x+12))+"px";cross.style.top=Math.max(38,Math.min(h-58,chartPointer.y+10))+"px";}
-  }else{const cross=$("#chart-hover");if(cross)cross.hidden=true;}
 }
-function updateChartPointer(event){
-  const rect=canvas.getBoundingClientRect();chartPointer={x:event.clientX-rect.left,y:event.clientY-rect.top};draw();
+function touchDistance(touches){
+  const dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;
+  return Math.hypot(dx,dy);
 }
-canvas.addEventListener("pointermove",updateChartPointer,{passive:true});
-canvas.addEventListener("pointerdown",updateChartPointer,{passive:true});
-canvas.addEventListener("pointerleave",()=>{chartPointer=null;const hover=$("#chart-hover");if(hover)hover.hidden=true;draw();});
+canvas.style.touchAction="none";
+canvas.addEventListener("touchstart",event=>{
+  if(event.touches.length===2){
+    event.preventDefault();
+    pinchStart={distance:touchDistance(event.touches),count:visibleCandleCount};
+  }
+},{passive:false});
+canvas.addEventListener("touchmove",event=>{
+  if(event.touches.length===2&&pinchStart){
+    event.preventDefault();
+    const distance=touchDistance(event.touches);
+    if(distance>0&&pinchStart.distance>0){
+      visibleCandleCount=Math.max(30,Math.min(240,Math.round(pinchStart.count*pinchStart.distance/distance)));
+      canvas.dataset.visibleCandles=String(visibleCandleCount);
+      draw();
+    }
+  }
+},{passive:false});
+canvas.addEventListener("touchend",event=>{if(event.touches.length<2)pinchStart=null;},{passive:true});
+canvas.addEventListener("touchcancel",()=>{pinchStart=null;},{passive:true});
 $("#timeframes").addEventListener("click",e=>{const b=e.target.closest("[data-interval]");if(!b)return;interval=b.dataset.interval;$("#timeframes").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));loadCandles();});
 document.querySelectorAll("[data-layer]").forEach(el=>el.addEventListener("change",()=>{show[el.dataset.layer]=el.checked;draw();}));
 async function enterFullscreen(){const card=$("#chart-card");fullscreen=true;card.classList.add("fullscreen-active");$("#exit-fullscreen").hidden=false;try{if(!document.fullscreenElement)await card.requestFullscreen?.();}catch(_){}try{await screen.orientation?.lock?.("landscape");}catch(_){}draw();}
