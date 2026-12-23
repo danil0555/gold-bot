@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS paper_trades (
   take_profit REAL NOT NULL CHECK (take_profit > 0),
   stop_loss REAL NOT NULL CHECK (stop_loss > 0),
   filled_at INTEGER,
+  entry_observed_at INTEGER,
   timeout_at INTEGER,
   entry_price REAL CHECK (entry_price IS NULL OR entry_price > 0),
   entry_execution_side TEXT CHECK (entry_execution_side IN ('ASK', 'BID')),
