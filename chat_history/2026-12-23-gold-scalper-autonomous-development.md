@@ -502,3 +502,12 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Follow-up review found the projection uses the local browser forecast history from `forecast-stream.js`; forecasts are still device-local and generated only while the Mini App is open. The display is an experimental shadow visualization, not validated trading advice.
 - Open PR #313 (4H interval-spacing tests) and PR #308 (prebuilt Playwright CI image) are still open. Both have stale base SHAs relative to current research branch; do not merge blindly. PR #313 is test-only; PR #308 is CI-only. Rebase/update and exact-head validation are required before considering either.
 - Next safe work: strengthen chart projection tests for LONG/SHORT level orientation, forecast expiry and no-active-forecast behavior, while keeping all runtime/deployment boundaries unchanged. Do not start D1/collector or real-trading work without separate explicit approval.
+
+
+## 2026-12-24 — PR #317 projection contract tests merged
+- PR #317: https://github.com/danil0555/gold-bot/pull/317 — `test(gold-chart): verify directional projection geometry`.
+- Test head: `0fbc052ae04992f6d1a4e3ab3dcd8a6a00d7489b`; squash merge into `research/telegram-mini-app`: `1d6f6a8831306d8040500754292906855f31d077`.
+- Changes are limited to `miniapp/gold/gold.js` non-visual canvas dataset diagnostics and `miniapp/browser-smoke.mjs` deterministic forecast fixtures. The browser test checks LONG and SHORT Entry/TP/SL vertical ordering, expired directional forecast suppression, and NEUTRAL no-projection behavior.
+- Exact-head browser validation #51463885951 SUCCESS (Chromium + mobile WebKit); read-only API validation #51463885818 SUCCESS; static build #51463885812 SUCCESS (Pages publish skipped, as expected because this test-only change carries no publication marker). No visible UI change requires republishing.
+- No Worker/collector deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+- Next safe review: harden local shadow forecast-history corruption/validation behavior without silently overwriting user history; then continue Mini App/mobile acceptance and paper-ledger accounting tests. The D1 negative-balance CHECK / adverse-loss rollback remains unresolved and must not be bypassed without an explicit margin/liquidation policy.
