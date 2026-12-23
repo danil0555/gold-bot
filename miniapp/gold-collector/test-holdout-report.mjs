@@ -59,6 +59,7 @@ function runsForQuotes(rows, specs = contractSpecsHistory) {
         run_id: "test-run-" + index,
         started_at: start,
         completed_at: end,
+        decision_at: end + 20,
         status: "success",
         candles_seen: 54,
         quotes_seen: 1,
@@ -89,7 +90,7 @@ function buildReport(dataset, holdoutStart) {
 const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v4");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v5");
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 60);
 assert.equal(report.split.holdoutQuoteCount, 60);
@@ -419,7 +420,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
     index === 0 ? { ...run, contract_specs_seen: undefined } : run)
-}, boundary), /collection run source row is invalid/);
+}, boundary), /collection run source row or decision timestamp is invalid/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
@@ -428,7 +429,7 @@ assert.throws(() => buildReport({
 const runRowsWithFailure = runsForQuotes(quotes);
 runRowsWithFailure.splice(1, 0, {
   run_id: "test-error-run", started_at: quotes[0].collected_at + 20,
-  completed_at: quotes[0].collected_at + 30, status: "error",
+  completed_at: quotes[0].collected_at + 30, decision_at: quotes[0].collected_at + 50, status: "error",
   candles_seen: 0, quotes_seen: 0,
   contract_specs_seen: 0, contract_specs_history_seen: 0,
   error: "temporary_public_api_error"
@@ -449,7 +450,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: [...runsForQuotes(quotes), {
     ...runsForQuotes(quotes)[0], run_id: "overlap", started_at: quotes[0].collected_at,
-    completed_at: quotes[0].collected_at + 100
+    completed_at: quotes[0].collected_at + 100, decision_at: quotes[0].collected_at + 120
   }]
 }, boundary), /collection run source intervals overlap/);
 assert.throws(() => buildReport({
@@ -483,7 +484,7 @@ try {
     totalRuns: 120, successfulRuns: 120, failedRuns: 0,
     contractSpecsPersistedRuns: 120, contractSpecsHistoryPersistedRuns: 120,
     reconciledQuoteSnapshots: 120, reconciledContractSpecHistoryRows: 120,
-    maxRunStartGapMs: 60_000,
+    maxRunStartGapMs: 60_000, maxDecisionGapMs: 60_000,
     development: {
       totalRuns: 60, successfulRuns: 60, failedRuns: 0,
       contractSpecsPersistedRuns: 60, contractSpecsHistoryPersistedRuns: 60
@@ -497,7 +498,7 @@ try {
     m1Candles, m5Candles, quotes, contractSpecsHistory,
     collectionRuns: runsForQuotes(quotes)
   }));
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v4");
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v5");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
