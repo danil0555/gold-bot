@@ -179,8 +179,10 @@ assert.throws(() => buildChronologicalHoldoutReport({
 // Sparse quote feeds and stale contract metadata must not produce holdout metrics.
 const sparseHoldoutQuotes = [
   ...quotes.filter(row => row.collected_at < boundary),
-  ...quotes.filter(row => row.collected_at >= boundary).filter((_, index) => index % 2 === 0)
-    .map(row => ({ ...row, collected_at: row.collected_at + 60_000, observed_at: row.observed_at + 60_000 }))
+  ...Array.from({ length: 60 }, (_, index) => {
+    const collectedAt = boundary + index * 120_000;
+    return { ...quotes[60], collected_at: collectedAt, observed_at: collectedAt };
+  })
 ];
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes: sparseHoldoutQuotes, contractSpecsHistory
