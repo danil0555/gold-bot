@@ -47,3 +47,6 @@ No remote D1 export/migration, Worker deployment, Pages publication, secret chan
 - Implementation `3be84aad9092ea26bdcd7830f5d5381d4a488130`; test/current code head `ff23dd6bf90fd4b0ffd4b5711048eec728b73902`.
 - Collector CI [51419575687](https://github.com/danil0555/gold-bot/actions/runs/51419575687) queued; Mini App CI [51419575859](https://github.com/danil0555/gold-bot/actions/runs/51419575859) in progress at checkpoint. No final result claimed.
 - Previous exact-head Collector run [51419338115](https://github.com/danil0555/gold-bot/actions/runs/51419338115) passed on `98b02df0dc48154c92d3118b361e5b9e65597b33`.
+
+- Collector CI [51419575687](https://github.com/danil0555/gold-bot/actions/runs/51419575687) completed SUCCESS on the exact code head `ff23dd6bf90fd4bffd4b5711048eec728b73902`.
+- Mini App CI [51419575859](https://github.com/danil0555/gold-bot/actions/runs/51419575859) remained in progress during browser dependency installation; no success claimed.
