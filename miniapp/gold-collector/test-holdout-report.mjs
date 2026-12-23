@@ -66,6 +66,23 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles: m1Candles.map(row => ({ ...row, open_time: row.open_time - 600_000 })),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+
+// Warm-up rows must match the declared timeframe and contain a coherent
+// positive OHLC envelope; malformed rows cannot satisfy the boundary contract.
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map(row => ({ ...row, interval: "5m" })),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map((row, index) => index === 26
+    ? { ...row, open: -1 } : row),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map((row, index) => index === 26
+    ? { ...row, high: row.close - 1 } : row),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map(row => ({
