@@ -83,11 +83,11 @@ assert.equal(buildForecastCandidate({
   ...market, now, specs: { ...market.specs, collected_at: now - 6 * 60_000 }
 }).reason, "STALE_CONTRACT_SPECS");
 assert.equal(buildForecastCandidate({
-  ...market, now, quote: { ...market.quote, observed_at: now + 6000 }
-}).reason, "STALE_QUOTE");
+  ...market, now, quote: { ...market.quote, observed_at: now + 1 }
+}).reason, "STALE_QUOTE", "even a one-millisecond future quote must not enter a decision");
 assert.equal(buildForecastCandidate({
-  ...market, now, specs: { ...market.specs, collected_at: now + 6000 }
-}).reason, "STALE_CONTRACT_SPECS");
+  ...market, now, specs: { ...market.specs, collected_at: now + 1 }
+}).reason, "STALE_CONTRACT_SPECS", "future contract metadata must not enter a decision");
 
 const bothLong = resolveBarExit("LONG", 100, 103, 98, { high: 104, low: 97 });
 assert.equal(bothLong.reason, "SL", "ambiguous long bar must resolve SL-first");
@@ -140,7 +140,8 @@ lateDbSqlite.prepare("INSERT INTO gold_quotes (symbol, observed_at, bid, ask, bi
   .run(market.quote.symbol, market.quote.observed_at, market.quote.bid, market.quote.ask,
     market.quote.bid_qty, market.quote.ask_qty, market.quote.collected_at);
 const delayedRun = await runShadowEngine(lateDb, now);
-assert.equal(delayedRun.forecastAction, "NO_SETUP",
+assert.equal(delayedRun.forecastAction, "SKIPPED");
+assert.equal(delayedRun.dataReason, "INSUFFICIENT_CLOSED_CANDLES",
   "live engine must exclude closed candles not yet collected at decision time");
 assert.equal(lateDbSqlite.prepare("SELECT COUNT(*) AS n FROM paper_forecasts").get().n, 0);
 lateDbSqlite.close();
