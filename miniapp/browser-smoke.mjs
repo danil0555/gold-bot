@@ -157,6 +157,7 @@ try{
     await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("chart-collapsed"),null,{timeout:3000});
     await page.locator("#chart-collapse").click();
     await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("chart-collapsed"),null,{timeout:3000});
+    await page.locator('[data-layer="trendlines"]').check();
     await page.locator('[data-layer="ema50"]').check();
     await page.locator("#fullscreen").click();
     await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
