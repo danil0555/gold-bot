@@ -24,12 +24,12 @@ Purpose: move GOLD SCALPER from independent 5-minute local forecasts toward a co
 - Added explicit metrics `selectedForecasts`, `suppressedByActive`, and `lifecycleUnknown`.
 - Updated the Mini App performance note to show how many overlapping forecasts were excluded from the virtual ledger.
 - Added deterministic tests for overlapping horizons, opposite-side suppression, pending-position reservation, reopening at expiry, DATA_GAP release, fees and config validation.
-- Exact local Node test command: `node --experimental-default-type=module miniapp/gold/paper-performance.test.mjs`; equivalent focused test fixture passed in the isolated local check.
+- Exact local Node test command: `node --experimental-default-type=module miniapp/gold/paper-performance.test.mjs`; focused isolated Node checks passed, including early TP/SL slot release. PR exact-head Mini App CI #51315297081 was still running at the last poll; read-only API validation #51315297123 passed. A documentation follow-up will require a fresh exact-head run.
 
 ## Exact code checkpoints
 
-- `miniapp/gold/paper-performance.js`: commit `7afb323155ea569e8d6a2626fb763dee1e8c1cd2`.
-- `miniapp/gold/paper-performance.test.mjs`: commit `68c023ef9c89be553bbfcb8720130d31e1962366`.
+- `miniapp/gold/paper-performance.js`: initial ledger commit `7afb323155ea569e8d6a2626fb763dee1e8c1cd2`; early-close correction `5c380738d629ae2b2beab89e73262689974a71ba` releases the slot at verified `resolvedAt`, not the maximum expiry.
+- `miniapp/gold/paper-performance.test.mjs`: initial test commit `68c023ef9c89be553bbfcb8720130d31e1962366`; early-close regression `6668857744c3355fdb903c493d667dfc44083886`.
 - `miniapp/gold/gold.js`: commit `f28d0025e7d8a71f7de19e08f86070e28a7c9a7a`.
 - Local focused Node tests passed after implementation. GitHub exact-head CI is still required before merge.
 
@@ -40,7 +40,7 @@ Purpose: move GOLD SCALPER from independent 5-minute local forecasts toward a co
 - The current scenario/forecast engine is a technical heuristic, not a validated trading strategy. No calibrated probabilities or demonstrated edge.
 - The paper PnL calculator still uses a simplified fixed initial deposit allocation and a configurable taker-fee assumption; it does not include observed bid/ask, slippage, funding, latency, liquidation, gaps or confirmed fills. It must not be presented as real PnL or as a complete execution backtest.
 - The current one-position rule is enforced in the local performance replay. The visible forecast stream itself remains a set of forecasts and is not yet a durable trade-state machine.
-- GOLD candidate contract identity and long-history availability still require confirmation against the live contract metadata/data source. The separate Cloudflare D1 collector remains blocked; do not claim historical capture is running.
+- BingX's official 2026-03-26 notice says GOLD(XAU) supports 24/7 trading, but also warns of temporary closures/delayed openings when external market data is unstable or on holidays; the app must gate on live contract status, not assume the market is always open ([official notice](https://bingx.com/en/support/articles/15593776879887)). The public product page is labeled GOLD(XAU)-USDT ([BingX product page](https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT)); the precise REST/WS API symbol and historical endpoint coverage still require live contract-metadata verification. The separate Cloudflare D1 collector remains blocked; do not claim historical capture is running.
 - The chart scenario overlay remains a visualization, not an actionable signal.
 
 ## Next implementation sequence
