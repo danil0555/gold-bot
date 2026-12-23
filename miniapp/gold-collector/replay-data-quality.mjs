@@ -29,7 +29,7 @@ function provenanceStatus(provenance) {
   const entries=[];
   for (const dataset of datasets) {
     const item=provenance?.[dataset];
-    const absent=!item || required.some(k=>item[k] == null || item[k] === "");
+    const absent=!item || required.some(k=>item[k] == null || item[k] === "") || (dataset.startsWith("candles") && !["LAST_PRICE","MARK_PRICE"].includes(item.price_basis));
     if (absent) missing.push(dataset);
     if (item && typeof item === "object") entries.push({dataset,...item});
   }
