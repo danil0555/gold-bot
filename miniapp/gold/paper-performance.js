@@ -9,6 +9,10 @@ export const DEFAULT_PERFORMANCE_CONFIG = Object.freeze({
 });
 
 function lifecycleEnd(row) {
+  // A TP/SL/other verified resolution releases the slot at its actual close time.
+  if (row.status === "RESOLVED" && Number.isFinite(row.resolvedAt) && row.resolvedAt > row.createdAt) {
+    return row.resolvedAt;
+  }
   if (Number.isFinite(row.expiresAt) && row.expiresAt > row.createdAt) return row.expiresAt;
   if (Number.isFinite(row.resolvedAt) && row.resolvedAt > row.createdAt) return row.resolvedAt;
   const horizon = Number.isFinite(row.horizonMinutes) && row.horizonMinutes > 0
