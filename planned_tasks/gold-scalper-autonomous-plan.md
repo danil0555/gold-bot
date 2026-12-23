@@ -2,7 +2,7 @@
 
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
-Working branch: feature/gold-scalper-module
+Working branch: feature/gold-scalper-integrated (PR #291 to research/telegram-mini-app)
 Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini App shadow product only.
 
 ## Hard boundaries
@@ -23,13 +23,13 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 
 ## Ordered implementation backlog
 1. [done] Persistent D1 paper-ledger schema with DB-enforced one-active-trade constraint and idempotent event journal.
-2. [in progress] D1 repository layer with atomic state transitions, optimistic account versioning and event idempotency.
-3. Scheduled server-side shadow engine; only closed M1/M5 candles; forecast generation every five minutes.
-4. Paper execution state machine: fresh Bid/Ask entry, quantity derived from 10 USDT notional, fees/slippage, TP/SL/time exit and conservative SL-first.
-5. Worker read API for current state, forecast list, active trade, closed history and aggregate stats.
-6. Mini App wiring to server-side API; remove browser-only ledger as source of truth.
-7. Deterministic unit/integration tests and adversarial concurrency/idempotency tests.
-8. Independent historical replay and out-of-sample validation; report limitations and do not claim profitability without evidence.
+2. [implemented; hardening remains] D1 repository layer with batch-atomic transitions, event idempotency, DB-enforced one-active-trade limit and replay-safe forecast/trade inserts. state_version is incremented; explicit compare-and-swap version checks remain a hardening item.
+3. [implemented in code; not deployed] Server-side five-minute shadow cycle using closed M1 candles and a continuous M5 check.
+4. [implemented in code; not deployed] Bid/Ask entry and exit, contract-size-aware quantity/PnL, BingX taker fee metadata, one-tick-per-side provisional slippage, TP/SL/timeout, and SL-first same-candle ambiguity. Stale quotes and missing contract specs fail closed.
+5. [implemented in code; not deployed] Read-only Worker API: GET /api/paper/state.
+6. [pending] Mini App wiring to the server-side API; browser-local history must not remain the source of truth.
+7. [in progress] Deterministic schema/repository/paper-cycle tests. Add true concurrent invocation and failure-injection tests before enabling the live Cron cycle.
+8. [pending] Independent historical replay and out-of-sample validation; report limitations and do not claim profitability without evidence.
 
 ## 2026-12-23 implementation checkpoint
 - Collector operates in a dedicated D1 and has recorded market candles and quote snapshots.
@@ -47,3 +47,15 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 
 ## Next action
 Implement and test the D1 repository module for atomic forecast/trade transitions. Ensure concurrent scheduled invocations cannot open a second trade or double-apply P&L. Only after code and CI pass should a separately approved remote migration/deployment be considered.
+
+
+## Integration checkpoint — PR #291
+- Rebased the integration snapshot onto the current `research/telegram-mini-app` head without overwriting its newer chart, performance and position-monitor modules.
+- PR #290 was closed as a divergent duplicate; PR #291 is the clean integration PR.
+- Added `src/paper-cycle.js`: five-minute closed-candle forecast generation, quote freshness checks, one-active-trade lifecycle, pending-entry expiry, closed-M1 TP/SL detection with SL-first ambiguity, and timeout close.
+- Added contract-size-aware PnL and fee accounting. Provisional slippage is one contract price tick per side; this is a disclosed research assumption, not calibrated execution evidence.
+- Added `GET /api/paper/state` and wired the scheduled Worker cycle after a successful collection run.
+- Added paper-cycle tests and idempotent forecast/trade insert protection.
+- Migration 0003 is still NOT applied remotely. New Worker paths are not active until separately approved migration and deployment.
+- The Cloudflare Workers Builds configuration still points to the original `feature/gold-scalper-module` branch; this integration branch is not configured for automatic production deployment.
+- Exact-head PR checks are running; do not merge or deploy until all relevant checks pass.
