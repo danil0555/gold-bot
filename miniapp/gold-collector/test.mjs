@@ -104,21 +104,21 @@ const historyWriteAttempt = await worker.fetch(new Request("https://collector.ex
 assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutation method");
 
 assert.equal(MAX_COLLECTION_RUN_MS, 50_000, "collector and history exporter share the same run-duration limit");
-const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1"));
+const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
-assert.equal(historyParams.m1After, 819999);
-assert.equal(historyParams.m5After, 579999);
-assert.equal(historyParams.quotesAfterCollectedAt, 879999);
-assert.equal(historyParams.specsAfter, 879999);
-assert.equal(historyParams.runsAfter, 829999);
-assert.equal(historyParams.runFrom, 880000);
-assert.equal(historyParams.runQueryFrom, 830000);
-assert.equal(historyParams.m1From, 820000);
-assert.equal(historyParams.m5From, 580000);
+assert.equal(historyParams.m1After, 719999);
+assert.equal(historyParams.m5After, 479999);
+assert.equal(historyParams.quotesAfterCollectedAt, 779999);
+assert.equal(historyParams.specsAfter, 779999);
+assert.equal(historyParams.runsAfter, 899999);
+assert.equal(historyParams.runFrom, 780000);
+assert.equal(historyParams.runQueryFrom, 730000);
+assert.equal(historyParams.m1From, 720000);
+assert.equal(historyParams.m5From, 480000);
 assert.equal(historyParams.limit, 1);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
   /cannot exceed 90 days/);
-assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1001")),
+assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1001")),
   /limit must be between/);
 const recentHistoryTo = Date.now() - 60_000;
 assert.throws(() => parseHistoryExportParams(new URL(
@@ -143,7 +143,7 @@ const historyRows = {
     { symbol: "NCCOGOLD2USD-USDT", collected_at: 1200000, contract_size: 1, quantity_precision: 2, price_precision: 2, maker_fee_rate: 0.0002, taker_fee_rate: 0.0005, min_quantity: 0.01, min_notional_usdt: 2 }
   ],
   runs: [
-    { run_id: "r1", started_at: 879990, completed_at: 900010, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
+    { run_id: "r1", started_at: 879990, completed_at: 900010, decision_at: 900020, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
     { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
   ]
 };
@@ -162,6 +162,7 @@ const fakeHistoryDb = {
     historyBatchStatements = statements;
     assert.equal(statements.length, 10, "counts and data pages share one D1 batch snapshot");
     return statements.map(({ sql }) => {
+      if (sql.includes("decision_at IS NULL")) return { results: [{ count: 0 }] };
       if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
@@ -192,6 +193,7 @@ assert.ok(Object.values(exportedHistory.hasMore).every(Boolean), "each table exp
 assert.equal(exportedHistory.nextCursor.m1After, 840000);
 assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 900000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
+assert.equal(exportedHistory.nextCursor.runsAfter, 900020);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.equal(exportedHistory.range.sourceLookbackFrom, 880000);
 assert.equal(exportedHistory.range.sourceRunLookbackFrom, 830000);
@@ -208,24 +210,24 @@ assert.ok(historySql.filter(sql => sql.includes("interval = '1m'")).every(sql =>
 assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql =>
   sql.includes("open_time + 300000 >= ?") && sql.includes("open_time + 300000 <= ?")),
   "history export includes M5 warmup candles closing at the source start and excludes unclosed bars");
-assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("completed_at < ?")),
+assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("completed_at < ?") && sql.includes("decision_at >= ?")),
   "history export excludes unfinished collection runs");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
 
-const unauthorizedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1", {
+const unauthorizedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1", {
   headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer wrong-token" }
 }), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
 assert.equal(unauthorizedHistory.status, 401, "history export rejects an invalid bearer token");
-const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1", {
+const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1", {
   headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + "a".repeat(32) }
 }), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
 const unauthenticatedHistory = await worker.fetch(new Request(
-  "https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1",
+  "https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1",
   { headers: { Origin: "https://danil0555.github.io" } }
 ), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
 assert.equal(unauthenticatedHistory.status, 401, "history export requires the dedicated bearer token");
 const unconfiguredHistory = await worker.fetch(new Request(
-  "https://collector.example/api/v1/history/export?from=1000000&to=10000000&limit=1",
+  "https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1",
   { headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + "a".repeat(32) } }
 ), { GOLD_RESEARCH_DB: fakeHistoryDb });
 assert.equal(unconfiguredHistory.status, 503, "history export stays disabled without its secret");
