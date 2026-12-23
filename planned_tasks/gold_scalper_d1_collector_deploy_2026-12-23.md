@@ -65,3 +65,13 @@ Date: 2026-12-23
 - Post-merge Mini App validation on the latest release-gate commit: run #51298616460 in progress at checkpoint; the feature-head exact browser/API/collector checks had already passed before merge. Current public page and Worker are unchanged until manual dispatch.
 
 - Post-merge validation completed successfully on release-gate source commit `6da3f2517eb21cf964168c8755c13693a17af1e8`: run #51298616460, including Chromium, mobile WebKit, JS syntax, static/security assertions and workflow YAML parsing. No release/deployment was run; the manual approval gate remains pending.
+
+
+
+## Market-data integrity update — 2026-12-23
+- PR #289 merged into `research/telegram-mini-app` at `daee01286a9b3e0996016a552b81293021dd147c`; reviewed head `a138798cc9c6e9ae808470e225e68c653ff462b3`.
+- Added once-per-minute public top-of-book Bid/Ask snapshots, D1 `gold_quotes` migration, quote count, strict closed/aligned candle and continuity validation.
+- Exact-head collector CI #51327153456, read-only API CI #51327153464 and Mini App prototype CI #51327139058 all passed. Prototype run includes Chromium, mobile WebKit and live read-only proxy smoke. No Pages publication or collector deployment.
+- Deployment is not yet safe to trigger: last known Cloudflare D1 authorization error remains code 10000, and `gold-collector-deploy.yml` still targets `feature/gold-scalper-module`, which has not been synchronized with the reviewed PR #289 source. Do not deploy stale branch contents.
+- Next: synchronize only the collector/deploy files into a dedicated deployment branch, verify D1 authorization, then run the guarded deploy and verify real D1 rows. Do not ask the user to repeat Cloudflare dashboard navigation; investigate an alternate safe credential/deployment path first.
+- One quote per minute is only a sparse top-of-book sample, not tick-level execution data. The symbol must still be confirmed by live BingX metadata. No model performance claims are justified yet.
