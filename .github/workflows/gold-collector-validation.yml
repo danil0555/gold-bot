@@ -34,8 +34,10 @@ jobs:
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
           node --check miniapp/gold-collector/src/paper-cycle.js
+          node --check miniapp/gold-collector/replay-paper-history.mjs
           node miniapp/gold-collector/test.mjs
           node miniapp/gold-collector/test-paper-cycle.mjs
+          node miniapp/gold-collector/test-paper-replay.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
       - name: Validate D1 migrations and persistent paper ledger
         run: |
