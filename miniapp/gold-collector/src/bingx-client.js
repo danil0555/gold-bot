@@ -58,7 +58,7 @@ export async function fetchBingx(url, {
           parseRetryAt(body?.msg, now(), res.headers?.get?.("Retry-After"))
         );
         cooldowns.set(key, retryAt);
-        throw makeError("bingx_code_100410:" + String(body?.msg || "rate_limited"), {
+        throw makeError("bingx_code_100410:" + key + ":" + String(body?.msg || "rate_limited"), {
           code, status: res.status, retryAt
         });
       }
