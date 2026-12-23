@@ -3,7 +3,7 @@
 Updated: 2026-12-23
 Repository: danil0555/gold-bot
 Working branch: feature/gold-scalper-module
-Branch checkpoint before this documentation update: 18e2701e652700dc09655db8905115df5a3eeb2c
+Branch checkpoint before this documentation update: a9c236b3da0b02826f234fae4453ea06944fb95e
 
 ## Hard boundaries
 - Work only on the isolated GOLD SCALPER research product, its dedicated Worker/D1 and isolated `miniapp/gold/**` UI.
