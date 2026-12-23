@@ -125,7 +125,7 @@ const boundaryCrossQuotes = quotes.map((row, index) => index === 59
   ? { ...row, collected_at: boundary - 1_000, observed_at: boundary - 1_000 }
   : row);
 boundaryCrossQuotes.push({
-  ...quotes[58], collected_at: boundary - 90_000, observed_at: boundary - 90_000
+  ...quotes[58], collected_at: boundary - 30_000, observed_at: boundary - 30_000
 });
 const boundaryCrossSpecs = boundaryCrossQuotes.map(quote => ({
   ...contractSpecsHistory[0], collected_at: quote.collected_at
