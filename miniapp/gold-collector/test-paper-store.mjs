@@ -68,6 +68,7 @@ const duplicateFirst = await recordPaperForecast(d1, forecast("f-long", "LONG"))
 assert.equal(duplicateFirst.status, "PENDING_ENTRY", "replayed forecast must be idempotent");
 assert.equal((await getPaperSnapshot(d1)).trades.length, 1, "duplicate forecast must not create another trade");
 snapshot = await getPaperSnapshot(d1);
+assert.equal(snapshot.stats.forecastCount, 2, "API stats must report all forecasts, not just the latest page");
 assert.equal(snapshot.activeTrade.trade_id, "f-long");
 
 const opposite = await recordPaperForecast(d1, forecast("f-opposite", "SHORT"));
