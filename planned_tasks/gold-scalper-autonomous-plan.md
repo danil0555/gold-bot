@@ -67,9 +67,9 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 
 ## Mini App server-ledger checkpoint
 - Added `gold-paper-api` endpoint configuration in `miniapp/gold/index.html`.
-- Replaced the local leverage/margin PnL panel with a server-backed virtual account panel (100 USDT initial balance, 10 USDT fixed notional, no leverage).
+- Replaced the local leverage/margin PnL panel with a server-backed virtual account panel (100 USDT initial balance, 10 USDT maximum notional, rounded down to contract precision, no leverage).
 - `miniapp/gold/gold.js` now polls `GET /api/paper/state` every 30 seconds and renders the latest server forecast, forecast history, balance, net PnL, win rate, active trade and closed-trade history.
 - Removed the browser-local forecast stream from the primary GOLD SCALPER UI so forecasts remain available when the page is closed and are sourced from the server journal.
 - Updated `miniapp/browser-smoke.mjs` to fixture the paper API and verify the server-backed panel without contacting the live collector.
 - The API and Cron integration are code-complete in the integration branch, but not active until the manual deployment workflow applies migration 0003 and deploys the isolated Worker.
-- Added a five-tick maximum spread guard, contract-minimum preflight for the fixed 10 USDT notional, and contract-precision rounding for Entry/TP/SL. TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
+- Added a five-tick maximum spread guard, contract-minimum preflight for the 10 USDT notional cap; actual size rounds down to BingX quantity precision, and contract-precision rounding for Entry/TP/SL. TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
