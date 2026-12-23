@@ -174,6 +174,7 @@ const fakeHistoryDb = {
   }
 };
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
+assert.equal(exportedHistory.decisionTimeBasis, "collection_runs.decision_at");
 assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
 assert.deepEqual(historyBatchStatements[0].args, [850000, 10000000]);
 assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 720000, 10000000, 780000, 10000000, 10000000]);
