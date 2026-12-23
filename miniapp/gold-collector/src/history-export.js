@@ -50,10 +50,14 @@ export function parseHistoryExportParams(url) {
 }
 
 function rows(result) {
-  return Array.isArray(result?.results) ? result.results : [];
+  if (!result || !Array.isArray(result.results)) {
+    throw new TypeError("D1 returned an invalid history row set");
+  }
+  return result.results;
 }
 function count(result) {
-  const value = Number(result?.count ?? 0);
+  if (!result || result.count == null) throw new TypeError("D1 omitted a required source count");
+  const value = Number(result.count);
   if (!Number.isSafeInteger(value) || value < 0) throw new TypeError("D1 returned an invalid source count");
   return value;
 }
