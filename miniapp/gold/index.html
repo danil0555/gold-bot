@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d15">
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
+<meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
 <link rel="stylesheet" href="gold.css?v=gold-position-monitor-1">
 </head>
@@ -121,23 +122,26 @@
     <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
     <p class="forecast-note">Экспериментальные 5-минутные прогнозы по закрытым 1М свечам. Они создаются только пока страница открыта и выбран таймфрейм 1М; история хранится локально в браузере. Это не подтверждённые торговые сигналы.</p>
   </section>
-  <section class="card performance-card" aria-live="polite">
-    <div class="card-title"><small>ЕСЛИ БЫ ТОРГОВАЛИ ПО КАЖДОМУ LONG / SHORT</small><span class="tag neutral">ЛОКАЛЬНЫЙ РАСЧЁТ</span></div>
-    <div class="performance-settings">
-      <label>Депозит, USDT<input id="paper-deposit" type="number" min="1" step="1" value="100" inputmode="decimal"></label>
-      <label>Маржа на сигнал, %<input id="paper-margin" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal"></label>
-      <label>Плечо, ×<input id="paper-leverage" type="number" min="1" max="500" step="1" value="5" inputmode="decimal"></label>
-      <label>Комиссия за сторону, %<input id="paper-fee" type="number" min="0" max="1" step="0.001" value="0.05" inputmode="decimal"></label>
-    </div>
+  <section class="card performance-card paper-server-card" aria-live="polite">
+    <div class="card-title"><small>СЕРВЕРНЫЙ ВИРТУАЛЬНЫЙ ЖУРНАЛ GOLD SCALPER</small><span id="paper-server-status" class="tag warn">ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ</span></div>
     <div class="performance-summary">
-      <div><small>ИТОГО ПОСЛЕ КОМИССИИ</small><b id="paper-pnl">+0 USDT</b></div>
-      <div><small>ОТ НАЧАЛЬНОГО ДЕПОЗИТА</small><b id="paper-return">0.00%</b></div>
-      <div><small>ПРИБЫЛЬНЫЕ / УБЫТОЧНЫЕ</small><b id="paper-wl">0 / 0</b></div>
-      <div><small>УЧТЕНО КОМИССИЙ</small><b id="paper-fees">0 USDT</b></div>
+      <div><small>ВИРТУАЛЬНЫЙ БАЛАНС</small><b id="paper-server-balance">100.00 USDT</b></div>
+      <div><small>ЧИСТЫЙ PnL</small><b id="paper-server-pnl">0.00 USDT</b></div>
+      <div><small>ЗАКРЫТЫХ СДЕЛОК</small><b id="paper-server-closed">0</b></div>
+      <div><small>WIN RATE</small><b id="paper-server-winrate">—</b></div>
     </div>
-    <div class="performance-meta"><span>Закрыто сделок: <b id="paper-trades">0</b></span><span>Ожидают: <b id="paper-pending">0</b></span><span>Размер позиции: <b id="paper-size">50 USDT</b></span><span>Просадка: <b id="paper-dd">0 USDT</b></span></div>
-    <p id="paper-note" class="forecast-note">Пока нет закрытых направленных прогнозов. Результат появится после полного пятиминутного окна.</p>
-    <p class="forecast-note">Это приблизительная симуляция, не реальные сделки и не обещание результата. По умолчанию заложено 0,05% Taker за сторону для рыночного входа/выхода. BingX также указывает базовую ставку TradFi от 0,003% и Maker от 0,02%; фактическая ставка зависит от региона и условий аккаунта. Это расчётное допущение, не подтверждённый тариф вашего аккаунта. Спред, проскальзывание, funding и ликвидация пока не моделируются. Нейтральные прогнозы и пропуски данных не считаются сделками. Если в аккаунте действует только базовая ставка 0,003%, этот расчёт может завышать комиссию; при тарифе выше 0,05% фактический результат будет хуже. Тариф зависит от региона и условий аккаунта. <a href="https://bingx.com/en/gold-futures-trading" target="_blank" rel="noopener noreferrer">Источник BingX по GOLD и комиссиям</a>.</p>
+    <div class="position-state">
+      <b id="paper-server-active">Нет активной виртуальной сделки</b>
+      <p id="paper-server-detail">Серверный журнал появится после отдельного разрешённого развёртывания Worker и применения миграции D1 №3.</p>
+    </div>
+    <div class="performance-meta">
+      <span>Депозит: <b>100 USDT</b></span>
+      <span>Позиция: <b>10 USDT</b></span>
+      <span>Плечо: <b>не используется</b></span>
+      <span>Прогнозов: <b id="paper-server-forecasts">0</b></span>
+    </div>
+    <div class="forecast-history" id="paper-server-history"><p>История виртуальных сделок пока недоступна.</p></div>
+    <p id="paper-server-note" class="forecast-note">Это серверная виртуальная симуляция, не реальные ордера и не данные аккаунта BingX. LONG открывается по Ask и закрывается по Bid; SHORT — по Bid и закрывается по Ask. Комиссии берутся из публичных спецификаций контракта, проскальзывание оценивается по одному ценовому тику на сторону. При неоднозначном касании TP и SL применяется SL-first.</p>
   </section>
 </main>
 <script type="module" src="gold.js?v=gold-position-monitor-1"></script>
