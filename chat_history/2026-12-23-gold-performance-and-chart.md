@@ -7,12 +7,12 @@
 
 ## GOLD chart and market-map redesign
 - PR #284: https://github.com/danil0555/gold-bot/pull/284
-- Branch: `feature/gold-chart-redesign`; code checkpoint SHA `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`; docs checkpoint commit `3a6b39719d50189202d2c23654e57a1873624d34`.
+- Branch: `feature/gold-chart-redesign`; code checkpoint SHA `76d6b2868e4991d9b476b52ec0349108495311b4`; docs checkpoint commits `3a6b39719d50189202d2c23654e57a1873624d34`, `98122754e2b4bb057fff0405cd40f6d5533ed254`, `ecc7a6c8699f4d5c1f24a8531eaa46fc6f32251d` and `056fb903a9c1deb57b28c54e61fe6892a4b47420`.
 - Replaced the simple high/low range lines with clustered swing support/resistance zones, touch counts and qualitative strength.
 - Added HH/HL/LH/LL swing labels, BOS/CHoCH crossing marker, optional trendlines from confirmed pivots, and an ATR-scaled LONG/SHORT scenario overlay with entry band, target and invalidation.
 - Added Market Map summary and mobile controls. Scenario is a heuristic visualization, not a calibrated forecast, trading recommendation, order or profitability evidence.
 - Engine tests now cover swing zones, trendline geometry, scenario threshold and absence of probability/trading signal. Browser smoke checks the new overlays, summary, trendline toggle, crosshair, zoom, collapse and fullscreen. GOLD fixture candles now include oscillation plus drift to exercise swing structure.
-- Exact-head validation run #51311864448 is running against code checkpoint `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`; it has not yet completed. Earlier run #51309961032 passed on a prior UX-only head and does not validate the new analysis logic.
+- Run #51311864448 failed before app execution due to two literal escaped newlines in the browser smoke test; fixed in code head `76d6b2868e4991d9b476b52ec0349108495311b4`. New exact-code-head run #51312141342 is IN PROGRESS (browser install step). Earlier run #51309961032 passed on a prior UX-only head and does not validate the new analysis logic.
 - PR #284 remains Draft, not merged or published. Pages publication was not started.
 - Scope unchanged: public read-only data only; no account/private API/order access, no production runtime, DB/schema, Strategy A/B, risk/leverage or FadeHost changes.
 
