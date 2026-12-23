@@ -261,13 +261,15 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
           row.contract_specs_seen, row.contract_specs_history_seen]
           .every(value => typeof value === "number" && Number.isSafeInteger(value)) ||
         row.started_at <= 0 || row.completed_at < row.started_at ||
-        row.completed_at - row.started_at > MAX_COLLECTION_RUN_DURATION_MS ||
         row.candles_seen < 0 || row.quotes_seen < 0 ||
         ![0, 1].includes(row.contract_specs_seen) ||
         ![0, 1].includes(row.contract_specs_history_seen) ||
         row.contract_specs_history_seen !== row.contract_specs_seen ||
         (row.error != null && typeof row.error !== "string")) {
       throw new TypeError("collection run source row is invalid");
+    }
+    if (row.completed_at - row.started_at > MAX_COLLECTION_RUN_DURATION_MS) {
+      throw new RangeError("collection run source interval exceeds 120 seconds");
     }
     if (ids.has(row.run_id)) throw new TypeError("duplicate collection run id");
     ids.add(row.run_id);
