@@ -112,6 +112,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       return row.symbol === SYMBOL && row.interval === interval &&
         Number.isFinite(Number(row.open_time)) &&
         Number(row.open_time) + step <= boundary &&
+        Number.isSafeInteger(Number(row.collected_at)) &&
+        Number(row.collected_at) <= boundary &&
         [open, high, low, close, volume].every(Number.isFinite) &&
         open > 0 && high > 0 && low > 0 && close > 0 && volume >= 0 &&
         high >= Math.max(open, low, close) &&
