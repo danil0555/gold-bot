@@ -78,8 +78,9 @@ async function collect(env) {
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
   const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
+  const quoteCollectedAt = Date.now();
   const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
-  const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), Date.now());
+  const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
   if (!quote) throw new Error("invalid_or_stale_book_ticker");
   const intervals = ["1m", "5m"];
   const rows = [];
@@ -96,7 +97,7 @@ async function collect(env) {
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, now));
+  ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
   ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
