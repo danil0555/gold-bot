@@ -123,7 +123,7 @@ function draw(){
   const marker=$("#chart-current-price");if(marker){marker.textContent=fmt(latest.close);marker.style.top=priceY+"px";}
   const readout=$("#chart-readout");if(readout)readout.textContent="O "+fmt(latest.open)+"   H "+fmt(latest.high)+"   L "+fmt(latest.low)+"   C "+fmt(latest.close);
   ctx.font="9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif";ctx.fillStyle="#91a2b7";ctx.textAlign="right";ctx.fillText("BINGX · "+displayedInterval.toUpperCase(),plotRight,17);
-
+}
 function touchDistance(touches){
   const dx=touches[0].clientX-touches[1].clientX,dy=touches[0].clientY-touches[1].clientY;
   return Math.hypot(dx,dy);
