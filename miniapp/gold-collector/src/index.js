@@ -62,7 +62,7 @@ function parseCandleWindow(data, interval, now) {
       continue;
     }
     const isNewestForming = i === data.length - 1 && time <= now + 5000 && time + step > now;
-    if (!isNewestForming || !parseCandle(row, interval, now + step)) return null;
+    if (!isNewestForming || !parseCandle(row, interval, now + step + 1)) return null;
   }
   return candles.length >= 2 ? candles : null;
 }
