@@ -283,6 +283,16 @@ assert.throws(() => buildReport({
       .concat(quotes.filter(row => row.collected_at >= boundary))
       .some(quote => quote.collected_at === spec.collected_at))
 }, boundary), /development window requires at least 60 quote snapshots/);
+const delayedQuoteRows = quotes.map((row, index) => index === 20
+  ? { ...row, collected_at: row.collected_at + 31_000, observed_at: row.observed_at + 31_000 }
+  : row);
+const delayedSpecRows = contractSpecsHistory.map((row, index) => index === 20
+  ? { ...row, collected_at: row.collected_at + 31_000 } : row);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes: delayedQuoteRows,
+  contractSpecsHistory: delayedSpecRows
+}, boundary), /quote snapshot gap over 90 seconds/);
+
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [contractSpecsHistory[0], contractSpecsHistory[60]]
