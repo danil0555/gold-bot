@@ -410,7 +410,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
   const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v2",
+    reportVersion: "gold-scalper-chronological-holdout-v3",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
