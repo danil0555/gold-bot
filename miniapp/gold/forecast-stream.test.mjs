@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts,forecastSlot} from "./forecast-stream.js";
+import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts,forecastSlot,directionFromScore} from "./forecast-stream.js";
+assert.equal(directionFromScore(0.001),"LONG");
+assert.equal(directionFromScore(-0.001),"SHORT");
+assert.equal(directionFromScore(0),"NEUTRAL");
+assert.equal(directionFromScore(Number.NaN),"NEUTRAL");
 const store=new Map();
 const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
 const slot=forecastSlot(1_800_000_123_000);
@@ -14,6 +18,7 @@ assert.equal(result.forecast.horizonMinutes,5);
 assert.equal(result.forecast.side,"LONG");
 assert.equal(createDirectionalForecast({candles:history,now:slot+31_000,storage}).reason,"MISSED_FORECAST_BOUNDARY");
 assert.equal(result.forecast.execution,"NOT_SIMULATED");
+assert.equal(result.forecast.mode,"SHADOW_TEST_ONLY");
 const duplicate=createDirectionalForecast({candles:history,analysis:null,now:slot+20_000,storage});
 assert.equal(duplicate.created,false);
 assert.equal(duplicate.forecast.id,result.forecast.id);
