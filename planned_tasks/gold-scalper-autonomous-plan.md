@@ -139,3 +139,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Next: verify both exact-head CI runs. Then validate normalized export format/data-quality coverage. Actual D1 replay remains blocked until the user separately approves migration 0003 and data export/deployment operations.
 
 - CI follow-up: first run 51412775039 failed because one old assertion regex did not match the improved error text; corrected in test commit b24faa2f78cc16c414087591e288faf89c3730d2. Exact-head collector run 51412923824 then passed. Mini App run 51412923672 was still running at this update.
+
+
+## Holdout candle-shape validation — 2026-12-23
+- Follow-up review found the warm-up gate checked positivity of low/close and high >= low, but did not enforce the declared candle interval or a coherent positive OHLC envelope. A malformed candle could therefore contribute to the required 22-bar warm-up tail.
+- Tightened continuous warm-up validation: M1 rows must declare `1m`, M5 rows `5m`; open/high/low/close must all be finite and positive; high must cover open/low/close and low must not exceed open/high/close; volume must remain finite and nonnegative.
+- Added regression cases for wrong interval, negative open and inconsistent high/close envelope.
+- Implementation commit: a58c3b50a3a200f9705029a61196f4ff7bdb91b2. Test commit / exact current code head: b0bc7e105576eaee5e2b8276be63b1c824e1a0d0.
+- Exact-head Collector validation run 51416621147 queued; Mini App validation run 51416621215 in progress at documentation checkpoint. Prior source-only Mini App run 51416615455 also in progress. Do not mark either exact-head run passed until completed.
+- The previous exact-head baseline b24faa2f78cc16c414087591e288faf89c3730d2 passed both Collector run 51412923824 and Mini App run 51412923672.
+- No D1 migration, Worker deployment, Pages publication, secret change or production bot modification was performed.
+- Next: verify both exact-head CI workflows, then continue hardening normalized historical export/replay input validation before requesting a real D1 export.
