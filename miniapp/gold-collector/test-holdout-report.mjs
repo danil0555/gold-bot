@@ -94,7 +94,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 // A raw row count is not enough: the live engine needs a fresh, continuous
 // tail of closed candles at the holdout boundary.
 assert.throws(() => buildChronologicalHoldoutReport({
-  m1Candles: m1Candles.filter((_, index) => index !== m1Candles.length - 3),
+  m1Candles: m1Candles.filter((_, index) => index !== 85),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
 assert.throws(() => buildChronologicalHoldoutReport({
