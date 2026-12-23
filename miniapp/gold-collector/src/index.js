@@ -100,11 +100,6 @@ async function collect(env) {
   const schedules = Array.isArray(scheduleData) ? scheduleData : [scheduleData];
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
-  const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
-  const quoteCollectedAt = Date.now();
-  const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
-  const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
-  if (!quote) throw new Error("invalid_or_stale_book_ticker");
   const intervals = ["1m", "5m"];
   const rows = [];
   for (const interval of intervals) {
@@ -115,9 +110,17 @@ async function collect(env) {
     if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
     rows.push(...parsed);
   }
+  // Timestamp candles after their fetch completes; the quote is fetched afterward.
+  const candleCollectedAt = Date.now();
+  const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
+  const quoteCollectedAt = Date.now();
+  const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
+  const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
+  if (!quote) throw new Error("invalid_or_stale_book_ticker");
+  const runId = crypto.randomUUID();
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
+  ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, candleCollectedAt));
   const contractSpecsTable = await env.GOLD_RESEARCH_DB.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contract_specs'"
   ).first();
@@ -149,10 +152,10 @@ async function collect(env) {
   }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(crypto.randomUUID(), now, completedAt, "success", rows.length, 1,
+  ).bind(runId, now, completedAt, "success", rows.length, 1,
     contractSpecsPersisted, contractSpecsHistoryPersisted));
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecsPersisted, contract_specs_history_persisted: contractSpecsHistoryPersisted, collected_at: new Date(now).toISOString() };
+  return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecsPersisted, contract_specs_history_persisted: contractSpecsHistoryPersisted, collected_at: new Date(candleCollectedAt).toISOString() };
 }
 
 export default {
@@ -222,27 +225,31 @@ export default {
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil((async () => {
       const started = Date.now();
+      let collectionRunId = null;
       try {
-        await collect(env);
+        const collected = await collect(env);
+        collectionRunId = collected?.run_id ?? null;
       } catch (error) {
         if (env.GOLD_RESEARCH_DB) {
+          collectionRunId = crypto.randomUUID();
           await env.GOLD_RESEARCH_DB.prepare(
             "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
+          ).bind(collectionRunId, started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
         }
       }
 
-      // Run the paper engine even after a collection error: it expires stale pending
-      // entries and refuses execution if the last quote is no longer fresh.
+      // This timestamp is the actual decision boundary: collection and its D1
+      // batch have completed, and the engine is about to inspect the persisted data.
+      const decisionAt = Date.now();
       try {
-        const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, Date.now());
+        const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, decisionAt);
         const journal = await env.GOLD_RESEARCH_DB.prepare(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
         ).first();
         if (journal) {
           await env.GOLD_RESEARCH_DB.prepare(
             "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(crypto.randomUUID(), started, Date.now(), engine.status,
+          ).bind(crypto.randomUUID(), decisionAt, Date.now(), engine.status,
             engine.tradeAction ?? null, engine.forecastAction ?? null,
             engine.dataReason ?? engine.reason ?? null).run();
         }
@@ -253,8 +260,14 @@ export default {
         if (journal) {
           await env.GOLD_RESEARCH_DB.prepare(
             "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, 'error', NULL, NULL, ?)"
-          ).bind(crypto.randomUUID(), started, Date.now(),
+          ).bind(crypto.randomUUID(), decisionAt, Date.now(),
             String(error?.message || "unknown").slice(0, 200)).run();
+        }
+      } finally {
+        if (collectionRunId && env.GOLD_RESEARCH_DB) {
+          await env.GOLD_RESEARCH_DB.prepare(
+            "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
+          ).bind(decisionAt, collectionRunId).run();
         }
       }
     })());
