@@ -15,6 +15,10 @@ The guarded deployment workflow is attached to the isolated `research/telegram-m
 
 The workflow validates the collector and local schema tests, applies pending migrations only to the dedicated `gold-scalper-research` D1 database, deploys only `gold-scalper-shadow-collector`, and verifies its `/health` endpoint. The Cron Trigger is configured for once per minute (UTC). This does not deploy or modify the main bot, FadeHost, production DB, Pages, or real trading.
 
+## Read-only history export
+
+See [READ_ONLY_EXPORT.md](./READ_ONLY_EXPORT.md) for SELECT-only queries to inventory and export the currently applied 0001/0002 research D1 tables. The guide explicitly distinguishes source-code configuration from evidence of a deployed collector and does not assume migration 0003 exists remotely.
+
 ## What it records
 
 - Closed BingX 1m and 5m candles for the fixed symbol `NCCOGOLD2USD-USDT`.
