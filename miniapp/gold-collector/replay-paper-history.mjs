@@ -87,8 +87,10 @@ export function replayGoldScalper(input) {
     if (active?.releaseAt != null && active.releaseAt <= slot) active = null;
     const history = m1.filter(c => Number(c.open_time) + MINUTE <= slot);
     if (history.length < 55 || !continuousM5(m5, slot) || Number(specs.collected_at) > slot) continue;
-    const quote = quotes.filter(q => Number(q.collected_at) >= slot &&
-      Number(q.collected_at) <= Math.min(end, slot + MAX_QUOTE_RECEIPT_AGE_MS)).at(-1);
+    // Use the first available post-boundary snapshot as the decision-time quote;
+    // later snapshots remain eligible only for a subsequent entry/exit event.
+    const quote = quotes.find(q => Number(q.collected_at) >= slot &&
+      Number(q.collected_at) <= Math.min(end, slot + MAX_QUOTE_RECEIPT_AGE_MS));
     if (!quote) continue;
     const forecast = buildPaperForecast(history, slot, quote, specs, Number(quote.collected_at));
     if (!forecast) continue;
