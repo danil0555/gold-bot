@@ -279,3 +279,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-24 — Interactive Pro visual redesign:** fixed stale JS cache key and rebuilt the Mini App visual layer (premium graphite/bronze palette, market hero, chart controls, quote/metrics/forecast/ledger hierarchy, responsive iPhone layout). CSS 36f4a5fd978995cf6ff186b3b3c363490d9d6db2; HTML/cache 1622ac781b2bf2b237aa4107cb68e010ba4ad09b. Exact-head static build #51460039705 must pass before static-only Pages publication. No collector Worker/D1/real trading changes.
+
+
+- **2026-12-24 — Premium Interactive Pro redesign published:** static Pages workflow #51460236339 SUCCESS; exact-head Mini App validation #51460045426 SUCCESS (Chromium, mobile WebKit, syntax, live read-only proxy, static/API/security). Updated GOLD page: https://danil0555.github.io/gold-bot/gold/. No Worker/D1/real trading changes.
