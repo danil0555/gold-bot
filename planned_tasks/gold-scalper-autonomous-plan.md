@@ -96,3 +96,10 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact code head: 88226cdc5e80f0330e11145d3e6e6fc95db2e4be. Collector CI run 51406393134 queued; Mini App run 51406393229 in progress at checkpoint. Links: https://github.com/danil0555/gold-bot/actions/runs/51406393134 and https://github.com/danil0555/gold-bot/actions/runs/51406393229
 - Implementation log: chat_history/2026-12-23-gold-scalper-bingx-backoff.md
 - Limitation: cooldown map is isolate-local and best-effort across Worker eviction. BingX enforces its own fixed cooldown; durable local suppression would need a separately reviewed D1 addition. No remote migration/deploy or Pages publication was performed.
+
+
+## Exact-head follow-up — 2026-12-23
+- Collector run 51406576403 passed on SHA b2509add3e2b807f446fdebfb2eafb06114231e2 after correcting the test's expected jitter delays (the implementation delay formula was correct).
+- 100410 error message now includes the exact endpoint path for auditability; regression test asserts it.
+- Latest code SHA: 3c454a8b05a2f6067aceaff5b95e906ec36c26d2. Exact-head collector run 51406666497 and Mini App run 51406666434 are in progress. Final green status is pending.
+- Full session detail: chat_history/2026-12-23-gold-scalper-bingx-backoff.md
