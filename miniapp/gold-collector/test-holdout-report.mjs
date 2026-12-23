@@ -264,10 +264,13 @@ assert.throws(() => buildReport({
 }, boundary), /holdout window has insufficient M5 close\/quote coverage/);
 
 // Sparse quote feeds and stale contract metadata must not produce holdout metrics.
+// One 120-second gap preserves >=90% M1/M5 coverage, so the explicit
+// max-gap guard—not a lower-priority coverage gate—must reject this window.
 const sparseHoldoutQuotes = [
   ...quotes.filter(row => row.collected_at < boundary),
   ...Array.from({ length: 60 }, (_, index) => {
-    const collectedAt = boundary + index * 120_000;
+    const minute = index + (index >= 30 ? 1 : 0);
+    const collectedAt = boundary + minute * 60_000;
     return { ...quotes[60], collected_at: collectedAt, observed_at: collectedAt };
   })
 ];
