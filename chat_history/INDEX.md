@@ -215,3 +215,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER CI trigger and fill-time integrity](2026-12-23-gold-scalper-autonomous-development.md): PR #303 merged at `e465a7b93a66bc2abe6914a8410d605902fa17bf`; collector validation #51398460222 passed. PR #304 corrects a delayed-cycle edge case where a candle could include pre-fill movement in TP/SL evaluation; replay fixture was updated after the first CI run exposed its stale timing assumption. Corrected exact-head CI still needs verification. No deployment or remote D1 migration.
+
+  - PR #304 subsequently merged at `2b16c3856e9eb4b95720084e5bcda227117c55dd`; all three exact-head CI workflows passed, including Chromium and mobile WebKit. Deployed-proxy live smoke test was skipped by workflow configuration.
