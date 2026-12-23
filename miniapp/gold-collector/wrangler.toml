@@ -10,3 +10,5 @@ binding = "GOLD_RESEARCH_DB"
 database_name = "gold-scalper-research"
 database_id = "8f2c116c-6342-4e90-b34f-70d162207d00"
 migrations_dir = "migrations"
+
+[previews]
