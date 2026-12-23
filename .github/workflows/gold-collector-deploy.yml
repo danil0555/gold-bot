@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    name: Deploy isolated GOLD collector
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -63,21 +64,17 @@ jobs:
             exit 1
           }
           echo "Cloudflare token is active."
+          expected_id="$(grep -E '^database_id = ' miniapp/gold-collector/wrangler.toml | head -n1 | cut -d '"' -f2)"
           d1_response="$(curl --silent --show-error \
             -H "Authorization: Bearer $CF_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database")"
-          printf '%s' "$d1_response" | jq -e '.success == true' >/dev/null || {
-            echo "::error::Cloudflare D1 list request was rejected for the configured account"
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database/$expected_id")"
+          printf '%s' "$d1_response" | jq -e --arg id "$expected_id" \
+            '.success == true and .result.uuid == $id and .result.name == "gold-scalper-research"' >/dev/null || {
+            echo "::error::Direct Cloudflare D1 database read was rejected or returned a different database"
             printf '%s' "$d1_response" | jq -r '.errors[]? | "Cloudflare error code: " + (.code|tostring) + " (message omitted)"'
             exit 1
           }
-          expected_id="$(grep -E '^database_id = ' miniapp/gold-collector/wrangler.toml | head -n1 | cut -d '"' -f2)"
-          printf '%s' "$d1_response" | jq -e --arg id "$expected_id" \
-            '.result | any(.[]; .uuid == $id and .name == "gold-scalper-research")' >/dev/null || {
-            echo "::error::Configured GOLD research D1 database is not visible under CLOUDFLARE_ACCOUNT_ID"
-            exit 1
-          }
-          echo "Configured GOLD research D1 database is visible under CLOUDFLARE_ACCOUNT_ID."
+          echo "Configured GOLD research D1 database is directly readable under CLOUDFLARE_ACCOUNT_ID."
 
       - name: Apply isolated D1 migration
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
