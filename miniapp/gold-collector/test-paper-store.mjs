@@ -165,12 +165,20 @@ assert.equal(filledShort.entry_execution_side, "BID");
 assert.equal(filledShort.quantity, 0.005);
 assert.ok(Math.abs(filledShort.position_notional_usdt - 9.975) < 1e-10);
 const closedShort = await closePaperTradeInD1(d1, "f-short-open", {
-  closedAt: 1500, exitPrice: 1980,
-  grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
-  costsUsdt: 0.025, netPnlUsdt: 0.05, reason: "TP"
+  closedAt: 1500, exitPrice: 1995,
+  grossPnlUsdt: 0, feesUsdt: 0, slippageUsdt: 0,
+  costsUsdt: 0, netPnlUsdt: 0, reason: "TIME_EXIT"
 });
 assert.equal(closedShort.exit_execution_side, "ASK");
-assert.ok(Math.abs((await getPaperSnapshot(d1)).account.balance_usdt - 100.10) < 1e-10);
+snapshot = await getPaperSnapshot(d1);
+assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10);
+assert.equal(snapshot.stats.closedTrades, 2);
+assert.equal(snapshot.stats.wins, 1);
+assert.equal(snapshot.stats.losses, 0);
+assert.equal(snapshot.stats.breakeven, 1,
+  "zero-net-PnL closes must be classified separately, not counted as losses");
+assert.equal(snapshot.stats.winRatePct, 100,
+  "win rate denominator must exclude breakeven closes");
 
 sqlite.prepare("UPDATE paper_accounts SET balance_usdt = 5 WHERE account_id = 'gold-scalper-default'").run();
 const insufficient = await recordPaperForecast(d1, forecast("f-insufficient", "LONG"));
