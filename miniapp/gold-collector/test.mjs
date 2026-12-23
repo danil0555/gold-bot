@@ -62,6 +62,10 @@ const markWithForming = [...markRows, {
 }];
 assert.equal(parseMarkPriceWindow(markWithForming, now).length, 2,
   "only the newest forming mark-price candle may be excluded");
+assert.equal(parseMarkPriceCandle({...markRows[0], closeTime:markRows[0].openTime+59_999}, now).close, 4005,
+  "exchange candle closeTime may be later than wall clock for an in-progress interval");
+assert.equal(parseMarkPriceCandle({...markRows[0], closeTime:markRows[0].openTime+60_000}, now), null,
+  "mark candle closeTime must remain inside its one-minute interval");
 assert.equal(parseMarkPriceWindow([markRows[0], {...markRows[1], high:"3999"}], now), null,
   "invalid mark-price row rejects the entire window");
 const health = await worker.fetch(new Request("https://collector.example/health"));
