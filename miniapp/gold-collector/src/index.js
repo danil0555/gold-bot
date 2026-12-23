@@ -129,17 +129,22 @@ async function collect(env) {
   const contractSpecsTable = await env.GOLD_RESEARCH_DB.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contract_specs'"
   ).first();
+  const contractSpecsHistoryTable = await env.GOLD_RESEARCH_DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contract_specs_history'"
+  ).first();
   if (contractSpecs && contractSpecsTable) {
     statements.push(env.GOLD_RESEARCH_DB.prepare(
       "INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
     ).bind(contractSpecs.symbol, contractSpecs.contract_size, contractSpecs.quantity_precision,
       contractSpecs.price_precision, contractSpecs.maker_fee_rate, contractSpecs.taker_fee_rate,
       contractSpecs.min_quantity, contractSpecs.min_notional_usdt, contractSpecs.collected_at));
-    statements.push(env.GOLD_RESEARCH_DB.prepare(
+    if (contractSpecsHistoryTable) {
+      statements.push(env.GOLD_RESEARCH_DB.prepare(
       "INSERT OR IGNORE INTO contract_specs_history (symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(contractSpecs.symbol, contractSpecs.collected_at, contractSpecs.contract_size,
       contractSpecs.quantity_precision, contractSpecs.price_precision, contractSpecs.maker_fee_rate,
       contractSpecs.taker_fee_rate, contractSpecs.min_quantity, contractSpecs.min_notional_usdt));
+    }
   }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
