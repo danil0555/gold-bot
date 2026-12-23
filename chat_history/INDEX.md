@@ -285,3 +285,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-24 — GOLD chart pinch zoom restored; crosshair removed:** PR #315 squash-merged at `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`. Exact-head API #51461450859, static build #51461450881 and browser validation #51461450860 all SUCCESS, including Chromium and mobile WebKit. Pinch scales 30–240 visible candles; crosshair/tooltip removed. Post-merge validation #51461691315 was still installing browsers and static build #51461691346 was queued at checkpoint; static Pages publication pending. No Worker deployment, D1 migration 0003, collector activation or real trades. Details in `2026-12-23-gold-scalper-autonomous-development.md`.
+
+
+- **2026-12-24 — GOLD chart pinch zoom fix published:** PR #315 merged at `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`; exact PR-head browser validation #51461450860 passed Chromium + mobile WebKit, API #51461450859 passed. Static Pages workflow #51461834776 SUCCESS (build #159028860000, publish #159029024844). Updated Mini App: https://danil0555.github.io/gold-bot/gold/. Crosshair/tooltip removed; two-finger pinch zoom restored. Only static Pages publication; no Worker deployment, D1 migration 0003, collector activation or real trading. Full details in `2026-12-23-gold-scalper-autonomous-development.md`.
