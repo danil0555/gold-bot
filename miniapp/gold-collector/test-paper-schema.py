@@ -13,6 +13,16 @@ account = db.execute(
 ).fetchone()
 assert account == (100.0, 100.0, 10.0), account
 
+db.execute("""INSERT INTO contract_specs
+    (symbol, contract_size, quantity_precision, price_precision,
+     maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at)
+    VALUES ('NCCOGOLD2USD-USDT', 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, 1000)""")
+specs = db.execute(
+    "SELECT contract_size, quantity_precision, price_precision, taker_fee_rate "
+    "FROM contract_specs WHERE symbol = 'NCCOGOLD2USD-USDT'"
+).fetchone()
+assert specs == (1.0, 4, 2, 0.0005), specs
+
 forecast_sql = """INSERT INTO paper_forecasts (
     forecast_id, created_at, expires_at, side, status,
     entry_min, entry_max, take_profit, stop_loss, model_version
