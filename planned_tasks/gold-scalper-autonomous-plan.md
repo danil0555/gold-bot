@@ -152,3 +152,10 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 3. Document a provenance-preserving export from actual D1 rows and run replay only when sufficient real data exists; synthetic fixtures are not performance evidence.
 4. Obtain actual Cloudflare Preview logs for build `84263740-14da-4141-b83b-7ee6f31cabc2` before proposing a configuration or code fix.
 5. Keep remote migration 0003, Worker deployment, Pages publication and production/main changes blocked pending separate explicit approval and a reviewed plan.
+
+
+## 2026-12-23 continuation update
+- PR #300 is merged; scheduler failure tests cover D1 error-log failure and paper-cycle batch failure containment.
+- PR #302 is open and adds a LONG/SHORT × TP/SL/TIME_EXIT/DATA_GAP accounting matrix. It also repairs two stale CI assertions discovered by exact job logs: README mention of FadeHost was incorrectly treated as a forbidden integration, and the deployment branch assertion still expected the obsolete feature branch. Current head: ed5782016c0388652a048803ffb28da9941824ad; two validation checks passed and Mini App browser validation was still running at last poll.
+- Cloudflare Workers Builds diagnosis: repository Wrangler config does not store Git/CI build settings. Existing connections may use legacy Preview behavior with production settings. Official Builds API rejects account-owned API tokens; log API access requires a user-owned token with Workers Builds Configuration Edit and Workers Scripts Read. This is distinct from D1 deployment credentials.
+- Keep remote D1 migration 0003 and Worker deployment unapproved; do not change Cloudflare branch/Preview settings or expose credentials. Next: finish PR #302 checks, then continue research-only replay/data-integrity work and obtain Cloudflare build logs before any config proposal.
