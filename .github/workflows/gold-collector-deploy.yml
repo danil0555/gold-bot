@@ -35,6 +35,7 @@ jobs:
       - name: Validate collector and dedicated D1 configuration
         run: |
           node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/src/paper-store.js
           node miniapp/gold-collector/test.mjs
           python3 miniapp/gold-collector/test-paper-schema.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
