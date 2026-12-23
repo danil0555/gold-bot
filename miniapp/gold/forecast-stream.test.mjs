@@ -79,4 +79,36 @@ assert.equal(gapRows[0].status,"UNRESOLVED");
 assert.equal(gapRows[0].outcomeReason,"DATA_GAP");
 assert.equal(summarizeForecasts(gapRows).unresolvedDataGaps,1);
 
-console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, early TP/SL close time, grace period, idempotency, data gaps and local persistence.");
+
+// Corrupt or unsupported history must fail closed instead of being silently
+// treated as an empty journal and overwritten by the next forecast.
+for (const raw of ["{", JSON.stringify({not:"an array"}), JSON.stringify([{id:"bad-row"}])]) {
+  const protectedStore = new Map([["gold-scalper.forecasts.v1", raw]]);
+  let writes = 0;
+  const protectedStorage = {
+    getItem:key=>protectedStore.get(key)??null,
+    setItem:(key,value)=>{writes++;protectedStore.set(key,value);}
+  };
+  const failedCreate=createDirectionalForecast({candles:history,now:slot+1000,storage:protectedStorage});
+  assert.equal(failedCreate.ok,false);
+  assert.equal(failedCreate.reason,"INVALID_FORECAST_HISTORY");
+  assert.equal(writes,0,"invalid forecast history must never be overwritten");
+  assert.equal(protectedStore.get("gold-scalper.forecasts.v1"),raw);
+  const failedResolve=resolveDirectionalForecasts({candles:history,now:slot+1000,storage:protectedStorage});
+  assert.equal(failedResolve.ok,false);
+  assert.equal(failedResolve.reason,"INVALID_FORECAST_HISTORY");
+  assert.equal(writes,0);
+}
+// A valid-looking record with inverted barriers or duplicate slot is also
+// rejected without discarding the user's existing local journal.
+const validRow={...result.forecast};
+const invalidBarrier={...validRow,id:"bad-barrier",slot:validRow.slot+300000,createdAt:validRow.createdAt+300000,expiresAt:validRow.expiresAt+300000,takeProfit:validRow.stopLoss,stopLoss:validRow.takeProfit};
+const invalidStore=new Map([["gold-scalper.forecasts.v1",JSON.stringify([validRow,invalidBarrier])]]);
+const invalidStorage={getItem:key=>invalidStore.get(key)??null,setItem:(key,value)=>invalidStore.set(key,value)};
+assert.equal(createDirectionalForecast({candles:history,now:slot+1000,storage:invalidStorage}).reason,"INVALID_FORECAST_HISTORY");
+assert.equal(JSON.parse(invalidStore.get("gold-scalper.forecasts.v1")).length,2);
+const duplicateSlot={...validRow,id:"duplicate-slot"};
+const duplicateStore=new Map([["gold-scalper.forecasts.v1",JSON.stringify([validRow,duplicateSlot])]]);
+assert.equal(resolveDirectionalForecasts({candles:history,now:slot+1000,storage:{getItem:key=>duplicateStore.get(key),setItem(){throw new Error("must not write");}}}).reason,"INVALID_FORECAST_HISTORY");
+
+console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, early TP/SL close time, grace period, idempotency, data gaps, local persistence and fail-closed history integrity.");
