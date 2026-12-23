@@ -1,4 +1,5 @@
 name: Publish GOLD SCALPER static preview (read-only)
+# User-authorized static-only publication: no Worker deploy, D1 migration, paper ledger or exchange orders.
 
 on:
   pull_request:
