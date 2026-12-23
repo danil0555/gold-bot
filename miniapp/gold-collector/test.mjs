@@ -201,8 +201,12 @@ assert.equal(exportedHistory.range.sourceLookbackFrom, 780000);
 assert.equal(exportedHistory.range.sourceRunLookbackFrom, 730000);
 assert.equal(exportedHistory.range.m1WarmupFrom, 720000);
 assert.equal(exportedHistory.range.m5WarmupFrom, 480000);
-assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(sql => sql.includes("EXISTS (SELECT 1 FROM gold_quotes")),
-  "history export includes successful runs crossing the source lookback boundary");
+assert.ok(historySql.filter(sql => sql.includes("FROM gold_quotes") || sql.includes("FROM contract_specs_history"))
+  .every(sql => sql.includes("EXISTS (SELECT 1 FROM collection_runs") && sql.includes("r.decision_at >= ?")),
+  "quotes and contract metadata are tied to recorded engine decision events");
+assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs"))
+  .every(sql => sql.includes("decision_at >= ?")),
+  "collection run export is bounded by engine decision time");
 assert.ok(historySql.every(sql => /^SELECT\s/i.test(sql.trim())), "history export performs SELECT-only D1 queries");
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_candles")).every(sql => sql.includes("collected_at < ?")),
   "history export excludes candles persisted after the frozen range end");
