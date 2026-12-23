@@ -37,11 +37,12 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Quote diagnostics showed three approximately 120-second quote gaps; all three intervals had two Worker runs and a bingx_code_100410 error in the run log. Do not treat minute snapshots as tick-level execution history.
 - Existing browser modules include miniapp/gold/paper-ledger.js and paper-execution.js; they are not yet connected to a persistent server-side ledger.
 - Added migration 0003_paper_ledger.sql for 100/10 USDT account seed, forecasts, virtual trades, idempotent events and a partial unique index allowing only one PENDING_ENTRY/OPEN trade.
-- Added test-paper-schema.py to apply migrations 0001–0003 in SQLite memory and verify the default account, active-trade uniqueness, event idempotency and DB integrity.
+- Added contract_specs to migration 0003 and extended the collector to persist public BingX contract size, quantity/price precision, minimum quantity/notional and maker/taker fee rates whenever the metadata is complete. Missing specs do not stop market-data collection, but must block virtual fills.
+- Added parser and schema regression coverage for the contract metadata.
 - Added src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and read-snapshot operations. Quantity and Bid/Ask execution sides are derived server-side; insufficient paper balance is rejected; P&L is applied only once because the active account pointer is cleared in the same D1 batch.
 - Added test-paper-store.mjs using Node 22 node:sqlite to exercise repository operations against real SQLite semantics: one active trade, opposite observation, NO_TRADE, LONG Ask/Bid, net P&L, duplicate close, NOT_FILLED, insufficient balance and event uniqueness.
 - Updated validation and guarded deploy workflows to syntax-check the repository and run both schema and repository tests.
-- Exact-head CI passed: run #80 (SHA eaec8912cf43e0f7ae48d643b1202c947342676b), run #79 (SHA 502c11ef01e90cb45df8867722f3b0407d00bbbf), and run #82 (SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a). Run #82 includes LONG Ask/Bid and SHORT Bid/Ask integration cases. The deploy workflow was skipped by its safety gate, as intended.
+- Exact-head CI passed: run #80 (SHA eaec8912cf43e0f7ae48d643b1202c947342676b), run #79 (SHA 502c11ef01e90cb45df8867722f3b0407d00bbbf), run #82 (SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a), and run #86 (SHA 79d7c7599eeee39553e788e3362cd2dd45432ece). Run #82 includes LONG Ask/Bid and SHORT Bid/Ask integration cases; run #86 adds contract metadata parsing and schema coverage. The deploy workflow was skipped by its safety gate, as intended.
 - No remote migration was applied. No deliberate manual Worker deployment was triggered.
 
 ## Next action
