@@ -58,6 +58,10 @@ const preflight = await worker.fetch(new Request("https://collector.example/api/
 }));
 assert.equal(preflight.status, 204);
 assert.equal(preflight.headers.get("Access-Control-Allow-Methods"), "GET, OPTIONS");
+const localPreflight = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  method: "OPTIONS", headers: { Origin: "http://127.0.0.1:4173" }
+}));
+assert.equal(localPreflight.status, 204, "local browser smoke-test origin is allowed");
 const blockedOrigin = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
   method: "OPTIONS", headers: { Origin: "https://evil.example" }
 }));
