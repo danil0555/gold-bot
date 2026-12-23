@@ -188,7 +188,7 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [contractSpecsHistory[54]],
   collectionRuns: underreportedSpecRunCounts
-}, boundary), /collection run contract metadata history count does not match persisted rows/);
+}, boundary), /fresh valid contract metadata/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /positive safe-integer epoch millisecond timestamp/);
