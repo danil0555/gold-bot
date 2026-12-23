@@ -494,8 +494,14 @@ assert.throws(() => buildReport({
 }, boundary), /collection run source row or decision timestamp is invalid/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
-  collectionRuns: runsForQuotes(quotes).map((run, index) => index === 1
-    ? { ...run, decision_at: runsForQuotes(quotes)[0].decision_at } : run)
+  collectionRuns: [
+    ...runsForQuotes(quotes),
+    {
+      ...runsForQuotes(quotes)[0], run_id: "duplicate-decision",
+      started_at: runsForQuotes(quotes)[0].started_at + 1,
+      completed_at: runsForQuotes(quotes)[0].completed_at + 1
+    }
+  ]
 }, boundary), /duplicate collection decision timestamp/);
 
 
