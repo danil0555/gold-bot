@@ -1,6 +1,7 @@
 import {analyze} from "./engine.js";
 import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
+const PAPER_API=(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT"; // Candidate from BingX contract metadata research; verified against live contract endpoint before use.
 const $=s=>document.querySelector(s),canvas=$("#chart"),ctx=canvas.getContext("2d");
 let candles=[],interval="1m",analysis=null,contractVerified=false,fullscreen=false,show={ema9:true,ema21:true,ema50:false,vwap:true,levels:true,structure:true,volume:true},lastDepth=null;
@@ -63,6 +64,53 @@ document.querySelectorAll("[data-layer]").forEach(el=>el.addEventListener("chang
 async function enterFullscreen(){const card=$("#chart-card");fullscreen=true;card.classList.add("fullscreen-active");$("#exit-fullscreen").hidden=false;try{if(!document.fullscreenElement)await card.requestFullscreen?.();}catch(_){}try{await screen.orientation?.lock?.("landscape");}catch(_){}draw();}
 async function leaveFullscreen(){const card=$("#chart-card");fullscreen=false;card.classList.remove("fullscreen-active");$("#exit-fullscreen").hidden=true;try{if(document.fullscreenElement)await document.exitFullscreen();}catch(_){}try{screen.orientation?.unlock?.();}catch(_){}draw();}
 $("#fullscreen").addEventListener("click",enterFullscreen);$("#exit-fullscreen").addEventListener("click",leaveFullscreen);document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreen){$("#chart-card").classList.remove("fullscreen-active");fullscreen=false;$("#exit-fullscreen").hidden=true;}draw();});window.addEventListener("resize",draw);window.addEventListener("orientationchange",()=>setTimeout(draw,180));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreen)leaveFullscreen();});
+
+async function loadPaperLedger(){
+  const status=$("#paper-status"),active=$("#paper-active"),history=$("#paper-history");
+  if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
+  try{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+    let response,data;
+    try{
+      response=await fetch(PAPER_API+"/api/v1/paper/snapshot?limit=20",{
+        headers:{Accept:"application/json"},cache:"no-store",mode:"cors",signal:controller.signal
+      });
+      data=await response.json();
+    }finally{clearTimeout(timeout);}
+    if(!response.ok)throw new Error(response.status===503?"PAPER_LEDGER_NOT_INITIALIZED":"HTTP_"+response.status);
+    const account=data.account,stats=data.stats,trade=data.activeTrade;
+    $("#paper-balance").textContent=fmt(Number(account.balance_usdt))+" USDT";
+    $("#paper-start").textContent=fmt(Number(account.initial_balance_usdt))+" USDT";
+    $("#paper-pnl").textContent=(Number(stats.netPnlUsdt)>=0?"+":"")+fmt(Number(stats.netPnlUsdt))+" USDT";
+    $("#paper-closed").textContent=String(stats.closedTrades);
+    $("#paper-hit-rate").textContent=stats.winRatePct===null?"—":Number(stats.winRatePct).toFixed(1)+"%";
+    status.textContent="СЕРВЕР · READ ONLY";status.className="tag good";
+    if(trade){
+      const timeoutText=trade.timeout_at?new Date(Number(trade.timeout_at)).toLocaleTimeString("ru-RU"):"—";
+      active.textContent=trade.side+" · "+trade.status+" · вход "+fmt(Number(trade.entry_price||0))+" · TP "+fmt(Number(trade.take_profit))+" · SL "+fmt(Number(trade.stop_loss))+" · тайм-аут "+timeoutText;
+    }else active.textContent="Нет активной виртуальной сделки. Депозит свободен.";
+    history.replaceChildren();
+    for(const t of (data.trades||[]).filter(x=>x.status==="CLOSED").slice(0,8)){
+      const row=document.createElement("div");row.className="paper-row";
+      const left=document.createElement("div"),right=document.createElement("div");
+      const title=document.createElement("b"),detail=document.createElement("small"),pnl=document.createElement("b");
+      title.textContent=t.side+" · "+(t.close_reason||"CLOSED");
+      detail.textContent=new Date(Number(t.closed_at)).toLocaleString("ru-RU")+" · вход "+fmt(Number(t.entry_price))+" · выход "+fmt(Number(t.exit_price));
+      pnl.textContent=(Number(t.net_pnl_usdt)>=0?"+":"")+fmt(Number(t.net_pnl_usdt))+" USDT";
+      pnl.className=Number(t.net_pnl_usdt)>=0?"paper-profit":"paper-loss";
+      left.append(title,detail);right.append(pnl);row.append(left,right);history.append(row);
+    }
+    if(!history.children.length)history.textContent="Закрытых виртуальных сделок пока нет.";
+  }catch(error){
+    status.textContent=error.message==="PAPER_LEDGER_NOT_INITIALIZED"?"D1 НЕ ИНИЦИАЛИЗИРОВАН":"НЕТ СВЯЗИ";
+    status.className="tag warn";
+    active.textContent=error.message==="PAPER_LEDGER_NOT_INITIALIZED"
+      ?"Серверный журнал ещё не включён: отдельная D1-миграция 0003 пока не применена."
+      :"Серверный журнал временно недоступен: "+error.message;
+    $("#paper-balance").textContent=$("#paper-pnl").textContent=$("#paper-closed").textContent=$("#paper-hit-rate").textContent="—";
+  }
+}
+
 async function loadContract(){try{const data=await get("/api/v1/gold/contract");if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);}catch(e){contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Торговые данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
-loadContract();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
+loadContract();loadPaperLedger();setInterval(loadPaperLedger,15000);setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
