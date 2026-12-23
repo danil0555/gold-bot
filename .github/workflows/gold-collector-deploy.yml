@@ -36,8 +36,15 @@ jobs:
         run: |
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
+          node --check miniapp/gold-collector/src/shadow-engine.js
+          node --check miniapp/gold-collector/src/historical-replay.js
+          node --check miniapp/gold-collector/src/holdout-report.js
+          node --check miniapp/gold-collector/run-historical-holdout.mjs
+          node miniapp/gold-collector/test-holdout-report.mjs
           node miniapp/gold-collector/test.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
+          node --experimental-sqlite miniapp/gold-collector/test-shadow-engine.mjs
+          node miniapp/gold-collector/test-historical-replay.mjs
           python3 miniapp/gold-collector/test-paper-schema.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
@@ -51,6 +58,15 @@ jobs:
         run: |
           test -n "$CF_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN in miniapp-worker-production environment"; exit 1; }
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
+
+      - name: Verify the exact public GOLD contract before creating paper state
+        run: |
+          base="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"
+          origin="https://danil0555.github.io"
+          curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/contract" -o /tmp/gold-contract.json
+          node -e 'const x=require("/tmp/gold-contract.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || Number(x.status)!==1 || !String(x.display_name||"").toUpperCase().includes("GOLD") || x.execution_metadata_ready!==true) { console.error("Configured GOLD contract identity/status/metadata is not verified"); process.exit(1); } console.log("Verified active GOLD contract: "+x.symbol);'
+          curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/klines?interval=1m&limit=60" -o /tmp/gold-klines.json
+          node -e 'const x=require("/tmp/gold-klines.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || x.interval!=="1m" || !Array.isArray(x.items) || x.items.length<55 || !Number.isFinite(Date.parse(x.observed_at))) { console.error("GOLD M1 candles are not fresh/complete enough"); process.exit(1); } console.log("Verified GOLD M1 history: "+x.items.length+" bars");'
 
       - name: Apply isolated D1 migration
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
@@ -73,7 +89,8 @@ jobs:
       - name: Verify collector health endpoint
         run: |
           for attempt in 1 2 3 4 5; do
-            if curl --fail --silent --show-error https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health; then
+            if curl --fail --silent --show-error https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health -o /tmp/gold-collector-health.json; then
+              node -e 'const x=require("/tmp/gold-collector-health.json"); if(x.service!=="gold-scalper-shadow-collector" || x.mode!=="scheduled-shadow-paper-only" || x.symbol!=="NCCOGOLD2USD-USDT" || !String(x.writes||"").includes("no exchange orders")) process.exit(1);'
               exit 0
             fi
             sleep 5
