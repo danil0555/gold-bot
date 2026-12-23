@@ -220,3 +220,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER PR #306 CI stall and paper-account policy](2026-12-23-gold-scalper-autonomous-development.md): PR #306 exact-head API and collector checks passed; Mini App browser validation run #51400017309 is still stuck at Playwright Chromium/WebKit installation (run last updated 17:54:54Z), Cloudflare Preview failed / not deployed. Accounting review found potential D1 rollback if a close makes balance negative. The 100 USDT account / 10 USDT notional spec does not define margin or collateral; no accounting semantics changed pending user decision. No deploy/migration/Pages/production changes.
+
+
+- [2026-12-23 — GOLD SCALPER read-only preview integration and release](2026-12-23-gold-scalper-preview-release.md): PR #310 merged to `research/telegram-mini-app` at `1c66c86e4b527109740d042e6e6b4c98b7de5be0`; exact PR-head browser validation, read-only API validation and static artifact build passed. Dedicated Pages build verified the active GOLD contract and fresh M1 data; static publication is being initiated with the explicit `[publish-approved-gold-preview]` gate. Legacy pinned GOLD publisher disabled to prevent a competing stale deployment. No Worker deployment, D1 migration or real trading.
