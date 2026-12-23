@@ -138,7 +138,7 @@ export async function markPaperFilled(db, tradeId, execution) {
     throw new Error("paper_position_below_contract_minimum");
   }
   const maxHoldingMs = Number.isFinite(execution.maxHoldingMs) && execution.maxHoldingMs > 0
-    ? Math.min(execution.maxHoldingMs, 60 * 60 * 1000) : 15 * 60 * 1000;
+    ? Math.min(execution.maxHoldingMs, 10 * 60 * 1000) : 10 * 60 * 1000;
   const timeoutAt = filledAt + maxHoldingMs;
   const statements = [
     db.prepare("UPDATE paper_trades SET status = 'OPEN', filled_at = ?, timeout_at = ?, entry_price = ?, entry_execution_side = CASE WHEN side = 'LONG' THEN 'ASK' ELSE 'BID' END, quantity = ? WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND filled_at IS NULL AND ? >= created_at AND ? < expires_at AND ? BETWEEN entry_min AND entry_max AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(filledAt, timeoutAt, entryPrice, quantity, id, filledAt, filledAt, entryPrice, ACCOUNT_ID, id),
