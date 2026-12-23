@@ -28,3 +28,12 @@ No remote D1 migration/export, Worker deployment, Pages publication, secret chan
 
 ## Next
 Complete exact-head Mini App validation. Continue offline export/replay audit; do not perform remote D1 migration or data export without separate explicit approval.
+
+
+## Mini App WebKit CI follow-up — 2026-12-23
+- Exact-head Collector validation [51421748449](https://github.com/danil0555/gold-bot/actions/runs/51421748449) passed on `06ce23643a2df4bbc2c65c428aa89a663881d2db`.
+- Exact-head Mini App validation [51421748348](https://github.com/danil0555/gold-bot/actions/runs/51421748348) failed in mobile WebKit only: Chromium fixture smoke passed, but WebKit reported CORS access-control failures for the ticker and active-signals fixture requests. Frontend/Worker syntax and later static checks were skipped due to the fail-fast test step.
+- Inspected the failed job log and compared it with a preceding successful WebKit run [51420772137](https://github.com/danil0555/gold-bot/actions/runs/51420772137). The failure is in the local Playwright fixture CORS response, not the GOLD replay code or the production Worker CORS policy.
+- Updated only `miniapp/browser-smoke.mjs` so local fixture responses use wildcard ACAO (non-credentialed test fixtures) rather than an ephemeral loopback origin value. Production Worker CORS remains unchanged.
+- Test-harness commit: `e0b4b99ec2598d6e19e1a90f0a8696b7462a775e`. Mini App rerun [51422086713](https://github.com/danil0555/gold-bot/actions/runs/51422086713) is in progress; result not yet known. Do not mark Mini App CI green until this rerun completes.
+- Next: inspect the rerun's WebKit result; if still failing, capture request/preflight diagnostics before changing the harness again. No deployment, Pages publication, D1 migration/export or production changes.
