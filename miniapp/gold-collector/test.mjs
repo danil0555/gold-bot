@@ -79,6 +79,8 @@ const historyPreflight = await worker.fetch(new Request("https://collector.examp
   method: "OPTIONS", headers: { Origin: "https://danil0555.github.io" }
 }));
 assert.equal(historyPreflight.status, 204, "history export permits Pages CORS preflight");
+assert.ok(historyPreflight.headers.get("Access-Control-Allow-Headers").includes("Authorization"),
+  "history export CORS allows the dedicated bearer token header");
 const historyLocalPreflight = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000", {
   method: "OPTIONS", headers: { Origin: "http://127.0.0.1:4173" }
 }));
@@ -175,9 +177,13 @@ assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs")).every(s
   "history export excludes unfinished collection runs");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
 
+const unauthorizedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1", {
+  headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer wrong-token" }
+}), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
+assert.equal(unauthorizedHistory.status, 401, "history export rejects an invalid bearer token");
 const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1", {
-  headers: { Origin: "https://danil0555.github.io" }
-}), { GOLD_RESEARCH_DB: fakeHistoryDb });
+  headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + "a".repeat(32) }
+}), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
 assert.equal(routedHistory.status, 200);
 assert.equal(routedHistory.headers.get("Access-Control-Allow-Origin"), "https://danil0555.github.io");
 assert.equal((await routedHistory.json()).service, "gold-scalper-history-export");
