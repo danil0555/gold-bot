@@ -72,3 +72,29 @@ These tests use local in-memory SQLite to verify schema constraints, atomic ledg
 `src/historical-replay.js` replays the same v1 forecast and virtual execution rules against exported D1 candle, quote and `contract_specs_history` rows. It reports forecast/observation counts, fills, NOT_FILLED, closed trades, fees, one-tick-per-side slippage, net P&L, drawdown and quote gaps. It uses only the configured GOLD symbol and timestamp-valid contract metadata.
 
 The replay is deterministic and offline. It is not yet a result from the live D1 dataset: remote migration 0003 is still unapplied, and no live historical performance claim exists. The replay intentionally uses stored one-minute Bid/Ask snapshots; it cannot infer tick-level execution or intraminute order of TP/SL events. When both levels are crossed in one M1 bar, it resolves SL-first and bounds the exit using the worse of the stop and the first executable quote after the bar.
+
+
+## Normalized historical export contract
+
+The offline chronological holdout runner accepts one UTF-8 JSON object with these top-level fields:
+
+- `m1Candles`: rows with `symbol`, `interval: "1m"`, `open_time`, `open`, `high`, `low`, `close`, `volume`, `collected_at`.
+- `m5Candles`: same candle fields with `interval: "5m"`.
+- `quotes`: rows with `symbol`, `observed_at`, `bid`, `ask`, `bid_qty`, `ask_qty`, `collected_at`.
+- `contractSpecsHistory`: rows with `symbol`, `collected_at`, `contract_size`, `quantity_precision`, `price_precision`, `taker_fee_rate`, `min_quantity`, `min_notional_usdt` (maker fee may also be included).
+- Optional `initialBalanceUsdt` and `positionNotionalUsdt`; defaults are 100 and 10 USDT.
+
+All timestamps are Unix epoch milliseconds (integer numbers), not seconds or ISO strings. Candle `open_time` is the candle start; `collected_at` must be at or after its close. Quote `observed_at` is the exchange snapshot time and `collected_at` is local collection time. Contract metadata is timestamped by `collected_at`. Numeric values must be JSON numbers, not formatted strings.
+
+The runner validates every row for the configured GOLD symbol before replay. It rejects malformed OHLC envelopes, wrong/misaligned candle intervals, negative volume, duplicate candle/quote/spec timestamps, locked/crossed or zero Bid/Ask, invalid quote sizes or excessive observation delay, and invalid contract sizing/precision/fee metadata. It fails the whole export closed rather than silently dropping malformed rows. Rows for other symbols are ignored.
+
+Example:
+
+```sh
+node miniapp/gold-collector/run-historical-holdout.mjs \
+  --input gold-scalper-export.json \
+  --holdout-start 2026-12-01T00:00:00Z \
+  --output gold-scalper-holdout-report.json
+```
+
+This runner does not fetch or export remote D1 data. Obtain a consistent, read-only export of candles, quotes and timestamped contract metadata only after the required D1 schema exists and the user has authorized the export. Keep the original export immutable and record its checksum alongside any report. Never tune the model on the holdout window.
