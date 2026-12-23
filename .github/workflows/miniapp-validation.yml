@@ -142,7 +142,9 @@ jobs:
           assert "github.event_name == 'push'" in preview
           assert "test ! -e _site/gold-collector" in preview and "test ! -e _site/worker" in preview
           assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in preview
-          assert "Verify live GOLD contract and closed 1m candles" in preview
+          assert "build:" in preview and "publish:" in preview and "needs: build" in preview
+          assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in preview
+          assert "Verify the exact live GOLD contract and M1 feed" in preview
           assert "/api/v1/gold/contract" in preview and "/api/v1/gold/klines?interval=1m&limit=60" in preview
           from html.parser import HTMLParser
           import re
