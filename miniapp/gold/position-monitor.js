@@ -92,6 +92,21 @@ export function evaluatePositionMonitor({
       }, state, executablePrice: null, pnl: null,
     };
   }
+  if (analysis.dataStale === true) {
+    const spread = quote.ask - quote.bid;
+    const mid = (quote.ask + quote.bid) / 2;
+    const price = executablePrice(position.side, quote);
+    return {
+      ready: true, status: "DATA_STALE", executablePrice: price, spread,
+      spreadPct: spread / mid, pnl: pnlAt(position, price, settings.takerFeePctPerSide), state,
+      alert: {
+        level: "WARNING", code: "CLOSED_CANDLE_STALE",
+        message: "Нет свежей подтверждённой закрытой 1m свечи. Структурный мониторинг приостановлен; расчётная цена и PnL не подтверждают сохранность сценария.",
+        createdAt: now, advisoryOnly: true,
+      },
+    };
+  }
+
   const spread = quote.ask - quote.bid;
   const mid = (quote.ask + quote.bid) / 2;
   const spreadPct = spread / mid;
