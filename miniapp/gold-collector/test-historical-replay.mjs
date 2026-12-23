@@ -24,6 +24,8 @@ const firstQuote = {
   bid: last - 0.02, ask: last + 0.02,
   bid_qty: 10, ask_qty: 10, collected_at: now
 };
+const run1 = { run_id: "run-1", started_at: now - 1000, completed_at: now + 10, decision_at: now + 20,
+  status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null };
 const specs = {
   symbol: "NCCOGOLD2USD-USDT", collected_at: now - 1000,
   contract_size: 1, quantity_precision: 4, price_precision: 2,
@@ -32,7 +34,7 @@ const specs = {
 };
 const first = replayShadowHistory({
   m1Candles: m1, m5Candles: m5,
-  quotes: [firstQuote], contractSpecsHistory: [specs]
+  quotes: [firstQuote], contractSpecsHistory: [specs], collectionRuns: [run1]
 });
 assert.equal(first.counts.candidates, 1);
 assert.equal(first.forecasts[0].status, "PENDING_ENTRY");
@@ -64,8 +66,8 @@ assert.equal(noLookahead.counts.filledTrades, 0);
 // skew allowance.
 const futureObserved = replayShadowHistory({
   m1Candles: m1, m5Candles: m5,
-  quotes: [{ ...firstQuote, observed_at: now + 1 }],
-  contractSpecsHistory: [specs]
+  quotes: [{ ...firstQuote, observed_at: now + 21 }],
+  contractSpecsHistory: [specs], collectionRuns: [run1]
 });
 assert.equal(futureObserved.counts.candidates, 0);
 assert.equal(futureObserved.counts.staleQuotes, 1);
@@ -75,9 +77,11 @@ const secondQuote = {
   ...firstQuote, observed_at: now + 59_000,
   collected_at: now + 60_000
 };
+const run2 = { run_id: "run-2", started_at: now + 59_990, completed_at: now + 60_010, decision_at: now + 60_020,
+  status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
 const provisional = replayShadowHistory({
   m1Candles: m1, m5Candles: m5,
-  quotes: [firstQuote, secondQuote], contractSpecsHistory: [specs]
+  quotes: [firstQuote, secondQuote], contractSpecsHistory: [specs], collectionRuns: [run1, run2]
 });
 assert.equal(provisional.counts.filledTrades, 1);
 assert.equal(provisional.trades[0].statusAtEnd, "OPEN");
@@ -102,13 +106,27 @@ for (const malformed of malformedQuotes) {
   const guarded = replayShadowHistory({
     m1Candles: m1, m5Candles: m5,
     quotes: [firstQuote, secondQuote, malformed],
-    contractSpecsHistory: [specs]
+    contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3]
   });
   assert.equal(guarded.counts.closedTrades, 0,
     "non-executable quote snapshots must not close an open paper trade");
   assert.equal(guarded.counts.staleQuotes, 1);
   assert.equal(guarded.trades[0].statusAtEnd, "OPEN");
 }
+
+
+// Failed collection still advances the engine clock and expires a pending entry.
+const failedRun = { run_id: "run-error", started_at: now + 89_990, completed_at: now + 90_010,
+  decision_at: now + 90_020, status: "error", candles_seen: 0, quotes_seen: 0,
+  contract_specs_seen: 0, contract_specs_history_seen: 0, error: "fixture collection failure" };
+const expiredOnFailure = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1, failedRun]
+});
+assert.equal(expiredOnFailure.counts.notFilled, 1);
+assert.equal(expiredOnFailure.counts.collectionErrors, 1);
+assert.equal(expiredOnFailure.counts.unresolvedTradesAtEnd, 0);
+assert.equal(expiredOnFailure.performance.finalBalanceUsdt, 100);
 
 const entryCandidate = provisional.forecasts[0];
 const ambiguousBar = {
@@ -123,10 +141,12 @@ const postBarTpQuote = {
   bid: entryCandidate.takeProfit + 0.08,
   ask: entryCandidate.takeProfit + 0.12
 };
+const run3 = { run_id: "run-3", started_at: now + 119_990, completed_at: now + 120_010, decision_at: now + 120_020,
+  status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
 const replay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
   quotes: [firstQuote, secondQuote, postBarTpQuote],
-  contractSpecsHistory: [specs]
+  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3]
 });
 assert.equal(replay.counts.closedTrades, 1);
 assert.equal(replay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
@@ -154,7 +174,7 @@ const adverseQuote = {
 const adverseReplay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
   quotes: [firstQuote, secondQuote, adverseQuote],
-  contractSpecsHistory: [specs]
+  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3]
 });
 assert.equal(adverseReplay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
 assert.equal(adverseReplay.trades[0].exitPrice, adverseQuote.bid,
@@ -162,7 +182,7 @@ assert.equal(adverseReplay.trades[0].exitPrice, adverseQuote.bid,
 
 const noFee = replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
-  contractSpecsHistory: [{ ...specs, taker_fee_rate: null }]
+  contractSpecsHistory: [{ ...specs, taker_fee_rate: null }], collectionRuns: [run1]
 });
 assert.equal(noFee.counts.candidates, 1);
 assert.equal(noFee.counts.noSetup, 1);
@@ -171,6 +191,6 @@ assert.equal(noFee.performance.finalBalanceUsdt, 100);
 
 assert.throws(() => replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
-  contractSpecsHistory: [specs], initialBalanceUsdt: 5, positionNotionalUsdt: 10
+  contractSpecsHistory: [specs], collectionRuns: [run1], initialBalanceUsdt: 5, positionNotionalUsdt: 10
 }), /replay account parameters are invalid/);
 console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, SL-first ambiguous bar with conservative executable quote bound, fees/slippage, lifecycle updates and fail-closed fee metadata.");
