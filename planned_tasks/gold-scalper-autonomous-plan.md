@@ -27,8 +27,8 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 3. [implemented in code; not deployed] Server-side five-minute shadow cycle using closed M1 candles and a continuous M5 check.
 4. [implemented in code; not deployed] Bid/Ask entry and exit, contract-size-aware quantity/PnL, BingX taker fee metadata, one-tick-per-side provisional slippage, TP/SL/timeout, and SL-first same-candle ambiguity. Stale quotes and missing contract specs fail closed.
 5. [implemented in code; not deployed] Read-only Worker API: GET /api/paper/state.
-6. [pending] Mini App wiring to the server-side API; browser-local history must not remain the source of truth.
-7. [in progress] Deterministic schema/repository/paper-cycle tests. Add true concurrent invocation and failure-injection tests before enabling the live Cron cycle.
+6. [implemented in code; not deployed] Mini App reads server balance, active trade, closed history and aggregate stats from /api/paper/state. Browser-local directional forecasts remain an explicitly separate exploratory view; the local leverage/margin calculator was removed from the GOLD SCALPER journal.
+7. [in progress] Deterministic schema/repository/paper-cycle tests and browser smoke coverage. Add true concurrent invocation and failure-injection tests before enabling the live Cron cycle.
 8. [pending] Independent historical replay and out-of-sample validation; report limitations and do not claim profitability without evidence.
 
 ## 2026-12-23 implementation checkpoint
@@ -59,3 +59,12 @@ Implement and test the D1 repository module for atomic forecast/trade transition
 - Migration 0003 is still NOT applied remotely. New Worker paths are not active until separately approved migration and deployment.
 - The Cloudflare Workers Builds configuration still points to the original `feature/gold-scalper-module` branch; this integration branch is not configured for automatic production deployment.
 - Exact-head PR checks are running; do not merge or deploy until all relevant checks pass.
+
+
+## Mini App server-ledger checkpoint
+- Added `gold-paper-api` endpoint configuration in `miniapp/gold/index.html`.
+- Replaced the local leverage/margin PnL panel with a server-backed virtual account panel (100 USDT initial balance, 10 USDT fixed notional, no leverage).
+- `miniapp/gold/gold.js` now polls `GET /api/paper/state` every 30 seconds and renders balance, net PnL, win rate, active trade and recent history.
+- Updated `miniapp/browser-smoke.mjs` to fixture the paper API and verify the server-backed panel without contacting the live collector.
+- The API and Cron integration are code-complete in the integration branch, but not active until the manual deployment workflow applies migration 0003 and deploys the isolated Worker.
+- Added a five-tick maximum spread guard; TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
