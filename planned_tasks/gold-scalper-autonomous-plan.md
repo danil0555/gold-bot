@@ -278,3 +278,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Next priority is not more synthetic fixtures: locate/inspect an actual immutable collector export and map each field to source endpoint, symbol, price basis, capture ID, collector version and timestamp.
 - Run the new diagnostics on real data only after provenance is traceable. Keep LAST_PRICE candles separate from MARK_PRICE liquidation evidence.
 - No D1 migration 0004, remote DB changes, collector Worker/Cron deployment, paper-cycle activation or real trading authorized.
+
+
+## D1 history export and evidence checkpoint — 2026-12-24
+- PR #331 merged at `0630a7e91e1970dd051051f806c8a14d0893c10d`; read-only export guide is `miniapp/gold-collector/READ_ONLY_EXPORT.md`.
+- Remote schema evidence: migrations 0001/0002 only. Do not assume 0003 paper ledger or `contract_specs` exists remotely.
+- Collector deployment remains unconfirmed, so actual history availability is unknown. Use only the SELECT queries to inventory/export. No D1 writes or deployment from this task.
+- Next gating item: inspect actual row counts and export immutable M1/M5/quote CSVs. If empty, historical replay is blocked until deployment is separately approved. If nonempty, preserve provenance gaps explicitly.
+- No migration 0004, Worker/Cron deployment, paper-cycle activation, production DB changes or real orders authorized.

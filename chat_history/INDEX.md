@@ -314,3 +314,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-24 — GOLD replay data-quality diagnostics:** PR #328 docs checkpoint merged at `f90e259c225812c49b5359c4c338ae5ef37ae8f1`; PR #329 offline diagnostics merged at `0af0b7167ffc660b816d916324be7648fc5e8092`. Collector validation #51467028526 and read-only API validation #51467028569 SUCCESS. Added M1/M5 gap, quote lag/spacing, spread and provenance consistency reports; no live collector/D1/deployment changes. No real fixture has yet been evaluated. Details in `2026-12-23-gold-scalper-autonomous-development.md`.
+
+
+- **2026-12-24 — collector/D1 evidence and read-only export:** PR #330 merged at `255b6083276dff5677ab80ae1c2121d3ae29292e`; PR #331 merged at `0630a7e91e1970dd051051f806c8a14d0893c10d`. Added SELECT-only export guide `miniapp/gold-collector/READ_ONLY_EXPORT.md`. Collector validation #51467471908, static build #51467471945 and read-only API #51467472000 SUCCESS; browser run #51467471946 was still in progress at last check. Collector deployment remains unconfirmed; only D1 migrations 0001/0002 are remotely applied; no actual rows/fixture verified. Details in `2026-12-23-gold-scalper-autonomous-development.md`.
