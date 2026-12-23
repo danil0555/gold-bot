@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import {
+  isFreshPaperQuote,
+  buildPaperForecast,
+  findPaperBarrierTrigger,
+  calculatePaperCloseAccounting
+} from "./paper-cycle.js";
+
+const slot = 1_800_000_000_000;
+const candles = Array.from({length: 80}, (_, i) => {
+  const open = 2000 + i * 0.2;
+  const close = open + 0.2;
+  return {
+    open_time: slot - 80 * 60_000 + i * 60_000,
+    open, high: close + 0.1, low: open - 0.1, close, volume: 100 + i
+  };
+});
+const quote = {
+  bid: 2015.9, ask: 2016.1,
+  observed_at: slot + 400, collected_at: slot + 500
+};
+const specs = {
+  contract_size: 10, quantity_precision: 3, price_precision: 2,
+  taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5
+};
+
+assert.equal(isFreshPaperQuote(quote, slot + 1000), true);
+assert.equal(isFreshPaperQuote({...quote, collected_at: slot - 100_000}, slot + 1000), false);
+assert.equal(isFreshPaperQuote({...quote, observed_at: slot + 30_000}, slot + 1000), false);
+
+const forecast = buildPaperForecast(candles, slot, quote, specs);
+assert.ok(forecast);
+assert.equal(forecast.side, "LONG");
+assert.equal(forecast.tradeAllowed, true);
+assert.equal(forecast.createdAt, slot);
+assert.ok(forecast.takeProfit > forecast.entryMax);
+assert.ok(forecast.stopLoss < forecast.entryMin);
+assert.ok([5, 7, 10, 15].includes(forecast.payload.horizonMinutes));
+assert.equal(buildPaperForecast(candles.slice(0, 40), slot, quote, specs), null);
+assert.equal(buildPaperForecast(candles, slot, {...quote, collected_at: slot - 100_000}, specs).tradeAllowed, false);
+assert.equal(buildPaperForecast(candles, slot, quote, {...specs, taker_fee_rate: null}).tradeAllowed, false);
+
+const active = {
+  side: "LONG", filled_at: slot, stop_loss: 1998, take_profit: 2020
+};
+const ambiguous = findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2022, low: 1997, close: 2010, volume: 100
+}]);
+assert.deepEqual(ambiguous, {reason: "SL", candleOpenTime: slot, ambiguous: true});
+assert.equal(findPaperBarrierTrigger(active, [{
+  open_time: slot, open: 2005, high: 2022, low: 2001, close: 2010, volume: 100
+}]).reason, "TP");
+
+const accounting = calculatePaperCloseAccounting({
+  side: "LONG", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0.0005, price_precision: 2
+}, 2010, "TP", slot + 60_000);
+assert.equal(accounting.grossPnlUsdt, 5);
+assert.ok(Math.abs(accounting.feesUsdt - 1.0025) < 1e-10);
+assert.ok(Math.abs(accounting.slippageUsdt - 0.01) < 1e-10);
+assert.ok(Math.abs(accounting.netPnlUsdt - 3.9875) < 1e-10);
+assert.equal(accounting.accountingModel, "linear_contract_one_tick_slippage_per_side");
+
+console.log("GOLD server-side paper-cycle tests passed.");
