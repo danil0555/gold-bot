@@ -24,11 +24,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout isolated GOLD feature branch
+      - name: Checkout current Mini App shell
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: research/telegram-mini-app
+      - name: Checkout isolated GOLD SCALPER module
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           ref: feature/gold-scalper-module
+          path: feature
       - name: Verify live GOLD contract and closed 1m candles through the read-only proxy
         run: |
           origin="https://danil0555.github.io"
@@ -44,8 +50,9 @@ jobs:
           mkdir -p _site
           cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
           cp miniapp/session_open_event_study.json _site/
+          grep -q 'class="gold-module-entry" href="gold/"' _site/index.html
           mkdir -p _site/gold
-          cp miniapp/gold/index.html miniapp/gold/gold.css miniapp/gold/gold.js miniapp/gold/engine.js miniapp/gold/forecast-stream.js _site/gold/
+          cp feature/miniapp/gold/index.html feature/miniapp/gold/gold.css feature/miniapp/gold/gold.js feature/miniapp/gold/engine.js feature/miniapp/gold/forecast-stream.js _site/gold/
           test -s _site/index.html
           test -s _site/gold/index.html
           test -s _site/gold/gold.js
