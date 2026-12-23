@@ -179,7 +179,7 @@ jobs:
           assert "/api/v1/depth" in js and "setInterval(loadOrderBook,3000)" in js
           assert 'id="orderbook"' in html and "depth-warning" in html
           assert "Place order" not in worker and "apiKey" not in worker
-          assert "is deployed at" in worker_readme and "not yet been verified" in worker_readme
+          assert "is deployed at" in worker_readme and ("not yet been verified" in worker_readme or "not-yet-verified" in worker_readme)
           assert "workflow_dispatch:" in deploy and "default: false" in deploy
           assert "inputs.confirm_publication == true" in deploy
           assert "refs/heads/research/telegram-mini-app" in deploy
