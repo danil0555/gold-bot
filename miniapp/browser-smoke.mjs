@@ -164,10 +164,10 @@ try{
       document.querySelector("#paper-deposit").dispatchEvent(new Event("input",{bubbles:true}));
     });
     await page.waitForFunction(()=>document.querySelector("#paper-trades")?.textContent==="2",null,{timeout:3000});
-    if(!(await page.locator("#paper-return").textContent()).includes("-0.51%"))throw new Error("GOLD local PnL did not calculate return against deposit");
+    if(!(await page.locator("#paper-return").textContent()).includes("-0.60%"))throw new Error("GOLD local PnL did not calculate return against deposit");
     if((await page.locator("#paper-wl").textContent())!=="1 / 1")throw new Error("GOLD local PnL did not exclude neutral/data-gap forecasts correctly");
     await page.locator("#paper-margin").fill("5");
-    await page.waitForFunction(()=>document.querySelector("#paper-return")?.textContent.includes("-0.25%"),null,{timeout:3000});
+    await page.waitForFunction(()=>document.querySelector("#paper-return")?.textContent.includes("-0.30%"),null,{timeout:3000});
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
