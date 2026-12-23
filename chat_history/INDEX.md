@@ -77,8 +77,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - [2026-12-01 — full-window label integrity and 180-day walk-forward audit](2026-12-01-full-window-label-integrity-walkforward.md): PR #115 merged only into research branch after exact-head run #867 passed; artifact inspected, no model approved for production.
 
-- [2026-12-01 — hourly candle-gap integrity and walk-forward rerun](2026-12-01-hourly-gap-walkforward.md): PR #113 merged into the research branch after exact-head run #856 passed; 180-day artifact inspected; no production changes.\n- [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)
-- [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
+- [2026-12-01 — hourly candle-gap integrity and walk-forward rerun](2026-12-01-hourly-gap-walkforward.md): PR #113 merged into the research branch after exact-head run #856 passed; 180-day artifact inspected; no production changes.\n- [2026-11-30 — production logic and cross-chat continuity audit](2026-11-30-production-and-continuity-audit.md)- [2026-12-01 — Strategy B boundary matrix completed](2026-12-01-strategy-b-boundary-matrix.md): PR #87 merged; exact-head CI passed; test-only coverage for ATR/ADX, regime precedence, SL/TP geometry and no-lookahead.
 - [2026-12-01 — scan lifecycle audit](2026-12-01-scan-lifecycle-audit.md): PR #89 merged; exact-head CI passed; tests for early signal-cap finalization and cancellation while waiting for scan lock.
 - [2026-12-01 — WebSocket handshake and delivery audit](2026-12-01-ws-handshake-and-delivery-audit.md): PR #90 archive and PR #91 handshake trade-buffer fix merged; exact-head CI passed.
 - [2026-12-01 — signal delivery outbox design](2026-12-01-signal-delivery-outbox-design.md): PR #93 merged; exact-head CI passed; design-only specification, no production schema or code changes.
@@ -157,7 +156,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 — Сборы и безопасное Mini App обновление](2026-12-22-market-capture-and-miniapp-release.md) — результаты 4h пилота, накопительного архива, безопасность и PR #257.
 
 - [2026-12-22 16:27 — Слияния, публикация Mini App и аудит сборов](2026-12-22-merge-and-capture-status.md) — PR #258 в main, Mini App опубликован, часовой диагностический сбор ещё выполняется.
-
 - [2026-12-22 16:41 — Русский Telegram UI и новый сборщик рынка](2026-12-22-merge-and-capture-status.md) — PR #259/#260 в main, PR #262 добавил manual-only workflow; часовая диагностика ещё выполняется.
 
 - [2026-12-22 16:45 — Закрепление GitHub Actions для market-data pilot](2026-12-22-merge-and-capture-status.md) — PR #268 в main, exact-head CI зелёный; сбор не запускался.
@@ -239,5 +237,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 - [2026-12-23 — published shadow-stream runtime boundary](2026-12-23-gold-scalper-autonomous-development.md): source audit confirms LONG/SHORT shadow forecasts run in the browser refresh loop only while the page is open and persist in localStorage; no Telegram push or background scheduler exists yet. The public Worker remains read-only. Next: implement durable server-side shadow collection and Telegram delivery in research/test scope, with real exchange execution disabled and no Worker/D1 deployment absent separate approval.
 
-
 - [2026-12-24 — GOLD SCALPER chart stability and 4H timeframe](2026-12-23-gold-scalper-autonomous-development.md): hardened timeframe switching against out-of-order candle responses, retained the last good chart on transient fetch errors, added a 4H UI selector and Worker source allowlist, and extended browser smoke coverage for 15m → 5m → 4h → 1m. Commits: `e1e606f`, `4934e3e`, `61abbb5`, `1280f80`; session journal update `55baae2`. Validation pending. Worker source is not deployed, so 4H remains inactive on the live page until explicit Worker deployment approval; no Pages publication, D1 migration, main/FadeHost change, or real trading.
+
+- [2026-12-24 — GOLD SCALPER chart stability, 4H Worker deployment and Pages release checkpoint](2026-12-24-gold-scalper-chart-4h-release.md): Worker deployment #51443911511 SUCCESS on `research/telegram-mini-app` SHA `a2d9d74c841a8431defd83700c33ab56f9481b90`; Worker source tests and credential checks passed. Mini App validation #51441362957 SUCCESS (Chromium, mobile WebKit, syntax, live proxy smoke, static/security checks). Static Pages build #51441414867 passed GOLD contract/M1 verification and artifact upload, but `publish` was SKIPPED because commit marker `[publish-approved-gold-preview]` was absent. Worker source allows GOLD `4h`; external endpoint verification is still outstanding. No D1 migration, main/FadeHost changes or real orders.
