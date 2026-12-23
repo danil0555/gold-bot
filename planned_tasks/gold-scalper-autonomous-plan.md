@@ -25,10 +25,10 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 1. [done] Persistent D1 paper-ledger schema with DB-enforced one-active-trade constraint and idempotent event journal.
 2. [implemented; hardening remains] D1 repository layer with batch-atomic transitions, event idempotency, DB-enforced one-active-trade limit and replay-safe forecast/trade inserts. state_version is incremented; explicit compare-and-swap version checks remain a hardening item.
 3. [implemented in code; not deployed] Server-side five-minute shadow cycle using closed M1 candles and a continuous M5 check.
-4. [implemented in code; not deployed] Bid/Ask entry and exit, contract-size-aware quantity/PnL, BingX taker fee metadata, one-tick-per-side provisional slippage, TP/SL/timeout, and SL-first same-candle ambiguity. Stale quotes and missing contract specs fail closed.
+4. [implemented in code; not deployed] Bid/Ask entry and exit, contract-size-aware quantity/PnL, BingX taker fee metadata, one-tick-per-side provisional slippage, TP/SL/timeout, and SL-first same-candle ambiguity, exchange-clock-aligned M1 barrier checks and DATA_GAP exits at the next fresh quote. Stale quotes and missing contract specs fail closed.
 5. [implemented in code; not deployed] Read-only Worker API: GET /api/paper/state.
 6. [implemented in code; not deployed] Mini App reads server balance, active trade, closed history and aggregate stats from /api/paper/state. Server-generated forecasts and virtual trades are displayed from D1; the browser-local forecast stream and leverage/margin calculator are no longer used as the GOLD SCALPER source of truth.
-7. [in progress] Deterministic schema/repository/paper-cycle tests and browser smoke coverage. Add true concurrent invocation and failure-injection tests before enabling the live Cron cycle.
+7. [in progress] Deterministic schema/repository/paper-cycle tests and browser smoke coverage. Concurrent forecast creation, fill and close replay tests have been added to the SQLite repository suite; failure-injection tests for D1 batch failures and Worker-cycle overlap remain before enabling the live Cron cycle.
 8. [pending] Independent historical replay and out-of-sample validation; report limitations and do not claim profitability without evidence.
 
 ## 2026-12-23 implementation checkpoint
@@ -73,3 +73,10 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Updated `miniapp/browser-smoke.mjs` to fixture the paper API and verify the server-backed panel without contacting the live collector.
 - The API and Cron integration are code-complete in the integration branch, but not active until the manual deployment workflow applies migration 0003 and deploys the isolated Worker.
 - Added a five-tick maximum spread guard, contract-minimum preflight for the 10 USDT notional cap; actual size rounds down to BingX quantity precision, and contract-precision rounding for Entry/TP/SL. TP/SL exits are capped conservatively at the barrier or worse, with same-candle ambiguity resolved SL-first.
+
+
+## Execution safety hardening
+- Added `entry_observed_at` to migration 0003 and persist the BingX exchange timestamp alongside Worker `filled_at`; M1 post-entry candle alignment now uses the exchange clock, avoiding boundary errors from Worker/BingX clock skew.
+- Active trades now close with `DATA_GAP` at the next fresh executable quote if closed M1 history after entry has a missing interval or disappears for more than one minute. No TP/SL path is inferred across missing candles.
+- Scheduled paper transitions tolerate concurrent Worker invocations: duplicate fill/NOT_FILLED/close attempts are treated as already transitioned; D1 uniqueness and atomic status guards remain the final enforcement.
+- Repository tests now exercise concurrent forecast reservation, concurrent fill and concurrent close, and verify actual position notional after quantity rounding never exceeds the 10 USDT cap.
