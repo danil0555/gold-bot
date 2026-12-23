@@ -188,9 +188,9 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /development window has insufficient M1 candle\/quote coverage/);
 assert.throws(() => buildChronologicalHoldoutReport({
-  m1Candles, m5Candles: m5Candles.filter((_, index) => index !== 11 && index !== 12),
+  m1Candles, m5Candles: m5Candles.filter((_, index) => index !== 24 && index !== 25),
   quotes, contractSpecsHistory
-}, boundary), /development window has insufficient M5 close\/quote coverage/);
+}, boundary), /holdout window has insufficient M5 close\/quote coverage/);
 
 // Sparse quote feeds and stale contract metadata must not produce holdout metrics.
 const sparseHoldoutQuotes = [
