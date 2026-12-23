@@ -15,6 +15,8 @@ const oscillating=Array.from({length:100},(_,i)=>{const close=150+Math.sin(i*.43
 const map=marketMap(oscillating,1.1);
 assert.ok(["UPTREND","DOWNTREND","RANGE"].includes(map.trend));
 assert.ok(Array.isArray(map.support)&&Array.isArray(map.resistance));
+assert.ok(Array.isArray(map.trendLines));
+for(const line of map.trendLines){assert.ok(Number.isFinite(line.startPrice)&&Number.isFinite(line.endPrice));assert.ok(line.endIndex>line.startIndex);}
 for(const level of [...map.support,...map.resistance]){assert.ok(level.low<level.center&&level.center<level.high);assert.ok(level.touches>=1);assert.ok(["СЛАБЫЙ","СРЕДНИЙ","СИЛЬНЫЙ"].includes(level.strength));}
 const scenario=buildScenario({price:150,atrValue:1.2,combined:.55,market:{resistance:[{center:152}],support:[]}});
 assert.equal(scenario.side,"LONG");
