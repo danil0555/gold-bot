@@ -377,3 +377,14 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - PR #312 is now CLOSED / MERGED. A push-triggered workflow lookup for the merge SHA returned no runs at inspection time; do not infer post-merge workflows ran.
 - This is research-branch test coverage only. No Cloudflare setting or deployment, remote D1 migration 0003, Pages publication, main/FadeHost/production DB change, account-deficit policy change or exchange order.
 - Cloudflare preview failure remains unresolved: Wrangler log says `npx wrangler preview` could not find `[previews]`; the configured Production branch `feature/gold-scalper-module` has a stale `wrangler.toml` without the block, while research/PR branch has it. Dashboard Root directory still needs confirmation.
+
+
+## 2026-12-24 — Cloudflare Root directory confirmed and post-merge checks
+- User confirmed the Cloudflare Workers Builds Root directory has been set to miniapp/gold-collector. This is user-confirmed dashboard state; no direct API readback is available in this session.
+- Post-merge push workflows for PR #312 merge SHA 1004a5979bb7dac49e9d878d989212089994e87f completed:
+  - Mini App prototype validation #51456217832 SUCCESS. Chromium, mobile WebKit, JS syntax, static/API/security checks and the live smoke test of the deployed read-only market proxy all passed.
+  - GOLD shadow collector validation #51456217974 SUCCESS (source, D1 migration/paper-ledger validation and manual deployment safety-gate syntax).
+  - Static preview build #51456217846 SUCCESS: live GOLD contract/fresh M1 checks, static assembly and artifact upload passed; publication job SKIPPED.
+  - Collector deployment #51456218004 SKIPPED (manual approval gate); combined Worker/Mini App deploy #51456217807 SKIPPED (manual approval gates).
+- The new Root directory setting has not yet been independently confirmed by a fresh Cloudflare build. Previous Cloudflare error was Wrangler command npx wrangler preview missing [previews]; the Production branch feature/gold-scalper-module also still has an older wrangler.toml without [previews]. Do not change Production branch or trigger any collector preview/deployment without a deliberate safe plan.
+- No D1 migration 0003, collector Worker deployment, Pages publication, main/FadeHost/production DB change or real exchange orders. Account-deficit/margin/liquidation policy remains unresolved and blocks paper-cycle activation.
