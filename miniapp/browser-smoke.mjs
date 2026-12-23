@@ -61,7 +61,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   if(url.pathname==="/api/v1/gold/contract"){
     payload={source:"BingX contract fixture",observed_at:new Date().toISOString(),symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:"1"};
   }else if(url.pathname==="/api/v1/gold/klines"){
-    const interval=url.searchParams.get("interval")||"1m",ms=interval==="5m"?300000:interval==="15m"?900000:60000,count=240;
+    const interval=url.searchParams.get("interval")||"1m",ms=({"1m":60000,"5m":300000,"15m":900000,"4h":14400000})[interval]||60000,count=240;
     const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08+Math.sin(i*.22)*1.1,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date().toISOString(),items};
   }else if(url.pathname==="/api/v1/gold/quote"){
@@ -154,6 +154,11 @@ try{
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:5000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
+    for(const [tf,label] of [["15m","15m"],["5m","5m"],["4h","4h"],["1m","1m"]]){
+      await page.locator('[data-interval="'+tf+'"]').click();
+      await page.waitForFunction(expected=>document.querySelector("#chart-meta")?.textContent.includes("свечей · "+expected+" ·"),label,{timeout:5000});
+      if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD chart disappeared after selecting "+tf);
+    }
     const price=await page.locator("#last-price").textContent();
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
