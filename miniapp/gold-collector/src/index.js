@@ -123,7 +123,10 @@ async function collect(env) {
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
-  if (contractSpecs) {
+  const contractSpecsTable = await env.GOLD_RESEARCH_DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contract_specs'"
+  ).first();
+  if (contractSpecs && contractSpecsTable) {
     statements.push(env.GOLD_RESEARCH_DB.prepare(
       "INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
     ).bind(contractSpecs.symbol, contractSpecs.contract_size, contractSpecs.quantity_precision,
