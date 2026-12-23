@@ -186,6 +186,24 @@ const shuffledReport = buildChronologicalHoldoutReport({
 }, boundary);
 assert.deepEqual(shuffledReport, report);
 
+// A malformed row must never disappear through target-symbol filtering.
+for (const key of ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"]) {
+  for (const malformedRow of [null, {}, { symbol: "" }, { symbol: "   " }, { symbol: 7 }]) {
+    const dataset = { m1Candles, m5Candles, quotes, contractSpecsHistory };
+    dataset[key] = [...dataset[key], malformedRow];
+    assert.throws(() => buildChronologicalHoldoutReport(dataset, boundary),
+      new RegExp("normalized " + key + " row must be an object with a non-empty symbol"));
+  }
+}
+// Well-formed rows for unrelated symbols remain valid and are excluded from
+// this fixed-instrument replay rather than being mistaken for malformed data.
+const otherSymbolReport = buildChronologicalHoldoutReport({
+  m1Candles: [...m1Candles, { ...m1Candles[0], symbol: "OTHER-USDT", open_time: m1Candles[0].open_time + 1_000_000_000 }],
+  m5Candles, quotes: [...quotes, { ...quotes[0], symbol: "OTHER-USDT", collected_at: quotes[0].collected_at + 1 }],
+  contractSpecsHistory: [...contractSpecsHistory, { ...contractSpecsHistory[0], symbol: "OTHER-USDT", collected_at: contractSpecsHistory[0].collected_at + 1 }]
+}, boundary);
+assert.deepEqual(otherSymbolReport, report);
+
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
 const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
 try {
