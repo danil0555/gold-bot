@@ -162,9 +162,10 @@ export default {
             "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
           ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
         }
-        return;
       }
 
+      // Run the paper engine even after a collection error: it expires stale pending
+      // entries and refuses execution if the last quote is no longer fresh.
       try {
         const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, Date.now());
         const journal = await env.GOLD_RESEARCH_DB.prepare(
