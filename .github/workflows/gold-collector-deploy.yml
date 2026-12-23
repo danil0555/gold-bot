@@ -2,7 +2,7 @@ name: Deploy GOLD shadow collector (manual approval only)
 
 on:
   push:
-    branches: [feature/gold-scalper-integrated]
+    branches: [research/telegram-mini-app]
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
@@ -20,17 +20,17 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feature/gold-scalper-integrated' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: miniapp-worker-production
     steps:
-      - name: Checkout isolated GOLD feature branch
+      - name: Checkout isolated GOLD research branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: feature/gold-scalper-integrated
+          ref: research/telegram-mini-app
 
       - name: Validate collector and dedicated D1 configuration
         run: |
@@ -44,7 +44,7 @@ jobs:
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
-          grep -q 'crons = \["\* \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\* \* \* \* \*\"]' miniapp/gold-collector/wrangler.toml
 
       - name: Require Cloudflare credentials without printing them
         env:
@@ -54,7 +54,7 @@ jobs:
           test -n "$CF_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN in miniapp-worker-production environment"; exit 1; }
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
 
-      - name: Apply isolated D1 migration
+      - name: Apply isolated D1 migrations
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
