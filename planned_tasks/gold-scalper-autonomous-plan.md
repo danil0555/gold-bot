@@ -349,7 +349,7 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Collector CI [51425307729](https://github.com/danil0555/gold-bot/actions/runs/51425307729) SUCCESS on `ba5db0d1c30510b7930af3a46a626c25955e49e3`.
 - Exact-head Mini App CI [51425307109](https://github.com/danil0555/gold-bot/actions/runs/51425307109) was still running browser dependency installation at documentation time; do not mark it green until complete.
 - Earlier Collector CI failure on `1690e63992031ef551e1faa7b2d5ee5e942cd483` was caused by a stale-metadata test fixture that collapsed timestamps to one duplicate value. The fixture was corrected to use a single stale metadata row; subsequent Collector CI passed on `45e0c053164a76188f2473b4e82a9ac431e6e2bc`, before the additional bidirectional coverage checks.
-- Next: wait for Mini App CI on `ba5db0d1`; if green, publish the static-only preview using the explicit `[publish-approved-gold-preview]` commit marker. Then continue dataset source completeness and longer holdout statistical-power review. Do not deploy the shadow collector or apply D1 migration 0003.
+- Static-only preview is now published successfully; see the verified Pages deployment section below. Continue dataset source reconciliation and longer holdout statistical-power review. Do not deploy the shadow collector or apply D1 migration 0003.
 
 
 ## Persistence-time-aware coverage audit — 2026-12-23
@@ -377,3 +377,15 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Added regression tests for numeric-string candle and quote fields and negative maker fee metadata.
 - Collector CI [51427764565](https://github.com/danil0555/gold-bot/actions/runs/51427764565) SUCCESS on exact code/test head `43e2f0f7a711c52a09ad9c083fe1279ce85816ba`. Static preview artifact build [51427764531](https://github.com/danil0555/gold-bot/actions/runs/51427764531) SUCCESS; deployment skipped. Mini App CI [51427764642](https://github.com/danil0555/gold-bot/actions/runs/51427764642) remained in browser dependency installation at documentation time.
 - Next: reconcile normalized export rows with collection-run source records and assess quote/candle gap gating. Remote D1 source counts remain unverified until separately approved export.
+
+
+## Static GOLD SCALPER preview published — 2026-12-23
+- User-authorized static-only publication completed through the canonical research-branch Pages workflow.
+- Exact deployment commit: `2a9064117666f4dd3b4ac0557c32e238e0f45fd0`.
+- GitHub Actions run [51428776735](https://github.com/danil0555/gold-bot/actions/runs/51428776735): build SUCCESS and publish SUCCESS. The deployment action reported “Reported success!” and evaluated the Pages URL as `https://danil0555.github.io/gold-bot/`.
+- Direct GOLD SCALPER route: `https://danil0555.github.io/gold-bot/gold/`.
+- Artifact ID: `17702594805`; Pages build version matches the deployment commit.
+- The static artifact contains the existing Mini App shell and integrated `miniapp/gold/**` UI only. It uses the already deployed public read-only market proxy and verifies active exact contract identity plus fresh M1 candles.
+- The combined Mini App/Worker publish workflow and dedicated GOLD shadow collector deployment workflow were skipped. No Worker deployment, D1 migration, D1 export, secret change, private BingX account API, or exchange order was performed.
+- Preview limitations are explicit in the UI: observation only, no exchange orders, server paper ledger not deployed, and 100 USDT is a planned deposit rather than an active balance. Forecast history is browser-local.
+- Next: continue holdout source reconciliation schema v3, per-run source-count validation, candle/quote persistence coverage, and statistical-power review. Real-data holdout remains blocked on a separately approved remote D1 export/migration.
