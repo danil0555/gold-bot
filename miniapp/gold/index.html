@@ -95,8 +95,26 @@
     </div>
     <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
     <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
-    <p class="forecast-note">Экспериментальные прогнозы по закрытым 1М свечам. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
+    <p class="forecast-note">Экспериментальные 5-минутные прогнозы по закрытым 1М свечам. Они создаются только пока эта страница открыта и хранятся локально в браузере. Это не подтверждённые торговые сигналы.</p>
+  </section>
+  <section class="card performance-card" aria-live="polite">
+    <div class="card-title"><small>ЕСЛИ БЫ ТОРГОВАЛИ ПО КАЖДОМУ LONG / SHORT</small><span class="tag neutral">ЛОКАЛЬНЫЙ РАСЧЁТ</span></div>
+    <div class="performance-settings">
+      <label>Депозит, USDT<input id="paper-deposit" type="number" min="1" step="1" value="100" inputmode="decimal"></label>
+      <label>Маржа на сигнал, %<input id="paper-margin" type="number" min="0.1" max="100" step="0.5" value="10" inputmode="decimal"></label>
+      <label>Плечо, ×<input id="paper-leverage" type="number" min="1" max="500" step="1" value="5" inputmode="decimal"></label>
+      <label>Комиссия за сторону, %<input id="paper-fee" type="number" min="0" max="1" step="0.001" value="0.003" inputmode="decimal"></label>
+    </div>
+    <div class="performance-summary">
+      <div><small>ИТОГО ПОСЛЕ КОМИССИИ</small><b id="paper-pnl">+0 USDT</b></div>
+      <div><small>ОТ НАЧАЛЬНОГО ДЕПОЗИТА</small><b id="paper-return">0.00%</b></div>
+      <div><small>ПРИБЫЛЬНЫЕ / УБЫТОЧНЫЕ</small><b id="paper-wl">0 / 0</b></div>
+      <div><small>УЧТЕНО КОМИССИЙ</small><b id="paper-fees">0 USDT</b></div>
+    </div>
+    <div class="performance-meta"><span>Закрыто сделок: <b id="paper-trades">0</b></span><span>Ожидают: <b id="paper-pending">0</b></span><span>Размер позиции: <b id="paper-size">50 USDT</b></span><span>Просадка: <b id="paper-dd">0 USDT</b></span></div>
+    <p id="paper-note" class="forecast-note">Пока нет закрытых направленных прогнозов. Результат появится после полного пятиминутного окна.</p>
+    <p class="forecast-note">Это приблизительная симуляция, не реальные сделки и не обещание результата. Комиссия 0,003% за сторону — редактируемое допущение по опубликованному BingX промодиапазону, а не подтверждённый тариф вашего аккаунта. Спред, проскальзывание и funding пока не учитываются. Нейтральные прогнозы и пропуски данных не считаются сделками.</p>
   </section>
 </main>
-<script type="module" src="gold.js?v=gold-scalper-2"></script>
+<script type="module" src="gold.js?v=gold-scalper-3"></script>
 </body></html>
