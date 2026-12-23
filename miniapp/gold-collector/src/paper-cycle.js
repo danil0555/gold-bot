@@ -139,7 +139,11 @@ export function findPaperBarrierTrigger(trade, candles, now = Number(trade?.fill
   // Only inspect complete M1 candles that began at or after the exchange entry time.
   // The candle containing the entry timestamp includes pre-entry price action and
   // must never trigger this position's TP/SL.
-  const expectedFirstOpen = Math.ceil(entryMarketTime / 60_000) * 60_000;
+  // A quote may be older than the Worker cycle that accepts it. Never evaluate
+  // a candle that began before the simulated fill was actually recorded, even
+  // when the exchange timestamp is earlier than the Worker timestamp.
+  const effectiveEntryTime = Math.max(entryMarketTime, filledAt);
+  const expectedFirstOpen = Math.ceil(effectiveEntryTime / 60_000) * 60_000;
   const afterEntry = candles.filter(c => Number(c.open_time) >= expectedFirstOpen);
   if (!afterEntry.length) {
     return Number.isFinite(now) && now - filledAt > 60_000
