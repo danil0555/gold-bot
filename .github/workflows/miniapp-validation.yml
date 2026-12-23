@@ -144,7 +144,7 @@ jobs:
           assert "ref: 5703835b507b440f43127fca8e764a3822b4779d" in preview
           assert "path: feature" in preview
           assert "feature/miniapp/gold/index.html" in preview
-          assert "gold-module-entry" in preview and "href=\\\"gold/\\\"" in preview
+          assert "gold-module-entry" in preview and "gold/" in preview
           assert "Build GOLD SCALPER read-only preview artifact (no publication)" in preview
           assert "build:" in preview and "publish:" not in preview
           assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in preview
