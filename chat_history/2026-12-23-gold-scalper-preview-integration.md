@@ -25,3 +25,14 @@ Branch: feature/gold-scalper-module
 - Verify exact-head CI after preview workflow/docs changes.
 - Ask for explicit approval before public Pages publication and before applying migration 0003 + deploying the scheduled isolated collector.
 - Continue data completeness audit (candle continuity, quote coverage, contract-spec coverage, source counts).
+
+
+## Read-only preview approval and holdout coverage hardening — 2026-12-23
+- User explicitly requested combining the currently completed GOLD SCALPER functionality into a working demonstration and opening it for observation only, with no trading. This authorizes the static read-only GitHub Pages preview; it does not authorize Worker/D1 deployment, remote migrations, production changes, or real trading.
+- Preview remains strictly static: root Mini App plus `miniapp/gold/**` UI/engine/forecast stream. Collector source, Worker source, D1 data and credentials are excluded from the Pages artifact. The public page uses the already deployed read-only market proxy and will be available under `/gold/` after publication.
+- The GOLD screen is visibly labeled `РУЧНАЯ ТОРГОВЛЯ`; the engine is local deterministic analysis, and the forecast stream persists locally in browser storage. The separate server paper-ledger API points at a Worker not yet deployed, so server-backed persistent balance/trade history must remain marked unavailable until separate approval.
+- Added bidirectional M1 and M5 quote/candle coverage metrics to `holdout-report.js`: reports now quantify both expected candle closes represented by quotes and quote minutes backed by candle closes; each split must meet the configured 90% gates. Tests cover insufficient M1 and M5 coverage.
+- Exact-head Collector CI [51425307729](https://github.com/danil0555/gold-bot/actions/runs/51425307729) SUCCESS on `ba5db0d1c30510b7930af3a46a626c25955e49e3`.
+- Exact-head Mini App CI [51425307109](https://github.com/danil0555/gold-bot/actions/runs/51425307109) was still running browser dependency installation at documentation time; do not mark it green until complete.
+- Earlier Collector CI failure on `1690e63992031ef551e1faa7b2d5ee5e942cd483` was caused by a stale-metadata test fixture that collapsed timestamps to one duplicate value. The fixture was corrected to use a single stale metadata row; subsequent Collector CI passed on `45e0c053164a76188f2473b4e82a9ac431e6e2bc`, before the additional bidirectional coverage checks.
+- Next: wait for Mini App CI on `ba5db0d1`; if green, publish the static-only preview using the explicit `[publish-approved-gold-preview]` commit marker. Then continue dataset source completeness and longer holdout statistical-power review. Do not deploy the shadow collector or apply D1 migration 0003.
