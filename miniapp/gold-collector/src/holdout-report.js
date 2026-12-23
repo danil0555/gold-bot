@@ -391,9 +391,14 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const quotes = dataset.quotes
     .filter(row => row.symbol === SYMBOL)
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
-  const developmentQuotes = quotes.filter(row => Number(row.collected_at) < boundary);
-  const holdoutQuotes = quotes.filter(row => Number(row.collected_at) >= boundary);
-  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, dataset.contractSpecsHistory, boundary);
+  const sourceValidation = validateCollectionRuns(dataset.collectionRuns, quotes, dataset.contractSpecsHistory, boundary);
+  const sourceReconciliation = sourceValidation.summary;
+  const decisionAtByQuote = sourceValidation.decisionAtByQuote;
+  const decisionAt = quote => decisionAtByQuote.get(Number(quote.collected_at));
+  const developmentQuotes = quotes.filter(row => decisionAt(row) < boundary);
+  const holdoutQuotes = quotes.filter(row => decisionAt(row) >= boundary);
+  const developmentRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) < boundary);
+  const holdoutRuns = dataset.collectionRuns.filter(row => Number(row.decision_at) >= boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
@@ -438,8 +443,8 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     throw new RangeError("holdout boundary lacks 22 recent continuous closed M1/M5 warm-up candles or fresh valid contract metadata");
   }
   const coverage = {
-    development: windowCoverage(developmentQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory),
-    holdout: windowCoverage(holdoutQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory)
+    development: windowCoverage(developmentQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory, decisionAtByQuote),
+    holdout: windowCoverage(holdoutQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory, decisionAtByQuote)
   };
   for (const [windowName, metrics] of Object.entries(coverage)) {
     if (metrics.quoteSnapshots < MIN_WINDOW_QUOTES) {
@@ -470,10 +475,10 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     initialBalanceUsdt,
     positionNotionalUsdt
   };
-  const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
-  const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
+  const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns });
+  const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v4",
+    reportVersion: "gold-scalper-chronological-holdout-v5",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
@@ -491,6 +496,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     sourceReconciliation,
     coverage,
     split: {
+      decisionTimeBasis: "collection_runs.decision_at",
       holdoutStartMs: boundary,
       holdoutStartIso: new Date(boundary).toISOString(),
       developmentQuoteCount: developmentQuotes.length,
