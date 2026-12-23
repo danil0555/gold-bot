@@ -45,7 +45,7 @@ export function isFreshPaperQuote(quote, now, maxReceiptAgeMs = MAX_QUOTE_RECEIP
     Math.abs(exchangeClockDelta) <= MAX_EXCHANGE_CLOCK_DELTA_MS;
 }
 
-export function buildPaperForecast(candles, slot, quote, contractSpecs) {
+export function buildPaperForecast(candles, slot, quote, contractSpecs, now = slot + 30_000) {
   if (!Array.isArray(candles) || candles.length < 55 || !Number.isFinite(slot)) return null;
   const rows = [...candles].sort((a, b) => Number(a.open_time) - Number(b.open_time));
   if (rows.some((c, i) => ![c.open_time,c.open,c.high,c.low,c.close,c.volume].every(v => Number.isFinite(Number(v))) ||
@@ -75,7 +75,7 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs) {
   const quotePrecision = contractSpecs ? Number(contractSpecs.price_precision) : NaN;
   const maxSpread = Number.isInteger(quotePrecision) && quotePrecision >= 0 && quotePrecision <= 12
     ? 5 * (10 ** -quotePrecision) : 0;
-  const quoteFresh = isFreshPaperQuote(quote, slot + 30_000, MAX_QUOTE_RECEIPT_AGE_MS, maxSpread);
+  const quoteFresh = isFreshPaperQuote(quote, now, MAX_QUOTE_RECEIPT_AGE_MS, maxSpread);
   const spreadTooWide = quote && Number(quote.ask) - Number(quote.bid) > maxSpread;
   const specsAge = contractSpecs ? Math.abs(slot - Number(contractSpecs.collected_at)) : Infinity;
   const specsReady = contractSpecs && contractSpecs.taker_fee_rate != null &&
@@ -212,18 +212,19 @@ export async function runPaperCycle(db, now = Date.now()) {
     }
   }
 
-  const slot = Math.floor(now / 300_000) * 300_000;
+  const forecastSlot = candles.length ? Number(candles.at(-1).open_time) + 60_000 : 0;
   const m5Continuous = m5.length >= 2 && m5.every((c, i) =>
     i === 0 || Number(c.open_time) - Number(m5[i - 1].open_time) === 300_000
   );
   let forecastAction = "NOT_BOUNDARY";
-  if (now - slot <= 30_000 && candles.length >= 55 &&
-      Number(candles.at(-1).open_time) === slot - 60_000 &&
-      m5Continuous && Number(m5.at(-1).open_time) === slot - 300_000) {
-    const id = "gold-" + slot;
+  if (candles.length >= 55 && forecastSlot > 0 &&
+      forecastSlot % 300_000 === 0 && now >= forecastSlot &&
+      now - forecastSlot <= MAX_QUOTE_RECEIPT_AGE_MS &&
+      m5Continuous && Number(m5.at(-1).open_time) === forecastSlot - 300_000) {
+    const id = "gold-" + forecastSlot;
     const existing = await db.prepare("SELECT forecast_id FROM paper_forecasts WHERE forecast_id = ?").bind(id).first();
     if (!existing) {
-      const forecast = buildPaperForecast(candles, slot, quote, specs);
+      const forecast = buildPaperForecast(candles, forecastSlot, quote, specs, now);
       if (forecast) {
         forecast.sourceM5OpenTime = Number(m5.at(-1).open_time);
         await recordPaperForecast(db, forecast);
