@@ -24,7 +24,7 @@ export async function getPaperSnapshot(db, { forecastLimit = 30, tradeLimit = 30
     db.prepare("SELECT * FROM paper_trades WHERE status IN " + ACTIVE + " ORDER BY created_at LIMIT 1").first(),
     db.prepare("SELECT * FROM paper_forecasts ORDER BY created_at DESC LIMIT ?").bind(Math.max(1, Math.min(100, forecastLimit))).all(),
     db.prepare("SELECT * FROM paper_trades ORDER BY created_at DESC LIMIT ?").bind(Math.max(1, Math.min(100, tradeLimit))).all(),
-    db.prepare("SELECT COUNT(*) AS closed_count, SUM(CASE WHEN net_pnl_usdt > 0 THEN 1 ELSE 0 END) AS wins, COALESCE(SUM(net_pnl_usdt), 0) AS net_pnl, COALESCE(MAX(CASE WHEN status = 'CLOSED' THEN closed_at END), 0) AS last_close_at FROM paper_trades WHERE status = 'CLOSED'").first()
+    db.prepare("SELECT COUNT(*) AS closed_count, SUM(CASE WHEN net_pnl_usdt > 0 THEN 1 ELSE 0 END) AS wins, COALESCE(SUM(net_pnl_usdt), 0) AS net_pnl, COALESCE(MAX(CASE WHEN status = 'CLOSED' THEN closed_at END), 0) AS last_close_at, (SELECT COUNT(*) FROM paper_forecasts) AS forecast_count FROM paper_trades WHERE status = 'CLOSED'").first()
   ]);
   if (!account) throw new Error("paper_account_not_initialized");
   const closedCount = Number(totals?.closed_count ?? 0);
@@ -36,6 +36,7 @@ export async function getPaperSnapshot(db, { forecastLimit = 30, tradeLimit = 30
     trades: trades?.results ?? [],
     stats: {
       closedTrades: closedCount,
+      forecastCount: Number(totals?.forecast_count ?? 0),
       wins,
       losses: closedCount - wins,
       winRatePct: closedCount ? wins / closedCount * 100 : null,
