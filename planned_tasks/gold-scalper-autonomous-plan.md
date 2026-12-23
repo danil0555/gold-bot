@@ -80,3 +80,12 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Active trades now close with `DATA_GAP` at the next fresh executable quote if closed M1 history after entry has a missing interval or disappears for more than one minute. No TP/SL path is inferred across missing candles.
 - Scheduled paper transitions tolerate concurrent Worker invocations: duplicate fill/NOT_FILLED/close attempts are treated as already transitioned; D1 uniqueness and atomic status guards remain the final enforcement.
 - Repository tests now exercise concurrent forecast reservation, concurrent fill and concurrent close, and verify actual position notional after quantity rounding never exceeds the 10 USDT cap.
+
+
+## 2026-12-23 post-merge checkpoint
+- PR #291 merged by squash into `research/telegram-mini-app`; merge SHA `b0753574410019756300d67dad4b54c47a12fe92`. It did NOT target `main`.
+- Exact PR-head SHA `67bedb022443c71d2fc0369d01e68c0fd6050497`: collector validation #51361348272 SUCCESS; read-only API validation #51361348483 SUCCESS; Mini App browser validation #51361348315 SUCCESS. Browser run passed Chromium and mobile WebKit; live proxy smoke was skipped by design.
+- Older collector run #51360156072 FAILED on historical-replay assertion: net profit factor returned 0 while test expected null when there were no net winning trades. This failure belongs to the superseded `feature/gold-scalper-module` line; PR #291's integrated exact-head collector tests pass. Older Mini App run #51360156137 passed.
+- Cloudflare Workers Builds bot reported preview build FAILED / Not deployed for SHA `67bedb0`; inspect its build logs before any attempt to change the Workers Builds branch. This is not a production deploy.
+- Deployment workflow is still protected by explicit approval; no remote D1 migration 0003, Worker deployment, Pages publication or `main` change was performed. Workers Builds configuration still points to `feature/gold-scalper-module`; do not change it without a deliberate deployment plan.
+- Next: diagnose the Cloudflare preview failure and reconcile the configured branch with the integrated research branch; independently verify remote D1 migration status. Only after code/config review request explicit user approval for migration 0003 + Worker deployment. Then verify `/health`, `/api/paper/state`, Cron D1 writes and Mini App. Continue OOS validation; no profitability claim.
