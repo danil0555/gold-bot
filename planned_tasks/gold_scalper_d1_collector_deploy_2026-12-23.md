@@ -23,3 +23,11 @@ Date: 2026-12-23
 - Exact BingX contract symbol `NCCOGOLD2USD-USDT` remains unverified against the live account-facing GOLD(XAU)-USDT instrument. Collector fails closed and does not fall back to XAUT.
 - No forecasts, paper fills, PnL, or model training are produced by this collector.
 - No changes to `main`, production Strategy B, FadeHost, production DB, leverage settings, or real orders.
+
+## Follow-up and explicit deployment authorization
+- The user subsequently authorized all necessary project actions in this isolated GOLD SCALPER scope.
+- Deployment workflow also supports a feature-branch push trigger guarded by the exact commit-message marker `[deploy-approved-gold-collector]`. Ordinary pushes do not deploy.
+- The next checkpoint commit uses that marker to start the guarded deployment. The job still runs source/config tests before any remote D1 migration; then it deploys only `gold-scalper-shadow-collector` and verifies `/health`.
+- Current adaptive horizon requirement supersedes older 5–10-minute wording elsewhere in earlier planning notes: choose among candidate horizons 5/7/10/15 minutes based on the setup and measured conditions; do not force every scenario to five minutes.
+- The collector only stores real 1m/5m market candles. It does not create forecasts, virtual trades, PnL or model-learning outcomes.
+- The API symbol candidate remains unverified because a direct public metadata lookup could not be completed in this environment. Deployment is read-only and fail-closed; verify the first `collection_runs` rows for the actual BingX response.
