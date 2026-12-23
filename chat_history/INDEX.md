@@ -212,3 +212,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER full-scope decision](2026-12-23-gold-scalper-autonomous-development.md): User explicitly retained the complete original project scope; the earlier MVP reduction proposal is superseded. No features or validations are to be removed/deferred. Accelerate through sequencing, reuse of passed CI, parallel independent work and Cloudflare critical-path resolution. PR #302 merged at `5141cbbc1e0ca5ef511273b0fc022787e2aa9aac`; Cloudflare Preview and D1 7403 remain blockers. No remote migration or deployment authorized.
+
+
+- [2026-12-23 — GOLD SCALPER CI trigger and fill-time integrity](2026-12-23-gold-scalper-autonomous-development.md): PR #303 merged at `e465a7b93a66bc2abe6914a8410d605902fa17bf`; collector validation #51398460222 passed. PR #304 corrects a delayed-cycle edge case where a candle could include pre-fill movement in TP/SL evaluation; replay fixture was updated after the first CI run exposed its stale timing assumption. Corrected exact-head CI still needs verification. No deployment or remote D1 migration.
