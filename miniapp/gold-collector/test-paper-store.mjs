@@ -180,6 +180,34 @@ assert.equal(snapshot.stats.breakeven, 1,
 assert.equal(snapshot.stats.winRatePct, 100,
   "win rate denominator must exclude breakeven closes");
 
+// A loss that would violate the account's non-negative balance constraint must
+// roll back the entire close batch: the trade remains OPEN, the reservation
+// remains held, and no close event or partial balance mutation is committed.
+const lossForecast = await recordPaperForecast(d1, forecast("f-loss-open", "LONG"));
+assert.equal(lossForecast.status, "PENDING_ENTRY");
+await markPaperFilled(d1, "f-loss-open", { entryPrice: 2005, filledAt: 1600 });
+const insolventClose = {
+  closedAt: 1700, exitPrice: 1800,
+  grossPnlUsdt: -100.075, feesUsdt: 0.02, slippageUsdt: 0.005,
+  costsUsdt: 0.025, netPnlUsdt: -100.10, reason: "SL"
+};
+await assert.rejects(closePaperTradeInD1(d1, "f-loss-open", insolventClose));
+snapshot = await getPaperSnapshot(d1);
+assert.equal(snapshot.activeTrade.trade_id, "f-loss-open",
+  "failed balance update must roll back the trade close");
+assert.equal(snapshot.activeTrade.status, "OPEN");
+assert.ok(Math.abs(snapshot.account.balance_usdt - 100.05) < 1e-10,
+  "failed close must preserve the account balance");
+assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM paper_events WHERE event_key='trade:f-loss-open:closed'").get().n, 0,
+  "failed close must not append a close event");
+// Recover the test fixture without deciding a real deficit/liquidation policy.
+await closePaperTradeInD1(d1, "f-loss-open", {
+  closedAt: 1800, exitPrice: 2005,
+  grossPnlUsdt: 0, feesUsdt: 0, slippageUsdt: 0,
+  costsUsdt: 0, netPnlUsdt: 0, reason: "TIME_EXIT"
+});
+assert.ok(Math.abs((await getPaperSnapshot(d1)).account.balance_usdt - 100.05) < 1e-10);
+
 sqlite.prepare("UPDATE paper_accounts SET balance_usdt = 5 WHERE account_id = 'gold-scalper-default'").run();
 const insufficient = await recordPaperForecast(d1, forecast("f-insufficient", "LONG"));
 assert.equal(insufficient.status, "NO_TRADE");
