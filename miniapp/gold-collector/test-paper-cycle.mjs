@@ -21,7 +21,7 @@ const quote = {
 };
 const specs = {
   contract_size: 10, quantity_precision: 3, price_precision: 2,
-  taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5
+  taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5, collected_at: slot
 };
 
 assert.equal(isFreshPaperQuote(quote, slot + 1000), true);
