@@ -30,3 +30,10 @@ Date: 2026-12-23
 2. Rerun the guarded deployment. Expected deployment time after authorization succeeds: approximately 2–5 minutes, subject to GitHub environment approval and Cloudflare response.
 3. Verify Worker health and successful rows in `collection_runs`, `gold_candles` and `gold_quotes` before claiming continuous collection.
 4. After data accumulates, evaluate 1m/5m/10m candidates with bid/ask, costs, walk-forward and untouched holdout. No profitability claim from data collection alone.
+
+
+## Final deployment verification update
+- Deployment branch head `7dcceff86ac02bf5764581b0d4bf9a32fb7120e9`: collector validation #51327814930 passed and Mini App prototype validation #51327814907 passed. The feature-branch push deployment attempt #51327922943 completed without running steps; the default-branch control workflow was used instead.
+- Main control workflow deployment attempt #51328152430: collector validation, credential presence and token-active verification passed; D1 database-list endpoint failed with code 10000. Migration, deploy and health checks were skipped. This is a hard stop, not a partially deployed collector.
+- Main workflow lint corrections: commit `3910fbf92b8088a05c53ae9e4f20feda259ab67e`; pinned Wrangler action comments added in `587af1832be8a4c615da9f8ec2a37315612e8ffd`. Follow-up audit #51328537712: ShellCheck/lint passed; Zizmor still running at last poll.
+- Pages publish jobs were skipped. No production runtime, DB, strategy, risk, account API or real orders changed.
