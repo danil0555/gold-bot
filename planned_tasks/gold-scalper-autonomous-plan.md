@@ -398,3 +398,12 @@ Replay performance reports gross profit factor before fees, net profit factor af
 
 
 - Follow-up CI triage: exact-head Collector runs exposed stale test expectations as stricter source-ledger and 90-second quote-gap guards were introduced. Updated fixtures to model source-ledger counts correctly and expect the quote-gap guard when sparse 120-second quote intervals are supplied. Latest code/test head `b1da5496978a11981171def2014d8673afa06835`; exact-head Collector CI `51429937991` queued at documentation time. Earlier failed runs were inspected from job logs; do not treat them as green. Continue only after this exact-head run completes.
+
+
+## Holdout v3 source reconciliation and quote continuity — 2026-12-23
+- Holdout report v3 now requires a complete `collectionRuns` source history and reconciles every stored quote to exactly one successful run. It rejects missing/orphaned quote or contract-history rows, duplicate metadata rows assigned to one run, mismatched per-run `contract_specs_seen` / `contract_specs_history_seen` counters, overlapping run intervals, and collection-run start gaps over 120 seconds.
+- Both development and holdout separately require at least 60 quotes, at least 60 M1 and 12 M5 close intervals, >=90% bidirectional M1 quote/candle coverage, >=90% M5 close/quote coverage, no quote gap over 90 seconds, and >=90% fresh contract metadata coverage (max age five minutes).
+- Candle coverage is persistence-time aware: `candle.collected_at <= quote.collected_at` is required. Late-persisted candles cannot be counted as available at a quote/decision time.
+- D1 migration 0003 adds per-run `contract_specs_seen` and `contract_specs_history_seen` fields. The collector records them and the SQLite schema test verifies them. Migration 0003 remains unapplied remotely; no remote D1 operation was performed.
+- Exact-head Collector CI [51430306798](https://github.com/danil0555/gold-bot/actions/runs/51430306798) SUCCESS on `c86c7d6191e8f966c5470bfce4e7ba9f66bd7150`, including source reconciliation, replay tests, D1 migration/schema validation and deployment safety checks.
+- Real-data holdout is still blocked on a separately authorized consistent D1 export and migration. These checks establish export integrity, not profitability or statistical power.
