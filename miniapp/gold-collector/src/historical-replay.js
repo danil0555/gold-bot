@@ -121,8 +121,13 @@ export function replayShadowHistory({
             active.takeProfit, active.stopLoss, lastClosedBar);
           if (conservative?.reason === "SL") {
             reason = "SL_AMBIGUOUS_BAR";
-            exitPrice = active.stopLoss;
-            exitSource = "M1_BAR_SL_FIRST";
+            // Use the worse of the stop level and the first stored executable
+            // quote after the bar. The intrabar fill is unknowable from snapshots.
+            const executableQuote = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
+            exitPrice = active.side === "LONG"
+              ? Math.min(active.stopLoss, executableQuote)
+              : Math.max(active.stopLoss, executableQuote);
+            exitSource = "M1_BAR_SL_FIRST_CONSERVATIVE_QUOTE_BOUND";
             ambiguousBars++;
           }
         }
@@ -257,7 +262,7 @@ export function replayShadowHistory({
     limitations: [
       "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
       "A trade is filled only when a stored executable Ask/Bid snapshot enters its forecast entry zone.",
-      "If a single closed M1 bar spans both TP and SL, replay resolves SL-first at the stop level; that bar-level exit is an estimate, not a tick-verified fill.",
+      "If a single closed M1 bar spans both TP and SL, replay resolves SL-first and uses the worse of the stop level and the first stored executable quote after the bar; the intrabar fill remains unknowable.",
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
       "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
       "This replay is research evidence only and does not establish profitability."
