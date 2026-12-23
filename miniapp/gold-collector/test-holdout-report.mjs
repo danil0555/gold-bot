@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { buildChronologicalHoldoutReport } from "./src/holdout-report.js";
+
+const boundary = 12_000_000;
+const symbol = "NCCOGOLD2USD-USDT";
+const m1Candles = Array.from({ length: 27 }, (_, i) => {
+  const close = 1000 + i * 0.2;
+  return {
+    symbol, interval: "1m",
+    open_time: boundary - 27 * 60_000 + i * 60_000,
+    open: close - 0.1, high: close + 0.5, low: close - 0.5,
+    close, volume: i === 26 ? 130 : 100
+  };
+});
+const m5Candles = Array.from({ length: 23 }, (_, i) => {
+  const close = 1000 + i * 0.2;
+  return {
+    symbol, interval: "5m",
+    open_time: boundary - 23 * 300_000 + i * 300_000,
+    open: close - 0.1, high: close + 0.5, low: close - 0.5,
+    close, volume: 500
+  };
+});
+const quotes = [
+  { symbol, observed_at: boundary - 300_000, collected_at: boundary - 300_000,
+    bid: 1004.98, ask: 1005.02, bid_qty: 10, ask_qty: 10 },
+  { symbol, observed_at: boundary, collected_at: boundary,
+    bid: 1005.18, ask: 1005.22, bid_qty: 10, ask_qty: 10 }
+];
+const contractSpecsHistory = [{
+  symbol, collected_at: boundary - 300_000, contract_size: 1,
+  quantity_precision: 4, price_precision: 2, taker_fee_rate: 0.0005,
+  min_quantity: 0.0001, min_notional_usdt: 2
+}];
+
+const report = buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory
+}, new Date(boundary).toISOString());
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v1");
+assert.equal(report.split.holdoutStartMs, boundary);
+assert.equal(report.split.developmentQuoteCount, 1);
+assert.equal(report.split.holdoutQuoteCount, 1);
+assert.ok(report.split.warmupClosedM1Candles >= 22);
+assert.ok(report.split.warmupClosedM5Candles >= 22);
+assert.equal(report.development.dataRange.firstQuoteAt, boundary - 300_000);
+assert.equal(report.holdout.dataRange.firstQuoteAt, boundary);
+assert.ok(report.interpretation.some(line => line.includes("Do not tune parameters")));
+
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.slice(-10), m5Candles: m5Candles.slice(-10),
+  quotes, contractSpecsHistory
+}, boundary), /lacks 22 closed M1\/M5 warm-up candles/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
+}, boundary), /both development and holdout windows/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory
+}, "not-a-date"), /epoch milliseconds or ISO-8601/);
+
+console.log("GOLD chronological holdout tests passed: strict quote split, pre-boundary candle/spec warm-up, no-overlap windows and fail-closed invalid inputs.");
