@@ -222,6 +222,30 @@ function normalizedInputCounts(dataset) {
   }));
 }
 
+function validateSourceCounts(dataset) {
+  const counts = dataset.sourceCounts;
+  if (!counts || typeof counts !== "object" || Array.isArray(counts)) {
+    throw new TypeError("dataset must include sourceCounts from the same D1 export snapshot");
+  }
+  const actual = {
+    gold_candles: dataset.m1Candles.length + dataset.m5Candles.length,
+    gold_quotes: dataset.quotes.length,
+    contract_specs_history: dataset.contractSpecsHistory.length,
+    collection_runs: dataset.collectionRuns.length
+  };
+  for (const [table, expected] of Object.entries(actual)) {
+    const reported = counts[table];
+    if (typeof reported !== "number" || !Number.isSafeInteger(reported) || reported < 0) {
+      throw new TypeError("sourceCounts." + table + " must be a non-negative safe integer");
+    }
+    if (reported !== expected) {
+      throw new RangeError("source table row count mismatch for " + table +
+        ": manifest=" + reported + ", exported=" + expected);
+    }
+  }
+  return actual;
+}
+
 function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
   if (!Array.isArray(rows) || !rows.length) {
     throw new TypeError("dataset must contain non-empty collectionRuns source history");
@@ -348,6 +372,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     throw new TypeError("dataset must contain m1Candles, m5Candles, quotes, contractSpecsHistory and collectionRuns arrays");
   }
   const boundary = timestamp(holdoutStart);
+  const sourceCounts = validateSourceCounts(dataset);
   validateNormalizedRows(dataset);
   const quotes = dataset.quotes
     .filter(row => row.symbol === SYMBOL)
@@ -434,7 +459,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const development = replayShadowHistory({ ...replayInputs, quotes: developmentQuotes });
   const holdout = replayShadowHistory({ ...replayInputs, quotes: holdoutQuotes });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v3",
+    reportVersion: "gold-scalper-chronological-holdout-v4",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
@@ -448,6 +473,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       explanation: "Development and holdout are replayed independently from the same configured starting balance; no position or realized PnL is carried across the split."
     },
     inputCounts: normalizedInputCounts(dataset),
+    sourceCounts,
     sourceReconciliation,
     coverage,
     split: {
