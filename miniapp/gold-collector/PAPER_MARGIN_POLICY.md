@@ -80,3 +80,31 @@ The existing collector does not call either endpoint and does not persist mark-p
 API reference reviewed 2026-12-24: [BingX-API official swap-market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md) (sections 1, 4, 11, 13). The reference describes public market endpoints without API-key authentication; trading rules require a current millisecond timestamp but no signature. Do not treat current mark-price snapshots as a historical series.
 
 Implication: a future offline data-collection design can add 1m mark-price OHLC alongside last-price M1 candles, but that still yields candle-level trigger evidence, not the exact intraminute sequence of mark and last prices. The replay must report that limitation and conservatively classify ambiguous/gapped cases. Contract-specific maintenance-margin inputs remain a separate unresolved source requirement.
+
+## Additional finding: maintenance-margin ratio endpoint is private
+
+The current BingX API reference / endpoint catalogue lists `GET /openApi/swap/v1/maintMarginRatio` as a **private** swap endpoint (CCXT maps it to `swapV1PrivateGetMaintMarginRatio`). It is not part of the public, unauthenticated market-data API. Public contract metadata and public trading-rules data therefore do not, on the evidence reviewed, supply the maintenance-margin tier/rate needed to calculate liquidation.
+
+This changes the implementation boundary:
+- Do not add a private endpoint call to the read-only public collector.
+- Do not ask the user to paste API secrets or add exchange credentials to the collector.
+- Do not infer maintenance margin from `maxLongLeverage`, order limits, or generic BTC/ETH examples.
+- A paper model may proceed only if BingX publishes an authoritative public contract-specific margin schedule, or the project explicitly chooses a clearly labelled approximation with disclosed assumptions and no claim of exchange-equivalent liquidation.
+- For a conservative exact-exchange model, remain blocked pending an approved and secure source for contract-specific MMR / maintenance amount. User private account data is not required for the current research and must not be collected.
+
+Additional reference: [CCXT BingX implicit API endpoint catalogue](https://docs.ccxt.com/docs/exchanges/bingx/implicit-api), which identifies `swapV1PrivateGetMaintMarginRatio` as private. BingX's official public API index lists market-data endpoints separately: [BingX API docs](https://developers.bingx.com/).
+
+## Newly announced liquidation analytics API is not an exact liquidation engine
+
+BingX announced public-facing liquidation analytics endpoints in late 2026:
+- `/openApi/swap/v2/quote/liquidationMap`
+- `/openApi/swap/v2/quote/liquidationHeatmap`
+- `/openApi/swap/v2/quote/liquidationStats`
+- `/openApi/swap/v2/quote/marketOpenInterest`
+- `/openApi/swap/v2/quote/topTraderLongShortRatio`
+
+The official announcement says these endpoints require signature verification and return only the latest snapshot; historical queries are not supported. The associated liquidation map/heatmap are estimated potential liquidation volumes based on positions and leverage, not confirmed individual liquidation prices or a deterministic maintenance-margin schedule. These feeds therefore cannot substitute for the private `maintMarginRatio` endpoint or provide a historical mark-price liquidation trigger for replay.
+
+Do not add these signed endpoints to the unauthenticated read-only collector. Do not treat liquidation map bands as the user's simulated position liquidation price. If a separate signed integration is ever considered, it needs a separate explicit security/product decision and must remain analytics-only unless the data contract proves otherwise.
+
+Sources: [BingX announcement — Liquidation Map and Trading Data API](https://bingxservice.zendesk.com/hc/en-001/articles/18417651640079-BingX-Launches-Liquidation-Map-and-Trading-Data-with-Full-Support-on-App-Web-and-API); [BingX guide and limitations](https://bingx.com/en/learn/article/what-is-bingx-liquidation-map-and-trading-data-how-to-use).

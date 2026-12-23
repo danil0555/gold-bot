@@ -66,6 +66,17 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Exact-head collector validation #51465346872 and read-only API validation #51465346876 passed. Browser validation #51465346978 was still installing Chromium/WebKit at checkpoint; do not merge until final-head required checks pass.
 - After merge, next safe implementation step is a design-only proposal for mark-price persistence and replay evidence. No D1 migration 0004 or deployment until explicit approval.
 
+## 2026-12-24 parser merged; MMR data access boundary
+- PR #323 merged at `4f20c9675403a1c66ca462cc900f88fe9b8e1b15`; final-head collector, API, Chromium and mobile WebKit checks passed. Static preview build passed; publish skipped.
+- PR #324 merged at `701ff029b06745a53edb9fb1706236ada0052a84`.
+- BingX endpoint catalogue identifies `/openApi/swap/v1/maintMarginRatio` as private, not a public market-data endpoint. Do not put private endpoints/secrets into the read-only collector or infer maintenance margin from max leverage.
+- Next: search for authoritative public GOLD-specific maintenance tiers / public liquidation level semantics. If unavailable, keep exact-equivalence model blocked and prepare clearly labelled approximation decision; no code or migration until the model is chosen.
+
+## 2026-12-24 liquidation analytics API limitation
+- BingX recently announced liquidationMap/Heatmap/Stats and market statistics APIs; these require signature verification and return latest snapshots only. Map/heatmap values are estimates, not deterministic individual liquidation prices or MMR tiers.
+- They cannot replace private maintMarginRatio or historical mark-price trigger evidence. Do not integrate into the public collector or treat them as exact paper-liquidation inputs.
+- Exact exchange-equivalent liquidation remains blocked absent authoritative public contract-specific maintenance schedule; otherwise a labelled approximation requires explicit product decision.
+
 ## Next action
 1. Finish exact-head CI for PR #291 and correct any failures before merging to `research/telegram-mini-app`.
 2. Add adversarial concurrent invocation and failure-injection tests for D1 forecast/fill/close transitions.
