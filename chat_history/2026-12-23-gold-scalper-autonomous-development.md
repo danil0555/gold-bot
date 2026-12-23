@@ -69,3 +69,14 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Post-merge workflow query for the merge SHA returned no push runs. Exact PR-head checks above are the validation evidence; do not claim new merge-commit CI ran.
 - Re-read deploy workflow on research branch: deployment job only targets `feature/gold-scalper-integrated` and requires explicit boolean approval or special commit marker. No approval was supplied, so no migration/deploy was initiated.
 - Remote migration 0003 remains unconfirmed/unapplied per latest deployment notes; Worker Builds remains configured to old `feature/gold-scalper-module`. Next: diagnose Cloudflare preview failure, reconcile build branch safely, verify remote migration state, then request explicit approval before remote migration/deploy. No Pages publish, production main, FadeHost or real trading changes.
+
+
+## Autonomous continuation checkpoint — 2026-12-23 (PR #293 / #295)
+- PR #293 merged into `research/telegram-mini-app` at merge SHA `f1f461bd99537c3dddcc870e101aa84044758fa8`; it adds `[previews]` to `miniapp/gold-collector/wrangler.toml`. Its Cloudflare Preview build `a9cb5b1c-78d2-46a6-a662-13f7f20545e6` failed and was not deployed; second failure cause not yet diagnosed.
+- PR #294 was closed as a stale-base duplicate; its changes were superseded by PR #295.
+- PR #295 merged into `research/telegram-mini-app` at `96b9ec8de14dd1ef7565a5b2f957ce9e07771a20` (squash). Exact head: `17b5a11b3f93d631e6ee2f753d3f1f3d8cf05610`.
+- CI exact-head results: Collector #51371675460 SUCCESS; read-only API #51371675197 SUCCESS; Mini App #51371675384 SUCCESS. Chromium and mobile WebKit browser tests passed; live proxy smoke was skipped intentionally.
+- PR #295 ensures the scheduled paper cycle is attempted even when public-data collection fails, isolates collection-error logging failure, and preserves stale-quote fail-closed behavior. Regression tests cover call order and absence of paper processing without the D1 binding.
+- Cloudflare Preview build for PR #295: `fa1ab20c-f0df-4587-b04a-21059a903062`, FAILED / Not deployed. Cause remains unknown; inspect its logs before changing configuration.
+- No remote D1 migration 0003, Worker deployment, Pages publication, main-branch change, FadeHost change or real trading operation was performed. The deployed Worker remains an older version; merged research code is not live.
+- Next: verify historical replay harness presence, continue isolated test hardening, and wait for Cloudflare build logs. Deployment/migration require separate explicit authorization.
