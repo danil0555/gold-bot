@@ -32,7 +32,8 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 
 ## CI evidence
 - Run #79: https://github.com/danil0555/gold-bot/actions/runs/51353677211 — success; repository integration tests and schema checks passed.
-- Run #80: https://github.com/danil0555/gold-bot/actions/runs/51353695623 — success at exact head SHA eaec8912cf43e0f7ae48d643b1202c947342676b.
+- Run #80: https://github.com/danil0555/gold-bot/actions/runs/51353695623 — success at SHA eaec8912cf43e0f7ae48d643b1202c947342676b.
+- Run #82: https://github.com/danil0555/gold-bot/actions/runs/51353955036 — success at SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a; added SHORT Bid/Ask integration coverage.
 - Run #80's deploy workflow was skipped by the explicit manual-approval gate.
 
 ## Next
