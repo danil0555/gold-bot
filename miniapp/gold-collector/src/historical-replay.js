@@ -75,6 +75,9 @@ export function replayShadowHistory({
     }
     if (matches.length) {
       const quoteAt = num(matches[0].collected_at);
+      if (matches[0].decision_at != null && num(matches[0].decision_at) !== num(run.decision_at)) {
+        throw new TypeError("replay quote decision timestamp does not match its collection run");
+      }
       if (mappedQuoteTimes.has(quoteAt)) throw new TypeError("replay quote is mapped to multiple collection runs");
       mappedQuoteTimes.add(quoteAt);
       quoteByRun.set(run.run_id, matches[0]);
