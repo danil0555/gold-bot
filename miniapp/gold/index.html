@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080d15">
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
-<link rel="stylesheet" href="gold.css?v=gold-scalper-3">
+<link rel="stylesheet" href="gold.css?v=gold-scalper-4">
 </head>
 <body>
 <header class="topbar">
@@ -36,7 +36,7 @@
       <label><input type="checkbox" data-layer="structure" checked> HH/HL</label>
       <label><input type="checkbox" data-layer="volume" checked> Объём</label>
     </div>
-    <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
+    <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с ценовой и временной шкалами, текущей ценой и перекрестием"></canvas><div id="chart-readout" class="chart-readout">O — H — L — C —</div><div id="chart-current-price" class="chart-current-price" aria-label="Текущая цена закрытия">—</div><div id="chart-hover" class="chart-hover" role="status" hidden></div><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
     <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
   </section>
   <section class="card quote-card" aria-live="polite">
