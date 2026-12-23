@@ -221,7 +221,7 @@ function normalizedInputCounts(dataset) {
   }));
 }
 
-function validateCollectionRuns(rows, quotes) {
+function validateCollectionRuns(rows, quotes, boundary) {
   if (!Array.isArray(rows) || !rows.length) {
     throw new TypeError("dataset must contain non-empty collectionRuns source history");
   }
@@ -264,37 +264,50 @@ function validateCollectionRuns(rows, quotes) {
   }
 
   const matchedQuoteIds = new Set();
+  const runTimes = new Map();
   for (const run of ordered) {
     const matched = quotes.filter(quote =>
       Number(quote.collected_at) >= run.started_at &&
       Number(quote.collected_at) <= run.completed_at);
     if (run.status === "success") {
-      if (matched.length !== 1 || matched[0].collected_at < run.started_at ||
-          matched[0].collected_at > run.completed_at) {
+      if (matched.length !== 1) {
         throw new TypeError("successful collection run does not reconcile to exactly one stored quote");
       }
       const quoteAt = Number(matched[0].collected_at);
       if (matchedQuoteIds.has(quoteAt)) throw new TypeError("quote snapshot is assigned to multiple collection runs");
       matchedQuoteIds.add(quoteAt);
-    } else if (matched.length) {
-      throw new TypeError("failed collection run unexpectedly reconciles to a stored quote");
+      runTimes.set(run.run_id, quoteAt);
+    } else {
+      if (matched.length) {
+        throw new TypeError("failed collection run unexpectedly reconciles to a stored quote");
+      }
+      runTimes.set(run.run_id, run.started_at);
     }
   }
   if (matchedQuoteIds.size !== quotes.length) {
     throw new TypeError("stored quote snapshots do not reconcile to successful collection runs");
   }
 
-  const success = ordered.filter(row => row.status === "success");
-  const errors = ordered.filter(row => row.status === "error");
+  const inWindow = (run, name) => {
+    const at = runTimes.get(run.run_id);
+    return name === "development" ? at < boundary : at >= boundary;
+  };
+  const countWindow = name => {
+    const selected = ordered.filter(run => inWindow(run, name));
+    return {
+      totalRuns: selected.length,
+      successfulRuns: selected.filter(run => run.status === "success").length,
+      failedRuns: selected.filter(run => run.status === "error").length
+    };
+  };
   return {
     totalRuns: ordered.length,
-    successfulRuns: success.length,
-    failedRuns: errors.length,
+    successfulRuns: ordered.filter(row => row.status === "success").length,
+    failedRuns: ordered.filter(row => row.status === "error").length,
     reconciledQuoteSnapshots: matchedQuoteIds.size,
     maxRunStartGapMs,
-    development: {
-      totalRuns: ordered.filter(row => row.started_at < 0).length
-    }
+    development: countWindow("development"),
+    holdout: countWindow("holdout")
   };
 }
 
@@ -311,6 +324,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
   const developmentQuotes = quotes.filter(row => Number(row.collected_at) < boundary);
   const holdoutQuotes = quotes.filter(row => Number(row.collected_at) >= boundary);
+  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
@@ -401,6 +415,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       explanation: "Development and holdout are replayed independently from the same configured starting balance; no position or realized PnL is carried across the split."
     },
     inputCounts: normalizedInputCounts(dataset),
+    sourceReconciliation,
     coverage,
     split: {
       holdoutStartMs: boundary,
