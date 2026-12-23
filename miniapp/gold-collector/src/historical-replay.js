@@ -51,6 +51,13 @@ export function replayShadowHistory({
   let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0;
   const forecasts = [], trades = [], equity = [{ at: quoteRows[0]?.collected_at ?? null, balance }];
   const evaluatedM5 = new Set();
+  const updateForecastStatus = (id, status, reason = null) => {
+    const forecast = forecasts.find(item => item.id === id);
+    if (forecast) {
+      forecast.status = status;
+      if (reason) forecast.reason = reason;
+    }
+  };
 
   for (const quote of quoteRows) {
     const now = num(quote.collected_at);
@@ -62,6 +69,7 @@ export function replayShadowHistory({
     if (active?.status === "PENDING_ENTRY" && now >= active.expiresAt) {
       active.status = "NOT_FILLED";
       active.statusReason = "ENTRY_WINDOW_EXPIRED";
+      updateForecastStatus(active.id, "NOT_FILLED", "ENTRY_WINDOW_EXPIRED");
       notFilled++;
       trades.push(active);
       active = null;
@@ -85,6 +93,7 @@ export function replayShadowHistory({
             quantity * entryPrice * active.contractSize < active.minNotionalUsdt) {
           active.status = "NOT_FILLED";
           active.statusReason = "CONTRACT_MINIMUM_REJECTION";
+          updateForecastStatus(active.id, "NOT_FILLED", "CONTRACT_MINIMUM_REJECTION");
           notFilled++;
           trades.push(active);
           active = null;
@@ -95,6 +104,7 @@ export function replayShadowHistory({
           active.quantity = quantity;
           active.timeoutAt = now + MAX_HOLDING_MS;
           active.entryExecutionSide = active.side === "LONG" ? "ASK" : "BID";
+          updateForecastStatus(active.id, "OPEN");
         }
       }
     } else if (active?.status === "OPEN") {
@@ -116,6 +126,7 @@ export function replayShadowHistory({
         maxBalance = Math.max(maxBalance, balance);
         maxDrawdownUsdt = Math.max(maxDrawdownUsdt, maxBalance - balance);
         trades.push(closed);
+        updateForecastStatus(active.id, "CLOSED", reason);
         equity.push({ at: now, balance });
         active = null;
       }
