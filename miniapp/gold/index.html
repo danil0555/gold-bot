@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080d15">
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
-<link rel="stylesheet" href="gold.css?v=gold-chart-1">
+<link rel="stylesheet" href="gold.css?v=gold-chart-2">
 </head>
 <body>
 <header class="topbar">
@@ -27,16 +27,18 @@
       </div>
       <div class="toolbar-right chart-actions"><button id="chart-zoom-out" aria-label="Уменьшить масштаб">−</button><button id="chart-zoom-in" aria-label="Увеличить масштаб">+</button><button id="chart-reset">Сброс</button><button id="chart-collapse">Свернуть</button><button id="fullscreen" class="primary">⛶ На весь экран</button></div>
     </div>
-    <div class="layers" aria-label="Индикаторы">
-      <label><input type="checkbox" data-layer="ema9" checked> EMA 9</label>
-      <label><input type="checkbox" data-layer="ema21" checked> EMA 21</label>
+    <div class="layers" aria-label="Разметка графика">
+      <label><input type="checkbox" data-layer="levels" checked> Зоны S/R</label>
+      <label><input type="checkbox" data-layer="structure" checked> Структура BOS/CHoCH</label>
+      <label><input type="checkbox" data-layer="scenario" checked> Сценарий бота</label>
+      <label><input type="checkbox" data-layer="ema9"> EMA 9</label>
+      <label><input type="checkbox" data-layer="ema21"> EMA 21</label>
       <label><input type="checkbox" data-layer="ema50"> EMA 50</label>
-      <label><input type="checkbox" data-layer="vwap" checked> VWAP UTC</label>
-      <label><input type="checkbox" data-layer="levels" checked> S/R</label>
-      <label><input type="checkbox" data-layer="structure" checked> HH/HL</label>
+      <label><input type="checkbox" data-layer="vwap"> VWAP UTC</label>
       <label><input type="checkbox" data-layer="volume" checked> Объём</label>
     </div>
     <div class="canvas-wrap"><canvas id="chart" aria-label="Свечной график золота с индикаторами"></canvas><div id="chart-tooltip" class="chart-tooltip" hidden></div><div id="chart-empty" class="chart-empty">Ожидаем подтверждённые свечи целевого контракта BingX…</div></div>
+    <div class="scenario-panel"><div class="scenario-head"><b>КАРТА РЫНКА</b><span>АНАЛИЗ ЗАКРЫТЫХ СВЕЧЕЙ</span></div><div class="scenario-metrics"><div><small>СТРУКТУРА</small><b id="market-structure">—</b></div><div><small>ПОСЛЕДНЕЕ СОБЫТИЕ</small><b id="market-event">—</b></div></div><div id="scenario-summary" class="scenario-summary neutral">Ожидаем подтверждённые свечи для расчёта сценария.</div><p class="scenario-disclaimer">Пунктирная траектория — иллюстрация технического сценария, а не обещание будущей цены и не торговая рекомендация. Уровни строятся по подтверждённым локальным экстремумам; касания не гарантируют реакцию цены.</p></div>
     <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
   </section>
   <section class="card quote-card" aria-live="polite">
@@ -116,5 +118,5 @@
     <p class="forecast-note">Это приблизительная симуляция, не реальные сделки и не обещание результата. По умолчанию заложено 0,05% Taker за сторону для рыночного входа/выхода. BingX также указывает базовую ставку TradFi от 0,003% и Maker от 0,02%; фактическая ставка зависит от региона и условий аккаунта. Это расчётное допущение, не подтверждённый тариф вашего аккаунта. Спред, проскальзывание, funding и ликвидация пока не моделируются. Нейтральные прогнозы и пропуски данных не считаются сделками. Если в аккаунте действует только базовая ставка 0,003%, этот расчёт может завышать комиссию; при тарифе выше 0,05% фактический результат будет хуже. Тариф зависит от региона и условий аккаунта. <a href="https://bingx.com/en/gold-futures-trading" target="_blank" rel="noopener noreferrer">Источник BingX по GOLD и комиссиям</a>.</p>
   </section>
 </main>
-<script type="module" src="gold.js?v=gold-chart-1"></script>
+<script type="module" src="gold.js?v=gold-chart-2"></script>
 </body></html>
