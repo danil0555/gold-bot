@@ -1,6 +1,5 @@
 // GOLD chart UX checkpoint: clean-by-default chart with OHLCV crosshair and compact mode.
 import {analyze} from "./engine.js";
-import {FORECAST_KEY,createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
 import {initPositionMonitor} from "./position-monitor-ui.js";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
 const PAPER_API=(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
@@ -11,58 +10,12 @@ const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat("en-US",{maximumFractionDi
 async function get(path){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"HTTP "+r.status);return j;}finally{clearTimeout(timeout);}}
 async function getPaper(path){if(!PAPER_API)throw new Error("PAPER_API_NOT_CONFIGURED");const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(PAPER_API+path,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"HTTP "+r.status);return j;}finally{clearTimeout(timeout);}}
 function setQuality(name,state){const el=[...$(".quality").children].find(x=>x.textContent.startsWith(name));if(!el)return;el.className=state==="OK"?"good":state==="ОШИБКА"?"bad":"warn";el.textContent=name+": "+state;}
-async function loadCandles(){if(!contractVerified)return;try{const data=await get("/api/v1/gold/klines?interval="+interval+"&limit=240");if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||data.items.length<55)throw new Error("Неподтверждённый контракт или неполная история");candles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)})).filter(x=>Object.values(x).every(Number.isFinite)&&x.low>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(candles.length<55)throw new Error("Недостаточно корректных свечей");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+data.symbol+" · API symbol BingX";$("#last-price").textContent=fmt(candles.at(-1).close);$("#price-stamp").textContent="СВЕЧА "+new Date(candles.at(-1).time).toLocaleTimeString("ru-RU");setQuality("СВЕЧИ","OK");$("#chart-empty").hidden=true;analysis=analyze(candles);renderAnalysis();if(interval==="1m")renderForecastStream();draw();$("#chart-meta").textContent=candles.length+" свечей · "+interval+" · "+new Date().toLocaleTimeString("ru-RU");}catch(e){$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свежие свечи временно недоступны: "+e.message;$("#contract-status").textContent="Контракт подтверждён; проблема получения свечей";setQuality("СВЕЧИ","ОШИБКА");}}
+async function loadCandles(){if(!contractVerified)return;try{const data=await get("/api/v1/gold/klines?interval="+interval+"&limit=240");if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||data.items.length<55)throw new Error("Неподтверждённый контракт или неполная история");candles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)})).filter(x=>Object.values(x).every(Number.isFinite)&&x.low>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(candles.length<55)throw new Error("Недостаточно корректных свечей");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+data.symbol+" · API symbol BingX";$("#last-price").textContent=fmt(candles.at(-1).close);$("#price-stamp").textContent="СВЕЧА "+new Date(candles.at(-1).time).toLocaleTimeString("ru-RU");setQuality("СВЕЧИ","OK");$("#chart-empty").hidden=true;analysis=analyze(candles);renderAnalysis();draw();$("#chart-meta").textContent=candles.length+" свечей · "+interval+" · "+new Date().toLocaleTimeString("ru-RU");}catch(e){$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свежие свечи временно недоступны: "+e.message;$("#contract-status").textContent="Контракт подтверждён; проблема получения свечей";setQuality("СВЕЧИ","ОШИБКА");}}
 async function loadQuote(){if(!contractVerified)return;try{const q=await get("/api/v1/gold/quote");const bid=Number(q.bid),ask=Number(q.ask),age=Number(q.quote_age_ms);if(q.symbol!==CONTRACT_SYMBOL||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(age)||age< -5000||age>10000)throw new Error("Некорректная или устаревшая котировка");$("#quote-bid").textContent=fmt(bid);$("#quote-ask").textContent=fmt(ask);$("#quote-spread").textContent=fmt(ask-bid);$("#quote-age").textContent=Math.max(0,age)+" мс";$("#quote-status").textContent="LIVE · СВЕЖАЯ";$("#quote-status").className="tag good";latestQuote={bid,ask,observedAt:Date.now()-age};positionMonitorUpdate(getPositionSnapshot());$("#quote-note").textContent="Источник: публичный стакан BingX · "+new Date(q.exchange_timestamp).toLocaleTimeString("ru-RU")+" · котировка не является подтверждением виртуального или реального исполнения.";}catch(e){const marketClosed=e.message==="gold_market_not_open";$("#quote-status").textContent=marketClosed?"РЫНОК ЗАКРЫТ / ПАУЗА":"НЕТ СВЕЖИХ ДАННЫХ";$("#quote-status").className="tag warn";$("#quote-note").textContent=marketClosed?"Расписание BingX не разрешает торговлю сейчас. Bid/Ask для виртуального исполнения заблокированы.":"Котировка заблокирована: "+e.message;$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";latestQuote=null;positionMonitorUpdate(getPositionSnapshot());}}
 async function loadDepth(){try{const d=await get("/api/v1/gold/depth?limit=20");if(d.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Date.parse(d.observed_at)))throw new Error("Некорректный снимок стакана");lastDepth=d;const bid=Number(d.bids[0]?.[0]),ask=Number(d.asks[0]?.[0]);$("#spread").textContent=Number.isFinite(bid)&&Number.isFinite(ask)?fmt(ask-bid):"—";setQuality("СТАКАН","OK");}catch(_){setQuality("СТАКАН","НЕТ ДАННЫХ");}}
 async function loadMonitorCandles(){try{const data=await get("/api/v1/gold/klines?interval=1m&limit=80");if(data.symbol!==CONTRACT_SYMBOL||data.interval!=="1m"||!Array.isArray(data.items)||data.items.length<55)throw new Error("Недостаточно минутных свечей");monitorCandles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)})).filter(x=>Object.values(x).every(Number.isFinite)&&x.low>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(monitorCandles.length<55)throw new Error("Некорректные минутные свечи");const closed=monitorCandles.at(-2);if(!closed||Date.now()-(closed.time+60000)>120000)throw new Error("Последняя закрытая минутная свеча устарела");monitorAnalysis=analyze(monitorCandles.slice(0,-1));monitorClosedCandleTime=closed.time;positionMonitorUpdate(getPositionSnapshot());}catch(_){monitorAnalysis=null;monitorClosedCandleTime=null;positionMonitorUpdate(getPositionSnapshot());}}
 function getPositionSnapshot(){return {quote:latestQuote,analysis:monitorAnalysis&&monitorClosedCandleTime!==null?{atr:monitorAnalysis.atr,closedCandleTime:monitorClosedCandleTime,structureInvalidated:positionSideInvalidated(monitorAnalysis),dataStale:false}:{dataStale:true},deposit:100};}
 function positionSideInvalidated(a){const side=document.getElementById("position-side")?.textContent;return side==="LONG"?a.market?.trend==="DOWNTREND":side==="SHORT"?a.market?.trend==="UPTREND":false;}
-function renderForecastStream(){
-  const status=$("#forecast-status"),current=$("#forecast-current"),history=$("#forecast-history");
-  try{
-    const storage=window.localStorage;
-    const resolved=resolveDirectionalForecasts({candles,now:Date.now(),storage});
-    const created=interval==="1m"?createDirectionalForecast({candles,analysis,now:Date.now(),storage}):{ok:false,reason:"SELECT_1M_TIMEFRAME"};
-    const rows=(created.rows||resolved.rows||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);
-    const stats=summarizeForecasts(rows);
-    $("#forecast-total").textContent=String(stats.total);
-    $("#forecast-resolved").textContent=String(stats.resolved);
-    $("#forecast-pending").textContent=String(stats.pending);
-    $("#forecast-gaps").textContent=String(stats.unresolvedDataGaps);
-    $("#forecast-hit-rate").textContent=stats.hitRatePct===null?"—":stats.hitRatePct.toFixed(1)+"%";
-    status.textContent=interval==="1m"?"ЛОКАЛЬНЫЙ SHADOW":"ВЫБЕРИ 1М";
-    status.className="tag "+(interval==="1m"?"good":"warn");
-    if(created.ok&&created.forecast){
-      const f=created.forecast;
-      const sideLabel=f.side==="LONG"?"LONG / ВВЕРХ":f.side==="SHORT"?"SHORT / ВНИЗ":"NEUTRAL / НЕТ УКЛОНА";
-      current.textContent="Последний интервал: "+sideLabel+" · опорная цена "+fmt(f.referencePrice)+" · TP "+fmt(f.takeProfit)+" · SL "+fmt(f.stopLoss)+" · до "+new Date(f.expiresAt).toLocaleTimeString("ru-RU");
-      current.className="forecast-current "+f.side.toLowerCase();
-    }else if(created.reason==="SELECT_1M_TIMEFRAME"){
-      current.textContent="Для выпуска нового прогноза выбери таймфрейм 1М. Старые прогнозы сохраняются.";
-    }else if(created.reason){
-      const nextSlot=new Date(Math.floor(Date.now()/300000)*300000+300000);
-      const reasons={
-        MISSED_FORECAST_BOUNDARY:"Текущая пятиминутная граница уже прошла. Следующий выпуск: "+nextSlot.toLocaleTimeString("ru-RU",{timeZone:"UTC"})+" UTC.",
-        LATEST_CANDLE_TOO_OLD:"Минутные данные запаздывают. Прогноз не создаём до восстановления свежести.",
-        INSUFFICIENT_CLOSED_1M_CANDLES:"Нужно не менее 55 закрытых минутных свечей.",
-        CLOSED_CANDLE_ANALYSIS_NOT_READY:"Закрытых данных пока недостаточно для расчёта."
-      };
-      current.textContent=reasons[created.reason]||("Новый прогноз пропущен: "+created.reason);
-    }
-    history.replaceChildren();
-    for(const f of rows.slice(0,8)){
-      const row=document.createElement("div");row.className="forecast-row";
-      const left=document.createElement("div"),right=document.createElement("div");
-      const title=document.createElement("b"),detail=document.createElement("small"),result=document.createElement("b");
-      title.textContent=(f.side==="LONG"?"LONG":f.side==="SHORT"?"SHORT":"NEUTRAL")+" · "+fmt(f.referencePrice);
-      detail.textContent=new Date(f.createdAt).toLocaleString("ru-RU")+" · "+f.modelVersion+" · score "+Number(f.score).toFixed(2);
-      result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):f.status==="UNRESOLVED"?"DATA GAP · исключён":"ОЖИДАНИЕ";
-      left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
-    }
-    if(!rows.length)history.textContent="История прогнозов появится после первой пятиминутной границы.";
-    if(!created.ok&&created.reason==="LOCAL_STORAGE_UNAVAILABLE")status.textContent="НЕТ ЛОКАЛЬНОГО ХРАНИЛИЩА";
-  }catch(error){status.textContent="ОШИБКА ЖУРНАЛА";status.className="tag warn";current.textContent="Локальная история недоступна: "+error.message;}
-}
 function renderServerPaperState(state){
   const account=state.account||{},stats=state.stats||{},active=state.activeTrade;
   const balance=Number(account.balance_usdt),initial=Number(account.initial_balance_usdt);
@@ -72,9 +25,36 @@ function renderServerPaperState(state){
   $("#paper-server-pnl").className=pnl>0?"positive":pnl<0?"negative":"";
   $("#paper-server-closed").textContent=String(closed);
   $("#paper-server-winrate").textContent=stats.winRatePct==null?"—":Number(stats.winRatePct).toFixed(1)+"%";
-  $("#paper-server-forecasts").textContent=String((state.forecasts||[]).length);
+  $("#paper-server-forecast-count").textContent=String((state.forecasts||[]).length);
   $("#paper-server-status").textContent="СЕРВЕР · ПОДКЛЮЧЁН";
   $("#paper-server-status").className="tag good";
+  const forecasts=state.forecasts||[],latestForecast=forecasts[0];
+  const forecastPanel=$("#paper-server-forecast"),forecastHistory=$("#paper-server-forecast-history");
+  if(latestForecast){
+    const side=latestForecast.side==="LONG"?"LONG": "SHORT";
+    forecastPanel.textContent=side+" · "+latestForecast.status+
+      " · вход "+fmt(Number(latestForecast.entry_min))+"–"+fmt(Number(latestForecast.entry_max))+
+      " · TP "+fmt(Number(latestForecast.take_profit))+" · SL "+fmt(Number(latestForecast.stop_loss))+
+      (latestForecast.status_reason?" · "+latestForecast.status_reason:"")+
+      " · до "+new Date(Number(latestForecast.expires_at)).toLocaleTimeString("ru-RU");
+    forecastPanel.className="forecast-current "+side.toLowerCase();
+  }else{
+    forecastPanel.textContent="Ожидаем первый серверный прогноз на пятиминутной границе.";
+    forecastPanel.className="forecast-current neutral";
+  }
+  forecastHistory.replaceChildren();
+  for(const forecast of forecasts.slice(0,8)){
+    const row=document.createElement("div");row.className="forecast-row";
+    const left=document.createElement("div"),right=document.createElement("div");
+    const title=document.createElement("b"),detail=document.createElement("small"),result=document.createElement("b");
+    title.textContent=(forecast.side||"—")+" · "+(forecast.status||"—");
+    detail.textContent=new Date(Number(forecast.created_at)).toLocaleString("ru-RU")+
+      " · score "+(forecast.score==null?"—":Number(forecast.score).toFixed(2))+
+      " · TP "+fmt(Number(forecast.take_profit))+" · SL "+fmt(Number(forecast.stop_loss));
+    result.textContent=forecast.status_reason||forecast.model_version||"SHADOW";
+    left.append(title,detail);right.append(result);row.append(left,right);forecastHistory.append(row);
+  }
+  if(!forecasts.length)forecastHistory.textContent="История серверных прогнозов пока пуста.";
   if(active){
     const side=active.side||"—",status=active.status||"—";
     const entry=active.entry_price==null?NaN:Number(active.entry_price),notional=Number(active.position_notional_usdt||account.position_notional_usdt);
