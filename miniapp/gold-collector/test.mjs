@@ -16,6 +16,10 @@ assert.equal(parseCandle({ ...valid, time: fiveMinute }, "5m", now).close, 4005)
 assert.equal(parseCandle(valid, "2m", now), null);
 const quote = { symbol: "NCCOGOLD2USD-USDT", time: now, bidPrice: "4000", askPrice: "4000.5", bidQty: "2", askQty: "3" };
 assert.equal(parseQuote(quote, now).ask, 4000.5);
+const bingxQuote = { symbol: "NCCOGOLD2USD-USDT", time: now, bid_price: "3603.27", ask_price: "3603.28", bid_qty: "140.6971", ask_qty: "297.3634" };
+assert.deepEqual(parseQuote(bingxQuote, now), {
+  symbol: "NCCOGOLD2USD-USDT", observed_at: now, bid: 3603.27, ask: 3603.28, bid_qty: 140.6971, ask_qty: 297.3634
+}, "BingX book_ticker snake_case payload must be accepted");
 assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
