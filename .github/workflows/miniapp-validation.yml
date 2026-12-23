@@ -184,7 +184,7 @@ jobs:
           assert "Verify live GOLD contract and fresh 1m candles" in deploy
           assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
           assert "mkdir -p _site/gold" in deploy
-          assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
+          assert "miniapp/gold/forecast-stream.js" in deploy and "miniapp/gold/paper-performance.js _site/gold/" in deploy
           assert "find _site/gold -name '*.test.mjs'" in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
