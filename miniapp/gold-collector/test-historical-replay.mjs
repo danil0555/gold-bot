@@ -50,12 +50,12 @@ assert.ok(first.limitations.some(item => item.includes("right-censored")));
 // Late-persisted closed candles were not available at the earlier decision
 // timestamp and must not enter indicator warm-up or candidate generation.
 const lateM1 = m1.map((row, index) => index === m1.length - 1
-  ? { ...row, collected_at: now + 1 } : row);
+  ? { ...row, collected_at: now + 21 } : row);
 const lateM5 = m5.map((row, index) => index === m5.length - 1
   ? { ...row, collected_at: now + 1 } : row);
 const noLookahead = replayShadowHistory({
   m1Candles: lateM1, m5Candles: lateM5,
-  quotes: [firstQuote], contractSpecsHistory: [specs]
+  quotes: [firstQuote], contractSpecsHistory: [specs], collectionRuns: [run1]
 });
 assert.equal(noLookahead.counts.candidates, 0,
   "replay must not use candles collected after the decision timestamp");
@@ -78,6 +78,8 @@ const secondQuote = {
   collected_at: now + 60_000
 };
 const run2 = { run_id: "run-2", started_at: now + 59_990, completed_at: now + 60_010, decision_at: now + 60_020,
+  status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
+const run3 = { run_id: "run-3", started_at: now + 119_990, completed_at: now + 120_010, decision_at: now + 120_020,
   status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
 const provisional = replayShadowHistory({
   m1Candles: m1, m5Candles: m5,
@@ -141,8 +143,6 @@ const postBarTpQuote = {
   bid: entryCandidate.takeProfit + 0.08,
   ask: entryCandidate.takeProfit + 0.12
 };
-const run3 = { run_id: "run-3", started_at: now + 119_990, completed_at: now + 120_010, decision_at: now + 120_020,
-  status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
 const replay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
   quotes: [firstQuote, secondQuote, postBarTpQuote],
