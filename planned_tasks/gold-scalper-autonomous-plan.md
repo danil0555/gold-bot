@@ -121,3 +121,19 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 3. Diagnose the latest Cloudflare Preview failure only from its actual build log; do not infer a cause from GitHub CI.
 4. Keep remote migration 0003 and Worker deployment blocked pending a separate explicit approval and reviewed plan.
 5. Keep OOS/walk-forward validation separate from implementation tests; make no profitability claim without independent holdout evidence.
+
+
+## 2026-12-23 autonomous continuation — PR #297 merged
+- PR #297: https://github.com/danil0555/gold-bot/pull/297; exact head 77deed5093017a094014d70e3da89e7e7dd2cff7; squash merge SHA 95e1d5ea53a269413b65001a23964408ef1f7d05 into research/telegram-mini-app.
+- Exact-head CI all passed: Collector #51378512027 SUCCESS (source, D1 migration/paper ledger, manual deployment workflow safety gates); read-only API #51378511832 SUCCESS; Mini App prototype #51378511706 SUCCESS (Chromium + mobile WebKit, static/API/security checks; live proxy smoke skipped by design).
+- Added miniapp/gold-collector/replay-paper-history.mjs: deterministic offline replay using timestamped closed M1/M5 candles, as-of public contract metadata and recorded Bid/Ask snapshots. It reuses production forecast, freshness, post-entry barrier and net-accounting helpers. It preserves unresolved pending entries/exits rather than inventing fills, blocks overlapping positions until exit snapshot receipt, rejects future data/null metadata/gaps/invalid OHLC and bounds input size.
+- Added test-paper-replay.mjs regression fixtures and REPLAY_FORMAT.md documenting schema and limitations.
+- Important evidence limit: one-minute quote snapshots are execution proxies, not ticks or exchange-confirmed fills. They cannot establish intraminute spread/depth, queue position, latency or market impact. No performance/profitability claim is made; real historical data provenance and independent OOS/walk-forward evaluation remain outstanding.
+- Research branch only. No main, FadeHost, production DB, remote D1 migration 0003, Worker deployment, Pages publication, secrets, private API or real orders changed.
+
+## Next ordered work
+1. Add replay accounting tests for all sides/exit reasons, fees/slippage sensitivity and no-loss/no-trade profit-factor semantics; review production helper contracts against the replay adapter.
+2. Add adversarial D1 failure-injection and concurrency tests (atomic batch rollback, duplicate scheduled invocations, collection-error logging failure, stale quotes, timeout and DATA_GAP).
+3. Inspect and document real-data export path/provenance; do not generate performance statistics from synthetic fixtures or sparse snapshots as if tick fills.
+4. Obtain actual Cloudflare Preview build logs (latest known PR #295 build fa1ab20c-f0df-4587-b04a-21059a903062, FAILED / Not deployed) before any config changes. The Wrangler previews fix did not establish a successful Preview build.
+5. Keep remote migration 0003, Worker deployment, Pages publication and production/main changes blocked pending separate explicit approval and a reviewed deployment plan.
