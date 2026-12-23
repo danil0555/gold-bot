@@ -108,7 +108,13 @@ Follow-up: tightened ambiguous-bar replay exits. When an M1 bar touches both SL 
 - Reviewed the server engine lifecycle. An OPEN trade now closes using its immutable per-trade contract snapshot and only requires a fresh executable quote; it does not remain stuck merely because the current contract metadata later becomes stale. A PENDING_ENTRY still requires both fresh quote and fresh contract metadata.
 - Added lower and upper timestamp bounds (5-second future-clock tolerance) for quote snapshots and contract metadata; added equivalent future-candle rejection to engine market loading and historical replay. This prevents future-dated records from silently passing stale-data guards.
 - Historical replay ambiguous-bar SL-first handling uses the worse of the stop level and the first stored executable Bid/Ask after the bar. Added an adverse-gap fixture assertion.
-- Replay metrics now distinguish conventional gross profit factor from net profit factor and label drawdown as realized-only (closed-trade equity); added fixture assertions for realized drawdown and undefined net PF when there are no net winners.
+- Replay metrics now distinguish conventional gross profit factor from net profit factor and label drawdown as realized-only (closed-trade equity); added fixture assertions for realized drawdown and net profit factor equal to zero when the sample has losses but no net wins.
 - Exact code/test commit with the latest metric assertions: `2e9933b6037e7ba33d4444112378e8d7f3c6eced`. Validation runs `51360156072` (collector) and `51360156137` (Mini App) were queued when checked. The latest verified successful collector validation remains run `51359434072` on commit `51c0b88ae25dc9441ce5a71c4b322afc8e34a0a6`; it predates the later replay/clock-guard refinements.
 - Current branch head at this checkpoint: `715c4fc4268d53b7bad62195082e261ef1d76ab0` (docs-only descendant of the code/test commit above).
 - Remote D1 migration 0003 remains unapplied; the historical replay has not yet been run against live D1 history. No deliberate Worker deployment, Pages publication or production/main changes were made.
+
+
+## Latest CI checkpoint — replay metrics assertion (2026-12-23)
+- Corrected the synthetic replay assertion: a sample with net losses and no net wins has net profit factor 0, not null. Null is reserved for a sample with no net losses (undefined denominator).
+- Latest test commit: a9c236b3da0b02826f234fae4453ea06944fb95e.
+- Exact-head collector validation run 51360294028 and Mini App validation run 51360293982 were queued when checked. No success is claimed for this exact head yet.
