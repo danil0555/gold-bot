@@ -71,3 +71,6 @@ Source fields follow the public BingX swap contract-info response. If required s
 
 
 Each virtual trade stores a snapshot of the contract rules used at entry. Position quantity is calculated as notional / (entry price × contract size), rounded down to the contract's quantity precision, and checked against the minimum quantity and minimum USDT notional. If required sizing or taker-fee metadata is missing, the forecast is recorded as NO_TRADE rather than inventing execution assumptions. The entry window expiry and the post-fill holding timeout are stored separately.
+
+
+Pending entry windows expire atomically: the trade is marked NOT_FILLED, the active-trade pointer is released, and an idempotent event is written. This transition never changes the virtual balance. The trade's entry expiry and post-fill holding timeout remain separate timestamps.
