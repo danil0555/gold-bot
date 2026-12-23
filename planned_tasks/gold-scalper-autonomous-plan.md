@@ -137,3 +137,18 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 3. Inspect and document real-data export path/provenance; do not generate performance statistics from synthetic fixtures or sparse snapshots as if tick fills.
 4. Obtain actual Cloudflare Preview build logs (latest known PR #295 build fa1ab20c-f0df-4587-b04a-21059a903062, FAILED / Not deployed) before any config changes. The Wrangler previews fix did not establish a successful Preview build.
 5. Keep remote migration 0003, Worker deployment, Pages publication and production/main changes blocked pending separate explicit approval and a reviewed deployment plan.
+
+
+## 2026-12-23 PR #298 checkpoint
+- PR #298 merged by squash into `research/telegram-mini-app`; exact PR head `5ee1e4ef0ae3ae8e7afcfdc1b038c865044bcdd1`, merge commit `d925521438dfe871881599ca9480c9cda5222740`.
+- Exact-head CI all passed: Collector #51379514621 SUCCESS; read-only API #51379514677 SUCCESS; Mini App #51379514678 SUCCESS. Chromium and mobile WebKit passed; live proxy smoke was skipped by design.
+- Added strict monotonic exchange quote timestamp validation in replay fixtures; close accounting now rejects invalid trade sides and includes SHORT-side regression coverage.
+- Cloudflare Preview build `84263740-14da-4141-b83b-7ee6f31cabc2` FAILED / Not deployed. Root cause remains unknown; do not infer it or alter Workers Builds settings without actual logs.
+- PR #298 is merged research-only. No remote D1 migration 0003, Worker deployment, Pages publication, main/FadeHost/production DB change, private API or real orders.
+
+## Next ordered work
+1. Add comprehensive close-accounting tests for LONG/SHORT across TP, SL, TIME_EXIT and DATA_GAP; validate fees/slippage sensitivity and profit-factor semantics for no trades, no wins and no losses without inventing infinity/zero conventions.
+2. Build adversarial D1 failure-injection tests for batch rollback, duplicate scheduled invocations, partial logging failure and stale quote/data-gap transitions.
+3. Document a provenance-preserving export from actual D1 rows and run replay only when sufficient real data exists; synthetic fixtures are not performance evidence.
+4. Obtain actual Cloudflare Preview logs for build `84263740-14da-4141-b83b-7ee6f31cabc2` before proposing a configuration or code fix.
+5. Keep remote migration 0003, Worker deployment, Pages publication and production/main changes blocked pending separate explicit approval and a reviewed plan.
