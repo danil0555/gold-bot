@@ -12,21 +12,21 @@ const candlesM1 = Array.from({length:80}, (_,i) => {
 // barriers. It must not be used to close the position.
 candlesM1.push(
   {open_time:slot, open:2016.0, high:2020, low:2010, close:2016.2, volume:200},
-  {open_time:slot+60_000, open:2016.2, high:2017, low:2016.1, close:2016.8, volume:220}
+  {open_time:slot+60_000, open:2016.2, high:2025, low:2016.1, close:2016.8, volume:220},\n  {open_time:slot+120_000, open:2016.8, high:2025, low:2016.7, close:2017.2, volume:230}
 );
 const candlesM5 = [
   {open_time:slot-600_000, open:2015, high:2016, low:2014, close:2015.5, volume:500},
   {open_time:slot-300_000, open:2015.5, high:2017, low:2015, close:2016.0, volume:550}
 ];
 const fixture = {
-  schemaVersion:1, symbol:"NCCOGOLD2USD-USDT", replayEnd:slot+180_000,
+  schemaVersion:1, symbol:"NCCOGOLD2USD-USDT", replayEnd:slot+240_000,
   contractSpecs:{contract_size:1,quantity_precision:3,price_precision:2,
     taker_fee_rate:0.0005,min_quantity:0.001,min_notional_usdt:5,collected_at:slot},
   candlesM1, candlesM5,
   quotes:[
     {bid:2015.99,ask:2016.00,observed_at:slot+30_000,collected_at:slot+30_100},
     {bid:2015.99,ask:2016.00,observed_at:slot+60_000,collected_at:slot+60_100},
-    {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100}
+    {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100},\n    {bid:2017.19,ask:2017.20,observed_at:slot+180_000,collected_at:slot+180_100}
   ]
 };
 
@@ -53,7 +53,7 @@ assert.equal(result.closedTrades,1);
 assert.equal(result.unresolvedTrades,0);
 assert.equal(result.trades[0].status,"CLOSED");
 assert.equal(result.trades[0].exitReason,"TP",
-  "the first post-entry complete M1 candle should trigger TP");
+  "the first complete M1 candle beginning after the recorded entry fill should trigger TP");
 assert.equal(result.trades[0].ambiguousBarrier,false,
   "the pre-entry candle crossing both barriers must be excluded");
 assert.equal(result.executionEvidence,"RECORDED_ONE_MINUTE_BID_ASK_SNAPSHOT_PROXY");
