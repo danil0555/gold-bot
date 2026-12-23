@@ -28,8 +28,9 @@ Exact commits:
 - `7afb323155ea569e8d6a2626fb763dee1e8c1cd2` performance logic.
 - `68c023ef9c89be553bbfcb8720130d31e1962366` tests.
 - `f28d0025e7d8a71f7de19e08f86070e28a7c9a7a` Mini App display note.
+- `5c380738d629ae2b2beab89e73262689974a71ba` actual-resolution-time slot release; `6668857744c3355fdb903c493d667dfc44083886` early-close regression test.
 
-Focused Node test equivalent passed locally. GitHub exact-head CI is not yet confirmed; branch is not merged or published.
+Focused Node tests passed locally, including early TP/SL release. Exact-head Mini App CI #51315297081 was still running at last poll; read-only API validation #51315297123 passed. The PR is not merged or published.
 
 ## Current limitations and next work
 
@@ -37,6 +38,7 @@ Focused Node test equivalent passed locally. GitHub exact-head CI is not yet con
 - Current technical score/scenario is heuristic, not a validated signal. No evidence currently justifies promoting it or choosing among 1m/5m/10m.
 - Performance calculator still omits spread, slippage, funding, latency, liquidation and verified fills. Display remains a simplified hypothetical estimate.
 - Build a common historical GOLD replay harness and independent 1m/5m/10m candidate models; compare on the same contract data, costs, walk-forward folds and untouched holdout. Do not tune against the final holdout.
+- BingX's official notice says GOLD(XAU) supports 24/7 trading but can still be temporarily closed or delayed because of external data instability/holidays; live contract status must gate the cycle. Official product page labels GOLD(XAU)-USDT. The API symbol and long-history availability still require live metadata verification.
 - Confirm the exact BingX GOLD contract and historical data availability before any strategy inference. D1 collector remains blocked by Cloudflare account API code 10000; no claim of ongoing historical capture.
 - After validation, build durable event lifecycle `FORECASTED -> OPEN_VIRTUAL -> CLOSED_TP/SL/EXPIRY/UNRESOLVED`, preserving one active position and immediate re-evaluation after close.
 - No production code, DB/schema, Strategy A/B, risk/leverage, FadeHost, private/account API, real orders or Pages publication changed.
