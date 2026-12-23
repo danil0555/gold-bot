@@ -92,3 +92,13 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 
 
 Follow-up: tightened ambiguous-bar replay exits. When an M1 bar touches both SL and TP, replay still resolves SL-first but now uses the worse of the stop level and the first stored executable Bid/Ask after that bar, avoiding an optimistic fill at the stop when the next snapshot has gapped adversely. Added a fixture assertion for this adverse-quote bound; CI is pending.
+
+
+## Follow-up checkpoint — conservative replay and execution guards (2026-12-23)
+- Historical replay now detects a single closed M1 bar that spans both TP and SL and resolves it SL-first. Its estimated exit is the worse of the stop level and the first stored executable Bid (LONG) / Ask (SHORT) after that bar, preventing optimistic stop fills across a quote gap. The result is explicitly labelled as a quote-bound estimate, not a tick-verified intrabar fill.
+- Added tests for both cases: next quote is beyond TP but ambiguous bar still resolves SL; adverse post-bar quote gaps beyond SL and worsens the estimated exit.
+- Tightened historical replay and engine freshness checks to reject future-dated candle/quote/contract metadata beyond a 5-second clock tolerance.
+- Corrected an execution edge case: an already OPEN virtual trade can close with a fresh executable quote using its immutable contract/fee/precision snapshot even if current contract metadata is stale. A PENDING_ENTRY still requires fresh current contract metadata before filling.
+- Added regression coverage for future timestamps and for closing an OPEN trade with stale current specs but fresh quote.
+- Latest relevant CI runs remained queued at documentation time: collector validation 51359983674 (SHA 290d50efaf5be1579e5b093031d91191408c9648), collector validation 51359960030 (SHA d24c8fedbaf31936ab42a9c36d5a62f39e957a32), and Mini App validation 51359977670 (SHA 9404396342ce3353dacdea4ff5c42da5e0a70419). No pass is claimed for the latest replay changes.
+- No remote D1 migration 0003, deliberate Worker deployment or Pages publication. Cloudflare Builds may still auto-deploy the configured branch; current live version is not verifiable from this chat.
