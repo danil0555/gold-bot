@@ -357,7 +357,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.slice(1),
   collectionRuns: runsForQuotes(quotes)
-}, boundary), /holdout boundary lacks 22 recent continuous closed M1\/M5 warm-up candles or fresh valid contract metadata/);
+}, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [...contractSpecsHistory, {
