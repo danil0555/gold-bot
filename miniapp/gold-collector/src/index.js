@@ -37,8 +37,8 @@ function parseCandle(row, interval, now) {
 function parseQuote(row, now) {
   if (!row || row.symbol !== SYMBOL) return null;
   const time = Number(row.time ?? row.T);
-  const bid = Number(row.bidPrice), ask = Number(row.askPrice);
-  const bidQty = Number(row.bidQty), askQty = Number(row.askQty);
+  const bid = Number(row.bidPrice ?? row.bid_price), ask = Number(row.askPrice ?? row.ask_price);
+  const bidQty = Number(row.bidQty ?? row.bid_qty), askQty = Number(row.askQty ?? row.ask_qty);
   if (![time, bid, ask, bidQty, askQty].every(Number.isFinite)) return null;
   if (time <= 0 || time > now + 5000 || now - time > MAX_QUOTE_AGE_MS) return null;
   if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
@@ -78,7 +78,7 @@ async function collect(env) {
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
   const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
-  const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload];
+  const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
   const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), Date.now());
   if (!quote) throw new Error("invalid_or_stale_book_ticker");
   const intervals = ["1m", "5m"];
