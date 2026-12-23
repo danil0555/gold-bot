@@ -88,7 +88,7 @@ await assert.rejects(
   () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=NCCOGOLD2USD-USDT", {
     fetchImpl: rateLimitedFetch, now: () => fakeNow, sleep: async () => {}, random: () => 0
   }),
-  error => error.code === 100410 && error.retryAt === fakeNow + 300_000
+  error => error.code === 100410 && error.retryAt === fakeNow + 300_000 && error.message.includes("/openApi/swap/v2/quote/bookTicker")
 );
 assert.equal(rateLimitCalls, 1, "100410 must not be retried inside the same invocation");
 await assert.rejects(
