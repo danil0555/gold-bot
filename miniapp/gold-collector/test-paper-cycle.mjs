@@ -40,6 +40,12 @@ const forecast = buildPaperForecast(candles, slot, quote, specs);
 assert.ok(forecast);
 assert.equal(forecast.side, "LONG");
 assert.equal(forecast.tradeAllowed, true);
+const neutralCandles = Array.from({length: 80}, (_, i) => ({
+  open_time: slot - 80 * 60_000 + i * 60_000,
+  open: 2000, high: 2001, low: 1999, close: 2000, volume: 100
+}));
+assert.equal(buildPaperForecast(neutralCandles, slot, quote, specs), null,
+  "an exactly neutral composite score must not be persisted as a LONG forecast");
 assert.equal(forecast.createdAt, slot);
 assert.ok(forecast.takeProfit > forecast.entryMax);
 assert.ok(forecast.stopLoss < forecast.entryMin);
