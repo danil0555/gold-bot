@@ -225,7 +225,15 @@ export async function runPaperCycle(db, now = Date.now()) {
   let tradeAction = "NONE";
 
   if (active?.status === "PENDING_ENTRY") {
-    if (fresh) {
+    if (now >= Number(active.expires_at)) {
+      try {
+        await markPaperNotFilled(db, active.trade_id, now, fresh ? "ENTRY_WINDOW_EXPIRED" : "ENTRY_WINDOW_EXPIRED_WITH_STALE_QUOTE");
+        tradeAction = "NOT_FILLED";
+      } catch (error) {
+        if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
+        else throw error;
+      }
+    } else if (fresh) {
       const entryPrice = active.side === "LONG" ? Number(quote.ask) : Number(quote.bid);
       if (entryPrice >= Number(active.entry_min) && entryPrice <= Number(active.entry_max)) {
         try {
@@ -246,25 +254,8 @@ export async function runPaperCycle(db, now = Date.now()) {
           } else if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
           else throw error;
         }
-      } else if (now >= Number(active.expires_at)) {
-        try {
-          await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED");
-          tradeAction = "NOT_FILLED";
-        } catch (error) {
-          if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
-          else throw error;
-        }
       }
-    } else if (now >= Number(active.expires_at)) {
-      try {
-        await markPaperNotFilled(db, active.trade_id, now, "ENTRY_WINDOW_EXPIRED_WITH_STALE_QUOTE");
-        tradeAction = "NOT_FILLED";
-      } catch (error) {
-        if (error?.message === "trade_not_pending_or_not_active") tradeAction = "ALREADY_TRANSITIONED";
-        else throw error;
-      }
-    }
-  } else if (active?.status === "OPEN" && fresh) {
+    }  } else if (active?.status === "OPEN" && fresh) {
     const trigger = findPaperBarrierTrigger(active, candles, now);
     const timedOut = now >= Number(active.timeout_at);
     if (trigger || timedOut) {
