@@ -108,3 +108,17 @@ The official announcement says these endpoints require signature verification an
 Do not add these signed endpoints to the unauthenticated read-only collector. Do not treat liquidation map bands as the user's simulated position liquidation price. If a separate signed integration is ever considered, it needs a separate explicit security/product decision and must remain analytics-only unless the data contract proves otherwise.
 
 Sources: [BingX announcement — Liquidation Map and Trading Data API](https://bingxservice.zendesk.com/hc/en-001/articles/18417651640079-BingX-Launches-Liquidation-Map-and-Trading-Data-with-Full-Support-on-App-Web-and-API); [BingX guide and limitations](https://bingx.com/en/learn/article/what-is-bingx-liquidation-map-and-trading-data-how-to-use).
+
+## Contract-specific BingX notice located for GOLD
+
+BingX published a notice specifically for `NCCOGOLD2USDUSDT` titled “Update the Maintenance Margin Rate Rules” dated 2026-01-13. It confirms:
+- the GOLD contract has its own maintenance-margin rate rules and these can be adjusted over time;
+- existing positions retain their prior rate while the latest rate applies to new positions;
+- maintenance margin for USDⓢ-M is calculated as `position notional × maintenance-margin rate − maintenance amount`;
+- liquidation is triggered when remaining margin is less than or equal to maintenance margin plus closing trading fees.
+
+The notice does **not** expose the actual tier table or numeric maintenance amounts in its text; its link opens a generic/old BTC-USDT maintenance information page, not a verifiable current GOLD tier table. Since the notice is dated January 2026 and BingX can change rules, it is not sufficient to hardcode a current rate or maintenance amount for a December 2026 replay.
+
+This narrows the blocker: contract-specific maintenance rules definitely exist and were changed for this exact GOLD contract, but the current numeric tier schedule still needs an authoritative, timestamped source. Do not treat the article's existence or the generic BTC example as the missing values.
+
+Source: [BingX official GOLD maintenance-margin update notice, 2026-01-13](https://bingxservice.zendesk.com/hc/fa/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13).
