@@ -1,5 +1,5 @@
 const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";
-const GOLD_INTERVALS = new Set(["1m","3m","5m","15m"]);
+const GOLD_INTERVALS = new Set(["1m","3m","5m","15m","4h"]);
 const CONTRACTS_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
 const GOLD_SCHEDULE_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
 const ALLOWED = new Set(["BTC-USDT","ETH-USDT","BNB-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","ADA-USDT","AVAX-USDT","LINK-USDT","LTC-USDT","TRX-USDT","DOT-USDT","BCH-USDT","SUI-USDT"]);
