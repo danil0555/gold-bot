@@ -44,3 +44,10 @@ Code checkpoint: 88226cdc5e80f0330e11145d3e6e6fc95db2e4be
 1. Verify collector and Mini App CI results on exact SHA 88226cdc5e80f0330e11145d3e6e6fc95db2e4be; fix any failures.
 2. If green, inspect error-run payload behavior with a controlled Worker test and consider durable endpoint cooldown state only if needed.
 3. Continue the independent replay work; live D1 replay remains blocked until migration 0003 is separately approved/applied.
+
+
+## CI follow-up
+- First collector run 51406393134 failed only because the new test expected incorrect jitter values (the implementation's formula correctly returned 250ms and 500ms for the fixed test random input). Corrected the assertion in commit b2509add3e2b807f446fdebfb2eafb06114231e2.
+- Collector validation run 51406576403 passed on exact SHA b2509add3e2b807f446fdebfb2eafb06114231e2: https://github.com/danil0555/gold-bot/actions/runs/51406576403
+- Added endpoint path to the recorded 100410 error so the D1 error-run identifies which endpoint was rate-limited; added regression assertion. Commits b4b62875efd369706eaf9a06980fae1da544da78 and 3c454a8b05a2f6067aceaff5b95e906ec36c26d2.
+- Latest exact-head collector run 51406666497 and Mini App run 51406666434 are IN PROGRESS on SHA 3c454a8b05a2f6067aceaff5b95e906ec36c26d2. Do not mark the latest head green until these finish.
