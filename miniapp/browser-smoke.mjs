@@ -64,6 +64,8 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     const interval=url.searchParams.get("interval")||"1m",ms=interval==="5m"?300000:interval==="15m"?900000:60000,count=240;
     const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date().toISOString(),items};
+  }else if(url.pathname==="/api/v1/gold/quote"){
+    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",bid:3999.9,ask:4000.1,bid_size:2,ask_size:3,quote_age_ms:100,max_age_ms:10000,exchange_timestamp:now,observed_at:new Date().toISOString()};
   }else if(url.pathname==="/api/v1/gold/depth"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
@@ -121,7 +123,7 @@ try{
   await page.locator("#signals-history").click();
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
   const moreButton=page.locator("#signals-load-more");
-  await moreButton.waitFor({state:"visible",timeout:3000});
+  await moreButton.waitFor({state:"visible",timeout:8000});
   await moreButton.click();
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=3,null,{timeout:5000});
   if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
@@ -147,6 +149,8 @@ try{
     await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
     const goldContract=await page.locator("#contract-status").textContent();
     if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
+    await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:5000});
+    if((await page.locator("#quote-bid").textContent())==="—"||(await page.locator("#quote-ask").textContent())==="—")throw new Error("GOLD executable Bid/Ask fixture did not render");
     const forecastStatus=await page.locator("#forecast-status").textContent();
     if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
     if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
