@@ -55,7 +55,7 @@ await page.addInitScript(()=>{
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(route.request().method()==="OPTIONS"){
-    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data","Access-Control-Max-Age":"600","Vary":"Origin"}});
+    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data","Access-Control-Max-Age":"600"}});
     return;
   }
   if(url.pathname==="/api/v1/gold/contract"){
@@ -83,7 +83,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/depth"){
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
-  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
+  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":"*"},body:JSON.stringify(payload)});
 });
 try{
   await page.goto(process.env.LIVE_PROXY==="1"?"https://danil0555.github.io/gold-bot/":base+"/index.html",{waitUntil:"domcontentloaded"});
