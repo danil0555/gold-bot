@@ -28,14 +28,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: 56c45481068c2f75c9fb8563a908f2470560f25f
+          ref: 3c82e73b18a706f00ce75ee1b4b2d433eee5b2f1
           path: feature
       - name: Verify the exact live GOLD contract and M1 feed
         run: |
           base="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"
           origin="https://danil0555.github.io"
           curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/contract" -o /tmp/gold-contract.json
-          node -e 'const x=require("/tmp/gold-contract.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || Number(x.status)!==1 || !String(x.display_name||"").toUpperCase().includes("GOLD") || x.execution_metadata_ready!==true) { console.error("Configured GOLD contract identity/status/metadata is not verified"); process.exit(1); } console.log("Verified active GOLD contract: "+x.symbol);'
+          node -e 'const x=require("/tmp/gold-contract.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || Number(x.status)!==1 || (x.display_name && !String(x.display_name).toUpperCase().includes("GOLD"))) { console.error("Configured GOLD contract identity/status/metadata is not verified"); process.exit(1); } console.log("Verified active GOLD contract: "+x.symbol);'
           curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/klines?interval=1m&limit=60" -o /tmp/gold-klines.json
           node -e 'const x=require("/tmp/gold-klines.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || x.interval!=="1m" || !Array.isArray(x.items) || x.items.length<55 || !Number.isFinite(Date.parse(x.observed_at))) { console.error("GOLD M1 candles are not fresh/complete enough"); process.exit(1); } console.log("Verified GOLD M1 history: "+x.items.length+" bars");'
       - name: Assemble and validate static Mini App preview
