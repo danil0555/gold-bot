@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { replayGoldScalper, validateReplayFixture } from "./replay-paper-history.mjs";
+import { replayGoldScalper, validateReplayFixture, calculateNetProfitFactor } from "./replay-paper-history.mjs";
 
 const slot = 1_800_000_000_000;
 const candlesM1 = Array.from({length:80}, (_,i) => {
@@ -29,6 +29,20 @@ const fixture = {
     {bid:2016.49,ask:2016.50,observed_at:slot+120_000,collected_at:slot+120_100}
   ]
 };
+
+// Profit factor is defined only when at least one net loss exists.
+assert.equal(calculateNetProfitFactor([]), null, "no closed trades must produce null, not zero or Infinity");
+assert.equal(calculateNetProfitFactor([{status:"PENDING_ENTRY",netPnlUsdt:5}]), null,
+  "unclosed trades must not enter profit-factor statistics");
+assert.equal(calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:5}]), null,
+  "no net losses means profit factor is undefined, not Infinity");
+assert.equal(calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:-2}]), 0,
+  "no net wins with realized losses has a zero profit factor");
+assert.equal(calculateNetProfitFactor([
+  {status:"CLOSED",netPnlUsdt:3}, {status:"CLOSED",netPnlUsdt:-1},
+  {status:"CLOSED",netPnlUsdt:0}
+]), 3, "breakeven trades do not change the profit/loss ratio");
+assert.throws(() => calculateNetProfitFactor([{status:"CLOSED",netPnlUsdt:NaN}]), /net PnL must be finite/);
 
 assert.equal(validateReplayFixture(fixture).end, fixture.replayEnd);
 const result = replayGoldScalper(fixture);
