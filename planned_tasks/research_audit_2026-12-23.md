@@ -100,7 +100,7 @@ Commits:
 - [34e662bf0fb94b40507eb6ada06d750575b99f92](https://github.com/danil0555/gold-bot/commit/34e662bf0fb94b40507eb6ada06d750575b99f92)
 - [d03d99938b03b75f31d7ebb8c57895981955b455](https://github.com/danil0555/gold-bot/commit/d03d99938b03b75f31d7ebb8c57895981955b455)
 
-No CI pass is claimed for the new head. The existing Draft PR #230 remains open and unmerged.
+Exact-head push validation run [#51268171884](https://github.com/danil0555/gold-bot/actions/runs/51268171884) completed successfully on d03d99938b03b75f31d7ebb8c57895981955b455: 254 deterministic tests passed, 5 EVAA tests passed, and safe runtime assertions passed. The separate pull_request run [#51268181948](https://github.com/danil0555/gold-bot/actions/runs/51268181948) was still in progress at the end of this audit. The existing Draft PR #230 remains open and unmerged.
 
 Other causal/model limitations:
 - The evaluator's current CLI defaults are in minutes, not the desired 1/3/5-second shadow markouts. The next step is to make the seconds-based measurement contract explicit and preserve longer horizons separately.
