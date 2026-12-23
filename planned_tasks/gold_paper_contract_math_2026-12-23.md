@@ -33,6 +33,12 @@ Last functional code commit: `8a9d36270ce2fef33dc5597284627909a47991b0` (later c
 - Do not enable the paper ledger with invented fees, contract multiplier, funding or slippage. Do not equate estimated margin with liquidation modeling.
 - Current UI static Pages allowlist does not include paper modules; this branch is a draft PR only and is not published.
 
+## Additional exchange-specification review
+
+- Official BingX contract metadata documentation describes `size` as contract face value, `tradeMinQuantity` as a quantity in coin units, and exposes quantity/price precision and maker/taker fee rates: https://developers.bingx.com/api-docs/zh-TW?id=swap-v2-quote-contracts&view=docs
+- BingX API FAQ explicitly warns that `quantity` and `quoteOrderQty` units can differ by endpoint and must be checked against the exact order endpoint: https://bingx.com/en/support/articles/18616973128975
+- Therefore, the new sizing helper is still isolated and is not approved for UI/ledger integration. Before using it for GOLD, verify the exact `POST Place order` quantity semantics for this commodity contract and reconcile `size`, `tradeMinQuantity`, `tradeMinUSDT`, and the order endpoint's accepted units. The synthetic unit tests validate arithmetic only; they do not prove the exchange-specific mapping.
+
 ## CI
 
 - Push and pull-request validation runs were queued/in progress at checkpoint:
