@@ -78,17 +78,20 @@ def evaluate_book_ticker_markouts(
     parsed = []
     rejected = {"malformed": 0, "pre_decision": 0, "delayed_feed": 0, "out_of_order": 0}
     last_exchange_ts = 0
+    last_received_ts = 0
     for raw in quotes:
         quote = _normalize_quote(raw)
         if quote is None:
             rejected["malformed"] += 1
             continue
         exchange_ts = quote["exchange_ts_ms"]
-        if exchange_ts < last_exchange_ts:
+        received_ts = quote["received_ts_ms"]
+        if exchange_ts < last_exchange_ts or received_ts < last_received_ts:
             rejected["out_of_order"] += 1
             continue
         last_exchange_ts = exchange_ts
-        if exchange_ts < decision_ts or quote["received_ts_ms"] < decision_ts:
+        last_received_ts = received_ts
+        if exchange_ts < decision_ts or received_ts < decision_ts:
             rejected["pre_decision"] += 1
             continue
         latency = quote["received_ts_ms"] - exchange_ts
@@ -123,20 +126,31 @@ def evaluate_book_ticker_markouts(
         if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon <= 0:
             raise ValueError("horizons_ms must contain positive integer milliseconds")
         target_ts = decision_ts + horizon
-        if entry["exchange_ts_ms"] >= target_ts:
-            results.append({"horizon_ms": horizon, "status": "unresolved",
-                            "reason": "entry_quote_at_or_after_horizon"})
+        if entry["exchange_ts_ms"] >= target_ts or entry["received_ts_ms"] >= target_ts:
+            results.append({
+                "horizon_ms": horizon, "status": "unresolved",
+                "reason": "entry_quote_at_or_after_horizon",
+                "entry_delay_ms": entry_delay_ms,
+                "entry_exchange_delay_ms": entry_exchange_delay_ms,
+            })
             continue
-        exit_quote = next((q for q in parsed[1:] if q["exchange_ts_ms"] >= target_ts), None)
+        exit_quote = next((
+            q for q in parsed[1:]
+            if q["exchange_ts_ms"] >= target_ts
+            and q["received_ts_ms"] >= target_ts
+            and q["received_ts_ms"] > entry["received_ts_ms"]
+        ), None)
         if exit_quote is None:
             results.append({"horizon_ms": horizon, "status": "unresolved",
                             "reason": "no_fresh_quote_at_or_after_horizon"})
             continue
         exit_delay_ms = exit_quote["exchange_ts_ms"] - target_ts
-        if exit_delay_ms > max_exit_delay_ms:
+        exit_receive_delay_ms = exit_quote["received_ts_ms"] - target_ts
+        if exit_delay_ms > max_exit_delay_ms or exit_receive_delay_ms > max_exit_delay_ms:
             results.append({"horizon_ms": horizon, "status": "unresolved",
                             "reason": "exit_quote_too_late",
                             "exit_delay_ms": exit_delay_ms,
+                            "exit_receive_delay_ms": exit_receive_delay_ms,
                             "max_exit_delay_ms": max_exit_delay_ms})
             continue
         exit_price = exit_quote["bid_price"] if is_long else exit_quote["ask_price"]
@@ -155,6 +169,8 @@ def evaluate_book_ticker_markouts(
             "entry_delay_ms": entry_delay_ms,
             "entry_exchange_delay_ms": entry_exchange_delay_ms,
             "actual_elapsed_ms": exit_quote["exchange_ts_ms"] - entry["exchange_ts_ms"],
+            "observable_elapsed_ms": exit_quote["received_ts_ms"] - entry["received_ts_ms"],
+            "exit_receive_delay_ms": exit_receive_delay_ms,
             "gross_return_bps": gross_bps, "assumed_fee_bps": fee,
             "assumed_slippage_bps": slippage, "assumed_funding_cost_bps": funding,
             "net_return_bps": gross_bps - fee - slippage - funding,
