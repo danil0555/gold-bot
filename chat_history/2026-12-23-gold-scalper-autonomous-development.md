@@ -77,3 +77,9 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Reviewed the integrated Worker scheduled handler. It previously returned immediately when `collect(env)` failed, so pending-entry expiry and paper-state reconciliation did not run on that Cron tick. Added `runScheduledCycle`: it records collection failure (logging errors are isolated), then still runs the paper cycle if the dedicated research D1 binding exists. Existing quote freshness checks continue to fail closed, preventing fills/exits from stale quotes; pending expiry does not require a live quote.
 - Added regression assertions to the existing CI-invoked `test-paper-cycle.mjs` for order of operations and no-DB behavior. Follow-up branch: `fix/gold-scalper-cycle-on-collection-error`. Awaiting exact-head CI and PR creation; no merge/deployment/migration performed.
 - All work remains restricted to GOLD SCALPER files and the research branch. No main.py, FadeHost, production DB, Strategy A/B, live risk, private API, real orders, leverage, secrets or Pages changes.
+
+
+## PR #294 exact-head CI checkpoint — 2026-12-23
+- Opened draft PR #294: https://github.com/danil0555/gold-bot/pull/294; head SHA `9daf610097a5719aef5fcff3599e5dc177df41c6`, target `research/telegram-mini-app`.
+- Collector validation #51371009318 SUCCESS; read-only API validation #51371009373 SUCCESS; Mini App prototype validation #51371009316 remains IN_PROGRESS at last poll, still installing Chromium/WebKit. Do not merge until this final check completes.
+- PR #294 contains the Worker scheduled-cycle recovery, regression assertions in the existing collector CI test, and updated plan/session index. No remote D1 migration, Worker deployment, Pages publication or `main` changes.
