@@ -178,7 +178,7 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes, [])
-}, boundary), /fresh valid contract metadata/);
+}, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
 }, boundary), /both development and holdout windows/);
