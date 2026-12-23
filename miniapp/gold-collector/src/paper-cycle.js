@@ -267,6 +267,10 @@ export async function runPaperCycle(db, now = Date.now()) {
       const reason = trigger?.reason ?? "TIME_EXIT";
       const exitPrice = conservativePaperExitPrice(active, quote, reason);
       const accounting = calculatePaperCloseAccounting(active, exitPrice, reason, now);
+      if (trigger) {
+        accounting.triggerCandleOpenTime = trigger.candleOpenTime;
+        accounting.ambiguousBarrier = Boolean(trigger.ambiguous);
+      }
       try {
         await closePaperTradeInD1(db, active.trade_id, accounting);
         tradeAction = "CLOSED_" + reason + (trigger?.ambiguous ? "_SL_FIRST" : "");
