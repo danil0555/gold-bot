@@ -46,3 +46,11 @@ Branch: feature/gold-scalper-module
 - Mini App CI on `f945837b00c52c32386132a58594a85df33bfab1` was still running browser dependency installation when this publication trigger was prepared. Previous full Chromium/WebKit and live proxy validation passed on `4ea9b65f3bea9615dab623e83b1c7d0c688e6e4d`; the current publication workflow independently rechecks the live contract and M1 feed.
 
 - Static preview build job [51426008371](https://github.com/danil0555/gold-bot/actions/runs/51426008371) SUCCESS on `b845b9ffee999f0fb27e3d6e656aeb7a43a99245`: verified live contract identity/status/full execution metadata, live M1 history freshness/length, checked that the pinned root shell links to `/gold/`, assembled the shell plus isolated GOLD module, excluded Worker/collector, and uploaded the Pages artifact. Publish was correctly skipped because this validation commit did not carry the approval marker.
+
+
+## Persistence-time-aware coverage audit — 2026-12-23
+- Dataset completeness review found that bidirectional M1/M5 quote-candle coverage matched by close-minute only. A candle persisted after the matching quote could therefore be counted as if it were already available at decision time.
+- `miniapp/gold-collector/src/holdout-report.js` now matches each quote minute only when the corresponding closed M1/M5 candle has `collected_at <= quote.collected_at`. Close-time alignment without persistence-time availability is not accepted.
+- Regression tests delay holdout M1 and M5 candle persistence independently and require each corresponding coverage gate to reject the window.
+- Exact-head Collector CI [51427206117](https://github.com/danil0555/gold-bot/actions/runs/51427206117) SUCCESS on `6b13e121fd7250179c4faea505038167ec037844`.
+- This is an integrity gate only. Real D1 table counts and full historical export reconciliation remain unverified until separately approved remote export/migration work.
