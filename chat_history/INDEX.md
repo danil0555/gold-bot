@@ -282,3 +282,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-24 — Premium Interactive Pro redesign published:** static Pages workflow #51460236339 SUCCESS; exact-head Mini App validation #51460045426 SUCCESS (Chromium, mobile WebKit, syntax, live read-only proxy, static/API/security). Updated GOLD page: https://danil0555.github.io/gold-bot/gold/. No Worker/D1/real trading changes.
+
+
+- **2026-12-24 — GOLD chart pinch zoom restored; crosshair removed:** PR #315 squash-merged at `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`. Exact-head API #51461450859, static build #51461450881 and browser validation #51461450860 all SUCCESS, including Chromium and mobile WebKit. Pinch scales 30–240 visible candles; crosshair/tooltip removed. Post-merge validation #51461691315 was still installing browsers and static build #51461691346 was queued at checkpoint; static Pages publication pending. No Worker deployment, D1 migration 0003, collector activation or real trades. Details in `2026-12-23-gold-scalper-autonomous-development.md`.
