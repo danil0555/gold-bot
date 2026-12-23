@@ -303,3 +303,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Updated only `miniapp/browser-smoke.mjs` so local fixture responses use wildcard ACAO (non-credentialed test fixtures) rather than an ephemeral loopback origin value. Production Worker CORS remains unchanged.
 - Test-harness commit: `e0b4b99ec2598d6e19e1a90f0a8696b7462a775e`. Mini App rerun [51422086713](https://github.com/danil0555/gold-bot/actions/runs/51422086713) is in progress; result not yet known. Do not mark Mini App CI green until this rerun completes.
 - Next: inspect the rerun's WebKit result; if still failing, capture request/preflight diagnostics before changing the harness again. No deployment, Pages publication, D1 migration/export or production changes.
+
+
+## Normalized replay input uniqueness and order invariance — 2026-12-23
+- Audited `validateNormalizedRows` and replay ordering. Target-symbol M1/M5 candles are keyed by interval + open_time; quote snapshots by collected_at and observed_at; contract metadata by collected_at. Duplicate keys already fail closed. Replay sorts all four input streams chronologically; holdout warm-up and quote partitioning also sort their inputs.
+- Added regression cases proving duplicate M1 candle keys, duplicate M5 candle keys and duplicate contract-spec timestamps are rejected, including conflicting row payloads rather than only byte-identical duplicates.
+- Added an order-invariance regression: reversing all four input arrays must produce a deeply identical chronological holdout report.
+- Test commit / current code head: `f300ac46f7496ba8fd562be0e8ef1b8053451659`.
+- Exact-head Collector CI [51422629965](https://github.com/danil0555/gold-bot/actions/runs/51422629965) and Mini App CI [51422629993](https://github.com/danil0555/gold-bot/actions/runs/51422629993) were still running at this checkpoint; no pass claimed.
+- This task adds regression coverage to existing validation; it does not change the replay model or trade rules. No deployment, Pages publication, remote D1 migration/export or production change.
+- Next: verify both exact-head CI runs. Then audit malformed/omitted symbol rows and completeness of dataset export metadata; do not treat synthetic tests as a real-data holdout.
