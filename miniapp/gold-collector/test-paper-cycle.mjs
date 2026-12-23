@@ -73,6 +73,18 @@ assert.equal(findPaperBarrierTrigger(active, [{
   open_time: slot, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
 }], slot + 150_000).reason, "DATA_GAP",
   "a trailing gap after the last closed M1 candle must also fail closed");
+// Entry inside a minute: ignore the candle that contains entry, even if its
+// pre-entry high/low crosses both barriers. Start checking at the next full M1.
+const intraMinuteEntry = {...active, filled_at: slot + 30_000, entry_observed_at: slot + 30_000};
+assert.equal(findPaperBarrierTrigger(intraMinuteEntry, [{
+  open_time: slot, open: 2005, high: 2025, low: 1990, close: 2010, volume: 100
+}], slot + 60_000), null,
+  "the candle containing entry must not trigger TP/SL using pre-entry movement");
+assert.equal(findPaperBarrierTrigger(intraMinuteEntry, [
+  {open_time: slot, open: 2005, high: 2025, low: 1990, close: 2010, volume: 100},
+  {open_time: slot + 60_000, open: 2005, high: 2022, low: 2001, close: 2018, volume: 100}
+], slot + 120_000).reason, "TP",
+  "the first full candle after an intra-minute entry must be evaluated");
 const clockSkewedEntry = {...active, filled_at: slot + 100, entry_observed_at: slot - 100};
 assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
   open_time: slot - 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
