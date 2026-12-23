@@ -119,14 +119,15 @@ export async function markPaperFilled(db, tradeId, execution) {
       quantity * entryPrice * Number(trade.contract_size) < Number(trade.min_notional_usdt)) {
     throw new Error("paper_position_below_contract_minimum");
   }
+  const actualNotionalUsdt = quantity * entryPrice * Number(trade.contract_size);
   const maxHoldingMs = Number.isFinite(execution.maxHoldingMs) && execution.maxHoldingMs > 0
     ? Math.min(execution.maxHoldingMs, 60 * 60 * 1000) : 15 * 60 * 1000;
   const timeoutAt = filledAt + maxHoldingMs;
   const statements = [
-    db.prepare("UPDATE paper_trades SET status = 'OPEN', filled_at = ?, timeout_at = ?, entry_price = ?, entry_execution_side = CASE WHEN side = 'LONG' THEN 'ASK' ELSE 'BID' END, quantity = ? WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND filled_at IS NULL AND ? >= created_at AND ? < expires_at AND ? BETWEEN entry_min AND entry_max AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(filledAt, timeoutAt, entryPrice, quantity, id, filledAt, filledAt, entryPrice, ACCOUNT_ID, id),
+    db.prepare("UPDATE paper_trades SET status = 'OPEN', filled_at = ?, timeout_at = ?, entry_price = ?, entry_execution_side = CASE WHEN side = 'LONG' THEN 'ASK' ELSE 'BID' END, quantity = ?, position_notional_usdt = ? WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND filled_at IS NULL AND ? >= created_at AND ? < expires_at AND ? BETWEEN entry_min AND entry_max AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(filledAt, timeoutAt, entryPrice, quantity, actualNotionalUsdt, id, filledAt, filledAt, entryPrice, ACCOUNT_ID, id),
     db.prepare("UPDATE paper_accounts SET state_version = state_version + 1, updated_at = ? WHERE account_id = ? AND active_trade_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'OPEN')").bind(filledAt, ACCOUNT_ID, id, id),
     db.prepare("UPDATE paper_forecasts SET status = 'OPEN' WHERE forecast_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'OPEN')").bind(id, id),
-    db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'TRADE_FILLED', forecast_id, trade_id, ?, ? FROM paper_trades WHERE trade_id = ? AND status = 'OPEN'").bind(crypto.randomUUID(), "trade:" + id + ":filled", filledAt, JSON.stringify({ entryPrice, filledAt, timeoutAt, quantity }), id)
+    db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'TRADE_FILLED', forecast_id, trade_id, ?, ? FROM paper_trades WHERE trade_id = ? AND status = 'OPEN'").bind(crypto.randomUUID(), "trade:" + id + ":filled", filledAt, JSON.stringify({ entryPrice, filledAt, timeoutAt, quantity, actualNotionalUsdt }), id)
   ];
   const results = await db.batch(statements);
   if (!Number(results?.[0]?.meta?.changes ?? 0)) throw new Error("trade_not_pending_or_not_active");
