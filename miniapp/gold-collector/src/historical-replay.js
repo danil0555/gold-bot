@@ -166,9 +166,11 @@ export function replayShadowHistory({
     const closedM1 = m1.filter(c => num(c.open_time) + 60_000 <= now);
     const specs = latestAt(specsRows, now);
     const lastM1 = closedM1.at(-1), lastM5 = closedM5.at(-1);
+    const m1Age = lastM1 ? now - (num(lastM1.open_time) + 60_000) : Infinity;
+    const m5Age = lastM5 ? now - (num(lastM5.open_time) + 300_000) : Infinity;
     const candleStale = !lastM1 || !lastM5 ||
-      now - (num(lastM1.open_time) + 60_000) > 120_000 ||
-      now - (num(lastM5.open_time) + 300_000) > 360_000;
+      m1Age < -5000 || m5Age < -5000 ||
+      m1Age > 120_000 || m5Age > 360_000;
     const candidate = candleStale
       ? { tradeAllowed: false, reason: "STALE_CANDLES" }
       : buildForecastCandidate({
