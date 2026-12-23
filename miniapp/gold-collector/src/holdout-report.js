@@ -221,10 +221,88 @@ function normalizedInputCounts(dataset) {
   }));
 }
 
+function validateCollectionRuns(rows, quotes) {
+  if (!Array.isArray(rows) || !rows.length) {
+    throw new TypeError("dataset must contain non-empty collectionRuns source history");
+  }
+  const ids = new Set();
+  const ordered = [...rows].sort((a, b) => Number(a?.started_at) - Number(b?.started_at));
+  for (const row of ordered) {
+    if (!row || typeof row !== "object" || Array.isArray(row) ||
+        typeof row.run_id !== "string" || !row.run_id.trim() ||
+        !["success", "error"].includes(row.status) ||
+        ![row.started_at, row.completed_at, row.candles_seen, row.quotes_seen]
+          .every(value => typeof value === "number" && Number.isSafeInteger(value)) ||
+        row.started_at <= 0 || row.completed_at < row.started_at ||
+        row.candles_seen < 0 || row.quotes_seen < 0 ||
+        (row.error != null && typeof row.error !== "string")) {
+      throw new TypeError("collection run source row is invalid");
+    }
+    if (ids.has(row.run_id)) throw new TypeError("duplicate collection run id");
+    ids.add(row.run_id);
+    if (row.status === "success") {
+      if (row.candles_seen < 4 || row.candles_seen > 56 ||
+          row.quotes_seen !== 1 || row.error != null) {
+        throw new TypeError("successful collection run source counts are inconsistent");
+      }
+    } else if (row.candles_seen !== 0 || row.quotes_seen !== 0 ||
+               typeof row.error !== "string" || !row.error.trim()) {
+      throw new TypeError("failed collection run source counts are inconsistent");
+    }
+  }
+
+  let maxRunStartGapMs = 0;
+  for (let i = 1; i < ordered.length; i++) {
+    if (ordered[i].started_at < ordered[i - 1].completed_at) {
+      throw new TypeError("collection run source intervals overlap");
+    }
+    maxRunStartGapMs = Math.max(maxRunStartGapMs,
+      ordered[i].started_at - ordered[i - 1].started_at);
+  }
+  if (maxRunStartGapMs > 120_000) {
+    throw new RangeError("collection run source history has a gap over 120 seconds");
+  }
+
+  const matchedQuoteIds = new Set();
+  for (const run of ordered) {
+    const matched = quotes.filter(quote =>
+      Number(quote.collected_at) >= run.started_at &&
+      Number(quote.collected_at) <= run.completed_at);
+    if (run.status === "success") {
+      if (matched.length !== 1 || matched[0].collected_at < run.started_at ||
+          matched[0].collected_at > run.completed_at) {
+        throw new TypeError("successful collection run does not reconcile to exactly one stored quote");
+      }
+      const quoteAt = Number(matched[0].collected_at);
+      if (matchedQuoteIds.has(quoteAt)) throw new TypeError("quote snapshot is assigned to multiple collection runs");
+      matchedQuoteIds.add(quoteAt);
+    } else if (matched.length) {
+      throw new TypeError("failed collection run unexpectedly reconciles to a stored quote");
+    }
+  }
+  if (matchedQuoteIds.size !== quotes.length) {
+    throw new TypeError("stored quote snapshots do not reconcile to successful collection runs");
+  }
+
+  const success = ordered.filter(row => row.status === "success");
+  const errors = ordered.filter(row => row.status === "error");
+  return {
+    totalRuns: ordered.length,
+    successfulRuns: success.length,
+    failedRuns: errors.length,
+    reconciledQuoteSnapshots: matchedQuoteIds.size,
+    maxRunStartGapMs,
+    development: {
+      totalRuns: ordered.filter(row => row.started_at < 0).length
+    }
+  };
+}
+
 export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (!dataset || typeof dataset !== "object" ||
-      !REQUIRED_ARRAYS.every(key => Array.isArray(dataset[key]))) {
-    throw new TypeError("dataset must contain m1Candles, m5Candles, quotes and contractSpecsHistory arrays");
+      !REQUIRED_ARRAYS.every(key => Array.isArray(dataset[key])) ||
+      !Array.isArray(dataset.collectionRuns)) {
+    throw new TypeError("dataset must contain m1Candles, m5Candles, quotes, contractSpecsHistory and collectionRuns arrays");
   }
   const boundary = timestamp(holdoutStart);
   validateNormalizedRows(dataset);
