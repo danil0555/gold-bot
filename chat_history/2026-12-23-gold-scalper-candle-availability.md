@@ -23,3 +23,7 @@ Historical replay and the live shadow engine selected candles using interval clo
 
 ## Safety boundary
 No remote D1 export/migration, Worker deployment, Pages publication, secret change, production DB/runtime or real trading changes.
+
+## CI follow-up
+- Exact-head Collector [51418909466](https://github.com/danil0555/gold-bot/actions/runs/51418909466) completed SUCCESS on `f2e291b91fa629c6de4b79c3b3a24ea9d848f299`; all replay/live-engine/schema/safety validation steps passed.
+- Exact-head Mini App [51418909379](https://github.com/danil0555/gold-bot/actions/runs/51418909379) remained IN_PROGRESS at Chromium/WebKit installation at this checkpoint.
