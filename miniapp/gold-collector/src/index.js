@@ -155,7 +155,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const corsAllowed = origin === "https://danil0555.github.io" || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    const corsAllowed = origin === "https://danil0555.github.io";
     const cors = corsAllowed ? {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, OPTIONS",
