@@ -117,6 +117,7 @@ const overlapFixture = {
   quotes:[
     {bid:2015.99,ask:2016.00,observed_at:slot+30_000,collected_at:slot+30_100},
     {bid:2015.99,ask:2016.00,observed_at:slot+240_000,collected_at:slot+240_100},
+    {bid:2016.49,ask:2016.50,observed_at:slot+330_000,collected_at:slot+330_100},
     {bid:2016.49,ask:2016.50,observed_at:slot+390_000,collected_at:slot+390_100}
   ]
 };
