@@ -13,6 +13,10 @@ import {
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const MINUTE = 60_000;
 const FIVE_MINUTES = 300_000;
+const MAX_M1_ROWS = 12_000;
+const MAX_M5_ROWS = 2_500;
+const MAX_QUOTES = 12_000;
+const MAX_INPUT_BYTES = 32 * 1024 * 1024;
 
 function finite(value) { return Number.isFinite(Number(value)); }
 function assert(condition, message) { if (!condition) throw new TypeError(message); }
@@ -20,9 +24,12 @@ function assert(condition, message) { if (!condition) throw new TypeError(messag
 export function validateReplayFixture(input) {
   assert(input && input.schemaVersion === 1, "schemaVersion must equal 1");
   assert(input.symbol === SYMBOL, "unsupported replay symbol");
-  assert(Array.isArray(input.candlesM1) && input.candlesM1.length >= 55, "at least 55 M1 candles are required");
-  assert(Array.isArray(input.candlesM5) && input.candlesM5.length >= 2, "at least 2 M5 candles are required");
-  assert(Array.isArray(input.quotes) && input.quotes.length > 0, "at least one recorded quote is required");
+  assert(Array.isArray(input.candlesM1) && input.candlesM1.length >= 55 &&
+    input.candlesM1.length <= MAX_M1_ROWS, "M1 rows must be between 55 and " + MAX_M1_ROWS);
+  assert(Array.isArray(input.candlesM5) && input.candlesM5.length >= 2 &&
+    input.candlesM5.length <= MAX_M5_ROWS, "M5 rows must be between 2 and " + MAX_M5_ROWS);
+  assert(Array.isArray(input.quotes) && input.quotes.length > 0 &&
+    input.quotes.length <= MAX_QUOTES, "quote rows must be between 1 and " + MAX_QUOTES);
   const specs = input.contractSpecs;
   const requiredSpecKeys = ["contract_size","quantity_precision","price_precision","min_quantity","min_notional_usdt","taker_fee_rate","collected_at"];
   assert(specs && requiredSpecKeys.every(k => specs[k] != null && finite(specs[k])),
@@ -223,7 +230,12 @@ export function replayGoldScalper(input) {
 
 if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
   const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
+  let inputBytes = 0;
+  for await (const chunk of process.stdin) {
+    inputBytes += chunk.length;
+    if (inputBytes > MAX_INPUT_BYTES) throw new RangeError("replay input exceeds 32 MiB");
+    chunks.push(chunk);
+  }
   const result = replayGoldScalper(JSON.parse(Buffer.concat(chunks).toString("utf8")));
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 }
