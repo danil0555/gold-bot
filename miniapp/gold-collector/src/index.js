@@ -3,6 +3,8 @@ const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
 const SCHEDULE = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule";
 const KLINES = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
+const MAX_QUOTE_AGE_MS = 15_000;
 
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
@@ -19,15 +21,37 @@ async function bingx(url) {
   } finally { clearTimeout(timeout); }
 }
 function parseCandle(row, interval, now) {
+  const intervalMs = INTERVAL_MS[interval];
+  if (!intervalMs) return null;
   const time = Number(row.time ?? row.t);
   const open = Number(row.open ?? row.o), high = Number(row.high ?? row.h);
   const low = Number(row.low ?? row.l), close = Number(row.close ?? row.c);
   const volume = Number(row.volume ?? row.v);
   if (![time, open, high, low, close, volume].every(Number.isFinite)) return null;
   if (time <= 0 || time > now + 5000 || now - time > MAX_AGE_MS) return null;
+  if (time % intervalMs !== 0 || time + intervalMs > now) return null;
   if (open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0) return null;
   if (high < Math.max(open, close, low) || low > Math.min(open, close, high)) return null;
   return { symbol: SYMBOL, interval, open_time: Math.trunc(time), open, high, low, close, volume };
+}
+function parseQuote(row, now) {
+  if (!row || row.symbol !== SYMBOL) return null;
+  const time = Number(row.time ?? row.T);
+  const bid = Number(row.bidPrice), ask = Number(row.askPrice);
+  const bidQty = Number(row.bidQty), askQty = Number(row.askQty);
+  if (![time, bid, ask, bidQty, askQty].every(Number.isFinite)) return null;
+  if (time <= 0 || time > now + 5000 || now - time > MAX_QUOTE_AGE_MS) return null;
+  if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
+  return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
+}
+function validateCandleWindow(candles, interval) {
+  const step = INTERVAL_MS[interval];
+  if (!step || !Array.isArray(candles) || candles.length < 2) return false;
+  const ordered = [...candles].sort((a, b) => a.open_time - b.open_time);
+  for (let i = 1; i < ordered.length; i++) {
+    if (ordered[i].open_time - ordered[i - 1].open_time !== step) return false;
+  }
+  return true;
 }
 async function collect(env) {
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
@@ -40,24 +64,31 @@ async function collect(env) {
   const schedules = Array.isArray(scheduleData) ? scheduleData : [scheduleData];
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
+  const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
+  const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload];
+  const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), Date.now());
+  if (!quote) throw new Error("invalid_or_stale_book_ticker");
   const intervals = ["1m", "5m"];
   const rows = [];
   for (const interval of intervals) {
     const limit = interval === "1m" ? 10 : 4;
     const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit);
-    if (!Array.isArray(data)) throw new Error("invalid_klines_payload_" + interval);
-    for (const item of data) {
-      const candle = parseCandle(item, interval, now);
-      if (candle) rows.push(candle);
+    if (!Array.isArray(data) || data.length < 3) throw new Error("invalid_klines_payload_" + interval);
+    const parsed = data.map(item => parseCandle(item, interval, now)).filter(Boolean);
+    if (parsed.length < data.length - 1 || !validateCandleWindow(parsed, interval)) {
+      throw new Error("incomplete_or_gapped_candles_" + interval);
     }
-    if (!rows.some(x => x.interval === interval)) throw new Error("no_fresh_candles_" + interval);
+    rows.push(...parsed);
   }
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
   statements.push(env.GOLD_RESEARCH_DB.prepare(
-    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, error) VALUES (?, ?, ?, ?, ?, NULL)"
-  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length));
+    "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, now));
+  statements.push(env.GOLD_RESEARCH_DB.prepare(
+    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
   await env.GOLD_RESEARCH_DB.batch(statements);
   return { status: "success", symbol: SYMBOL, candles_seen: rows.length, collected_at: new Date(now).toISOString() };
 }
@@ -76,12 +107,12 @@ export default {
       } catch (error) {
         if (env.GOLD_RESEARCH_DB) {
           await env.GOLD_RESEARCH_DB.prepare(
-            "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, error) VALUES (?, ?, ?, ?, ?, ?)"
-          ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, String(error?.message || "unknown").slice(0, 200)).run();
+            "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
+          ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
         }
       }
     })());
   }
 };
 
-export { collect, parseCandle };
+export { collect, parseCandle, parseQuote, validateCandleWindow };
