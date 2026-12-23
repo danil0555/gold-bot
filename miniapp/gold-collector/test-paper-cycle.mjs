@@ -90,6 +90,19 @@ assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
   open_time: slot - 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
 }], slot + 30_000), null,
   "M1 alignment must use the exchange quote timestamp, not the Worker clock");
+
+// A delayed Worker cycle can accept a quote whose exchange timestamp is earlier
+// than the actual paper-fill event. The candle already in progress at fill time
+// must not trigger the position using pre-fill movement.
+assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
+  open_time: slot, open: 2005, high: 2025, low: 1990, close: 2010, volume: 100
+}], slot + 60_000), null,
+  "a candle that began before the recorded fill must be excluded even if it began after the exchange quote timestamp");
+assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [
+  {open_time: slot, open: 2005, high: 2025, low: 1990, close: 2010, volume: 100},
+  {open_time: slot + 60_000, open: 2005, high: 2022, low: 2001, close: 2018, volume: 100}
+], slot + 120_000).reason, "TP",
+  "the first complete candle beginning after the recorded fill must be evaluated");
 assert.equal(conservativePaperExitPrice(active, {bid: 2005, ask: 2005.1}, "SL"), 1998,
   "LONG stop fill must not be better than stop price");
 assert.equal(conservativePaperExitPrice(active, {bid: 2025, ask: 2025.1}, "TP"), 2020,
