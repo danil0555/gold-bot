@@ -163,3 +163,10 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - MVP cut: defer extended analytics/chart polish, large historical/OOS study, advanced reports and multi-day performance evaluation. Retain all safety checks, accounting, freshness and data-gap handling.
 - Still not launch-ready: Cloudflare Preview failure has no diagnosed root cause; previous GitHub Actions D1 migration failed with Cloudflare 7403. Need working authorized deployment path, explicit approval for remote migration 0003 and isolated Worker deployment, then smoke tests for /health, /api/paper/state, Cron persistence and Mini App.
 - No remote migration/deployment, Pages publication, secrets changes, main/FadeHost/production DB changes, private BingX API or real orders. Historical replay/OOS validation deferred; no profitability claim.
+
+
+## User decision — retain full GOLD SCALPER scope
+- User clarified that no feature or validation scope should be removed. The earlier MVP-reduction proposal is superseded. Preserve the full original feature set, historical replay/validation, analytics and UI goals; optimize sequencing and avoid repeated checks instead.
+- PR #302 merged at `5141cbbc1e0ca5ef511273b0fc022787e2aa9aac`; all three exact-head GitHub validation checks passed. Cloudflare Preview still failed / not deployed. D1 migration workflow previously failed with 7403.
+- Acceleration approach: reuse passing CI results, do not rerun unchanged suites, parallelize independent research/code work, focus critical path on Cloudflare access/build diagnosis, prepare deployment/smoke tests ahead of time, and run final integrated validation after infrastructure unblocks.
+- No remote D1 migration 0003, Worker deployment, Pages publication, secrets change or production/main/FadeHost modification is authorized by the user's scope decision.
