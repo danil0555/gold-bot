@@ -82,6 +82,9 @@ assert.equal(buildForecastCandidate({
 assert.equal(buildForecastCandidate({
   ...market, now, specs: { ...market.specs, collected_at: now - 6 * 60_000 }
 }).reason, "STALE_CONTRACT_SPECS");
+assert.equal(buildForecastCandidate({
+  ...market, now, quote: { ...market.quote, observed_at: now + 6000 }
+}).reason, "STALE_QUOTE");
 
 const bothLong = resolveBarExit("LONG", 100, 103, 98, { high: 104, low: 97 });
 assert.equal(bothLong.reason, "SL", "ambiguous long bar must resolve SL-first");
@@ -133,6 +136,10 @@ const stopQuote = {
 sqlite.prepare("INSERT INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
   .run(stopQuote.symbol, stopQuote.observed_at, stopQuote.bid, stopQuote.ask,
     stopQuote.bid_qty, stopQuote.ask_qty, stopQuote.collected_at);
+// An OPEN trade must remain closable from its immutable contract snapshot,
+// even if the latest public contract metadata has since gone stale.
+sqlite.prepare("UPDATE contract_specs SET collected_at = ? WHERE symbol = ?")
+  .run(now3 - 6 * 60_000, market.specs.symbol);
 const closeRun = await runShadowEngine(d1, now3);
 assert.equal(closeRun.tradeAction, "TRADE_CLOSED_SL");
 const closed = sqlite.prepare("SELECT * FROM paper_trades WHERE trade_id = ?").get(pending.trade_id);
