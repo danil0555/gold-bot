@@ -182,3 +182,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Documentation commit: a2ed06d33d12b484f1e8448be52c300010b625c0.
 - Latest code head remains 96e65183142ada19398cab25f6142bb5ecfbcf64. Collector CI 51417223610 passed exact head. Mini App CI 51417223599 remained in progress at this checkpoint (Chromium browser smoke was running).
 - Next: verify Mini App CI; then prepare a non-invasive local export validation utility/checksum manifest and wait for an authorized real D1 export before any empirical strategy assessment.
+
+
+## Replay input provenance checksum — 2026-12-23
+- The holdout CLI now hashes the exact input file bytes with SHA-256 and embeds `provenance.inputSha256` plus `provenance.inputBytes` in the generated report. No wall-clock timestamp is added, preserving deterministic reports for identical input bytes and split.
+- Added a CLI regression assertion that independently calculates and compares the SHA-256 and byte count.
+- Runner commit: 2bddfb5aa299606f26ba3489717e335991e98fee. Regression-test / exact current code head: 5b75893e950a3d8da9516e1e9c3c49ffa0da63a4.
+- Exact-head Collector CI run 51417555684 SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51417555684. All collector source/replay, schema and deployment-safety checks passed.
+- Exact-head Mini App CI run 51417555668 was still running browser dependency installation at checkpoint. Earlier Mini App validation on the preceding code-equivalent head 96e65183142ada19398cab25f6142bb5ecfbcf64 passed run 51417223599.
+- README documents the provenance fields (documentation commit e1e6ec68cb2d132aa401fecfebb881be5c231b2d).
+- No D1 export, remote migration, Worker deployment, Pages publication or production bot modification was performed.
+- Next: verify Mini App CI on 5b75893e950a3d8da9516e1e9c3c49ffa0da63a4; then consider a read-only export/manifest handoff once D1 migration and export are explicitly authorized.
