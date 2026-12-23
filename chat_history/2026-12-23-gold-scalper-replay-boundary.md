@@ -20,3 +20,7 @@ The holdout split parser accepted fractional and negative epoch-millisecond boun
 
 ## Boundaries
 No remote D1 migration/export, Worker deployment, Pages publication, secret change or production bot modification was performed. Real-data holdout remains blocked until D1 migration 0003 and a consistent read-only export are separately authorized.
+
+## CI follow-up
+- Exact-head Collector validation [51418334373](https://github.com/danil0555/gold-bot/actions/runs/51418334373) completed SUCCESS on `f2a398d1674e935c4eb58683368e1366adbc5553`.
+- Exact-head Mini App validation [51418334370](https://github.com/danil0555/gold-bot/actions/runs/51418334370) remained IN_PROGRESS during Chromium/WebKit installation at this checkpoint; no final result claimed.
