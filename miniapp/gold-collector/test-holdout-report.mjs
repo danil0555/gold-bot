@@ -181,6 +181,22 @@ assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
 }, boundary), /normalized contract metadata row is invalid/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles: m1Candles.map((row, index) => index === 0 ? { ...row, close: String(row.close) } : row),
+  m5Candles, quotes, contractSpecsHistory
+}, boundary), /normalized candle row is invalid/,
+"normalized JSON candle fields must be numeric, not numeric strings");
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles,
+  quotes: quotes.map((row, index) => index === 0 ? { ...row, bid: String(row.bid) } : row),
+  contractSpecsHistory
+}, boundary), /normalized quote row is invalid/,
+"normalized JSON quote fields must be numeric, not numeric strings");
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: contractSpecsHistory.map((row, index) => index === 0 ? { ...row, maker_fee_rate: -0.01 } : row)
+}, boundary), /normalized contract metadata row is invalid/,
+"optional maker fee metadata must be non-negative when present");
 
 // Missing candle rows cannot be hidden by otherwise continuous quote snapshots.
 assert.throws(() => buildChronologicalHoldoutReport({
