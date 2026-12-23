@@ -232,3 +232,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER LONG/SHORT shadow validation passed](2026-12-23-gold-scalper-autonomous-development.md): exact-head Mini App validation #51431600733 and static preview build #51431600813 both passed on code SHA `ad64d5c0ab1214e5199e735f456e6f584206303d`. Chromium, mobile WebKit, JS syntax, live read-only market proxy and static/security checks all green. Dedicated static-only Pages publication is now being triggered; Worker deploy, D1 migration, main/FadeHost and real orders remain untouched. [publish-approved-gold-preview]
+
+
+- [2026-12-23 — GOLD SCALPER static Pages publication completed](2026-12-23-gold-scalper-autonomous-development.md): static-only Pages workflow #51433979407 passed build and publish, including live GOLD contract and fresh M1 checks. Extra build #51433960203 passed with publish skipped. Combined Worker/Mini App publisher #51433978936 and shadow collector deploy #51433979001 both skipped deployment jobs. Expected URL `https://danil0555.github.io/gold-bot/gold/`; external HTTP verification remains outstanding because the agent environment could not resolve/open GitHub Pages. No Worker, D1, main/FadeHost or exchange-order changes.
