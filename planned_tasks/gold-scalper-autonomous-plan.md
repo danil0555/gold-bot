@@ -175,3 +175,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - User explicitly rejected feature/scope reduction. Keep every planned GOLD SCALPER function, validation, replay, analytics and UI work in the original plan; do not remove, disable, or defer features on the assumption of an MVP cut.
 - Acceleration is process-only: reuse already-passing exact-head CI evidence; avoid rerunning unchanged suites; work on independent research/code tasks in parallel where safe; make Cloudflare diagnosis the critical path; prepare deployment and smoke-test steps in advance; batch final verification once a blocking fix lands.
 - No code scope reduction is authorized. No deployment, remote D1 migration 0003, Pages publication, secrets modification or production/main/FadeHost change is authorized by this decision.
+
+
+## 2026-12-23 CI and execution-integrity checkpoint
+- PR #303 merged research-only at `e465a7b93a66bc2abe6914a8410d605902fa17bf`. It corrects the GOLD collector validation workflow push trigger from the retired `feature/gold-scalper-integrated` branch to `research/telegram-mini-app`. Exact-head GOLD collector validation run #51398460222 passed all steps.
+- PR #304 is open for a separate execution-integrity correction. A delayed Worker cycle could accept a quote within the 90-second receipt-age window while the M1 candle had already started before the simulated fill was recorded. The TP/SL resolver now uses the later of exchange quote time and recorded fill time when selecting the first eligible complete candle.
+- PR #304's first CI run exposed a replay fixture that assumed a candle could trigger after a quote timestamp even though the recorded fill was later. The fixture was corrected to require the next full candle after fill and a subsequent exit quote. Do not treat the first failed run as a production-code regression; rerun validation on the corrected PR head and review all exact-head checks before merge.
+- Runtime collector independently rejects exchange quotes older than 15 seconds at collection. The 90-second value is the stored-quote receipt-age guard in the paper-cycle; these are distinct freshness checks.
+- No Worker deployment, remote D1 migration 0003, Pages publication, secrets changes, main/FadeHost/production DB changes, private BingX API or real orders.
