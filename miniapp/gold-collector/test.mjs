@@ -43,9 +43,29 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000, high: "3999"}, {...valid, time: minute}], "1m", now), null, "invalid oldest candle must reject the entire window");
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute + 60_000}], "1m", now), null, "gapped window must reject");
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
-const health = await worker.fetch(new Request("https://collector.example/health"));
+const health = await worker.fetch(new Request("https://collector.example/health", {
+  headers: { Origin: "https://danil0555.github.io" }
+}));
 assert.equal(health.status, 200);
 assert.equal((await health.json()).mode, "scheduled-shadow-paper-only");
+assert.equal(health.headers.get("Access-Control-Allow-Origin"), "https://danil0555.github.io");
+const snapshotUnavailable = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  headers: { Origin: "https://danil0555.github.io" }
+}), {});
+assert.equal(snapshotUnavailable.status, 503, "read API must fail closed before D1 paper migration");
+const preflight = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  method: "OPTIONS", headers: { Origin: "https://danil0555.github.io" }
+}));
+assert.equal(preflight.status, 204);
+assert.equal(preflight.headers.get("Access-Control-Allow-Methods"), "GET, OPTIONS");
+const blockedOrigin = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  method: "OPTIONS", headers: { Origin: "https://evil.example" }
+}));
+assert.equal(blockedOrigin.status, 403);
+const writeAttempt = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  method: "POST", headers: { Origin: "https://danil0555.github.io" }
+}), {});
+assert.equal(writeAttempt.status, 404, "public API must not expose mutation methods");
 const missing = await worker.fetch(new Request("https://collector.example/"));
 assert.equal(missing.status, 404);
 console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
