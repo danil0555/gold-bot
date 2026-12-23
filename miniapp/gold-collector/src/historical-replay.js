@@ -4,6 +4,7 @@ import { buildForecastCandidate, resolveBarExit, MAX_HOLDING_MS, MAX_QUOTE_AGE_M
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const MODEL_VERSION = "gold-shadow-v1";
+const MAX_DECISION_DELAY_MS = 15_000;
 
 function num(value) { return Number(value); }
 function latestAt(rows, time) {
@@ -49,8 +50,18 @@ export function replayShadowHistory({
     .sort((a,b)=>num(a.decision_at ?? a.collected_at)-num(b.decision_at ?? b.collected_at));
   const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   const runRows = [...collectionRuns].sort((a,b)=>num(a.decision_at)-num(b.decision_at));
-  const quoteByRun = new Map();
+  const quoteByRun = new Map(), mappedQuoteTimes = new Set();
   for (const run of runRows) {
+    if (!run || typeof run.run_id !== "string" ||
+        !["success", "error"].includes(run.status) ||
+        !Number.isSafeInteger(num(run.started_at)) ||
+        !Number.isSafeInteger(num(run.completed_at)) ||
+        !Number.isSafeInteger(num(run.decision_at)) ||
+        num(run.completed_at) < num(run.started_at) ||
+        num(run.decision_at) < num(run.completed_at) ||
+        num(run.decision_at) - num(run.completed_at) > MAX_DECISION_DELAY_MS) {
+      throw new TypeError("replay collection run has an invalid decision timestamp");
+    }
     const matches = run.status === "success" ? quoteRows.filter(quote =>
       num(quote.collected_at) >= num(run.started_at) &&
       num(quote.collected_at) <= num(run.completed_at)) : [];
@@ -62,7 +73,15 @@ export function replayShadowHistory({
       num(quote.collected_at) <= num(run.completed_at))) {
       throw new TypeError("failed replay decision unexpectedly maps to a quote snapshot");
     }
-    if (matches.length) quoteByRun.set(run.run_id, matches[0]);
+    if (matches.length) {
+      const quoteAt = num(matches[0].collected_at);
+      if (mappedQuoteTimes.has(quoteAt)) throw new TypeError("replay quote is mapped to multiple collection runs");
+      mappedQuoteTimes.add(quoteAt);
+      quoteByRun.set(run.run_id, matches[0]);
+    }
+  }
+  if (mappedQuoteTimes.size !== quoteRows.length) {
+    throw new TypeError("replay quote snapshots do not reconcile to collection runs");
   }
 
   let balance = initialBalanceUsdt, active = null, lastQuote = null, lastSuccessfulDecisionAt = null;
