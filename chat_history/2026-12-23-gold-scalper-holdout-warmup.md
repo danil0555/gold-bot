@@ -24,3 +24,10 @@ The chronological holdout builder previously counted all candles closed before t
 
 ## Remaining blocker / next step
 The runner is ready for a normalized export, but actual research D1 data cannot be exported until the separately gated migration 0003 and deliberate Worker/D1 operations are approved. Do not apply migration or deploy. Next safe action: validate both CI runs, then improve export/import validation and report data-quality coverage; real OOS replay remains blocked pending approved data access.
+
+## CI follow-up
+- First collector run 51412775039 failed on a stale assertion regex only: the implementation returned the new, more specific rejection text; no runtime/test behavior failure was indicated.
+- Updated the assertion in commit `b24faa2f78cc16c414087591e288faf89c3730d2`.
+- Exact-head collector run 51412923824: SUCCESS. It includes holdout builder/CLI tests, collector tests, D1 schema/repository tests and deploy safety checks.
+- Mini App run 51412923672: in progress at checkpoint; no final result claimed yet.
+- Earlier Mini App run 51412775120 still relates to pre-correction code head `4749511482bacb32f9cb36aaf7a2123beeb71531`; it is not used as evidence for current exact code head.
