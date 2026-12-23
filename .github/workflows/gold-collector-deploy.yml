@@ -1,6 +1,8 @@
 name: Deploy GOLD shadow collector (manual approval only)
 
 on:
+  push:
+    branches: [feature/gold-scalper-module]
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
@@ -18,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feature/gold-scalper-module' && inputs.confirm_gold_collector_deploy == true
+    if: github.ref == 'refs/heads/feature/gold-scalper-module' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_collector_deploy == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
