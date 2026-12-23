@@ -235,3 +235,11 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Validation rerun #51431600733 (`ad64d5c`) is in progress; browser installation step is active, later browser/syntax/proxy/static checks are pending. No conclusion yet.
 - Static-only preview build #51431600813 for the same commit is queued. It is build-only unless the explicit `[publish-approved-gold-preview]` push gate is met.
 - The full Mini App/Worker publish workflow #51431644813 was skipped as expected (manual approval gate); collector deployment workflow #51431644768 was also skipped. No deployment has occurred.
+
+
+### Follow-up check — 2026-12-23 20:42 UTC
+- Exact-head validation run #51431600733 for code commit `ad64d5c0ab1214e5199e735f456e6f584206303d` completed SUCCESS. All steps passed: Chromium fixtures, mobile WebKit fixtures, frontend/Worker JS syntax, live read-only market proxy smoke test, static assets/API/security-boundary validation.
+- Static preview build #51431600813 for the same code SHA completed SUCCESS.
+- Current research branch HEAD before publication trigger: `1ea982420a96b836bfc9828293c96ed5a28b1375`.
+- Reviewed all three publication workflows. The dedicated `.github/workflows/gold-scalper-static-pages.yml` publishes only the static Mini App/GOLD files after the exact `[publish-approved-gold-preview]` push token and successful build. It explicitly excludes Worker and collector assets. The Worker deploy workflow requires a different token `[publish-approved-miniapp]` and only watches Worker source paths; the combined Mini App/Worker publisher requires its own separate token or manual boolean approval. Neither is activated by the static-preview token.
+- Next action: update only the existing session journal and index, using the static-preview token solely to trigger the dedicated static-only publication. Do not deploy Worker, migrate D1, change main/FadeHost, or enable exchange execution. After publication, verify Pages deployment and actual LONG/SHORT shadow UI.
