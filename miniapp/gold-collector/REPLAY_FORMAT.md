@@ -51,3 +51,19 @@ Every replay report includes a `costSensitivity` array with deterministic scenar
 - `STRESS_2X_FEE_3_TICKS`: combined conservative stress case.
 
 Each scenario reports gross PnL, fees, slippage, total costs, net PnL and net profit factor. These are deterministic what-if calculations over the same recorded fills; they do not model changed fills, order-book depth, spread widening, market impact, or path-dependent entry/exit changes. They are sensitivity checks, not independent historical performance evidence or a claim that any scenario matches actual exchange execution.
+
+
+## Offline data-quality diagnostics
+
+Run a separate diagnostics pass over the same fixture:
+
+```sh
+node miniapp/gold-collector/replay-data-quality.mjs < replay-fixture.json > replay-data-quality.json
+node miniapp/gold-collector/test-replay-data-quality.mjs
+```
+
+The report measures M1/M5 missing intervals, exchange-to-receipt timestamp lag, quote receipt spacing, spread in basis points and contract ticks, and provenance consistency. It does not repair, interpolate, or silently fill missing observations. A gap is reported with its adjacent timestamps; a missing provenance block remains UNVERIFIED/PARTIAL rather than being inferred from endpoint conventions.
+
+Optional top-level `provenance` has one entry for each of `candlesM1`, `candlesM5`, `quotes`, and `contractSpecs`. Each entry must carry `source`, `endpoint`, `symbol`, `captured_at`, `collector_version`, and `capture_id`; candle entries must additionally declare `price_basis` as `LAST_PRICE` or `MARK_PRICE`. Mixed symbols, sources, endpoints, or candle price bases are reported as conflicts. A LAST_PRICE candle source is explicitly not mark-price liquidation evidence.
+
+This diagnostic module is intentionally separate from replay eligibility and execution logic. It is not wired to the live collector, D1, Cloudflare Worker, or Mini App. A clean diagnostic report does not prove that the fixture is authentic; provenance fields must be populated from actual collection records, not typed in to make a report green.
