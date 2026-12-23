@@ -185,3 +185,9 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - All three exact-head CI workflows passed: GOLD collector #51399262350, read-only API #51399262060, Mini App prototype #51399261898. Chromium and mobile WebKit passed. The deployed-proxy live smoke test was skipped by workflow configuration, not passed.
 - Fix is now integrated in research branch: eligible TP/SL candle starts at or after max(exchange quote timestamp, recorded simulated fill time); delayed-cycle regression coverage and replay fixture corrections passed.
 - Full GOLD SCALPER scope remains intact; MVP scope cut is superseded. No deployment, remote D1 migration 0003, Pages, secrets, main/FadeHost/production DB, private API or real orders.
+
+
+### PR #305 completion and PR #306 statistics correction
+- PR #305 merged by squash at `8e515e97f02c0a1571cf7fe8667b17dd9ffde894`; all three exact-head CI workflows passed: collector #51399775047, read-only API #51399774992, Mini App prototype #51399774995 (Chromium + mobile WebKit).
+- Added D1 batch failure injection after the first statement and verified rollback of forecast, trade, account reservation and event journal. Test-only, research branch.
+- PR #306 opened for a statistical correctness issue: the previous aggregate API counted break-even closes as losses. New implementation exposes `breakeven` separately and computes win rate over decisive outcomes only. Exact-head workflows #51400016781, #51400017309 and #51400016792 are running; do not merge until all pass.
