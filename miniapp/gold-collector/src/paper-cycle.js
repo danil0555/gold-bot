@@ -184,7 +184,8 @@ export function calculatePaperCloseAccounting(trade, exitPrice, reason, closedAt
   const entryPrice = Number(trade.entry_price);
   const feeRate = Number(trade.taker_fee_rate);
   const precision = Number(trade.price_precision);
-  if (![contractSize, quantity, entryPrice, feeRate, precision, exitPrice, closedAt].every(Number.isFinite) ||
+  if (!["LONG", "SHORT"].includes(trade.side) ||
+      ![contractSize, quantity, entryPrice, feeRate, precision, exitPrice, closedAt].every(Number.isFinite) ||
       contractSize <= 0 || quantity <= 0 || entryPrice <= 0 || exitPrice <= 0 ||
       feeRate < 0 || !Number.isInteger(precision) || precision < 0 || precision > 12) {
     throw new TypeError("invalid_paper_close_accounting_input");
