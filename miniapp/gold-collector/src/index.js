@@ -47,10 +47,11 @@ function parseQuote(row, now) {
 function parseCandleWindow(data, interval, now) {
   const step = INTERVAL_MS[interval];
   if (!step || !Array.isArray(data) || data.length < 2) return null;
+  const ordered = [...data].sort((a, b) => Number(a?.time ?? a?.t) - Number(b?.time ?? b?.t));
   const candles = [];
   let previousTime = null;
-  for (let i = 0; i < data.length; i++) {
-    const row = data[i];
+  for (let i = 0; i < ordered.length; i++) {
+    const row = ordered[i];
     const time = Number(row?.time ?? row?.t);
     if (!Number.isFinite(time) || time <= 0 || time % step !== 0) return null;
     if (previousTime !== null && time - previousTime !== step) return null;
