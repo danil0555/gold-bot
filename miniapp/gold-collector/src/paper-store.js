@@ -105,14 +105,11 @@ export async function markPaperFilled(db, tradeId, execution) {
   const id = requiredText(tradeId, "tradeId");
   const entryPrice = finitePositive(execution?.entryPrice, "execution.entryPrice");
   const filledAt = finitePositive(execution?.filledAt, "execution.filledAt");
-  const side = execution.executionSide;
-  if (side !== "ASK" && side !== "BID") throw new TypeError("executionSide must be ASK or BID");
-  const quantity = finitePositive(execution.quantity, "execution.quantity");
   const statements = [
-    db.prepare("UPDATE paper_trades SET status = 'OPEN', filled_at = ?, entry_price = ?, entry_execution_side = ?, quantity = ? WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND filled_at IS NULL AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(filledAt, entryPrice, side, quantity, id, ACCOUNT_ID, id),
+    db.prepare("UPDATE paper_trades SET status = 'OPEN', filled_at = ?, entry_price = ?, entry_execution_side = CASE WHEN side = 'LONG' THEN 'ASK' ELSE 'BID' END, quantity = position_notional_usdt / ? WHERE trade_id = ? AND status = 'PENDING_ENTRY' AND filled_at IS NULL AND ? >= created_at AND ? < expires_at AND ? BETWEEN entry_min AND entry_max AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(filledAt, entryPrice, entryPrice, id, filledAt, filledAt, entryPrice, ACCOUNT_ID, id),
     db.prepare("UPDATE paper_accounts SET state_version = state_version + 1, updated_at = ? WHERE account_id = ? AND active_trade_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'OPEN')").bind(filledAt, ACCOUNT_ID, id, id),
     db.prepare("UPDATE paper_forecasts SET status = 'OPEN' WHERE forecast_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'OPEN')").bind(id, id),
-    db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'TRADE_FILLED', forecast_id, trade_id, ?, ? FROM paper_trades WHERE trade_id = ? AND status = 'OPEN'").bind(crypto.randomUUID(), "trade:" + id + ":filled", filledAt, JSON.stringify({ entryPrice, side, quantity }), id)
+    db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'TRADE_FILLED', forecast_id, trade_id, ?, ? FROM paper_trades WHERE trade_id = ? AND status = 'OPEN'").bind(crypto.randomUUID(), "trade:" + id + ":filled", filledAt, JSON.stringify({ entryPrice, filledAt }), id)
   ];
   const results = await db.batch(statements);
   if (!Number(results?.[0]?.meta?.changes ?? 0)) throw new Error("trade_not_pending_or_not_active");
@@ -132,10 +129,8 @@ export async function closePaperTradeInD1(db, tradeId, result) {
   if (Math.abs(result.netPnlUsdt - (result.grossPnlUsdt - result.costsUsdt)) > 1e-8) {
     throw new TypeError("net PnL must equal gross PnL minus costs");
   }
-  const exitSide = result.exitExecutionSide;
-  if (exitSide !== "BID" && exitSide !== "ASK") throw new TypeError("exitExecutionSide must be BID or ASK");
   const statements = [
-    db.prepare("UPDATE paper_trades SET status = 'CLOSED', closed_at = ?, exit_price = ?, exit_execution_side = ?, gross_pnl_usdt = ?, fees_usdt = ?, slippage_usdt = ?, costs_usdt = ?, net_pnl_usdt = ?, close_reason = ? WHERE trade_id = ? AND status = 'OPEN' AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(closedAt, exitPrice, exitSide, result.grossPnlUsdt, result.feesUsdt, result.slippageUsdt, result.costsUsdt, result.netPnlUsdt, result.reason || "TIME_EXIT", id, ACCOUNT_ID, id),
+    db.prepare("UPDATE paper_trades SET status = 'CLOSED', closed_at = ?, exit_price = ?, exit_execution_side = CASE WHEN side = 'LONG' THEN 'BID' ELSE 'ASK' END, gross_pnl_usdt = ?, fees_usdt = ?, slippage_usdt = ?, costs_usdt = ?, net_pnl_usdt = ?, close_reason = ? WHERE trade_id = ? AND status = 'OPEN' AND ? >= filled_at AND EXISTS (SELECT 1 FROM paper_accounts WHERE account_id = ? AND active_trade_id = ?)").bind(closedAt, exitPrice, result.grossPnlUsdt, result.feesUsdt, result.slippageUsdt, result.costsUsdt, result.netPnlUsdt, result.reason || "TIME_EXIT", id, closedAt, ACCOUNT_ID, id),
     db.prepare("UPDATE paper_accounts SET balance_usdt = balance_usdt + ?, active_trade_id = NULL, state_version = state_version + 1, updated_at = ? WHERE account_id = ? AND active_trade_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'CLOSED' AND closed_at = ?)").bind(result.netPnlUsdt, closedAt, ACCOUNT_ID, id, id, closedAt),
     db.prepare("UPDATE paper_forecasts SET status = 'CLOSED' WHERE forecast_id = ? AND EXISTS (SELECT 1 FROM paper_trades WHERE trade_id = ? AND status = 'CLOSED')").bind(id, id),
     db.prepare("INSERT OR IGNORE INTO paper_events (event_id, event_key, event_type, forecast_id, trade_id, occurred_at, payload_json) SELECT ?, ?, 'TRADE_CLOSED', forecast_id, trade_id, ?, ? FROM paper_trades WHERE trade_id = ? AND status = 'CLOSED'").bind(crypto.randomUUID(), "trade:" + id + ":closed", closedAt, JSON.stringify(result), id)
