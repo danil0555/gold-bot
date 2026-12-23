@@ -31,6 +31,7 @@ export function createDirectionalForecast({ candles, analysis, now, storage }) {
     return { ok:false, reason:"INSUFFICIENT_CLOSED_MARKET_DATA" };
   }
   const slot = forecastSlot(now);
+  if (now - slot > 30000) return { ok:false, reason:"MISSED_FORECAST_BOUNDARY" };
   const closed = candles.filter(validCandle).filter(c => c.time + 60000 <= slot).sort((a,b)=>a.time-b.time);
   if (closed.length < 55) return { ok:false, reason:"INSUFFICIENT_CLOSED_1M_CANDLES" };
   const closedAnalysis = analyze(closed);
