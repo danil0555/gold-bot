@@ -281,3 +281,16 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Implementation `fab79b7bea54b6938c6b053f64a6b7eeacbe91b5`; test/current branch head `21c1d03b61d9dfd0065d759c9ab727fbec05eaea`.
 - CI on implementation SHA: Collector `51420757452` queued; Mini App `51420758388` in progress. Exact-head test validation pending.
 - No live-trading, D1, deployment or production changes.
+
+
+## Replay end-of-window censoring disclosure — 2026-12-23
+- Audit found that pending entries and open positions at the end of a replay window were counted together as `openAtEnd`, while the report's final balance and closed-trade metrics did not explicitly disclose that these unresolved trades were excluded. This can make a short or truncated evaluation window look more complete than it is.
+- `src/historical-replay.js` now separately reports `pendingEntriesAtEnd`, `openPositionsAtEnd`, and `unresolvedTradesAtEnd`; it labels the balance basis as `realized_closed_trades_only` and leaves unrealized PnL explicitly unestimated (`null`). The limitations disclose right-censoring.
+- `src/holdout-report.js` now surfaces an `endOfWindow` block for each development/holdout window with pending/open/unresolved counts and a boolean `rightCensored` flag.
+- `test-historical-replay.mjs` now verifies pending-entry and open-position cases independently, including realized-only balance semantics.
+- Commits: replay implementation `c2861ad5f944ee1fea27ca21f3ae19f2bed21d3a`; holdout report `97a1de2279b2fd99f0ddd2a9238d7311ad9b2241`; regression tests / exact code head `06ce23643a2df4bbc2c65c428aa89a663881d2db`.
+- Exact-head Collector CI [51421748449](https://github.com/danil0555/gold-bot/actions/runs/51421748449) SUCCESS on `06ce23643a2df4bbc2c65c428aa89a663881d2db`.
+- Exact-head Mini App CI [51421748348](https://github.com/danil0555/gold-bot/actions/runs/51421748348) was still installing Chromium/WebKit at this checkpoint; no success claimed.
+- User-shared replay checksum provenance test commit `5b75893e950a3d8da9516e1e9c3c49ffa0da63a4` was independently confirmed to have both Collector CI [51417555684](https://github.com/danil0555/gold-bot/actions/runs/51417555684) and Mini App CI [51417555668](https://github.com/danil0555/gold-bot/actions/runs/51417555668) SUCCESS. Its deployment workflow was skipped by the approval gate.
+- No D1 migration/export, Worker deployment, Pages publication, secret change, production bot modification or real trading was performed.
+- Next: finish exact-head Mini App CI; then continue auditing replay end-of-window treatment and export coverage. Real-data holdout remains blocked on separately approved D1 migration/export.
