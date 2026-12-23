@@ -177,6 +177,7 @@ jobs:
           gold_js = (root / "gold/gold.js").read_text()
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
           assert all(x in gold_html for x in ['id="forecast-status"', 'id="forecast-total"', 'id="forecast-history"', 'id="forecast-gaps"'])
+          assert "ТОЛЬКО НАБЛЮДЕНИЕ" in gold_html and "не выставляет ордера" in gold_html
           assert (root / "gold/forecast-stream.js").exists() and "renderForecastStream()" in gold_js
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
           assert "mkdir -p _site/gold" in deploy and "forecast-stream.js _site/gold/" in deploy
