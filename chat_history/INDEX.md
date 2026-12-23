@@ -317,3 +317,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-24 — collector/D1 evidence and read-only export:** PR #330 merged at `255b6083276dff5677ab80ae1c2121d3ae29292e`; PR #331 merged at `0630a7e91e1970dd051051f806c8a14d0893c10d`. Added SELECT-only export guide `miniapp/gold-collector/READ_ONLY_EXPORT.md`. Collector validation #51467471908, static build #51467471945 and read-only API #51467472000 SUCCESS; browser run #51467471946 was still in progress at last check. Collector deployment remains unconfirmed; only D1 migrations 0001/0002 are remotely applied; no actual rows/fixture verified. Details in `2026-12-23-gold-scalper-autonomous-development.md`.
+
+
+- **Correction to 2026-12-24 D1 export checkpoint:** Earlier user-run SQL had already observed M1/M5 rows, no candle continuity gaps or duplicate keys, seven complete M5 windows without M1 aggregation mismatches, and three ~120-second quote gaps associated with `bingx_code_100410` collection errors. Rows did exist then; current row counts and immutable raw exports still need refresh. Do not describe the D1 as empty. See the correction section in the development log.
