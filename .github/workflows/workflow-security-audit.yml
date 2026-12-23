@@ -2,6 +2,10 @@ name: GitHub Actions security audit
 
 on:
   push:
+    branches: [main, security/fix-shellcheck-workflow-audit-20261223]
+    paths:
+      - ".github/workflows/**"
+  pull_request:
     branches: [main]
     paths:
       - ".github/workflows/**"
