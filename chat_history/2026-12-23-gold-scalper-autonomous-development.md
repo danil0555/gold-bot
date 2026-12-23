@@ -21,7 +21,8 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
   - Verifies account defaults, active-trade uniqueness, event-key idempotency and SQLite integrity.
 - Added miniapp/gold-collector/src/paper-store.js with D1 batch-based forecast creation, fill, NOT_FILLED, close and snapshot methods. Execution sides and quantity are derived by the server; insufficient balance is rejected; duplicate closes cannot apply P&L twice.
 - Extended migration 0003 with contract_specs and immutable contract-rule snapshots on each paper trade. The collector parses and persists public BingX contract size, quantity/price precision, minimum quantity/notional and maker/taker fee rates when complete. It continues market-data collection if optional contract metadata is incomplete; the repository blocks paper trade creation without required sizing and taker-fee specs.
-- Paper fill quantity is calculated server-side from 10 USDT notional, contract size and quantity precision, rounded down, and checked against min quantity/notional. The fill stores a separate default 15-minute timeout from actual fill time.
+- Paper fill quantity is calculated server-side from 10 USDT notional, contract size and quantity precision, rounded down, and checked against the trade's immutable min quantity/notional snapshot. The fill stores a separate default 15-minute timeout from actual fill time.
+- Added atomic expiry for pending entry windows. It marks the pending trade NOT_FILLED, clears the active-trade pointer and records an idempotent event without changing balance. Added Promise.all regression coverage to verify only one competing forecast creates a pending trade.
 - Added miniapp/gold-collector/test-paper-store.mjs, an integration suite using Node 22 node:sqlite to test real SQLite transaction behavior for the D1 repository.
 - Updated validation workflow and manual deploy preflight to syntax-check the repository and run both schema and repository tests.
 - Added implementation plan at planned_tasks/gold-scalper-autonomous-plan.md.
@@ -38,6 +39,8 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 - Run #82: https://github.com/danil0555/gold-bot/actions/runs/51353955036 — success at SHA 1f9bfedb6ae60413c0d8db1156bed84ae2ccb06a; added SHORT Bid/Ask integration coverage.
 - Run #86: https://github.com/danil0555/gold-bot/actions/runs/51354287237 — success at SHA 79d7c7599eeee39553e788e3362cd2dd45432ece; contract metadata parser and schema tests passed.
 - Run #94: https://github.com/danil0555/gold-bot/actions/runs/51354674087 — success at SHA 870f6b3024b3284b237a8bb09b0e0ef3fe87ed03; full schema and D1 repository tests passed after adding contract snapshots, quantity rounding and separate trade timeout.
+- Run #97: https://github.com/danil0555/gold-bot/actions/runs/51354842385 — success at SHA 5aecd2b53cdc0202591a119112c2a22922a3775a; pending-entry expiry and concurrent forecast test passed.
+- Run #98: failed only in a newly added min-quantity test because the fixture changed the live contract_specs row after the trade had already snapshotted its rules. The fixture was corrected to mutate the trade snapshot itself; run #99 was queued at the checkpoint.
 - Run #80's deploy workflow was skipped by the explicit manual-approval gate.
 
 ## Next
