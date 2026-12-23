@@ -48,6 +48,7 @@ jobs:
           node --check miniapp/app.js
           node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
+          node --check miniapp/gold/gold.js
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
