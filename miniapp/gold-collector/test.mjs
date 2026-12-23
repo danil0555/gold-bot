@@ -191,6 +191,16 @@ assert.equal(unauthorizedHistory.status, 401, "history export rejects an invalid
 const routedHistory = await worker.fetch(new Request("https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1", {
   headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + "a".repeat(32) }
 }), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
+const unauthenticatedHistory = await worker.fetch(new Request(
+  "https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1",
+  { headers: { Origin: "https://danil0555.github.io" } }
+), { GOLD_RESEARCH_DB: fakeHistoryDb, GOLD_HISTORY_EXPORT_TOKEN: "a".repeat(32) });
+assert.equal(unauthenticatedHistory.status, 401, "history export requires the dedicated bearer token");
+const unconfiguredHistory = await worker.fetch(new Request(
+  "https://collector.example/api/v1/history/export?from=1000&to=5000&limit=1",
+  { headers: { Origin: "https://danil0555.github.io", Authorization: "Bearer " + "a".repeat(32) } }
+), { GOLD_RESEARCH_DB: fakeHistoryDb });
+assert.equal(unconfiguredHistory.status, 503, "history export stays disabled without its secret");
 assert.equal(routedHistory.status, 200);
 assert.equal(routedHistory.headers.get("Access-Control-Allow-Origin"), "https://danil0555.github.io");
 assert.equal((await routedHistory.json()).service, "gold-scalper-history-export");
