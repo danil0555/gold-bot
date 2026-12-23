@@ -1,3 +1,4 @@
+// GOLD chart UX checkpoint: clean-by-default chart with OHLCV crosshair and compact mode.
 import {analyze} from "./engine.js";
 import {FORECAST_KEY,createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts} from "./forecast-stream.js";
 import {calculateShadowPerformance,DEFAULT_PERFORMANCE_CONFIG} from "./paper-performance.js";
