@@ -231,10 +231,14 @@ function validateCollectionRuns(rows, quotes, boundary) {
     if (!row || typeof row !== "object" || Array.isArray(row) ||
         typeof row.run_id !== "string" || !row.run_id.trim() ||
         !["success", "error"].includes(row.status) ||
-        ![row.started_at, row.completed_at, row.candles_seen, row.quotes_seen]
+        ![row.started_at, row.completed_at, row.candles_seen, row.quotes_seen,
+          row.contract_specs_seen, row.contract_specs_history_seen]
           .every(value => typeof value === "number" && Number.isSafeInteger(value)) ||
         row.started_at <= 0 || row.completed_at < row.started_at ||
         row.candles_seen < 0 || row.quotes_seen < 0 ||
+        ![0, 1].includes(row.contract_specs_seen) ||
+        ![0, 1].includes(row.contract_specs_history_seen) ||
+        row.contract_specs_history_seen > row.contract_specs_seen ||
         (row.error != null && typeof row.error !== "string")) {
       throw new TypeError("collection run source row is invalid");
     }
@@ -246,6 +250,7 @@ function validateCollectionRuns(rows, quotes, boundary) {
         throw new TypeError("successful collection run source counts are inconsistent");
       }
     } else if (row.candles_seen !== 0 || row.quotes_seen !== 0 ||
+               row.contract_specs_seen !== 0 || row.contract_specs_history_seen !== 0 ||
                typeof row.error !== "string" || !row.error.trim()) {
       throw new TypeError("failed collection run source counts are inconsistent");
     }
@@ -297,13 +302,17 @@ function validateCollectionRuns(rows, quotes, boundary) {
     return {
       totalRuns: selected.length,
       successfulRuns: selected.filter(run => run.status === "success").length,
-      failedRuns: selected.filter(run => run.status === "error").length
+      failedRuns: selected.filter(run => run.status === "error").length,
+      contractSpecsPersistedRuns: selected.filter(run => run.contract_specs_seen === 1).length,
+      contractSpecsHistoryPersistedRuns: selected.filter(run => run.contract_specs_history_seen === 1).length
     };
   };
   return {
     totalRuns: ordered.length,
     successfulRuns: ordered.filter(row => row.status === "success").length,
     failedRuns: ordered.filter(row => row.status === "error").length,
+    contractSpecsPersistedRuns: ordered.filter(row => row.contract_specs_seen === 1).length,
+    contractSpecsHistoryPersistedRuns: ordered.filter(row => row.contract_specs_history_seen === 1).length,
     reconciledQuoteSnapshots: matchedQuoteIds.size,
     maxRunStartGapMs,
     development: countWindow("development"),
