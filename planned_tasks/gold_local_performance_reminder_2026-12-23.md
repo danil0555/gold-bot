@@ -17,7 +17,7 @@ The requested feature is a small reminder/estimate only: “If I had followed ev
 - Notional per hypothetical position is deposit × margin allocation × leverage (50 USDT at defaults).
 - Position sizing is fixed against the initial deposit; no compounding. Every resolved directional forecast is treated as a completed hypothetical trade. Neutral forecasts and unresolved data gaps are excluded.
 - Result displays net USDT, return % of initial deposit, wins/losses, total estimated fees, trade count, pending count, position notional and maximum drawdown.
-- Settings are stored locally in browser localStorage. Forecast history is also local and currently capped at 200 rows.
+- Settings are stored locally in browser localStorage. Forecast history is also local and currently capped at 2,000 rows (about 6.9 days at one forecast per five minutes if the page remains open continuously).
 - The Pages static artifact allowlist includes the new calculation module; no test files or Worker source are published.
 
 ## Fee research (official BingX help center)
