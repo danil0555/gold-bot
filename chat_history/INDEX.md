@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-24 — replay handoff and current D1 export gate](2026-12-23-gold-scalper-autonomous-development.md): clarified that replay/data-quality tools are ready for real input; earlier M1/M5 rows were genuinely observed, but current D1 counts and fresh exports remain unverified. No Cloudflare connector is available; static-only Pages check #51467863304 succeeded while Worker/deploy jobs #51467863322 and #51467863241 were skipped. Next: obtain raw SELECT-only CSV exports, preserve provenance gaps, then run diagnostics and replay.
+
 - [2026-12-24 — replay cost sensitivity and GOLD margin checkpoint](2026-12-23-gold-scalper-autonomous-development.md): PR #326 adds six deterministic cost scenarios; PR #327 records official GOLD-specific MMR update/formula while numeric current tiers remain unverified. Exact-head checks passed; post-merge browser run was still in progress at checkpoint.
 
 - [2026-12-24 — GOLD-specific maintenance-margin notice](2026-12-23-gold-scalper-autonomous-development.md): BingX confirms NCCOGOLD2USDUSDT had MMR rules updated 2026-01-13 and documents formula/threshold, but no numeric current tier table is exposed. Exact current GOLD rate/maintenance amount remains unverified. PR #325 merged; PR #326 replay fee/slippage sensitivity awaits CI.
