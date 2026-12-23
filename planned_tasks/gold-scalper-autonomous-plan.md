@@ -397,7 +397,7 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Continue with quote-history gap/coverage thresholds and source schema semantics; do not infer real D1 source completeness without an approved export.
 
 
-- Follow-up CI triage: exact-head Collector runs exposed stale test expectations as stricter source-ledger and 90-second quote-gap guards were introduced. Updated fixtures to model source-ledger counts correctly and expect the quote-gap guard when sparse 120-second quote intervals are supplied. Latest code/test head `b1da5496978a11981171def2014d8673afa06835`; exact-head Collector CI `51429937991` queued at documentation time. Earlier failed runs were inspected from job logs; do not treat them as green. Continue only after this exact-head run completes.
+- Follow-up CI triage: exact-head Collector runs exposed stale test expectations as stricter source-ledger and 90-second quote-gap guards were introduced. Updated fixtures to model source-ledger counts correctly and expect the quote-gap guard when sparse 120-second quote intervals are supplied. That earlier b1da run was superseded by subsequent source-reconciliation and export-boundary fixes. Current export code/test SHA is `a3c186dffdd6f13bf6887e2751b44a24510cdb67`; exact-head Collector CI `51432450768` is queued, not yet verified.
 
 
 ## Holdout v3 source reconciliation and quote continuity — 2026-12-23
@@ -407,3 +407,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - D1 migration 0003 adds per-run `contract_specs_seen` and `contract_specs_history_seen` fields. The collector records them and the SQLite schema test verifies them. Migration 0003 remains unapplied remotely; no remote D1 operation was performed.
 - Exact-head Collector CI [51430306798](https://github.com/danil0555/gold-bot/actions/runs/51430306798) SUCCESS on `c86c7d6191e8f966c5470bfce4e7ba9f66bd7150`, including source reconciliation, replay tests, D1 migration/schema validation and deployment safety checks.
 - Real-data holdout is still blocked on a separately authorized consistent D1 export and migration. These checks establish export integrity, not profitability or statistical power.
+
+
+## Read-only D1 history export — 2026-12-23
+- Added a code-only `GET /api/v1/history/export` endpoint for the five normalized source streams: M1 candles, M5 candles, Bid/Ask quotes, contract-spec history, and collection-run ledger. It returns total counts, source counts, per-table cursors, page counts, and a range manifest.
+- Export is protected by a dedicated `GOLD_HISTORY_EXPORT_TOKEN` bearer secret (minimum 24 characters). No secret was created or changed; without it the endpoint returns 503 and remains disabled. No Worker deployment was performed.
+- Export reads are SELECT-only and use one D1 `batch()` so counts and rows within each page share a database snapshot. It limits each request to 90 days and 1,000 rows per table, requires the exclusive end to be at least five minutes old, and uses bounded source lookbacks so collection runs and quote/spec rows reconcile across the start boundary.
+- M1/M5 export includes warm-up bars whose close time reaches the source start and excludes bars not closed by the end boundary or persisted after that boundary. Collection runs must be completed before the end boundary. Quote/run pagination uses composite cursors to avoid skipping tied timestamps.
+- Added local migration `0004_history_export_indexes.sql` for quote persistence-time and collection-run keyset queries; added SQLite schema assertions. Migration 0004 is source-only and unapplied remotely. Migration 0003 is also still unapplied remotely.
+- Regression tests cover bearer-token gating, CORS preflight, invalid ranges, missing D1, read-only SQL, stable counts, pagination cursors, closed-bar boundaries, and source lookback. The exact-head Collector CI [51432450768](https://github.com/danil0555/gold-bot/actions/runs/51432450768) on code SHA `a3c186dffdd6f13bf6887e2751b44a24510cdb67` was queued at documentation time; do not mark it green until completed.
+- The CLI downloader that combines pages into a reproducible normalized JSON file is not yet implemented. Real-data holdout remains blocked on a separately approved remote migration/export and token setup. No D1 export, secret update, Worker deployment, private BingX account API, or exchange order has occurred.
+- Next: verify exact-head CI, implement/test the paginated CLI downloader with cross-page count and duplicate-key checks, then continue source coverage and independent holdout validation without applying remote changes.
