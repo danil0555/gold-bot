@@ -107,6 +107,32 @@ assert.ok(Math.abs(accounting.feesUsdt - 1.0025) < 1e-10);
 assert.ok(Math.abs(accounting.slippageUsdt - 0.01) < 1e-10);
 assert.ok(Math.abs(accounting.netPnlUsdt - 3.9875) < 1e-10);
 assert.equal(accounting.accountingModel, "linear_contract_one_tick_slippage_per_side");
+assert.equal(accounting.reason, "TP");
+for (const reason of ["TP", "SL", "TIME_EXIT", "DATA_GAP"]) {
+  const outcome = calculatePaperCloseAccounting({
+    side: "LONG", contract_size: 10, quantity: 0.05,
+    entry_price: 2000, taker_fee_rate: 0.0005, price_precision: 2
+  }, 2010, reason, slot + 60_000);
+  assert.equal(outcome.reason, reason, reason + " must be preserved in the accounting result");
+  assert.ok(Math.abs(outcome.netPnlUsdt -
+    (outcome.grossPnlUsdt - outcome.feesUsdt - outcome.slippageUsdt)) < 1e-10);
+}
+const lowFee = calculatePaperCloseAccounting({
+  side: "LONG", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0, price_precision: 2
+}, 2010, "TP", slot + 60_000);
+const standardFee = accounting;
+const highFee = calculatePaperCloseAccounting({
+  side: "LONG", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0.001, price_precision: 2
+}, 2010, "TP", slot + 60_000);
+assert.ok(lowFee.netPnlUsdt > standardFee.netPnlUsdt &&
+  standardFee.netPnlUsdt > highFee.netPnlUsdt,
+  "higher taker fees must monotonically reduce net PnL");
+assert.equal(lowFee.slippageUsdt, standardFee.slippageUsdt);
+assert.equal(standardFee.slippageUsdt, highFee.slippageUsdt,
+  "fee sensitivity must not silently change the separate provisional slippage assumption");
+
 
 const shortAccounting = calculatePaperCloseAccounting({
   side: "SHORT", contract_size: 10, quantity: 0.05,

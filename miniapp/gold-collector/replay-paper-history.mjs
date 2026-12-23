@@ -88,6 +88,19 @@ function continuousM5(rows, slot) {
   return closed.every((c, i, a) => i === 0 || Number(c.open_time) - Number(a[i - 1].open_time) === FIVE_MINUTES);
 }
 
+export function calculateNetProfitFactor(trades) {
+  if (!Array.isArray(trades)) throw new TypeError("closed trades must be an array");
+  const closed = trades.filter(trade => trade?.status === "CLOSED");
+  if (closed.some(trade => typeof trade.netPnlUsdt !== "number" || !Number.isFinite(trade.netPnlUsdt))) {
+    throw new TypeError("closed trade net PnL must be finite");
+  }
+  if (!closed.length) return null;
+  const profit = closed.reduce((sum, trade) => sum + Math.max(0, Number(trade.netPnlUsdt)), 0);
+  const loss = closed.reduce((sum, trade) => sum + Math.max(0, -Number(trade.netPnlUsdt)), 0);
+  // Undefined when there is no realized net loss; do not report Infinity.
+  return loss > 0 ? profit / loss : null;
+}
+
 export function replayGoldScalper(input) {
   const { end, specs } = validateReplayFixture(input);
   const m1 = input.candlesM1;
@@ -207,10 +220,6 @@ export function replayGoldScalper(input) {
   }
 
   const closed = trades.filter(t => t.status === "CLOSED");
-  const netWins = closed.filter(t => t.netPnlUsdt > 0);
-  const netLosses = closed.filter(t => t.netPnlUsdt < 0);
-  const netProfit = netWins.reduce((s,t)=>s+t.netPnlUsdt,0);
-  const netLoss = -netLosses.reduce((s,t)=>s+t.netPnlUsdt,0);
   return {
     schemaVersion: 1, symbol: SYMBOL, replayEnd: end,
     executionEvidence: "RECORDED_ONE_MINUTE_BID_ASK_SNAPSHOT_PROXY",
@@ -226,7 +235,7 @@ export function replayGoldScalper(input) {
     unresolvedTrades: trades.filter(t=>t.status==="OPEN_UNRESOLVED").length,
     pendingEntries: trades.filter(t=>t.status==="PENDING_UNRESOLVED").length,
     netPnlUsdt: closed.reduce((s,t)=>s+t.netPnlUsdt,0),
-    netProfitFactor: netLoss > 0 ? netProfit / netLoss : null,
+    netProfitFactor: calculateNetProfitFactor(closed),
     forecasts, trades
   };
 }
