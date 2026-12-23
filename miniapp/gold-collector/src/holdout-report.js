@@ -132,8 +132,10 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory, deci
     }
     return { quote, decisionAt };
   }).sort((a, b) => a.decisionAt - b.decisionAt);
-  const firstAt = orderedQuotes[0]?.decisionAt ?? 0;
-  const lastAt = orderedQuotes[orderedQuotes.length - 1]?.decisionAt ?? 0;
+  const firstDecisionAt = orderedQuotes[0]?.decisionAt ?? 0;
+  const lastDecisionAt = orderedQuotes[orderedQuotes.length - 1]?.decisionAt ?? 0;
+  const firstAt = Math.floor(firstDecisionAt / 60_000) * 60_000;
+  const lastAt = Math.floor(lastDecisionAt / 60_000) * 60_000;
   const inWindow = (rows, step) => rows
     .filter(row => row.symbol === SYMBOL)
     .map(row => ({ row, closeAt: Number(row.open_time) + step }))
