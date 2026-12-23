@@ -89,6 +89,7 @@ assert.equal(concurrentFill.filter(x => x.status === "fulfilled").length, 1, "on
 assert.equal(concurrentFill.filter(x => x.status === "rejected").length, 1, "duplicate concurrent fill must be rejected");
 const filledLong = concurrentFill.find(x => x.status === "fulfilled").value;
 assert.equal(filledLong.entry_execution_side, "ASK");
+assert.equal(filledLong.entry_observed_at, 1100, "exchange timestamp defaults to fill timestamp when not supplied");
 assert.equal(filledLong.quantity, 0.0049, "quantity must be rounded down to contract precision");
 assert.ok(Math.abs(filledLong.position_notional_usdt - 9.8245) < 1e-10,
   "trade must store actual notional after quantity precision rounding");
