@@ -100,3 +100,11 @@ node miniapp/gold-collector/run-historical-holdout.mjs \
 This runner does not fetch or export remote D1 data. Obtain a consistent, read-only export of candles, quotes and timestamped contract metadata only after the required D1 schema exists and the user has authorized the export. Keep the original export immutable and record its checksum alongside any report. Never tune the model on the holdout window.
 
 The CLI embeds a `provenance` object in each report with the exact input file's `inputSha256` (SHA-256 hex digest) and `inputBytes`. This binds the report to the original immutable export without adding nondeterministic wall-clock fields. Keep the original file; the checksum is not a substitute for retaining it.
+
+
+## Read-only preview publication
+
+- `.github/workflows/gold-scalper-preview-pages.yml` can publish the static root Mini App plus this branch's GOLD SCALPER UI to the existing GitHub Pages site.
+- Publication is explicitly gated: workflow dispatch requires `confirm_gold_scalper_preview=true` (default false), or a commit message must contain `[publish-approved-gold-preview]`.
+- This static-only workflow does not deploy a Worker, apply D1 migrations, or include collector source in the public artifact. The read-only market proxy is already validated separately; the server paper-ledger panel remains unavailable until the dedicated collector/D1 deployment is separately approved.
+- No real orders, private account API, leverage or exchange position access is involved.
