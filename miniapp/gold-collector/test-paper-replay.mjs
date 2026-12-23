@@ -104,11 +104,11 @@ const overlapCandles = [
   {open_time:slot+120_000,open:2016.1,high:2016.2,low:2016.0,close:2016.1,volume:202},
   {open_time:slot+180_000,open:2016.1,high:2016.2,low:2016.0,close:2016.1,volume:203},
   {open_time:slot+240_000,open:2016.1,high:2017.0,low:2016.0,close:2016.8,volume:204},
-  {open_time:slot+300_000,open:2016.8,high:2016.9,low:2016.6,close:2016.7,volume:205},
+  {open_time:slot+300_000,open:2016.8,high:2025,low:2016.6,close:2016.7,volume:205},
   {open_time:slot+360_000,open:2016.7,high:2016.9,low:2016.6,close:2016.8,volume:206}
 ];
 const overlapFixture = {
-  ...fixture, replayEnd:slot+420_000, candlesM1:overlapCandles,
+  ...fixture, replayEnd:slot+480_000, candlesM1:overlapCandles,
   candlesM5:[
     {open_time:slot-600_000,open:2015,high:2016,low:2014,close:2015.5,volume:500},
     {open_time:slot-300_000,open:2015.5,high:2017,low:2015,close:2016,volume:550},
@@ -117,7 +117,7 @@ const overlapFixture = {
   quotes:[
     {bid:2015.99,ask:2016.00,observed_at:slot+30_000,collected_at:slot+30_100},
     {bid:2015.99,ask:2016.00,observed_at:slot+240_000,collected_at:slot+240_100},
-    {bid:2016.49,ask:2016.50,observed_at:slot+330_000,collected_at:slot+330_100}
+    {bid:2016.49,ask:2016.50,observed_at:slot+390_000,collected_at:slot+390_100}
   ]
 };
 const overlap = replayGoldScalper(overlapFixture);
