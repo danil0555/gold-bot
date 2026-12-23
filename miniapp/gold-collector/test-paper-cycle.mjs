@@ -108,6 +108,18 @@ assert.ok(Math.abs(accounting.slippageUsdt - 0.01) < 1e-10);
 assert.ok(Math.abs(accounting.netPnlUsdt - 3.9875) < 1e-10);
 assert.equal(accounting.accountingModel, "linear_contract_one_tick_slippage_per_side");
 
+const shortAccounting = calculatePaperCloseAccounting({
+  side: "SHORT", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0.0005, price_precision: 2
+}, 1990, "TP", slot + 60_000);
+assert.equal(shortAccounting.grossPnlUsdt, 5);
+assert.ok(shortAccounting.netPnlUsdt > 0);
+assert.throws(() => calculatePaperCloseAccounting({
+  side: "SIDEWAYS", contract_size: 10, quantity: 0.05,
+  entry_price: 2000, taker_fee_rate: 0.0005, price_precision: 2
+}, 1990, "TP", slot + 60_000), /invalid_paper_close_accounting_input/);
+
+
 console.log("GOLD server-side paper-cycle tests passed.");
 
 import { runScheduledCycle } from "./src/index.js";
