@@ -47,7 +47,8 @@ export function replayShadowHistory({
   const quoteRows = quotes.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   let balance = initialBalanceUsdt, active = null, lastQuoteAt = null;
-  let maxBalance = balance, maxDrawdownUsdt = 0, grossWins = 0, grossLosses = 0;
+  let maxBalance = balance, realizedMaxDrawdownUsdt = 0;
+  let grossWins = 0, grossLosses = 0, netWins = 0, netLosses = 0;
   let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0, ambiguousBars = 0;
   const forecasts = [], trades = [], equity = [{ at: quoteRows[0]?.collected_at ?? null, balance }];
   const evaluatedM5 = new Set();
@@ -147,10 +148,12 @@ export function replayShadowHistory({
         closed.exitSource = exitSource;
         closed.exitExecutionSide = active.side === "LONG" ? "BID" : "ASK";
         balance = closed.balanceAfter;
-        if (closed.netPnlUsdt > 0) grossWins += closed.netPnlUsdt;
-        else if (closed.netPnlUsdt < 0) grossLosses += Math.abs(closed.netPnlUsdt);
+        if (closed.grossPnlUsdt > 0) grossWins += closed.grossPnlUsdt;
+        else if (closed.grossPnlUsdt < 0) grossLosses += Math.abs(closed.grossPnlUsdt);
+        if (closed.netPnlUsdt > 0) netWins += closed.netPnlUsdt;
+        else if (closed.netPnlUsdt < 0) netLosses += Math.abs(closed.netPnlUsdt);
         maxBalance = Math.max(maxBalance, balance);
-        maxDrawdownUsdt = Math.max(maxDrawdownUsdt, maxBalance - balance);
+        realizedMaxDrawdownUsdt = Math.max(realizedMaxDrawdownUsdt, maxBalance - balance);
         trades.push(closed);
         updateForecastStatus(active.id, "CLOSED", reason);
         equity.push({ at: now, balance });
@@ -256,7 +259,8 @@ export function replayShadowHistory({
       netPnlUsdt: balance - initialBalanceUsdt,
       winRatePct: closed.length ? wins / closed.length * 100 : null,
       profitFactor: grossLosses > 0 ? grossWins / grossLosses : null,
-      maxDrawdownUsdt,
+      netProfitFactor: netLosses > 0 ? netWins / netLosses : null,
+      realizedMaxDrawdownUsdt,
       averageNetPnlPerClosedTrade: closed.length
         ? closed.reduce((sum,t)=>sum+t.netPnlUsdt,0)/closed.length : null
     },
