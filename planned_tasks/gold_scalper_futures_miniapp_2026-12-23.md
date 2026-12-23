@@ -309,3 +309,11 @@
 - Добавлен workflow `.github/workflows/gold-collector-validation.yml`, который проверяет синтаксис/тесты, миграцию и отсутствие production references. Run `51202371801` запущен; следующий workflow fix commit также должен пройти exact-head validation.
 - Следующие действия после CI: проверить schema/SQL локально в CI; затем попросить пользователя создать отдельную D1 через Cloudflare Dashboard (один безопасный UI шаг), подставить ID, применить migration и только после явного подтверждения deploy создать Cron Worker. После deploy проверить первый run и реальные строки в D1.
 - Collector пока не создаёт прогнозы, paper trades или PnL и не обучает модель; сейчас это только честный сбор исходных реальных свечей. Следующий исследовательский этап — детерминированные shadow features/forecasts с неизменяемыми timestamp/model version и outcome evaluation по будущим свечам.
+
+
+### Dedicated Cloudflare D1 created — 2026-12-23
+- Пользователь создал отдельную Cloudflare D1 database `gold-scalper-research`, выбранный им Database ID: `8f2c116c-6342-4e90-b34f-70d162207d00`.
+- ID внесён в `miniapp/gold-collector/wrangler.toml` для binding `GOLD_RESEARCH_DB`; имя Worker: `gold-scalper-shadow-collector`; cron остаётся каждые 5 минут UTC.
+- Конфигурационный commit: `277888a272d509d0632a97119bcc3424a6b93745`.
+- Создание D1 само по себе не запускает сбор. Требуются применение migration `miniapp/gold-collector/migrations/0001_init.sql`, отдельная проверка/настройка deployment credentials и явный ручной deploy Worker. До успешного deploy и проверки записей в D1 сбор НЕ считается активным.
+- Перед deploy подтвердить, что база действительно создана в EU jurisdiction (а не только выбран регион размещения); если настройка не подтверждена, не заявлять EU residency.
