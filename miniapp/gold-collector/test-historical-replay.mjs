@@ -61,7 +61,8 @@ const ambiguousBar = {
 const neutralQuote = {
   ...secondQuote, observed_at: now + 119_000,
   collected_at: now + 120_000,
-  bid: last - 0.02, ask: last + 0.02
+  bid: entryCandidate.stopLoss - 0.08,
+  ask: entryCandidate.stopLoss - 0.04
 };
 const replay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
@@ -72,6 +73,7 @@ assert.equal(replay.counts.closedTrades, 1);
 assert.equal(replay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
 assert.equal(replay.trades[0].exitSource, "M1_BAR_SL_FIRST");
 assert.equal(replay.trades[0].exitExecutionSide, "BID");
+assert.equal(replay.trades[0].exitPrice, neutralQuote.bid, "ambiguous long stop uses the worse post-bar executable Bid");
 assert.equal(replay.counts.ambiguousBars, 1);
 assert.equal(replay.trades[0].entryExecutionSide, "ASK");
 assert.equal(replay.trades[0].status, "CLOSED");
@@ -95,4 +97,4 @@ assert.throws(() => replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
   contractSpecsHistory: [specs], initialBalanceUsdt: 5, positionNotionalUsdt: 10
 }), /replay account parameters are invalid/);
-console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, quote-side SL, fees/slippage, lifecycle updates and fail-closed fee metadata.");
+console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, SL-first ambiguous bar with conservative executable quote bound, fees/slippage, lifecycle updates and fail-closed fee metadata.");
