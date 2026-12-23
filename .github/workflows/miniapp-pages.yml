@@ -50,6 +50,15 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: miniapp/worker
           command: deploy
+      - name: Verify live GOLD contract and fresh 1m candles
+        run: |
+          set -euo pipefail
+          origin="https://danil0555.github.io"
+          base="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"
+          curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/contract" -o /tmp/gold-contract.json
+          node -e 'const x=require("/tmp/gold-contract.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || Number(x.status)!==1 || !String(x.display_name||"").toUpperCase().includes("GOLD")) { console.error("Live GOLD contract is not verified for the configured symbol"); process.exit(1); } console.log("Live GOLD contract verified: "+x.symbol);'
+          curl --retry 3 --retry-delay 2 --fail --silent --show-error -H "Origin: $origin" "$base/api/v1/gold/klines?interval=1m&limit=60" -o /tmp/gold-klines.json
+          node -e 'const x=require("/tmp/gold-klines.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || !Array.isArray(x.items) || x.items.length<55) { console.error("Live GOLD 1m candles are missing or insufficient"); process.exit(1); } console.log("Live GOLD 1m candles verified: "+x.items.length);'
 
   publish:
     needs: deploy_worker
