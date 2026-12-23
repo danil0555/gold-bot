@@ -71,7 +71,7 @@ const replay = replayShadowHistory({
 });
 assert.equal(replay.counts.closedTrades, 1);
 assert.equal(replay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
-assert.equal(replay.trades[0].exitSource, "M1_BAR_SL_FIRST");
+assert.equal(replay.trades[0].exitSource, "M1_BAR_SL_FIRST_CONSERVATIVE_QUOTE_BOUND");
 assert.equal(replay.trades[0].exitExecutionSide, "BID");
 assert.equal(replay.trades[0].exitPrice, neutralQuote.bid, "ambiguous long stop uses the worse post-bar executable Bid");
 assert.equal(replay.counts.ambiguousBars, 1);
