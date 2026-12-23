@@ -186,3 +186,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER post-merge verification](2026-12-23-gold-scalper-autonomous-development.md): PR #291 merged into `research/telegram-mini-app` at `b0753574410019756300d67dad4b54c47a12fe92`. Exact PR-head collector, read-only API and Mini App CI all passed. Cloudflare preview build for `67bedb0` failed and was not deployed; investigate logs. Remote D1 migration 0003 and Worker deployment remain unapproved/unconfirmed; no `main` or Pages changes.
+
+
+- [2026-12-23 — GOLD SCALPER autonomous continuation: PR #293/#295](2026-12-23-gold-scalper-autonomous-development.md): PR #293 merged research-only at `f1f461bd99537c3dddcc870e101aa84044758fa8`; Wrangler `[previews]` block added, but Cloudflare Preview still failed / Not deployed. PR #294 closed as stale duplicate. PR #295 merged research-only at `96b9ec8de14dd1ef7565a5b2f957ce9e07771a20`; exact-head Collector #51371675460, read-only API #51371675197 and Mini App #51371675384 all passed, including Chromium and mobile WebKit. PR #295 advances the paper lifecycle after collection errors while retaining stale-quote guards. Cloudflare Preview for PR #295 also failed / Not deployed; cause unknown pending logs. No remote D1 migration 0003, Worker deployment, Pages publication or `main` changes.
