@@ -148,7 +148,7 @@ jobs:
           assert all(x in gold_html for x in ['id="forecast-status"', 'id="forecast-total"', 'id="forecast-history"'])
           assert (root / "gold/forecast-stream.js").exists() and "renderForecastStream()" in gold_js
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
-          assert 'cp -R miniapp/gold _site/gold' in deploy
+          assert "mkdir -p _site/gold" in deploy and "forecast-stream.js _site/gold/" in deploy
           assert 'name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in html
           assert 'https://telegram.org/js/telegram-web-app.js?62' in html
           assert 'telegramApp.ready()' in js and 'telegramApp.expand()' in js
