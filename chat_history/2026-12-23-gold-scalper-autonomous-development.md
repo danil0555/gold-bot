@@ -437,3 +437,10 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - CSS commit: 36f4a5fd978995cf6ff186b3b3c363490d9d6db2; HTML asset-version commit: 1622ac781b2bf2b237aa4107cb68e010ba4ad09b. Current static preview build run #51460039705 is the exact-head validation; check its final result before publication.
 - The redesign is a CSS-only presentation overhaul plus cache invalidation; chart/data logic, read-only market proxy, experimental shadow forecasts, and server-ledger state were not changed. The current-price badge still means latest candle close, not a live tick.
 - User's ongoing request is to continue toward completion/publication. Once exact-head static build succeeds, this journal checkpoint authorizes only the isolated static GitHub Pages preview at https://danil0555.github.io/gold-bot/gold/. No Worker/collector deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+
+
+## 2026-12-24 — static redesign build gate
+- Exact current research-branch tree includes CSS/HTML redesign and both asset URLs at gold-scalper-5. CSS brace-balance check passed (16,296 chars; balanced braces).
+- Static Pages build #51460131010 SUCCESS on commit 823903377cd8671226cc703f950e0c6f149e0237: live contract/fresh M1 verification, static Mini App/GOLD assembly and artifact upload all passed. Publish job was skipped because the index commit did not carry the publication marker.
+- Browser validation #51460045426 for HTML/cache commit 1622ac781b2bf2b237aa4107cb68e010ba4ad09b was still installing Chromium/WebKit at the time of this checkpoint; do not claim its browser suites passed until the run completes.
+- The user explicitly requested continuation toward completion and publication. This checkpoint authorizes only static GitHub Pages publication of the validated read-only Mini App. The static workflow performs its own live contract/fresh-M1 gate before publishing. No Worker deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
