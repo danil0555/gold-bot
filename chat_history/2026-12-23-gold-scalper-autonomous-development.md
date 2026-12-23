@@ -511,3 +511,14 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Exact-head browser validation #51463885951 SUCCESS (Chromium + mobile WebKit); read-only API validation #51463885818 SUCCESS; static build #51463885812 SUCCESS (Pages publish skipped, as expected because this test-only change carries no publication marker). No visible UI change requires republishing.
 - No Worker/collector deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
 - Next safe review: harden local shadow forecast-history corruption/validation behavior without silently overwriting user history; then continue Mini App/mobile acceptance and paper-ledger accounting tests. The D1 negative-balance CHECK / adverse-loss rollback remains unresolved and must not be bypassed without an explicit margin/liquidation policy.
+
+
+## 2026-12-24 — PR #319 local forecast-history integrity hardening
+- PR #319: https://github.com/danil0555/gold-bot/pull/319 — `fix(gold): preserve corrupted shadow forecast history`.
+- Final tested head: `8c0fdaf81dbb0b0f31d6eb5d7ed3c6de3be3d6b9`; squash merge into `research/telegram-mini-app`: `0e416348b8fbd7d517e56b85d3531a934138ecde`.
+- `forecast-stream.js` now validates the complete persisted forecast row contract (side, Entry/TP/SL orientation, lifecycle fields, mode/execution labels, IDs and unique 5m slots). Malformed JSON, empty serialized data, unsupported shapes, invalid rows and duplicate IDs/slots fail closed with `INVALID_FORECAST_HISTORY`; create/resolve paths do not overwrite the original bytes.
+- `forecast-stream.test.mjs` adds regression coverage for malformed JSON, non-array payload, incomplete rows, inverted barriers and duplicate slots, asserting zero writes and preservation of the original journal.
+- Exact final-head Mini App validation #51464506880 SUCCESS: Chromium and mobile WebKit passed; JavaScript syntax and static/API/security checks passed. Live read-only proxy smoke was SKIPPED by workflow configuration and is not claimed as passed. Read-only API validation #51464506850 SUCCESS. Static build #51464506841 SUCCESS; Pages publish was skipped as expected (test-only change).
+- Documentation PR #318 merged at `964b0f8e3e928515ce49a8b8072268257b607de0`, recording PR #317's chart contract tests. Its static artifact build passed; publish job was skipped.
+- No static publication needed for PR #319 (no visible UI changes). No Worker/collector deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+- Next: continue local/server ledger accounting and replay/data-provenance tests; investigate D1 non-negative balance behavior and prepare an explicit margin/insolvency policy proposal without changing schema or runtime. Continue the full original feature scope; do not reduce it.
