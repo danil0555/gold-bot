@@ -98,3 +98,5 @@ node miniapp/gold-collector/run-historical-holdout.mjs \
 ```
 
 This runner does not fetch or export remote D1 data. Obtain a consistent, read-only export of candles, quotes and timestamped contract metadata only after the required D1 schema exists and the user has authorized the export. Keep the original export immutable and record its checksum alongside any report. Never tune the model on the holdout window.
+
+The CLI embeds a `provenance` object in each report with the exact input file's `inputSha256` (SHA-256 hex digest) and `inputBytes`. This binds the report to the original immutable export without adding nondeterministic wall-clock fields. Keep the original file; the checksum is not a substitute for retaining it.
