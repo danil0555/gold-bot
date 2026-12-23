@@ -33,14 +33,39 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
-  const warmupM1 = dataset.m1Candles.filter(row => row.symbol === SYMBOL &&
-    Number(row.open_time) + 60_000 <= boundary).length;
-  const warmupM5 = dataset.m5Candles.filter(row => row.symbol === SYMBOL &&
-    Number(row.open_time) + 300_000 <= boundary).length;
+  // Match the live engine's actual warm-up contract: the latest closed bars
+  // at the split must be valid, recent and consecutive, not merely 22 scattered rows.
+  function continuousWarmup(rows, step, maxAge) {
+    const eligible = rows.filter(row => row.symbol === SYMBOL &&
+      Number.isFinite(Number(row.open_time)) &&
+      Number(row.open_time) + step <= boundary &&
+      [row.open, row.high, row.low, row.close, row.volume].every(value =>
+        Number.isFinite(Number(value))) &&
+      Number(row.low) > 0 && Number(row.high) >= Number(row.low) &&
+      Number(row.close) > 0 && Number(row.volume) >= 0)
+      .sort((a, b) => Number(a.open_time) - Number(b.open_time));
+    if (!eligible.length) return 0;
+    const latest = eligible[eligible.length - 1];
+    const age = boundary - (Number(latest.open_time) + step);
+    if (age < -5000 || age > maxAge) return 0;
+    let count = 1;
+    for (let i = eligible.length - 1; i > 0; i--) {
+      if (Number(eligible[i].open_time) - Number(eligible[i - 1].open_time) !== step) break;
+      count++;
+    }
+    return count;
+  }
+  const warmupM1 = continuousWarmup(dataset.m1Candles, 60_000, 120_000);
+  const warmupM5 = continuousWarmup(dataset.m5Candles, 300_000, 360_000);
   const warmupSpecs = dataset.contractSpecsHistory.some(row =>
-    row.symbol === SYMBOL && Number(row.collected_at) <= boundary);
+    row.symbol === SYMBOL && Number.isFinite(Number(row.collected_at)) &&
+    Number(row.collected_at) <= boundary && Number(row.collected_at) >= boundary - 5 * 60_000 &&
+    Number.isFinite(Number(row.contract_size)) && Number(row.contract_size) > 0 &&
+    Number.isFinite(Number(row.taker_fee_rate)) && Number(row.taker_fee_rate) >= 0 &&
+    Number.isInteger(Number(row.price_precision)) &&
+    Number.isInteger(Number(row.quantity_precision)));
   if (warmupM1 < 22 || warmupM5 < 22 || !warmupSpecs) {
-    throw new RangeError("holdout boundary lacks 22 closed M1/M5 warm-up candles or prior contract metadata");
+    throw new RangeError("holdout boundary lacks 22 recent continuous closed M1/M5 warm-up candles or fresh valid contract metadata");
   }
   const replayInputs = {
     m1Candles: dataset.m1Candles,
