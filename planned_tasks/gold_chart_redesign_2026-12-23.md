@@ -1,34 +1,40 @@
-# GOLD SCALPER — chart usability redesign
+# GOLD SCALPER — chart usability and market-map redesign
 
-Date: 2026-12-23 13:08 Europe/Moscow  
+Date: 2026-12-23 13:40 Europe/Moscow  
 Branch: `feature/gold-chart-redesign`  
-Base: `research/telegram-mini-app` at merge `a92a14a9cd17731f7aa86acd8847e6adc1e717f4`
+PR: https://github.com/danil0555/gold-bot/pull/284  
+Base: `research/telegram-mini-app` at `a92a14a9cd17731f7aa86acd8847e6adc1e717f4`
 
 ## User goal
-Make the GOLD chart clear, visually polished and useful for manual trade review on a phone. The chart may be collapsed when not needed; it must not imply that a forecast is an executed order.
+Create an attractive, understandable, mobile-friendly chart that looks like a trader's technical-analysis workspace. Show support/resistance, trendlines, market structure and a clearly hypothetical bot scenario. Keep it read-only and easy to toggle.
 
 ## Implemented in PR #284
-- Reworked Canvas chart defaults: candles + volume + support/resistance; EMA, VWAP and market-structure overlays are off by default to reduce clutter.
-- Added readable price and time axes, a current-price reference line and distinct support/resistance levels.
-- Added pointer crosshair with timestamp and OHLCV tooltip.
-- Added zoom in/out/reset, compact collapse/expand and retained fullscreen mode.
-- Added Chromium/WebKit browser smoke assertions for chart controls, tooltip values, collapse/expand and fullscreen.
+- Native Canvas candles, volume, readable price/time axes, current-price line, OHLCV crosshair, zoom, collapse and fullscreen.
+- Swing-pivot clustering for support/resistance zones, with touch counts and qualitative strength labels; the old simple range-extreme S/R is no longer the rendered level source.
+- Market structure labels HH/HL/LH/LL and a BOS/CHoCH marker only on a candle that crosses the latest confirmed swing level.
+- Optional trendlines from the last two confirmed swing highs/lows.
+- Optional ATR-scaled LONG/SHORT scenario only when the composite technical score passes a threshold; displays reference/entry band, illustrative direction path, target and invalidation.
+- Scenario summary panel, explicit caveat text, mobile-friendly controls. EMA/VWAP are optional and off by default to keep the default view uncluttered.
+- Engine unit tests cover zone geometry, swing trendline geometry, scenario threshold and no uncalibrated probability/signal. Browser smoke checks market-map controls, scenario summary, trendline toggle, crosshair, zoom, collapse and fullscreen.
+- Browser candle fixture now has oscillation plus drift so the smoke test exercises actual swing pivots and trendlines, not only a monotonic series.
 
-## Exact-head validation
-- Head: `c3c5e3ec08991ef82d1d82890883e6c42b3cab1b`.
-- Mini App validation run #51305593279: SUCCESS.
-- Chromium: success; mobile WebKit: success; JavaScript syntax: success; live read-only market proxy smoke: success; static/API/security checks: success.
-- Run: https://github.com/danil0555/gold-bot/actions/runs/51305593279
-- PR: https://github.com/danil0555/gold-bot/pull/284 (Draft; not merged, not published).
+## Validation checkpoint
+- Exact head: `47bbdea12c2ae7ed824b237d6b381b88ce3d1b09`.
+- Mini App validation run #51311864448: IN PROGRESS at 13:40 Moscow. Browser engines and static/security checks have not yet been confirmed on this expanded head.
+- Earlier UX-only head `abd8678a3b2bb1254610af03af45081d090d8b35` passed run #51309961032, but that run does not validate the expanded market-map code.
+- Do not merge until run #51311864448 (or a later exact-head run) completes successfully and its jobs are inspected.
+- PR #284 remains Draft and not merged. No Pages publish has been initiated.
 
-## Boundaries and limitations
-- No production runtime, DB/schema, strategies, risk settings, credentials, account access or order APIs changed.
-- The chart remains a read-only visualization. No automated entry recommendation is presented.
-- Manual Entry/SL/TP planning overlay is a possible next increment, but should be added only after live GOLD contract and candle feed are confirmed and must remain a user-entered plan, not an order.
-- Page collapse is available; chart data continues to refresh in the background while the page is open.
-- The current canvas uses native drawing rather than a heavy chart dependency; verify touch ergonomics and legibility on the user's actual iPhone before considering further complexity.
+## Boundaries and caveats
+- Public read-only market data only; no BingX account connection, private credentials, order endpoints or order placement.
+- No production runtime, DB/schema, Strategy A/B, risk/leverage, FadeHost or real-trading changes.
+- Support/resistance touch counts are descriptive, not probabilities. BOS/CHoCH is a rule-based annotation, not proof of a valid breakout.
+- The projected path is an ATR-scaled research visualization, not a calibrated forecast, validated strategy, recommendation or profitability evidence. It can be absent when the composite score is weak.
+- The chart uses closed candle history and swing pivots require right-side confirmation. It is not a tick-level or intrabar prediction.
+- Keep Pages publication behind the existing explicit manual approval workflow. The Pages allowlist must continue to exclude Worker source and tests.
 
 ## Next
-1. Keep PR #284 isolated until exact-head CI and diff are rechecked after documentation update.
-2. Do not publish automatically; Pages release remains manual-approval only.
-3. After the user reviews the visual change on iPhone, consider user-controlled Entry/SL/TP guide lines and risk/reward display, only on verified live data.
+1. Inspect exact-head CI #51311864448. Fix any engine, browser, mobile or static/security failures and rerun on the resulting exact SHA.
+2. Review the final PR diff and confirm no Worker source, account integration or order API changes.
+3. Only after exact-head CI passes, consider merging to `research/telegram-mini-app`; do not publish Pages without the separate manual approval.
+4. After the user checks it on iPhone, tune density/labels if necessary.
