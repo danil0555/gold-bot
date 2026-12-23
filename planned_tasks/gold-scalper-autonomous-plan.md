@@ -368,3 +368,12 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - The existing combined publication workflow's `publish` and `deploy_worker` jobs were skipped. Dedicated collector deployment remains skipped. No Worker deployment, D1 migration, secrets, private account API, or real trading was performed.
 - Current demo is observation-only: public market data, local analysis and browser-local shadow forecasts. Persistent server ledger/virtual trade history is not yet available; planned balance is not an active balance.
 - Next work: continue normalized dataset/source-count and candle/quote/contract coverage audit; real-data holdout remains gated on a separately approved D1 export/migration.
+
+
+
+## Strict normalized JSON numeric types — 2026-12-23
+- Follow-up dataset audit found that the normalized holdout validator coerced numeric strings with `Number(...)`, despite the documented export contract requiring JSON numbers. This could accept a non-canonical or malformed export and make source provenance ambiguous.
+- Target-symbol M1/M5 candle, quote and contract metadata fields now require actual finite JSON numbers; timestamps must remain safe-integer milliseconds. Optional maker fee metadata is also rejected when non-numeric or negative.
+- Added regression tests for numeric-string candle and quote fields and negative maker fee metadata.
+- Collector CI [51427764565](https://github.com/danil0555/gold-bot/actions/runs/51427764565) SUCCESS on exact code/test head `43e2f0f7a711c52a09ad9c083fe1279ce85816ba`. Static preview artifact build [51427764531](https://github.com/danil0555/gold-bot/actions/runs/51427764531) SUCCESS; deployment skipped. Mini App CI [51427764642](https://github.com/danil0555/gold-bot/actions/runs/51427764642) remained in browser dependency installation at documentation time.
+- Next: reconcile normalized export rows with collection-run source records and assess quote/candle gap gating. Remote D1 source counts remain unverified until separately approved export.
