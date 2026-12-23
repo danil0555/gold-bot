@@ -1,6 +1,6 @@
 // Deterministic historical replay of the isolated GOLD SCALPER shadow rules.
 // Uses only stored one-minute Bid/Ask snapshots; it is not tick-level execution proof.
-import { buildForecastCandidate, MAX_HOLDING_MS, MAX_QUOTE_AGE_MS } from "./shadow-engine.js";
+import { buildForecastCandidate, resolveBarExit, MAX_HOLDING_MS, MAX_QUOTE_AGE_MS } from "./shadow-engine.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const MODEL_VERSION = "gold-shadow-v1";
@@ -48,7 +48,7 @@ export function replayShadowHistory({
   const specsRows = contractSpecsHistory.filter(row => row.symbol === SYMBOL).sort((a,b)=>num(a.collected_at)-num(b.collected_at));
   let balance = initialBalanceUsdt, active = null, lastQuoteAt = null;
   let maxBalance = balance, maxDrawdownUsdt = 0, grossWins = 0, grossLosses = 0;
-  let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0;
+  let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0, ambiguousBars = 0;
   const forecasts = [], trades = [], equity = [{ at: quoteRows[0]?.collected_at ?? null, balance }];
   const evaluatedM5 = new Set();
   const updateForecastStatus = (id, status, reason = null) => {
@@ -108,18 +108,39 @@ export function replayShadowHistory({
         }
       }
     } else if (active?.status === "OPEN") {
-      const exitPrice = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
-      let reason = null;
-      if (active.side === "LONG") {
-        if (exitPrice <= active.stopLoss) reason = "SL";
-        else if (exitPrice >= active.takeProfit) reason = "TP";
-      } else {
-        if (exitPrice >= active.stopLoss) reason = "SL";
-        else if (exitPrice <= active.takeProfit) reason = "TP";
+      let exitPrice = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
+      let reason = null, exitSource = "QUOTE_SNAPSHOT";
+      const lastClosedBar = [...m1].reverse().find(bar =>
+        num(bar.open_time) >= active.entryAt && num(bar.open_time) + 60_000 <= now);
+      if (lastClosedBar) {
+        const bothTouched = active.side === "LONG"
+          ? num(lastClosedBar.low) <= active.stopLoss && num(lastClosedBar.high) >= active.takeProfit
+          : num(lastClosedBar.high) >= active.stopLoss && num(lastClosedBar.low) <= active.takeProfit;
+        if (bothTouched) {
+          const conservative = resolveBarExit(active.side, active.entryPrice,
+            active.takeProfit, active.stopLoss, lastClosedBar);
+          if (conservative?.reason === "SL") {
+            reason = "SL_AMBIGUOUS_BAR";
+            exitPrice = active.stopLoss;
+            exitSource = "M1_BAR_SL_FIRST";
+            ambiguousBars++;
+          }
+        }
+      }
+      if (!reason) {
+        if (active.side === "LONG") {
+          if (exitPrice <= active.stopLoss) reason = "SL";
+          else if (exitPrice >= active.takeProfit) reason = "TP";
+        } else {
+          if (exitPrice >= active.stopLoss) reason = "SL";
+          else if (exitPrice <= active.takeProfit) reason = "TP";
+        }
       }
       if (!reason && now >= active.timeoutAt) reason = "TIME_EXIT";
       if (reason) {
         const closed = closeTrade(active, quote, now, reason, exitPrice, balance);
+        closed.exitSource = exitSource;
+        closed.exitExecutionSide = active.side === "LONG" ? "BID" : "ASK";
         balance = closed.balanceAfter;
         if (closed.netPnlUsdt > 0) grossWins += closed.netPnlUsdt;
         else if (closed.netPnlUsdt < 0) grossLosses += Math.abs(closed.netPnlUsdt);
@@ -220,7 +241,7 @@ export function replayShadowHistory({
       filledTrades: trades.filter(t => ["OPEN","CLOSED"].includes(t.status)).length,
       closedTrades: closed.length, wins, losses,
       openAtEnd: trades.filter(t => t.status === "OPEN" || t.status === "PENDING_ENTRY").length,
-      staleQuotes, quoteGapsOver90s
+      staleQuotes, quoteGapsOver90s, ambiguousBars
     },
     performance: {
       initialBalanceUsdt: initialBalanceUsdt,
@@ -236,6 +257,7 @@ export function replayShadowHistory({
     limitations: [
       "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
       "A trade is filled only when a stored executable Ask/Bid snapshot enters its forecast entry zone.",
+      "If a single closed M1 bar spans both TP and SL, replay resolves SL-first at the stop level; that bar-level exit is an estimate, not a tick-verified fill.",
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
       "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
       "This replay is research evidence only and does not establish profitability."
