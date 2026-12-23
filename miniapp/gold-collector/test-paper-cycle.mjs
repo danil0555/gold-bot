@@ -21,7 +21,7 @@ const quote = {
   observed_at: slot + 400, collected_at: slot + 500
 };
 const specs = {
-  contract_size: 10, quantity_precision: 3, price_precision: 2,
+  contract_size: 1, quantity_precision: 3, price_precision: 2,
   taker_fee_rate: 0.0005, min_quantity: 0.001, min_notional_usdt: 5, collected_at: slot
 };
 
@@ -42,6 +42,9 @@ assert.ok([5, 7, 10, 15].includes(forecast.payload.horizonMinutes));
 assert.equal(buildPaperForecast(candles.slice(0, 40), slot, quote, specs), null);
 assert.equal(buildPaperForecast(candles, slot, {...quote, collected_at: slot - 100_000}, specs).tradeAllowed, false);
 assert.equal(buildPaperForecast(candles, slot, quote, {...specs, taker_fee_rate: null}).tradeAllowed, false);
+const minimumBlocked = buildPaperForecast(candles, slot, quote, {...specs, min_notional_usdt: 20});
+assert.equal(minimumBlocked.tradeAllowed, false);
+assert.equal(minimumBlocked.noTradeReason, "POSITION_BELOW_CONTRACT_MINIMUM");
 
 const active = {
   side: "LONG", filled_at: slot, stop_loss: 1998, take_profit: 2020
