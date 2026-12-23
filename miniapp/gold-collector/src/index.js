@@ -1,5 +1,6 @@
 import { runShadowEngine } from "./shadow-engine.js";
 import { getPaperSnapshot } from "./paper-store.js";
+import { fetchBingx } from "./bingx-client.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
@@ -12,17 +13,7 @@ const MAX_QUOTE_AGE_MS = 15_000;
 function response(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders } });
 }
-async function bingx(url) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
-    if (!res.ok) throw new Error("bingx_http_" + res.status);
-    const body = await res.json();
-    if (String(body.code) !== "0") throw new Error("bingx_code_" + String(body.code));
-    return body.data;
-  } finally { clearTimeout(timeout); }
-}
+const bingx = fetchBingx;
 function parseCandle(row, interval, now) {
   const intervalMs = INTERVAL_MS[interval];
   if (!intervalMs) return null;
