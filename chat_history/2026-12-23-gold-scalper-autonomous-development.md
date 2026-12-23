@@ -28,6 +28,7 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 - Added implementation plan at planned_tasks/gold-scalper-autonomous-plan.md.
 
 ## Safety / deployment
+- Added a collector guard that checks whether contract_specs exists before writing the optional metadata row. This protects the already-running public candle/quote collector until the remote D1 migration is explicitly applied.
 - No remote D1 migration was applied.
 - The protected deployment workflow was skipped by its approval gate; no deliberate manual deployment was triggered. Cloudflare Builds may still auto-build the configured branch, but the new repository module is not imported by the live collector yet.
 - No Pages publication or production changes.
@@ -40,6 +41,7 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 - Run #86: https://github.com/danil0555/gold-bot/actions/runs/51354287237 — success at SHA 79d7c7599eeee39553e788e3362cd2dd45432ece; contract metadata parser and schema tests passed.
 - Run #94: https://github.com/danil0555/gold-bot/actions/runs/51354674087 — success at SHA 870f6b3024b3284b237a8bb09b0e0ef3fe87ed03; full schema and D1 repository tests passed after adding contract snapshots, quantity rounding and separate trade timeout.
 - Run #97: https://github.com/danil0555/gold-bot/actions/runs/51354842385 — success at SHA 5aecd2b53cdc0202591a119112c2a22922a3775a; pending-entry expiry and concurrent forecast test passed.
+- Run #99: https://github.com/danil0555/gold-bot/actions/runs/51354987050 — success at SHA 4a0fe4ed66862d24489db9f6b995ce39b283dac0; minimum-quantity rejection against immutable trade contract snapshot passed.
 - Run #98: failed only in a newly added min-quantity test because the fixture changed the live contract_specs row after the trade had already snapshotted its rules. The fixture was corrected to mutate the trade snapshot itself; run #99 was queued at the checkpoint.
 - Run #80's deploy workflow was skipped by the explicit manual-approval gate.
 
