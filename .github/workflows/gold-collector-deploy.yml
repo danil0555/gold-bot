@@ -34,7 +34,10 @@ jobs:
           node miniapp/gold-collector/test.mjs
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
-          ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
+          if grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml; then
+            echo "::error::Replace placeholder D1 configuration before deployment"
+            exit 1
+          fi
           grep -q 'crons = \["\* \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
 
       - name: Require Cloudflare credentials without printing them
@@ -96,7 +99,7 @@ jobs:
 
       - name: Verify collector health endpoint
         run: |
-          for attempt in 1 2 3 4 5; do
+          for _ in 1 2 3 4 5; do
             if curl --fail --silent --show-error https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health; then
               exit 0
             fi
