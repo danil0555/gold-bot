@@ -271,3 +271,10 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - The existing combined publication workflow's `publish` and `deploy_worker` jobs were skipped. Dedicated collector deployment remains skipped. No Worker deployment, D1 migration, secrets, private account API, or real trading was performed.
 - Current demo is observation-only: public market data, local analysis and browser-local shadow forecasts. Persistent server ledger/virtual trade history is not yet available; planned balance is not an active balance.
 - Next work: continue normalized dataset/source-count and candle/quote/contract coverage audit; real-data holdout remains gated on a separately approved D1 export/migration.
+
+
+## Replay data-quality diagnostics — 2026-12-24
+- Merged PR #329 adds offline M1/M5 gap, quote lag/receipt spacing, spread and provenance diagnostics. Collector CI #51467028526 and read-only API validation #51467028569 passed.
+- Next priority is not more synthetic fixtures: locate/inspect an actual immutable collector export and map each field to source endpoint, symbol, price basis, capture ID, collector version and timestamp.
+- Run the new diagnostics on real data only after provenance is traceable. Keep LAST_PRICE candles separate from MARK_PRICE liquidation evidence.
+- No D1 migration 0004, remote DB changes, collector Worker/Cron deployment, paper-cycle activation or real trading authorized.
