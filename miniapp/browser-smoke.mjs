@@ -62,7 +62,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     payload={source:"BingX contract fixture",observed_at:new Date().toISOString(),symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:"1"};
   }else if(url.pathname==="/api/v1/gold/klines"){
     const interval=url.searchParams.get("interval")||"1m",ms=interval==="5m"?300000:interval==="15m"?900000:60000,count=240;
-    const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
+    const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08+Math.sin(i*.22)*1.1,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date().toISOString(),items};
   }else if(url.pathname==="/api/v1/gold/quote"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",bid:3999.9,ask:4000.1,bid_size:2,ask_size:3,quote_age_ms:100,max_age_ms:10000,exchange_timestamp:now,observed_at:new Date().toISOString()};
@@ -142,6 +142,24 @@ try{
     if(!price||price==="—")throw new Error("GOLD module did not render fixture price");
     const canvasSize=await page.locator("#chart").evaluate(el=>({width:el.width,height:el.height}));
     if(canvasSize.width<300||canvasSize.height<250)throw new Error("GOLD canvas has invalid dimensions: "+JSON.stringify(canvasSize));
+    for(const id of ["market-structure","market-event","scenario-summary"])if(!(await page.locator("#"+id).count()))throw new Error("GOLD market map element is missing: "+id);
+    for(const layer of ["levels","structure","scenario"])if(!(await page.locator(`[data-layer="${layer}"]`).isChecked()))throw new Error("GOLD default market overlay is not enabled: "+layer);
+    const scenarioText=await page.locator("#scenario-summary").textContent();if(!scenarioText)throw new Error("GOLD scenario explanation is empty");
+    const chartActions=await page.locator("#chart-zoom-in,#chart-zoom-out,#chart-reset,#chart-collapse").count();
+    if(chartActions!==4)throw new Error("GOLD chart controls are incomplete: "+chartActions);
+    await page.locator("#chart-zoom-in").click();
+    await page.locator("#chart-zoom-out").click();
+    await page.locator("#chart-reset").click();
+    await page.locator("#chart").dispatchEvent("pointermove",{clientX:195,clientY:150,pointerId:1,pointerType:"mouse"});
+    await page.waitForFunction(()=>document.querySelector("#chart-tooltip")&&!document.querySelector("#chart-tooltip").hidden,null,{timeout:3000});
+    const tooltip=await page.locator("#chart-tooltip").textContent();
+    if(!tooltip?.includes("O ")||!tooltip.includes("H ")||!tooltip.includes("L ")||!tooltip.includes("C "))throw new Error("GOLD crosshair tooltip lacks OHLC values: "+tooltip);
+    await page.locator("#chart").dispatchEvent("pointerleave");
+    await page.locator("#chart-collapse").click();
+    await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("chart-collapsed"),null,{timeout:3000});
+    await page.locator("#chart-collapse").click();
+    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("chart-collapsed"),null,{timeout:3000});
+    await page.locator('[data-layer="trendlines"]').check();
     await page.locator('[data-layer="ema50"]').check();
     await page.locator("#fullscreen").click();
     await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
@@ -167,7 +185,8 @@ try{
     if(!(await page.locator("#paper-return").textContent()).includes("-0.60%"))throw new Error("GOLD local PnL did not calculate return against deposit");
     if((await page.locator("#paper-wl").textContent())!=="1 / 1")throw new Error("GOLD local PnL did not exclude neutral/data-gap forecasts correctly");
     await page.locator("#paper-margin").fill("5");
-    await page.waitForFunction(()=>document.querySelector("#paper-return")?.textContent.includes("-0.30%"),null,{timeout:3000});
+    await page.locator("#paper-margin").dispatchEvent("change");
+    await page.waitForFunction(()=>document.querySelector("#paper-margin")?.value==="5"&&document.querySelector("#paper-return")?.textContent.includes("-0.30%"),null,{timeout:5000});
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }

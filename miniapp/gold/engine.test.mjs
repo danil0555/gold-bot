@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {ema,atr,sessionVwap,pivotLevels,swingStructure,analyze} from "./engine.js";
+import {ema,atr,sessionVwap,pivotLevels,swingStructure,marketMap,buildScenario,analyze} from "./engine.js";
 const closes=Array.from({length:80},(_,i)=>100+i*.2);
 const candles=closes.map((close,i)=>({time:i*60000,open:close-.1,high:close+.4,low:close-.4,close,volume:100+i}));
 assert.equal(ema(closes,9).length,80);
@@ -11,10 +11,21 @@ assert.equal(sessionVwap(candles).length,80);
 assert.ok(sessionVwap(candles).at(-1)>0);
 assert.ok(pivotLevels(candles,20).resistance>=pivotLevels(candles,20).support);
 assert.ok(Array.isArray(swingStructure(candles)));
+const oscillating=Array.from({length:100},(_,i)=>{const close=150+Math.sin(i*.43)*2+Math.sin(i*.11)*.8;return {time:i*60000,open:close-.12,high:close+.35+Math.max(0,Math.sin(i*.43))*.18,low:close-.35-Math.max(0,-Math.sin(i*.43))*.18,close,volume:1000+i*3};});
+const map=marketMap(oscillating,1.1);
+assert.ok(["UPTREND","DOWNTREND","RANGE"].includes(map.trend));
+assert.ok(Array.isArray(map.support)&&Array.isArray(map.resistance));
+assert.ok(Array.isArray(map.trendLines));
+for(const line of map.trendLines){assert.ok(Number.isFinite(line.startPrice)&&Number.isFinite(line.endPrice));assert.ok(line.endIndex>line.startIndex);}
+for(const level of [...map.support,...map.resistance]){assert.ok(level.low<level.center&&level.center<level.high);assert.ok(level.touches>=1);assert.ok(["СЛАБЫЙ","СРЕДНИЙ","СИЛЬНЫЙ"].includes(level.strength));}
+const scenario=buildScenario({price:150,atrValue:1.2,combined:.55,market:{resistance:[{center:152}],support:[]}});
+assert.equal(scenario.side,"LONG");
+assert.ok(scenario.target>scenario.reference&&scenario.invalidation<scenario.reference);
+assert.equal(buildScenario({price:150,atrValue:1.2,combined:.1,market:null}),null,"Weak bias must not create a directional scenario");
 const result=analyze(candles);
 assert.equal(result.ready,true);
 assert.ok(["LONG-ПЕРЕВЕС","SHORT-ПЕРЕВЕС","СМЕШАННЫЕ ДАННЫЕ"].includes(result.researchBias));
 assert.equal(result.probability,undefined,"No uncalibrated probability may be emitted");
 assert.equal(result.signal,undefined,"Research engine must not emit a trading signal");
 assert.equal(analyze(candles.slice(0,20)).ready,false);
-console.log("GOLD research engine tests passed: EMA, ATR, VWAP, levels, structure, regime and no uncalibrated signal/probability.");
+console.log("GOLD research engine tests passed: indicators, swing zones, market structure, scenario thresholds and no uncalibrated signal/probability.");
