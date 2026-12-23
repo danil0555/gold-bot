@@ -85,6 +85,22 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else{await route.fulfill({status:404,body:"not found"});return;}
   await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
+if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/**",async route=>{
+  const url=new URL(route.request().url());
+  if(route.request().method()==="OPTIONS"){
+    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Access-Control-Max-Age":"600","Vary":"Origin"}});
+    return;
+  }
+  if(url.pathname!=="/api/paper/state"){await route.fulfill({status:404,body:"not found"});return;}
+  const payload={
+    account:{account_id:"gold-scalper-default",initial_balance_usdt:100,balance_usdt:100.25,position_notional_usdt:10},
+    activeTrade:null,
+    forecasts:[{forecast_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now}],
+    trades:[{trade_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now,position_notional_usdt:10,net_pnl_usdt:0.25,close_reason:"TP"}],
+    stats:{closedTrades:1,wins:1,losses:0,winRatePct:100,netPnlUsdt:0.25,lastCloseAt:now}
+  };
+  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
+});
 try{
   await page.goto(process.env.LIVE_PROXY==="1"?"https://danil0555.github.io/gold-bot/":base+"/index.html",{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){const dom=await page.evaluate(()=>({url:location.href,title:document.title,bodyText:document.body?.innerText?.slice(0,1200),ids:[...document.querySelectorAll("[id]")].slice(0,80).map(x=>x.id),scripts:[...document.scripts].map(x=>x.src),styles:[...document.querySelectorAll("link[rel=stylesheet]")].map(x=>x.href)}));throw new Error("Ticker did not load. dom="+JSON.stringify(dom)+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; staticRequests="+JSON.stringify(staticRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
@@ -188,21 +204,14 @@ try{
     const forecastStatus=await page.locator("#forecast-status").textContent();
     if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
     if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
-    await page.evaluate(()=>{
-      localStorage.setItem("gold-scalper.forecasts.v1",JSON.stringify([
-        {id:"smoke-long",side:"LONG",status:"RESOLVED",referencePrice:100,outcomePrice:101,outcomeReason:"TP",createdAt:1,resolvedAt:2},
-        {id:"smoke-short",side:"SHORT",status:"RESOLVED",referencePrice:100,outcomePrice:102,outcomeReason:"SL",createdAt:3,resolvedAt:4},
-        {id:"smoke-neutral",side:"NEUTRAL",status:"RESOLVED",referencePrice:100,outcomePrice:101,createdAt:5,resolvedAt:6},
-        {id:"smoke-gap",side:"LONG",status:"UNRESOLVED",outcomeReason:"DATA_GAP",referencePrice:100,createdAt:7}
-      ]));
-      document.querySelector("#paper-deposit").dispatchEvent(new Event("input",{bubbles:true}));
-    });
-    await page.waitForFunction(()=>document.querySelector("#paper-trades")?.textContent==="2",null,{timeout:3000});
-    if(!(await page.locator("#paper-return").textContent()).includes("-0.60%"))throw new Error("GOLD local PnL did not calculate return against deposit");
-    if((await page.locator("#paper-wl").textContent())!=="1 / 1")throw new Error("GOLD local PnL did not exclude neutral/data-gap forecasts correctly");
-    await page.locator("#paper-margin").fill("5");
-    await page.locator("#paper-margin").dispatchEvent("change");
-    await page.waitForFunction(()=>document.querySelector("#paper-margin")?.value==="5"&&document.querySelector("#paper-return")?.textContent.includes("-0.30%"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#paper-server-status")?.textContent.includes("СЕРВЕР"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#paper-server-balance")?.textContent.includes("100.25"),null,{timeout:5000});
+    if(!(await page.locator("#paper-server-pnl").textContent()).includes("+0.25"))throw new Error("Server paper ledger net PnL was not rendered");
+    if((await page.locator("#paper-server-closed").textContent())!=="1")throw new Error("Server paper ledger closed-trade count was not rendered");
+    if((await page.locator("#paper-server-winrate").textContent())!=="100.0%")throw new Error("Server paper ledger win rate was not rendered");
+    if(!(await page.locator("#paper-server-history").textContent()).includes("TP"))throw new Error("Server paper ledger history did not render close reason");
+    if((await page.locator("#paper-server-active").textContent())!=="Нет активной виртуальной сделки")throw new Error("Server paper ledger active-trade state was not rendered");
+    if(await page.locator("#paper-leverage,#paper-margin,#paper-deposit").count())throw new Error("Legacy leverage/margin controls remain in the GOLD SCALPER ledger UI");
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
