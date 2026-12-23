@@ -444,3 +444,13 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Static Pages build #51460131010 SUCCESS on commit 823903377cd8671226cc703f950e0c6f149e0237: live contract/fresh M1 verification, static Mini App/GOLD assembly and artifact upload all passed. Publish job was skipped because the index commit did not carry the publication marker.
 - Browser validation #51460045426 for HTML/cache commit 1622ac781b2bf2b237aa4107cb68e010ba4ad09b was still installing Chromium/WebKit at the time of this checkpoint; do not claim its browser suites passed until the run completes.
 - The user explicitly requested continuation toward completion and publication. This checkpoint authorizes only static GitHub Pages publication of the validated read-only Mini App. The static workflow performs its own live contract/fresh-M1 gate before publishing. No Worker deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+
+
+## 2026-12-24 — premium visual redesign published
+- Static-only Pages workflow #51460236339 completed SUCCESS on journal checkpoint fb1a7b416e61d39878ef1f87fe5b9a8bedd683f9: https://github.com/danil0555/gold-bot/actions/runs/51460236339
+- Build job #159023449754 SUCCESS: live GOLD contract and fresh M1 checks passed; redesigned static Mini App/GOLD files assembled; Pages artifact uploaded.
+- Publish job #159023618695 SUCCESS: Publish approved static-only preview completed. Published URL remains https://danil0555.github.io/gold-bot/gold/.
+- Exact-head Mini App validation #51460045426 SUCCESS on UI commit 1622ac781b2bf2b237aa4107cb68e010ba4ad09b: Chromium, mobile WebKit, JS syntax, live read-only market proxy smoke, and static/API/security checks all passed.
+- Earlier static build #51460045430 SUCCESS on UI commit 1622ac781b2bf2b237aa4107cb68e010ba4ad09b; its publish job was skipped as expected because it did not carry the publication marker. The successful publication is #51460236339.
+- User should reopen the direct GOLD URL in Telegram on iPhone to inspect the new composition. Agent environment still cannot independently render the live page because external DNS/network access is unavailable; Actions confirms the published artifact and deployment, not visual acceptance on the user's device.
+- No Worker/collector deployment, D1 migration 0003, paper-cycle activation, production main/FadeHost/database changes or real BingX orders.
