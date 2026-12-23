@@ -178,10 +178,17 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: runsForQuotes(quotes, [])
-}, boundary), /collection run contract metadata history count does not match persisted rows/);
+}, boundary), /fresh valid contract metadata/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
 }, boundary), /both development and holdout windows/);
+const underreportedSpecRunCounts = runsForQuotes(quotes).map((run, index) =>
+  index === 54 ? { ...run, contract_specs_seen: 0, contract_specs_history_seen: 0 } : run);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes,
+  contractSpecsHistory: [contractSpecsHistory[54]],
+  collectionRuns: underreportedSpecRunCounts
+}, boundary), /collection run contract metadata history count does not match persisted rows/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /positive safe-integer epoch millisecond timestamp/);
