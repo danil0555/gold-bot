@@ -136,12 +136,15 @@ export function findPaperBarrierTrigger(trade, candles, now = Number(trade?.fill
   const side = trade.side;
   const filledAt = Number(trade.filled_at);
   const entryMarketTime = Number(trade.entry_observed_at ?? trade.filled_at);
-  const afterEntry = candles.filter(c => Number(c.open_time) + 60_000 > entryMarketTime);
+  // Only inspect complete M1 candles that began at or after the exchange entry time.
+  // The candle containing the entry timestamp includes pre-entry price action and
+  // must never trigger this position's TP/SL.
+  const expectedFirstOpen = Math.ceil(entryMarketTime / 60_000) * 60_000;
+  const afterEntry = candles.filter(c => Number(c.open_time) >= expectedFirstOpen);
   if (!afterEntry.length) {
     return Number.isFinite(now) && now - filledAt > 60_000
       ? { reason: "DATA_GAP", candleOpenTime: null, ambiguous: false } : null;
   }
-  const expectedFirstOpen = Math.floor(entryMarketTime / 60_000) * 60_000;
   if (Number(afterEntry[0].open_time) !== expectedFirstOpen) {
     return { reason: "DATA_GAP", candleOpenTime: Number(afterEntry[0].open_time), ambiguous: false };
   }
