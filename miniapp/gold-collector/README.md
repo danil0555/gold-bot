@@ -115,3 +115,7 @@ The CLI embeds a `provenance` object in each report with the exact input file's 
 The chronological holdout report now refuses to calculate replay metrics unless **each** development and holdout window contains at least 60 quote snapshots, at least 60 closed M1 intervals and 12 closed M5 intervals, at least 90% bidirectional M1 quote/candle coverage, at least 90% M5 close/quote coverage, and 90% or better coverage by fresh contract metadata (maximum metadata age: five minutes). Each quote is attributed to one UTC M1 close minute only; a snapshot cannot be reused to claim coverage for two candles. The report also exposes source row counts, quote gaps, maximum quote gap, M1/M5 candle gaps, bidirectional candle/quote coverage and contract-spec coverage.
 
 These are minimum data-integrity gates, not statistical-power thresholds. Passing them does not make a short holdout statistically meaningful and does not establish positive expectancy. Longer independent development and holdout windows are still required.
+
+
+### Persistence-time-aware candle coverage
+Coverage now also requires each matched M1/M5 candle to have been persisted no later than its matching quote snapshot (`candle.collected_at <= quote.collected_at`). A candle whose close time aligns with a quote minute but which arrived after that quote can no longer inflate coverage. Regression tests independently delay holdout M1 and M5 persistence timestamps and require the respective coverage gates to fail.
