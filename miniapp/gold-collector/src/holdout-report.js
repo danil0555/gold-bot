@@ -6,7 +6,6 @@ const MIN_WINDOW_QUOTES = 60;
 const MIN_WINDOW_M1_CLOSES = 60;
 const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
-const MAX_CANDLE_QUOTE_DELAY_MS = 90_000;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
 
 function timestamp(value) {
@@ -121,16 +120,15 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
     .sort((a, b) => a.closeAt - b.closeAt);
   const expectedM1 = inWindow(m1Candles, 60_000);
   const expectedM5 = inWindow(m5Candles, 300_000);
-  let quoteIndex = 0, matchedM1Closes = 0;
-  for (const candle of expectedM1) {
-    while (quoteIndex < orderedQuotes.length &&
-      Number(orderedQuotes[quoteIndex].collected_at) < candle.closeAt) quoteIndex++;
-    const quote = orderedQuotes[quoteIndex];
-    if (quote && Number(quote.collected_at) <= candle.closeAt + MAX_CANDLE_QUOTE_DELAY_MS) {
-      matchedM1Closes++;
-      quoteIndex++;
-    }
+  const expectedCloseTimes = new Set(expectedM1.map(item => item.closeAt));
+  const matchedCloseTimes = new Set();
+  for (const quote of orderedQuotes) {
+    // The collector runs once per minute. Attribute each snapshot to the
+    // current UTC minute's closed M1 candle; never reuse one quote for two bars.
+    const quoteMinute = Math.floor(Number(quote.collected_at) / 60_000) * 60_000;
+    if (expectedCloseTimes.has(quoteMinute)) matchedCloseTimes.add(quoteMinute);
   }
+  const matchedM1Closes = matchedCloseTimes.size;
 
   const specs = contractSpecsHistory
     .filter(row => row.symbol === SYMBOL)
