@@ -74,3 +74,6 @@ Each virtual trade stores a snapshot of the contract rules used at entry. Positi
 
 
 Pending entry windows expire atomically: the trade is marked NOT_FILLED, the active-trade pointer is released, and an idempotent event is written. This transition never changes the virtual balance. The trade's entry expiry and post-fill holding timeout remain separate timestamps.
+
+
+Compatibility note: the collector checks whether contract_specs exists before writing the optional contract metadata row. Thus the public candle/quote path remains usable before remote migration 0003 is applied; contract metadata begins persisting after the migration is present.
