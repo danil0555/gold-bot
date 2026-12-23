@@ -144,7 +144,7 @@ const historyRows = {
   ],
   runs: [
     { run_id: "r1", started_at: 879990, completed_at: 900010, decision_at: 900020, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null },
-    { run_id: "r2", started_at: 1200000, completed_at: 1200010, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
+    { run_id: "r2", started_at: 1199990, completed_at: 1200010, decision_at: 1200020, status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 1, contract_specs_history_seen: 1, error: null }
   ]
 };
 const historySql = [];
@@ -160,26 +160,28 @@ const fakeHistoryDb = {
   async batch(statements) {
     historyBatchCalls++;
     historyBatchStatements = statements;
-    assert.equal(statements.length, 10, "counts and data pages share one D1 batch snapshot");
+    assert.equal(statements.length, 11, "counts and data pages share one D1 batch snapshot");
     return statements.map(({ sql }) => {
       if (sql.includes("decision_at IS NULL")) return { results: [{ count: 0 }] };
       if (sql.includes("COUNT(*)")) return { results: [{ count: 2 }] };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '1m'")) return { results: historyRows.m1 };
       if (sql.includes("FROM gold_candles") && sql.includes("interval = '5m'")) return { results: historyRows.m5 };
-      if (sql.includes("FROM collection_runs")) return { results: historyRows.runs };
-      if (sql.includes("FROM gold_quotes")) return { results: historyRows.quotes };
-      if (sql.includes("FROM contract_specs_history")) return { results: historyRows.specs };
+      if (sql.startsWith("SELECT r.run_id")) return { results: historyRows.runs };
+      if (sql.startsWith("SELECT q.symbol")) return { results: historyRows.quotes };
+      if (sql.startsWith("SELECT s.symbol")) return { results: historyRows.specs };
       throw new Error("unexpected history SQL: " + sql);
     });
   }
 };
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
 assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
-assert.deepEqual(historyBatchStatements[0].args, ["NCCOGOLD2USD-USDT", 820000, 10000000, 880000, 10000000, 10000000]);
-assert.deepEqual(historyBatchStatements[4].args, [830000, 10000000, 10000000, 880000, "NCCOGOLD2USD-USDT", 880000, 10000000]);
-assert.deepEqual(historyBatchStatements[5].args, ["NCCOGOLD2USD-USDT", 820000, 10000000, 819999, 880000, 10000000, 10000000, 2]);
-assert.deepEqual(historyBatchStatements[7].args, ["NCCOGOLD2USD-USDT", 880000, 10000000, 879999, 879999, 0, 2]);
-assert.deepEqual(historyBatchStatements[9].args, [830000, 10000000, 10000000, 880000, "NCCOGOLD2USD-USDT", 880000, 10000000, 829999, 829999, "", 2]);
+assert.deepEqual(historyBatchStatements[0].args, [850000, 10000000]);
+assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 720000, 10000000, 780000, 10000000, 10000000]);
+assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 780000, 10000000, 730000, 10000000, 10000000, 900000, 10000000]);
+assert.deepEqual(historyBatchStatements[5].args, [730000, 10000000, 10000000, 900000, 10000000]);
+assert.deepEqual(historyBatchStatements[6].args, ["NCCOGOLD2USD-USDT", 720000, 10000000, 719999, 780000, 10000000, 10000000, 2]);
+assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 780000, 10000000, 730000, 10000000, 10000000, 900000, 10000000, 779999, 779999, 0, 2]);
+assert.deepEqual(historyBatchStatements[10].args, [730000, 10000000, 10000000, 900000, 10000000, 899999, 899999, "", 2]);
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
