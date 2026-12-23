@@ -2,7 +2,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [feature/gold-scalper-integrated]
+    branches: [research/telegram-mini-app]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout isolated feature branch
+      - name: Checkout isolated research branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -42,7 +42,7 @@ jobs:
       - name: Validate D1 migrations and persistent paper ledger
         run: |
           grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
-          grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \\["\\* \\* \\* \\* \\*"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
           grep -q "CREATE TABLE IF NOT EXISTS gold_candles" miniapp/gold-collector/migrations/0001_init.sql
