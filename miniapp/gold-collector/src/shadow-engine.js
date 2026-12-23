@@ -97,7 +97,8 @@ export function buildForecastCandidate({ m1, m5, quote, specs, now }) {
       now - Number(quote.observed_at) > MAX_QUOTE_AGE_MS) {
     return { tradeAllowed: false, reason: "STALE_QUOTE" };
   }
-  if (now - Number(specs.collected_at) > MAX_SPECS_AGE_MS) {
+  if (now - Number(specs.collected_at) < -5000 ||
+      now - Number(specs.collected_at) > MAX_SPECS_AGE_MS) {
     return { tradeAllowed: false, reason: "STALE_CONTRACT_SPECS" };
   }
   if (!isContinuous(m1, 60_000, 22) || !isContinuous(m5, 300_000, 22)) {
@@ -164,16 +165,19 @@ async function loadMarket(db, now) {
   const m5 = (m5Rows.results ?? []).reverse();
   const candlesAvailable = m1.length >= 22 && m5.length >= 22;
   const lastM1 = m1[m1.length - 1], lastM5 = m5[m5.length - 1];
+  const m1Age = now - (Number(lastM1?.open_time) + 60_000);
+  const m5Age = now - (Number(lastM5?.open_time) + 300_000);
   const candlesFresh = candlesAvailable &&
-    now - (Number(lastM1.open_time) + 60_000) <= 120_000 &&
-    now - (Number(lastM5.open_time) + 300_000) <= 360_000;
+    m1Age >= -5000 && m5Age >= -5000 &&
+    m1Age <= 120_000 && m5Age <= 360_000;
   const quoteFresh = Boolean(quote) &&
     now - Number(quote.collected_at) >= -5000 &&
     now - Number(quote.observed_at) >= -5000 &&
     now - Number(quote.collected_at) <= MAX_QUOTE_AGE_MS &&
     now - Number(quote.observed_at) <= MAX_QUOTE_AGE_MS;
+  const specsAge = now - Number(specs?.collected_at);
   const specsFresh = Boolean(specs) &&
-    now - Number(specs.collected_at) <= MAX_SPECS_AGE_MS &&
+    specsAge >= -5000 && specsAge <= MAX_SPECS_AGE_MS &&
     specs.taker_fee_rate != null && finite(specs.taker_fee_rate) &&
     finite(specs.contract_size) && Number(specs.contract_size) > 0 &&
     Number.isInteger(Number(specs.price_precision)) &&
