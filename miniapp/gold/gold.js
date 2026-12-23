@@ -77,7 +77,7 @@ function renderServerPaperState(state){
   $("#paper-server-status").className="tag good";
   if(active){
     const side=active.side||"—",status=active.status||"—";
-    const entry=Number(active.entry_price),notional=Number(active.position_notional_usdt||account.position_notional_usdt);
+    const entry=active.entry_price==null?NaN:Number(active.entry_price),notional=Number(active.position_notional_usdt||account.position_notional_usdt);
     const stop=Number(active.stop_loss),target=Number(active.take_profit);
     $("#paper-server-active").textContent=(side==="LONG"?"LONG":"SHORT")+" · "+(status==="OPEN"?"ВИРТУАЛЬНО ОТКРЫТА":"ОЖИДАНИЕ ВХОДА");
     $("#paper-server-detail").textContent="Номинал "+fmt(notional)+" USDT · вход "+(Number.isFinite(entry)?fmt(entry):"ожидается")+" · SL "+fmt(stop)+" · TP "+fmt(target)+(active.timeout_at?" · тайм-аут "+new Date(Number(active.timeout_at)).toLocaleTimeString("ru-RU"):"");
