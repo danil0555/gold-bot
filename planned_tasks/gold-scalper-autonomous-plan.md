@@ -72,7 +72,7 @@ Branch checkpoint before this documentation update: 18e2701e652700dc09655db89051
 - Exact-head collector validation run 51357338608 passed on SHA 91a6c75a622c82ca34167dfe0e80667cd7181f4e, covering the engine and read-only API before the historical replay addition.
 - Parser-age correction validation run 51357842346 passed on SHA a00eb144bd40e04cea479626cc437ec955928e8e.
 - A Mini App WebKit run 51357503187 and a follow-up run 51357972372 failed because local browser smoke tests attempted the remote Worker API, which correctly rejected non-Pages CORS. Fixed by skipping the remote paper API on loopback previews and retaining Pages-only production CORS.
-- At documentation time, replay/engine validation runs 51359983674 (SHA 290d50efaf5be1579e5b093031d91191408c9648) and 51359960030 (SHA d24c8fedbaf31936ab42a9c36d5a62f39e957a32) were queued; Mini App validation run 51359977670 was queued on SHA 9404396342ce3353dacdea4ff5c42da5e0a70419. The latest fixture label-only test commit 18e2701 may trigger another run. Do not mark pending runs passed.
+- At documentation time, replay/engine validation runs 51359983674 (SHA 290d50efaf5be1579e5b093031d91191408c9648) and 51359960030 (SHA d24c8fedbaf31936ab42a9c36d5a62f39e957a32) were queued; Mini App validation run 51359977670 was queued on SHA 9404396342ce3353dacdea4ff5c42da5e0a70419. The latest replay metric assertion commit is a9c236b3da0b02826f234fae4453ea06944fb95e; exact-head collector run 51360294028 and Mini App run 51360293982 were queued. Do not mark pending runs passed.
 - Protected deploy workflow runs are skipped by the manual-approval gate. Cloudflare Builds may be configured to auto-deploy this branch; current live Worker version cannot be confirmed from this chat. Remote D1 migration 0003 remains unapplied. No Pages publication or deliberate manual deployment was performed.
 
 ## Next action
@@ -83,3 +83,6 @@ The historical replay resolves ambiguous M1 bars SL-first and uses the worse of 
 
 
 The replay now resolves ambiguous M1 bars SL-first and bounds the exit at the worse of the stop level and the first stored executable Bid/Ask after the bar. This avoids optimistic stop-level fills after an adverse quote gap, but remains an estimate rather than tick-verified intrabar execution. Open-trade closes use the trade's immutable contract snapshot and require only a fresh executable quote; pending entries still require fresh current contract metadata.
+
+
+Replay performance reports gross profit factor before fees, net profit factor after costs, and realized-only drawdown from closed-trade equity. A sample with losses but no net wins has net profit factor 0; a sample with no net losses has an undefined (null) denominator.
