@@ -63,6 +63,9 @@ assert.equal(pending.forecasts[0].status, "PENDING_UNRESOLVED");
 assert.throws(() => validateReplayFixture({...fixture,quotes:[...fixture.quotes,
   {bid:2016,ask:2016.01,observed_at:slot+240_000,collected_at:slot+240_100}]}),
   /after replayEnd/);
+assert.throws(() => validateReplayFixture({...fixture,candlesM5:[...candlesM5,
+  {open_time:slot,open:2016,high:2017,low:2015,close:2016.5,volume:600}]}),
+  /unfinished or future M5/);
 
 
 console.log("GOLD historical replay tests passed.");
