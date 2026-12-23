@@ -150,3 +150,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - The previous exact-head baseline b24faa2f78cc16c414087591e288faf89c3730d2 passed both Collector run 51412923824 and Mini App run 51412923672.
 - No D1 migration, Worker deployment, Pages publication, secret change or production bot modification was performed.
 - Next: verify both exact-head CI workflows, then continue hardening normalized historical export/replay input validation before requesting a real D1 export.
+
+
+## CI regression-test correction — 2026-12-23
+- Collector run 51416621147 failed in the newly added malformed-open test, not in implementation: invalidating only the final candle still left 26 valid consecutive bars, exceeding the 22-bar minimum. The test was corrected to invalidate the final six rows, ensuring the valid tail falls below the threshold.
+- The implementation-only Collector run 51416615570 passed on a58c3b50a3a200f9705029a61196f4ff7bdb91b2.
+- Corrected regression-test commit / latest code head: 2ed014b502c43e8f4946dcece1c40b4334d21878.
+- Exact-head Collector run 51416750232 is queued; exact-head Mini App run 51416749554 is queued/in progress at this update. Earlier Mini App run 51416621215 is still in progress on preceding code head b0bc7e105576eaee5e2b8276be63b1c824e1a0d0. No success is claimed for the latest head yet.
+- The prior baseline b24faa2f78cc16c414087591e288faf89c3730d2 remains green in Collector 51412923824 and Mini App 51412923672.
+- No remote D1 migration, Worker deploy, Pages publication or production bot modification was performed.
+- Next: verify both workflows on 2ed014b502c43e8f4946dcece1c40b4334d21878, then harden historical export/replay validation and coverage diagnostics.
