@@ -111,6 +111,7 @@ jobs:
           JS
       - name: Validate static assets, API contract and security boundaries
         run: |
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
           python - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
