@@ -206,22 +206,6 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
-  const coverage = {
-    development: windowCoverage(developmentQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory),
-    holdout: windowCoverage(holdoutQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory)
-  };
-  for (const [windowName, metrics] of Object.entries(coverage)) {
-    if (metrics.quoteSnapshots < MIN_WINDOW_QUOTES) {
-      throw new RangeError(windowName + " window requires at least " + MIN_WINDOW_QUOTES + " quote snapshots");
-    }
-    if (metrics.expectedM1Closes < MIN_WINDOW_M1_CLOSES ||
-        metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
-      throw new RangeError(windowName + " window has insufficient M1 candle/quote coverage");
-    }
-    if (metrics.freshContractSpecCoveragePct < MIN_FRESH_SPEC_COVERAGE_PCT) {
-      throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
-    }
-  }
   // Match the live engine's actual warm-up contract: the latest closed bars
   // at the split must be valid, recent and consecutive, not merely 22 scattered rows.
   function continuousWarmup(rows, step, maxAge, interval) {
@@ -261,6 +245,22 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     Number.isInteger(Number(row.quantity_precision)));
   if (warmupM1 < 22 || warmupM5 < 22 || !warmupSpecs) {
     throw new RangeError("holdout boundary lacks 22 recent continuous closed M1/M5 warm-up candles or fresh valid contract metadata");
+  }
+  const coverage = {
+    development: windowCoverage(developmentQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory),
+    holdout: windowCoverage(holdoutQuotes, dataset.m1Candles, dataset.m5Candles, dataset.contractSpecsHistory)
+  };
+  for (const [windowName, metrics] of Object.entries(coverage)) {
+    if (metrics.quoteSnapshots < MIN_WINDOW_QUOTES) {
+      throw new RangeError(windowName + " window requires at least " + MIN_WINDOW_QUOTES + " quote snapshots");
+    }
+    if (metrics.expectedM1Closes < MIN_WINDOW_M1_CLOSES ||
+        metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
+      throw new RangeError(windowName + " window has insufficient M1 candle/quote coverage");
+    }
+    if (metrics.freshContractSpecCoveragePct < MIN_FRESH_SPEC_COVERAGE_PCT) {
+      throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
+    }
   }
   const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
   const positionNotionalUsdt = dataset.positionNotionalUsdt ?? 10;
