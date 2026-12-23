@@ -97,7 +97,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-co
     activeTrade:null,
     forecasts:[{forecast_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now,expires_at:now+300000,entry_min:2010,entry_max:2012,take_profit:2025,stop_loss:1998,score:0.72,model_version:"gold-shadow-ema-atr-v1",status_reason:null}],
     trades:[{trade_id:"gold-smoke",side:"LONG",status:"CLOSED",created_at:now,position_notional_usdt:10,net_pnl_usdt:0.25,close_reason:"TP"}],
-    stats:{closedTrades:1,wins:1,losses:0,winRatePct:100,netPnlUsdt:0.25,lastCloseAt:now}
+    stats:{closedTrades:1,forecastCount:1,wins:1,losses:0,winRatePct:100,netPnlUsdt:0.25,lastCloseAt:now}
   };
   await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
