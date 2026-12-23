@@ -247,7 +247,7 @@ function validateSourceCounts(dataset) {
   return actual;
 }
 
-function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
+function validateCollectionRuns(rows, quotes, candles, contractSpecsHistory, boundary) {
   if (!Array.isArray(rows) || !rows.length) {
     throw new TypeError("dataset must contain non-empty collectionRuns source history");
   }
@@ -337,6 +337,16 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
   if (matchedQuoteIds.size !== quotes.length) {
     throw new TypeError("stored quote snapshots do not reconcile to successful collection runs");
   }
+  let matchedCandleRows = 0;
+  for (const candle of candles.filter(row => row.symbol === SYMBOL)) {
+    const collectedAt = Number(candle.collected_at);
+    const matchingRuns = ordered.filter(run => run.status === "success" &&
+      collectedAt >= run.started_at && collectedAt <= run.completed_at);
+    if (matchingRuns.length !== 1) {
+      throw new TypeError("stored candle rows do not reconcile to exactly one successful collection run");
+    }
+    matchedCandleRows++;
+  }
   if (matchedSpecTimes.size !== specs.length) {
     throw new TypeError("contract metadata history rows do not reconcile to successful collection runs");
   }
@@ -362,6 +372,7 @@ function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
     contractSpecsPersistedRuns: ordered.filter(row => row.contract_specs_seen === 1).length,
     contractSpecsHistoryPersistedRuns: ordered.filter(row => row.contract_specs_history_seen === 1).length,
     reconciledQuoteSnapshots: matchedQuoteIds.size,
+    reconciledCandleRows: matchedCandleRows,
     reconciledContractSpecHistoryRows: matchedSpecTimes.size,
     maxRunStartGapMs,
     development: countWindow("development"),
@@ -383,7 +394,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
   const developmentQuotes = quotes.filter(row => Number(row.collected_at) < boundary);
   const holdoutQuotes = quotes.filter(row => Number(row.collected_at) >= boundary);
-  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, dataset.contractSpecsHistory, boundary);
+  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, [...m1Candles, ...m5Candles], dataset.contractSpecsHistory, boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
