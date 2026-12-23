@@ -183,3 +183,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - [2026-12-23 — GOLD SCALPER integration and server-cycle checkpoint](2026-12-23-gold-scalper-autonomous-development.md): PR #291 on `feature/gold-scalper-integrated` is based on current `research/telegram-mini-app`; server-side five-minute paper cycle, D1 ledger, `/api/paper/state`, Mini App server-ledger panel and tests are implemented in code. Exact-head CI is pending. Remote migration 0003 and Worker deployment remain unapproved; no Pages or `main` changes.
+
+
+- [2026-12-23 — GOLD SCALPER post-merge verification](2026-12-23-gold-scalper-autonomous-development.md): PR #291 merged into `research/telegram-mini-app` at `b0753574410019756300d67dad4b54c47a12fe92`. Exact PR-head collector, read-only API and Mini App CI all passed. Cloudflare preview build for `67bedb0` failed and was not deployed; investigate logs. Remote D1 migration 0003 and Worker deployment remain unapproved/unconfirmed; no `main` or Pages changes.
