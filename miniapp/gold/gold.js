@@ -25,7 +25,7 @@ function renderServerPaperState(state){
   $("#paper-server-pnl").className=pnl>0?"positive":pnl<0?"negative":"";
   $("#paper-server-closed").textContent=String(closed);
   $("#paper-server-winrate").textContent=stats.winRatePct==null?"—":Number(stats.winRatePct).toFixed(1)+"%";
-  $("#paper-server-forecast-count").textContent=String((state.forecasts||[]).length);
+  $("#paper-server-forecast-count").textContent=String(stats.forecastCount??(state.forecasts||[]).length);
   $("#paper-server-status").textContent="СЕРВЕР · ПОДКЛЮЧЁН";
   $("#paper-server-status").className="tag good";
   const forecasts=state.forecasts||[],latestForecast=forecasts[0];
