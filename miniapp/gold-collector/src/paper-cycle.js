@@ -31,10 +31,12 @@ function atr(candles, period = 14) {
   return value;
 }
 
-export function isFreshPaperQuote(quote, now, maxReceiptAgeMs = MAX_QUOTE_RECEIPT_AGE_MS) {
+export function isFreshPaperQuote(quote, now, maxReceiptAgeMs = MAX_QUOTE_RECEIPT_AGE_MS, maxSpread = 0) {
   if (!quote || !Number.isFinite(now) ||
       !Number.isFinite(Number(quote.bid)) || !Number.isFinite(Number(quote.ask)) ||
       Number(quote.bid) <= 0 || Number(quote.ask) < Number(quote.bid) ||
+      !Number.isFinite(maxSpread) || maxSpread < 0 ||
+      Number(quote.ask) - Number(quote.bid) > maxSpread ||
       !Number.isFinite(Number(quote.observed_at)) ||
       !Number.isFinite(Number(quote.collected_at))) return false;
   const receiptAge = now - Number(quote.collected_at);
@@ -70,7 +72,11 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs) {
   const strength = Math.abs(score);
   const horizonMinutes = strength >= 0.65 ? 5 : strength >= 0.50 ? 7 : strength >= 0.40 ? 10 : 15;
   const expiresAt = slot + horizonMinutes * 60_000;
-  const quoteFresh = isFreshPaperQuote(quote, slot + 30_000);
+  const quotePrecision = contractSpecs ? Number(contractSpecs.price_precision) : NaN;
+  const maxSpread = Number.isInteger(quotePrecision) && quotePrecision >= 0 && quotePrecision <= 12
+    ? 5 * (10 ** -quotePrecision) : 0;
+  const quoteFresh = isFreshPaperQuote(quote, slot + 30_000, MAX_QUOTE_RECEIPT_AGE_MS, maxSpread);
+  const spreadTooWide = quote && Number(quote.ask) - Number(quote.bid) > maxSpread;
   const specsAge = contractSpecs ? Math.abs(slot - Number(contractSpecs.collected_at)) : Infinity;
   const specsReady = contractSpecs && contractSpecs.taker_fee_rate != null &&
     Number.isFinite(Number(contractSpecs.collected_at)) && specsAge <= 24 * 60 * 60 * 1000 &&
@@ -81,7 +87,8 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs) {
     Number.isFinite(Number(contractSpecs.taker_fee_rate)) && Number(contractSpecs.taker_fee_rate) >= 0;
   const tradeAllowed = strength >= 0.30 && quoteFresh && specsReady;
   const noTradeReason = strength < 0.30 ? "LOW_CONVICTION" :
-    !quoteFresh ? "STALE_BID_ASK" : !specsReady ? "CONTRACT_SPECS_UNAVAILABLE" : null;
+    !specsReady ? "CONTRACT_SPECS_UNAVAILABLE" :
+    spreadTooWide ? "SPREAD_TOO_WIDE" : !quoteFresh ? "STALE_BID_ASK" : null;
 
   return {
     id: "gold-" + slot,
@@ -157,8 +164,11 @@ export async function runPaperCycle(db, now = Date.now()) {
     latestRows(db, "5m", 60),
     db.prepare("SELECT * FROM contract_specs WHERE symbol = 'NCCOGOLD2USD-USDT' LIMIT 1").first()
   ]);
-  const fresh = isFreshPaperQuote(quote, now);
   const active = snapshot.activeTrade;
+  const executionPrecision = active ? Number(active.price_precision) : Number(specs?.price_precision);
+  const maxSpread = Number.isInteger(executionPrecision) && executionPrecision >= 0 && executionPrecision <= 12
+    ? 5 * (10 ** -executionPrecision) : 0;
+  const fresh = isFreshPaperQuote(quote, now, MAX_QUOTE_RECEIPT_AGE_MS, maxSpread);
   let tradeAction = "NONE";
 
   if (active?.status === "PENDING_ENTRY") {
