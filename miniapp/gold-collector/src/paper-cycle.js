@@ -10,6 +10,7 @@ import {
 export const PAPER_MODEL_VERSION = "gold-shadow-ema-atr-v1";
 export const MAX_QUOTE_RECEIPT_AGE_MS = 90_000;
 export const MAX_EXCHANGE_CLOCK_DELTA_MS = 15_000;
+export const PAPER_POSITION_NOTIONAL_USDT = 10;
 
 function ema(values, period) {
   if (values.length < period) return null;
@@ -85,10 +86,17 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
     Number.isInteger(Number(contractSpecs.price_precision)) &&
     Number(contractSpecs.min_quantity) > 0 && Number(contractSpecs.min_notional_usdt) > 0 &&
     Number.isFinite(Number(contractSpecs.taker_fee_rate)) && Number(contractSpecs.taker_fee_rate) >= 0;
-  const tradeAllowed = strength >= 0.30 && quoteFresh && specsReady;
+  const rawQuantity = specsReady
+    ? PAPER_POSITION_NOTIONAL_USDT / (price * Number(contractSpecs.contract_size)) : 0;
+  const quantityScale = specsReady ? 10 ** Number(contractSpecs.quantity_precision) : 1;
+  const roundedQuantity = Math.floor(rawQuantity * quantityScale + 1e-10) / quantityScale;
+  const contractMinimumMet = specsReady && roundedQuantity >= Number(contractSpecs.min_quantity) &&
+    roundedQuantity * price * Number(contractSpecs.contract_size) >= Number(contractSpecs.min_notional_usdt);
+  const tradeAllowed = strength >= 0.30 && quoteFresh && specsReady && contractMinimumMet;
   const noTradeReason = strength < 0.30 ? "LOW_CONVICTION" :
     !specsReady ? "CONTRACT_SPECS_UNAVAILABLE" :
-    spreadTooWide ? "SPREAD_TOO_WIDE" : !quoteFresh ? "STALE_BID_ASK" : null;
+    spreadTooWide ? "SPREAD_TOO_WIDE" : !quoteFresh ? "STALE_BID_ASK" :
+    !contractMinimumMet ? "POSITION_BELOW_CONTRACT_MINIMUM" : null;
 
   return {
     id: "gold-" + slot,
