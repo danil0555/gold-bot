@@ -121,6 +121,16 @@ const closePayload = {
   grossPnlUsdt: 0.075, feesUsdt: 0.02, slippageUsdt: 0.005,
   costsUsdt: 0.025, netPnlUsdt: 0.05, reason: "TP"
 };
+await assert.rejects(
+  closePaperTradeInD1(d1, "f-long", {...closePayload, costsUsdt: 0.02, netPnlUsdt: 0.055}),
+  /total costs must equal fees plus slippage/
+);
+await assert.rejects(
+  closePaperTradeInD1(d1, "f-long", {...closePayload, reason: "MANUAL"}),
+  /close reason is invalid/
+);
+assert.equal((await getPaperSnapshot(d1)).activeTrade.trade_id, "f-long",
+  "invalid close accounting must not mutate the active trade or account");
 const concurrentClose = await Promise.allSettled([
   closePaperTradeInD1(d1, "f-long", closePayload),
   closePaperTradeInD1(d1, "f-long", closePayload)
