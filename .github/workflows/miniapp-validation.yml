@@ -179,7 +179,7 @@ jobs:
           assert "build:" in deploy and "publish:" in deploy and "needs: build" in deploy
           assert "[publish-approved-gold-preview]" in deploy
           assert "actions/upload-pages-artifact" in deploy and "actions/deploy-pages" in deploy
-          assert "Verify the exact public GOLD contract and fresh closed 1m candles" in deploy
+          assert "Verify live GOLD contract and fresh M1 data" in deploy
           assert "execution_metadata_ready" not in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           class Check(HTMLParser):
@@ -229,7 +229,6 @@ jobs:
           assert "miniapp/gold/forecast-stream.js _site/gold/" in deploy
           assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "execution_metadata_ready" not in deploy
-          assert "test ! -e _site/worker" in deploy and "test ! -e _site/gold-collector" in deploy
           assert "GitHub Pages" in deploy_doc and "public" in deploy_doc.lower()
           assert "workflow_dispatch:" in worker_deploy and "confirm_worker_deploy" in worker_deploy
           assert "inputs.confirm_worker_deploy == true" in worker_deploy
