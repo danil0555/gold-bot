@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: research/telegram-mini-app
+          ref: 5703835b507b440f43127fca8e764a3822b4779d
       - name: Checkout isolated GOLD SCALPER module
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
