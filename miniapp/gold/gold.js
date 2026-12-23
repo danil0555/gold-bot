@@ -87,7 +87,8 @@ async function loadPaperLedger(){
     status.textContent="СЕРВЕР · READ ONLY";status.className="tag good";
     if(trade){
       const timeoutText=trade.timeout_at?new Date(Number(trade.timeout_at)).toLocaleTimeString("ru-RU"):"—";
-      active.textContent=trade.side+" · "+trade.status+" · вход "+fmt(Number(trade.entry_price||0))+" · TP "+fmt(Number(trade.take_profit))+" · SL "+fmt(Number(trade.stop_loss))+" · тайм-аут "+timeoutText;
+      const entryText=trade.entry_price==null?"ожидает вход":fmt(Number(trade.entry_price));
+      active.textContent=trade.side+" · "+trade.status+" · вход "+entryText+" · TP "+fmt(Number(trade.take_profit))+" · SL "+fmt(Number(trade.stop_loss))+" · тайм-аут "+timeoutText;
     }else active.textContent="Нет активной виртуальной сделки. Депозит свободен.";
     history.replaceChildren();
     for(const t of (data.trades||[]).filter(x=>x.status==="CLOSED").slice(0,8)){
