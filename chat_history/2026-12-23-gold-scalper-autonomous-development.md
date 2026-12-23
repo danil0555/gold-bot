@@ -418,3 +418,13 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Static Pages workflow `.github/workflows/gold-scalper-static-pages.yml` was inspected. It verifies active GOLD contract and fresh M1 data, assembles only static Mini App/GOLD files, excludes Worker/collector directories, and publishes only when the push commit message contains `[publish-approved-gold-preview]`. This commit contains that marker to invoke the reviewed static-only publication gate under the user's explicit release request.
 - Expected published URL: `https://danil0555.github.io/gold-bot/gold/`. Do not claim publication until Actions confirms `Publish approved static-only preview` and `actions/deploy-pages` succeeded.
 - The chart's gold marker represents the latest candle close, not an independent exchange tick. Forecast stream remains browser-side `SHADOW_TEST_ONLY`; it is experimental, not validated strategy output. No real orders.
+
+
+## 2026-12-24 — Interactive Pro static Pages release completed
+- Static-only GitHub Pages workflow run #51459292173 completed SUCCESS on `research/telegram-mini-app`, commit `d4c24c85499392edc88b91a8bc3b375b7b2370a4`. Run URL: https://github.com/danil0555/gold-bot/actions/runs/51459292173
+- Build job #159020605333 SUCCESS: live GOLD contract and fresh M1 verification passed; static Mini App/GOLD assembly passed; validated Pages artifact upload passed.
+- Publish job #159020732599 SUCCESS: `Publish approved static-only preview` completed successfully. This confirms GitHub Pages deployment action succeeded. Public URL: https://danil0555.github.io/gold-bot/gold/
+- Network access from the agent environment could not resolve github.io, so no independent HTTP fetch/browser verification was possible in this session. Tell user deployment workflow succeeded, but if browser shows stale content, advise reload once and check cache; do not claim independent page rendering inspection.
+- Scope was static Pages only. No Cloudflare Worker/collector deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
+- Next practical acceptance check: open the published URL in the Telegram Mini App on iPhone and confirm chart, interval buttons, price scale, current candle close marker, crosshair/OHLC tooltip and volume panel render. If an issue appears, fix it on `research/telegram-mini-app`, validate, and publish via the same explicit static-only gate.
+- PR #313 remains open/unmerged and has a stale base SHA; it is test-only and unrelated to the successful static release. Do not merge it blindly. Its exact-head CI succeeded, but Cloudflare collector preview reported Failed/Not deployed; no collector deployment was authorized or performed.
