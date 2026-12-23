@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
+import worker from "./src/index.js";
 import {
   buildForecastCandidate,
   resolveBarExit,
@@ -142,6 +143,16 @@ assert.ok(closed.fees_usdt > 0);
 assert.ok(closed.slippage_usdt > 0);
 assert.ok(closed.net_pnl_usdt < 0);
 assert.equal(sqlite.prepare("SELECT active_trade_id FROM paper_accounts WHERE account_id = 'gold-scalper-default'").get().active_trade_id, null);
+const api = await worker.fetch(new Request("https://collector.example/api/v1/paper/snapshot", {
+  headers: { Origin: "https://danil0555.github.io" }
+}), { GOLD_RESEARCH_DB: d1 });
+assert.equal(api.status, 200);
+const apiBody = await api.json();
+assert.equal(apiBody.mode, "read-only");
+assert.equal(apiBody.account.initial_balance_usdt, 100);
+assert.equal(apiBody.trades[0].status, "CLOSED");
+assert.equal(apiBody.activeTrade, null);
+assert.equal(api.headers.get("Access-Control-Allow-Origin"), "https://danil0555.github.io");
 assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM paper_engine_runs").get().n, 0,
   "engine journal is written by Worker wrapper after execution");
 assert.equal(sqlite.prepare("PRAGMA integrity_check").get().integrity_check, "ok");
