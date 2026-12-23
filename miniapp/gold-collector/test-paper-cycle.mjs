@@ -69,6 +69,11 @@ assert.deepEqual(findPaperBarrierTrigger(active, [{
 }], slot + 120_000), {reason: "DATA_GAP", candleOpenTime: slot + 60_000, ambiguous: false});
 assert.equal(findPaperBarrierTrigger(active, [], slot + 120_000).reason, "DATA_GAP",
   "an open trade with no closed M1 history after one minute must fail closed");
+const clockSkewedEntry = {...active, filled_at: slot + 100, entry_observed_at: slot - 100};
+assert.equal(findPaperBarrierTrigger(clockSkewedEntry, [{
+  open_time: slot - 60_000, open: 2005, high: 2010, low: 2001, close: 2008, volume: 100
+}], slot + 120_000), null,
+  "M1 alignment must use the exchange quote timestamp, not the Worker clock");
 assert.equal(conservativePaperExitPrice(active, {bid: 2005, ask: 2005.1}, "SL"), 1998,
   "LONG stop fill must not be better than stop price");
 assert.equal(conservativePaperExitPrice(active, {bid: 2025, ask: 2025.1}, "TP"), 2020,
