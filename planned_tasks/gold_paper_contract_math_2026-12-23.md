@@ -4,7 +4,7 @@ Date: 2026-12-23
 Base: `research/telegram-mini-app` at `3e05b94703c93786d07cc52eda1e1ec4ce443068`  
 Feature branch: `feature/gold-paper-contract-math-20261223`  
 PR: https://github.com/danil0555/gold-bot/pull/282  
-Current feature head: `51dfd7a548737c76bcd2004f35d3970b24f8bf33`
+Last functional code commit: `8a9d36270ce2fef33dc5597284627909a47991b0` (later commits only refresh this checkpoint document).
 
 ## Release verification preceding this work
 
