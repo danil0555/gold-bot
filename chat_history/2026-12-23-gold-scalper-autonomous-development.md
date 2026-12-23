@@ -90,3 +90,23 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 - Exact-head CI: Collector #51373872849 SUCCESS; read-only API #51373872944 SUCCESS; Mini App #51373873047 SUCCESS. Browser tests passed Chromium and mobile WebKit. Live proxy smoke was skipped.
 - No Worker deployment, remote D1 migration, Pages publication, main/FadeHost/production DB change, secret change, private API call or real order.
 - Next: deterministic historical replay harness with provenance-aware fixtures and explicit sparse-quote limitations; adversarial D1 failure/concurrency tests; inspect Cloudflare Preview logs before any config changes. Migration 0003 and Worker deployment remain approval-gated.
+
+
+## PR #297 — deterministic historical snapshot replay — 2026-12-23
+- Added offline deterministic replay harness miniapp/gold-collector/replay-paper-history.mjs, fixture tests test-paper-replay.mjs, and input/limitations specification REPLAY_FORMAT.md.
+- Replay inputs are timestamped, chronological closed M1/M5 candles, as-of public contract specs, and timestamped public Bid/Ask snapshots. Validation rejects unsupported symbols, misaligned/duplicate/out-of-order bars, inconsistent OHLC, missing/non-numeric values, null fee/timestamps, future data, invalid Bid/Ask, stale execution snapshots, incomplete M5 continuity, and excessive row/input sizes.
+- Forecast generation only occurs at closed five-minute boundaries with sufficient closed M1 and continuous M5 history. Decision quote and later entry quote must be distinct; the decision snapshot cannot fill the trade. LONG uses Ask entry/Bid exit; SHORT uses Bid entry/Ask exit. Position size respects the 10 USDT notional cap, contract precision and contract minimums.
+- Reuses production post-entry barrier resolver and net close accounting. Candle containing intra-minute entry is excluded; same-candle TP/SL ambiguity remains SL-first. One active/pending trade blocks later entries until the exit snapshot is received. Pending entry or exit without sufficient replay evidence remains unresolved instead of being assigned a fabricated fill.
+- Added regression cases for intra-minute pre-entry candle crossing both barriers, valid following full candle TP, pending entry at replay boundary, future quote/M5 rejection, missing fee/time, row-count bounds, and a later forecast while prior position is not yet released.
+- Net P&L is reported after fees and provisional slippage. A fixture deliberately demonstrates that a gross TP can still be a net loss; tests assert net accounting instead of treating TP as profit.
+- Exact PR head 77deed5093017a094014d70e3da89e7e7dd2cff7; PR #297 squash merged into research/telegram-mini-app at 95e1d5ea53a269413b65001a23964408ef1f7d05.
+- Exact-head CI all passed: Collector #51378512027, read-only API #51378511832, Mini App prototype #51378511706. Browser validation passed Chromium and mobile WebKit; live deployed-proxy smoke was skipped by design.
+- Replay execution evidence is explicitly RECORDED_ONE_MINUTE_BID_ASK_SNAPSHOT_PROXY; it is not tick data or an exchange-confirmed fill. Sparse minute snapshots cannot reconstruct intraminute spread/depth, queue position, latency or market impact. No profitability claim or live performance result is made.
+- No remote D1 migration 0003, Worker deployment, Pages publication, main, FadeHost, production DB, secrets, private API or real orders changed.
+
+## Next work after PR #297
+1. Test replay accounting across LONG/SHORT and TP/SL/TIME_EXIT/DATA_GAP; add fee/slippage sensitivity and profit-factor edge cases.
+2. Add D1 failure injection and concurrent scheduled-cycle tests including atomic batch rollback, duplicate transitions, logging failure and stale data.
+3. Establish documented export/provenance from actual D1 data and only then run chronological replay; never interpret synthetic fixtures as performance.
+4. Inspect the actual Cloudflare Preview log for build fa1ab20c-f0df-4587-b04a-21059a903062 before attempting a fix. Preview failures remain unresolved and no deployment occurred.
+5. Remote D1 migration 0003 and Worker deployment still require separate explicit user approval and reviewed plan.
