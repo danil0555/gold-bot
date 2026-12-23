@@ -47,7 +47,27 @@ const contractSpecsHistory = quotes.map(quote => ({
   min_quantity: 0.0001, min_notional_usdt: 2
 }));
 
-const report = buildChronologicalHoldoutReport({
+function runsForQuotes(rows) {
+  return rows.filter(row => row.symbol === symbol)
+    .sort((a, b) => a.collected_at - b.collected_at)
+    .map((quote, index) => ({
+      run_id: "test-run-" + index,
+      started_at: quote.collected_at - 10,
+      completed_at: quote.collected_at + 10,
+      status: "success",
+      candles_seen: 54,
+      quotes_seen: 1,
+      error: null
+    }));
+}
+function buildReport(dataset, holdoutStart) {
+  return buildChronologicalHoldoutReport({
+    ...dataset,
+    collectionRuns: dataset.collectionRuns ?? runsForQuotes(dataset.quotes ?? quotes)
+  }, holdoutStart);
+}
+
+const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
 assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v2");
@@ -82,7 +102,7 @@ assert.equal(report.coverage.development.expectedM1Closes, 60);
 assert.equal(report.coverage.holdout.expectedM1Closes, 60);
 assert.equal(report.inputCounts.m1Candles.targetSymbol, m1Candles.length);
 
-const customAccountReport = buildChronologicalHoldoutReport({
+const customAccountReport = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   initialBalanceUsdt: 250, positionNotionalUsdt: 25
 }, boundary);
@@ -92,30 +112,30 @@ assert.equal(customAccountReport.development.performance.initialBalanceUsdt, 250
 assert.equal(customAccountReport.holdout.performance.initialBalanceUsdt, 250);
 assert.ok(report.interpretation.some(line => line.includes("Do not tune parameters")));
 
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.slice(-10), m5Candles: m5Candles.slice(-10),
   quotes, contractSpecsHistory
 }, boundary), /lacks 22 recent continuous closed M1\/M5 warm-up candles/);
 
 // A raw row count is not enough: the live engine needs a fresh, continuous
 // tail of closed candles at the holdout boundary.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.filter((_, index) => index !== 85),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map(row => ({ ...row, open_time: row.open_time - 600_000 })),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
 
 // Candles that were closed before the split but only persisted after it
 // were not available to the model at the boundary and cannot count as warm-up.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map((row, index) => index >= 65 && index <= 86
     ? { ...row, collected_at: boundary + 1 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /22 recent continuous closed M1\/M5 warm-up candles/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles,
   m5Candles: m5Candles.map((row, index) => index >= 21 && index <= 22
     ? { ...row, collected_at: boundary + 1 } : row),
@@ -124,95 +144,95 @@ assert.throws(() => buildChronologicalHoldoutReport({
 
 // Warm-up rows must match the declared timeframe and contain a coherent
 // positive OHLC envelope; malformed rows cannot satisfy the boundary contract.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map(row => ({ ...row, interval: "5m" })),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map((row, index) => index >= 22
     ? { ...row, open: -1 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map((row, index) => index >= 22
     ? { ...row, high: row.close - 1 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [{
     ...contractSpecsHistory[0], collected_at: boundary - 6 * 60_000
   }]
 }, boundary), /fresh valid contract metadata/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [quotes[0]], contractSpecsHistory
 }, boundary), /both development and holdout windows/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, "not-a-date"), /positive safe-integer epoch millisecond timestamp/);
 for (const invalidBoundary of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "1.5"]) {
-  assert.throws(() => buildChronologicalHoldoutReport({
+  assert.throws(() => buildReport({
     m1Candles, m5Candles, quotes, contractSpecsHistory
   }, invalidBoundary), /positive safe-integer epoch millisecond timestamp/);
 }
 
 // Imported normalized exports are validated in full, not only at the split warm-up tail.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map((row, index) => index === 0
     ? { ...row, high: row.close - 1 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.map((row, index) => index === 0 ? { ...row, ask: row.bid } : row),
   contractSpecsHistory
 }, boundary), /normalized quote row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.map((row, index) => index === 0 ? { ...row, observed_at: row.collected_at + 1 } : row),
   contractSpecsHistory
 }, boundary), /normalized quote row is invalid/,
 "normalized exports must reject even one-millisecond future quote observations");
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: [...quotes, { ...quotes[0] }],
   contractSpecsHistory
 }, boundary), /duplicate normalized quote timestamp/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map(row => ({ ...row, contract_size: 0 }))
 }, boundary), /normalized contract metadata row is invalid/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map((row, index) => index === 0 ? { ...row, close: String(row.close) } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /normalized candle row is invalid/,
 "normalized JSON candle fields must be numeric, not numeric strings");
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.map((row, index) => index === 0 ? { ...row, bid: String(row.bid) } : row),
   contractSpecsHistory
 }, boundary), /normalized quote row is invalid/,
 "normalized JSON quote fields must be numeric, not numeric strings");
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: contractSpecsHistory.map((row, index) => index === 0 ? { ...row, maker_fee_rate: -0.01 } : row)
 }, boundary), /normalized contract metadata row is invalid/,
 "optional maker fee metadata must be non-negative when present");
 
 // Missing candle rows cannot be hidden by otherwise continuous quote snapshots.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.filter((_, index) => index < 30 || index > 39),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /development window has insufficient M1 candle\/quote coverage/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles: m5Candles.filter((_, index) => index !== 24 && index !== 25),
   quotes, contractSpecsHistory
 }, boundary), /holdout window has insufficient M5 close\/quote coverage/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: m1Candles.map(row => row.open_time >= boundary
     ? { ...row, collected_at: row.open_time + 180_000 } : row),
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /holdout window has insufficient M1 candle\/quote coverage/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles,
   m5Candles: m5Candles.map(row => row.open_time >= boundary
     ? { ...row, collected_at: row.open_time + 420_000 } : row),
@@ -227,30 +247,30 @@ const sparseHoldoutQuotes = [
     return { ...quotes[60], collected_at: collectedAt, observed_at: collectedAt };
   })
 ];
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes: sparseHoldoutQuotes, contractSpecsHistory
 }, boundary), /holdout window has insufficient M1 candle\/quote coverage/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles,
   quotes: quotes.filter(row => row.collected_at < boundary).slice(0, 59).concat(quotes.filter(row => row.collected_at >= boundary)),
   contractSpecsHistory
 }, boundary), /development window requires at least 60 quote snapshots/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [contractSpecsHistory[0], contractSpecsHistory[60]]
 }, boundary), /development window has insufficient fresh contract metadata coverage/);
 
 // Conflicting duplicate candle/spec keys must fail closed instead of making
 // the replay depend on input ordering or silently choosing one row.
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles: [...m1Candles, { ...m1Candles[0], volume: m1Candles[0].volume + 1 }],
   m5Candles, quotes, contractSpecsHistory
 }, boundary), /duplicate normalized candle timestamp/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles: [...m5Candles, { ...m5Candles[0], volume: m5Candles[0].volume + 1 }],
   quotes, contractSpecsHistory
 }, boundary), /duplicate normalized candle timestamp/);
-assert.throws(() => buildChronologicalHoldoutReport({
+assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes,
   contractSpecsHistory: [...contractSpecsHistory, {
     ...contractSpecsHistory[0], contract_size: contractSpecsHistory[0].contract_size + 1
@@ -258,7 +278,7 @@ assert.throws(() => buildChronologicalHoldoutReport({
 }, boundary), /duplicate normalized contract metadata timestamp/);
 
 // Unique timestamp keys make output independent of JSON row order.
-const shuffledReport = buildChronologicalHoldoutReport({
+const shuffledReport = buildReport({
   m1Candles: [...m1Candles].reverse(),
   m5Candles: [...m5Candles].reverse(),
   quotes: [...quotes].reverse(),
@@ -277,7 +297,7 @@ for (const key of ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"]) 
 }
 // Well-formed rows for unrelated symbols remain valid and are excluded from
 // this fixed-instrument replay rather than being mistaken for malformed data.
-const otherSymbolReport = buildChronologicalHoldoutReport({
+const otherSymbolReport = buildReport({
   m1Candles: [...m1Candles, { ...m1Candles[0], symbol: "OTHER-USDT", open_time: m1Candles[0].open_time + 1_000_000_000 }],
   m5Candles, quotes: [...quotes, { ...quotes[0], symbol: "OTHER-USDT", collected_at: quotes[0].collected_at + 1 }],
   contractSpecsHistory: [...contractSpecsHistory, { ...contractSpecsHistory[0], symbol: "OTHER-USDT", collected_at: contractSpecsHistory[0].collected_at + 1 }]
@@ -286,6 +306,29 @@ assert.deepEqual(otherSymbolReport.development, report.development);
 assert.deepEqual(otherSymbolReport.holdout, report.holdout);
 assert.deepEqual(otherSymbolReport.coverage, report.coverage);
 assert.equal(otherSymbolReport.inputCounts.m1Candles.otherSymbols, 1);
+assert.equal(report.sourceReconciliation.reconciledQuoteSnapshots, quotes.length);
+assert.equal(report.sourceReconciliation.successfulRuns, quotes.length);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: []
+}, boundary), /non-empty collectionRuns source history/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes.slice(1))
+}, boundary), /successful collection run does not reconcile to exactly one stored quote/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runsForQuotes(quotes).map((run, index) =>
+    index === 0 ? { ...run, quotes_seen: 0 } : run)
+}, boundary), /successful collection run source counts are inconsistent/);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: [...runsForQuotes(quotes), {
+    ...runsForQuotes(quotes)[0], run_id: "overlap", started_at: quotes[0].collected_at,
+    completed_at: quotes[0].collected_at + 100
+  }]
+}, boundary), /collection run source intervals overlap/);
+
 
 // Exercise the actual CLI file-in/file-out path with an isolated temporary bundle.
 const tempDir = mkdtempSync(join(tmpdir(), "gold-scalper-holdout-"));
@@ -293,7 +336,8 @@ try {
   const inputPath = join(tempDir, "dataset.json");
   const outputPath = join(tempDir, "report.json");
   const inputContent = JSON.stringify({
-    m1Candles, m5Candles, quotes, contractSpecsHistory
+    m1Candles, m5Candles, quotes, contractSpecsHistory,
+    collectionRuns: runsForQuotes(quotes)
   });
   writeFileSync(inputPath, inputContent);
   const cliPath = fileURLToPath(new URL("./run-historical-holdout.mjs", import.meta.url));
@@ -304,6 +348,12 @@ try {
   ], { encoding: "utf8" });
   assert.equal(cli.status, 0, cli.stderr);
   const cliReport = JSON.parse(readFileSync(outputPath, "utf8"));
+  assert.deepEqual(cliReport.sourceReconciliation, {
+    totalRuns: 120, successfulRuns: 120, failedRuns: 0,
+    reconciledQuoteSnapshots: 120, maxRunStartGapMs: 60_000,
+    development: { totalRuns: 60, successfulRuns: 60, failedRuns: 0 },
+    holdout: { totalRuns: 60, successfulRuns: 60, failedRuns: 0 }
+  });
   assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v2");
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
