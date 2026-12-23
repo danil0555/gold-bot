@@ -119,3 +119,8 @@ These are minimum data-integrity gates, not statistical-power thresholds. Passin
 
 ### Persistence-time-aware candle coverage
 Coverage now also requires each matched M1/M5 candle to have been persisted no later than its matching quote snapshot (`candle.collected_at <= quote.collected_at`). A candle whose close time aligns with a quote minute but which arrived after that quote can no longer inflate coverage. Regression tests independently delay holdout M1 and M5 persistence timestamps and require the respective coverage gates to fail.
+
+
+## Preview composition and limits
+
+The read-only static preview combines the current Telegram Mini App shell pinned to research revision `5703835b507b440f43127fca8e764a3822b4779d` with the isolated GOLD SCALPER UI from the feature branch. The preview build verifies the active `NCCOGOLD2USD-USDT` contract and fresh M1 candles through the existing read-only market proxy. It packages no Worker or collector source, applies no D1 migration, and does not start scheduled collection. The server paper-ledger API is deliberately disabled in this preview; the 100 USDT value is a planned deposit, not an active balance. Local forecasts are observations, not trades or exchange orders.
