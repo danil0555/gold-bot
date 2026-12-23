@@ -324,6 +324,24 @@ assert.throws(() => buildChronologicalHoldoutReport({
   collectionRuns: runsForQuotes(quotes).map((run, index) =>
     index === 0 ? { ...run, quotes_seen: 0 } : run)
 }, boundary), /successful collection run source counts are inconsistent/);
+const runRowsWithFailure = runsForQuotes(quotes);
+runRowsWithFailure.splice(1, 0, {
+  run_id: "test-error-run", started_at: quotes[0].collected_at + 20,
+  completed_at: quotes[0].collected_at + 30, status: "error",
+  candles_seen: 0, quotes_seen: 0, error: "temporary_public_api_error"
+});
+const failureRunReport = buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runRowsWithFailure
+}, boundary);
+assert.equal(failureRunReport.sourceReconciliation.failedRuns, 1);
+assert.equal(failureRunReport.sourceReconciliation.development.failedRuns, 1);
+assert.throws(() => buildChronologicalHoldoutReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  collectionRuns: runRowsWithFailure.map((run, index) =>
+    run.status === "error" ? { ...run, quotes_seen: 1 } : run)
+}, boundary), /failed collection run source counts are inconsistent/);
+
 assert.throws(() => buildChronologicalHoldoutReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   collectionRuns: [...runsForQuotes(quotes), {
