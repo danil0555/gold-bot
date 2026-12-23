@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } from "./src/index.js";
+import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, parseMarkPriceCandle, parseMarkPriceWindow } from "./src/index.js";
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
@@ -42,6 +42,28 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000, high: "3999"}, {...valid, time: minute}], "1m", now), null, "invalid oldest candle must reject the entire window");
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute + 60_000}], "1m", now), null, "gapped window must reject");
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
+const markNow = Math.floor(now / 60_000) * 60_000;
+const markRows = [
+  { openTime: markNow - 120_000, closeTime: markNow - 60_001, open: "4000", high: "4010", low: "3995", close: "4005", volume: "0" },
+  { openTime: markNow - 60_000, closeTime: markNow - 1, open: "4005", high: "4012", low: "4001", close: "4008", volume: "0" }
+];
+assert.equal(parseMarkPriceCandle(markRows[0], now).close, 4005);
+assert.equal(parseMarkPriceCandle({...markRows[0], high:"3999"}, now), null,
+  "mark-price OHLC inconsistencies must fail closed");
+assert.equal(parseMarkPriceCandle({...markRows[0], openTime:markNow}, now), null,
+  "forming mark-price candles cannot be used as closed history");
+assert.equal(parseMarkPriceWindow(markRows, now).length, 2);
+assert.equal(parseMarkPriceWindow([markRows[0], {...markRows[1], openTime:markRows[1].openTime+120_000}], now), null,
+  "mark-price windows with gaps must be rejected");
+assert.equal(parseMarkPriceWindow([markRows[1], markRows[0]], now).length, 2,
+  "mark-price windows are normalized chronologically");
+const markWithForming = [...markRows, {
+  openTime:markNow, closeTime:markNow, open:"4008", high:"4011", low:"4007", close:"4009", volume:"0"
+}];
+assert.equal(parseMarkPriceWindow(markWithForming, now).length, 2,
+  "only the newest forming mark-price candle may be excluded");
+assert.equal(parseMarkPriceWindow([markRows[0], {...markRows[1], high:"3999"}], now), null,
+  "invalid mark-price row rejects the entire window");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
 assert.equal((await health.json()).mode, "scheduled-read-only-paper");
