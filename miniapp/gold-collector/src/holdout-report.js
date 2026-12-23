@@ -221,7 +221,7 @@ function normalizedInputCounts(dataset) {
   }));
 }
 
-function validateCollectionRuns(rows, quotes, boundary) {
+function validateCollectionRuns(rows, quotes, contractSpecsHistory, boundary) {
   if (!Array.isArray(rows) || !rows.length) {
     throw new TypeError("dataset must contain non-empty collectionRuns source history");
   }
@@ -238,7 +238,7 @@ function validateCollectionRuns(rows, quotes, boundary) {
         row.candles_seen < 0 || row.quotes_seen < 0 ||
         ![0, 1].includes(row.contract_specs_seen) ||
         ![0, 1].includes(row.contract_specs_history_seen) ||
-        row.contract_specs_history_seen > row.contract_specs_seen ||
+        row.contract_specs_history_seen !== row.contract_specs_seen ||
         (row.error != null && typeof row.error !== "string")) {
       throw new TypeError("collection run source row is invalid");
     }
@@ -268,12 +268,23 @@ function validateCollectionRuns(rows, quotes, boundary) {
     throw new RangeError("collection run source history has a gap over 120 seconds");
   }
 
+  const specs = contractSpecsHistory.filter(row => row.symbol === SYMBOL);
+  const matchedSpecTimes = new Set();
   const matchedQuoteIds = new Set();
   const runTimes = new Map();
   for (const run of ordered) {
     const matched = quotes.filter(quote =>
       Number(quote.collected_at) >= run.started_at &&
       Number(quote.collected_at) <= run.completed_at);
+    const matchedSpecs = specs.filter(spec =>
+      Number(spec.collected_at) >= run.started_at &&
+      Number(spec.collected_at) <= run.completed_at);
+    if (matchedSpecs.length !== run.contract_specs_history_seen) {
+      throw new TypeError("collection run contract metadata history count does not match persisted rows");
+    }
+    if (matchedSpecs.length > 1) {
+      throw new TypeError("multiple contract metadata rows match one collection run");
+    }
     if (run.status === "success") {
       if (matched.length !== 1) {
         throw new TypeError("successful collection run does not reconcile to exactly one stored quote");
@@ -281,6 +292,11 @@ function validateCollectionRuns(rows, quotes, boundary) {
       const quoteAt = Number(matched[0].collected_at);
       if (matchedQuoteIds.has(quoteAt)) throw new TypeError("quote snapshot is assigned to multiple collection runs");
       matchedQuoteIds.add(quoteAt);
+      if (matchedSpecs.length) {
+        const specAt = Number(matchedSpecs[0].collected_at);
+        if (matchedSpecTimes.has(specAt)) throw new TypeError("contract metadata row is assigned to multiple collection runs");
+        matchedSpecTimes.add(specAt);
+      }
       runTimes.set(run.run_id, quoteAt);
     } else {
       if (matched.length) {
@@ -291,6 +307,9 @@ function validateCollectionRuns(rows, quotes, boundary) {
   }
   if (matchedQuoteIds.size !== quotes.length) {
     throw new TypeError("stored quote snapshots do not reconcile to successful collection runs");
+  }
+  if (matchedSpecTimes.size !== specs.length) {
+    throw new TypeError("contract metadata history rows do not reconcile to successful collection runs");
   }
 
   const inWindow = (run, name) => {
@@ -314,6 +333,7 @@ function validateCollectionRuns(rows, quotes, boundary) {
     contractSpecsPersistedRuns: ordered.filter(row => row.contract_specs_seen === 1).length,
     contractSpecsHistoryPersistedRuns: ordered.filter(row => row.contract_specs_history_seen === 1).length,
     reconciledQuoteSnapshots: matchedQuoteIds.size,
+    reconciledContractSpecHistoryRows: matchedSpecTimes.size,
     maxRunStartGapMs,
     development: countWindow("development"),
     holdout: countWindow("holdout")
@@ -333,7 +353,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     .sort((a, b) => Number(a.collected_at) - Number(b.collected_at));
   const developmentQuotes = quotes.filter(row => Number(row.collected_at) < boundary);
   const holdoutQuotes = quotes.filter(row => Number(row.collected_at) >= boundary);
-  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, boundary);
+  const sourceReconciliation = validateCollectionRuns(dataset.collectionRuns, quotes, dataset.contractSpecsHistory, boundary);
   if (!developmentQuotes.length || !holdoutQuotes.length) {
     throw new RangeError("both development and holdout windows must contain quote snapshots");
   }
