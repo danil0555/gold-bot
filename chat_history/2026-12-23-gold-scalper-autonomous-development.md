@@ -1,7 +1,7 @@
 # GOLD SCALPER development log — 2026-12-23
 
 ## Scope and guardrails
-Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, and isolated GOLD research files. No changes to the main bot, main.py, FadeHost runtime, production database, Strategy A/B, live risk, private BingX account API, real orders, leverage, secrets or Pages publication.
+Work is restricted to feature/gold-scalper-integrated, miniapp/gold-collector/**, and isolated GOLD research files; integration target is research/telegram-mini-app, never main. No changes to the main bot, main.py, FadeHost runtime, production database, Strategy A/B, live risk, private BingX account API, real orders, leverage, secrets or Pages publication.
 
 ## Verified market-data integrity
 - User ran M1 continuity SQL: no rows returned.
@@ -40,3 +40,16 @@ Work is restricted to feature/gold-scalper-module, miniapp/gold-collector/**, an
 
 ## Next
 Snapshot contract specs into each virtual trade and derive rounded quantity from contract size/precision. Then implement the scheduled five-minute shadow engine and read-only state/history API. The new D1 migration remains unapplied remotely.
+
+
+## Integration and server-cycle checkpoint — 2026-12-23 17:30 UTC
+- Created `feature/gold-scalper-integrated` directly from the current `research/telegram-mini-app` head. This avoids the divergent 219-commit branch history and preserves the newer chart, performance, and position-monitor UI already on the research branch.
+- Opened PR #291: https://github.com/danil0555/gold-bot/pull/291. Closed PR #290 as a divergent duplicate; no changes from #290 were merged. PR #291 is clean against the research base. It does not target `main`.
+- Added `src/paper-cycle.js` and wired it after successful collection in the Worker Cron. Forecast IDs are anchored to the last closed M1 candle's close boundary (not cron wall-clock timing), require current continuous M5, and are idempotent.
+- Server cycle uses closed M1 candles only; 55-candle minimum; EMA/ATR momentum research heuristic; 5/7/10/15 minute forecast horizons; fresh quote receipt age <=90s; exchange timestamp clock delta <=15s; max spread 5 contract ticks; fresh contract specs <=24h; fixed 10 USDT notional contract-minimum preflight.
+- Pending entries use LONG Ask / SHORT Bid and expire to NOT_FILLED without changing balance. Open trades use closed M1 barrier detection, LONG Bid / SHORT Ask, SL-first if both barriers occur in one candle, conservative barrier-or-worse exit pricing, contract-size-aware PnL, public taker fee rate and a provisional one-tick-per-side slippage assumption. Missing/stale quotes block fills and exits.
+- Added read-only `GET /api/paper/state` with CORS for public virtual-account snapshot, and wired GOLD Mini App to poll and display balance, net PnL, active trade, win rate and history.
+- Replaced the old local leverage/margin PnL panel with the server-backed 100/10 USDT no-leverage ledger panel. Browser-local directional forecasts remain a separate exploratory preview, not the account source of truth.
+- Updated `miniapp/browser-smoke.mjs` to fixture the paper API and assert server-ledger UI, including no leverage/margin controls.
+- Fixed CI issues discovered during exact-head validation: test module path, stale branch-name grep in deployment workflow validation, and fee metadata null handling. Earlier collector run #51356417730 failed only on the stale grep; later run #51357400098 passed at SHA c633aee02c4b69d00557f805473e333f5078a366. Exact-head PR checks at SHA 51bde72b72d042f3299d769d4d1af49bf268776c are queued and must finish green before merge.
+- Deployment workflow is still skipped by its explicit approval gate. Migration 0003 is NOT applied remotely; the new server-side cycle/API are not active in the deployed Worker. Cloudflare Workers Builds still targets the old feature/gold-scalper-module branch. No Worker deployment, remote D1 migration, Pages publication or production main change was performed.
