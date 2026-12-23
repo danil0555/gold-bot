@@ -110,3 +110,13 @@ Snapshot contract specs into each virtual trade and derive rounded quantity from
 3. Establish documented export/provenance from actual D1 data and only then run chronological replay; never interpret synthetic fixtures as performance.
 4. Inspect the actual Cloudflare Preview log for build fa1ab20c-f0df-4587-b04a-21059a903062 before attempting a fix. Preview failures remain unresolved and no deployment occurred.
 5. Remote D1 migration 0003 and Worker deployment still require separate explicit user approval and reviewed plan.
+
+
+## PR #298 — replay chronology and close-accounting guards — 2026-12-23
+- PR #298: https://github.com/danil0555/gold-bot/pull/298; exact head `5ee1e4ef0ae3ae8e7afcfdc1b038c865044bcdd1`; squash merge SHA `d925521438dfe871881599ca9480c9cda5222740` into `research/telegram-mini-app`.
+- Replay fixture validation now checks exchange `observed_at` timestamps are monotonic as well as collection `collected_at`; regression test rejects out-of-order exchange timestamps.
+- Paper close accounting now accepts only LONG/SHORT and fails closed on invalid side. Added SHORT P&L test and invalid-side rejection.
+- Exact-head CI: Collector #51379514621 SUCCESS; read-only API #51379514677 SUCCESS; Mini App #51379514678 SUCCESS. Chromium and mobile WebKit passed; live proxy smoke skipped by design.
+- Cloudflare Preview build `84263740-14da-4141-b83b-7ee6f31cabc2` FAILED / Not deployed. Root cause unknown; actual build logs required before any config/code change.
+- Research branch only. No remote D1 migration 0003, Worker deployment, Pages publication, main/FadeHost/production DB change, secrets, private API or real orders.
+- Next: broaden exit-reason accounting tests, D1 batch failure/concurrency injection, provenance-safe real D1 export/replay, and diagnose Cloudflare Preview from logs.
