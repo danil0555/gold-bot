@@ -158,3 +158,20 @@ CREATE TABLE IF NOT EXISTS paper_engine_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_paper_engine_runs_started
   ON paper_engine_runs(started_at DESC);
+
+
+-- Time-series contract rules for reproducible historical paper replay.
+CREATE TABLE IF NOT EXISTS contract_specs_history (
+  symbol TEXT NOT NULL,
+  collected_at INTEGER NOT NULL,
+  contract_size REAL NOT NULL CHECK (contract_size > 0),
+  quantity_precision INTEGER NOT NULL CHECK (quantity_precision BETWEEN 0 AND 12),
+  price_precision INTEGER NOT NULL CHECK (price_precision BETWEEN 0 AND 12),
+  maker_fee_rate REAL CHECK (maker_fee_rate IS NULL OR maker_fee_rate >= 0),
+  taker_fee_rate REAL CHECK (taker_fee_rate IS NULL OR taker_fee_rate >= 0),
+  min_quantity REAL NOT NULL CHECK (min_quantity > 0),
+  min_notional_usdt REAL NOT NULL CHECK (min_notional_usdt > 0),
+  PRIMARY KEY (symbol, collected_at)
+);
+CREATE INDEX IF NOT EXISTS idx_contract_specs_history_time
+  ON contract_specs_history(symbol, collected_at DESC);
