@@ -127,3 +127,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head collector validation run `51407951274` SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51407951274. It runs the holdout builder tests, CLI smoke test, collector tests, D1 schema/repository tests and deployment-safety checks.
 - Mini App browser validation run `51407951280` was still IN_PROGRESS at this update. No result is claimed; no frontend files changed in this increment.
 - Next: use a user-approved D1 export (or a supplied normalized export) to execute the new runner on real observations; then report sample coverage and limitations before any OOS interpretation. Remote migration 0003 and deliberate Worker deployment remain approval-gated.
+
+
+## Holdout warm-up hardening — 2026-12-23
+- Found that holdout warm-up validation counted all pre-boundary candles, so scattered/stale candles could pass even though the live engine requires a fresh continuous tail.
+- Updated the builder to require 22 valid consecutive closed M1 candles no older than 120s and 22 M5 candles no older than 360s at the split (5s future-clock tolerance). Contract metadata must be valid and no older than five minutes.
+- Added regression tests for a recent M1 gap, stale candle window and stale contract metadata.
+- Implementation commit: 489279c5befcc40a0a469f115f9a394d8df4ffa8. Regression tests/current code head: 4749511482bacb32f9cb36aaf7a2123beeb71531.
+- Exact-head collector CI run 51412775039 and Mini App CI run 51412775120 were queued at checkpoint. Manual deploy run 51412775056 was skipped by its approval gate.
+- Detail: chat_history/2026-12-23-gold-scalper-holdout-warmup.md.
+- Next: verify both exact-head CI runs. Then validate normalized export format/data-quality coverage. Actual D1 replay remains blocked until the user separately approves migration 0003 and data export/deployment operations.
