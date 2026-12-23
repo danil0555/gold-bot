@@ -1,0 +1,220 @@
+// Deterministic historical replay of the isolated GOLD SCALPER shadow rules.
+// Uses only stored one-minute Bid/Ask snapshots; it is not tick-level execution proof.
+import { buildForecastCandidate, MAX_HOLDING_MS, MAX_QUOTE_AGE_MS } from "./shadow-engine.js";
+
+const SYMBOL = "NCCOGOLD2USD-USDT";
+const MODEL_VERSION = "gold-shadow-v1";
+
+function num(value) { return Number(value); }
+function latestAt(rows, time) {
+  let selected = null;
+  for (const row of rows) {
+    if (num(row.collected_at) <= time) selected = row;
+    else break;
+  }
+  return selected;
+}
+function closeTrade(trade, quote, now, reason, exitPrice, balance) {
+  const direction = trade.side === "LONG" ? 1 : -1;
+  const gross = (exitPrice - trade.entryPrice) * trade.quantity * trade.contractSize * direction;
+  const entryNotional = trade.entryPrice * trade.quantity * trade.contractSize;
+  const exitNotional = exitPrice * trade.quantity * trade.contractSize;
+  const fees = (entryNotional + exitNotional) * trade.takerFeeRate;
+  const slippage = trade.quantity * trade.contractSize * Math.pow(10, -trade.pricePrecision) * 2;
+  const costs = fees + slippage;
+  const net = gross - costs;
+  return {
+    ...trade, status: "CLOSED", closedAt: now, exitPrice, closeReason: reason,
+    grossPnlUsdt: gross, feesUsdt: fees, slippageUsdt: slippage,
+    costsUsdt: costs, netPnlUsdt: net, balanceAfter: balance + net
+  };
+}
+
+export function replayShadowHistory({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  initialBalanceUsdt = 100, positionNotionalUsdt = 10
+}) {
+  if (![m1Candles, m5Candles, quotes, contractSpecsHistory].every(Array.isArray)) {
+    throw new TypeError("replay inputs must be arrays");
+  }
+  if (!Number.isFinite(initialBalanceUsdt) || initialBalanceUsdt <= 0 ||
+      !Number.isFinite(positionNotionalUsdt) || positionNotionalUsdt <= 0 ||
+      positionNotionalUsdt > initialBalanceUsdt) {
+    throw new TypeError("replay account parameters are invalid");
+  }
+  const m1 = [...m1Candles].sort((a,b)=>num(a.open_time)-num(b.open_time));
+  const m5 = [...m5Candles].sort((a,b)=>num(a.open_time)-num(b.open_time));
+  const quoteRows = [...quotes].sort((a,b)=>num(a.collected_at)-num(b.collected_at));
+  const specsRows = [...contractSpecsHistory].sort((a,b)=>num(a.collected_at)-num(b.collected_at));
+  let balance = initialBalanceUsdt, active = null, lastQuoteAt = null;
+  let maxBalance = balance, maxDrawdownUsdt = 0, grossWins = 0, grossLosses = 0;
+  let staleQuotes = 0, quoteGapsOver90s = 0, candidates = 0, noSetup = 0, observationOnly = 0, notFilled = 0;
+  const forecasts = [], trades = [], equity = [{ at: quoteRows[0]?.collected_at ?? null, balance }];
+  const evaluatedM5 = new Set();
+
+  for (const quote of quoteRows) {
+    const now = num(quote.collected_at);
+    if (!Number.isFinite(now) || !Number.isFinite(num(quote.observed_at)) ||
+        !Number.isFinite(num(quote.bid)) || !Number.isFinite(num(quote.ask))) continue;
+    if (lastQuoteAt !== null && now - lastQuoteAt > 90_000) quoteGapsOver90s++;
+    lastQuoteAt = now;
+
+    if (active?.status === "PENDING_ENTRY" && now >= active.expiresAt) {
+      active.status = "NOT_FILLED";
+      active.statusReason = "ENTRY_WINDOW_EXPIRED";
+      notFilled++;
+      trades.push(active);
+      active = null;
+    }
+
+    const quoteFresh = now - num(quote.observed_at) >= -5000 &&
+      now - num(quote.observed_at) <= MAX_QUOTE_AGE_MS &&
+      now - num(quote.collected_at) <= MAX_QUOTE_AGE_MS;
+    if (!quoteFresh || num(quote.bid) <= 0 || num(quote.ask) < num(quote.bid)) {
+      staleQuotes++;
+      continue;
+    }
+
+    if (active?.status === "PENDING_ENTRY") {
+      const entryPrice = active.side === "LONG" ? num(quote.ask) : num(quote.bid);
+      if (entryPrice >= active.entryMin && entryPrice <= active.entryMax) {
+        const scale = 10 ** active.quantityPrecision;
+        const raw = positionNotionalUsdt / (entryPrice * active.contractSize);
+        const quantity = Math.floor(raw * scale + 1e-10) / scale;
+        if (quantity < active.minQuantity ||
+            quantity * entryPrice * active.contractSize < active.minNotionalUsdt) {
+          active.status = "NOT_FILLED";
+          active.statusReason = "CONTRACT_MINIMUM_REJECTION";
+          notFilled++;
+          trades.push(active);
+          active = null;
+        } else {
+          active.status = "OPEN";
+          active.entryPrice = entryPrice;
+          active.entryAt = now;
+          active.quantity = quantity;
+          active.timeoutAt = now + MAX_HOLDING_MS;
+          active.entryExecutionSide = active.side === "LONG" ? "ASK" : "BID";
+        }
+      }
+    } else if (active?.status === "OPEN") {
+      const exitPrice = active.side === "LONG" ? num(quote.bid) : num(quote.ask);
+      let reason = null;
+      if (active.side === "LONG") {
+        if (exitPrice <= active.stopLoss) reason = "SL";
+        else if (exitPrice >= active.takeProfit) reason = "TP";
+      } else {
+        if (exitPrice >= active.stopLoss) reason = "SL";
+        else if (exitPrice <= active.takeProfit) reason = "TP";
+      }
+      if (!reason && now >= active.timeoutAt) reason = "TIME_EXIT";
+      if (reason) {
+        const closed = closeTrade(active, quote, now, reason, exitPrice, balance);
+        balance = closed.balanceAfter;
+        if (closed.netPnlUsdt > 0) grossWins += closed.netPnlUsdt;
+        else if (closed.netPnlUsdt < 0) grossLosses += Math.abs(closed.netPnlUsdt);
+        maxBalance = Math.max(maxBalance, balance);
+        maxDrawdownUsdt = Math.max(maxDrawdownUsdt, maxBalance - balance);
+        trades.push(closed);
+        equity.push({ at: now, balance });
+        active = null;
+      }
+    }
+
+    if (now % 300_000 >= 60_000) continue;
+    const closedM5 = m5.filter(c => num(c.open_time) + 300_000 <= now);
+    const latestM5 = closedM5.at(-1);
+    if (!latestM5 || evaluatedM5.has(num(latestM5.open_time))) continue;
+    evaluatedM5.add(num(latestM5.open_time));
+    const closedM1 = m1.filter(c => num(c.open_time) + 60_000 <= now);
+    const specs = latestAt(specsRows, now);
+    const candidate = buildForecastCandidate({
+      m1: closedM1.slice(-30), m5: closedM5.slice(-26),
+      quote, specs, now
+    });
+    if (!candidate.tradeAllowed) {
+      noSetup++;
+      forecasts.push({
+        sourceM5OpenTime: num(latestM5.open_time),
+        createdAt: now, status: "NO_TRADE", reason: candidate.reason
+      });
+      continue;
+    }
+    candidates++;
+    const forecast = {
+      id: MODEL_VERSION + ":" + num(latestM5.open_time),
+      sourceM5OpenTime: num(latestM5.open_time),
+      createdAt: now, expiresAt: now + 90_000,
+      side: candidate.side, score: candidate.score,
+      entryMin: candidate.entryMin, entryMax: candidate.entryMax,
+      takeProfit: candidate.takeProfit, stopLoss: candidate.stopLoss,
+      modelVersion: MODEL_VERSION
+    };
+    if (active) {
+      forecast.status = "OBSERVATION_ONLY";
+      observationOnly++;
+      forecasts.push(forecast);
+      continue;
+    }
+    if (!specs || specs.taker_fee_rate == null) {
+      forecast.status = "NO_TRADE";
+      forecast.reason = "CONTRACT_SPECS_UNAVAILABLE";
+      noSetup++;
+      forecasts.push(forecast);
+      continue;
+    }
+    forecast.status = "PENDING_ENTRY";
+    forecasts.push(forecast);
+    active = {
+      ...forecast, status: "PENDING_ENTRY",
+      contractSize: num(specs.contract_size),
+      quantityPrecision: num(specs.quantity_precision),
+      pricePrecision: num(specs.price_precision),
+      takerFeeRate: num(specs.taker_fee_rate),
+      minQuantity: num(specs.min_quantity),
+      minNotionalUsdt: num(specs.min_notional_usdt)
+    };
+  }
+
+  if (active) trades.push({ ...active, statusAtEnd: active.status });
+  const closed = trades.filter(t => t.status === "CLOSED");
+  const wins = closed.filter(t => t.netPnlUsdt > 0).length;
+  const losses = closed.filter(t => t.netPnlUsdt < 0).length;
+  return {
+    modelVersion: MODEL_VERSION,
+    symbol: SYMBOL,
+    dataRange: {
+      firstQuoteAt: quoteRows[0]?.collected_at ?? null,
+      lastQuoteAt: quoteRows.at(-1)?.collected_at ?? null,
+      quoteCount: quoteRows.length,
+      m1Count: m1.length,
+      m5Count: m5.length
+    },
+    counts: {
+      evaluatedCycles: evaluatedM5.size, forecasts: forecasts.length,
+      candidates, noSetup, observationOnly, notFilled,
+      filledTrades: trades.filter(t => ["OPEN","CLOSED"].includes(t.status)).length,
+      closedTrades: closed.length, wins, losses,
+      openAtEnd: trades.filter(t => t.status === "OPEN" || t.status === "PENDING_ENTRY").length,
+      staleQuotes, quoteGapsOver90s
+    },
+    performance: {
+      initialBalanceUsdt: initialBalanceUsdt,
+      finalBalanceUsdt: balance,
+      netPnlUsdt: balance - initialBalanceUsdt,
+      winRatePct: closed.length ? wins / closed.length * 100 : null,
+      profitFactor: grossLosses > 0 ? grossWins / grossLosses : null,
+      maxDrawdownUsdt,
+      averageNetPnlPerClosedTrade: closed.length
+        ? closed.reduce((sum,t)=>sum+t.netPnlUsdt,0)/closed.length : null
+    },
+    forecasts, trades, equity,
+    limitations: [
+      "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
+      "A trade is filled only when a stored executable Ask/Bid snapshot enters its forecast entry zone.",
+      "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
+      "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
+      "This replay is research evidence only and does not establish profitability."
+    ]
+  };
+}
