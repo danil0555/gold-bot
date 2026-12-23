@@ -7,11 +7,11 @@ This is an isolated, read-only BingX market-data collector. It never submits ord
 - Database name: `gold-scalper-research`
 - D1 binding: `GOLD_RESEARCH_DB`
 - Database ID is configured in `wrangler.toml`.
-- Migrations: `migrations/0001_init.sql` and `migrations/0002_quotes.sql`.
+- Migrations: `migrations/0001_init.sql`, `migrations/0002_quotes.sql`, and `migrations/0003_paper_ledger.sql`.
 
 ## Deploy
 
-A manual, approval-gated GitHub Actions workflow is provided on the isolated `feature/gold-scalper-module` branch. Deployment requires a separate explicit approval and the Cloudflare credentials in the `miniapp-worker-production` GitHub Environment. Do not dispatch it until the Cloudflare D1 authorization issue has been resolved and the migration plan has been reviewed.
+A manual, approval-gated GitHub Actions workflow is provided on the isolated `feature/gold-scalper-integrated` branch. Deployment requires a separate explicit approval and the Cloudflare credentials in the `miniapp-worker-production` GitHub Environment. Do not dispatch it until the Cloudflare D1 authorization issue has been resolved and the migration plan has been reviewed.
 
 When approved, the workflow applies the D1 migrations remotely, deploys the isolated Worker and checks its `/health` endpoint. The Cron Trigger is configured for once per minute (UTC). These source changes and the research PR do not deploy the collector.
 
@@ -36,7 +36,10 @@ The API symbol still must be confirmed against the user's exact GOLD(XAU)-USDT i
 
 - No historical backfill; data accumulates only after a separately approved deployment.
 - One quote snapshot per minute is not tick data. It cannot reconstruct intraminute spread changes, queue position, slippage, or actual fills.
-- No forecast generation, paper fills, PnL or model training.
+- The server-side five-minute shadow cycle is implemented in `src/paper-cycle.js`; it creates closed-candle forecasts, reserves at most one virtual trade, attempts fills only on fresh Bid/Ask, and evaluates TP/SL/timeout from closed 1m candles plus a fresh executable quote.
+- The read-only paper snapshot API is `GET /api/paper/state`.
+- Virtual exits use LONG Bid / SHORT Ask, BingX taker fee metadata, contract size, and a provisional one-tick-per-side slippage assumption. Same-candle TP/SL ambiguity is SL-first.
+- These are simulated research outcomes, not exchange fills. One quote snapshot per minute cannot reconstruct intraminute queue position or true execution.
 - No credentials, account endpoints, trading endpoints or order permissions.
 - No fallback to XAUT or arbitrary symbols.
 - A successful collection is not evidence of a profitable strategy.
@@ -56,7 +59,7 @@ Before any remote migration, run the schema and repository integration tests:
 - python3 test-paper-schema.py
 - node --experimental-sqlite test-paper-store.mjs
 
-Migration 0003 has been added to the repository but has NOT been applied to the remote D1 database. The guarded deployment workflow remains manual-approval-only.
+Migration 0003 has been added to the repository but has NOT been applied to the remote D1 database. The Worker source now wires the paper cycle into its existing once-per-minute Cron and exposes the read-only snapshot API, but these new paths are NOT active until the manual deployment workflow applies migration 0003 and deploys the Worker. The guarded deployment workflow remains manual-approval-only.
 
 
 ## Contract execution specifications
