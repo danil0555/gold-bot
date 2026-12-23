@@ -17,12 +17,23 @@ const duplicate=createDirectionalForecast({candles:history,analysis:null,now:slo
 assert.equal(duplicate.created,false);
 assert.equal(duplicate.forecast.id,result.forecast.id);
 const future=Array.from({length:5},(_,i)=>{const open=2025.5+i*.1,close=open+.1;return {time:slot+i*60_000,open,high:close+.1,low:open-.1,close,volume:200};});
-const resolved=resolveDirectionalForecasts({candles:[...history,...future],now:slot+300_000,storage});
+const resolved=resolveDirectionalForecasts({candles:[...history,...future],now:slot+330_000,storage});
 assert.equal(resolved.changed,true);
 assert.equal(resolved.rows[0].status,"RESOLVED");
 assert.equal(resolved.rows[0].outcomeReason,"TP");
 assert.equal(summarizeForecasts(resolved.rows).resolved,1);
+assert.equal(summarizeForecasts(resolved.rows).unresolvedDataGaps,0);
 assert.equal(summarizeForecasts(resolved.rows).localOnly,true);
 assert.equal(createDirectionalForecast({candles:[...history,...future],now:slot+301_000,storage:{getItem:()=>null,setItem:()=>{throw new Error("quota");}}}).reason,"LOCAL_STORAGE_UNAVAILABLE");
 assert.equal(createDirectionalForecast({candles:[...history,...future],now:slot+301_000,storage}).created,true);
+
+const gapStore=new Map();
+const gapStorage={getItem:k=>gapStore.get(k)??null,setItem:(k,v)=>gapStore.set(k,v)};
+createDirectionalForecast({candles:history,now:slot+1000,storage:gapStorage});
+resolveDirectionalForecasts({candles:[...history,...future.slice(0,4)],now:slot+330_000,storage:gapStorage});
+const gapRows=JSON.parse(gapStore.get("gold-scalper.forecasts.v1"));
+assert.equal(gapRows[0].status,"UNRESOLVED");
+assert.equal(gapRows[0].outcomeReason,"DATA_GAP");
+assert.equal(summarizeForecasts(gapRows).unresolvedDataGaps,1);
+
 console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, idempotency, delayed resolution and local persistence.");
