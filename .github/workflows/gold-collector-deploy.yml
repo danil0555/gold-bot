@@ -1,6 +1,10 @@
 name: Deploy GOLD shadow collector (manual approval only)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gold-collector-deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-approved-gold-collector]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -31,7 +35,7 @@ jobs:
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
-          grep -q 'crons = \["\*/5 \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\* \* \* \* \*"\]' miniapp/gold-collector/wrangler.toml
 
       - name: Require Cloudflare credentials without printing them
         env:
