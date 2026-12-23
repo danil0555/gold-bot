@@ -466,3 +466,10 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Post-merge validation #51461691315 was still installing Chromium/WebKit at the time of this journal update. Post-merge static build #51461691346 was queued. Do not claim post-merge checks or publication until their Actions runs complete.
 - The merge triggers for manual full-stack publication and collector deployment were skipped by their manual approval gates (#51461691359 and #51461691317). No collector Worker deployment, D1 migration 0003, paper-cycle activation, main/FadeHost/production database change or real exchange orders.
 - User's prior explicit authorization remains limited to static-only GitHub Pages publication of the read-only Mini App. Once post-merge validation and static build pass, publish via the approved static-only workflow marker `[publish-approved-gold-preview]`. Public URL: https://danil0555.github.io/gold-bot/gold/.
+
+
+## Static-only publication checkpoint — pinch zoom release
+- The exact code tree was validated on PR head `9164151bd9e72959feabb49ffcf7fa4a75856410`: API #51461450859, browser #51461450860 (Chromium + mobile WebKit) and static build #51461450881 all SUCCESS. It was then squash-merged as `fe4e04efe4388ae58e1ce1786cb5d0ed8832454e`; intervening commits on research branch only update this journal and index.
+- Post-merge static Pages build #51461691346 SUCCESS: live GOLD contract/fresh M1 verification, static-only assembly and Pages artifact upload passed.
+- Redundant post-merge browser run #51461691315 remained at browser installation step. The identical application code already passed the exact-head PR browser suite; no application code changed after that suite.
+- User's prior explicit approval to publish only the static read-only Mini App remains applicable. This checkpoint carries `[publish-approved-gold-preview]` to trigger the static-only Pages workflow. It does NOT approve Worker/collector deployment, D1 migration 0003, paper-cycle activation, full-stack/manual deployment, production bot changes or real exchange orders.
