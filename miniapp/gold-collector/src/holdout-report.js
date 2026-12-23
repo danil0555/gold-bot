@@ -4,6 +4,7 @@ const REQUIRED_ARRAYS = ["m1Candles", "m5Candles", "quotes", "contractSpecsHisto
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const MIN_WINDOW_QUOTES = 60;
 const MIN_WINDOW_M1_CLOSES = 60;
+const MIN_WINDOW_M5_CLOSES = 12;
 const MIN_QUOTE_COVERAGE_PCT = 90;
 const MIN_FRESH_SPEC_COVERAGE_PCT = 90;
 const MAX_SPECS_AGE_MS = 5 * 60_000;
@@ -120,15 +121,18 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
     .sort((a, b) => a.closeAt - b.closeAt);
   const expectedM1 = inWindow(m1Candles, 60_000);
   const expectedM5 = inWindow(m5Candles, 300_000);
-  const expectedCloseTimes = new Set(expectedM1.map(item => item.closeAt));
-  const matchedCloseTimes = new Set();
-  for (const quote of orderedQuotes) {
-    // The collector runs once per minute. Attribute each snapshot to the
-    // current UTC minute's closed M1 candle; never reuse one quote for two bars.
-    const quoteMinute = Math.floor(Number(quote.collected_at) / 60_000) * 60_000;
-    if (expectedCloseTimes.has(quoteMinute)) matchedCloseTimes.add(quoteMinute);
-  }
-  const matchedM1Closes = matchedCloseTimes.size;
+  const quoteMinutes = new Set(orderedQuotes.map(quote =>
+    Math.floor(Number(quote.collected_at) / 60_000) * 60_000));
+  const expectedM1CloseTimes = new Set(expectedM1.map(item => item.closeAt));
+  const expectedM5CloseTimes = new Set(expectedM5.map(item => item.closeAt));
+  const matchedM1CloseTimes = new Set([...quoteMinutes].filter(at => expectedM1CloseTimes.has(at)));
+  const matchedM5CloseTimes = new Set([...quoteMinutes].filter(at => expectedM5CloseTimes.has(at)));
+  const matchedM1Closes = matchedM1CloseTimes.size;
+  const matchedM5Closes = matchedM5CloseTimes.size;
+  // A candle row must exist for each quote minute as well as a quote for each
+  // expected candle close. The two directions expose missing bars and sparse quotes.
+  const m1BarCoveragePct = quoteMinutes.size
+    ? matchedM1CloseTimes.size / quoteMinutes.size * 100 : 0;
 
   const specs = contractSpecsHistory
     .filter(row => row.symbol === SYMBOL)
@@ -164,6 +168,8 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
   const m5Gaps = gapStats(expectedM5, 300_000);
   const quoteCoveragePct = expectedM1.length
     ? matchedM1Closes / expectedM1.length * 100 : 0;
+  const m5CloseCoveragePct = expectedM5.length
+    ? matchedM5Closes / expectedM5.length * 100 : 0;
   const freshSpecCoveragePct = orderedQuotes.length
     ? freshSpecQuotes / orderedQuotes.length * 100 : 0;
   return {
@@ -171,6 +177,11 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory) {
     expectedM1Closes: expectedM1.length,
     matchedM1Closes,
     quoteCoveragePct: Number(quoteCoveragePct.toFixed(2)),
+    quoteMinuteCount: quoteMinutes.size,
+    m1BarCoveragePct: Number(m1BarCoveragePct.toFixed(2)),
+    expectedM5Closes: expectedM5.length,
+    matchedM5Closes,
+    m5CloseCoveragePct: Number(m5CloseCoveragePct.toFixed(2)),
     freshContractSpecQuotes: freshSpecQuotes,
     freshContractSpecCoveragePct: Number(freshSpecCoveragePct.toFixed(2)),
     quoteGapsOver90s,
@@ -253,8 +264,13 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       throw new RangeError(windowName + " window requires at least " + MIN_WINDOW_QUOTES + " quote snapshots");
     }
     if (metrics.expectedM1Closes < MIN_WINDOW_M1_CLOSES ||
-        metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
+        metrics.quoteCoveragePct < MIN_QUOTE_COVERAGE_PCT ||
+        metrics.m1BarCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
       throw new RangeError(windowName + " window has insufficient M1 candle/quote coverage");
+    }
+    if (metrics.expectedM5Closes < MIN_WINDOW_M5_CLOSES ||
+        metrics.m5CloseCoveragePct < MIN_QUOTE_COVERAGE_PCT) {
+      throw new RangeError(windowName + " window has insufficient M5 close/quote coverage");
     }
     if (metrics.freshContractSpecCoveragePct < MIN_FRESH_SPEC_COVERAGE_PCT) {
       throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
@@ -302,7 +318,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       "The holdout window is strictly later than the development window; quotes at the split timestamp belong only to holdout.",
       "Pre-holdout candles and contract metadata are available for indicator warm-up, but replay decisions are made only at timestamps represented by the selected window's quotes.",
       "This is a chronological evaluation of a frozen experimental model, not evidence of profitable deployment. Do not tune parameters against holdout results.",
-      "Each split must contain at least 60 quote snapshots, at least 90% matched closed-M1 quote coverage, and at least 90% fresh contract-metadata coverage. These are minimum integrity gates, not statistical-power thresholds.",
+      "Each split must contain at least 60 quote snapshots, at least 60 closed M1 intervals, at least 12 closed M5 intervals, at least 90% bidirectional M1 quote/candle coverage, at least 90% M5 close/quote coverage, and at least 90% fresh contract-metadata coverage. These are minimum integrity gates, not statistical-power thresholds.",
       "One-minute Bid/Ask snapshots cannot reconstruct tick-level fills, intraminute spread changes, queue position or exact TP/SL ordering."
     ]
   };
