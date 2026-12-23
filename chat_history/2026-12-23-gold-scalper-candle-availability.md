@@ -50,3 +50,13 @@ No remote D1 export/migration, Worker deployment, Pages publication, secret chan
 
 - Collector CI [51419575687](https://github.com/danil0555/gold-bot/actions/runs/51419575687) completed SUCCESS on the exact code head `ff23dd6bf90fd4bffd4b5711048eec728b73902`.
 - Mini App CI [51419575859](https://github.com/danil0555/gold-bot/actions/runs/51419575859) remained in progress during browser dependency installation; no success claimed.
+
+
+## Holdout warm-up collection-time availability — 2026-12-23
+- Found that the chronological holdout builder's continuous warm-up gate checked candle close time and OHLCV shape, but omitted `collected_at <= holdout boundary`. A candle closed before the boundary but persisted after it could count toward the required 22-bar warm-up despite being unavailable to the model.
+- `continuousWarmup` now requires a valid safe-integer collection timestamp no later than the split boundary.
+- Regression tests reject both cases: last six M1 bars collected at boundary +1ms and last two M5 bars collected at boundary +1ms, each leaving fewer than 22 available consecutive bars.
+- Implementation commit `1af302160b7da11592e34c14d3e1542a66c72c0d`; test/current code head `4b08e87ae76c78e1ea90d9edeac4b2b55934cdf6`.
+- Collector CI [51419970055](https://github.com/danil0555/gold-bot/actions/runs/51419970055) passed on implementation commit; exact-head Collector CI [51419976931](https://github.com/danil0555/gold-bot/actions/runs/51419976931) passed on test commit/current code head.
+- Exact-head Mini App CI [51419976933](https://github.com/danil0555/gold-bot/actions/runs/51419976933) still in progress at Chromium/WebKit installation; no success claimed.
+- This is a validation-tool correction, not a change to the live trading model or deployment.
