@@ -531,3 +531,10 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Recommended research direction: explicit isolated-margin simulation with reserved margin, exact contract tier/maintenance amount, fees, timestamped mark-price evidence, idempotent LIQUIDATED event and batch-atomic settlement. Fail closed if contract-specific data or mark-price evidence is unavailable.
 - No migration 0004, remote D1 migration, Worker/Cron deployment, paper-cycle activation, main/FadeHost/production DB change or real exchange orders.
 - Next: verify exact contract metadata and availability/cadence of mark-price history, then extend offline replay with evidence-quality and cost/slippage sensitivity tests.
+
+## 2026-12-24 — mark-price data source verified
+- Reviewed BingX official API reference (BingX-API/api-ai-skills, swap-market/api-reference.md). It documents public current mark price at `/openApi/swap/v2/quote/premiumIndex` with `markPrice`, `indexPrice`, `updateTime`; and historical mark-price OHLC at `/openApi/swap/v1/market/markPriceKlines`, including 1m intervals and OHLC + open/close timestamps.
+- Documented source findings in `miniapp/gold-collector/PAPER_MARGIN_POLICY.md` and `planned_tasks/gold-scalper-autonomous-plan.md`.
+- Existing collector `src/index.js` currently persists last-price M1/M5 candles and sampled Bid/Ask bookTicker only; it does not persist mark-price candles. Contract-info documented fields include maxLongLeverage/maxShortLeverage but not maintenance-margin tiers/rates; tradingRules documented fields are order limits/protection settings, not MMR tiers.
+- This establishes a viable future public mark-price data path, but 1m OHLC cannot reconstruct exact intraminute dual-price liquidation sequence. Exact NCCOGOLD2USD-USDT maintenance tier/amount still requires independent contract-specific verification.
+- No schema migration, collector code, D1, Worker/Cron, production or real-trading changes.
