@@ -26,7 +26,7 @@ export function parseArgs(argv) {
   return { durationMs, output };
 }
 
-async export async function decodeFrame(data) {
+export async function decodeFrame(data) {
   let raw;
   if (typeof data === "string") raw = Buffer.from(data, "utf8");
   else if (data instanceof ArrayBuffer) raw = Buffer.from(data);\n  else if (typeof Blob === "function" && data instanceof Blob) raw = Buffer.from(await data.arrayBuffer());
