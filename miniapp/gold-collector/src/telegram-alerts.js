@@ -57,8 +57,8 @@ export async function unsubscribeTelegramUser(db, userId, now = Date.now()) {
       .bind(now, id),
     // A user who opts out must not receive alerts already waiting in the queue.
     // DEAD is the existing terminal status; no schema migration is required.
-    db.prepare("UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'subscription_disabled', updated_at = ? WHERE telegram_user_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING')")
-      .bind(now, id)
+    db.prepare("UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'subscription_disabled' WHERE telegram_user_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING')")
+      .bind(id)
   ]);
   return { enabled: false };
 }
