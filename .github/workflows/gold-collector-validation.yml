@@ -94,13 +94,24 @@ jobs:
           grep -q "exchange_size" miniapp/gold-collector/src/index.js
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
-          if forbidden=$(git grep -I -niE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" -- miniapp/gold-collector/); then
-            echo "$forbidden"
-            echo "Forbidden legacy/trading source reference detected"
-            exit 1
-          else
-            echo "No forbidden legacy/trading source references in tracked text files"
-          fi
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+          pattern = re.compile(rb"trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order", re.IGNORECASE)
+          raw_paths = subprocess.check_output(["git", "ls-files", "-z", "miniapp/gold-collector/"]).split(b"\\0")
+          hits = []
+          for raw_path in filter(None, raw_paths):
+              path = pathlib.Path(raw_path.decode("utf-8"))
+              data = path.read_bytes()
+              if b"\\0" in data:
+                  continue
+              for line_number, line in enumerate(data.splitlines(), 1):
+                  if pattern.search(line):
+                      hits.append(f"{path}:{line_number}:{line.decode('utf-8', errors='replace')}")
+          if hits:
+              print("\\n".join(hits))
+              raise SystemExit("Forbidden legacy/trading source reference detected")
+          print("No forbidden legacy/trading source references in tracked text files")
+          PY
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
