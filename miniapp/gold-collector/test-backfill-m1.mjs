@@ -89,4 +89,4 @@ assert.equal(candidate.counts.returned, 4);
 assert.equal(candidate.counts.missing, 0);
 assert.ok(candidate.limitations.some(item => item.includes("never writes to D1")));
 
-process.stdout.write("M1 backfill candidate tests passed\\n");
+process.stdout.write("M1 backfill candidate tests passed\n");
