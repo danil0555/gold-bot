@@ -245,3 +245,16 @@ Added guarded workflow `.github/workflows/cloudflare-preview-root-fix.yml` on `m
 Cloudflare documentation confirms that build settings take effect on the next build and documents the single-Preview build endpoint: POST `/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}/builds`. A successful Preview build produces/updates a Preview URL and does not promote Production. Sources: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/api/builds/previews/methods/create-build/ .
 
 Next step: trigger exactly one Preview build for branch `feature/gold-scalper-m1-backfill` after the root-directory fix, then poll its build UUID/status/logs and capture Preview URL. Use only the Preview-specific build endpoint; do not call production build/retry endpoints. No Preview build has yet been triggered after the fix as of this note. PR #337 remains Draft/open/unmerged. No Production, D1, Cron, paper-engine, or exchange-order changes.
+
+
+## Preview root-directory fix applied and verified — 2026-12-24
+
+User's explicit broad authorization was received. Guarded workflow run [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210), job `159576510133`, completed SUCCESS. Cloudflare API PATCH applied only to the existing Preview for Worker `gold-scalper-shadow-collector` and branch `feature/gold-scalper-m1-backfill`. Immediate GET read-back verified `settings.root_directory = miniapp/gold-collector`; `settings.deploy_command = npx wrangler preview` unchanged. The workflow safety-checked the exact Worker/branch, prior root (`/`), and deploy command before mutation. It explicitly did not change Production settings, Preview Base config, other Previews, or trigger/deploy anything.
+
+Run: [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210). Fix workflow commit `13ce6352958d7f377c5e25b403b70c69a83e3343`, workflow blob `5ecb4dbcd84e948639e56f76b45fa98490ffccdf`.
+
+## Isolated Preview build trigger workflow prepared — 2026-12-24
+
+Added `.github/workflows/cloudflare-preview-build.yml` on main, commit `52fb92c118d85487579947a930c28e41cb0a3bd6`, blob SHA `1ee72d01e2c934d83f48d01802f2e4be7a6c401b` (read-back verified). The workflow first GET-verifies the exact Preview branch, corrected root directory and `npx wrangler preview` command, then POSTs a build only for `feature/gold-scalper-m1-backfill`; it polls Preview build records, requests build details and logs. It does not touch the production branch or call any Worker deploy endpoint. Cloudflare API documentation confirms this Preview-specific POST endpoint and separate GET build listing: https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/ .
+
+No run was observed for the workflow file-creation push (the GitHub integration's push does not reliably trigger a workflow in this setup); GitHub connector exposes GET-only workflow-run inspection and no workflow-dispatch action. One manual workflow dispatch is therefore required at https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-build.yml . After user starts it, fetch run/job logs and verify Preview build outcome and URL. No Preview build has yet been triggered after the root-directory fix. No Production/D1/Cron/paper-engine/exchange-order changes.
