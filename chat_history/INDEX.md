@@ -255,3 +255,6 @@ Official sources checked:
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records strict decimal-string validation and pending exact-head CI/live probe gates.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records correction of the decimal-string regex escaping and exact source commit `228f5bb7f845dc753eeac4d281aa46dd51d00827`; full Node CI remains pending.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — decimal validator follow-up: removed `Number()` coercion to preserve extreme decimal precision; added tiny/huge/zero regressions. Commits `19b1e0eb...` and `1542945c...`; exact-head CI pending.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records lexical positivity validation and outstanding exact-head CI/manual probe gates.
