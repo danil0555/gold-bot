@@ -183,3 +183,11 @@ PR #337 remains Draft/unmerged. The bounded BingX `--fetch` path remains unexecu
 - Backfill parser now rejects null/undefined/blank numeric fields while accepting finite numeric strings; regression tests cover null and blank volume.
 - Code commit `cea5a96b3af0ee3bb5c15a5d309ef228aae2951c`; test commit `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
 - Previous head CI was green; exact-head Actions/status for this change had not appeared at note time. Do not treat prior green CI as validating this new change.
+
+
+### Current numeric-field hardening CI status
+
+- Collector [51552693737](https://github.com/danil0555/gold-bot/actions/runs/51552693737) SUCCESS on code/test head `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`, including the backfill test suite and schema/deployment safety checks.
+- Mini App read-only API [51552693854](https://github.com/danil0555/gold-bot/actions/runs/51552693854) SUCCESS.
+- Mini App prototype [51552693772](https://github.com/danil0555/gold-bot/actions/runs/51552693772) still running browser dependency installation at last check.
+- No live BingX fetch or D1 import is authorized/performed. Keep PR Draft until browser validation finishes and bounded target-symbol query is reviewed.
