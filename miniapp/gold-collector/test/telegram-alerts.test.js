@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyTelegramInitData, deliverTelegramOutbox } from "../src/telegram-alerts.js";
+import { verifyTelegramInitData, deliverTelegramOutbox, enqueueForecastAlert } from "../src/telegram-alerts.js";
 
 async function signedInitData(botToken, fields) {
   const enc = new TextEncoder();
@@ -101,4 +101,20 @@ test("does not send an outbox item claimed by another Worker invocation", async 
   const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;});
   assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
   assert.equal(sends,0);
+});
+
+
+test("queues Telegram alerts only for actionable SIGNAL forecasts", async () => {
+  const calls=[];
+  const db={prepare(sql){return {bind(...args){return {async run(){calls.push({sql,args});return {meta:{changes:1}};}};}};}};
+  const base={id:"gold-1800000000000",side:"LONG",entryMin:4000,entryMax:4001,
+    takeProfit:4010,stopLoss:3990,expiresAt:1800000300000,modelVersion:"test",
+    payload:{referencePrice:4000}};
+  const observation=await enqueueForecastAlert(db,{...base,status:"OBSERVATION",statusReason:"STALE_BID_ASK"},1800000000000);
+  assert.equal(observation,0,"observations must not create push notifications");
+  assert.equal(calls.length,0,"observation must not touch the outbox");
+  const signal=await enqueueForecastAlert(db,{...base,status:"SIGNAL"},1800000000000);
+  assert.equal(signal,1,"qualified signals should enqueue one notification per enabled subscriber");
+  assert.equal(calls.length,1);
+  assert.match(calls[0].sql,/FROM gold_telegram_subscriptions WHERE enabled = 1/);
 });
