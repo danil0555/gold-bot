@@ -109,3 +109,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — completed Mark Price M1 archive, exact hashes, 10,080-row timestamp join with Last Price, flat/zero-range and zero-volume findings, 45-minute divergence example, and replay interpretation.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — erratum clarifying signed median versus median absolute Mark-vs-Last close divergence; correct absolute median is 0.01 price units / 0.000272922%.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — offline Last Price vs Mark Price diagnostics module, per-minute anomaly flags, unit tests/Collector CI integration and remaining executable replay evidence gates (exact-head CI pending).
