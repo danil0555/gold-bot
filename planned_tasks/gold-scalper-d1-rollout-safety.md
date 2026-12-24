@@ -373,3 +373,15 @@ The manual workflow file on main is active (workflow ID 466709425) and pinned to
 - [ ] Obtain authoritative GOLD-specific direction-dependent settlement calculation or exchange settlement records before calculating cashflows.
 
 Validation: Collector Validation [51569418662](https://github.com/danil0555/gold-bot/actions/runs/51569418662) SUCCESS on exact code head `1cddd4d1f5159d26d723f1a208bd66fb765ad219`. Earlier failed runs 51569281328 and 51569354110 identified, respectively, a missing function parameter and a literal escaped newline in the test; both were corrected before the successful run. Browser validation [51569418809](https://github.com/danil0555/gold-bot/actions/runs/51569418809) was still in progress at last poll.
+
+
+ 
+### Funding-aware chronological holdout v7
+
+- [x] Accept optional complete v2 funding evidence bundle in normalized holdout input.
+- [x] Validate symbol/schema/range/count/records/duplicates and full decision-window coverage.
+- [x] Split event observations by holdout boundary and pass each list into its independent replay.
+- [x] Include evidence manifest and per-split funding research summary in report v7; CLI provenance hashes the full input bytes.
+- [x] Keep funding cashflows blocked and balances unchanged.
+- [ ] Re-run exact-head CI after report-version v7 update.
+- [ ] Obtain authoritative direction-specific GOLD settlement semantics or realized settlement records before calculating cashflows.
