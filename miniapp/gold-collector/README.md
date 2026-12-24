@@ -293,3 +293,20 @@ The normalized dataset may optionally include the complete `markPriceEvidence` o
 Mark candles are partitioned at the holdout boundary and passed to each independent replay. Each open trade receives separate `markPriceObservations` with OHLC, full-minute vs partial-boundary classification, and whether Mark OHLC touched the trade's TP/SL reference levels. These flags are diagnostic only: a Mark Price touch never creates an executable fill, closes a position, changes PnL/balance, or asserts liquidation. The report's `markPriceResearch` section explicitly leaves liquidation unmodeled until historical margin tiers/maintenance amounts, fees and dual-price Mark/Last trigger rules are available.
 
 Mark Price volume is retained as source data only. The known BingX Mark Price endpoint returned zero volume throughout the sampled archive; it must not be used as trade volume or liquidity. Last Price candles and Bid/Ask quote snapshots remain separate and continue to determine replay execution. The evidence manifest binds the report to the exact candidate range and source endpoint; the CLI's input SHA-256 covers the complete embedded archive.
+
+
+ 
+### GOLD maintenance-margin evidence requirements
+
+BingX published GOLD(XAU) maintenance-margin changes effective 2026-01-18 and 2026-05-19 (UTC+1). The May notice explicitly states that positions already open retain their previous maintenance-margin rate; the latest schedule applies to newly opened positions. Therefore the replay must bind each position to an effective-dated tier version at entry. A current tier table cannot be applied retroactively.
+
+BingX's `GET /openApi/swap/v1/maintMarginRatio` endpoint is documented in the HMAC-authenticated Swap Trade API. It requires a timestamp, API key and signature. The public reference documents only a `tiers` array, without its inner field schema or a historical-version query. This project has not accessed account credentials or called the private endpoint. The linked old-tier web page did not expose numerical GOLD rows in the fetched content.
+
+Required evidence before liquidation accounting:
+- exact GOLD contract identifier and tier table version;
+- lower/upper notional bounds, maintenance-margin rate and maintenance amount for every tier;
+- effective-from/effective-to timestamps and the source publication;
+- initial-margin/leverage limits and fee/closing-fee rules for the same version;
+- position-entry binding to the applicable rule version.
+
+Until verified tables are available, liquidation remains `NOT_SIMULATED`. Do not hardcode illustrative values, infer missing tiers, or apply a later schedule to grandfathered positions.
