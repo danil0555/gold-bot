@@ -234,3 +234,25 @@ Latest build snapshot:
 Likely correction: set the Cloudflare Preview root directory to `miniapp/gold-collector`. This is a Cloudflare Builds configuration mutation, so it has NOT been made. No POST/PATCH/PUT/DELETE call, build start/retry, deployment, Production promotion, D1 change, Cron change, or Preview migration occurred.
 
 Next gate: obtain explicit user approval to change only the Preview root directory to `miniapp/gold-collector`; then apply the narrow setting update and verify via GET. Do not alter Production settings or deploy/start a build without separate authorization.
+
+
+## Preview-only root-directory correction prepared — 2026-12-24
+
+User explicitly granted broad permission to continue and make the required changes. Latest diagnostic run [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004), job `159573627449`, completed SUCCESS. Its logs establish:
+- Worker `gold-scalper-shadow-collector` found; Preview builds enabled; legacy migration not offered.
+- Preview branch `feature/gold-scalper-m1-backfill` is registered with `auto-build=true`.
+- Base Preview root directory is `/`; deploy command is `npx wrangler preview`.
+- Latest build at snapshot was `3d8a0378-0f35-45ef-b543-73e8b9f9e5c6`, commit `24c19b8b6e8819198072d983a8131d103be1f7d3`, status `running`. Its eventual result was not established in this run.
+- Failed build logs reproduce the missing `previews` block error. The config exists in `miniapp/gold-collector/wrangler.toml`NaN`settings.root_directory`; the endpoint is scoped to a single Preview. Source: https://developers.cloudflare.com/api/builds/previews/methods/edit/ .
+
+Added a guarded one-time workflow on `main`:
+- File: `.github/workflows/cloudflare-preview-root-fix.yml`
+- Commit: `13ce6352958d7f377c5e25b403b70c69a83e3343`
+- Blob SHA after read-back: `5ecb4dbcd84e948639e56f76b45fa98490ffccdf`
+- Link: https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-root-fix.yml
+
+The workflow resolves only the Preview for `feature/gold-scalper-m1-backfill`, verifies the branch, current root directory (`/` or already-correct path), and deploy command (`npx wrangler preview`), then PATCHes only that Preview's `settings.root_directory` to `miniapp/gold-collector` and GETs the same Preview to verify. It does not update `previews_base_config`, Production settings, other Preview branches, build commands, deploy command, Preview registration, or any deployment. It does not start/retry a build. If the safety checks do not match, it fails closed without mutation.
+
+The workflow file was read back from `main` and verified. GitHub connector has no workflow-dispatch operation; it still needs one manual dispatch. No Cloudflare PATCH has yet been executed. After the run, inspect job logs; if the PATCH/read-back succeeds, separately inspect the next Preview build outcome and URL. Do not merge PR #337 or promote Production as part of this step.
+
+PR #337 remains open and Draft; latest observed head `96fdd57d6207288e7a6736ca5d3c0718f60bd456`, base `feature/gold-scalper-module`. No production/D1/Cron/paper-engine/exchange-order changes.
