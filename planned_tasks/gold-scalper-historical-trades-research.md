@@ -172,3 +172,12 @@ The REST historicalTrades endpoint's `fromId` remains unusable for pagination. A
 - First 2.5h GOLD + BTC control run [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is in progress. The event-study report uses a fixed 12 bps sensitivity assumption; do not treat as verified execution cost.
 
 Next gate: inspect the long-run artifact, then accumulate at least four independent UTC-day clusters (>=60 minutes per day) before event-study/holdout interpretation. Verify GOLD contract size before treating price×qty aggregates as USDT notional. No D1/production/worker changes, no orders.
+
+
+## 2026-12-24 — 28-day LAST/MARK M1 dataset is available
+
+Workflow 51632851165 SUCCESS; artifact 17787468816. Exact 28-day UTC range 2026-11-26 09:16Z to 2026-12-24 09:16Z (exclusive), 40,320 contiguous bars per series, zero missing timestamps, 135 requests per series. Extracted JSON SHA-256: `c9eaef1ef58a829a48a95c6ff1527da557a14abdfb8960f26aaed3763cb23b1f`.
+
+LAST M1 is a useful price/volume baseline. MARK volume is zero throughout (unavailable, not liquidity); MARK has 6,021 flat bodies, 4,738 zero-range bars, and a 56-minute maximum unchanged-close run. Preserve quality flags and never use MARK as trade-flow or executable-fill evidence. Exact descriptive statistics and archive digest are in `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md`.
+
+Next: inspect the ongoing independent-day capture 51633817290, validate the contract quantity/notional convention, accumulate >=4 independent UTC-day clusters (>=60 minutes per day), and only then run event-study/holdout comparisons. No D1/production/deploy/paper/order actions.

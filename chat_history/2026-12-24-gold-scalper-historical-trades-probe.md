@@ -103,3 +103,20 @@ A first 2.5-hour GOLD + BTC-control capture has now been triggered: [workflow ru
 For credible validation, collect at least four independent UTC-day clusters (the existing aggregate workflow requires four qualifying clusters and at least 60 minutes per day). A five-minute sample proves connectivity only; it is not strategy evidence. Do not claim profitability, executable fills, liquidation behavior, or complete trade history from these captures.
 
 No D1 migrations/writes, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production DB mutation, or exchange orders occurred.
+
+
+## 2026-12-24 — 28-day GOLD LAST/MARK M1 backfill completed
+
+- Workflow [51632851165](https://github.com/danil0555/gold-bot/actions/runs/51632851165) SUCCESS on code commit `c8bfe9d451487884b48647906429d645cd4a9867`.
+- Artifact [17787468816](https://github.com/danil0555/gold-bot/actions/runs/51632851165/artifacts/17787468816), archive SHA-256 `64c9ce422468847df93083066becbe02a4e8e5aeba8bfd6bc9ee5c65fe852278`; extracted JSON SHA-256 `c9eaef1ef58a829a48a95c6ff1527da557a14abdfb8960f26aaed3763cb23b1f`; JSON size 29,244,638 bytes.
+- Exact UTC range: 2026-11-26 09:16:00 inclusive to 2026-12-24 09:16:00 exclusive.
+- 40,320 contiguous M1 bars for LAST_PRICE and 40,320 for MARK_PRICE; zero missing timestamps in either series; 270 public GET requests total (135 per series), 300-bar pages, 1.5s minimum inter-request spacing. Independent validator checked exact timestamp grids and OHLCV envelopes.
+- LAST close moved from 3577.26 to 3666.72 (+2.5008% price change over this interval; not strategy PnL). Mean/median/p95 absolute 1m close return: 2.207 / 1.273 / 7.438 bps. Mean/median/p95 1m high-low range: 4.150 / 3.356 / 11.415 bps. These are descriptive historical statistics, not executable edge or net profitability.
+- LAST had 3,262 flat candle bodies. MARK had 6,021 flat bodies and 4,738 zero-range candles; 6,021 consecutive-close transitions were unchanged, with the longest unchanged-close run 56 minutes. All MARK volume values were zero and are classified as unavailable, never as liquidity. Do not use MARK volume or stale/flat MARK sequences as trade-flow evidence.
+- Matched LAST/MARK close absolute divergence: median 0.0002712%, p95 0.0066688%, maximum 0.0941625%. MARK remains a reference series, not an executable bid/ask fill.
+- Research implication: LAST M1 history is now a contiguous 28-day price/volume baseline. MARK requires explicit flat/unchanged quality flags and cannot replace trade prints or depth. The failed REST `historicalTrades.fromId` pagination is not repaired by this candle dataset.
+- No D1/production DB writes, Worker/Cron/Pages deployment, secret changes, paper-engine activation, or exchange orders.
+
+### Current independent-day microstructure capture
+
+The first longer independent-day capture [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is still in progress at this update. Push defaults resolve to 2.5 hours and symbols `NCCOGOLD2USD-USDT,BTC-USDT`; it captures public trades/depth/klines/derivatives in a temporary research DB. Its event-study report includes a fixed 12 bps sensitivity input, which is an exploratory assumption, not a verified fee/slippage model. Do not draw performance conclusions until the artifact is inspected and at least four independent UTC-day clusters are collected.
