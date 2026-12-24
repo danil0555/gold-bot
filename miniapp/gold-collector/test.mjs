@@ -16,7 +16,7 @@ const cooldownDb = {
     return {
       bind(...args) {
         assert.deepEqual(args, [1_799_999_700_000]);
-        return { async first() { return { started_at: 1_799_999_850_000 }; } };
+        return { async first() { return { completed_at: 1_799_999_850_000 }; } };
       }
     };
   }
@@ -29,13 +29,13 @@ assert.deepEqual(
 assert.ok(cooldownSql[0].includes("error LIKE 'bingx_code_100410:%'"));
 const expiredCooldownDb = {
   prepare() {
-    return { bind() { return { async first() { return { started_at: 1_799_999_600_000 }; } }; } };
+    return { bind() { return { async first() { return null; } }; } };
   }
 };
 assert.deepEqual(
   await getPersistedRateLimitCooldown(expiredCooldownDb, 1_800_000_000_000),
-  { active: false, retryAt: 1_799_999_900_000 },
-  "persisted rate-limit cooldown expires after five minutes"
+  { active: false, retryAt: null },
+  "expired rate-limit events fall outside the five-minute lookup window"
 );
 const emptyCooldownDb = {
   prepare() { return { bind() { return { async first() { return null; } }; } }; }
