@@ -51,8 +51,15 @@ export async function subscribeTelegramUser(db, userId, now = Date.now()) {
 }
 export async function unsubscribeTelegramUser(db, userId, now = Date.now()) {
   if (!db || !/^\d{1,20}$/.test(String(userId))) throw new TypeError("invalid_telegram_user");
-  await db.prepare("UPDATE gold_telegram_subscriptions SET enabled = 0, updated_at = ? WHERE telegram_user_id = ?")
-    .bind(now, String(userId)).run();
+  const id = String(userId);
+  await db.batch([
+    db.prepare("UPDATE gold_telegram_subscriptions SET enabled = 0, updated_at = ? WHERE telegram_user_id = ?")
+      .bind(now, id),
+    // A user who opts out must not receive alerts already waiting in the queue.
+    // DEAD is the existing terminal status; no schema migration is required.
+    db.prepare("UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'subscription_disabled', updated_at = ? WHERE telegram_user_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING')")
+      .bind(now, id)
+  ]);
   return { enabled: false };
 }
 function safePrice(value) {
@@ -116,7 +123,7 @@ export async function deliverTelegramOutbox(db, token, now = Date.now(), limit =
     attempted++;
     const attempts = Number(row.attempts) + 1;
     const claim = await db.prepare(
-      "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ?"
+      "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? AND EXISTS (SELECT 1 FROM gold_telegram_subscriptions s WHERE s.telegram_user_id = gold_telegram_outbox.telegram_user_id AND s.enabled = 1)"
     ).bind(attempts, now + 60_000, row.outbox_id, now).run();
     if (!Number(claim?.meta?.changes ?? 0)) continue;
     try {
