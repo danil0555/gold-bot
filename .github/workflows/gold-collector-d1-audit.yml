@@ -50,3 +50,5 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT name, type FROM sqlite_master WHERE type IN ('table','index') ORDER BY type, name;"
 
+
+# 2026-12-25: harmless audit refresh after approved migration run; read-only only.
