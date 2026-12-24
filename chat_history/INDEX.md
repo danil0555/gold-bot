@@ -103,3 +103,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — corrected 7-day M1 run SUCCESS, immutable artifact/hash, full offline OHLCV audit, weekend flat-body anomaly, exact-head CI and remaining replay/session gate.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — deeper flat-body anomaly audit, BingX mark-price endpoint documentation, and explicit replay-readiness/data-quality gates; see matching follow-up in `planned_tasks/gold-scalper-d1-rollout-safety.md`.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — approved isolated BingX historical Mark Price M1 comparison workflow, exact seven-day range, safety/validation rules and pending Actions/artifact verification.
