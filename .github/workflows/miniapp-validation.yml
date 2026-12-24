@@ -54,6 +54,7 @@ jobs:
           node --check miniapp/gold/position-monitor-ui.js
           node --check miniapp/gold-collector/src/index.js
           node miniapp/gold-collector/test.mjs
+          node miniapp/gold-collector/test-strategy-challenger.mjs
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
