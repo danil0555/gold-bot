@@ -165,7 +165,8 @@ jobs:
           assert 'id="paper-status"' in gold_html and 'id="paper-balance"' in gold_html
           assert 'ПЛАНОВЫЙ ДЕПОЗИТ' in gold_html and 'НЕ ТОРГОВЫЙ СИГНАЛ' in gold_html
           assert "createDirectionalForecast" in gold_js and "resolveDirectionalForecasts" in gold_js
-          assert "НЕ РАЗВЁРНУТ" in gold_js and "loadPaperLedger()" in gold_js
+          assert "ДВИЖОК ВЫКЛЮЧЕН" in gold_js and "loadPaperLedger()" in gold_js
+          assert "/api/v1/paper/snapshot" not in gold_js and "/api/paper/state" not in gold_js
           assert "/api/paper/state" not in gold_js and "/trade/order" not in gold_js and "openApi.bingx.com" not in gold_js
           assert "paper-leverage" not in gold_html and "paper-margin" not in gold_html
           assert '/api/v1/gold/quote' in gold_js and 'setInterval(()=>{if(contractVerified)loadQuote();},2000)' in gold_js
