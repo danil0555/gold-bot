@@ -101,3 +101,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md — follow-up: corrected 7-day artifact workflow with independent integrity/hash checks; no corrected run/artifact yet; separate mobile WebKit CORS fixture failure recorded.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — corrected 7-day M1 run SUCCESS, immutable artifact/hash, full offline OHLCV audit, weekend flat-body anomaly, exact-head CI and remaining replay/session gate.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — deeper flat-body anomaly audit, BingX mark-price endpoint documentation, and explicit replay-readiness/data-quality gates; see matching follow-up in `planned_tasks/gold-scalper-d1-rollout-safety.md`.
