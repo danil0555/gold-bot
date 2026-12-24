@@ -112,3 +112,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — offline Last Price vs Mark Price diagnostics module, per-minute anomaly flags, unit tests/Collector CI integration and remaining executable replay evidence gates (exact-head CI pending).
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — Last/Mark diagnostics hardened to reset repeated-close runs across missing Mark minutes, validate raw volume, and add a gap-boundary regression (exact-head CI pending).
