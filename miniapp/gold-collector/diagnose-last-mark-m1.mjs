@@ -27,7 +27,6 @@ function loadCandidate(value, expectedSchema, label) {
     if (label === "LAST_PRICE" && (typeof row.volume !== "number" || !Number.isFinite(row.volume) || row.volume < 0)) {
       throw new TypeError("LAST_PRICE volume is invalid");
     }
-    if (label === "MARK_PRICE" && row.volume !== 0) throw new TypeError("MARK_PRICE volume must remain raw; this audit expects the observed zero-volume endpoint schema");
     byTime.set(row.open_time, row);
   }
   return { metadata: value, byTime };
@@ -45,7 +44,7 @@ export function diagnoseSeries(lastCandidate, markCandidate, { unchangedRunMinut
   const rows = [];
   let lastRun = 0, lastRunStart = null, maxMarkUnchangedRun = 0, maxMarkUnchangedStart = null;
   let previousMarkClose;
-  let allMarkVolumeZero = true;
+  let allMarkVolumeZero = mark.byTime.size > 0;
   for (let t = lr.from; t < lr.to; t += STEP_MS) {
     const l = last.byTime.get(t), m = mark.byTime.get(t);
     const flags = [];
