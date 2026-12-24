@@ -70,9 +70,9 @@ db.execute("""INSERT INTO contract_specs_history
      maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt)
     VALUES ('NCCOGOLD2USD-USDT', 1000, 1, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2)""")
 history = db.execute(
-    "SELECT taker_fee_rate FROM contract_specs_history WHERE symbol='NCCOGOLD2USD-USDT' AND collected_at=1000"
+    "SELECT taker_fee_rate, exchange_size FROM contract_specs_history WHERE symbol='NCCOGOLD2USD-USDT' AND collected_at=1000"
 ).fetchone()
-assert history == (0.0005,), history
+assert history == (0.0005, 0.0001), history
 
 forecast_sql = """INSERT INTO paper_forecasts (
     forecast_id, created_at, expires_at, side, status,
