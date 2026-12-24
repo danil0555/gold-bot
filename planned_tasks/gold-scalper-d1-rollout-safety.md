@@ -350,3 +350,13 @@ The manual workflow file on main is active (workflow ID 466709425) and pinned to
 - Added `assessSourceTimestamp` and `dataQuality` annotations to funding evidence output: premiumIndex status FRESH/STALE/UNKNOWN/CLOCK_SKEW, age and 60s threshold; schedule capture time/session coverage; contract metadata capture time and explicit absence of source timestamp. Regression tests cover all freshness states and unknown schedule coverage. Workflow validator now asserts these fields.
 - Contract constraints and fees remain evidence-only; no replay/engine integration yet. No direction-specific funding cashflows, no quantity-step interpretation, no historical fee/spec backfill.
 - No D1 writes/migrations, Worker/Cron/Pages deploy, paper activation, production change, secret change or exchange orders.
+
+
+ 
+### Exact-head validation for snapshot-quality gate
+
+- Syntax correction: initial freshness implementation failed Collector Validation because two new limitation strings were unquoted. Corrected in `7a4e0d5753aae92637e2514cba9a3eb2219d3785`.
+- Collector Validation [51568814749](https://github.com/danil0555/gold-bot/actions/runs/51568814749) SUCCESS on exact code head `7a4e0d5753aae92637e2514cba9a3eb2219d3785`; all source, funding regression, D1 schema/preflight and deployment safety steps passed.
+- Mini App read-only API [51568819986](https://github.com/danil0555/gold-bot/actions/runs/51568819986) SUCCESS on the same head.
+- Mini App prototype [51568820081](https://github.com/danil0555/gold-bot/actions/runs/51568820081) was still installing Chromium/WebKit at last check. Browser CI remains pending.
+- Earlier failed Collector run [51568735293](https://github.com/danil0555/gold-bot/actions/runs/51568735293) is retained as a syntax-correction failure, not hidden. No deployment, DB, paper engine, production or exchange action.
