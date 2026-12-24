@@ -90,3 +90,10 @@ Exact-head CI exposed one stale regression assertion: `price: "NaN"` was expecte
 For exact HEAD `c21323623510f8b4802cd65ab53fd4886ce2a72f`: collector validation push `51599833954` SUCCESS, collector validation PR `51599841715` SUCCESS, and Mini App read-only API PR `51599841685` SUCCESS. Mini App prototype push `51599833972` and PR `51599841712` were still running at last poll. Earlier exact-head `910271017...` prototype/API PR validations passed, while collector validation failed on the now-corrected stale assertion. Do not mark the full validation matrix green until the two prototype runs complete.
 
 Cloudflare Workers Builds check `159484487443` failed for prior head `910271017...`; no deployment is implied. Failure reason still needs investigation. Historical Trades manual probe has not run and no live artifact exists. No D1, deployment, secrets, paper, production or real-order changes.
+
+
+## 2026-12-24 — CI and Cloudflare build review
+
+On exact documentation HEAD `f6e0cb481f3e421c4f5006958b95eff997f2c86c`, collector validation PR run `51599947917` and read-only API PR run `51599947981` are SUCCESS. Mini App prototype PR run `51599948127` remains IN_PROGRESS at browser installation; full matrix is not yet green.
+
+Cloudflare Workers Builds check `159484487443` for prior HEAD `910271017...` failed; public GitHub check metadata contains only build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`, no diagnostic. Dashboard-only detail unavailable in public check response; do not infer cause or deploy/retry. Static `wrangler.toml` review shows a per-minute cron and D1 binding, but config does not prove deployment/activation. No Worker/Cron/D1 changes. PR #337 remains Draft/open/unmerged. Manual Historical Trades probe remains pending.
