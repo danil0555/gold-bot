@@ -156,3 +156,8 @@ GOLD_HISTORY_EXPORT_TOKEN="$GOLD_HISTORY_EXPORT_TOKEN" \
 ```
 
 The token must be supplied through the environment; never put it in source control, command history, a URL, or the exported JSON. Use a fixed end timestamp at least five minutes old and no wider than 90 days. Keep the original JSON export immutable; the holdout runner records its SHA-256 and byte length in the report provenance. This downloader does not deploy the Worker, create the token, apply D1 migrations or activate the paper engine.
+
+
+## Paper engine activation boundary
+
+Applying the D1 schema does **not** authorize or enable the virtual trading cycle. The scheduled Worker invokes `runShadowEngine` only when the Worker environment contains the exact string `GOLD_PAPER_ENGINE_ENABLED=true`. If the variable is absent, false, differently cased, or supplied as a Boolean rather than the string, the engine stays disabled; collection and decision-time audit continue independently. Do not configure this variable during collector/data-quality rollout. Enabling it is a separate explicit activation decision after margin, execution, replay and settlement gates have been reviewed.
