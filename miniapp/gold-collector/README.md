@@ -241,3 +241,11 @@ Official references:
 - https://bingx.com/en/support/articles/360027240173
 - https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
 
+
+### Funding evidence freshness and execution constraints
+
+The v2 evidence artifact keeps raw endpoint values and adds a separate `dataQuality` block. The premiumIndex `updateTime` is compared with the response capture time using a 60-second research freshness threshold; `STALE`, `UNKNOWN` or `CLOCK_SKEW` means its mark/index/funding snapshot must not be consumed as a current live value. This does not invalidate the historical settled funding records.
+
+The schedule response capture time is recorded separately from its `updateTime`. That schedule timestamp is treated as a configuration-update timestamp, not a query heartbeat; its age alone is not proof that the returned schedule is stale. The active session at response capture is reported only when exactly one returned interval covers that instant; otherwise it is `UNKNOWN`. Contract metadata records retrieval time but the endpoint does not expose a source update timestamp.
+
+Contract size, quantity precision, minimum quantity/notional and maker/taker fees are evidence fields only at this stage. Do not interpret `size` as quantity step, derive margin/max loss from notional, or use current fee/spec snapshots for historical periods. Historical funding cashflows remain blocked until GOLD-specific LONG/SHORT settlement semantics are confirmed.
