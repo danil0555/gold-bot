@@ -1,0 +1,58 @@
+name: Cloudflare GOLD SCALPER Preview live status
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloudflare-preview-live-status.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read current GOLD SCALPER Preview builds (GET only)
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "${CF_ACCOUNT_ID}" && -n "${CF_API_TOKEN}" ]] || { echo "::error::Cloudflare secrets missing"; exit 1; }
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}"
+          auth=(-H "Authorization: Bearer ${CF_API_TOKEN}")
+          curl_api() { curl --connect-timeout 10 --max-time 25 -sS "$@"; }
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          code="$(curl_api -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" "${auth[@]}")"
+          [[ "$code" == "200" ]] || { echo "::error::Worker list HTTP $code"; exit 1; }
+          tag="$(jq -r '.result[] | select(.id=="gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
+          [[ -n "$tag" && "$tag" != null ]] || { echo "::error::Worker missing"; exit 1; }
+          code="$(curl_api -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" "${auth[@]}")"
+          [[ "$code" == "200" ]] || { echo "::error::Preview list HTTP $code"; exit 1; }
+          preview_id="$(jq -r '.result[] | select(.branch=="feature/gold-scalper-m1-backfill") | .preview_id' "$tmp/previews.json" | head -n1)"
+          [[ -n "$preview_id" && "$preview_id" != null ]] || { echo "::error::Target Preview missing"; exit 1; }
+          code="$(curl_api -o "$tmp/builds.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" "${auth[@]}")"
+          [[ "$code" == "200" ]] || { echo "::error::Preview builds list HTTP $code"; exit 1; }
+          echo "Target Preview: feature/gold-scalper-m1-backfill"
+          jq -r '.result | sort_by(.created_on // "") | reverse | .[:5][] | "Build UUID: " + (.build_uuid // "n/a") + " | status: " + (.status // "n/a") + " | outcome: " + (.build_outcome // "n/a") + " | commit: " + (.build_trigger_metadata.commit_hash // "n/a") + " | root: " + (.build_trigger_metadata.root_directory // "n/a")' "$tmp/builds.json"
+          build_uuid="$(jq -r '.result | sort_by(.created_on // "") | last | .build_uuid // empty' "$tmp/builds.json")"
+          if [[ -n "$build_uuid" ]]; then
+            code="$(curl_api -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+            if [[ "$code" == "200" ]]; then
+              jq -r '"Latest build status: " + (.result.status // "n/a"), "Latest build outcome: " + (.result.build_outcome // "n/a"), "Preview URL: " + (.result.preview_url // "not yet available")' "$tmp/detail.json"
+            fi
+            code="$(curl_api -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
+            if [[ "$code" == "200" ]]; then
+              echo "---- Latest Preview build log tail ----"
+              jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs.json" | tail -n 100
+            else
+              echo "Latest build logs not available yet (HTTP $code)."
+            fi
+          else
+            echo "No Preview build record exists yet."
+          fi
