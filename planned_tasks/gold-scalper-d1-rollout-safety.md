@@ -385,3 +385,7 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 - [x] Keep funding cashflows blocked and balances unchanged.
 - [ ] Re-run exact-head CI after report-version v7 update.
 - [ ] Obtain authoritative direction-specific GOLD settlement semantics or realized settlement records before calculating cashflows.
+
+
+- [x] Exact-head Collector Validation after v7 version update: [51570200200](https://github.com/danil0555/gold-bot/actions/runs/51570200200) SUCCESS on `e2932ce1b1a69795aad271aef93e4fd64796b77b`.
+- [ ] Browser validation run [51570200226](https://github.com/danil0555/gold-bot/actions/runs/51570200226) was still in Chromium/WebKit installation at last poll.
