@@ -74,3 +74,5 @@ Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489
 - Preview on exporter commit 51541001298: SUCCESS. Exact test commit validation 51541035331 was queued at checkpoint; Mini App 51541035322 queued; preview 51541035383 pending; Worker deployment 51541035308 skipped. Do not mark the new test passed until Actions concludes.
 
 - Follow-up CI on test commit 06fafe21 exposed a test expectation error only: expected `runQueryFrom` was 120 seconds too early. The implementation uses `runFrom - MAX_COLLECTION_RUN_MS` (50 seconds), which is the intended bound. Corrected the expected value and SQL bindings in test commit d1adeed094a8089c80cca296ecd0499e7c5babf1. Exact-head Collector Validation run 51541177780 was queued at the last check; no pass claimed yet.
+
+- Corrected test commit 4c3f42b168a57aa0cd5160d98bd96c26c79c9729 passed Collector Validation run 51541288377: all steps successful, including collector source tests, D1 migration checks and deploy workflow safety validation. Worker Deployment run 51541288375 was SKIPPED. Mini App Validation 51541288480 and preview artifact 51541288393 were still in progress at the last check.
