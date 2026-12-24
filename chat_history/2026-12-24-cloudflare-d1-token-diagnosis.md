@@ -53,3 +53,13 @@ Do not create another token merely to repeat this test. Do not change the existi
 - Diagnosis is now confirmed: adding Account-level D1 Read to the existing Account API Token resolved the 7403 authorization failure. No new token or secret was created/changed.
 - Safety boundary remains: do not apply migrations 0003/0004, deploy Worker/Cron, enable `GOLD_PAPER_ENGINE_ENABLED`, publish Pages, alter FadeHost/main/production, or enable real orders without separate explicit user approval. Migration 0003 creates paper-ledger schema and seeds a paper account even while the engine is disabled; explain this before requesting any migration approval.
 - Next engineering work: inspect migration 0003/0004 and guarded deploy path, design an activation path that supports Telegram forecast notifications without inadvertently activating the paper ledger, and prepare a clear approval gate. Read-only audit is complete.
+
+
+## 2026-12-24 — Scheduled notification path safety review
+
+- Reviewed the merged Worker scheduler implementation in `miniapp/gold-collector/src/index.js`.
+- On each Cron invocation, `runScheduledCycle` performs market collection, then invokes `runForecastOnlyCycle`, then attempts `deliverTelegramOutbox` when the D1 binding exists.
+- The virtual trade engine is a separate branch and runs only when `GOLD_PAPER_ENGINE_ENABLED === "true"`. Wrangler config currently sets it to `"false"`.
+- The forecast-only cycle test asserts it does not read or write `paper_accounts`, `paper_trades`, or `paper_forecasts`; it stores server-side forecasts and queues no alert unless a Telegram subscription is enabled.
+- This confirms the intended notification-only runtime path is already implemented independently of virtual trade execution. It still requires pending D1 migrations 0003/0004, a configured `GOLD_TELEGRAM_BOT_TOKEN` GitHub Environment secret, and the separately approved guarded Worker/Cron deployment.
+- No migration, D1 write, secret change, Worker deployment, Cron activation or paper-engine enablement was performed.
