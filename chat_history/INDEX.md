@@ -77,3 +77,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — separate M1 historical backfill candidate tool, bounded/no-retry public fetch design, fail-closed validation and no-D1-write boundary.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — isolated M1 backfill implementation and exact-head CI / fetch / import approval gates.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — PR #337 first CI failure was a stale fixed-time test fixture; corrected to current UTC time. BingX v3 M1 API request limit/response schema checked against official API reference; live GOLD request remains unverified.
