@@ -1,0 +1,42 @@
+# GOLD SCALPER — D1 schema mismatch and safe rollout checkpoint
+
+Date: 2026-12-24
+Branch: feature/gold-scalper-module
+Code checkpoint before this documentation pass: d74c38dfa385f6e9232b3a906655984304d1913d
+
+## Verified GitHub Actions
+- Current HEAD d74c38d: read-only preview artifact run 51539467612 — SUCCESS.
+- Current HEAD d74c38d: protected Worker deploy run 51539467602 — SKIPPED.
+- Prior docs SHA 31a4ab4: preview artifact run 51539461243 — CANCELLED; deploy 51539461182 — SKIPPED.
+- Prior code SHA e4c3806: Collector validation 51539438455 — SUCCESS; preview artifact 51539438505 — SUCCESS; Mini App validation 51539438673 — SUCCESS; deploy 51539438548 — SKIPPED.
+- No remote D1 migration, Worker deployment, Pages publication, export-token change, paper-engine activation or exchange order was performed.
+
+## Exact D1 schema diagnosis
+User-provided D1 schema inspection showed collection_runs has the original columns only: run_id, started_at, completed_at, status, candles_seen, error, quotes_seen.
+The current collector success insert explicitly writes contract_specs_seen and contract_specs_history_seen.
+The user-provided latest error sample showed 19 of 20 displayed failures reporting D1_ERROR: table collection_runs has no column named contract_specs_seen. One of the 20 was BingX 100410 Too many requests. Do not extrapolate this sample to all 317 recorded errors.
+The user's d1_migrations query showed only 0001_init.sql and 0002_quotes.sql applied remotely.
+
+## Migration findings
+- 0003_paper_ledger.sql adds both missing collection-run counters, but also creates/seeds the 100 USDT paper account and creates paper forecast/trade/event tables, contract metadata tables and paper-engine journal. It is not a narrow two-column hotfix.
+- 0004_history_export_indexes.sql adds read-only export indexes.
+- 0005_collection_decision_time.sql adds decision_at and its index; the historical export requires this decision-time basis.
+- Local schema test applies 0001–0005 in order and asserts the two missing counters, decision_at, indexes and paper-ledger constraints. This is a local SQLite test, not evidence that remote D1 has been changed.
+
+## Deployment and activation gates
+- scheduled() now calls the virtual engine only if GOLD_PAPER_ENGINE_ENABLED is exactly the string true.
+- wrangler.toml pins the checked-in default to false.
+- Collector CI asserts the runtime gate and Wrangler false default.
+- Deployment workflow is gated by explicit workflow_dispatch boolean confirm_gold_collector_deploy or a specially tagged push commit. It applies all pending D1 migrations, then deploys the Worker. It must not be used until the user separately approves remote schema/deployment changes.
+- The history export endpoint remains disabled unless GOLD_HISTORY_EXPORT_TOKEN is configured as a Worker secret. No secret was configured or changed.
+- No claim is made that the Worker is currently deployed, running, or collecting.
+
+## Documentation correction
+Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489560fe8983dc: corrected engine lifecycle, documented migrations 0004/0005, and documented remote migration state and full scope of 0003.
+
+## Next safe work
+1. Add a migration preflight/compatibility test starting from the observed remote 0001+0002 schema and demonstrate that 0003–0005 upgrade it in order without executing scheduled collection or engine code.
+2. Review migration 0003 seed/account semantics and ensure the default-off gate is asserted in every deployment path.
+3. Review the export endpoint/downloader against the actual remote schema only after separately approved migration and deployment.
+4. Obtain an immutable read-only export and run diagnostics/replay/OOS; do not substitute synthetic fixtures for actual history.
+5. Keep real orders disabled and paper engine disabled. Do not apply migrations, deploy Worker, configure secrets or publish Pages without separate explicit approval.
