@@ -193,6 +193,17 @@ function loadPaperLedger(){
   history.textContent="Виртуальный журнал не активирован. Это не ошибка подключения и не потеря данных.";
 }
 
+const SERVER_FORECAST_REASONS = {
+  LOW_CONVICTION: "слабый технический уклон",
+  CONTRACT_SPECS_UNAVAILABLE: "нет подтверждённых параметров контракта",
+  SPREAD_TOO_WIDE: "слишком широкий спред",
+  STALE_BID_ASK: "устаревшая котировка Bid/Ask",
+  POSITION_BELOW_CONTRACT_MINIMUM: "минимальный размер контракта не соблюдён"
+};
+function describeServerForecastReason(reason) {
+  const key=String(reason||"");
+  return SERVER_FORECAST_REASONS[key]||"условия допуска не выполнены";
+}
 async function loadServerForecasts(){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   if(!status||!history)return;
@@ -209,9 +220,11 @@ async function loadServerForecasts(){
       const title=document.createElement("b"),detail=document.createElement("small"),result=document.createElement("b");
       const side=f.side==="LONG"?"LONG":f.side==="SHORT"?"SHORT":"UNKNOWN";
       const payload=(()=>{try{return JSON.parse(f.payload_json||"{}");}catch{return {};}})();
+      const score=Number(f.score);
+      const scoreLabel=Number.isFinite(score)?" · уклон "+(score>0?"+":"")+score.toFixed(2):"";
       title.textContent=side+" · "+fmt(Number(payload.referencePrice));
-      detail.textContent=new Date(Number(f.created_at)).toLocaleString("ru-RU")+" · "+String(f.model_version||"")+" · до "+new Date(Number(f.expires_at)).toLocaleTimeString("ru-RU");
-      result.textContent=f.status==="SIGNAL"?"СИГНАЛ":("НАБЛЮДЕНИЕ · "+String(f.status_reason||"вход заблокирован"));
+      detail.textContent=new Date(Number(f.created_at)).toLocaleString("ru-RU")+" · "+String(f.model_version||"")+" · до "+new Date(Number(f.expires_at)).toLocaleTimeString("ru-RU")+scoreLabel;
+      result.textContent=f.status==="SIGNAL"?"СИГНАЛ · фильтры пройдены":"НАБЛЮДЕНИЕ · "+describeServerForecastReason(f.status_reason);
       result.className=f.status==="SIGNAL"?"good":"warn";
       left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
     }
