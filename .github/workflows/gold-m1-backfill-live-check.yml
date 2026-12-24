@@ -1,0 +1,69 @@
+name: GOLD SCALPER approved 24h M1 backfill check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - ".github/workflows/gold-m1-backfill-live-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-public-fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Fetch the user-approved fixed 24-hour M1 interval
+        run: |
+          node miniapp/gold-collector/backfill-m1.mjs \
+            --from 1798017360000 \
+            --to 1798103760000 \
+            --output gold-m1-24h-20261224.json \
+            --fetch
+      - name: Validate and summarize candidate
+        run: |
+          python3 - <<'PY'
+          import json
+          p = "gold-m1-24h-20261224.json"
+          d = json.load(open(p, encoding="utf-8"))
+          expected = 1440
+          assert d["symbol"] == "NCCOGOLD2USD-USDT"
+          assert d["interval"] == "1m"
+          assert d["range"]["from"] == 1798017360000
+          assert d["range"]["to"] == 1798103760000
+          assert d["range"]["toExclusive"] is True
+          assert d["counts"]["expected"] == expected
+          assert d["counts"]["returned"] + d["counts"]["missing"] == expected
+          assert len(d["candles"]) == d["counts"]["returned"]
+          assert len(d["missingOpenTimes"]) == d["counts"]["missing"]
+          assert d["source"]["requestCount"] == 5
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# GOLD SCALPER 24-hour M1 backfill result\\n\\n")
+              f.write(f"- Symbol: `{d['symbol']}`\\n")
+              f.write(f"- UTC interval: 2026-12-23 09:16:00 to 2026-12-24 09:16:00 (exclusive)\\n")
+              f.write(f"- Expected slots: {d['counts']['expected']}\\n")
+              f.write(f"- Returned candles: {d['counts']['returned']}\\n")
+              f.write(f"- Missing minutes: {d['counts']['missing']}\\n")
+              f.write(f"- Public requests: {d['source']['requestCount']}\\n")
+              f.write("- Missing timestamps are preserved; no synthetic candles are created.\\n")
+          print(json.dumps({"counts": d["counts"], "requests": d["source"]["requestCount"],
+                            "first": d["candles"][0]["open_time"] if d["candles"] else None,
+                            "last": d["candles"][-1]["open_time"] if d["candles"] else None}, indent=2))
+          PY
+      - name: Preserve immutable candidate artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-m1-24h-20261224
+          path: gold-m1-24h-20261224.json
+          if-no-files-found: ignore
+          retention-days: 7
