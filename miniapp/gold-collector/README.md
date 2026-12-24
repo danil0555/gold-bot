@@ -7,7 +7,7 @@ This directory contains an isolated, read-only BingX market-data collector and a
 - Database name: `gold-scalper-research`
 - D1 binding: `GOLD_RESEARCH_DB`
 - Database ID is configured in `wrangler.toml`.
-- Migrations: `migrations/0001_init.sql`, `migrations/0002_quotes.sql`, and `migrations/0003_paper_ledger.sql`.
+- Migrations applied by the scheduled notification collector: `migrations/0001_init.sql`, `migrations/0002_quotes.sql`, `migrations/0003_contract_specs.sql`, and `migrations/0004_telegram_alerts.sql`. The virtual ledger schema is isolated at `optional-paper-ledger/0001_paper_ledger.sql` and is not part of the default Wrangler migration directory.
 
 ## Deploy
 
@@ -16,6 +16,8 @@ The guarded deployment workflow is attached to the isolated `research/telegram-m
 The workflow validates the collector and local schema tests, applies pending migrations only to the dedicated `gold-scalper-research` D1 database, deploys only `gold-scalper-shadow-collector`, and verifies its `/health` endpoint. The Cron Trigger is configured for once per minute (UTC). This does not deploy or modify the main bot, FadeHost, production DB, Pages, or real trading.
 
 ## Read-only history export
+
+The default scheduled-collector migration set creates market contract metadata and opt-in Telegram forecast/outbox tables only. It does not create `paper_accounts`, `paper_forecasts`, `paper_trades`, or `paper_events`, and does not seed a virtual account. The optional paper-ledger migration must be applied through a separate, explicitly approved procedure.
 
 See [READ_ONLY_EXPORT.md](./READ_ONLY_EXPORT.md) for SELECT-only queries to inventory and export the currently applied 0001/0002 research D1 tables. The guide explicitly distinguishes source-code configuration from evidence of a deployed collector and does not assume migration 0003 exists remotely.
 
@@ -52,7 +54,7 @@ The API symbol still must be confirmed against the exact GOLD(XAU)-USDT instrume
 
 ## Persistent virtual ledger (migration 0003)
 
-The isolated research D1 migration file `0003_paper_ledger.sql` is prepared but **not applied remotely**. If separately approved and deployed, it will add:
+The isolated research D1 migration file `optional-paper-ledger/0001_paper_ledger.sql` is prepared but **not applied remotely** and is deliberately outside the default Wrangler migration directory. If separately approved and applied later, it will add:
 - One seeded paper account: 100 USDT starting balance and 10 USDT fixed position notional.
 - Forecast, virtual-trade and append-only event tables.
 - A database-level unique partial index that permits at most one PENDING_ENTRY or OPEN virtual trade.
@@ -79,4 +81,4 @@ If required sizing or fee metadata is missing, market-data collection may contin
 - Define how the virtual account handles losses that exceed remaining equity: permitted negative balance/deficit, collateral or margin model, liquidation behavior, and maximum-loss policy. Current schema enforces a non-negative balance, so an over-equity close rolls back atomically; this is a safety property, not a complete account model.
 - Verify the exact BingX GOLD contract symbol and public contract specifications against a live response.
 - Diagnose the Cloudflare Git integration preview build failure recorded for PR #312 before deciding on collector deployment.
-- Obtain explicit deployment approval before applying migration 0003 or deploying the collector Worker.
+- Obtain explicit deployment approval before applying the default collector migrations or deploying the collector Worker. The optional paper-ledger migration requires a separate approval and is excluded from the collector's default migration command.
