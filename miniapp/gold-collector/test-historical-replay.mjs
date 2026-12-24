@@ -87,7 +87,7 @@ const secondQuote = {
 };
 const run2 = { run_id: "run-2", started_at: now + 59_990, completed_at: now + 60_010, decision_at: now + 60_020,
   status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
-const run3 = { run_id: "run-3", started_at: now + 119_990, completed_at: now + 120_010, decision_at: now + 120_020,
+const run3 = { run_id: "run-3", started_at: now + 179_990, completed_at: now + 180_010, decision_at: now + 180_020,
   status: "success", candles_seen: 54, quotes_seen: 1, contract_specs_seen: 0, contract_specs_history_seen: 0, error: null };
 const provisional = replayShadowHistory({
   m1Candles: m1, m5Candles: m5,
@@ -103,11 +103,11 @@ assert.equal(provisional.forecasts[0].status, "OPEN");
 // Locked/crossed/zero-price and future-observed snapshots are not executable.
 // They must not trigger a stop, target, or fill in the replay.
 const malformedQuotes = [
-  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+  { ...secondQuote, observed_at: now + 179_000, collected_at: now + 180_000,
     bid: 900, ask: 900 },
-  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+  { ...secondQuote, observed_at: now + 179_000, collected_at: now + 180_000,
     bid: 901, ask: 900 },
-  { ...secondQuote, observed_at: now + 119_000, collected_at: now + 120_000,
+  { ...secondQuote, observed_at: now + 179_000, collected_at: now + 180_000,
     bid: 0, ask: 0 },
   { ...secondQuote, observed_at: now + 126_000, collected_at: now + 120_000,
     bid: 900, ask: 901 }
@@ -140,10 +140,10 @@ assert.equal(expiredOnFailure.performance.finalBalanceUsdt, 100);
 
 const entryCandidate = provisional.forecasts[0];
 const ambiguousBar = {
-  ...m1.at(-1), open_time: now + 60_000,
+  ...m1.at(-1), open_time: now + 120_000,
   open: last, high: entryCandidate.takeProfit + 0.2,
   low: entryCandidate.stopLoss - 0.2, close: last,
-  collected_at: now + 120_000
+  collected_at: now + 180_000
 };
 const postBarTpQuote = {
   ...secondQuote, observed_at: now + 119_000,
