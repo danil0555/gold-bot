@@ -93,3 +93,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — null/blank OHLCV validation added; Collector and read-only API CI SUCCESS; browser validation pending.
 
 - **2026-12-24:** PR #337 24-hour M1 backfill check approved for 2026-12-23 09:16Z–2026-12-24 09:16Z (exclusive), 1,440 expected slots. Browser/collector/API CI passed; live proxy smoke was skipped. Direct BingX access from the execution container failed DNS resolution, so no candles were fetched. Details: [legacy D1 compatibility and M1 backfill notes](2026-12-24-gold-scalper-legacy-d1-compatibility.md).
+
+- **2026-12-24 live result:** the approved 24-hour BingX M1 fetch succeeded in GitHub Actions run [51554103573](https://github.com/danil0555/gold-bot/actions/runs/51554103573): 1,440/1,440 bars, zero missing minutes, five requests, no database writes. Immutable artifact [gold-m1-24h-20261224](https://github.com/danil0555/gold-bot/actions/runs/51554103573/artifacts/17753843921). This proves only that this bounded interval was returned, not broader history completeness or strategy profitability.
