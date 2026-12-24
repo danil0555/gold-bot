@@ -70,7 +70,6 @@ jobs:
                             "first": times[0] if times else None, "last": times[-1] if times else None}, indent=2))
           PY
           sha256sum gold-m1-7d-20261224.json | tee -a "$GITHUB_STEP_SUMMARY"
-          PY
       - name: Preserve immutable candidate artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
