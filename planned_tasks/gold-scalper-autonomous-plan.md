@@ -415,3 +415,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Manual dispatch button was unavailable because audit workflow exists only on research branch, not default `main`. Kept `main` untouched; audit has a push/path trigger in research branch.
 - Audit run #51647948307 failed before returning migration state: Cloudflare API code 7403 on D1 endpoint. Credential presence passed, but account may be wrong or token may lack D1 Read scope. Schema SELECT skipped; no writes.
 - Next: verify account ID used by `CLOUDFLARE_ACCOUNT_ID` belongs to the account containing `gold-scalper-research`; ensure the API token has D1 Read permission. Never expose token value. Rerun read-only audit only after correcting access.
+
+
+## 2026-12-24 — Separate read-only D1 audit credentials
+
+- Updated `.github/workflows/gold-collector-d1-audit.yml` in commit `92db14bc2650de679e22d8f82a93bcd5607ed8a7` to use only `secrets.CLOUDFLARE_D1_AUDIT_TOKEN` for both read-only D1 commands. It still uses the existing environment `CLOUDFLARE_ACCOUNT_ID`.
+- The deployment workflow remains unchanged and continues to use `CLOUDFLARE_API_TOKEN`; do not replace or delete that secret. This avoids breaking the deploy credential while granting the audit only read access.
+- Required next: create a Cloudflare API token scoped to the account containing `gold-scalper-research`, with permission **Account → D1 → Read** only; add its value as the GitHub Environment secret `CLOUDFLARE_D1_AUDIT_TOKEN` in `miniapp-worker-production`. Never paste token material into chat or logs.
+- After the secret is saved, make a harmless audit-workflow-only push to trigger the read-only audit and inspect both migration list and schema SELECT. No migrations, Worker/Cron deployment, Telegram token, Pages publication, paper engine or real trading has been activated.
