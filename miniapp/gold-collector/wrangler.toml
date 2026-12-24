@@ -5,6 +5,10 @@ compatibility_date = "2026-12-18"
 # Isolated Cloudflare Preview configuration; no production bindings are inherited.
 [previews]
 
+[previews.vars]
+# Keep the experimental paper engine disabled in every Preview.
+GOLD_PAPER_ENGINE_ENABLED = "false"
+
 [vars]
 # Schema deployment must never activate the experimental virtual trading cycle.
 GOLD_PAPER_ENGINE_ENABLED = "false"
