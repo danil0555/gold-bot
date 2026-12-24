@@ -67,3 +67,41 @@ User explicitly approved adding the single read-only diagnostic workflow to the 
 - No Cloudflare API call has been made by the workflow; no Preview/migration state is known. No Cloudflare settings, deployments, D1, or Cron changes occurred.
 
 Next step: use GitHub Actions page's Run workflow control to dispatch the workflow. It will perform only the three GET requests described above. Once run, retrieve the run and job logs through the GitHub connector.
+
+
+## User-guided Cloudflare token creation — correction and current checkpoint (2026-12-24)
+
+The user was guided through Cloudflare's custom API token UI on iPhone. The assistant repeatedly gave premature/inaccurate UI instructions and caused avoidable navigation and frustration. Record the exact observed sequence and do not ask the user to repeat it.
+
+### Observed UI / selected policy
+- Token name: `gold-bot-preview-diagnostic`.
+- The first policy screen was User policy, showing Memberships, User Details, and API Tokens. This was the wrong policy scope for the required Worker permissions.
+- User used `+ Add new policy` and opened Account policy. Account policy showed permission groups, including Developer Platform.
+- In the Account policy, user selected:
+  - `Workers Builds Configuration: Edit`.
+  - `Workers Scripts: Read`.
+  - Also selected `Workers: Metadata Read` after assistant incorrectly advised it; this is extra read-only scope and not needed for the diagnostic.
+- Token Summary displayed:
+  - Name `gold-bot-preview-diagnostic`.
+  - Expiration `No expiration`.
+  - Permission policies: `All accounts`.
+  - `Workers Builds Configuration: Edit`.
+  - `Workers: Metadata Read`.
+  - `Workers Scripts: Read`.
+  - IP filtering: all IP addresses allowed.
+- User then stated they were pressing Create Token. The resulting token creation success screen has NOT yet been observed in this checkpoint.
+
+### Security / scope assessment
+- Required permissions for the read-only diagnostic are Builds Configuration Edit (needed by the endpoint) and Workers Scripts Read (needed to resolve the target Worker script/tag). The additional Workers Metadata Read is unnecessary for the three GET calls.
+- The policy scope shown is All accounts, broader than the intended single account. This should have been caught before the user reached summary; assistant only noticed it at the final screen, after substantial user effort.
+- Do not ask the user to recreate the token or change scope immediately. First determine whether Create Token succeeded and whether the secret can be safely stored in GitHub Actions. Never ask the user to paste the token into chat. If scope reduction becomes necessary, give one fully verified route and explain why before requesting another manual action.
+
+### Next operational steps (assistant-owned where possible)
+1. Wait for user to confirm token creation; do not assume success from the button press.
+2. If created, give one exact GitHub URL and concise iPhone steps to replace repository secret `CLOUDFLARE_API_TOKEN` (Settings → Secrets and variables → Actions → secret → Update); user pastes the token only into GitHub's secret value field, never into chat. Preserve `CLOUDFLARE_ACCOUNT_ID`.
+3. Then assistant should dispatch the existing read-only workflow if a supported dispatch operation is available; otherwise retrieve available Actions state and give one exact manual-run URL/instruction. Workflow URL: https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-diagnostic.yml
+4. Read run/job logs via GitHub integration. Previous run ID `51619724216`, job `159552287174`, failed at Builds configuration GET with HTTP 403. Step 1 succeeded and found `gold-scalper-shadow-collector`; no Builds config or Preview list was obtained.
+5. Keep all Cloudflare calls GET-only. Do not migrate to Previews, create Preview, deploy, promote Production, or mutate D1/Cron. Migration is a separate irreversible action requiring separate explicit approval.
+
+### Process failure / standing operating rule reinforced
+For every user-facing UI instruction: verify the current official documentation and exact screen flow first; use actual labels from the user's observed screen; do not invent intermediate sections or permissions; provide one actionable step at a time with a direct URL, exact button labels, expected next screen, and clear stop condition. Maintain `chat_history/` and update `chat_history/INDEX.md` after every substantial project session. Distinguish confirmed facts from pending/unverified outcomes. The user should not have to repeat this requirement.
