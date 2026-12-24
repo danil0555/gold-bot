@@ -330,3 +330,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **Correction — M1 WebSocket T-only frame:** source audit confirms the collector already buffers minute-aligned `T` frames without `t` until the next minute proves closure; tests cover both persistence on next-minute transition and discarding an unclosed active bar. The five-minute probe's 0 candle rows do not prove a parser bug because later kline timestamp transitions were not recorded. Treat as unresolved short-capture/channel-delivery evidence. Do not weaken closed-candle persistence.
+
+- [2026-12-24 — Mini App autonomy and Telegram signal integration audit](2026-12-23-gold-scalper-autonomous-development.md): confirmed browser-local GOLD forecast loop stops with the page; existing main-bot recipient-scoped read-only API is in `main` but opt-in disabled; research Worker relay exists in source but deployment/upstream reachability are unverified. Separate main-bot feed from future autonomous GOLD forecasts. No activation/deployment or production changes.
