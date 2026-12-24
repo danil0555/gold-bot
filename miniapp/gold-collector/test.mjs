@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, parseMarkPriceCandle, parseMarkPriceWindow } from "./src/index.js";
+import { unsubscribeTelegramUser, deliverTelegramOutbox } from "./src/telegram-alerts.js";
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
@@ -77,4 +78,32 @@ const preflight = await worker.fetch(new Request("https://collector.example/api/
 assert.equal(preflight.status, 204);
 const missing = await worker.fetch(new Request("https://collector.example/"), {});
 assert.equal(missing.status, 404);
-console.log("GOLD collector tests passed: closed/aligned candle validation, continuity, fresh Bid/Ask, health route and 404.");
+
+const optOutCalls = [];
+const optOutDb = {
+  prepare(sql) {
+    return { sql, values: [], bind(...values) { this.values = values; return this; },
+      async run() { return { meta: { changes: 1 } }; } };
+  },
+  async batch(statements) { optOutCalls.push(...statements); return []; }
+};
+assert.deepEqual(await unsubscribeTelegramUser(optOutDb, "123456", now), { enabled: false });
+assert.equal(optOutCalls.length, 2, "opt-out atomically disables subscription and closes queued alerts");
+assert.match(optOutCalls[0].sql, /UPDATE gold_telegram_subscriptions SET enabled = 0/);
+assert.match(optOutCalls[1].sql, /UPDATE gold_telegram_outbox SET status = 'DEAD'/);
+assert.match(optOutCalls[1].sql, /status IN \('PENDING', 'RETRY', 'SENDING'\)/);
+assert.deepEqual(optOutCalls[1].values, ["123456"]);
+let claimSql = "";
+const deliveryDb = {
+  prepare(sql) {
+    claimSql = sql;
+    return { bind() { return this; }, async all() { return { results: [{
+      outbox_id: "queued-1", telegram_user_id: "123456", chat_id: "123456",
+      message_text: "test", attempts: 0
+    }] }; }, async run() { return { meta: { changes: 0 } }; } };
+  }
+};
+assert.deepEqual(await deliverTelegramOutbox(deliveryDb, "not-used", now), { attempted: 1, sent: 0, deferred: false });
+assert.match(claimSql, /EXISTS \(SELECT 1 FROM gold_telegram_subscriptions/);
+assert.match(claimSql, /s.enabled = 1/, "delivery claim must re-check opt-in state");
+console.log("GOLD collector tests passed: candle validation, Telegram opt-out queue cancellation, enabled-subscription delivery guard, health route and 404.");
