@@ -32,6 +32,14 @@ jobs:
           test -n "$CF_TOKEN" || { echo "::error::Missing existing CLOUDFLARE_API_TOKEN in miniapp-worker-production environment"; exit 1; }
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
 
+      - name: Verify GOLD Telegram bot token without exposing it (read-only)
+        env:
+          GOLD_TELEGRAM_BOT_TOKEN: ${{ secrets.GOLD_TELEGRAM_BOT_TOKEN }}
+        run: |
+          test -n "$GOLD_TELEGRAM_BOT_TOKEN" || { echo "::error::Missing GOLD_TELEGRAM_BOT_TOKEN in miniapp-worker-production environment"; exit 1; }
+          response="$(curl --fail --silent --show-error "https://api.telegram.org/bot${GOLD_TELEGRAM_BOT_TOKEN}/getMe")"
+          printf '%s' "$response" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("ok") is True and d.get("result",{}).get("is_bot") is True; print("Telegram bot token valid; username=@" + d["result"]["username"])'
+
       - name: Identify the account visible to the existing token (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
