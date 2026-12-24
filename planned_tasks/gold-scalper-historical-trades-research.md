@@ -43,3 +43,8 @@ Implementation ready for manual validation; historical coverage and cursor behav
 ## 2026-12-24 — Manual Historical Trades probe unblocked
 
 The manual-only workflow `.github/workflows/gold-historical-trades-probe.yml` is verified present on `main` and the feature branch (main blob SHA `9821ce474d0d2191f93a1c7482891e45557e3572`). It can now be manually dispatched against `feature/gold-scalper-m1-backfill`. Exact-head validation on `6d09f80d52302b822e506c7776ebb45b48cf58de` exposed a decimal trade-ID test failure; the feature-only validator was changed to explicit ASCII digit checking in `e4741a1ddc19fc50d9f11eefb280fe539717db2c`. Wait for exact-head Collector Validation before considering the fix verified. No live Historical Trades request has yet been run; manual dispatch remains a user action. No D1 import, Worker/Cron/Pages deploy, secrets, paper engine or real orders.
+
+
+## 2026-12-24 — CI verified; live probe awaits manual dispatch
+
+PR head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` has all three Actions green: Collector Validation `51592519615`, Mini App read-only API `51592519630`, Mini App prototype `51592519645` (live deployed proxy smoke skipped). Probe validator fix is therefore CI-verified. Workflow `gold-historical-trades-probe.yml` is active on `main` (ID `466866144`) and manual-only. No run/artifact observed yet. User action: select `feature/gold-scalper-m1-backfill` in workflow UI and click Run workflow. Do not infer endpoint behavior until artifact review. No D1/deploy/production/paper/real-order changes.
