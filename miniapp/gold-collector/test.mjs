@@ -114,7 +114,7 @@ const legacyDb = {
   prepare(sql) {
     return {
       sql,
-      bind(...args) { return { sql, args }; },
+      bind(...args) { return { sql, args, async first() { return null; }, async run() { legacyStatements.push({ sql, args }); return { success: true }; } }; },
       async first() {
         if (sql.includes("FROM collection_runs WHERE status = 'error'")) return null;
         if (sql.includes("sqlite_master") && sql.includes("contract_specs")) return null;
