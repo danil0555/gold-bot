@@ -9,12 +9,19 @@ async function signedInitData(botToken, fields) {
     return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
   };
   const hex = bytes => [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
-  const secret = await hmac(enc.encode(botToken), "WebAppData");
+  const secret = await hmac(enc.encode("WebAppData"), botToken);
   const check = Object.entries(fields).sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0).map(([k,v])=>k+"="+v).join("\n");
   const hash = hex(await hmac(secret, check));
   const params = new URLSearchParams({...fields,hash});
   return params.toString();
 }
+test("accepts Telegram's published Bot API validation example", async () => {
+  const token="5768337691:AAH5YkoiEuPk8-FZa32hStHTqXiLPtAEhx8";
+  const initData="query_id=AAHdF6IQAAAAAN0XohDhrOrc&user=%7B%22id%22%3A279058397%2C%22first_name%22%3A%22Vladislav%22%2C%22last_name%22%3A%22Kibenko%22%2C%22username%22%3A%22vdkfrost%22%7D&auth_date=1662771648&hash=c501b71e775f74ce10e377dea85a7ea24ecd640b223ea86dfe453e0eaed2e2b2";
+  const now=1662771648*1000;
+  const result=await verifyTelegramInitData(initData,token,now);
+  assert.deepEqual(result,{userId:"279058397",username:"vdkfrost"});
+});
 test("accepts a fresh correctly signed Telegram initData and returns server-derived user id", async () => {
   const now=1_800_000_000_000, token="123456:unit-test-token";
   const fields={auth_date:String(Math.floor(now/1000)),query_id:"AAE-test",user:JSON.stringify({id:123456,username:"test"})};
