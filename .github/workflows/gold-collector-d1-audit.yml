@@ -48,8 +48,6 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CF_WORKER_TOKEN"
-          suffix="${CF_WORKER_TOKEN: -4}"
-          if [ "$suffix" = "6a48" ]; then echo "Worker token suffix matches gold-bot-preview-diagnostic"; else echo "Worker token suffix DOES NOT match gold-bot-preview-diagnostic"; fi
           verify="$(curl --fail --silent --show-error https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CF_WORKER_TOKEN")"
           printf '%s' "$verify" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.success||j.result?.status!=="active")process.exit(1);console.log("Worker API token status: "+j.result.status);});'
           scripts="$(curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts" -H "Authorization: Bearer $CF_WORKER_TOKEN")"
