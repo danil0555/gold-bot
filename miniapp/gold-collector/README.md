@@ -406,3 +406,10 @@ Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Expl
 Multilingual public BingX help-center searches and the generic leverage/margin page yielded no numeric GOLD MMR tiers, notional breakpoints or maintenance amounts. The 2026 Jan/May notices publish formulas and grandfathering rules but no numeric table; previous-value links still fail to expose GOLD values. Generic “up to 500x” TradFi FAQ language is tier/position-size dependent and must not be used as a GOLD-wide setting. Third-party DeFiLlama snapshot has no max-leverage or MMR tier values and is not authoritative risk evidence. No parameter was imported into the model. Liquidation remains `NOT_SIMULATED`.
 
 Sources: https://bingx.com/support/articles/22260528334617 ; https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs ; https://defillama.com/rwa/perps/contract/bingx%3Anccogold2usd-usdt
+
+
+### Public trading-page visibility check — 2026-12-24
+
+The unauthenticated/indexed GOLD(XAU)-USDT page confirms the dual Last+Mark liquidation trigger but does not publish usable live contract parameters in its public page content: price/funding fields appear as placeholders and the leverage field may appear as 0X. Treat these as unavailable rendering/session values, never as numeric settings. No GOLD MMR tier thresholds, rates or maintenance amounts were recovered. Liquidation remains NOT_SIMULATED; do not use placeholder values or substitute generic CFD/crypto tiers.
+
+Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
