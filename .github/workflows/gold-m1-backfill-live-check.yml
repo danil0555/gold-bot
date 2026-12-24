@@ -1,4 +1,4 @@
-name: GOLD SCALPER approved 7-day M1 backfill check
+name: GOLD SCALPER approved 7-day Mark Price M1 comparison
 
 on:
   push:
@@ -26,55 +26,49 @@ jobs:
         uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
           node-version: "22"
-      - name: Fetch the user-approved fixed 7-day M1 interval
+      - name: Fetch approved historical Mark Price M1 interval
         run: |
-          node miniapp/gold-collector/backfill-m1.mjs \
+          node miniapp/gold-collector/backfill-mark-m1.mjs \
             --from 1797498960000 \
             --to 1798103760000 \
-            --output gold-m1-7d-20261224.json \
+            --output gold-mark-m1-7d-20261224.json \
             --fetch
-      - name: Validate and summarize candidate
+      - name: Independently validate full timestamp grid and OHLC
         run: |
           python3 - <<'PY'
-          import json
-          p = "gold-m1-7d-20261224.json"
+          import json, math, os, hashlib
+          p = "gold-mark-m1-7d-20261224.json"
           d = json.load(open(p, encoding="utf-8"))
-          expected = 10080
+          start, end, step = 1797498960000, 1798103760000, 60000
+          expected_times = list(range(start, end, step))
           assert d["symbol"] == "NCCOGOLD2USD-USDT"
-          assert d["interval"] == "1m"
-          assert d["range"]["from"] == 1797498960000
-          assert d["range"]["to"] == 1798103760000
-          assert d["range"]["toExclusive"] is True
-          assert d["counts"]["expected"] == expected
-          assert d["counts"]["returned"] + d["counts"]["missing"] == expected
-          assert len(d["candles"]) == d["counts"]["returned"]
-          assert len(d["missingOpenTimes"]) == d["counts"]["missing"]
+          assert d["interval"] == "1m" and d["priceType"] == "MARK_PRICE"
+          assert d["range"] == {"from": start, "to": end, "toExclusive": True}
+          assert d["counts"]["expected"] == 10080
+          assert d["counts"]["returned"] == 10080 and d["counts"]["missing"] == 0
           assert d["source"]["requestCount"] == 34
-          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              print("# GOLD SCALPER 7-day M1 backfill result", file=f)
-              print("", file=f)
-              print(f"- Symbol: `{d['symbol']}`", file=f)
-              print("- UTC interval: 2026-12-17 09:16:00 to 2026-12-24 09:16:00 (exclusive)", file=f)
-              print(f"- Expected slots: {d['counts']['expected']}", file=f)
-              print(f"- Returned candles: {d['counts']['returned']}", file=f)
-              print(f"- Missing minutes: {d['counts']['missing']}", file=f)
-              print(f"- Public requests: {d['source']['requestCount']}", file=f)
-              print("- Missing timestamps are preserved; no synthetic candles are created.", file=f)
-          times = [x["open_time"] for x in d["candles"]]
-          assert times == list(range(1797498960000, 1798103760000, 60000))
-          for x in d["candles"]:
-              assert all(isinstance(x[k], (int, float)) for k in ("open", "high", "low", "close", "volume"))
-              assert all(__import__("math").isfinite(x[k]) for k in ("open", "high", "low", "close", "volume"))
-              assert x["volume"] >= 0 and x["low"] <= min(x["open"], x["close"]) <= max(x["open"], x["close"]) <= x["high"]
-          print(json.dumps({"counts": d["counts"], "requests": d["source"]["requestCount"],
-                            "first": times[0] if times else None, "last": times[-1] if times else None}, indent=2))
+          candles = d["candles"]
+          assert [x["open_time"] for x in candles] == expected_times
+          for x in candles:
+              vals = [x[k] for k in ("open","high","low","close","volume")]
+              assert all(isinstance(v, (int,float)) and math.isfinite(v) for v in vals)
+              assert min(x["open"],x["close"]) >= x["low"]
+              assert max(x["open"],x["close"]) <= x["high"]
+              assert x["low"] > 0 and x["volume"] >= 0
+          digest = hashlib.sha256(open(p,"rb").read()).hexdigest()
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              print("# GOLD SCALPER Mark Price M1 backfill",file=f)
+              print("- UTC interval: 2026-12-17 09:16:00 to 2026-12-24 09:16:00 (exclusive)",file=f)
+              print("- Returned: 10,080 / 10,080; missing: 0; requests: 34",file=f)
+              print(f"- JSON SHA-256: `{digest}`",file=f)
+          print(json.dumps({"counts":d["counts"],"requests":d["source"]["requestCount"],"sha256":digest,
+                            "first":candles[0]["open_time"],"last":candles[-1]["open_time"]},indent=2))
           PY
-          sha256sum gold-m1-7d-20261224.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Preserve immutable candidate artifact
+      - name: Preserve immutable Mark Price candidate
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gold-m1-7d-20261224
-          path: gold-m1-7d-20261224.json
+          name: gold-mark-m1-7d-20261224
+          path: gold-mark-m1-7d-20261224.json
           if-no-files-found: error
           retention-days: 7
