@@ -532,3 +532,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Worker `gold-scalper-shadow-collector` deploy passed, and workflow health endpoint check passed. Cron `* * * * *` is configured in the deployed Wrangler configuration.
 - Runtime verification remains: inspect actual scheduled invocations and D1 collection freshness; separately verify Telegram token preflight and delivery. Do not send an unsolicited Telegram test message.
 - Safety: `GOLD_PAPER_ENGINE_ENABLED=false`; real orders disabled; optional paper-ledger migration remains unapplied; no Pages publication or FadeHost/main production modification.
+
+
+### Attempt 3 log verification
+- `GOLD_TELEGRAM_BOT_TOKEN` was present in the GitHub Environment and successfully uploaded as a Worker secret; the secret value remained masked.
+- Wrangler explicitly reported `No migrations to apply!`; then Worker upload, secret creation, and trigger deployment succeeded.
+- Health response: service `gold-scalper-shadow-collector`, mode `scheduled-shadow-paper-only`, symbol `NCCOGOLD2USD-USDT`; writes are restricted to the separate D1 research database and no exchange orders.
+- Remaining validation: observe recurring Cron executions and confirm actual Telegram delivery; do not send an unsolicited test message.
