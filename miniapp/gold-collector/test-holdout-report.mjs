@@ -90,7 +90,7 @@ function buildReport(dataset, holdoutStart) {
 const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v7");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v8");
 assert.equal(report.executionReadiness.schemaVersion, 1);
 assert.equal(report.executionReadiness.signalResearch, "READY_WITHIN_VALIDATED_INPUT_COVERAGE");
 assert.equal(report.executionReadiness.quoteSnapshotReplay, "RESEARCH_ONLY_LIMITED");
@@ -629,7 +629,7 @@ try {
     m1Candles, m5Candles, quotes, contractSpecsHistory,
     collectionRuns: runsForQuotes(quotes)
   }));
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v7");
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v8");
   assert.equal(cliReport.fundingEvidence.returned, 2);
   assert.equal(cliReport.development.fundingResearch.returnedEvents, 1);
   assert.equal(cliReport.holdout.fundingResearch.returnedEvents, 1);
