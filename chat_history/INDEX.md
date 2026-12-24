@@ -321,3 +321,7 @@ Official sources checked:
 
 
 - Cloudflare Preview root correction [run 51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210) SUCCESS: exact Preview branch now GET-verifies `miniapp/gold-collector`; deploy command unchanged; Production/base Preview config/other Previews untouched. Isolated Preview build run [51627327827](https://github.com/danil0555/gold-bot/actions/runs/51627327827) is in progress; wait for its result before any retry. Workflow commit `52fb92c118d85487579947a930c28e41cb0a3bd6`.
+
+
+- **Cloudflare Preview live**: successful build `46a06409-b81c-43bf-8ca2-0bf6eeaab140` and subsequent `a02b9747-c02e-4a17-818f-9fa8a8b05b97`; stable URL https://feature-gold-scalper-m1-backfill-gold-scalper-shadow-collector.bespalovdanil21.workers.dev. GET-only probe [51628658097](https://github.com/danil0555/gold-bot/actions/runs/51628658097): `/health` HTTP 200; read-only paper snapshot HTTP 503 because Preview intentionally has no D1 binding. Feature commit `d99ef0b4dafbad7321acff13ecd053ddcde8f75d` adds `[previews.vars]` and keeps paper engine false; Cloudflare build `a9a65840-ba22-4935-8d13-9feb42c3a9b8` was queued, awaiting completion. Do not bind Production D1.
+- Preview build automation corrected: commit `aaaff5e3b4e183a25f2face6f8ce0cd60b30a2b1` polls exact build UUID and outcome, has bounded API calls/timeouts, manual-only trigger. GET-only status workflow verified stable Preview URL and runtime endpoints. PR #337 remains Draft/open/unmerged.
