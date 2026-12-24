@@ -518,10 +518,10 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     positionNotionalUsdt
   };
   const development = replayShadowHistory({
-    ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns
+    ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns, fundingEvents: developmentFunding
   });
   const holdout = replayShadowHistory({
-    ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns
+    ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns, fundingEvents: holdoutFunding
   });
   return {
     reportVersion: "gold-scalper-chronological-holdout-v6",
@@ -540,6 +540,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     inputCounts: normalizedInputCounts(dataset),
     sourceCounts,
     sourceReconciliation,
+    fundingEvidence: fundingEvidence.manifest,
     coverage,
     split: {
       decisionTimeBasis: "collection_runs.decision_at",
