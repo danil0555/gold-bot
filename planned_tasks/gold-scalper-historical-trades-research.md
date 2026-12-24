@@ -141,3 +141,14 @@ User-provided build log confirms Python dependency installation succeeded and `n
 Cloudflare official docs: Preview reads the current branch's Wrangler config; empty `previews` is valid. Preview does not inherit production vars/bindings; D1 requires an explicit Preview binding to a test database. Do not copy production D1 into Preview. Cron triggers are not Preview settings. Log's repository-root Python dependency install is a clue that Root directory/build settings should be rechecked, but it does not conclusively prove the saved Root directory value.
 
 No config change pushed: connected branch pushes may create a Cloudflare Preview, and user has not separately authorized Preview deployment. Next step is read-only verification of Cloudflare Settings > Build: Root directory, Build command, Preview command, Production branch, Preview Builds toggle. Do not retry or deploy. No D1/Cron/production/Pages/paper-engine/secret/order actions. Manual Historical Trades probe remains undispatched.
+
+
+## 2026-12-24 — live Historical Trades probe result
+
+A one-shot public read-only request succeeded: [Actions run 51630202554](https://github.com/danil0555/gold-bot/actions/runs/51630202554), artifact [17786880769](https://github.com/danil0555/gold-bot/actions/runs/51630202554/artifacts/17786880769). Exact symbol `NCCOGOLD2USD-USDT`; requested `limit=20`, actual response 1,000 rows. All 1,000 IDs were unique and formed a contiguous span `219916176`–`219917175`; the raw response had 22 adjacent ID/time inversions and 420 adjacent same-millisecond pairs. Timestamp span was 162.601 seconds. Reported `quoteQty` summed to 2,466,914.74 and matched `price × qty` within 0.004999 absolute rounding difference.
+
+This is one short snapshot only. The server returning 1,000 despite limit 20 is an observed response, not a universal guarantee. Do not infer archive depth, cursor behavior, fills, slippage, PnL or profitability. Raw artifact JSON SHA-256: `b01f04d60f5c246104e4ea0e5551b802d1f3f422329ddfe8247969c09054a3ed`; GitHub artifact digest: `824cbe5c46044dca5cf72a90cd4d4963a6d32314b3b8937285763eb88d3be309`.
+
+Probe code now reports actual-vs-requested count, ID bounds/span/contiguity and timestamp bounds/span. Source `69b47facbbace42bdbd9042e1697b9dcaec954a2`; tests `28e5145c5592e4f2da6a51ace5bcd850e5f14b71`; CI guard `9e34c068237f730e9136ed0659d2713cd0c2e105`. Exact-head Collector/API/Prototype PR validations: `51630498406`, `51630498498`, `51630498341` — all SUCCESS.
+
+Next: one bounded `fromId` semantics probe, then reconcile overlap/gaps/direction before any history-completeness claim. No D1, deployment, secret, paper, production or exchange-order operation.
