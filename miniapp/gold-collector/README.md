@@ -310,3 +310,6 @@ Required evidence before liquidation accounting:
 - position-entry binding to the applicable rule version.
 
 Until verified tables are available, liquidation remains `NOT_SIMULATED`. Do not hardcode illustrative values, infer missing tiers, or apply a later schedule to grandfathered positions.
+
+
+Additional scope guard: BingX's 2026-09-30 general TradFi risk-control notice describes temporary session restrictions and leverage limits; it is not a historical GOLD maintenance-margin tier table. Funding-frequency notices for PAXG(GOLD) and XAUT(GOLD), and margin notices for other XAU currency pairs, belong to separate instruments. Do not apply those values or schedules to `NCCOGOLD2USD-USDT`. A bounded search found no later public maintenance-margin notice explicitly naming this exact contract after 2026-05-19; this does not prove that no platform-side changes occurred. Keep liquidation `NOT_SIMULATED` until exact contract mapping and effective-dated numerical tier tables are evidenced.
