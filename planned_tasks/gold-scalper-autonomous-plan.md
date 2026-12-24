@@ -560,3 +560,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next: user opens Mini App from the Telegram menu button, enters GOLD SCALPER, and opts in using “ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ”. Then perform a read-only runtime audit to verify a Telegram subscription appears. Do not send unsolicited test messages.
 - Remaining product gap: personal production-bot signals and live process health are not connected. Design a minimal authenticated read-only relay separately; do not touch FadeHost/main without separate explicit approval.
 - Safety invariants unchanged: GOLD paper engine disabled; real exchange orders disabled.
+
+
+## 2026-12-25 — Telegram initData authentication root cause and fix
+- User retried the opt-in from a freshly reopened Telegram Mini App; `invalid_or_expired_telegram_init_data` persisted.
+- Source review found HMAC derivation reversed in `verifyTelegramInitData`: corrected to HMAC-SHA256 with key `WebAppData` and message bot token, as required by Telegram's official Bot API validation procedure. The old test helper mirrored the same bug; corrected it and added Telegram's published signed initData vector with the complete user JSON.
+- Read-only Telegram `getMe` preflight verified the configured secret authenticates as `@ZolotoAnalitiiikBot` (audit #51672789967 SUCCESS). No secret value was displayed or changed.
+- Collector validation #51672930614 SUCCESS, including Telegram auth tests, schema safety and deploy-guard checks.
+- Next: guarded redeploy of isolated Collector Worker only; D1 migration list already confirmed, do not rerun migrations blindly. Frontend did not change; no Pages republish required. Then user opts in once and a read-only D1 audit verifies subscription.
+- Safety unchanged: paper engine false; real exchange orders disabled; no FadeHost/main production changes; no unsolicited test messages.
+- Full details: `chat_history/2026-12-25-telegram-initdata-fix.md`.
