@@ -41,7 +41,7 @@ function parseQuote(row, now) {
   const bidQty = Number(row.bidQty ?? row.bid_qty), askQty = Number(row.askQty ?? row.ask_qty);
   if (![time, bid, ask, bidQty, askQty].every(Number.isFinite)) return null;
   if (time <= 0 || time > now + 5000 || now - time > MAX_QUOTE_AGE_MS) return null;
-  if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
+  if (bid <= 0 || ask <= bid || bidQty <= 0 || askQty <= 0) return null;
   return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
 }
 function parseContractSpecs(contract, collectedAt) {
