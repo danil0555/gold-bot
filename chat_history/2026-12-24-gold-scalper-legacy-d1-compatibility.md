@@ -678,3 +678,10 @@ Documentation commits advanced PR HEAD to `58dedb310df80e8ae193fcf7cf776d2f9d1bc
 Static Worker source/README review confirms the code path is designed to write candles/quotes/run records to D1 when invoked and Wrangler config declares a per-minute Cron; README explicitly says migration 0003 is unapplied and Worker has not been deliberately deployed with the paper engine. This reinforces the safety boundary: no deploy, Cron operation, D1 write/migration, or paper activation has been performed here. Cloudflare build check failure remains opaque from public GitHub metadata (build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16` only); cannot diagnose without dashboard build logs.
 
 Historical Trades manual probe remains undispatched and has no live response/artifact. No secrets, production, Pages or exchange-order changes.
+
+
+### 2026-12-24 — exact latest HEAD CI confirmation
+
+Polled Actions after documentation checkpoint `ee6c626d500dbf3ce967d52d4b0f843614aeb445`. All three required PR workflows are SUCCESS on this exact HEAD: read-only API `51600341675`, Mini App prototype `51600341692`, GOLD shadow collector `51600341815`. PR #337 remains draft/open/unmerged. The earlier fully green code validation on `f6e0cb48` and subsequent exact-head validations are now both complete. This establishes automated CI only, not a live Worker deployment or Pages publication.
+
+Cloudflare Workers Build failure `159484487443` remains unclassified: GitHub's public check summary gives only build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`; Cloudflare dashboard build logs require the connected account session, and no Cloudflare connector is available here. Do not retry deployment or alter Worker/Cron/D1. Manual Historical Trades probe remains undispatched. No production, D1, secrets, paper activation, Pages or exchange-order changes.

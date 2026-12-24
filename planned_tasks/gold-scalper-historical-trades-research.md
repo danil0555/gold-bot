@@ -106,3 +106,8 @@ All three PR validation workflows are SUCCESS on prior code HEAD `f6e0cb481f3e42
 After docs advanced PR HEAD to `58dedb310df80e8ae193fcf7cf776d2f9d1bcb64`, exact-head checks were triggered. At last poll: read-only API `51600230638` SUCCESS; collector `51600230611` QUEUED; prototype `51600230606` IN_PROGRESS. Latest HEAD is not fully green yet.
 
 Worker static source/README confirms D1 writes are part of scheduled collection code and Wrangler config declares per-minute Cron; README says migration 0003 unapplied and no deliberate Worker deployment with paper engine. No deployment/Cron/D1/paper operation performed. Cloudflare build failure remains unobservable beyond build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`. Manual Historical Trades probe still pending.
+
+
+## 2026-12-24 — exact latest HEAD CI confirmed
+
+All three PR validation workflows completed SUCCESS on exact PR HEAD `ee6c626d500dbf3ce967d52d4b0f843614aeb445`: read-only API `51600341675`, Mini App prototype `51600341692`, collector `51600341815`. PR #337 remains draft/open/unmerged. CI success does not prove deployment. Cloudflare build check `159484487443` remains opaque from public GitHub metadata (build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16` only); dashboard logs inaccessible without account session. No deployment/Cron/D1/secret/paper changes. Manual Historical Trades probe pending.

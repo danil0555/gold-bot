@@ -267,3 +267,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — all three validation workflows green on code HEAD `f6e0cb48...`; docs HEAD `58dedb31...` has API green, collector queued, prototype running at last poll; Worker deployment/D1/Cron safety boundaries re-confirmed.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records prior fully green CI matrix and latest HEAD recheck; manual probe and Cloudflare diagnostic still pending.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact PR HEAD `ee6c626d...` now has all three Actions workflows SUCCESS; Cloudflare build failure remains opaque; no deployment or data mutation.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records exact-head CI success and outstanding manual probe / Cloudflare dashboard diagnosis.
