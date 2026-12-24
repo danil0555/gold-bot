@@ -223,9 +223,11 @@ assert.equal(exportedHistory.decisionTimeBasis, "collection_runs.decision_at");
 assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
 assert.deepEqual(historyBatchStatements[0].args, [99950000, 110000000]);
 assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 99880000, 110000000, 110000000]);
+assert.deepEqual(historyBatchStatements[2].args, ["NCCOGOLD2USD-USDT", 93280000, 110000000, 99880000, 110000000, 110000000]);
 assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000]);
 assert.deepEqual(historyBatchStatements[5].args, [99710000, 110000000, 110000000, 100000000, 110000000]);
 assert.deepEqual(historyBatchStatements[6].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 98559999, 99880000, 110000000, 110000000, 2]);
+assert.deepEqual(historyBatchStatements[7].args, ["NCCOGOLD2USD-USDT", 93280000, 110000000, 93279999, 99880000, 110000000, 110000000, 2]);
 assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000, 99879999, 99879999, 0, 2]);
 assert.deepEqual(historyBatchStatements[10].args, [99710000, 110000000, 110000000, 100000000, 110000000, 99999999, 99999999, "", 2]);
 assert.deepEqual(exportedHistory.counts, {
