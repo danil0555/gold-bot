@@ -321,4 +321,4 @@ export default {
   }
 };
 
-export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, getTableColumns };
