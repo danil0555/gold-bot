@@ -70,3 +70,22 @@ Exact PR head is `a0ac2309bb8ab3d8290b17577e877a4127cdafa3`. All GitHub validati
 PR #337 remains open, Draft, unmerged; mergeable=true, mergeable_state=unstable. Green GitHub Actions prove repository validation only. They do NOT prove Cloudflare Preview deployment succeeded. No Cloudflare deployment result is accessible in the connected tools at this checkpoint; the user must inspect the Cloudflare deployment/build result or provide its log/screenshot. No Production Worker, Cron, D1, Pages, or Telegram Mini App publication was performed. No D1 migrations/data writes, paper activation, or exchange orders occurred.
 
 Next: verify Cloudflare Preview result specifically for this feature branch/commit. If Cloudflare still fails, inspect the full Preview build log and correct only the demonstrated issue; do not touch production settings or expose production D1 to Preview.
+
+
+## Dashboard follow-up — 2026-12-24 18:46 +03
+
+User supplied the Cloudflare Worker Deployments overview for `gold-scalper-shadow-collector`:
+- Active deployment Version ID: `2a5609d9`, deployed about 7 hours earlier.
+- Traffic 100%, Requests/sec 0, Error rate 0%.
+- Visible rollout history entries correspond to commits on Production branch `feature/gold-scalper-module` (including docs commits `2a5609d9`, `b50f48be`, `1092e4fa`, `0882ee46`, `dfce8824`, `bd68217d`, `e717b66d`, `00568038`, `36ecfd0c`).
+
+Interpretation: this screen confirms the current Production deployment and its traffic allocation only. It does NOT show a Preview deployment for PR branch `feature/gold-scalper-m1-backfill`; Preview success remains unverified. A 0% error rate with 0 requests/sec is not a runtime health test. Do not infer the Preview failed solely because it is absent from this Active deployment/rollout-history view; the supplied view may be scoped to active Production rollout history.
+
+Fresh GitHub read at this checkpoint:
+- PR #337 remains open, Draft, unmerged; head branch `feature/gold-scalper-m1-backfill` is at `cc1cb21f6e65d7e6c13021558895524fdc620526`.
+- Exact-head pull_request Actions all SUCCESS: Mini App prototype run `51610568696`; GOLD shadow collector validation run `51610568691`; Mini App read-only API validation run `51610569206`.
+- No Cloudflare Preview deployment evidence was returned by GitHub Actions. CI success is not a deployment signal.
+
+Safety: no Cloudflare dashboard controls were clicked; no Retry/Redeploy/Save; no Production config or deployment changed; no D1, Cron, Pages, paper-engine, secrets, or exchange orders touched.
+
+Next diagnostic: inspect the Worker Build/Deployments view for a distinct Preview entry tied to `feature/gold-scalper-m1-backfill` / PR #337, or open the Preview build log if Cloudflare exposes it. Keep Production untouched. If no separate Preview item is available, capture the full Deployments list / Preview build status rather than retrying. PR remains Draft until Preview status and the independent historical-trades evidence gate are resolved.
