@@ -388,3 +388,14 @@ The current GOLD(XAU)-USDT trading page states that liquidation is triggered onl
 The public API reference lists `GET /openApi/swap/v1/maintMarginRatio`, but only documents a `tiers` array without a usable inner schema. No public numerical GOLD tier/maintenance-amount table was recovered. Do not call authenticated account endpoints or use credentials. Liquidation stays `NOT_SIMULATED` until effective-dated tier values, maintenance amounts, initial margin, close fees, position grandfathering, and the dual-price trigger are represented and tested.
 
 Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT ; https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
+
+
+### Risk-control notice interpretation correction — 2026-12-24
+
+Correction: BingX's 2026-09-30 notice lists 200x and 50x for two distinct temporary scenarios, not as conflicting values for one scenario. The 200x figure is in the pre-close restriction section; 50x is in the macroeconomic data/event section. Both apply only to new positions during affected periods; existing positions are unaffected. No historical activation timestamps are published. Model them as separate conditional event types and never as permanent leverage defaults.
+
+The 2026-03-02 notice names `XAUT(GOLD)USDT`, not `GOLD(XAU)`. Without a direct symbol/contract mapping, do not apply that 200x adjustment to `NCCOGOLD2USD-USDT` or contract_id 101773.
+
+The 2026-03-26/27 official notice specifically includes `GOLD(XAU)` in 24/7 trading support, subject to temporary closures/delays when external price feeds are unstable or during holidays.
+
+Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs ; https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
