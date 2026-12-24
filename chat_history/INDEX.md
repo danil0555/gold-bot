@@ -35,3 +35,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-23-gold-scalper-autonomous-development.md` — 2026-12-24 follow-up: paginated history export downloader, cursor/source-count reconciliation, SQL/replay fixture corrections, exact-head Collector and preview CI evidence, remaining D1/Worker gates.
+
+
+- `chat_history/2026-12-23-gold-scalper-autonomous-development.md` — 2026-12-24 safety hardening: confirmed scheduled engine activation coupling and added exact-string opt-in gate, tests, CI checks and docs.
