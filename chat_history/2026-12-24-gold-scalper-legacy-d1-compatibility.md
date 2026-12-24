@@ -127,3 +127,14 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - On the same head, Mini App read-only API validation [51551771363](https://github.com/danil0555/gold-bot/actions/runs/51551771363) completed SUCCESS, including JS syntax and read-only Worker tests.
 - Mini App prototype validation [51551771292](https://github.com/danil0555/gold-bot/actions/runs/51551771292) remained IN_PROGRESS at the last check while installing Chromium/WebKit; browser and static checks must still be confirmed.
 - The documentation/index commits advanced PR head to `f1e4c535bdd1fa8bcae69bc6bfe7fab33fa5bdc4`; they do not change the tested source files. PR #337 remains Draft/unmerged.
+
+
+### Final PR-head CI confirmation — 2026-12-24
+
+The documentation-only updates advanced the PR head to `209efcad8960d142d8a719aadfc0e4a859a1b3dc`. All three validation workflows ran against this exact PR head and completed successfully:
+- Collector Validation [51551949313](https://github.com/danil0555/gold-bot/actions/runs/51551949313) SUCCESS; source, migrations/schema tests and manual-deployment safety gates passed.
+- Mini App read-only API [51551949356](https://github.com/danil0555/gold-bot/actions/runs/51551949356) SUCCESS; syntax and read-only Worker tests passed.
+- Mini App prototype [51551949236](https://github.com/danil0555/gold-bot/actions/runs/51551949236) SUCCESS; Chromium, mobile WebKit, JS syntax and static/API/security checks passed. Its live deployed market-proxy smoke step was SKIPPED.
+- Cloudflare Git integration separately reported Worker `gold-scalper-shadow-collector` build Failed / Not deployed for the same commit. This is not a GitHub Actions failure and no deployment occurred. The PR changes only the backfill utility, its tests, validation workflow and documentation; no Worker source/config is changed in this PR. Cloudflare build logs are behind the account dashboard, and the precise cause is not available from the GitHub comment alone.
+- PR #337 remains Draft, open and unmerged. Code/test head remains `1c50c71973cc2e11ab44a5d973728fc01cdc6960`; final docs/PR head is `209efcad8960d142d8a719aadfc0e4a859a1b3dc`.
+- No live BingX fetch, D1 import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production bot change or exchange order was performed.
