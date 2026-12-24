@@ -4,8 +4,18 @@ from pathlib import Path
 root = Path(__file__).parent
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
-for name in ("0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql"):
+for name in ("0001_init.sql", "0002_quotes.sql", "0003_contract_specs.sql", "0004_telegram_alerts.sql"):
     db.executescript((root / "migrations" / name).read_text())
+
+# The scheduled collector's normal migration set must not create paper-ledger
+# tables or seed a virtual account. The paper ledger is an explicit opt-in.
+core_tables = {row[0] for row in db.execute(
+    "SELECT name FROM sqlite_master WHERE type='table'"
+)}
+assert not ({"paper_accounts", "paper_forecasts", "paper_trades", "paper_events"} & core_tables), core_tables
+assert {"gold_forecasts", "gold_telegram_subscriptions", "gold_telegram_outbox", "contract_specs"} <= core_tables
+
+db.executescript((root / "optional-paper-ledger" / "0001_paper_ledger.sql").read_text())
 
 account = db.execute(
     "SELECT initial_balance_usdt, balance_usdt, position_notional_usdt "
