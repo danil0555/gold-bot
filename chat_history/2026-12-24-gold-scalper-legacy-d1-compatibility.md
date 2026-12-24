@@ -182,3 +182,14 @@ Correction to the preceding runtime-DNS note: direct outbound DNS from the assis
 - This confirms BingX returned a complete 24-hour M1 history window for the configured symbol at test time. It does NOT prove completeness outside this interval, collector provenance, quote/mark-price availability, or strategy profitability.
 - No D1 import, Worker/Cron/Pages deployment, migration, secret change, paper-engine activation, or exchange order occurred.
 - Next: inspect the immutable candidate's full OHLCV distribution and, if clean, request/plan the separate 7-day range. Keep D1 import as a separate approval gate.
+
+
+## 2026-12-24 — seven-day M1 live fetch and artifact correction
+
+- Approved UTC window: `1797498960000 <= open_time < 1798103760000`, 2026-12-17 09:16:00Z through 2026-12-24 09:16:00Z exclusive; 10,080 expected M1 slots.
+- GitHub Actions run [51554558774](https://github.com/danil0555/gold-bot/actions/runs/51554558774), head `0d40a932ddd7823c5d1d1b7a03a67412ca3c6332`, completed SUCCESS. The live public BingX candidate fetch returned 10,080 candles, 0 missing timestamps, across 34 sequential requests. First open_time `1797498960000`; last `1798103700000`. CLI output and independent Python assertions passed; output creation was exclusive and `databaseWrites=false`.
+- Important artifact failure: the workflow's upload step still referenced the old 24-hour filename and artifact name. Logs explicitly say no files were found; run 51554558774 has no artifact. Thus the 7-day data was fetched and validated in-run, but no immutable 7-day JSON artifact was preserved. Do not claim an artifact exists.
+- Corrected workflow at commit `ac6197c13b5825a60f2b5558007c25c11843283b` to use `gold-m1-7d-20261224.json`, matching artifact name, and fail if the file is absent. Follow-up commit `faebe74a1cfeeb8c0a2774e69ac88f87a5863687` also added a pull_request trigger; exact rerun for the corrected workflow has not yet been observed. Verify a new run and artifact before relying on a downloadable dataset.
+- Cloudflare PR integration again reported Worker preview Failed / Not deployed for commit `0d40a93`; this PR changes no Worker source/config and no deployment occurred. Cause is not established from the GitHub comment.
+- PR #337 remains Draft/open/unmerged. No D1 import/write, D1 migration, Worker/Cron/Pages deployment, secret change, paper-engine activation, production change or exchange order occurred.
+- This confirms only the selected 7-day public M1 interval for `NCCOGOLD2USD-USDT`; it does not establish history beyond that interval, collector provenance, quote/mark-price data, or strategy profitability. Next: get a retained artifact from a corrected run, inspect full candle distribution, then use the data for research/replay only after provenance and model constraints are addressed.
