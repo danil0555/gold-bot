@@ -1,0 +1,80 @@
+name: GOLD SCALPER bounded funding and schedule evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_epoch_ms:
+        description: "UTC start timestamp in milliseconds (inclusive; maximum seven days)"
+        required: true
+        type: string
+      to_epoch_ms:
+        description: "UTC end timestamp in milliseconds (exclusive)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  capture-public-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Capture public settled funding and current trading schedule
+        run: |
+          node miniapp/gold-collector/capture-funding-schedule.mjs \
+            --from "${{ inputs.from_epoch_ms }}" \
+            --to "${{ inputs.to_epoch_ms }}" \
+            --output gold-funding-schedule-evidence.json \
+            --fetch
+      - name: Independently validate evidence artifact
+        run: |
+          python3 - <<'PY'
+          import json, math, hashlib
+          p = "gold-funding-schedule-evidence.json"
+          d = json.load(open(p, encoding="utf-8"))
+          assert d["schema"] == "gold-scalper-funding-schedule-evidence-v1"
+          assert d["symbol"] == "NCCOGOLD2USD-USDT"
+          r = d["requestedRange"]
+          assert r["toExclusive"] is True and r["to"] > r["from"]
+          assert r["to"] - r["from"] <= 7 * 24 * 60 * 60 * 1000
+          records = d["funding"]["records"]
+          times = [x["funding_time"] for x in records]
+          assert times == sorted(set(times))
+          for x in records:
+              assert x["symbol"] == d["symbol"]
+              assert r["from"] <= x["funding_time"] < r["to"]
+              assert math.isfinite(x["funding_rate"]) and math.isfinite(x["mark_price"]) and x["mark_price"] > 0
+          schedule = d["tradingSchedule"]
+          assert schedule["status"] in ("CONTRACT_RETURNED", "CONTRACT_NOT_RETURNED")
+          if schedule["contract"]:
+              sessions = schedule["contract"]["sessions"]
+              for i, x in enumerate(sessions):
+                  assert x["end_time"] > x["start_time"]
+                  assert x["type"] in ("REGULAR", "NO_TRADING")
+                  if i: assert x["start_time"] >= sessions[i-1]["end_time"]
+          digest = hashlib.sha256(open(p,"rb").read()).hexdigest()
+          print(json.dumps({"funding_records":len(records),"schedule_status":schedule["status"],"sha256":digest},indent=2))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("# GOLD funding and trading schedule evidence\\n")
+              f.write(f"- Settled funding records: {len(records)}\\n")
+              f.write(f"- Contract schedule status: {schedule['status']}\\n")
+              f.write(f"- JSON SHA-256: `{digest}`\\n")
+              f.write("- Schedule endpoint is a current rolling UTC+08:00 seven-calendar-day schedule, not historical status proof.\\n")
+          PY
+      - name: Preserve research-only evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-funding-schedule-evidence-${{ github.run_id }}
+          path: gold-funding-schedule-evidence.json
+          if-no-files-found: error
+          retention-days: 7
