@@ -230,3 +230,6 @@ Official sources checked:
 
 
 - chat_history/2026-12-24-gold-scalper-contract-identity.md — public unauthenticated GOLD(XAU)-USDT trading-page inspection: dual Last+Mark liquidation rule reconfirmed; visible/indexed margin and price fields are placeholders, no numeric MMR tiers or maintenance amounts exposed. Liquidation remains NOT_SIMULATED.
+
+
+- chat_history/2026-12-24-gold-scalper-contract-identity.md — official MMR table access boundary: BingX says detailed leverage/margin tables require login; public page has no static tier rows; GOLD “previous values” link redirects to BTC-USDT, so no public GOLD historical tier table is exposed.
