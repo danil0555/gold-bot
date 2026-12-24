@@ -527,3 +527,10 @@ Sources: https://bingx.com/support/articles/14044674770447 and https://bingx.com
 Implementation consequence: the replay needs a timestamped session-close calendar and a separate temporary MMR uplift applied to open positions during the five-minute pre-close window, in addition to the effective-dated base tier version bound at position entry. The 2.5% rule must be encoded as the documented example's relative uplift (rate × 1.025), not as +0.025 percentage points. The actual contract mapping between product page GOLD(XAU)USDT and API symbol `NCCOGOLD2USD-USDT` / contract_id `101773` still requires authoritative confirmation before applying the rule in code. The article's funding-frequency wording is generic and is not used to override the observed 4-hour settled-event history or current contract metadata.
 
 This discovery supersedes the earlier assumption that no public product-specific close-session margin adjustment was known. Numeric base tier bounds/MMR/maintenance amounts and historical session times are still missing; liquidation remains `NOT_SIMULATED`. No production, D1, Worker/Cron, Pages, paper-engine, secrets or exchange actions were taken.
+
+
+### Public GOLD(XAU)-USDT page visibility check — 2026-12-24
+
+The unauthenticated public trading-page content was inspected after the multilingual help-center search. It confirms the dual-price liquidation wording but exposes no usable MMR tier schedule or maintenance amounts; indexed values for price/funding are placeholders and maximum leverage may render as 0X. These are missing/session-dependent display values, not actual contract parameters. No authenticated API was called and no credentials were used. This does not unblock liquidation simulation.
+
+Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
