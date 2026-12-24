@@ -462,3 +462,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Documentation-only follow-up commit: `acf7b2b1e90fa33ccaac398cf0703dce75d66e7c` (README downloader instructions). It does not alter Worker code or deployment configuration.
 - The downloader is implemented and CI-tested but cannot retrieve live D1 rows yet: the remote Worker endpoint/token are not confirmed deployed/configured, and remote D1 still has only migrations 0001/0002. No D1 migration, Worker deployment, Pages publication, export-token secret, paper-cycle activation or exchange order was performed.
 - Next: verify Mini App validation run 51536385976; then review the D1 migration activation plan and downloader against a deployed endpoint only after separate authorization. Do not treat the successful static preview artifact as a publication or Worker deployment.
+
+
+## 2026-12-24 safety hardening — paper engine is now explicit opt-in
+
+- Code review of `src/index.js` confirmed that the scheduled handler previously called `runShadowEngine` unconditionally. Since migration 0003 creates/seeds `paper_accounts`, applying migrations could have caused the scheduled Worker to create/manage virtual trades without a separate activation step.
+- Added `isPaperEngineEnabled(env)`: only exact string `GOLD_PAPER_ENGINE_ENABLED === "true"` enables the engine. Missing, false, differently cased, or Boolean values remain disabled. Scheduled collection and `decision_at` audit update are independent of this gate. No Worker environment variable was set.
+- Added exact-value unit assertions in `test.mjs`, CI source assertions in `.github/workflows/gold-collector-validation.yml`, and documented the activation boundary in the collector README.
+- Code commit `222f285aa1da8212cb0a2ec9ff6e3163e0fdadab` fixed the scheduled handler after the initial guard edit; follow-up test commit `8b62c70b732c8141b349d187bc856f4fe35b817e`; documentation/CI commits `646999b11589221c19e8cd16627ae29d3e494088` and `edc160cb6da42b77abdba5daf34bc54505e0a769`.
+- At time of check, latest exact-head validation run `51539194540` was in progress; Mini App run `51539194495` and static preview artifact `51539194506` were also in progress. Guarded collector deploy run `51539194696` was skipped. Await final outcomes before treating the guard as CI-validated.
+- No D1 migrations, Worker deployment, Pages publication, export token configuration, paper engine activation, or exchange order was performed.
