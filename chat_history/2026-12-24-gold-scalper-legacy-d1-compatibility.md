@@ -67,3 +67,11 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - BingX support FAQ describes 100410 as too many invalid requests in a short time and advises correcting invalid requests, checking endpoint/UID/IP quota dimensions, and reducing duplicate requests through queueing, caching and applicable WebSocket subscriptions.
 - The observed klines error text in D1 is generic `Too many requests, please retry later`; current stored rows do not establish which quota dimension or invalid-request condition triggered the block. The one-minute Cron interval alone is not proven to be the cause.
 - No BingX request architecture or Cron change was made pending better evidence. No private API, API keys, exchange orders or account data are involved.
+
+
+## Final Mini App validation result — 2026-12-24
+- Exact-head Mini App Validation [51546723057](https://github.com/danil0555/gold-bot/actions/runs/51546723057) completed SUCCESS. Chromium and mobile WebKit browser suites passed; frontend/Worker JS syntax passed; deployed read-only market proxy smoke test passed; static assets, API contract and security boundary checks passed.
+- Collector Validation [51546723111](https://github.com/danil0555/gold-bot/actions/runs/51546723111) completed SUCCESS, including the legacy-schema scheduled integration test.
+- Preview artifact [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106) completed SUCCESS; artifact build/upload only, no publication.
+- Guarded Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069) was SKIPPED. These checks do not prove the collector Worker is deployed or currently collecting.
+- Next major evidence blocker remains a preserved export of actual D1 rows. Current remote schema 0001+0002 cannot support the complete decision-time/contract-history holdout pipeline; raw export may still support limited integrity diagnostics, with provenance limitations explicitly reported.
