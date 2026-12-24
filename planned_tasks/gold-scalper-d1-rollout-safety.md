@@ -560,3 +560,12 @@ Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
 - [ ] Obtain historical effective-dated tier versions independently; a current screenshot/export is insufficient for historical replay.
 
 No numerical parameters were added. Liquidation remains NOT_SIMULATED. Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
+
+
+## 2026-12-24 — GOLD contract unit correction verified in local tests
+
+- BingX GOLD public contract snapshot: `size=0.0001`, `tradeMinQuantity=0.0006`; public trade `price × qty` agrees with `quoteQty` to cent rounding. For this linear USDT-M symbol, treat quantity as coin units and use `contract_size=1.0` in notional/fees/PnL. Preserve the raw exchange metadata as `exchange_size`.
+- Migration `0006_normalize_coin_quantity_contract_size.sql` adds `exchange_size` to `contract_specs` and `contract_specs_history`, preserving raw old values and normalizing metadata multiplier to 1.0.
+- Exact-head tests all passed on `cb784a2ded0602b39f849fcf4fa8785bc0ecc451`: Collector [51638329190](https://github.com/danil0555/gold-bot/actions/runs/51638329190), read-only API [51638329057](https://github.com/danil0555/gold-bot/actions/runs/51638329057), Mini App prototype [51638329133](https://github.com/danil0555/gold-bot/actions/runs/51638329133). Cloudflare Preview build UUID `58c0aacc-8191-4e3e-a775-7ed99e2e54ab` also SUCCESS.
+- These tests use local SQLite fixtures; they do not prove the actual remote D1 schema or rows. Migration 0006 and earlier migrations have NOT been applied remotely.
+- Next: add a separate user-owned Cloudflare API token with D1 Read only, then run bounded read-only export and audit. Do not request D1 Edit until a separate Preview staging DB is genuinely needed. Do not run any remote migration or enable paper mode; Production remains untouched.
