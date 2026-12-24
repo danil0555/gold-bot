@@ -33,7 +33,7 @@ if (!inputPath || !holdoutStart || !outputPath) {
         historicalReplay: sha256(replayBytes)
       }
     };
-    await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+    await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
     process.stdout.write(JSON.stringify({
       output: outputPath,
       split: report.split,
