@@ -15,6 +15,10 @@
 - `chat_history/2026-12-23-gold-scalper-input-symbol-validation.md` — rejects malformed or symbol-less normalized export rows, preserves valid non-target symbols, and records exact-head CI evidence.
 - `chat_history/2026-12-23-gold-scalper-preview-integration.md` — records the parallel implementation/API mismatch, read-only preview integration, bidirectional M1/M5 coverage, and persistence-time-aware candle availability.
 
+## Latest checkpoint
+- chat_history/2026-12-24-gold-scalper-d1-rollout-safety.md — D1 schema mismatch, migration scope 0003–0005, default-off engine gate, Actions evidence and safe rollout blockers.
+- planned_tasks/gold-scalper-d1-rollout-safety.md — verified remote schema state, migration scope, deployment gates and next safe validation task.
+
 ## Scope
 All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated Worker/D1 and `miniapp/gold/**`. Do not modify the production bot, `main.py`, FadeHost runtime, production DB, Strategy A/B, live risk, private BingX account APIs or real trading.
 
