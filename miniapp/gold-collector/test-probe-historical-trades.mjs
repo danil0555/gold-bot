@@ -18,6 +18,7 @@ assert.equal(checked.observed.idOrder, "nonincreasing");
 assert.equal(checked.observed.timeOrder, "nonincreasing");
 assert.throws(() => validateTrades([]), /coverage is UNKNOWN/);
 assert.throws(() => validateTrades([sample[0], sample[0]]), /duplicate trade id/);
+assert.throws(() => validateTrades([{ ...sample[0], id: 1002 }]), /decimal integer string/);
 assert.throws(() => validateTrades([{ ...sample[0], time: 1798117000 }]), /millisecond/);
 assert.throws(() => validateTrades([{ ...sample[0], isBuyerMaker: "true" }]), /must be boolean/);
 assert.throws(() => validateTrades([{ ...sample[0], price: "NaN" }]), /positive/);
