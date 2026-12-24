@@ -525,7 +525,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns, fundingEvents: holdoutFunding
   });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v6",
+    reportVersion: "gold-scalper-chronological-holdout-v7",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
