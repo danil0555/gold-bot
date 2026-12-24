@@ -420,3 +420,8 @@ Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
 BingX's official Perpetual Futures Margin Trading Terms article states that detailed leverage/margin and funding-history tables are available after logging in. The public `swap-trade-info?type=swap-maintenance-margin` page returns no static tier rows in its public response, and the May 19 GOLD(XAU) MMR notice's “previous values” link resolves to the BTC-USDT old-maintenance-margin route. Therefore no unauthenticated GOLD MMR archive was recovered. Do not scrape or call authenticated account endpoints and do not infer GOLD tiers from BTC. A user-visible current UI export could support a current snapshot only; historical tier versions remain separately required. Liquidation remains NOT_SIMULATED.
 
 Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
+
+
+## Historical trade evidence (research only)
+
+BingX documents a public USDⓢ-M Historical Trades endpoint (`GET /openApi/swap/v1/market/historicalTrades`) with `symbol` and current millisecond `timestamp` required, optional `fromId`/`limit` (max 1000), and a 1 request/second rate limit. Retention, cursor direction, and complete pagination guarantees are not documented. No GOLD probe or trade-history collector is implemented. See `planned_tasks/gold-scalper-historical-trades-research.md`; do not infer replay fills from trade prints alone.
