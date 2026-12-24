@@ -22,7 +22,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
     if (!key.startsWith("--")) throw new TypeError("unexpected argument: " + key);
-    if (key === "--fetch") { values.fetch = true; continue; }
+    if (key === "--fetch") { if (values.fetch) throw new TypeError("duplicate argument: " + key); values.fetch = true; continue; }
     if (key === "--help") { values.help = true; continue; }
     if (values[key]) throw new TypeError("duplicate argument: " + key);
     values[key] = argv[++i];
