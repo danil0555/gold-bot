@@ -338,3 +338,5 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md` — REST `fromId` rejected as pagination method; public GOLD WebSocket verified; isolated 5-minute microstructure capture: 1,663 trades, 567 depth samples; 2.5h GOLD+BTC capture run 51633817290 in progress.
 
 - `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md` — public GOLD WebSocket verified; isolated 5-minute microstructure sample (1,663 trades/567 depth snapshots); 28-day LAST/MARK M1 backfill SUCCESS with 40,320 contiguous bars per series and zero missing. MARK quality limitations and artifact SHA-256 documented; 2.5h GOLD+BTC independent-day capture 51633817290 still in progress.
+
+- Contract metadata probe [51634549358](https://github.com/danil0555/gold-bot/actions/runs/51634549358) SUCCESS: GOLD size 0.0001, quantity precision 4, min 0.0006 asset units / 2 USDT, maker 2 bps / taker 5 bps base; artifact/hash and caveats documented in the historical-trades research report.

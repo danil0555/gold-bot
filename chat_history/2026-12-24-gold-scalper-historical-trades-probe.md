@@ -120,3 +120,13 @@ No D1 migrations/writes, Worker/Cron/Pages deployment, secret changes, paper-eng
 ### Current independent-day microstructure capture
 
 The first longer independent-day capture [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is still in progress at this update. Push defaults resolve to 2.5 hours and symbols `NCCOGOLD2USD-USDT,BTC-USDT`; it captures public trades/depth/klines/derivatives in a temporary research DB. Its event-study report includes a fixed 12 bps sensitivity input, which is an exploratory assumption, not a verified fee/slippage model. Do not draw performance conclusions until the artifact is inspected and at least four independent UTC-day clusters are collected.
+
+
+## 2026-12-24 — GOLD contract metadata verified from live public API
+
+- Workflow [51634549358](https://github.com/danil0555/gold-bot/actions/runs/51634549358) SUCCESS; artifact [17788665070](https://github.com/danil0555/gold-bot/actions/runs/51634549358/artifacts/17788665070), archive SHA-256 `e8638f74fc53b6d1093f603921355e4754def83ada35179cd1f5b860054aca6e`; extracted JSON SHA-256 `3d779075905f5ac6e6180cd6de2f813219921ba643eaec55f2de6bf13c3dee1c`.
+- Live response for exact API symbol `NCCOGOLD2USD-USDT`: contractId `101773`, displayName `GOLD(XAU)-USDT`, asset `NCCOGOLD2USD`, settlement `USDT`, `size=0.0001`, quantity precision 4, price precision 2, min quantity `0.0006`, min notional `2 USDT`, maker base fee `0.02%`, taker base fee `0.05%`, status 1, API open/close true. Snapshot time 2026-12-24 17:28:33Z. This is a point-in-time contract snapshot, not an account-specific fee confirmation or historical fee schedule.
+- The earlier public WS sample contains quantities such as 0.0003, 0.0004, 0.0007 — multiples of 0.0001. BingX's contract docs define `tradeMinQuantity` in coin units and describe `size` as contract face value; depth quantities are in the contract's base-asset units. This supports interpreting price×quantity as quote turnover without multiplying by `size` again, but the research collector should still retain raw quantities and validate against REST trade `quoteQty`/book snapshots before making notional aggregates a hard accounting invariant. Source: BingX developer contract API docs (field definitions and quantity units).
+- Base taker fee 5 bps per side implies 10 bps round-trip before spread/slippage/funding if that base rate applies. The existing 12 bps event-study input is therefore a scenario, not a verified all-in cost: account-specific fee tier and execution slippage remain unverified.
+
+No API keys, signed/private endpoints, order placement, D1 writes, deployment or production mutation were used.

@@ -181,3 +181,10 @@ Workflow 51632851165 SUCCESS; artifact 17787468816. Exact 28-day UTC range 2026-
 LAST M1 is a useful price/volume baseline. MARK volume is zero throughout (unavailable, not liquidity); MARK has 6,021 flat bodies, 4,738 zero-range bars, and a 56-minute maximum unchanged-close run. Preserve quality flags and never use MARK as trade-flow or executable-fill evidence. Exact descriptive statistics and archive digest are in `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md`.
 
 Next: inspect the ongoing independent-day capture 51633817290, validate the contract quantity/notional convention, accumulate >=4 independent UTC-day clusters (>=60 minutes per day), and only then run event-study/holdout comparisons. No D1/production/deploy/paper/order actions.
+
+
+## 2026-12-24 — live GOLD contract metadata captured
+
+Workflow 51634549358 SUCCESS; artifact 17788665070. Live `NCCOGOLD2USD-USDT` contract snapshot: size 0.0001, quantity precision 4, price precision 2, minimum quantity 0.0006 asset units, minimum notional 2 USDT, maker base rate 0.02%, taker base rate 0.05%, status=1, API open/close=true. Display name GOLD(XAU)-USDT. The 15-second WS trade sample quantities are multiples of 0.0001. Official BingX API docs define `tradeMinQuantity` in coin units and order-book quantities in base-asset units; price×qty is therefore the appropriate provisional quote-turnover calculation, without multiplying by `size` again. Still preserve raw q and cross-check against REST trade `quoteQty` before using as an accounting invariant. Fee rates are base snapshot only, not user's account-specific tier.
+
+A 12 bps total-cost scenario roughly corresponds to 10 bps round-trip base taker fee plus 2 bps extra friction, but neither account-specific fee nor actual slippage is verified. Do not treat 12 bps as measured all-in cost.
