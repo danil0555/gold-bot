@@ -97,3 +97,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - **2026-12-24 live result:** the approved 24-hour BingX M1 fetch succeeded in GitHub Actions run [51554103573](https://github.com/danil0555/gold-bot/actions/runs/51554103573): 1,440/1,440 bars, zero missing minutes, five requests, no database writes. Immutable artifact [gold-m1-24h-20261224](https://github.com/danil0555/gold-bot/actions/runs/51554103573/artifacts/17753843921). This proves only that this bounded interval was returned, not broader history completeness or strategy profitability.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live 7-day M1 fetch 10,080/10,080 with zero gaps; records the missing-artifact workflow bug and corrected rerun gate.
+
+- chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md — follow-up: corrected 7-day artifact workflow with independent integrity/hash checks; no corrected run/artifact yet; separate mobile WebKit CORS fixture failure recorded.
