@@ -64,3 +64,11 @@ Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489
 - Added CLI regression test: rerun against the same output must exit with EEXIST and preserve the original report bytes.
 - Commits: runner c0f9a707d7dce26e69b533f020a68d6ed56c95c3; test 6042a2323123a7f93b1dd8e025ffa0c7fecd6b20; README 8497dd5a4664482cf77774d39a80208b8fa77414.
 - Exact-head Actions lookup returned no runs at checkpoint; validation is unverified until a run result is observed.
+
+
+## Correct full holdout warm-up export — 2026-12-24
+- Identified that the exporter's pre-window candle lookback was too short for the holdout validator: it fetched only about 3 minutes of M1 and 7 minutes of M5 context, while the replay engine requires 22 continuous closed candles for both intervals.
+- Changed src/history-export.js to include 22 M1 bars and 22 M5 bars before the requested decision window, retaining closed-candle and collected-before-end constraints.
+- Expanded test.mjs to assert exact M1/M5 count and page query bounds and full 22-bar warm-up offsets.
+- Commits: exporter bc9ede65ec48ccadc5d6ff09911d0ec4fe84ece3; test 06fafe21af50ceb6f4f9731e667fd8f4b758e303; README 09b4b404fd3d03fdbe5869acd39c1ee3b367c5ba.
+- Preview on exporter commit 51541001298: SUCCESS. Exact test commit validation 51541035331 was queued at checkpoint; Mini App 51541035322 queued; preview 51541035383 pending; Worker deployment 51541035308 skipped. Do not mark the new test passed until Actions concludes.
