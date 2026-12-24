@@ -76,3 +76,8 @@ Official BingX docs type Historical Trades `id`, `price`, `qty`, and `quoteQty` 
 ## 2026-12-24 — decimal validator regex correction
 
 Corrected a doubled-backslash escaping defect in the decimal-string regex. The checked source now contains the intended single-escaped regex `^\\d+(?:\\.\\d+)?$` in JavaScript. Equivalent regex behavior was checked against decimal/integer, exponent, and hexadecimal samples, but the complete Node tests still need exact-head CI. Correction commit `228f5bb7f845dc753eeac4d281aa46dd51d00827`.
+
+
+## 2026-12-24 — exact decimal precision follow-up
+
+A second static review caught that `Number(value)` in the positive-decimal validator undermined string preservation by potentially rounding, overflowing or underflowing valid exchange decimal strings. It is now replaced with lexical non-zero digit detection after the strict decimal grammar check. Regression tests cover zero-only, extremely small positive and extremely large positive decimals. Commits: source `19b1e0eb009dca39f02929157a1770dafab71612`; tests `1542945ca31f125124ef42f0b99a5b622fcd2307`. Not yet executed by exact-head Node/Actions CI. Live probe still awaits manual workflow dispatch; no artifact exists.
