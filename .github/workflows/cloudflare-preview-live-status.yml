@@ -1,5 +1,5 @@
 name: Cloudflare GOLD SCALPER Preview live status
-# Re-run after the isolated Preview runtime configuration was updated and rebuilt.
+# Re-run after Preview health and browser regression checks passed.
 
 on:
   push:
