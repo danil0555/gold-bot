@@ -63,7 +63,9 @@ jobs:
           jq -r '
             "Production branch: " + (.result.git_repository.branch // "not returned"),
             "Preview builds enabled: " + ((.result.previews_enabled // false) | tostring),
-            "Legacy Preview migration still offered: " + ((.result.previews_base_config.proposed_deploy_command != null) | tostring)
+            "Legacy Preview migration still offered: " + ((.result.previews_base_config.proposed_deploy_command != null) | tostring),
+            "Configured Preview root directory: " + (.result.previews_base_config.root_directory // "not returned"),
+            "Configured Preview deploy command: " + (.result.previews_base_config.deploy_command // "not returned")
           ' "$tmp/config.json"
 
           echo "STEP 3: Listing Worker Previews."
@@ -106,7 +108,12 @@ jobs:
                 echo "Preview build: uuid=$build_uuid status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
                 code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer ${CF_API_TOKEN}")"
                 if [[ "$code" == "200" ]]; then
-                  jq -r '.result.preview_url // empty | "Preview URL: " + .' "$tmp/build-detail.json"
+                  jq -r '
+                    .result.preview_url // empty | select(length > 0) | "Preview URL: " + .,
+                    "Build root directory: " + (.result.build_trigger_metadata.root_directory // "not returned"),
+                    "Build deploy command: " + (.result.build_trigger_metadata.deploy_command // "not returned"),
+                    "Build command: " + (.result.build_trigger_metadata.build_command // "not returned")
+                  ' "$tmp/build-detail.json"
                 else
                   echo "Build detail lookup returned HTTP $code; status metadata above is retained."
                 fi
