@@ -43,6 +43,12 @@ jobs:
           node --check miniapp/gold-collector/capture-funding-schedule.mjs
           node miniapp/gold-collector/test-funding-schedule.mjs
           node miniapp/gold-collector/test-backfill-m1.mjs
+          node --check miniapp/gold-collector/backfill-m1-pair-28d.mjs
+          node miniapp/gold-collector/test-backfill-m1-pair-28d.mjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-m1-pair-28d-live-check.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-m1-pair-28d-live-check.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-m1-pair-28d-live-check.yml
+          grep -q "research/gold-scalper-m1-pair-28d-once.trigger" .github/workflows/gold-m1-pair-28d-live-check.yml
           node --check miniapp/gold-collector/backfill-mark-m1.mjs
           node --check miniapp/gold-collector/diagnose-last-mark-m1.mjs
           node miniapp/gold-collector/test-diagnose-last-mark-m1.mjs

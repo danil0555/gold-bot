@@ -425,3 +425,8 @@ Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbing
 ## Historical trade evidence (research only)
 
 BingX documents a public USDⓢ-M Historical Trades endpoint (`GET /openApi/swap/v1/market/historicalTrades`) with `symbol` and current millisecond `timestamp` required, optional `fromId`/`limit` (max 1000), and a 1 request/second rate limit. Retention, cursor direction, and complete pagination guarantees are not documented. A plan-only probe script and manual-only one-request workflow are implemented; no live GOLD probe has run yet. See `planned_tasks/gold-scalper-historical-trades-research.md`; do not infer replay fills from trade prints alone.
+
+
+### 28-day LAST/MARK M1 research backfill
+
+`backfill-m1-pair-28d.mjs` composes the existing validated Last Price and Mark Price fetchers for a bounded maximum 28-day UTC minute range. It preserves the existing 300-bar pages, no-retry behavior, closed-minute checks, 1.5-second request spacing, immutable output, exact timestamp reconciliation and Last/Mark diagnostics. It performs public GET requests only and never writes to D1 or a database. The dedicated workflow is separately bounded to the 2026-11-26 09:16Z–2026-12-24 09:16Z sample, validates 40,320 exact rows per series, and stores an immutable Actions artifact. Mark candles remain reference prices, not executable fills or liquidity.
