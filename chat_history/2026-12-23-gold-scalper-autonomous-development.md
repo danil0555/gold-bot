@@ -152,3 +152,14 @@ Verify run 51535644557, then finish the paginated local export downloader and of
 
 ### Next
 Verify Mini App run 51536385976, then keep the D1 migration/export endpoint activation separately gated. The downloader is ready for an authorized deployed endpoint but cannot access the current remote schema because migrations 0003 and 0005 are not applied.
+
+
+## 2026-12-24 safety hardening — default-off paper engine
+
+Reviewing the actual scheduled handler showed that it invoked `runShadowEngine` unconditionally. Because migration 0003 creates and seeds `paper_accounts`, applying it could activate virtual forecast/trade processing on the next Cron run. This was an additional activation coupling beyond the schema mismatch.
+
+I changed `src/index.js` so the engine is invoked only when the Worker environment has the exact string `GOLD_PAPER_ENGINE_ENABLED=true`. The collection path and decision-time update are kept outside the opt-in gate. Added tests for missing/false/uppercase/Boolean values, CI assertions, and README documentation. No Worker variable was configured.
+
+Commits: handler fix `222f285aa1da8212cb0a2ec9ff6e3163e0fdadab`; gate tests `8b62c70b732c8141b349d187bc856f4fe35b817e`; README `646999b11589221c19e8cd16627ae29d3e494088`; CI assertions `edc160cb6da42b77abdba5daf34bc54505e0a769`.
+
+At checkpoint, Actions 51539194540 (Collector validation), 51539194495 (Mini App validation), and 51539194506 (preview artifact) were running; collector deployment 51539194696 was skipped. No remote action or paper activation occurred.
