@@ -63,7 +63,7 @@ export async function enqueueForecastAlert(db, forecast, now = Date.now()) {
       !["LONG", "SHORT"].includes(forecast.side)) return 0;
   const reference = safePrice(forecast.payload?.referencePrice);
   const signalStatus = forecast.status === "SIGNAL"
-    ? "СИГНАЛ · допущен к виртуальной проверке"
+    ? "СИГНАЛ · исследовательские фильтры пройдены"
     : "НАБЛЮДЕНИЕ · вход заблокирован: " + String(forecast.statusReason || "условия допуска не выполнены");
   const text = [
     forecast.side === "LONG" ? "🟢 GOLD SCALPER · LONG" : "🔴 GOLD SCALPER · SHORT",
