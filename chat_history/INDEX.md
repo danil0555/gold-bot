@@ -2,6 +2,8 @@
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live D1 error breakdown, backward-compatible collector writes, exact-head Collector CI and BingX rate-limit follow-up.
 
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — follow-up mocked scheduled-handler test against legacy 0001+0002 D1 schema; exact-head Actions still required for this latest test commit.
+
 ## Active implementation plan
 - `planned_tasks/gold-scalper-autonomous-plan.md` — product invariants, server engine rules, historical replay backlog, CI state and deployment gates.
 
@@ -63,3 +65,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `miniapp/gold-collector/READ_ONLY_EXPORT.md` — SELECT-only SQL procedure for exporting the currently approved remote D1 schema; now included on the feature branch for the next real-data diagnostics step.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — backward-compatible collector writes for remote D1 0001+0002 schema, user-observed error classification and Collector Validation SUCCESS.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — added mocked scheduled collection integration test against the old D1 schema; awaiting exact-head Collector Actions.
