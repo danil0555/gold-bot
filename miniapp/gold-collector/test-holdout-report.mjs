@@ -159,6 +159,22 @@ assert.equal(decisionSplitReport.holdout.dataRange.firstDecisionAt, boundary + 1
 
 
 
+
+const markPriceEvidence = {
+  schema: "gold-scalper-mark-m1-backfill-candidate-v1",
+  symbol, interval: "1m", priceType: "MARK_PRICE",
+  generatedAt: boundary + 2 * 60 * 60_000,
+  range: { from: boundary - 60 * 60_000, to: boundary + 60 * 60_000, toExclusive: true },
+  source: { endpoint: "https://open-api.bingx.com/openApi/swap/v1/market/markPriceKlines" },
+  counts: { expected: 120, returned: 120, missing: 0 },
+  missingOpenTimes: [],
+  candles: Array.from({ length: 120 }, (_, i) => {
+    const open_time = boundary - 60 * 60_000 + i * 60_000;
+    return { open_time, close_time: open_time + 59_999,
+      open: 1005, high: 1006, low: 1004, close: 1005.5, volume: 0 };
+  })
+};
+
 const fundingEvidence = {
   schema: "gold-scalper-funding-schedule-evidence-v2",
   symbol,
@@ -174,13 +190,16 @@ const fundingEvidence = {
   }
 };
 const fundingReport = buildReport({
-  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence, markPriceEvidence
 }, boundary);
 assert.equal(fundingReport.fundingEvidence.returned, 2);
 assert.equal(fundingReport.fundingEvidence.cashflowStatus,
   "OBSERVATIONS_ONLY_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS_UNCONFIRMED");
 assert.equal(fundingReport.development.fundingResearch.returnedEvents, 1);
 assert.equal(fundingReport.holdout.fundingResearch.returnedEvents, 1);
+assert.equal(fundingReport.markPriceEvidence.returned, 120);
+assert.equal(fundingReport.development.markPriceResearch.suppliedCandles, 60);
+assert.equal(fundingReport.holdout.markPriceResearch.suppliedCandles, 60);
 assert.equal(fundingReport.development.fundingResearch.cashflowStatus,
   "BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS");
 assert.equal(fundingReport.holdout.fundingResearch.cashflowStatus,
@@ -193,6 +212,19 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   fundingEvidence: { ...fundingEvidence, requestedRange: { ...fundingEvidence.requestedRange, to: boundary + 40 * 60_000 } }
+}, boundary), /does not cover the complete replay decision window/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence,
+    candles: markPriceEvidence.candles.slice(1),
+    counts: { ...markPriceEvidence.counts, returned: 119 } }
+}, boundary), /complete consecutive M1 series/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence,
+    range: { ...markPriceEvidence.range, to: boundary + 30 * 60_000 },
+    counts: { expected: 90, returned: 90, missing: 0 },
+    candles: markPriceEvidence.candles.slice(0, 90) }
 }, boundary), /does not cover the complete replay decision window/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
@@ -566,7 +598,7 @@ try {
   const outputPath = join(tempDir, "report.json");
   const inputContent = JSON.stringify({
     m1Candles, m5Candles, quotes, contractSpecsHistory,
-    collectionRuns: runsForQuotes(quotes), fundingEvidence,
+    collectionRuns: runsForQuotes(quotes), fundingEvidence, markPriceEvidence,
     sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory,
       collectionRuns: runsForQuotes(quotes) })
   });
@@ -601,6 +633,9 @@ try {
   assert.equal(cliReport.fundingEvidence.returned, 2);
   assert.equal(cliReport.development.fundingResearch.returnedEvents, 1);
   assert.equal(cliReport.holdout.fundingResearch.returnedEvents, 1);
+  assert.equal(cliReport.markPriceEvidence.returned, 120);
+  assert.equal(cliReport.development.markPriceResearch.suppliedCandles, 60);
+  assert.equal(cliReport.holdout.markPriceResearch.suppliedCandles, 60);
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
