@@ -22,6 +22,9 @@ assert.throws(() => validateTrades([{ ...sample[0], id: 1002 }]), /decimal integ
 assert.throws(() => validateTrades([{ ...sample[0], time: 1798117000 }]), /millisecond/);
 assert.throws(() => validateTrades([{ ...sample[0], isBuyerMaker: "true" }]), /must be boolean/);
 assert.throws(() => validateTrades([{ ...sample[0], price: "NaN" }]), /positive/);
+assert.throws(() => validateTrades([{ ...sample[0], price: 3650.12 }]), /decimal string/);
+assert.throws(() => validateTrades([{ ...sample[0], qty: "1e-3" }]), /decimal string/);
+assert.throws(() => validateTrades([{ ...sample[0], quoteQty: "0x10" }]), /decimal string/);
 
 let requested;
 const result = await fetchProbe({
