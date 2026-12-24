@@ -295,3 +295,29 @@ No Production deployment/promotion, D1/Cron/paper-engine change, or exchange ord
 - PR #337 remains open and Draft; HEAD `d99ef0b4dafbad7321acff13ecd053ddcde8f75d`, base `feature/gold-scalper-module`. Do not merge or deploy Production as part of this Preview work.
 - GitHub Actions security-audit runs have been failing due zizmor warnings across existing workflows (including missing concurrency/environment isolation and missing action-version comments); separate from Preview build/health. Needs a dedicated remediation pass; do not misreport as a Preview runtime failure.
 - No Production deployment/promotion, D1 database creation/migration/write, Cron change, paper-engine activation, or exchange order.
+
+
+## Final verification after Preview-safe vars and WebKit regression fix — 2026-12-24
+
+### Preview build and live health
+- Cloudflare Preview build `a9a65840-ba22-4935-8d13-9feb42c3a9b8` completed `stopped/success` for feature commit `d99ef0b4dafbad7321acff13ecd053ddcde8f75d`; `root_directory=miniapp/gold-collector`. Logs no longer warn that `GOLD_PAPER_ENGINE_ENABLED` is missing; the only remaining binding warning is `GOLD_RESEARCH_DB` D1, deliberately not bound to avoid sharing Production data.
+- Subsequent Cloudflare Preview build `7f85478d-9f6c-4dec-9ba4-a2ca72b3ec50` completed `stopped/success` for branch commit `419ccc7fb51190b35dcd04fe764fa54a69f4a8b3`, root still `miniapp/gold-collector`. Unique deployment URL: https://06e3ea3d-gold-scalper-shadow-collector.bespalovdanil21.workers.dev.
+- Stable Preview URL remains https://feature-gold-scalper-m1-backfill-gold-scalper-shadow-collector.bespalovdanil21.workers.dev.
+- GET-only probe [51629270932](https://github.com/danil0555/gold-bot/actions/runs/51629270932), job `159584242963`, SUCCESS after the latest build: `/health` HTTP 200; response identifies `gold-scalper-shadow-collector`, `scheduled-shadow-paper-only`, `NCCOGOLD2USD-USDT`, writes only to a separate D1 research DB, no exchange orders. `/api/v1/paper/snapshot` remains HTTP 503 `paper_ledger_not_initialized` because no D1 database is attached to Preview. This is intentionally safe; a dedicated staging D1 DB is required before that endpoint can return ledger data. Do not bind Production D1.
+- Cloudflare's warning after the vars fix lists only `GOLD_RESEARCH_DB` as absent; `GOLD_PAPER_ENGINE_ENABLED=false` is now explicitly configured under `[previews.vars]`.
+
+### Mini App browser test correction
+- Previous prototype validation [51628695890](https://github.com/danil0555/gold-bot/actions/runs/51628695890) failed only in mobile WebKit due to fixture CORS preflight access-control checks; Chromium had passed. No app runtime JS errors were reported by Chromium.
+- Updated `miniapp/browser-smoke.mjs` preflight fixture to echo the requesting origin/method/headers and Vary appropriately, including private-network preflight when requested. Commit `419ccc7fb51190b35dcd04fe764fa54a69f4a8b3`, blob `1630a750b8e7265005da7255f78759dae5d6fd3d`.
+- Revalidation [51629042981](https://github.com/danil0555/gold-bot/actions/runs/51629042981) SUCCESS: Chromium fixture browser test PASS, mobile WebKit fixture browser test PASS, frontend/Worker syntax PASS, static/API/security-boundary assertions PASS. Duplicate run [51629036162](https://github.com/danil0555/gold-bot/actions/runs/51629036162) also SUCCESS. GOLD shadow collector validation [51629042992](https://github.com/danil0555/gold-bot/actions/runs/51629042992) SUCCESS; Mini App read-only API validation [51629043310](https://github.com/danil0555/gold-bot/actions/runs/51629043310) SUCCESS.
+
+### Current repository state
+- PR #337 remains open and Draft; latest HEAD `419ccc7fb51190b35dcd04fe764fa54a69f4a8b3`, base `feature/gold-scalper-module`. No merge.
+- Main live-status workflow revision latest known commit `c1277ebe60c5b6b51e83528521b498d74d34e986`; live status run [51629270932](https://github.com/danil0555/gold-bot/actions/runs/51629270932) SUCCESS.
+- Security audit remains a separate failure due zizmor findings across repository workflows (secret environment isolation, concurrency, pinned action version comments). Preview build, health probe, collector validation, and Mini App validation are green; do not conflate audit findings with these results.
+- No Production deployment/promotion, D1 database creation/migration/write, Cron change, paper-engine activation, or exchange order.
+
+### Next recommended work
+1. Decide whether Preview needs a working paper snapshot. If yes, provision a separate staging D1 database and grant a dedicated token D1 edit scope; then add only that test DB under `[previews.d1_databases]` and apply its migrations. Never use `gold-scalper-research` Production DB for Preview.
+2. Separately remediate zizmor warnings in a dedicated security-only pass.
+3. Keep PR #337 Draft until data/runtime validation is complete; no Production deploy.
