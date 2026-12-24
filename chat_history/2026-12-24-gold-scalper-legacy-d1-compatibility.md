@@ -319,3 +319,23 @@ The v6 `executionReadiness` gate was hardened to include missing historical sess
 The controlled repeat Mark Price check [51563809549](https://github.com/danil0555/gold-bot/actions/runs/51563809549) SUCCESS: 10,080/10,080 bars, 0 missing, 34 sequential requests, no database writes. Artifact [17759456337](https://github.com/danil0555/gold-bot/actions/runs/51563809549/artifacts/17759456337), JSON SHA-256 `57dc8fd8b953857f47139ad41f328b6dcea6dbe9ee33b55b8c1178ba3626bccb`, ZIP SHA-256 `8fef3f1849c8913a09e0b3c8d65be211441171ee4f6b55e6cba9ce1d63838dc9`, size 172,185 bytes, expiry 2026-12-31. This is a repeat bounded public archive, not a D1 write or new evidence of execution liquidity.
 
 No D1 import/migration, Worker/Cron/Pages deployment, secret change, paper-engine activation, production change or exchange order occurred. PR #337 remains Draft/open/unmerged.
+
+
+### Funding and trading-schedule evidence capture — 2026-12-24
+
+Implemented an isolated public-data candidate utility `miniapp/gold-collector/capture-funding-schedule.mjs` plus regression tests `test-funding-schedule.mjs`. It validates bounded (max seven days) settled funding records from BingX `/openApi/swap/v2/quote/fundingRate` and separately validates the contract's `/openApi/swap/v1/quote/tradingSchedule` response. Both requests are sequential with a one-second minimum gap; fail-stop on HTTP/API/JSON/schema/duplicate/range errors; no retries; output uses exclusive file creation. Default mode is plan-only; explicit `--fetch` required. No D1 writer or replay/paper integration.
+
+Important endpoint limitation encoded in output, tests, README and workflow: tradingSchedule is a current rolling seven-calendar-day schedule starting 00:00 UTC+08:00, not the requested historical range; `marketStatus` is current status, not a historical suspension timeline. If the contract is absent from response, status is `CONTRACT_NOT_RETURNED`, not a fabricated empty schedule or proof of market closure. Funding empty result is not interpreted as zero funding. Schedule intervals are validated for allowed types, positive half-open intervals and non-overlap.
+
+Added manual workflow `.github/workflows/gold-funding-schedule-evidence.yml`, with explicit UTC epoch-ms inputs, two bounded public GETs, independent Python validation and seven-day artifact retention. It has no secrets, D1 access, Worker/Cron/Pages deploy, or paper-engine activation. Live data capture has NOT been run yet; only offline code/tests have run.
+
+Commits:
+- utility `d1579f842a05b96af6cefa29c87e47069303ccbc`
+- tests `9f16b9c9048c6525fc41db8d09f0834cb7e1a925`
+- Collector CI wiring `56dc5ecd965b5a8fce17143c663f9d95b9d32f6f`
+- manual acquisition workflow `f6446c60abb198fa3fd5202c60e0768fc69daed6`
+- README documentation `9c49aa2c9dc2bd98a2785aac313d869ebc5e4544`
+
+Collector Validation [51565342630](https://github.com/danil0555/gold-bot/actions/runs/51565342630) SUCCESS on code/test head `f6446c60abb198fa3fd5202c60e0768fc69daed6`; the log step `Validate collector source` completed successfully, including syntax and regression tests. Mini App read-only API [51565342905](https://github.com/danil0555/gold-bot/actions/runs/51565342905) and prototype [51565342909](https://github.com/danil0555/gold-bot/actions/runs/51565342909) were pending/in progress when this history note was drafted; verify latest status before declaring complete.
+
+No live funding/schedule retrieval, D1 import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production change or exchange order occurred. PR #337 remains Draft/open/unmerged.
