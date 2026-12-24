@@ -163,3 +163,6 @@ I changed `src/index.js` so the engine is invoked only when the Worker environme
 Commits: handler fix `222f285aa1da8212cb0a2ec9ff6e3163e0fdadab`; gate tests `8b62c70b732c8141b349d187bc856f4fe35b817e`; README `646999b11589221c19e8cd16627ae29d3e494088`; CI assertions `edc160cb6da42b77abdba5daf34bc54505e0a769`.
 
 At checkpoint, Actions 51539194540 (Collector validation), 51539194495 (Mini App validation), and 51539194506 (preview artifact) were running; collector deployment 51539194696 was skipped. No remote action or paper activation occurred.
+
+
+Follow-up deployment hardening: pinned `GOLD_PAPER_ENGINE_ENABLED = "false"` in `wrangler.toml`, added a Collector CI assertion for the default, and documented it. Commits `3999d609eaae00c9448db29d163d5f7d393f3e1b`, `b9f582e1d56b9a9352e8ed655a0dbcfdeb3406c7`, `e4c38061bbc50fac9adcdeda30560c4303d3bc1e1`. No remote change.
