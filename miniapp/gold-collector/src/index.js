@@ -97,14 +97,14 @@ export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("D1 binding is required for persisted rate-limit checks");
   const since = Math.max(1, now - 5 * 60_000);
   const recent = await db.prepare(
-    "SELECT started_at FROM collection_runs WHERE status = 'error' AND started_at >= ? AND error LIKE 'bingx_code_100410:%' ORDER BY started_at DESC LIMIT 1"
+    "SELECT completed_at FROM collection_runs WHERE status = 'error' AND completed_at >= ? AND error LIKE 'bingx_code_100410:%' ORDER BY completed_at DESC LIMIT 1"
   ).bind(since).first();
   if (!recent) return { active: false, retryAt: null };
-  const startedAt = Number(recent.started_at);
-  if (!Number.isSafeInteger(startedAt) || startedAt <= 0) {
+  const completedAt = Number(recent.completed_at);
+  if (!Number.isSafeInteger(completedAt) || completedAt <= 0) {
     throw new TypeError("D1 returned an invalid persisted rate-limit timestamp");
   }
-  const retryAt = startedAt + 5 * 60_000;
+  const retryAt = completedAt + 5 * 60_000;
   return { active: retryAt > now, retryAt };
 }
 
