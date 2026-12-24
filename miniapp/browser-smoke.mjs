@@ -55,7 +55,7 @@ await page.addInitScript(()=>{
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(route.request().method()==="OPTIONS"){
-    const requestHeaders=route.request().headers();
+    const requestHeaders=await route.request().allHeaders();
     const origin=requestHeaders.origin||"null";
     const requestedMethod=requestHeaders["access-control-request-method"]||"GET";
     const requestedHeaders=requestHeaders["access-control-request-headers"]||"accept, x-telegram-init-data";
