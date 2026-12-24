@@ -196,7 +196,7 @@ export default {
     } });
     if (request.method !== "GET" && request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
     if (url.pathname === "/health") {
-      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-forecast", symbol: SYMBOL, paper_engine_enabled: env.GOLD_PAPER_ENGINE_ENABLED === "true", telegram_delivery_configured: Boolean(env.GOLD_TELEGRAM_BOT_TOKEN), writes: "separate D1 research database only" });
+      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-forecast", symbol: SYMBOL, paper_engine_enabled: env?.GOLD_PAPER_ENGINE_ENABLED === "true", telegram_delivery_configured: Boolean(env?.GOLD_TELEGRAM_BOT_TOKEN), writes: "separate D1 research database only" });
     }
 
     if (url.pathname === "/api/telegram/subscribe" || url.pathname === "/api/telegram/unsubscribe") {
