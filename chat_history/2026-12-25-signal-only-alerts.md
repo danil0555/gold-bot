@@ -49,3 +49,11 @@
 - Subscription remains enabled (1 row, enabled_count=1); outbox remains empty. No notification has been sent yet, and no test message was sent.
 - Collector continues normally: 3 successful runs since deployment, 0 failures; totals now 1,954 collection runs, 1,242 M1 candles, 279 M5 candles, 840 quotes and 7 forecasts.
 - This confirms the no-message state is currently expected behavior, not an authentication or delivery failure. Wait for a future forecast to pass the conviction and execution filters.
+
+
+## User confirmation and Mini App explainability improvement — 2026-12-25
+- User confirmed: Telegram notifications are now working.
+- Frontend source commit 76f3279a09ef3cc5c93723d104a640f4acce6132 updates the server forecast history: displays the signed technical score as 'уклон' (explicitly not a probability) and translates known observation/no-entry reasons into concise Russian explanations. No strategy threshold or Worker behavior changed.
+- Mini App browser validation #51675780371 was still running at the last check: https://github.com/danil0555/gold-bot/actions/runs/51675780371
+- Static preview artifact build #51675780418 passed: https://github.com/danil0555/gold-bot/actions/runs/51675780418. The guarded publication workflow skipped, so this UI change has not been published to Pages.
+- README and deployment docs refreshed to remove stale statements.
