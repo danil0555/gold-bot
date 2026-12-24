@@ -315,3 +315,6 @@ Official sources checked:
 
 
 - Latest Cloudflare Preview status (2026-12-24): run [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210) SUCCESS applied and GET-verified only the target Preview root directory as `miniapp/gold-collector`; deploy command unchanged. This supersedes prior “not yet applied” notes. Next: trigger one Preview-specific build for `feature/gold-scalper-m1-backfill` and inspect URL/logs; no Production build or promotion.
+
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — Preview-only root directory PATCH is now applied and GET-verified by Actions run [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210): branch `feature/gold-scalper-m1-backfill`, root `miniapp/gold-collector`, deploy command unchanged. Isolated Preview build workflow added on main, commit `52fb92c118d85487579947a930c28e41cb0a3bd6`, blob `1ee72d01e2c934d83f48d01802f2e4be7a6c401b`; it verifies settings, starts only the target Preview build and polls details/logs. Manual dispatch still required; no build has yet been triggered. No Production/D1/Cron/paper-engine changes.
