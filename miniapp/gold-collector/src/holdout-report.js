@@ -33,7 +33,8 @@ function summary(result) {
       rightCensored: result.counts.unresolvedTradesAtEnd > 0
     },
     limitations: result.limitations,
-    fundingResearch: result.fundingResearch
+    fundingResearch: result.fundingResearch,
+    markPriceResearch: result.markPriceResearch
   };
 }
 
@@ -251,6 +252,48 @@ function validateFundingEvidence(evidence, firstDecisionAt, lastDecisionAt) {
     requestedRange: evidence.requestedRange, returned: records.length,
     endpoint: evidence.funding.endpoint ?? null,
     cashflowStatus: "OBSERVATIONS_ONLY_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS_UNCONFIRMED"
+  }};
+}
+
+
+function validateMarkPriceEvidence(evidence, firstDecisionAt, lastDecisionAt) {
+  if (evidence == null) return { candles: [], manifest: null };
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence) ||
+      evidence.schema !== "gold-scalper-mark-m1-backfill-candidate-v1" ||
+      evidence.symbol !== SYMBOL || evidence.interval !== "1m" ||
+      evidence.priceType !== "MARK_PRICE" || !Number.isSafeInteger(evidence.generatedAt) ||
+      !evidence.range || !Number.isSafeInteger(evidence.range.from) ||
+      !Number.isSafeInteger(evidence.range.to) || evidence.range.toExclusive !== true ||
+      evidence.range.to <= evidence.range.from ||
+      evidence.range.from % 60_000 || evidence.range.to % 60_000 ||
+      !evidence.counts || !Number.isSafeInteger(evidence.counts.expected) ||
+      !Number.isSafeInteger(evidence.counts.returned) || evidence.counts.missing !== 0 ||
+      !Array.isArray(evidence.missingOpenTimes) || evidence.missingOpenTimes.length !== 0 ||
+      !Array.isArray(evidence.candles) ||
+      evidence.counts.expected !== (evidence.range.to - evidence.range.from) / 60_000 ||
+      evidence.counts.returned !== evidence.candles.length) {
+    throw new TypeError("markPriceEvidence must be a complete gap-free Mark Price M1 candidate");
+  }
+  const candles = validateMarkPriceCandles(evidence.candles);
+  if (candles.length !== evidence.counts.expected) {
+    throw new RangeError("Mark Price candle count does not match declared range");
+  }
+  for (let i = 0; i < candles.length; i++) {
+    if (candles[i].open_time !== evidence.range.from + i * 60_000) {
+      throw new RangeError("Mark Price candidate is not a complete consecutive M1 series");
+    }
+  }
+  if (evidence.range.from > firstDecisionAt ||
+      evidence.range.to <= lastDecisionAt) {
+    throw new RangeError("Mark Price evidence range does not cover the complete replay decision window");
+  }
+  return { candles, manifest: {
+    schema: evidence.schema, symbol: evidence.symbol, interval: evidence.interval,
+    priceType: evidence.priceType, generatedAt: evidence.generatedAt,
+    range: evidence.range, expected: evidence.counts.expected,
+    returned: evidence.counts.returned, missing: 0,
+    endpoint: evidence.source?.endpoint ?? null,
+    interpretation: "SEPARATE_REFERENCE_PRICE_SERIES_NOT_EXECUTABLE_FILL"
   }};
 }
 
@@ -508,6 +551,9 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
   const allDecisionTimes = [...developmentQuotes, ...holdoutQuotes].map(row => row.decision_at);
   const fundingEvidence = validateFundingEvidence(dataset.fundingEvidence, Math.min(...allDecisionTimes), Math.max(...allDecisionTimes));
   const developmentFunding = fundingEvidence.records.filter(row => row.funding_time < boundary);
+  const markPriceEvidence = validateMarkPriceEvidence(dataset.markPriceEvidence, Math.min(...allDecisionTimes), Math.max(...allDecisionTimes));
+  const developmentMark = markPriceEvidence.candles.filter(row => row.open_time < boundary);
+  const holdoutMark = markPriceEvidence.candles.filter(row => row.open_time >= boundary);
   const holdoutFunding = fundingEvidence.records.filter(row => row.funding_time >= boundary);
   const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
   const positionNotionalUsdt = dataset.positionNotionalUsdt ?? 10;
@@ -519,10 +565,10 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     positionNotionalUsdt
   };
   const development = replayShadowHistory({
-    ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns, fundingEvents: developmentFunding
+    ...replayInputs, quotes: developmentQuotes, collectionRuns: developmentRuns, fundingEvents: developmentFunding, markPriceCandles: developmentMark
   });
   const holdout = replayShadowHistory({
-    ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns, fundingEvents: holdoutFunding
+    ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns, fundingEvents: holdoutFunding, markPriceCandles: holdoutMark
   });
   return {
     reportVersion: "gold-scalper-chronological-holdout-v7",
@@ -542,6 +588,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     sourceCounts,
     sourceReconciliation,
     fundingEvidence: fundingEvidence.manifest,
+    markPriceEvidence: markPriceEvidence.manifest,
     coverage,
     split: {
       decisionTimeBasis: "collection_runs.decision_at",
@@ -569,14 +616,14 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       blockers: [
         "No historical tick-level Bid/Ask stream, order-book depth, trades or queue data; one-minute snapshots cannot establish executable fills or intraminute spread paths.",
         "The two-tick slippage proxy is a sensitivity assumption, not calibrated historical execution evidence.",
-        "Historical Mark Price M1 data has been retrieved and compared offline, but is not yet part of the normalized replay input or liquidation-event engine; Mark Price is a reference price, not an executable fill.",
+        "Historical Mark Price M1 observations can be supplied separately and aligned to position intervals; they do not establish executable fills or liquidation without historical margin tiers and dual-price trigger evidence.",
         "Historical funding observations may be aligned to replay position intervals when a v2 evidence bundle is supplied; direction-specific funding cashflows and payment accounting remain blocked.",
         "Timestamped initial-margin and maintenance-margin tier schedules, maintenance amounts, liquidation fees and closing-fee rules are not modeled.",
         "No dual-price Mark/Last-price liquidation trigger simulation or atomic liquidation accounting is implemented.",
         "No historical contract trading-hours schedule or temporary suspension/status timeline is included; do not infer exchange closure or tradability from flat candles alone."
       ],
       requiredBeforeFinanciallyFaithfulReplay: [
-        "Integrate independently validated Mark Price history as a separate price series; never substitute it for Last Price or executable Bid/Ask.",
+        "Retain the separately validated Mark Price series and add timestamped margin tiers plus the dual-price liquidation trigger; never substitute Mark Price for Last Price or executable Bid/Ask.",
         "Obtain historical execution-side Bid/Ask or trade/order-book evidence at sufficient resolution and define conservative fill/latency assumptions.",
         "Confirm authoritative GOLD-specific LONG/SHORT funding settlement semantics or realized settlement records before calculating funding cashflows; current evidence only supports event-to-position observation matching.",
         "Add timestamped leverage, initial-margin, maintenance-margin tiers and maintenance amounts, liquidation/closing fees, and the exchange's liquidation trigger rules.",
