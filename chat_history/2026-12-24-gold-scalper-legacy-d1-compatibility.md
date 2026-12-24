@@ -754,3 +754,17 @@ A sequence of CI fixture corrections was required: the legacy metadata fixture w
 PR #337 remains Draft/open/unmerged: https://github.com/danil0555/gold-bot/pull/337. Current observed head at this checkpoint: `cb784a2ded0602b39f849fcf4fa8785bc0ecc451`. Preview isolation remains required; `GOLD_PAPER_ENGINE_ENABLED=false`, no Production D1 binding on Preview, and no exchange orders.
 
 Outstanding gate: obtain a separate user-owned Cloudflare API token with D1 Read only, then perform a bounded read-only export/schema/data-quality audit of the actual remote `gold-scalper-research` D1 database. Existing Preview diagnostic token does not have D1 Read. Do not apply migration 0003, 0004, 0005 or 0006 to remote D1, do not enable the paper engine, and do not deploy Production. Historical liquidation/maintenance-margin simulation remains NOT_SIMULATED until contract-specific historical MMR tiers, maintenance amounts, funding/fees and liquidation rules are sourced.
+
+
+### Mini App mobile WebKit fixture CORS regression resolved — 2026-12-24
+
+A later exact-head prototype run on the documentation-only commit `b4b7694c3b4b2d5b99ccf82854a8ba094ace9471` failed in mobile WebKit because the isolated browser fixture's OPTIONS response omitted a preflight header. The fixture read `request.headers()`, which did not include every preflight header. Commit `879ccb07b8c97fccbd34b31e93f83799386b803d` switches to Playwright `request.allHeaders()`, preserving the existing Access-Control-Allow-Private-Network handling. This is a test-fixture change only; production Mini App and Worker behavior were not changed.
+
+Exact-head validations on `879ccb07b8c97fccbd34b31e93f83799386b803d`:
+- Mini App prototype PR run [51638976465](https://github.com/danil0555/gold-bot/actions/runs/51638976465) SUCCESS — Chromium and mobile WebKit.
+- Mini App prototype push run [51638969172](https://github.com/danil0555/gold-bot/actions/runs/51638969172) SUCCESS.
+- GOLD shadow collector [51638976460](https://github.com/danil0555/gold-bot/actions/runs/51638976460) SUCCESS.
+- Mini App read-only API [51638976422](https://github.com/danil0555/gold-bot/actions/runs/51638976422) SUCCESS.
+- Cloudflare Workers Builds check SUCCESS as Preview, build UUID `ab6eefc9-5817-4955-b2da-792762519f29`; no Production deployment.
+
+The separate 2.5-hour public GOLD+BTC microstructure capture [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is still in progress; no final artifact/report exists yet. The initial 5-minute probe's `minute_candles` table was empty despite the channel subscription acknowledgement; the longer capture is expected to determine whether this was simply insufficient boundary coverage or a feed/parser issue. Do not claim kline persistence until its artifact is validated.
