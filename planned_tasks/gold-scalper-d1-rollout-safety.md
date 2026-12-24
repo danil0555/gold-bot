@@ -528,3 +528,13 @@ Do not infer liquidation from a Mark-only or Last-only touch. Existing replay Ma
 - [ ] Obtain event timestamps and actual effective leverage/position limits from authoritative historical records before using conditional risk controls in replay.
 
 Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs ; https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
+
+
+### 2026-12-24 — MMR public-source audit checkpoint
+
+- [x] Recheck public BingX MMR notices in multiple language locales and generic leverage/margin documentation; no numeric GOLD tier thresholds, MMR rates or maintenance amounts found.
+- [x] Reject generic TradFi FAQ “up to 500x” as a product-wide GOLD parameter; the same FAQ states actual leverage depends on position size and margin tier.
+- [x] Reject third-party DeFiLlama snapshot as MMR evidence; its Trading Parameters omit max leverage and tier values.
+- [ ] Obtain authoritative numerical effective-dated GOLD MMR tiers/maintenance amounts via a genuinely public source or a user-visible manual contract-info export (current snapshot only; historical archive still required).
+
+Liquidation stays `NOT_SIMULATED`.
