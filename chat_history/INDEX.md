@@ -145,3 +145,4 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live funding metadata v2 artifact 51567820166, actual contract/funding/schedule fields, stale premiumIndex timestamp finding, and new evidence freshness annotations/tests.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — funding snapshot quality gate: 60-second premiumIndex source-age threshold; schedule capture-time vs configuration-update timestamp distinction; contract constraints remain evidence-only.
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — v2 funding evidence artifact 51567820166; premiumIndex stale timestamp finding; new snapshot-quality gate, tests, and exact-head CI correction/status.
