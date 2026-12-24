@@ -26,12 +26,13 @@ function parseArgs(argv) {
   return { durationMs, output };
 }
 
-function decodeFrame(data) {
+async function decodeFrame(data) {
   let raw;
   if (typeof data === "string") raw = Buffer.from(data, "utf8");
   else if (data instanceof ArrayBuffer) raw = Buffer.from(data);
   else if (ArrayBuffer.isView(data)) raw = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
-  else throw new TypeError("unsupported WebSocket frame type");
+  else if (data && typeof data.arrayBuffer === "function") raw = Buffer.from(await data.arrayBuffer());
+  else throw new TypeError("unsupported WebSocket frame type: " + Object.prototype.toString.call(data));
   if (raw.length >= 2 && raw[0] === 0x1f && raw[1] === 0x8b) raw = gunzipSync(raw);
   return raw.toString("utf8").trim();
 }
@@ -99,7 +100,7 @@ async function run({ durationMs, output }) {
     });
     ws.addEventListener("message", async event => {
       try {
-        const decoded = decodeFrame(event.data);
+        const decoded = await decodeFrame(event.data);
         if (!decoded) return;
         if (decoded.toLowerCase() === "ping") {
           ws.send("Pong");
