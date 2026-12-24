@@ -667,3 +667,14 @@ Inspected PR check runs for prior head `910271017...`: Cloudflare GitHub App che
 Inspected `miniapp/gold-collector/wrangler.toml`: it declares worker `gold-scalper-shadow-collector`, `main = src/index.js`, a per-minute cron (`* * * * *`), D1 binding `GOLD_RESEARCH_DB` to `gold-scalper-research`, and paper engine var false. This is repository configuration only; it is not evidence that the worker is deployed or cron is active. No Worker deployment, cron edit, D1 mutation or production operation was performed.
 
 PR #337 remains open, draft, unmerged; latest metadata at poll: mergeable true, mergeable_state unstable. Historical Trades manual probe still undispatched; no real API response/artifact. No production, D1, secrets, paper activation, Pages or exchange-order changes.
+
+
+### 2026-12-24 — validation matrix completed on prior code HEAD; latest documentation HEAD rechecking
+
+Confirmed all three PR validation workflows completed SUCCESS on code HEAD `f6e0cb481f3e421c4f5006958b95eff997f2c86c`: collector `51599947917`, read-only API `51599947981`, prototype `51599948127`. This is the first fully green three-workflow matrix after the decimal validator correction.
+
+Documentation commits advanced PR HEAD to `58dedb310df80e8ae193fcf7cf776d2f9d1bcb64`; exact-head Actions were re-triggered. At last poll on `58dedb31...`: read-only API run `51600230638` SUCCESS; collector run `51600230611` QUEUED; prototype run `51600230606` IN_PROGRESS. Do not mark the latest PR HEAD fully green until both remaining runs finish. PR #337 remains draft/open/unmerged.
+
+Static Worker source/README review confirms the code path is designed to write candles/quotes/run records to D1 when invoked and Wrangler config declares a per-minute Cron; README explicitly says migration 0003 is unapplied and Worker has not been deliberately deployed with the paper engine. This reinforces the safety boundary: no deploy, Cron operation, D1 write/migration, or paper activation has been performed here. Cloudflare build check failure remains opaque from public GitHub metadata (build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16` only); cannot diagnose without dashboard build logs.
+
+Historical Trades manual probe remains undispatched and has no live response/artifact. No secrets, production, Pages or exchange-order changes.
