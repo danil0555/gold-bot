@@ -61,3 +61,8 @@ Require BingX historical trade `id` to be a JSON string (not a numeric value) be
 - Manual-only Historical Trades workflow has no observed run/artifact yet. Dispatch remains a user action; no endpoint behavior is inferred before its JSON artifact is inspected.
 - A separate funding/schedule workflow push run 51594133158 failed and its GitHub jobs endpoint returned zero jobs. YAML inspection found likely indentation defects in its embedded Python heredoc; root cause remains unconfirmed. Do not use this run as new funding evidence. Workflow repair/rerun is outstanding.
 - No D1 import, Worker/Cron/Pages deployment, secrets, paper activation, production change or exchange order.
+
+
+## 2026-12-24 — funding evidence workflow repair
+
+The feature-branch funding/schedule workflow contained malformed indentation in its embedded Python validation heredoc and summary writer. Repaired in commit `8893194330ad2f0d7f097800b3c3e399f202fa17`. The assertions were checked against the producer's actual `dataQuality` fields. No run was returned for the repair commit at checkpoint time, and the previous failed run exposed no jobs; the fix is committed but not yet CI-verified. Do not treat this as new funding evidence. Feature branch only; no main, D1, deployment, secrets, paper or production changes.
