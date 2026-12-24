@@ -85,4 +85,37 @@ jobs:
             end
           ' "$tmp/previews.json"
 
+          echo "STEP 4: Inspecting recent builds for feature/gold-scalper-m1-backfill."
+          preview_id="$(jq -r '.result[] | select(.branch == "feature/gold-scalper-m1-backfill") | .preview_id' "$tmp/previews.json" | head -n1)"
+          if [[ -z "$preview_id" || "$preview_id" == "null" ]]; then
+            echo "Target Preview registration was not found; no build lookup performed."
+          else
+            code="$(curl -sS -o "$tmp/preview-builds.json" -w '%{http_code}' \\
+              "$api/builds/workers/$tag/previews/$preview_id/builds" \\
+              -H "Authorization: Bearer ${CF_API_TOKEN}")"
+            if [[ "$code" != "200" ]]; then
+              echo "Preview builds API returned HTTP $code."
+              jq -r '.errors[]?.message // empty' "$tmp/preview-builds.json" 2>/dev/null || true
+              exit 1
+            fi
+            count="$(jq '.result | length' "$tmp/preview-builds.json")"
+            if [[ "$count" == "0" ]]; then
+              echo "No build records are currently listed for the target Preview."
+            else
+              while IFS=
+\\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
+                [[ -z "$build_uuid" ]] && continue
+                echo "Preview build: status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
+                code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' \\
+                  "$api/builds/builds/$build_uuid" \\
+                  -H "Authorization: Bearer ${CF_API_TOKEN}")"
+                if [[ "$code" == "200" ]]; then
+                  jq -r '.result.preview_url // empty | "Preview URL: " + .' "$tmp/build-detail.json"
+                else
+                  echo "Build detail lookup returned HTTP $code; status metadata above is retained."
+                fi
+              done < <(jq -r '.result[] | [.build_uuid // "", .status // "unknown", .build_outcome // "unknown", .build_trigger_metadata.branch // "unknown", .build_trigger_metadata.commit_hash // "unknown", .created_on // "unknown"] | @tsv' "$tmp/preview-builds.json")
+            fi
+          fi
+
           echo "Read-only diagnostic completed. No settings or deployments were changed."
