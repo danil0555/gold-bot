@@ -277,3 +277,14 @@ A final statistics review caught a labeling error in the preceding comparison no
 
 
 - Diagnostics CI audit closed: Collector Validation `51561660137` SUCCESS on PR head `dcadb672afd758ed07913bc62e28593faa8b582f`; tests for Last/Mark diagnostics ran and passed, followed by D1 schema/preflight and deployment safety checks. Earlier failed attempts were due to missing workflow test path and invalid synthetic test fixtures; corrections are documented in chat history. Mini App API check `51561660071` SUCCESS; prototype and repeat Mark data fetch pending at checkpoint.
+
+
+### Replay financial-integrity gate — updated 2026-12-24
+
+- Chronological holdout report schema is now v6 and includes `executionReadiness`: signal research within validated coverage; one-minute quote-snapshot replay as limited research only; financially faithful execution simulation BLOCKED.
+- `positionNotionalUsdt` is an exposure cap, not initial margin or maximum loss.
+- Blockers: no tick-level execution-side Bid/Ask/trades/order-book/queue history; two-tick slippage is an uncalibrated assumption; Mark Price history is not yet integrated into replay/liquidation logic; historical funding is absent; timestamped initial/maintenance-margin tiers, maintenance amounts, liquidation/closing fees and mark-price liquidation rules are absent.
+- Required before financially faithful replay: separate Mark Price integration; sufficient-resolution executable market evidence; funding accounting; historical margin/leverage/maintenance/liquidation rules; tested mark-price liquidation and atomic close accounting.
+- Tests passed in Collector Validation run [51563694778](https://github.com/danil0555/gold-bot/actions/runs/51563694778) on test head `e22a379c8034bd06af35bfd21bedbd1ae9ca7e89`; read-only API validation [51563694794](https://github.com/danil0555/gold-bot/actions/runs/51563694794) SUCCESS. Browser and repeat Mark acquisition statuses remained pending at documentation time; verify before closing.
+- The seven-day Mark data-acquisition workflow now uses manual dispatch or a push changing its workflow definition, not routine PR updates. Collector CI independently covers loader and diagnostics logic.
+- Continue offline report/replay correctness work. Do not import data, migrate D1, deploy Worker/Cron/Pages, change secrets, activate paper engine, alter production or place orders without separate explicit approval.
