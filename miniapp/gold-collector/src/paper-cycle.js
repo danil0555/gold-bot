@@ -1,4 +1,5 @@
 // Server-side five-minute GOLD shadow cycle. Public market data only; no exchange orders.
+import { enqueueForecastAlert } from "./telegram-alerts.js";
 import {
   getPaperSnapshot,
   recordPaperForecast,
@@ -255,7 +256,6 @@ export async function runForecastOnlyCycle(db, now = Date.now()) {
     forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
     forecast.modelVersion, forecast.score, forecast.sourceM1OpenTime, Number(closedM5.at(-1).open_time),
     forecast.sourceQuoteObservedAt, JSON.stringify(forecast.payload)).run();
-  const { enqueueForecastAlert } = await import("./telegram-alerts.js");
   const alertQueued = await enqueueForecastAlert(db, {
     ...forecast, id, status, statusReason
   }, now);
