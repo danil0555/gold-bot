@@ -437,3 +437,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No D1 data/schema/migration changes, Worker deployment, Cron activation, paper engine enablement, Pages publication, production bot changes or real orders occurred.
 
 - Cloudflare's current API-token documentation says existing tokens can be edited after creation. Prefer inspecting/editing the existing Account API Token in place and adding only Account → D1 → Read if approved; do not create another token by default. Official reference: https://developers.cloudflare.com/fundamentals/api/get-started/create-token/.
+
+
+## 2026-12-24 — Cloudflare D1 read access restored (read-only audit passed)
+
+- Existing Account API Token `CI/CD token for gold-bot-miniapp-market-proxy` was updated in place by the user. Added only Account → D1 → Read, scoped to Entire Account; retained the existing single-Worker Individual Workers Editor permission. No D1 Edit/Write or bulk permissions. The separate `gold-bot-github-deploy` token was not modified; no new token or GitHub secret was created.
+- Read-only audit workflow [#51651470558, attempt 2](https://github.com/danil0555/gold-bot/actions/runs/51651470558) completed SUCCESS (job `159667831236`).
+- Wrangler authenticated to the expected account; remote D1 migration listing succeeded and reports pending `0003_paper_ledger.sql` and `0004_telegram_alerts.sql`.
+- Read-only sqlite_master SELECT succeeded. Current remote schema still contains only the existing collection/market tables and indexes; query metadata confirms `rows_written=0`, `changes=0`, `changed_db=false`.
+- **Do not apply either migration yet.** 0003 creates the virtual paper-ledger schema and seeds a paper account even while `GOLD_PAPER_ENGINE_ENABLED=false`; 0004 adds server forecasts and Telegram subscription/outbox tables. The guarded deploy currently applies pending migrations together, so a separate notification-only activation design/review is needed before any write.
+- No D1 write/migration, Worker deployment, Cron activation, Pages publication, Telegram secret change, paper engine activation, FadeHost/main production change or real exchange order occurred.
+- Next: inspect migration files and deployment workflow for safe separation of forecast/Telegram tables from paper ledger; add tests/docs if required; request separate explicit approval before any remote migration or Worker/Cron deployment.
