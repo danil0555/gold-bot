@@ -31,7 +31,7 @@ assert.equal(validateTrades([{ ...sample[0], qty: "99999999999999999999999999999
 
 let requested;
 const result = await fetchProbe({
-  limit: 7,
+  limit: 1,
   now: () => 1798117317000,
   fetchImpl: async (url, options) => {
     requested = { url: new URL(url), options };
@@ -43,6 +43,14 @@ assert.equal(requested.url.searchParams.get("limit"), "7");
 assert.equal(requested.url.searchParams.get("timestamp"), "1798117317000");
 assert.equal(requested.options.method, "GET");
 assert.equal(result.trades.length, 2);
+assert.equal(result.returnedMoreThanRequested, true);
+assert.equal(result.observed.minId, "1001");
+assert.equal(result.observed.maxId, "1002");
+assert.equal(result.observed.idSpan, "2");
+assert.equal(result.observed.idRangeContiguous, true);
+assert.equal(result.observed.minTime, 1798116999000);
+assert.equal(result.observed.maxTime, 1798117000000);
+assert.equal(result.observed.timeSpanMs, 1000);
 assert.match(result.interpretation, /NOT_COMPLETE_HISTORY/);
 
 await assert.rejects(() => fetchProbe({
