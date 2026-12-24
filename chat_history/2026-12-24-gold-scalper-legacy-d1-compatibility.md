@@ -694,3 +694,18 @@ On PR HEAD `759e63094bc79210936661d2c2d4c3615bea95ee`, read-only API run `516025
 Inspected `.github/workflows/miniapp-worker-deploy.yml` and `miniapp/worker/wrangler.toml`. The Mini App proxy deployment workflow is gated to branch `research/telegram-mini-app`; manual dispatch requires explicit boolean `confirm_worker_deploy=true` and protected GitHub environment `miniapp-worker-production`, while push deployment additionally requires `[publish-approved-miniapp]`. The current PR feature branch is not a deployment target. This confirms no Mini App proxy deployment was triggered by these feature-branch documentation commits. Separate collector Wrangler config still declares per-minute Cron/D1 binding; no deployment or remote D1 operation was performed.
 
 Cloudflare Workers Builds check `159484487443` remains opaque from public GitHub summary; it points to Cloudflare dashboard build `d5489f5e-605b-4f16-aebd-f2a2328b0f16`. No Cloudflare account connector/dashboard logs are available in this session, so root cause cannot be established. Do not retry build/deploy or change settings without authorization. Manual Historical Trades probe remains undispatched. No secrets, production, Pages, paper activation, D1 mutation or exchange orders.
+
+
+### 2026-12-24 — exact latest HEAD CI confirmation and bounded research review
+
+PR #337 exact HEAD `57f690f38caea9cd1c50cf475a024a67b82a6524` has all three required GitHub Actions PR validations completed successfully:
+- Mini App read-only API: run `51602641428`, job `validate`, SUCCESS.
+- GOLD shadow collector: run `51602641468`, job `validate`, SUCCESS.
+- Mini App prototype: run `51602641550`, job `validate`, SUCCESS.
+No failed steps were reported in these jobs. A separate push-event run list for this SHA was empty. PR remains open and Draft; no merge occurred.
+
+Static review of the Mark Price M1 backfill candidate confirms: exact fixed symbol `NCCOGOLD2USD-USDT`, 1-minute candles, max seven-day range, closed-minute guard, 300-bar pages, >=1.5s between request starts, 10s per-request timeout, no retry, strict timestamp/OHLCV validation, explicit missing-grid accounting, exclusive output creation, and no D1 writer. The dedicated workflow's specified seven-day sample requires 34 public read requests (not one request); the workflow is scoped to the feature branch and only runs on workflow-file push or manual dispatch. This is a research artifact, not a production data import.
+
+Reviewed historical replay: Mark Price candles and funding observations are kept as annotations; Mark touches do not close positions or represent fills, funding cashflow remains blocked pending GOLD-specific directional settlement semantics, and liquidation remains not simulated because numerical margin tiers and dual-price trigger evidence are unavailable. These limitations must remain in force.
+
+Historical Trades probe remains manual-only and undispatched; no live response or artifact is available. PR #337 remains draft/open/unmerged. The current CI result proves automated validation only, not a live Worker, Cron, D1, or Mini App deployment. No D1 writes/migrations, Worker/Cron deployment, Pages publication, secrets, paper-engine activation, production changes, or exchange orders were performed.

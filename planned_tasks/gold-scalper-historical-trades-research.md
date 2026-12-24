@@ -118,3 +118,12 @@ All three PR validation workflows completed SUCCESS on exact PR HEAD `ee6c626d50
 On PR HEAD `759e63094bc79210936661d2c2d4c3615bea95ee`: API run `51602511465` SUCCESS; collector run `51602511528` SUCCESS; prototype run `51602511555` IN_PROGRESS at Chromium/WebKit installation. PR remains draft/open/unmerged.
 
 Static review of `.github/workflows/miniapp-worker-deploy.yml` confirms deployment is gated to `research/telegram-mini-app`, manual dispatch requires `confirm_worker_deploy=true` and protected environment `miniapp-worker-production`, and push requires `[publish-approved-miniapp]`. Feature branch docs commits do not deploy the Mini App proxy. No deployment/D1/Cron/secret changes. Cloudflare build `159484487443` still has no public diagnostic beyond build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`; dashboard log access required. Manual Historical Trades probe pending.
+
+
+## 2026-12-24 — latest exact-head checkpoint
+
+PR #337 HEAD `57f690f38caea9cd1c50cf475a024a67b82a6524`: all three PR Actions passed — read-only API `51602641428`, collector `51602641468`, prototype `51602641550`; each job conclusion SUCCESS. PR remains Draft/open/unmerged. CI is not deployment evidence.
+
+Static review confirms the Mark Price backfill is a bounded research-only fetch (up to seven days; the configured sample makes 34 sequential public requests at >=1.5s intervals, no retries, 10s timeout, exclusive artifact output, no D1 writer). It validates the full minute grid and OHLCV envelope. Mark observations remain diagnostic only: no fills, position exits, PnL or liquidation simulation. Funding cashflows remain blocked until GOLD-specific LONG/SHORT settlement semantics are resolved.
+
+Historical Trades manual workflow has not been dispatched; no live artifact exists. Next research step remains one bounded manual probe followed by inspection of its JSON artifact; it cannot establish archive depth or cursor semantics. No deployment, D1 mutation/migration, secrets, paper activation, production or real orders.

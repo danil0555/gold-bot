@@ -1,3 +1,4 @@
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact latest PR #337 HEAD CI matrix (all three green), bounded Mark Price M1 static review, and explicit non-deployment/replay limitations.
 # GOLD SCALPER project history
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live D1 error breakdown, backward-compatible collector writes, exact-head Collector CI and BingX rate-limit follow-up.
