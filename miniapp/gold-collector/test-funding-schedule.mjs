@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseArgs,validateFundingRecord,reconcileFunding,validateScheduleData,validateContractMetadata,validatePremiumIndex,fetchEvidence} from "./capture-funding-schedule.mjs";
+import {parseArgs,validateFundingRecord,reconcileFunding,validateScheduleData,validateContractMetadata,validatePremiumIndex,assessSourceTimestamp,fetchEvidence} from "./capture-funding-schedule.mjs";
 const step=60000, now=Math.floor(Date.now()/step)*step-120000, from=now-24*step,to=now-step;
 assert.deepEqual(parseArgs(["--from",String(from),"--to",String(to),"--output","evidence.json"]),{from,to,output:"evidence.json",fetch:false});
 assert.equal(parseArgs(["--from",String(from),"--to",String(to),"--output","evidence.json","--fetch"]).fetch,true);
@@ -24,6 +24,10 @@ const contract={symbol:row.symbol,contractId:"gold-test",status:1,size:"1",maker
 const premium={symbol:row.symbol,markPrice:"3600.5",indexPrice:"3600.4",lastFundingRate:"0.0001",nextFundingTime:to+4*step,fundingIntervalHours:4,minFundingRate:"-0.001",maxFundingRate:"0.001",updateTime:now};
 assert.equal(validateContractMetadata([contract]).status,1);
 assert.equal(validatePremiumIndex(premium).funding_interval_hours,4);
+assert.deepEqual(assessSourceTimestamp(now,now,60000),{status:"FRESH",age_ms:0,max_age_ms:60000});
+assert.equal(assessSourceTimestamp(now-120001,now,60000).status,"STALE");
+assert.equal(assessSourceTimestamp(null,now,60000).status,"UNKNOWN");
+assert.equal(assessSourceTimestamp(now+60000,now,60000).status,"CLOCK_SKEW");
 assert.throws(()=>validatePremiumIndex({...premium,fundingIntervalHours:3}),/invalid premiumIndex/);
 let calls=0, slept=0;
 const result=await fetchEvidence({from,to,now:()=>now,sleepImpl:async ms=>{slept+=ms;},fetchImpl:async url=>{
@@ -46,5 +50,10 @@ assert.ok(result.limitations.some(x=>x.includes("rolling seven-calendar-day")));
 assert.equal(result.schema,"gold-scalper-funding-schedule-evidence-v2");
 assert.equal(result.contractMetadata.contract_id,"gold-test");
 assert.equal(result.currentFundingMetadata.funding_interval_hours,4);
+assert.equal(result.dataQuality.premiumIndex.status,"FRESH");
+assert.equal(result.dataQuality.premiumIndex.age_ms,0);
+assert.equal(result.dataQuality.tradingSchedule.session_at_capture,"UNKNOWN");
+assert.equal(result.dataQuality.tradingSchedule.source_update_semantics,"schedule configuration update timestamp; not a query heartbeat");
+assert.equal(result.dataQuality.contractMetadata.source_update_timestamp,"NOT_PROVIDED");
 await assert.rejects(()=>fetchEvidence({from,to,now:()=>now,sleepImpl:async()=>{},fetchImpl:async()=>new Response(JSON.stringify({code:100410,msg:"cooldown"}),{status:200})}),/stopped without retry/);
 process.stdout.write("Funding and trading-schedule evidence tests passed\\n");
