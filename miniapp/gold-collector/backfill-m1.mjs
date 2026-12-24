@@ -49,12 +49,20 @@ export function parseArgs(argv) {
 
 export function validateCandle(row, now = Date.now()) {
   if (!row || typeof row !== "object" || Array.isArray(row)) throw new TypeError("candle row must be an object");
-  const time = Number(row.time ?? row.t);
-  const open = Number(row.open ?? row.o);
-  const high = Number(row.high ?? row.h);
-  const low = Number(row.low ?? row.l);
-  const close = Number(row.close ?? row.c);
-  const volume = Number(row.volume ?? row.v);
+  const numericField = (value, name) => {
+    if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) {
+      throw new TypeError("candle " + name + " is missing");
+    }
+    const number = Number(value);
+    if (!Number.isFinite(number)) throw new TypeError("candle " + name + " is not finite");
+    return number;
+  };
+  const time = numericField(row.time ?? row.t, "time");
+  const open = numericField(row.open ?? row.o, "open");
+  const high = numericField(row.high ?? row.h, "high");
+  const low = numericField(row.low ?? row.l, "low");
+  const close = numericField(row.close ?? row.c, "close");
+  const volume = numericField(row.volume ?? row.v, "volume");
   if (![time, open, high, low, close, volume].every(Number.isFinite)) throw new TypeError("candle contains non-finite fields");
   if (!Number.isSafeInteger(time) || time <= 0 || time % STEP_MS !== 0 || time + STEP_MS > now) {
     throw new TypeError("candle timestamp is invalid, unaligned, or not closed");
