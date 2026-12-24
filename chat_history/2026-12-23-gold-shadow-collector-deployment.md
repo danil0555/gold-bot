@@ -41,3 +41,5 @@
 - Current deployment preflight run #51328836011 verified token status active, then direct D1 GET failed with error 10000. Migration, deploy and health checks skipped. No claim of Worker deployment or data collection.
 - Official Cloudflare D1 GET API docs specify accepted permissions D1 Metadata Read, D1 Read, D1 Write. User had reported adding D1 Edit in token UI. Confirm permission mapping and account ownership; don't rotate token or repeatedly rerun without new evidence.
 - Next: finish PR #335 checks; separately resolve Cloudflare D1 authorization. Once authorized, inspect remote migration journal. If it contains only 0001 and 0002, apply 0003 exactly once and verify both columns before enabling the collector.
+
+- Final poll of PR #335 exact-head checks: dedicated Worker tests #51525883136 passed; broad collector validation #51525883031 failed at existing history-export assertion `test.mjs:231`; Mini App/static integration #51525883029 failed at a Python assertion (line 103); Cloudflare Workers Builds check `8ace3ca6-8296-4ef4-9558-24ce0fa74cb9` failed. No merge and no successful deployment confirmed.
