@@ -198,7 +198,8 @@ assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   fundingEvidence: { ...fundingEvidence, schema: "unknown" }
 }, boundary), /complete v2 GOLD evidence bundle/);
-\nconst customAccountReport = buildReport({
+
+const customAccountReport = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
   initialBalanceUsdt: 250, positionNotionalUsdt: 25
 }, boundary);
