@@ -1,4 +1,4 @@
-import { replayShadowHistory } from "./historical-replay.js";
+import { replayShadowHistory, validateFundingEvents } from "./historical-replay.js";
 
 const REQUIRED_ARRAYS = ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"];
 const SYMBOL = "NCCOGOLD2USD-USDT";
@@ -32,7 +32,8 @@ function summary(result) {
       unresolvedTrades: result.counts.unresolvedTradesAtEnd,
       rightCensored: result.counts.unresolvedTradesAtEnd > 0
     },
-    limitations: result.limitations
+    limitations: result.limitations,
+    fundingResearch: result.fundingResearch
   };
 }
 
@@ -220,7 +221,39 @@ function windowCoverage(quotes, m1Candles, m5Candles, contractSpecsHistory, deci
   };
 }
 
-function normalizedInputCounts(dataset) {
+
+function validateFundingEvidence(evidence, firstDecisionAt, lastDecisionAt) {
+  if (evidence == null) return { records: [], manifest: null };
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence) ||
+      evidence.schema !== "gold-scalper-funding-schedule-evidence-v2" ||
+      evidence.symbol !== SYMBOL || !Number.isSafeInteger(evidence.capturedAt) ||
+      !evidence.requestedRange || !Number.isSafeInteger(evidence.requestedRange.from) ||
+      !Number.isSafeInteger(evidence.requestedRange.to) ||
+      evidence.requestedRange.to <= evidence.requestedRange.from ||
+      evidence.requestedRange.toExclusive !== true ||
+      !evidence.funding || !Array.isArray(evidence.funding.records) ||
+      evidence.funding.returned !== evidence.funding.records.length) {
+    throw new TypeError("fundingEvidence must be a complete v2 GOLD evidence bundle");
+  }
+  const records = validateFundingEvents(evidence.funding.records);
+  for (const row of records) {
+    if (row.funding_time < evidence.requestedRange.from ||
+        row.funding_time >= evidence.requestedRange.to) {
+      throw new RangeError("funding event falls outside evidence requestedRange");
+    }
+  }
+  if (records.length && (evidence.requestedRange.from > firstDecisionAt ||
+      evidence.requestedRange.to <= lastDecisionAt)) {
+    throw new RangeError("funding evidence range does not cover the complete replay decision window");
+  }
+  return { records, manifest: {
+    schema: evidence.schema, symbol: evidence.symbol, capturedAt: evidence.capturedAt,
+    requestedRange: evidence.requestedRange, returned: records.length,
+    endpoint: evidence.funding.endpoint ?? null,
+    cashflowStatus: "OBSERVATIONS_ONLY_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS_UNCONFIRMED"
+  }};
+}
+\nfunction normalizedInputCounts(dataset) {
   return Object.fromEntries(REQUIRED_ARRAYS.map(key => {
     const target = dataset[key].filter(row => row.symbol === SYMBOL).length;
     return [key, { total: dataset[key].length, targetSymbol: target, otherSymbols: dataset[key].length - target }];
@@ -471,7 +504,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
     }
   }
-  const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
+  const allDecisionTimes = [...developmentQuotes, ...holdoutQuotes].map(row => row.decision_at);\n  const fundingEvidence = validateFundingEvidence(dataset.fundingEvidence, Math.min(...allDecisionTimes), Math.max(...allDecisionTimes));\n  const developmentFunding = fundingEvidence.records.filter(row => row.funding_time < boundary);\n  const holdoutFunding = fundingEvidence.records.filter(row => row.funding_time >= boundary);\n  const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
   const positionNotionalUsdt = dataset.positionNotionalUsdt ?? 10;
   const replayInputs = {
     m1Candles: dataset.m1Candles,
@@ -531,7 +564,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
         "No historical tick-level Bid/Ask stream, order-book depth, trades or queue data; one-minute snapshots cannot establish executable fills or intraminute spread paths.",
         "The two-tick slippage proxy is a sensitivity assumption, not calibrated historical execution evidence.",
         "Historical Mark Price M1 data has been retrieved and compared offline, but is not yet part of the normalized replay input or liquidation-event engine; Mark Price is a reference price, not an executable fill.",
-        "Historical funding-rate events and payment accounting are not present in the replay input.",
+        "Historical funding observations may be aligned to replay position intervals when a v2 evidence bundle is supplied; direction-specific funding cashflows and payment accounting remain blocked.",
         "Timestamped initial-margin and maintenance-margin tier schedules, maintenance amounts, liquidation fees and closing-fee rules are not modeled.",
         "No dual-price Mark/Last-price liquidation trigger simulation or atomic liquidation accounting is implemented.",
         "No historical contract trading-hours schedule or temporary suspension/status timeline is included; do not infer exchange closure or tradability from flat candles alone."
@@ -539,7 +572,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       requiredBeforeFinanciallyFaithfulReplay: [
         "Integrate independently validated Mark Price history as a separate price series; never substitute it for Last Price or executable Bid/Ask.",
         "Obtain historical execution-side Bid/Ask or trade/order-book evidence at sufficient resolution and define conservative fill/latency assumptions.",
-        "Add timestamped funding events and account for funding payments.",
+        "Confirm authoritative GOLD-specific LONG/SHORT funding settlement semantics or realized settlement records before calculating funding cashflows; current evidence only supports event-to-position observation matching.",
         "Add timestamped leverage, initial-margin, maintenance-margin tiers and maintenance amounts, liquidation/closing fees, and the exchange's liquidation trigger rules.",
         "Implement and test the dual-price Mark/Last liquidation trigger, margin depletion and atomic close accounting against official contract rules.",
         "Reconcile the historical contract trading schedule and temporary suspension/status intervals before classifying flat bars, tradability or executable entry/exit windows."
