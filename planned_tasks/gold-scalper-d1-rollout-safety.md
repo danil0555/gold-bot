@@ -109,3 +109,11 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069): SKIPPED.
 - BingX official docs: `100410` has a 300-second affected-endpoint block (UID 1s/IP 10s; endpoint isolation; retries during cooldown do not extend it). BingX support FAQ characterizes it as too many invalid requests in a short time and advises correcting the request and reviewing endpoint/UID/IP quotas. The actual quota dimension/root cause for our klines calls remains unknown; do not infer that the one-minute Cron is itself the cause.
 - Next: recheck Mini App Validation, then design evidence-based rate-limit instrumentation/request strategy. Do not deploy Worker or apply remote D1 migrations without separate explicit approval.
+
+
+## Exact-head legacy-schema and Mini App validation — 2026-12-24
+- Collector Validation [51546723111](https://github.com/danil0555/gold-bot/actions/runs/51546723111): SUCCESS, including the mocked scheduled() collection integration test against the old 0001+0002 schema.
+- Mini App Validation [51546723057](https://github.com/danil0555/gold-bot/actions/runs/51546723057): SUCCESS across Chromium, mobile WebKit, JS syntax, live read-only market proxy smoke test, static/API/security checks.
+- Preview artifact [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106): SUCCESS (build/upload only; not published).
+- Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069): SKIPPED.
+- This confirms code/test validity, not live collector deployment or active data collection. Actual D1 export/replay, root-cause analysis of BingX 100410, schema upgrade and controlled rollout remain outstanding.
