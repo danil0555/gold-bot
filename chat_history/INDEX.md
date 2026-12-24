@@ -1,3 +1,4 @@
+- `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — Preview command confirmed as `npx wrangler preview`; exact PR #337 head `b1ff7940...` all three Actions green; Preview Builds toggle remains unconfirmed and no Preview deployment authorized.
 - `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — user-confirmed Cloudflare Build settings (Production branch, Build/Deploy commands, Root directory), exact-head PR #337 three-workflow SUCCESS matrix, and unresolved Preview-command discrepancy / no-deployment authorization.
 `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — refined Cloudflare Preview diagnosis from user-supplied log, exact branch config comparison, Preview isolation/security constraints, and exact-head CI results.
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact HEAD GitHub Actions green matrix contrasted with Cloudflare preview build failure and the required diagnostic gate.
