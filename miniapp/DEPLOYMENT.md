@@ -133,7 +133,7 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - User confirmed GOLD Telegram notifications are now working. The authenticated subscription was independently confirmed enabled in read-only D1 audit; delivery is limited to qualified SIGNAL forecasts. OBSERVATION forecasts are intentionally not sent.
 - Added a small server-forecast UI improvement in miniapp/gold/gold.js: each server forecast now displays its raw signed technical score as an explicitly labelled 'уклон' (not a probability), and known no-entry reasons are translated into Russian explanations. This does not change model weights, entry thresholds, forecast generation, or delivery.
 - Source commit: 76f3279a09ef3cc5c93723d104a640f4acce6132.
-- Mini App browser/security validation is running in #51675780371: https://github.com/danil0555/gold-bot/actions/runs/51675780371
+- Mini App browser/security validation #51675780371 completed SUCCESS: Chromium and mobile WebKit smoke tests, syntax/unit checks, live market-proxy smoke test, and static/API/security checks all passed. https://github.com/danil0555/gold-bot/actions/runs/51675780371
 - Static preview artifact build #51675780418 completed successfully: https://github.com/danil0555/gold-bot/actions/runs/51675780418. The guarded Pages publication workflow was skipped; the new UI change is not yet live on the public site.
 - Updated miniapp/README.md to remove stale publication and notification statements.
 - Strategy policy: do not tune the production forecast weights or the 0.30 conviction gate against the current short sample. Next step is to gather a larger chronological dataset and evaluate candidate multi-timeframe/volume filters as separate challengers with fee/slippage sensitivity and no look-ahead.
