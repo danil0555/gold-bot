@@ -39,7 +39,7 @@ const result = await fetchProbe({
   }
 });
 assert.equal(requested.url.searchParams.get("symbol"), "NCCOGOLD2USD-USDT");
-assert.equal(requested.url.searchParams.get("limit"), "7");
+assert.equal(requested.url.searchParams.get("limit"), "1");
 assert.equal(requested.url.searchParams.get("timestamp"), "1798117317000");
 assert.equal(requested.options.method, "GET");
 assert.equal(result.trades.length, 2);
