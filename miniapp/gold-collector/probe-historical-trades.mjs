@@ -34,7 +34,7 @@ export function parseArgs(argv) {
 }
 
 function positiveDecimal(value, field) {
-  if (typeof value !== "string" || !/^\\d+(?:\\.\\d+)?$/.test(value)) {
+  if (typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test(value)) {
     throw new TypeError("trade " + field + " must be a decimal string");
   }
   const n = Number(value);
