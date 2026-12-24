@@ -48,3 +48,8 @@ The manual-only workflow `.github/workflows/gold-historical-trades-probe.yml` is
 ## 2026-12-24 — CI verified; live probe awaits manual dispatch
 
 PR head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` has all three Actions green: Collector Validation `51592519615`, Mini App read-only API `51592519630`, Mini App prototype `51592519645` (live deployed proxy smoke skipped). Probe validator fix is therefore CI-verified. Workflow `gold-historical-trades-probe.yml` is active on `main` (ID `466866144`) and manual-only. No run/artifact observed yet. User action: select `feature/gold-scalper-m1-backfill` in workflow UI and click Run workflow. Do not infer endpoint behavior until artifact review. No D1/deploy/production/paper/real-order changes.
+
+
+## 2026-12-24 — Trade ID precision hardening
+
+Require BingX historical trade `id` to be a JSON string (not a numeric value) before ASCII-digit validation; numeric JSON IDs may already have lost precision. Regression test added. Source commit `e8bd8c40698ea3788799fd7f859bd352ab674a7d`; test commit `6c077500d2b59b38715125bc4d4d35b07ef83041`. Earlier exact head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` was green on all three validations. New strict-ID head has no Actions result at last poll; verify before calling green. Manual workflow ID `466866144` is active on main but no live run/artifact verified. User action remains dispatch on `feature/gold-scalper-m1-backfill`. No production/D1/Worker/Cron/Pages/paper/real-order change.
