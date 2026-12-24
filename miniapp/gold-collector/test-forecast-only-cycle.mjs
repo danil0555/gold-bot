@@ -19,31 +19,29 @@ const saved=new Set();
 const db={
   prepare(sql){
     sqlSeen.push(sql);
-    return {
-      bind(...args){
-        return {
-          async first(){
-            if(sql.includes("FROM gold_quotes"))return quote;
-            if(sql.includes("FROM contract_specs"))return specs;
-            if(sql.includes("FROM gold_forecasts"))return saved.has(args[0])?{forecast_id:args[0]}:null;
-            return null;
-          },
-          async all(){
-            if(sql.includes("FROM gold_candles")){
-              const interval=args[0];
-              return {results:[...(interval==="1m"?m1:m5)].reverse()};
-            }
-            return {results:[]};
-          },
-          async run(){
-            if(sql.includes("INSERT OR IGNORE INTO gold_forecasts"))saved.add(args[0]);
-            return {meta:{changes:0}};
-          }
-        };
+    const statement=(args=[])=>({
+      bind(...values){return statement(values);},
+      async first(){
+        if(sql.includes("FROM gold_quotes"))return quote;
+        if(sql.includes("FROM contract_specs"))return specs;
+        if(sql.includes("FROM gold_forecasts"))return saved.has(args[0])?{forecast_id:args[0]}:null;
+        return null;
+      },
+      async all(){
+        if(sql.includes("FROM gold_candles")){
+          const interval=args[0];
+          return {results:[...(interval==="1m"?m1:m5)].reverse()};
+        }
+        return {results:[]};
+      },
+      async run(){
+        if(sql.includes("INSERT OR IGNORE INTO gold_forecasts"))saved.add(args[0]);
+        return {meta:{changes:0}};
       }
-    };
+    });
+    return statement();
   }
-};
+}
 const result=await runForecastOnlyCycle(db,now);
 assert.equal(result.forecastAction,"SIGNAL");
 assert.equal(result.forecastId,"gold-"+slot);
