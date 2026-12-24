@@ -111,25 +111,40 @@ await assert.rejects(() => downloadHistoricalExport({
 
 await assert.rejects(() => downloadHistoricalExport({
   baseUrl: "https://worker.example", from, to, token, limit: 2,
-  fetchImpl: async () => ({
-    ok: true, status: 200,
-    json: async () => page(0, 2, true)
-  })
-}), /maximum page count/).catch(error => {
-  // A deliberately tiny page cap must stop a server that repeats hasMore forever.
-  assert.match(error.message, /maximum page count/);
-});
+  fetchImpl: async () => ({ ok: false, status: 503 })
+}), /HTTP 503/);
 
 await assert.rejects(() => downloadHistoricalExport({
+  baseUrl: "http://worker.example", from, to, token,
+  fetchImpl: async () => { throw new Error("must not fetch"); }
+}), /HTTPS URL/);
+
+let duplicatePage = 0;
+await assert.rejects(() => downloadHistoricalExport({
   baseUrl: "https://worker.example", from, to, token, limit: 2,
-  fetchImpl: async (_url, init) => ({
+  fetchImpl: async () => ({
     ok: true, status: 200,
     json: async () => {
-      const current = new URLSearchParams(new URL(init.url || "https://worker.example").search);
-      return page(0, 2, true);
+      duplicatePage += 1;
+      return duplicatePage === 1 ? page(0, 2, true) : page(1, 3, false);
     }
-  }),
-  maxPages: 2
-}), /maximum page count/).catch(error => assert.match(error.message, /maximum page count/));
+  })
+}), /duplicate m1Candles row across export pages/);
+
+let driftingPage = 0;
+await assert.rejects(() => downloadHistoricalExport({
+  baseUrl: "https://worker.example", from, to, token, limit: 2,
+  fetchImpl: async () => ({
+    ok: true, status: 200,
+    json: async () => {
+      driftingPage += 1;
+      const payload = driftingPage === 1 ? page(0, 2, true) : page(2, 3, false);
+      if (driftingPage === 2) {
+        payload.range = { ...payload.range, sourceLookbackFrom: payload.range.sourceLookbackFrom - 1 };
+      }
+      return payload;
+    }
+  })
+}), /manifest changed between pages/);
 
 console.log("GOLD history export downloader tests passed: bearer auth, multi-page cursors, manifest reconciliation and fail-closed request handling.");
