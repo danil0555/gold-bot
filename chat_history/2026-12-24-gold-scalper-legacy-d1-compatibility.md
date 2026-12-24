@@ -617,3 +617,12 @@ Manual Historical Trades workflow remains active on main, ID `466866144`, and wo
 - Inspected the producer `capture-funding-schedule.mjs`: it emits the referenced `dataQuality.premiumIndex.max_age_ms`, `age_ms`, `dataQuality.tradingSchedule.response_captured_at` and `session_at_capture`, plus `contractMetadata.source_update_timestamp = NOT_PROVIDED`; the new assertions match those emitted fields.
 - No Actions run was returned for the repair commit at the time of this checkpoint, and the previous run's jobs endpoint remains empty. Therefore the repair is committed but not CI-verified yet. Do not claim a successful rerun or new funding artifact.
 - PR #337 remains Draft/open/unmerged. The three prior successful checks were on code/test SHA `a26732c5be5717193488991dc4687c92d3049213`; they do not prove this workflow-only repair. No D1 writes/import/migration, Worker/Cron/Pages deployment, secret changes, production/FadeHost changes, paper activation, or exchange orders.
+
+
+### 2026-12-24 — historical-trades decimal precision hardening
+
+- Rechecked the official BingX swap Historical Trades reference: `id`, `price`, `qty`, and `quoteQty` are documented as strings; `time` is millisecond int64 and `isBuyerMaker` boolean. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+- The probe already required string IDs, but its decimal validator also accepted JSON numbers and non-decimal Number syntaxes. Tightened it to accept only plain positive decimal strings for price/qty/quoteQty, avoiding binary floating-point precision loss and rejecting exponent/hex forms.
+- Feature-only source commit: `881613c8d088138aade577a24caa92949abdba6e`; regression tests commit: `6a7a8f9cb4f72994ae8a4aa032d2f704d4f0f839`.
+- Tests added for numeric price, exponent-form quantity, and hexadecimal quoteQty rejection. Exact-head Actions have not returned runs yet; this change is not CI-verified. PR #337 remains Draft/open/unmerged. The latest connector snapshot reports `mergeable=false`, but no merge-conflict diagnosis has been established; treat mergeability as unresolved.
+- No live Historical Trades request, D1 write, deployment, secret change, paper activation, production change, or exchange order.
