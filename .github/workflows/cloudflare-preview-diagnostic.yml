@@ -1,0 +1,88 @@
+name: Cloudflare Preview diagnostic
+
+on:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - .github/workflows/cloudflare-preview-diagnostic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect Worker and Preview configuration (read-only)
+        shell: bash
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_ACCOUNT_ID}" || -z "${CF_API_TOKEN}" ]]; then
+            echo "::error::Cloudflare GitHub secrets are missing."
+            exit 1
+          fi
+
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          echo "STEP 1: Looking up gold-scalper-shadow-collector."
+          code="$(curl -sS -o "$tmp/scripts.json" -w '%{http_code}' \
+            "$api/workers/scripts" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          if [[ "$code" != "200" ]]; then
+            echo "Workers Scripts API returned HTTP $code."
+            jq -r '.errors[]?.message // empty' "$tmp/scripts.json" 2>/dev/null || true
+            exit 1
+          fi
+
+          tag="$(jq -r '.result[] | select(.id == "gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
+          if [[ -z "$tag" || "$tag" == "null" ]]; then
+            echo "Worker gold-scalper-shadow-collector was not found in this Cloudflare account."
+            exit 1
+          fi
+          echo "Worker found. Internal tag resolved; tag value is intentionally not printed."
+
+          echo "STEP 2: Reading Workers Builds configuration."
+          code="$(curl -sS -o "$tmp/config.json" -w '%{http_code}' \
+            "$api/builds/workers/$tag" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          if [[ "$code" != "200" ]]; then
+            echo "Workers Builds configuration API returned HTTP $code."
+            jq -r '.errors[]?.message // empty' "$tmp/config.json" 2>/dev/null || true
+            echo "The token may need Workers Builds Configuration: Read."
+            exit 1
+          fi
+
+          jq -r '
+            "Production branch: " + (.result.git_repository.branch // "not returned"),
+            "Preview builds enabled: " + ((.result.previews_enabled // false) | tostring),
+            "Legacy Preview migration still offered: " + ((.result.previews_base_config.proposed_deploy_command != null) | tostring)
+          ' "$tmp/config.json"
+
+          echo "STEP 3: Listing Worker Previews."
+          code="$(curl -sS -o "$tmp/previews.json" -w '%{http_code}' \
+            "$api/builds/workers/$tag/previews" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          if [[ "$code" != "200" ]]; then
+            echo "Preview list API returned HTTP $code."
+            jq -r '.errors[]?.message // empty' "$tmp/previews.json" 2>/dev/null || true
+            exit 1
+          fi
+
+          jq -r '
+            if (.result | length) == 0 then
+              "No Worker Previews are currently registered."
+            else
+              .result[] | "Preview branch: " + (.branch // "unknown") +
+                " | auto-build: " + ((.auto_build // false) | tostring)
+            end
+          ' "$tmp/previews.json"
+
+          echo "Read-only diagnostic completed. No settings or deployments were changed."
