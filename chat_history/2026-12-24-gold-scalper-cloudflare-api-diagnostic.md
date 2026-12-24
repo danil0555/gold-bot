@@ -209,3 +209,28 @@ Official Cloudflare docs identify Workers Builds `root_directory` as the directo
 Diagnostic workflow further extended on `main` to print the configured Preview root directory/deploy command and actual failing build metadata (root directory, build/deploy command). Latest workflow commit `ae55df54382731d08ce7e380ec85d27caefcb159`, blob verified as `068f79fd479abcaac12a77567e190087f9a9f932`. Runtime validation is pending; this remains GET-only and makes no Cloudflare changes.
 
 Next: manually dispatch the workflow once more, then compare the configured Preview root directory and failed build's recorded root directory with `miniapp/gold-collector`. Only after that evidence should we make a targeted correction. No Worker deployment, Preview creation/retry, Production, D1, Cron, or paper-engine mutation was performed.
+
+
+## Preview root-directory diagnosis confirmed by Cloudflare API — 2026-12-24
+
+The updated GET-only diagnostic was manually dispatched and completed successfully:
+- Workflow run: [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004)
+- Job: `inspect`, ID `159573627449`, conclusion SUCCESS.
+- Diagnostic workflow main commit: `ae55df54382731d08ce7e380ec85d27caefcb159`; workflow blob: `068f79fd479abcaac12a77567e190087f9a9f932`.
+
+Cloudflare API returned:
+- Production branch: `feature/gold-scalper-module`.
+- Preview builds enabled: `true`.
+- Legacy Preview migration offered: `false`.
+- Configured Preview root directory: `/`.
+- Configured Preview deploy command: `npx wrangler preview`.
+- Target Preview `feature/gold-scalper-m1-backfill` remains registered with `auto-build=true`.
+
+Latest build snapshot:
+- Build UUID `3d8a0378-0f35-45ef-b543-73e8b9f9e5c6`, commit `24c19b8b6e8819198072d983a8131d103be1f7d3`, status `running` at snapshot time. Do not infer its eventual outcome.
+- The newest failed build in the returned history was `f7438d76-2a01-4f90-a5a8-9864c81e28e5`, commit `dfb8db4e25de0bf41bb00855926d43b3de5055b4`. Its logs again show Python dependency installation succeeds and `npx wrangler preview` fails because Wrangler cannot find a `previews` block.
+- The exact failed commit's `[previews]` is in `miniapp/gold-collector/wrangler.toml`; root directory `/` means the deploy command is being executed from repository root rather than beside that config. This directly supports the working-directory/config-discovery diagnosis.
+
+Likely correction: set the Cloudflare Preview root directory to `miniapp/gold-collector`. This is a Cloudflare Builds configuration mutation, so it has NOT been made. No POST/PATCH/PUT/DELETE call, build start/retry, deployment, Production promotion, D1 change, Cron change, or Preview migration occurred.
+
+Next gate: obtain explicit user approval to change only the Preview root directory to `miniapp/gold-collector`; then apply the narrow setting update and verify via GET. Do not alter Production settings or deploy/start a build without separate authorization.
