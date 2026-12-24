@@ -429,3 +429,6 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 - [ ] Obtain verified numeric GOLD tier table(s), including notional bounds, MMR, maintenance amount, contract identifier and effective timestamps, for each schedule version (at minimum Jan and May 2026, plus later changes).
 - [ ] Bind each virtual position to the tier version effective at its entry; do not retroactively apply current tiers to existing positions.
 - [ ] Keep liquidation simulation BLOCKED until tiers, fees, initial margin and dual-price trigger rules are evidenced.
+
+
+- [x] Document effective-dated tier-version requirements and the authenticated API limitation in `miniapp/gold-collector/README.md`.
