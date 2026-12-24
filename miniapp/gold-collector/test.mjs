@@ -2,12 +2,50 @@ import assert from "node:assert/strict";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./src/history-export.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
-const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled } = mod;
+const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled, getPersistedRateLimitCooldown } = mod;
 assert.equal(isPaperEngineEnabled({}), false, "paper engine is disabled when no explicit flag is configured");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "false" }), false);
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "TRUE" }), false, "activation flag must match exact lowercase true");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: true }), false, "boolean values do not activate the engine");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "true" }), true, "only the explicit string true opts in");
+
+const cooldownSql = [];
+const cooldownDb = {
+  prepare(sql) {
+    cooldownSql.push(sql);
+    return {
+      bind(...args) {
+        assert.deepEqual(args, [1_799_999_700_000]);
+        return { async first() { return { started_at: 1_799_999_850_000 }; } };
+      }
+    };
+  }
+};
+assert.deepEqual(
+  await getPersistedRateLimitCooldown(cooldownDb, 1_800_000_000_000),
+  { active: true, retryAt: 1_800_000_150_000 },
+  "a recent persisted 100410 event suppresses collection across Worker isolate restarts"
+);
+assert.ok(cooldownSql[0].includes("error LIKE 'bingx_code_100410:%'"));
+const expiredCooldownDb = {
+  prepare() {
+    return { bind() { return { async first() { return { started_at: 1_799_999_600_000 }; } }; } };
+  }
+};
+assert.deepEqual(
+  await getPersistedRateLimitCooldown(expiredCooldownDb, 1_800_000_000_000),
+  { active: false, retryAt: 1_799_999_900_000 },
+  "persisted rate-limit cooldown expires after five minutes"
+);
+const emptyCooldownDb = {
+  prepare() { return { bind() { return { async first() { return null; } }; } }; }
+};
+assert.deepEqual(
+  await getPersistedRateLimitCooldown(emptyCooldownDb, 1_800_000_000_000),
+  { active: false, retryAt: null },
+  "collection is not delayed without a persisted 100410 event"
+);
+
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
