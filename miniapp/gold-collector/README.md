@@ -13,6 +13,9 @@ This Worker is an isolated research service. It reads public BingX market data a
 
 ## Collection
 
+A BingX `100410` response is recorded in `collection_runs`. Subsequent Cron runs query the latest persisted rate-limit error and pause all collection for five minutes from the failed run's completion time. This survives Worker isolate restarts and requires no additional D1 migration. The in-memory endpoint cooldown remains an additional same-isolate guard.
+
+
 Each successful scheduled collection records:
 - closed 1m and 5m candles (30 M1 and 26 M5 bars requested);
 - one public best Bid/Ask and size snapshot;
