@@ -32,3 +32,12 @@ Branch: feature/gold-scalper-module
 Added local migration-upgrade/preflight test miniapp/gold-collector/test-d1-upgrade-preflight.py and wired it into Collector CI (commit 29865fcfdac1bb0b020c9c1f85ad053a04f230b7; run 51539952269 was still in progress at checkpoint). It mirrors the observed 0001+0002 remote schema, applies 0003–0005 in sequence, and asserts: the two missing columns are added; decision_at and export indexes exist; paper account seed is present but no engine code is executed; collection-run inserts with and without explicit metadata counters behave as expected; and the Worker runtime flag remains false by default.
 
 Then continue code review of the history exporter/downloader. Actual remote migrations, Worker deployment and export-token setup remain blocked on separate explicit approval. The next performance evidence must come from an immutable export of actual D1 rows, not synthetic fixtures.
+
+## Durable BingX rate-limit handling — 2026-12-24
+- Found that the existing 5-minute cooldown in bingx-client.js was held only in isolate memory and could disappear after a Cloudflare Worker isolate restart.
+- Added getPersistedRateLimitCooldown() in src/index.js. Before any BingX request, collection checks the existing collection_runs table for a completed error whose message starts with bingx_code_100410 within the previous five minutes.
+- When active, the whole collection run is skipped until five minutes after the rate-limited run completed. The skip error uses a different prefix so it cannot refresh its own cooldown indefinitely.
+- No new migration or D1 table is needed; query uses only existing columns status/completed_at/error.
+- Added tests for active cooldown, no recent event, and query marker. Collector validation run 51540388885 passed all steps, including source, D1 migration and deploy workflow safety validation.
+- Added the D1 upgrade preflight to the manual deploy workflow's pre-migration validation, so the exact observed 0001+0002 to 0003–0005 local upgrade test gates remote migration execution.
+- Latest deployment workflow validation after this addition is pending under the new commit; remote migration/deploy remains unapproved and untouched.
