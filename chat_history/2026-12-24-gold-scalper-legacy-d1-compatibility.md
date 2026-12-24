@@ -402,3 +402,19 @@ Commits: collector `44f9c62353698192e1792bc651c8a2999d5e8b5a`; tests `cf9d2de3f8
 
  
 Correction and exact-head validation: the first freshness-gate edit had two unquoted strings in the JavaScript limitations array; Collector Validation [51568735293](https://github.com/danil0555/gold-bot/actions/runs/51568735293) correctly failed at syntax check. Quoted both strings in commit `7a4e0d5753aae92637e2514cba9a3eb2219d3785`. On that exact head, Collector Validation [51568814749](https://github.com/danil0555/gold-bot/actions/runs/51568814749) SUCCESS and Mini App read-only API [51568819986](https://github.com/danil0555/gold-bot/actions/runs/51568819986) SUCCESS. Mini App prototype [51568820081](https://github.com/danil0555/gold-bot/actions/runs/51568820081) was still installing browser dependencies at last check; do not claim browser CI success until terminal status. Duplicate collector validation run 51568819990 was queued at the same time; the already-completed run 51568814749 is successful on identical source SHA. The branch PR remains Draft/open/unmerged. No runtime/production action.
+
+
+ 
+### Historical funding-to-position annotation in replay — 2026-12-24
+
+Implemented in isolated replay only:
+- `src/historical-replay.js` exports strict `validateFundingEvents`: exact GOLD symbol, positive safe-integer funding timestamp, finite numeric funding rate, positive finite mark price, duplicate-time rejection, chronological sort.
+- Optional `fundingEvents` input is accepted by `replayShadowHistory`; absence defaults to an empty event list, preserving existing callers.
+- Events strictly inside an open position interval are attached to that trade as `POSITION_OPEN_AT_EVENT`. Events exactly at entry or exit/window-end boundaries are marked `BOUNDARY_AMBIGUOUS`; no inclusive/exclusive settlement assumption is invented.
+- Output `fundingResearch` reports returned events, matched open-position intervals, ambiguous boundaries, and explicit `BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS`.
+- Funding rate and Mark Price are retained as observations only. No funding amount is calculated; no balance, PnL, equity or win-rate metric is changed.
+- Regression tests cover valid events, duplicate timestamps, wrong symbol, invalid rate, open-position match, entry/end boundary ambiguity, and unchanged balance.
+
+CI correction trail: first replay implementation omitted the new optional `fundingEvents` parameter from the function signature; Collector Validation [51569281328](https://github.com/danil0555/gold-bot/actions/runs/51569281328) failed and exposed the ReferenceError. The parameter was added in `82a6717519faddbb2bea05e7e31cf73c5b36e2bd`. The next run exposed a literal escaped newline in the test file; fixed in `1cddd4d1f5159d26d723f1a208bd66fb765ad219`. Collector Validation [51569418662](https://github.com/danil0555/gold-bot/actions/runs/51569418662) SUCCESS on that exact head; all collector/replay, D1 schema/preflight and deploy-safety checks passed. Mini App prototype [51569418809](https://github.com/danil0555/gold-bot/actions/runs/51569418809) was still running browser checks at last poll.
+ 
+No D1, Worker/Cron/Pages, production, paper-engine activation, secrets or exchange orders were changed.
