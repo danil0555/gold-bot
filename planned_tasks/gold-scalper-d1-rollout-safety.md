@@ -208,3 +208,9 @@ The approved interval `1798017360000 <= open_time < 1798103760000` (UTC, exactly
 - Workflow bug: upload step used stale 24-hour filename/name; GitHub logs confirm no artifact was uploaded. Corrected to 7-day filename/name and `if-no-files-found: error` in commit `ac6197c13b5825a60f2b5558007c25c11843283b`; added PR trigger in `faebe74a1cfeeb8c0a2774e69ac88f87a5863687`. A successful corrected rerun and retained artifact are still required.
 - Next safe task: obtain the corrected immutable artifact, verify its hash and complete OHLCV distribution, then perform data-quality/replay-readiness analysis. Do not interpolate gaps or claim quote/mark-price/contract/run provenance. Keep D1 import, migrations, Worker/Cron/Pages deployment, secrets and paper engine blocked pending separate approval.
 - PR #337 remains Draft/open/unmerged; Cloudflare preview is Failed/Not deployed (no deployment). No production or exchange actions.
+
+
+### 2026-12-24 follow-up — artifact retention and browser gate
+- 7-day live fetch [51554558774](https://github.com/danil0555/gold-bot/actions/runs/51554558774) returned 10,080/10,080 candles with zero missing minutes, but uploaded no artifact due to stale path. Corrected workflow now uses matching JSON/artifact names, if-no-files-found: error, independent full timestamp/OHLCV checks, and SHA-256 summary. Corrected commits: b3c78c5658eaa7c5052df1c56309385f67cc680b, 578f5eca7e0023a21012b9d13ad39b58a678e4bf. No new run/artifact is yet confirmed; do not infer one from the code change alone.
+- Mini App prototype [51555388318](https://github.com/danil0555/gold-bot/actions/runs/51555388318) failed only at mobile WebKit mocked API access-control checks for ticker and active-signals requests; Chromium fixture run passed. Investigate CORS/preflight test harness before considering CI green.
+- Continue research-only. D1, deployment, secrets, paper engine and orders remain blocked.
