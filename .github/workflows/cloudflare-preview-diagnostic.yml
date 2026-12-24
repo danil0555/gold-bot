@@ -100,14 +100,31 @@ jobs:
             if [[ "$count" == "0" ]]; then
               echo "No build records are currently listed for the target Preview."
             else
-              while IFS=$'\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
+              failed_logs_fetched=0
+              while IFS=
+            fi
+          fi
+
+          echo "Read-only diagnostic completed. No settings or deployments were changed."
+\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
                 [[ -z "$build_uuid" ]] && continue
-                echo "Preview build: status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
+                echo "Preview build: uuid=$build_uuid status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
                 code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer ${CF_API_TOKEN}")"
                 if [[ "$code" == "200" ]]; then
                   jq -r '.result.preview_url // empty | "Preview URL: " + .' "$tmp/build-detail.json"
                 else
                   echo "Build detail lookup returned HTTP $code; status metadata above is retained."
+                fi
+                if [[ "$build_outcome" == "fail" && "$failed_logs_fetched" == "0" ]]; then
+                  failed_logs_fetched=1
+                  echo "Fetching logs for the newest failed Preview build (read-only)."
+                  code="$(curl -sS -o "$tmp/build-logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+                  if [[ "$code" == "200" ]]; then
+                    jq -r '.result.lines[]? | .[]? | select(type == "string")' "$tmp/build-logs.json" | tail -n 100
+                  else
+                    echo "Build logs API returned HTTP $code."
+                    jq -r '.errors[]?.message // empty' "$tmp/build-logs.json" 2>/dev/null || true
+                  fi
                 fi
               done < <(jq -r '.result[] | [.build_uuid // "", .status // "unknown", .build_outcome // "unknown", .build_trigger_metadata.branch // "unknown", .build_trigger_metadata.commit_hash // "unknown", .created_on // "unknown"] | @tsv' "$tmp/preview-builds.json")
             fi
