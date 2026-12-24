@@ -36,6 +36,41 @@ jobs:
           missing = [key for key in required if key not in row]
           if missing:
               raise SystemExit("Contract response missing required fields: " + ",".join(missing))
+          trades_url = "https://open-api.bingx.com/openApi/swap/v2/quote/trades?symbol=" + symbol + "&limit=5"
+          trades_request = urllib.request.Request(trades_url, headers={"Accept": "application/json", "User-Agent": "gold-scalper-research/1.0"})
+          with urllib.request.urlopen(trades_request, timeout=15) as response:
+              trades_status = response.status
+              trades_body = json.loads(response.read().decode("utf-8"))
+          if trades_status != 200 or str(trades_body.get("code")) != "0" or not isinstance(trades_body.get("data"), list) or not trades_body["data"]:
+              raise SystemExit("BingX recent-trades cross-check failed")
+          trade_checks = []
+          for trade in trades_body["data"][:20]:
+              price = float(trade["price"])
+              qty = float(trade["qty"])
+              quote_qty = float(trade["quoteQty"])
+              computed = price * qty
+              trade_checks.append({
+                  "fillId": str(trade.get("fillId", "")),
+                  "price": price, "qty": qty, "quoteQty": quote_qty,
+                  "priceTimesQty": computed,
+                  "absoluteDifference": abs(computed - quote_qty),
+                  "relativeDifference": abs(computed - quote_qty) / max(abs(quote_qty), 1e-12)
+              })
+          max_relative_difference = max(x["relativeDifference"] for x in trade_checks)
+          depth_url = "https://open-api.bingx.com/openApi/swap/v2/quote/depth?symbol=" + symbol + "&limit=5"
+          depth_request = urllib.request.Request(depth_url, headers={"Accept": "application/json", "User-Agent": "gold-scalper-research/1.0"})
+          with urllib.request.urlopen(depth_request, timeout=15) as response:
+              depth_status = response.status
+              depth_body = json.loads(response.read().decode("utf-8"))
+          if depth_status != 200 or str(depth_body.get("code")) != "0" or not isinstance(depth_body.get("data"), dict):
+              raise SystemExit("BingX depth cross-check failed")
+          depth = depth_body["data"]
+          depth_sample = {}
+          for side in ("bids", "asks"):
+              depth_sample[side] = [
+                  {"price": float(level[0]), "qty": float(level[1]), "priceTimesQty": float(level[0]) * float(level[1])}
+                  for level in depth.get(side, [])[:5]
+              ]
           result = {
               "schema": "gold-scalper-bingx-contract-metadata-v1",
               "retrievedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -44,8 +79,19 @@ jobs:
               "responseCode": body.get("code"),
               "symbol": symbol,
               "contract": row,
+              "recentTradesCrossCheck": {
+                  "requestUrl": trades_url, "httpStatus": trades_status,
+                  "returnedCount": len(trades_body["data"]),
+                  "checkedCount": len(trade_checks),
+                  "maxRelativeDifferencePriceTimesQtyVsQuoteQty": max_relative_difference,
+                  "samples": trade_checks
+              },
+              "depthCrossCheck": {
+                  "requestUrl": depth_url, "httpStatus": depth_status,
+                  "timestamp": depth.get("T"), "levels": depth_sample
+              },
               "interpretation": {
-                  "quantityAndNotional": "Do not infer price*qty is USDT notional until size and exchange quantity units are interpreted against the current contract rules.",
+                  "quantityAndNotional": "Cross-checks raw trade price*qty against exchange quoteQty. Do not multiply base-asset quantity by contract size again.",
                   "feeRates": "Current snapshot only; not a historical fee schedule or verified account-specific fee tier."
               }
           }
