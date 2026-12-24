@@ -137,3 +137,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md — live settled funding capture verified: 42 four-hour events for the 7-day M1 sample; current rolling trading schedule captured but explicitly not historical suspension evidence; run 51566661575 and artifact/hash recorded.
 - planned_tasks/gold-scalper-d1-rollout-safety.md — next replay gate: verify funding payer/payee semantics and implement direction-aware cashflows; historical session/suspension evidence remains unresolved.
 - Funding replay caution: BingX states long/short funding rates can differ for non-crypto markets; generic positive/negative crypto payer rules are not safe for NCCOGOLD2USD-USDT without contract-specific semantics.
+
+- Current funding/contract metadata capture v2 added: historical settled funding + current contract specs + current premiumIndex interval/rate bounds. Direction-specific historical funding remains blocked for nonCryptoCommodity.
