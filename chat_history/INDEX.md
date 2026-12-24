@@ -129,3 +129,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — v6 replay readiness hardening with BingX's dual-price liquidation rule, tiered GOLD maintenance-margin formula and unresolved historical trading-hours/suspension evidence; includes repeat Mark Price artifact/hash and exact-head Collector/API checks.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — require Mark + Last liquidation trigger, historical tier/fee/funding inputs and timestamped contract session/suspension evidence before financially faithful replay.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — isolated settled-funding and trading-schedule evidence collector, tests, manual workflow, limitations and CI checkpoint.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — next requirement: capture funding for the backfill period and separately capture the current rolling schedule, preserving that it is not historical session/suspension evidence.
