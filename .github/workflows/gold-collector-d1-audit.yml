@@ -53,6 +53,15 @@ jobs:
           scripts="$(curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts" -H "Authorization: Bearer $CF_WORKER_TOKEN")"
           printf '%s' "$scripts" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.success)process.exit(1);const found=(j.result||[]).some(x=>x.id==="gold-scalper-shadow-collector");console.log("Target Worker visible to token: "+(found?"YES":"NO"));if(!found)process.exit(2);});'
 
+      - name: Verify deployed collector and forecast API (read-only)
+        run: |
+          set -euo pipefail
+          base="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev"
+          curl --fail --silent --show-error --max-time 15 "$base/health" -o /tmp/gold-health.json
+          node -e 'const x=require("/tmp/gold-health.json"); if(x.service!=="gold-scalper-shadow-collector" || x.paper_engine_enabled!==false || x.telegram_delivery_configured!==true) { console.error("Collector health/safety configuration mismatch"); process.exit(1); } console.log("Collector healthy; paper engine disabled; Telegram delivery token configured.");'
+          curl --fail --silent --show-error --max-time 15 "$base/api/forecasts?limit=5" -o /tmp/gold-forecasts.json
+          node -e 'const x=require("/tmp/gold-forecasts.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || !Array.isArray(x.items)) { console.error("Forecast API response schema mismatch"); process.exit(1); } const latest=x.items[0]?.created_at??null; console.log("Forecast API reachable; rows="+x.items.length+"; latest_created_at="+(latest??"none"));'
+
       - name: Inspect remote D1 schema objects (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
@@ -61,6 +70,16 @@ jobs:
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT name, type FROM sqlite_master WHERE type IN ('table','index') ORDER BY type, name;"
+
+      - name: Inspect collector data freshness and Telegram queue (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT 'collection_runs' AS source, COUNT(*) AS rows, COALESCE(MAX(completed_at), 0) AS latest_at, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS detail FROM collection_runs UNION ALL SELECT 'gold_candles_1m', COUNT(*), COALESCE(MAX(open_time), 0), COUNT(DISTINCT open_time) FROM gold_candles WHERE interval = '1m' UNION ALL SELECT 'gold_candles_5m', COUNT(*), COALESCE(MAX(open_time), 0), COUNT(DISTINCT open_time) FROM gold_candles WHERE interval = '5m' UNION ALL SELECT 'gold_quotes', COUNT(*), COALESCE(MAX(collected_at), 0), COUNT(DISTINCT observed_at) FROM gold_quotes UNION ALL SELECT 'gold_forecasts', COUNT(*), COALESCE(MAX(created_at), 0), SUM(CASE WHEN status = 'SIGNAL' THEN 1 ELSE 0 END) FROM gold_forecasts UNION ALL SELECT 'telegram_subscriptions', COUNT(*), COALESCE(MAX(updated_at), 0), SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END) FROM gold_telegram_subscriptions UNION ALL SELECT 'telegram_outbox', COUNT(*), COALESCE(MAX(created_at), 0), SUM(CASE WHEN status = 'SENT' THEN 1 ELSE 0 END) FROM gold_telegram_outbox"
+
 
 
 # 2026-12-25: harmless audit refresh after approved migration run; read-only only.
