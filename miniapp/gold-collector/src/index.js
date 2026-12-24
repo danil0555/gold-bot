@@ -93,9 +93,28 @@ function parseCandleWindow(data, interval, now) {
   }
   return candles.length >= 2 ? candles : null;
 }
+export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
+  if (!db || typeof db.prepare !== "function") throw new TypeError("D1 binding is required for persisted rate-limit checks");
+  const since = Math.max(1, now - 5 * 60_000);
+  const recent = await db.prepare(
+    "SELECT started_at FROM collection_runs WHERE status = 'error' AND started_at >= ? AND error LIKE 'bingx_code_100410:%' ORDER BY started_at DESC LIMIT 1"
+  ).bind(since).first();
+  if (!recent) return { active: false, retryAt: null };
+  const startedAt = Number(recent.started_at);
+  if (!Number.isSafeInteger(startedAt) || startedAt <= 0) {
+    throw new TypeError("D1 returned an invalid persisted rate-limit timestamp");
+  }
+  const retryAt = startedAt + 5 * 60_000;
+  return { active: retryAt > now, retryAt };
+}
+
 async function collect(env) {
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
   const now = Date.now();
+  const cooldown = await getPersistedRateLimitCooldown(env.GOLD_RESEARCH_DB, now);
+  if (cooldown.active) {
+    throw new Error("bingx_persisted_cooldown_until:" + cooldown.retryAt);
+  }
   const contractData = await bingx(CONTRACTS + "?symbol=" + encodeURIComponent(SYMBOL));
   const contracts = Array.isArray(contractData) ? contractData : [contractData];
   const contract = contracts.find(x => x && x.symbol === SYMBOL);
