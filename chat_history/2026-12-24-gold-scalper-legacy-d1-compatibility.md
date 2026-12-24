@@ -607,3 +607,13 @@ Manual Historical Trades workflow remains active on main, ID `466866144`, and wo
 - The manual Historical Trades workflow remains untriggered: no run ID or artifact was found in the known workflow history. The user has not confirmed dispatch. No endpoint response or historical coverage can be inferred.
 - Current official BingX swap-market reference still describes Historical Trades as a public endpoint requiring symbol + current millisecond timestamp, with optional fromId/limit, response ID as string, and 1 request/second. It does not specify retention or cursor traversal semantics. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
 - No D1 writes/import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production bot change, or exchange order occurred.
+
+
+### 2026-12-24 — funding workflow indentation repair
+
+- Confirmed the feature-branch `.github/workflows/gold-funding-schedule-evidence.yml` had a malformed embedded Python heredoc: four `quality` assertions were dedented out of the Python script/YAML block, and three `f.write()` statements were outside the summary-file context manager. This was a real source defect; however, the prior failed run's jobs endpoint returned no jobs, so its exact failure stage/root cause is still not proven.
+- Repaired the Python block on `feature/gold-scalper-m1-backfill` only. The validation now keeps schema/range/funding/contract/premiumIndex/schedule checks within the heredoc, hashes the artifact using a context-managed file handle, and writes all summary lines inside the summary-file context manager. It also reports source timestamp quality and schedule-at-capture metadata.
+- Feature-only commit: `8893194330ad2f0d7f097800b3c3e399f202fa17`; workflow blob `2e41d80037772d636e2aa3d26abc4e86c65e6076`.
+- Inspected the producer `capture-funding-schedule.mjs`: it emits the referenced `dataQuality.premiumIndex.max_age_ms`, `age_ms`, `dataQuality.tradingSchedule.response_captured_at` and `session_at_capture`, plus `contractMetadata.source_update_timestamp = NOT_PROVIDED`; the new assertions match those emitted fields.
+- No Actions run was returned for the repair commit at the time of this checkpoint, and the previous run's jobs endpoint remains empty. Therefore the repair is committed but not CI-verified yet. Do not claim a successful rerun or new funding artifact.
+- PR #337 remains Draft/open/unmerged. The three prior successful checks were on code/test SHA `a26732c5be5717193488991dc4687c92d3049213`; they do not prove this workflow-only repair. No D1 writes/import/migration, Worker/Cron/Pages deployment, secret changes, production/FadeHost changes, paper activation, or exchange orders.
