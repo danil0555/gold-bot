@@ -1,5 +1,6 @@
 import { getPaperSnapshot } from "./paper-store.js";
 import { runPaperCycle } from "./paper-cycle.js";
+import { verifyTelegramInitData, subscribeTelegramUser, unsubscribeTelegramUser, deliverTelegramOutbox } from "./telegram-alerts.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
@@ -14,7 +15,7 @@ function response(data, status = 200) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type"
   } });
 }
@@ -189,13 +190,36 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Accept, Content-Type",
       "Access-Control-Max-Age": "600"
     } });
     if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
     if (url.pathname === "/health") {
       return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-paper", symbol: SYMBOL, writes: "separate D1 research database only" });
+    }
+
+    if (url.pathname === "/api/telegram/subscribe" || url.pathname === "/api/telegram/unsubscribe") {
+      if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+      if (!env.GOLD_RESEARCH_DB || !env.GOLD_TELEGRAM_BOT_TOKEN) {
+        return response({ error: "telegram_delivery_not_configured" }, 503);
+      }
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 10000) return response({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw);
+      } catch { return response({ error: "invalid_json" }, 400); }
+      const identity = await verifyTelegramInitData(body?.initData, env.GOLD_TELEGRAM_BOT_TOKEN);
+      if (!identity) return response({ error: "invalid_or_expired_telegram_init_data" }, 401);
+      try {
+        const result = url.pathname.endsWith("/subscribe")
+          ? await subscribeTelegramUser(env.GOLD_RESEARCH_DB, identity.userId)
+          : await unsubscribeTelegramUser(env.GOLD_RESEARCH_DB, identity.userId);
+        return response({ ok: true, ...result });
+      } catch {
+        return response({ error: "telegram_subscription_unavailable" }, 503);
+      }
     }
     if (url.pathname === "/api/paper/state") {
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
@@ -239,6 +263,12 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
       await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
     } catch (error) {
       console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+    }
+    try {
+      const delivery = await deliverTelegramOutbox(env.GOLD_RESEARCH_DB, env.GOLD_TELEGRAM_BOT_TOKEN, Date.now(), 20);
+      if (delivery.attempted) console.log("gold_telegram_delivery", JSON.stringify(delivery));
+    } catch (error) {
+      console.error("gold_telegram_delivery_error", String(error?.message || "unknown").slice(0, 160));
     }
   }
 }
