@@ -1,8 +1,8 @@
 name: GOLD SCALPER approved 24h M1 backfill check
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    branches: [feature/gold-scalper-m1-backfill]
     paths:
       - ".github/workflows/gold-m1-backfill-live-check.yml"
 
@@ -47,14 +47,15 @@ jobs:
           assert len(d["missingOpenTimes"]) == d["counts"]["missing"]
           assert d["source"]["requestCount"] == 5
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("# GOLD SCALPER 24-hour M1 backfill result\\n\\n")
-              f.write(f"- Symbol: `{d['symbol']}`\\n")
-              f.write(f"- UTC interval: 2026-12-23 09:16:00 to 2026-12-24 09:16:00 (exclusive)\\n")
-              f.write(f"- Expected slots: {d['counts']['expected']}\\n")
-              f.write(f"- Returned candles: {d['counts']['returned']}\\n")
-              f.write(f"- Missing minutes: {d['counts']['missing']}\\n")
-              f.write(f"- Public requests: {d['source']['requestCount']}\\n")
-              f.write("- Missing timestamps are preserved; no synthetic candles are created.\\n")
+              print("# GOLD SCALPER 24-hour M1 backfill result", file=f)
+              print("", file=f)
+              print(f"- Symbol: `{d['symbol']}`", file=f)
+              print("- UTC interval: 2026-12-23 09:16:00 to 2026-12-24 09:16:00 (exclusive)", file=f)
+              print(f"- Expected slots: {d['counts']['expected']}", file=f)
+              print(f"- Returned candles: {d['counts']['returned']}", file=f)
+              print(f"- Missing minutes: {d['counts']['missing']}", file=f)
+              print(f"- Public requests: {d['source']['requestCount']}", file=f)
+              print("- Missing timestamps are preserved; no synthetic candles are created.", file=f)
           print(json.dumps({"counts": d["counts"], "requests": d["source"]["requestCount"],
                             "first": d["candles"][0]["open_time"] if d["candles"] else None,
                             "last": d["candles"][-1]["open_time"] if d["candles"] else None}, indent=2))
