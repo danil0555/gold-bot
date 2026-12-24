@@ -174,3 +174,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - Follow-up research found a second GOLD maintenance-margin change effective 2026-05-19; existing positions are grandfathered and retain their prior rate. The maintenance-tier endpoint is HMAC-authenticated and does not document tier fields or historical versions. Numeric tier evidence still missing; liquidation remains blocked.
+
+
+- README now specifies the required effective-dated GOLD maintenance-margin evidence and the no-hardcoding liquidation gate.
