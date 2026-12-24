@@ -4,6 +4,7 @@
 - `planned_tasks/gold-scalper-autonomous-plan.md` — product invariants, server engine rules, historical replay backlog, CI state and deployment gates.
 
 ## Session history
+- `chat_history/2026-12-24-gold-scalper-d1-rollout-safety.md` — D1 migration preflight, durable BingX rate-limit guard, immutable holdout reports and full 22-bar M1/M5 warm-up export correction.
 - `chat_history/2026-12-23-gold-scalper-autonomous-development.md` — collector data integrity, D1 paper ledger, shadow engine, read-only API, Mini App panel, timestamped contract metadata, conservative SL-first replay, stale-data execution guards, CI evidence and deployment guardrails.
 - `chat_history/2026-12-23-gold-scalper-bingx-backoff.md` — official BingX 100410 cooldown research, bounded retry implementation, regression coverage and exact-head CI checkpoint.
 - `chat_history/2026-12-23-gold-scalper-replay-quote-guards.md` — replay quote-integrity finding, invalid snapshot rejection, chronological development/holdout runner, CLI JSON export tests and exact-head collector CI evidence.
