@@ -156,3 +156,15 @@ The documentation-only updates advanced the PR head to `209efcad8960d142d8a719aa
 - Mini App read-only API [51552693854](https://github.com/danil0555/gold-bot/actions/runs/51552693854) completed SUCCESS.
 - Mini App prototype [51552693772](https://github.com/danil0555/gold-bot/actions/runs/51552693772) was still installing Chromium/WebKit at last check; browser steps remain pending.
 - PR #337 remains Draft/unmerged. Latest docs-only PR head at this checkpoint: `9bec32790d5673f33141191cc550af05015d7d9e`; source/test head is `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
+
+
+## 2026-12-24 — 24-hour M1 backfill window approved; live fetch blocked by runtime networking
+
+- User explicitly approved a bounded 24-hour historical M1 check.
+- Frozen UTC interval: `from=1798017360000` (2026-12-23 09:16:00Z), `to=1798103760000` (2026-12-24 09:16:00Z, exclusive); exactly 1,440 expected minute slots. The one-minute safety lag is required by the candidate CLI's closed-candle guard.
+- PR #337 remains Draft/open/unmerged: https://github.com/danil0555/gold-bot/pull/337.
+- Latest browser prototype run 51552693772 completed SUCCESS: Chromium and mobile WebKit passed; static/API/security checks passed. The deployed market-proxy live smoke step was SKIPPED, so this is not live market-data evidence.
+- Collector Validation run 51552693737 and Mini App read-only API run 51552693854 were reported SUCCESS for code/test head `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
+- Attempted a direct public BingX GET for the approved interval from the available execution container; outbound DNS resolution failed (`Could not resolve host: open-api.bingx.com`). No exchange response was received, no rows were downloaded, and no live-data validation is claimed.
+- No D1 writes/import, Worker/Cron/Pages deployment, migration, secret change, paper-engine activation, or exchange order occurred.
+- Next: execute the exact bounded read-only fetch from an environment with outbound BingX connectivity, preserving 1.5-second request-start spacing and fail-stop behavior; then validate count, duplicate timestamps, OHLCV, and missing-minute list. Do not treat skipped CI smoke as success.
