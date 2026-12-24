@@ -34,12 +34,12 @@ export function parseArgs(argv) {
 }
 
 function positiveDecimal(value, field) {
-  if (!(typeof value === "string" || typeof value === "number") || String(value).trim() === "") {
-    throw new TypeError("trade " + field + " is missing");
+  if (typeof value !== "string" || !/^\\d+(?:\\.\\d+)?$/.test(value)) {
+    throw new TypeError("trade " + field + " must be a decimal string");
   }
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) throw new TypeError("trade " + field + " must be finite and positive");
-  return String(value);
+  return value;
 }
 
 export function validateTrades(rows) {
