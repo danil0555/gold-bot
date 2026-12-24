@@ -25,7 +25,7 @@ assert.equal(legacyRunColumns.has("decision_at"), false,
   "legacy D1 schema must be detected without assuming decision_at");
 assert.equal(legacyRunColumns.has("error"), true,
   "legacy D1 retains the required error column used for cooldown and failure audit");
-assert.throws(() => getTableColumns(legacySchemaDb, "collection_runs; DROP TABLE gold_candles"),
+await assert.rejects(() => getTableColumns(legacySchemaDb, "collection_runs; DROP TABLE gold_candles"),
   /invalid D1 table name/);
 
 const cooldownSql = [];
