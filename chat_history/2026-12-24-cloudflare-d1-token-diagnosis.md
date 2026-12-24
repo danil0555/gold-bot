@@ -91,3 +91,13 @@ Do not create another token merely to repeat this test. Do not change the existi
 2. Separately approve applying only the default D1 migrations `0003_contract_specs.sql` and `0004_telegram_alerts.sql` and deploying `gold-scalper-shadow-collector` with its minute Cron.
 3. Keep `optional-paper-ledger/0001_paper_ledger.sql` unapplied and `GOLD_PAPER_ENGINE_ENABLED=false`. Any future paper-ledger setup requires separate approval.
 4. No Pages publish, Telegram Mini App publish, Worker/Cron deployment, D1 writes, paper-engine activation, FadeHost/main production changes or real exchange orders occurred.
+
+
+## 2026-12-24 — Resume audit and Telegram delivery review
+
+- Re-checked current research branch head: `548f1935134037b6b3c97475caa22a0fb83198ca`. No collector source changes followed the successful validation run; latest branch changes are documentation-only.
+- Clarified job-level result for D1 audit [#51655268954](https://github.com/danil0555/gold-bot/actions/runs/51655268954): `audit` job **SUCCESS** including remote migrations and schema SELECT; `telegram-token-preflight` **FAILURE** solely because `GOLD_TELEGRAM_BOT_TOKEN` is missing. The overall workflow is red because these are separate jobs.
+- Verified preview [#51655457788](https://github.com/danil0555/gold-bot/actions/runs/51655457788): build succeeded; publish skipped. Worker deploy and combined Mini App publish runs #51655457794 and #51655457875 were skipped. Cloudflare Workers Builds check for the branch head separately reports failure; no deployment is inferred.
+- Reviewed Telegram sender implementation and tests. Authenticated opt-in uses fresh Telegram initData; outbox is unique per forecast/user; lease-based claims prevent concurrent sends of the same due row; retry/dead-letter and subscription disable paths are covered. Delivery remains at-least-once if a Worker crashes after Telegram accepts a message but before D1 marks it SENT; a retry may duplicate that message.
+- Open PR #338 is documentation-only and remains unmerged. No code, secrets, D1 data/schema, deployment, Pages, FadeHost or trading settings were changed in this resume audit.
+- Next required user-side action: add the existing bot token directly to GitHub Environment `miniapp-worker-production` as `GOLD_TELEGRAM_BOT_TOKEN`; never share it in chat. Then run read-only `getMe` preflight. D1 migrations and Worker/Cron activation still require separate explicit approval.
