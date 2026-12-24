@@ -85,3 +85,17 @@ Sources:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs
 - https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
+
+
+### Public MMR table search — multilingual and current-rule cross-check — 2026-12-24
+
+A further search across BingX English, German, Dutch, Vietnamese and Traditional Chinese public help-center results found the Jan 13 `NCCOGOLD2USDUSDT` and May 19 `GOLD(XAU)` MMR announcements, but no numeric GOLD tier thresholds, MMR percentages or maintenance amounts. The notices provide the formula and direct readers to the maintenance-margin rules page; the prior-values links still do not provide a GOLD table. BingX's generic leverage/margin article confirms the tiered formula but contains no GOLD-specific parameters. The generic TradFi FAQ's “up to 500x” category statement is expressly constrained by position size and margin tier; it is not the maximum leverage for every GOLD position or a historical parameter. Do not substitute generic FAQ maxima or the trading page's unauthenticated/placeholder display for effective-dated contract tiers.
+
+A third-party DeFiLlama snapshot for `bingx:nccogold2usd-usdt` was found, but its Trading Parameters section shows no max leverage and no MMR tier schedule. Its market metrics/fee estimates are not authoritative BingX margin evidence and are not used in risk calculations.
+
+Conclusion unchanged: no verified public numerical GOLD MMR tier/maintenance-amount dataset; liquidation remains NOT_SIMULATED. Sources:
+- https://bingx.com/support/articles/22260528334617
+- https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
+- https://bingxservice.zendesk.com/hc/nl/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
+- https://bingxservice.zendesk.com/hc/nl/articles/16169874822543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-GOLD-XAU-in-Perpetual-Futures-2026-05-19
+- https://defillama.com/rwa/perps/contract/bingx%3Anccogold2usd-usdt
