@@ -34,3 +34,20 @@ https://developers.cloudflare.com/api/builds/workers/methods/migrate-to-previews
 
 ## Safety boundary
 No migration, settings change, Preview creation, deployment, Production promotion, D1 mutation, Cron change, or secret retrieval occurred. PR #337 remains Draft. Do not invoke the irreversible `migrate_to_previews` API as part of diagnosis. The next step is to inspect whether GitHub Actions actually ran; if not, diagnose the workflow trigger/Actions availability using GitHub rather than asking the user to navigate Cloudflare.
+
+
+## Follow-up — why the diagnostic did not run (2026-12-24)
+
+GitHub API inspection confirmed the workflow file is present on feature branch commit `4f5a3f558b0e57f83de06ddc103751c334eb8907`, but no run was created for that commit. The workflow definition itself is valid and active in GitHub's workflow registry, but GitHub's registered workflow URL currently resolves to the default-branch workflow record. Commits made through the connected GitHub integration do not reliably trigger new Actions workflows (GitHub suppresses workflow-triggering events for GITHUB_TOKEN-authenticated writes); this explains why the attempted push-triggered diagnostic did not execute. The earlier expectation that this would run automatically was incorrect.
+
+The repository already has two main-branch manual workflows that were separately authorized in the past: `gold-funding-schedule-evidence.yml` and `gold-historical-trades-probe.yml`. Neither performs Cloudflare account inspection. The diagnostic workflow must be present on the default branch to be manually dispatched reliably. Editing main is outside the current permission boundary; no main-branch files were changed.
+
+Current exact facts:
+- Diagnostic source file is on feature branch: `.github/workflows/cloudflare-preview-diagnostic.yml`.
+- Source commit: `4f5a3f558b0e57f83de06ddc103751c334eb8907`.
+- Docs report commit: `e17e6c8a3ffec6af3f4cd4df8ee1ec2adef35763`.
+- Index commit: `3886eb9ce2f6928964092d90d7a3ea98c6b70752`.
+- No diagnostic run ID, Cloudflare API response, Preview list, or migration state is established.
+- No Cloudflare settings, deployments, D1, or Cron changes occurred.
+
+Next gate: request explicit permission to add this single read-only diagnostic workflow file to `main`, then dispatch it against the isolated feature branch. It must remain GET-only and must not call any migration, create-preview, deployment, or mutation endpoint.
