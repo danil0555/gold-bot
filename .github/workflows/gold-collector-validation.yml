@@ -94,6 +94,7 @@ jobs:
           grep -q "exchange_size" miniapp/gold-collector/src/index.js
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
+          grep -RniE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/ || true
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
