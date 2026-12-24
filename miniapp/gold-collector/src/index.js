@@ -1,5 +1,5 @@
 import { getPaperSnapshot } from "./paper-store.js";
-import { runPaperCycle } from "./paper-cycle.js";
+import { runPaperCycle, runForecastOnlyCycle } from "./paper-cycle.js";
 import { verifyTelegramInitData, subscribeTelegramUser, unsubscribeTelegramUser, deliverTelegramOutbox } from "./telegram-alerts.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
@@ -238,7 +238,7 @@ export default {
   }
 };
 
-export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle) {
+export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle, forecastCycleFn = runForecastOnlyCycle) {
   try {
     await collectFn(env);
   } catch (error) {
@@ -254,15 +254,20 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
     console.error("gold_collection_error", String(error?.message || "unknown").slice(0, 200));
   }
 
-  // Always advance paper-state transitions after a collection attempt. The paper
-  // cycle independently rejects stale quotes, so a failed collection cannot
-  // create a fill or close using an expired book snapshot. Pending-entry expiry
-  // is local state and should not wait for the next successful market poll.
+  // Forecast generation and Telegram delivery are independent from virtual
+  // trade execution. The paper engine remains opt-in and disabled by default.
   if (env.GOLD_RESEARCH_DB) {
     try {
-      await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+      await forecastCycleFn(env.GOLD_RESEARCH_DB, Date.now());
     } catch (error) {
-      console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+      console.error("gold_forecast_cycle_error", String(error?.message || "unknown").slice(0, 200));
+    }
+    if (env.GOLD_PAPER_ENGINE_ENABLED === "true") {
+      try {
+        await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+      } catch (error) {
+        console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+      }
     }
     try {
       const delivery = await deliverTelegramOutbox(env.GOLD_RESEARCH_DB, env.GOLD_TELEGRAM_BOT_TOKEN, Date.now(), 20);
@@ -273,4 +278,4 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
   }
 }
 
-export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle, runForecastOnlyCycle };
