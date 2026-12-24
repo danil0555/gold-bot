@@ -40,19 +40,22 @@ jobs:
           [[ "$code" == "200" ]] || { echo "::error::Preview builds list HTTP $code"; exit 1; }
           echo "Target Preview: feature/gold-scalper-m1-backfill"
           jq -r '.result | sort_by(.created_on // "") | reverse | .[:5][] | "Build UUID: " + (.build_uuid // "n/a") + " | status: " + (.status // "n/a") + " | outcome: " + (.build_outcome // "n/a") + " | commit: " + (.build_trigger_metadata.commit_hash // "n/a") + " | root: " + (.build_trigger_metadata.root_directory // "n/a")' "$tmp/builds.json"
-          build_uuid="$(jq -r '.result | sort_by(.created_on // "") | last | .build_uuid // empty' "$tmp/builds.json")"
-          if [[ -n "$build_uuid" ]]; then
-            code="$(curl_api -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+          latest_uuid="$(jq -r '.result | sort_by(.created_on // "") | last | .build_uuid // empty' "$tmp/builds.json")"
+          success_uuid="$(jq -r '[.result[] | select(.status=="stopped" and .build_outcome=="success")] | sort_by(.created_on // "") | last | .build_uuid // empty' "$tmp/builds.json")"
+          for label_uuid in "latest:$latest_uuid" "last_success:$success_uuid"; do
+            label="${label_uuid%%:*}"
+            build_uuid="${label_uuid#*:}"
+            [[ -n "$build_uuid" ]] || continue
+            code="$(curl_api -o "$tmp/detail-$label.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
             if [[ "$code" == "200" ]]; then
-              jq -r '"Latest build status: " + (.result.status // "n/a"), "Latest build outcome: " + (.result.build_outcome // "n/a"), "Preview URL: " + (.result.preview_url // "not yet available")' "$tmp/detail.json"
+              echo "---- $label build detail ----"
+              jq -r '"Build UUID: " + (.result.build_uuid // "n/a"), "Build status: " + (.result.status // "n/a"), "Build outcome: " + (.result.build_outcome // "n/a"), "Commit: " + (.result.build_trigger_metadata.commit_hash // "n/a"), "Root directory: " + (.result.build_trigger_metadata.root_directory // "n/a"), "Preview URL: " + (.result.preview_url // "not yet available")' "$tmp/detail-$label.json"
             fi
-            code="$(curl_api -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
-            if [[ "$code" == "200" ]]; then
-              echo "---- Latest Preview build log tail ----"
-              jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs.json" | tail -n 100
-            else
-              echo "Latest build logs not available yet (HTTP $code)."
+            if [[ "$label" == "last_success" ]]; then
+              code="$(curl_api -o "$tmp/logs-$label.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
+              if [[ "$code" == "200" ]]; then
+                echo "---- Last successful Preview build log tail ----"
+                jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs-$label.json" | tail -n 80
+              fi
             fi
-          else
-            echo "No Preview build record exists yet."
-          fi
+          done
