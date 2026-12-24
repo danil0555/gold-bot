@@ -409,3 +409,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Migration 0003 creates paper ledger schema and seeds a 100-USDT paper account (10-USDT notional). Migration 0004 adds server forecasts and Telegram outbox independently, but current deployment workflow applies all pending migrations sequentially. Paper engine remains false.
 - A read-only D1 audit workflow exists: `.github/workflows/gold-collector-d1-audit.yml`; it lists remote migration status and schema objects using SELECT only. It has not yet been dispatched. Last known remote migrations 0001/0002 only; re-audit before any write.
 - **Next:** run the read-only D1 audit manually; review exact migration state/schema; design a safe notification-only activation path that does not silently seed or activate the paper ledger. Separate approval remains required for D1 writes, Worker/Cron deployment, Telegram secret and Pages publication.
+
+
+## 2026-12-24 — D1 audit blocked by Cloudflare authorization
+- Manual dispatch button was unavailable because audit workflow exists only on research branch, not default `main`. Kept `main` untouched; audit has a push/path trigger in research branch.
+- Audit run #51647948307 failed before returning migration state: Cloudflare API code 7403 on D1 endpoint. Credential presence passed, but account may be wrong or token may lack D1 Read scope. Schema SELECT skipped; no writes.
+- Next: verify account ID used by `CLOUDFLARE_ACCOUNT_ID` belongs to the account containing `gold-scalper-research`; ensure the API token has D1 Read permission. Never expose token value. Rerun read-only audit only after correcting access.
