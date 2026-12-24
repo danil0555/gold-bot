@@ -513,3 +513,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - User's current Cloudflare token list contains only `gold-bot-d1-migrations`, `gold-bot-preview-diagnostic`, and `Workers Builds - 2026-12-23 16:02`. Do not refer to `gold-bot-github-deploy` as an available token.
 - User authorized all required project work. Assistant cannot modify Cloudflare dashboard/token policy through available connectors; user must edit existing `gold-bot-preview-diagnostic` once. Set Workers Scripts to Edit (legacy permission) or assign Workers product Editor / Individual Worker Editor scoped to `gold-scalper-shadow-collector`. Do not grant broad Admin. Do not create another token or expose any secret.
 - After user confirms permission edit, run the already-approved guarded deployment only after read-only verification that migrations 0003/0004 are already applied. Then verify Worker deployment, /health, and Cron. Never enable paper engine; real trading remains disabled.
+
+
+## 2026-12-25 — Correct remaining GitHub Worker-token secret value
+
+- Permission policy on existing Cloudflare token `gold-bot-preview-diagnostic` is now saved with account-wide Workers Scripts Edit. Cloudflare docs map this legacy permission to Workers Editor at product scope.
+- Retry of failed deploy run #51667726466 attempt 2 still failed on secret upload. Crucially, read-only workflow audit #51669105256 proved GitHub secret `CLOUDFLARE_API_TOKEN` suffix does not match the displayed `gold-bot-preview-diagnostic` token suffix `6a48`; Cloudflare Verify Token API returned HTTP 401. Therefore the GitHub secret contains a different/invalid token value. Do not change permission scope again without further evidence.
+- D1 audit #51668927138 succeeded: no pending migrations; schema inspection was SELECT-only, rows_written=0, changed_db=false. Deploy retry reported no migrations to apply. No further D1 changes.
+- Required next user action (no new token object): Cloudflare Profile > API Tokens > `gold-bot-preview-diagnostic` > three-dot menu > Roll > Confirm. Copy newly displayed value and replace GitHub Environment `miniapp-worker-production` secret `CLOUDFLARE_API_TOKEN` directly. Rolling invalidates old token value but retains permissions. Never paste value in chat. Then rerun read-only token verification; only after it reports active and matching suffix retry the already-approved isolated Worker deploy.
+- No Pages publish, no Cron activation, paper engine false, real trading disabled.
