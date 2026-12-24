@@ -1,5 +1,4 @@
 // Server-side five-minute GOLD shadow cycle. Public market data only; no exchange orders.
-import { enqueueForecastAlert } from "./telegram-alerts.js";
 import {
   getPaperSnapshot,
   recordPaperForecast,
@@ -224,6 +223,52 @@ async function latestRows(db, interval, limit) {
   return (result?.results ?? []).reverse();
 }
 
+export async function runForecastOnlyCycle(db, now = Date.now()) {
+  if (!db) throw new TypeError("D1 binding is required");
+  const [quote, candles, m5, specs] = await Promise.all([
+    db.prepare("SELECT * FROM gold_quotes WHERE symbol = 'NCCOGOLD2USD-USDT' ORDER BY collected_at DESC LIMIT 1").first(),
+    latestRows(db, "1m", 180),
+    latestRows(db, "5m", 60),
+    db.prepare("SELECT * FROM contract_specs WHERE symbol = 'NCCOGOLD2USD-USDT' LIMIT 1").first()
+  ]);
+  const slot = findLatestForecastBoundary(candles, now);
+  if (!slot) return { ok: true, forecastAction: "NOT_BOUNDARY", alertQueued: 0 };
+  const closedM1 = candles.filter(c => Number(c.open_time) + 60_000 <= slot);
+  const closedM5 = m5.filter(c => Number(c.open_time) + 300_000 <= slot);
+  const m5Continuous = closedM5.length >= 2 && closedM5.every((c, i) =>
+    i === 0 || Number(c.open_time) - Number(closedM5[i - 1].open_time) === 300_000
+  );
+  if (closedM1.length < 55 || !m5Continuous ||
+      Number(closedM5.at(-1)?.open_time) !== slot - 300_000) {
+    return { ok: true, forecastAction: "INSUFFICIENT_OR_GAPPED_CANDLES", alertQueued: 0 };
+  }
+  const id = "gold-" + slot;
+  const existing = await db.prepare("SELECT forecast_id FROM gold_forecasts WHERE forecast_id = ?").bind(id).first();
+  if (existing) return { ok: true, forecastAction: "ALREADY_RECORDED", alertQueued: 0 };
+  const forecast = buildPaperForecast(closedM1, slot, quote, specs, now);
+  if (!forecast) return { ok: true, forecastAction: "NO_DIRECTIONAL_FORECAST", alertQueued: 0 };
+  const status = forecast.tradeAllowed ? "SIGNAL" : "OBSERVATION";
+  const statusReason = forecast.tradeAllowed ? null : forecast.noTradeReason;
+  await db.prepare(
+    "INSERT OR IGNORE INTO gold_forecasts (forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(id, forecast.createdAt, forecast.expiresAt, forecast.side, status, statusReason,
+    forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
+    forecast.modelVersion, forecast.score, forecast.sourceM1OpenTime, Number(closedM5.at(-1).open_time),
+    forecast.sourceQuoteObservedAt, JSON.stringify(forecast.payload)).run();
+  const { enqueueForecastAlert } = await import("./telegram-alerts.js");
+  const alertQueued = await enqueueForecastAlert(db, {
+    ...forecast, id, status, statusReason
+  }, now);
+  return {
+    ok: true,
+    forecastAction: status,
+    alertQueued,
+    forecastId: id,
+    side: forecast.side,
+    modelVersion: forecast.modelVersion
+  };
+}
+
 export async function runPaperCycle(db, now = Date.now()) {
   if (!db) throw new TypeError("D1 binding is required");
   const [snapshot, quote, candles, m5, specs] = await Promise.all([
@@ -308,16 +353,7 @@ export async function runPaperCycle(db, now = Date.now()) {
       if (forecast) {
         forecast.sourceM5OpenTime = Number(closedM5.at(-1).open_time);
         await recordPaperForecast(db, forecast);
-        const persisted = await db.prepare("SELECT * FROM paper_forecasts WHERE forecast_id = ?").bind(id).first();
-        const alertQueued = persisted ? await enqueueForecastAlert(db, {
-          id, side: persisted.side, createdAt: Number(persisted.created_at),
-          expiresAt: Number(persisted.expires_at), entryMin: Number(persisted.entry_min),
-          entryMax: Number(persisted.entry_max), takeProfit: Number(persisted.take_profit),
-          stopLoss: Number(persisted.stop_loss), modelVersion: persisted.model_version,
-          payload: JSON.parse(persisted.payload_json || "{}")
-        }, now) : 0;
-        forecastAction = (forecast.tradeAllowed ? "FORECAST_RECORDED" : "NO_TRADE_" + forecast.noTradeReason) +
-          (alertQueued ? "_TELEGRAM_QUEUED" : "");
+        forecastAction = forecast.tradeAllowed ? "FORECAST_RECORDED" : "NO_TRADE_" + forecast.noTradeReason;
       } else forecastAction = "INSUFFICIENT_OR_GAPPED_CANDLES";
     } else forecastAction = "ALREADY_RECORDED";
   }
