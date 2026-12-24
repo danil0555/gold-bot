@@ -77,3 +77,16 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 2. Run the existing data-quality diagnostics on that actual export. Clearly mark run-level decision-time provenance, contract metadata, and full replay as unavailable under the old schema; do not infer them.
 3. Keep the full history-export endpoint blocked until the user separately approves the migration/deployment/token prerequisites. Migration 0003 is coupled to paper-ledger schema/seed, so it is not a harmless hotfix.
 4. Keep paper engine disabled, real orders disabled, and production untouched.
+
+
+## Legacy D1 collector compatibility — 2026-12-24
+- User's latest read-only `collection_runs` aggregation: 807 error runs, 336 success runs; 16,254 candles and 336 quotes were recorded by successful runs; 89 runs include BingX `100410`.
+- Error grouping: 665 failures from attempting to insert absent `contract_specs_seen`; 53 explicit `100410` klines responses; 37 additional `100410` records without full text; 34 in-memory endpoint cooldown skips; 11 invalid/stale book ticker; 5 missing `contract_specs` table; 3 incomplete/gapped M5 candles.
+- This is a mixed failure set, not one root cause. In particular, 665 schema errors explain most failed runs, while BingX rate limits are independent.
+- Updated `src/index.js` to inspect `PRAGMA table_info(collection_runs)` and construct the success-run INSERT from columns actually present. It enforces the base 0001+0002 columns and includes the two optional metadata counters only when available.
+- The scheduled decision-time UPDATE now runs only when `decision_at` exists. This prevents a second legacy-schema failure after collection and preserves decision-time writes on newer schemas.
+- No migration was applied. No Worker deployment was triggered. `GOLD_PAPER_ENGINE_ENABLED` remains exactly false in Wrangler and the runtime opt-in guard is unchanged.
+- Added regression coverage for legacy column detection and unsafe table-name rejection. Collector Validation run 51546336377 on test/code head `e8243279a1c10630d9be07fd651d38f23d04d467` completed SUCCESS: source validation, D1 migration/paper-ledger validation and manual deployment workflow safety validation all passed. Worker Deployment run 51546336405 was SKIPPED.
+- Mini App Validation run 51546336429 was still running at checkpoint; Preview artifact run 51546336440 was pending at checkpoint.
+- BingX official API docs describe `100410` as a rate-limit block with a five-minute cooldown; BingX FAQ advises pausing/reducing requests, checking endpoint-specific quotas, and using queues/caching/WebSocket. The precise quota dimension/root cause for the observed klines errors remains unverified. Do not treat the five-minute cooldown as a root-cause fix.
+- Next: inspect the completed Mini App/preview Actions; then add a dedicated mocked scheduled-collection integration test if needed. Only after code/test review should any deployment be considered, and remote D1/Worker changes remain blocked on separate explicit approval.
