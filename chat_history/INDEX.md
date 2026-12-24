@@ -224,3 +224,6 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-contract-identity.md` — correction to risk-control interpretation: 200x pre-close and 50x macro-event limits are separate triggers, both new-position-only; `XAUT(GOLD)USDT` notice is not joined to GOLD(XAU) contract_id 101773; GOLD(XAU) 24/7 notice retains exceptional suspension caveat.
+
+
+- `chat_history/2026-12-24-gold-scalper-contract-identity.md` — multilingual/public-source MMR search checkpoint: no numerical GOLD tiers or maintenance amounts found; generic 500x TradFi FAQ maximum and third-party DeFiLlama snapshot rejected as contract-specific MMR evidence.
