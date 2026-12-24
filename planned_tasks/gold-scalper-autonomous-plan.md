@@ -376,3 +376,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 1. Wait for Mini App prototype validation #51646130303 to finish and inspect final Chromium/WebKit/smoke-test results.
 2. Do not deploy until the user separately approves remote D1 migrations and the isolated Worker/Cron. Deployment requires the protected GitHub environment secret GOLD_TELEGRAM_BOT_TOKEN.
 3. Keep GOLD_PAPER_ENGINE_ENABLED=false and real orders disabled.
+
+
+## 2026-12-24 — Mini App validation assertion correction
+
+- Run #51646130303 completed with Chromium, mobile WebKit, JavaScript syntax, and the live read-only market proxy smoke test all SUCCESS. The final static/API/security step failed on a stale assertion that incorrectly prohibited the dedicated `gold-paper-api` meta tag.
+- The current GOLD module correctly has two distinct endpoints: `gold-api` for the existing read-only market proxy and `gold-paper-api` for the isolated collector. Updated `.github/workflows/miniapp-validation.yml` to assert both exact endpoint names and URLs instead of rejecting the collector endpoint.
+- Fix commit: `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b`. Exact-head follow-up: collector validation #51646593138 SUCCESS; read-only API validation #51646593176 SUCCESS; Mini App prototype validation #51646584524 still running its browser dependency setup; PR Mini App validation #51646593115 and static preview build #51646593235 also pending at checkpoint.
+- PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, paper-engine activation or real orders. Keep `GOLD_PAPER_ENGINE_ENABLED=false`.
