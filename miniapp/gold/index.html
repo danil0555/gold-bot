@@ -107,9 +107,15 @@
       <div><small>ПРОПУСКИ ДАННЫХ</small><b id="forecast-gaps">0</b></div>
     </div>
     <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
+    <div class="telegram-alert-controls">
+      <button type="button" id="telegram-alert-subscribe" disabled>ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ</button>
+      <button type="button" id="telegram-alert-unsubscribe" disabled>ОТКЛЮЧИТЬ</button>
+      <small id="telegram-alert-status" role="status">Уведомления GOLD будут доступны после подключения серверного Worker и Telegram.</small>
+    </div>
     <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
     <p class="forecast-note">ТЕСТОВЫЙ РЕЖИМ: LONG / SHORT формируются по знаку технического уклона на закрытых 1М свечах каждые 5 минут. Даже слабый уклон может дать направление. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
   </section>
 </main>
-<script type="module" src="gold.js?v=gold-scalper-5"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script type="module" src="gold.js?v=gold-telegram-alerts-1"></script>
 </body></html>
