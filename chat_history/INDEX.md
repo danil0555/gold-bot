@@ -141,3 +141,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - Current funding/contract metadata capture v2 added: historical settled funding + current contract specs + current premiumIndex interval/rate bounds. Direction-specific historical funding remains blocked for nonCryptoCommodity.
 
 - Funding metadata v2 validation: Collector Validation 51567533065 SUCCESS on exact code/docs head; Mini App prototype 51567533063 and read-only API 51567533157 pending at last poll. New v2 live capture not yet run.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live funding metadata v2 artifact 51567820166, actual contract/funding/schedule fields, stale premiumIndex timestamp finding, and new evidence freshness annotations/tests.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — funding snapshot quality gate: 60-second premiumIndex source-age threshold; schedule capture-time vs configuration-update timestamp distinction; contract constraints remain evidence-only.
