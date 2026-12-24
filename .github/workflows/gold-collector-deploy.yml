@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_gold_collector_deploy:
-        description: "Apply the dedicated D1 migrations and deploy the read-only GOLD collector with a 1-minute Cron Trigger"
+        description: "Apply market/Telegram forecast migrations (not the optional paper ledger) and deploy the GOLD notification collector with a 1-minute Cron Trigger"
         type: boolean
         required: true
         default: false
@@ -59,7 +59,7 @@ jobs:
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
           test -n "$GOLD_TELEGRAM_BOT_TOKEN" || { echo "::error::Missing GOLD_TELEGRAM_BOT_TOKEN in miniapp-worker-production environment"; exit 1; }
 
-      - name: Apply isolated D1 migrations
+      - name: Apply market and Telegram notification D1 migrations (paper ledger excluded)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
