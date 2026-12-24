@@ -121,3 +121,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — final Last/Mark offline diagnostics implementation audit, CI corrections and verified success run `51561660137` on PR head `dcadb672afd758ed07913bc62e28593faa8b582f`.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — chronological holdout report v6 with explicit execution-readiness status and financial replay blockers; Collector regression tests passed on `e22a379c8034bd06af35bfd21bedbd1ae9ca7e89`. Repeat Mark Price acquisition separated from routine PR updates.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — financial replay gates: separate Mark Price, executable Bid/Ask/trades, funding, timestamped margin/maintenance/liquidation rules and atomic liquidation accounting.
