@@ -62,8 +62,12 @@ export async function enqueueForecastAlert(db, forecast, now = Date.now()) {
   if (!db || !forecast || !/^gold-\d+$/.test(String(forecast.id)) ||
       !["LONG", "SHORT"].includes(forecast.side)) return 0;
   const reference = safePrice(forecast.payload?.referencePrice);
+  const signalStatus = forecast.status === "SIGNAL"
+    ? "СИГНАЛ · допущен к виртуальной проверке"
+    : "НАБЛЮДЕНИЕ · вход заблокирован: " + String(forecast.statusReason || "условия допуска не выполнены");
   const text = [
     forecast.side === "LONG" ? "🟢 GOLD SCALPER · LONG" : "🔴 GOLD SCALPER · SHORT",
+    signalStatus,
     "Контракт: NCCOGOLD2USD-USDT",
     "Ориентир: " + reference,
     "Входная зона: " + safePrice(forecast.entryMin) + " – " + safePrice(forecast.entryMax),
