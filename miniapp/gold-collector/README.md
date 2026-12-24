@@ -191,3 +191,17 @@ node miniapp/gold-collector/backfill-m1.mjs --from <START_EPOCH_MS> --to <END_EP
 ```
 
 Only after reviewing the printed plan, add `--fetch` to make the bounded public GET requests. The output is a research candidate, not an approved import file and not a substitute for the original D1 export. The downloader has not been run against BingX in this task.
+
+
+## Offline Last Price vs Mark Price diagnostics
+
+`diagnose-last-mark-m1.mjs` compares the two normalized candidate JSON files already produced by the isolated backfill utilities. It is offline: no network requests, D1 access or database writes. It requires identical symbol and UTC range, preserves source metadata and reports coverage, missing timestamps, flat bodies, zero-range Mark bars, repeated unchanged Mark closes and absolute close divergence. It never repairs or filters input rows. The default repeated-close run threshold is five minutes.
+
+```sh
+node miniapp/gold-collector/diagnose-last-mark-m1.mjs \
+  --last gold-m1-7d-20261224.json \
+  --mark gold-mark-m1-7d-20261224.json \
+  --output gold-last-mark-diagnostics.json
+```
+
+The Mark endpoint's observed all-zero volume is explicitly treated as unavailable, not liquidity. LAST_PRICE candles are research inputs, MARK_PRICE is a separate reference/liquidation-price series, and neither is an executable fill. Historical bid/ask or trades, decision-time provenance, fees, funding, contract specifications, maintenance-margin tiers and liquidation/closing-fee rules remain prerequisites for financially meaningful execution replay. Collector Validation runs the offline unit tests; this command does not download the historical artifacts itself.
