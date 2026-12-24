@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: cloudflare-gold-scalper-preview-build
+  cancel-in-progress: false
+
 jobs:
   build-preview:
     runs-on: ubuntu-latest
@@ -18,6 +22,7 @@ jobs:
         env:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        timeout-minutes: 8
         shell: bash
         run: |
           set -euo pipefail
@@ -26,7 +31,8 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           auth=(-H "Authorization: Bearer ${CF_API_TOKEN}")
-          code="$(curl -sS -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" "${auth[@]}")"
+          curl_api() { curl --connect-timeout 10 --max-time 30 -sS "$@"; }
+          code="$(curl_api -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Worker list HTTP $code"; exit 1; }
           tag="$(jq -r '.result[] | select(.id=="gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
           [[ -n "$tag" && "$tag" != null ]] || { echo "::error::Worker missing"; exit 1; }
@@ -53,12 +59,20 @@ jobs:
               echo "Preview build status: ${status:-unknown}"
               echo "Preview build outcome: ${outcome:-unknown}"
               case "${status,,}" in
-                success|complete|completed)
-                  echo "Preview build completed successfully."
-                  break
+                stopped)
+                  if [[ "${outcome,,}" == "success" ]]; then
+                    echo "Preview build completed successfully."
+                    break
+                  fi
+                  echo "::error::Preview build stopped with outcome: ${outcome:-not returned}"
+                  jq -r '.result[] | select(.build_uuid=="'"${build_uuid}"'")' "$tmp/builds.json"
+                  exit 1
                   ;;
-                failed|failure|error|stopped|cancelled|canceled)
-                  echo "::error::Preview build ended unsuccessfully."
+                queued|initializing|running)
+                  ;;
+                *)
+                  echo "::error::Unexpected Preview build status: ${status:-not returned}; outcome: ${outcome:-not returned}"
+                  exit 1
                   ;;
               esac
               if [[ "$attempt" -eq 36 ]]; then echo "::error::Timed out waiting for Preview build"; exit 1; fi
