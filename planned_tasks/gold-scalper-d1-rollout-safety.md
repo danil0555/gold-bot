@@ -59,3 +59,5 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - At checkpoint: preview for exporter commit succeeded (run 51541001298); Collector Validation for test commit 51541035331 was queued; Mini App Validation 51541035322 queued; preview 51541035383 pending; Worker deployment 51541035308 skipped. Await exact-head CI before claiming test success.
 
 - Follow-up CI initially exposed a wrong expected `runQueryFrom` value in the new test (the implementation correctly subtracts the 50-second maximum run duration). Corrected the expected bound and all related SQL parameter assertions in test commit d1adeed094a8089c80cca296ecd0499e7c5babf1. Exact-head Collector Validation run 51541177780 was queued at the last check; wait for its result.
+
+- Corrected test commit `4c3f42b168a57aa0cd5160d98bd96c26c79c9729` passed Collector Validation run 51541288377 (all three jobs/steps successful, including source tests, D1 migration checks and deployment workflow safety checks). Worker Deployment run 51541288375 was SKIPPED. Mini App Validation run 51541288480 and preview artifact run 51541288393 were still in progress at the checkpoint.
