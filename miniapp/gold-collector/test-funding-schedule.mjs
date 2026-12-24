@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseArgs,validateFundingRecord,reconcileFunding,validateScheduleData,fetchEvidence} from "./capture-funding-schedule.mjs";
+import {parseArgs,validateFundingRecord,reconcileFunding,validateScheduleData,validateContractMetadata,validatePremiumIndex,fetchEvidence} from "./capture-funding-schedule.mjs";
 const step=60000, now=Math.floor(Date.now()/step)*step-120000, from=now-24*step,to=now-step;
 assert.deepEqual(parseArgs(["--from",String(from),"--to",String(to),"--output","evidence.json"]),{from,to,output:"evidence.json",fetch:false});
 assert.equal(parseArgs(["--from",String(from),"--to",String(to),"--output","evidence.json","--fetch"]).fetch,true);
@@ -20,6 +20,11 @@ assert.equal(validateScheduleData([schedule]).status,"CONTRACT_RETURNED");
 assert.equal(validateScheduleData([]).status,"CONTRACT_NOT_RETURNED");
 assert.throws(()=>validateScheduleData([{...schedule,sessions:[...schedule.sessions,{startTime:from+9*step,endTime:to,type:"REGULAR"}]}]),/overlapping/);
 assert.throws(()=>validateScheduleData([{...schedule,marketStatus:"unknown"}]),/marketStatus/);
+const contract={symbol:row.symbol,contractId:"gold-test",status:1,size:"1",makerFeeRate:0.0002,takerFeeRate:0.0005,tradeMinQuantity:0.001,tradeMinUSDT:2,currency:"USDT",asset:"GOLD",apiStateOpen:"true",apiStateClose:"true"};
+const premium={symbol:row.symbol,markPrice:"3600.5",indexPrice:"3600.4",lastFundingRate:"0.0001",nextFundingTime:to+4*step,fundingIntervalHours:4,minFundingRate:"-0.001",maxFundingRate:"0.001",updateTime:now};
+assert.equal(validateContractMetadata([contract]).status,1);
+assert.equal(validatePremiumIndex(premium).funding_interval_hours,4);
+assert.throws(()=>validatePremiumIndex({...premium,fundingIntervalHours:3}),/invalid premiumIndex/);
 let calls=0, slept=0;
 const result=await fetchEvidence({from,to,now:()=>now,sleepImpl:async ms=>{slept+=ms;},fetchImpl:async url=>{
  calls++; const u=new URL(url);
@@ -29,13 +34,17 @@ const result=await fetchEvidence({from,to,now:()=>now,sleepImpl:async ms=>{slept
   assert.equal(u.searchParams.get("endTime"),String(to-1));
   return new Response(JSON.stringify({code:0,data:[row]}),{status:200});
  }
- assert.ok(u.pathname.endsWith("/tradingSchedule"));
- assert.equal(u.searchParams.get("symbol"),row.symbol);
- return new Response(JSON.stringify({code:0,data:[schedule]}),{status:200});
+ if(u.pathname.endsWith("/tradingSchedule"))return new Response(JSON.stringify({code:0,data:[schedule]}),{status:200});
+ if(u.pathname.endsWith("/quote/contracts"))return new Response(JSON.stringify({code:0,data:[contract]}),{status:200});
+ assert.ok(u.pathname.endsWith("/premiumIndex"));
+ return new Response(JSON.stringify({code:0,data:premium}),{status:200});
 }});
-assert.equal(calls,2); assert.equal(slept,1000);
+assert.equal(calls,4); assert.equal(slept,3000);
 assert.equal(result.funding.returned,1);
 assert.equal(result.tradingSchedule.status,"CONTRACT_RETURNED");
 assert.ok(result.limitations.some(x=>x.includes("rolling seven-calendar-day")));
+assert.equal(result.schema,"gold-scalper-funding-schedule-evidence-v2");
+assert.equal(result.contractMetadata.contract_id,"gold-test");
+assert.equal(result.currentFundingMetadata.funding_interval_hours,4);
 await assert.rejects(()=>fetchEvidence({from,to,now:()=>now,sleepImpl:async()=>{},fetchImpl:async()=>new Response(JSON.stringify({code:100410,msg:"cooldown"}),{status:200})}),/stopped without retry/);
 process.stdout.write("Funding and trading-schedule evidence tests passed\\n");
