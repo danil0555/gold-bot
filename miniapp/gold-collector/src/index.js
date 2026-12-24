@@ -11,6 +11,11 @@ const MAX_AGE_MS = 3 * 60 * 60 * 1000; // accommodates 26 contiguous 5m candles 
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
 
+// The virtual ledger is opt-in. Applying its schema must never activate the engine by itself.
+export function isPaperEngineEnabled(env) {
+  return env?.GOLD_PAPER_ENGINE_ENABLED === "true";
+}
+
 function response(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extraHeaders } });
 }
@@ -241,29 +246,34 @@ export default {
       // This timestamp is the actual decision boundary: collection and its D1
       // batch have completed, and the engine is about to inspect the persisted data.
       const decisionAt = Date.now();
+      if (isPaperEngineEnabled(env)) {
+        try {
+          const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, decisionAt);
+          const journal = await env.GOLD_RESEARCH_DB.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
+          ).first();
+          if (journal) {
+            await env.GOLD_RESEARCH_DB.prepare(
+              "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            ).bind(crypto.randomUUID(), decisionAt, Date.now(), engine.status,
+              engine.tradeAction ?? null, engine.forecastAction ?? null,
+              engine.dataReason ?? engine.reason ?? null).run();
+          }
+        } catch (error) {
+          const journal = await env.GOLD_RESEARCH_DB.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
+          ).first();
+          if (journal) {
+            await env.GOLD_RESEARCH_DB.prepare(
+              "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, 'error', NULL, NULL, ?)"
+            ).bind(crypto.randomUUID(), decisionAt, Date.now(),
+              String(error?.message || "unknown").slice(0, 200)).run();
+          }
+        }
+      } else {
+        // Keep decision-time audit data flowing while the paper ledger remains inert.
+      }
       try {
-        const engine = await runShadowEngine(env.GOLD_RESEARCH_DB, decisionAt);
-        const journal = await env.GOLD_RESEARCH_DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
-        ).first();
-        if (journal) {
-          await env.GOLD_RESEARCH_DB.prepare(
-            "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, ?, ?, ?, ?)"
-          ).bind(crypto.randomUUID(), decisionAt, Date.now(), engine.status,
-            engine.tradeAction ?? null, engine.forecastAction ?? null,
-            engine.dataReason ?? engine.reason ?? null).run();
-        }
-      } catch (error) {
-        const journal = await env.GOLD_RESEARCH_DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'paper_engine_runs'"
-        ).first();
-        if (journal) {
-          await env.GOLD_RESEARCH_DB.prepare(
-            "INSERT INTO paper_engine_runs (run_id, started_at, completed_at, status, trade_action, forecast_action, data_reason) VALUES (?, ?, ?, 'error', NULL, NULL, ?)"
-          ).bind(crypto.randomUUID(), decisionAt, Date.now(),
-            String(error?.message || "unknown").slice(0, 200)).run();
-        }
-      } finally {
         if (collectionRunId && env.GOLD_RESEARCH_DB) {
           await env.GOLD_RESEARCH_DB.prepare(
             "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
