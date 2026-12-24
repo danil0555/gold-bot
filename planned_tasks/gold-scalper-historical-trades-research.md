@@ -111,3 +111,10 @@ Worker static source/README confirms D1 writes are part of scheduled collection 
 ## 2026-12-24 — exact latest HEAD CI confirmed
 
 All three PR validation workflows completed SUCCESS on exact PR HEAD `ee6c626d500dbf3ce967d52d4b0f843614aeb445`: read-only API `51600341675`, Mini App prototype `51600341692`, collector `51600341815`. PR #337 remains draft/open/unmerged. CI success does not prove deployment. Cloudflare build check `159484487443` remains opaque from public GitHub metadata (build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16` only); dashboard logs inaccessible without account session. No deployment/Cron/D1/secret/paper changes. Manual Historical Trades probe pending.
+
+
+## 2026-12-24 — deployment gate and latest CI checkpoint
+
+On PR HEAD `759e63094bc79210936661d2c2d4c3615bea95ee`: API run `51602511465` SUCCESS; collector run `51602511528` SUCCESS; prototype run `51602511555` IN_PROGRESS at Chromium/WebKit installation. PR remains draft/open/unmerged.
+
+Static review of `.github/workflows/miniapp-worker-deploy.yml` confirms deployment is gated to `research/telegram-mini-app`, manual dispatch requires `confirm_worker_deploy=true` and protected environment `miniapp-worker-production`, and push requires `[publish-approved-miniapp]`. Feature branch docs commits do not deploy the Mini App proxy. No deployment/D1/Cron/secret changes. Cloudflare build `159484487443` still has no public diagnostic beyond build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`; dashboard log access required. Manual Historical Trades probe pending.

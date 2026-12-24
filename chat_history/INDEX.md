@@ -270,3 +270,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact PR HEAD `ee6c626d...` now has all three Actions workflows SUCCESS; Cloudflare build failure remains opaque; no deployment or data mutation.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records exact-head CI success and outstanding manual probe / Cloudflare dashboard diagnosis.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — current HEAD API + collector green, prototype running; deployment workflow gates verified; Cloudflare build root cause unavailable without dashboard logs.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — deployment-gate and latest CI checkpoint; manual probe still pending.

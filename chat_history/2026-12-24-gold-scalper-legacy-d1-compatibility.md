@@ -685,3 +685,12 @@ Historical Trades manual probe remains undispatched and has no live response/art
 Polled Actions after documentation checkpoint `ee6c626d500dbf3ce967d52d4b0f843614aeb445`. All three required PR workflows are SUCCESS on this exact HEAD: read-only API `51600341675`, Mini App prototype `51600341692`, GOLD shadow collector `51600341815`. PR #337 remains draft/open/unmerged. The earlier fully green code validation on `f6e0cb48` and subsequent exact-head validations are now both complete. This establishes automated CI only, not a live Worker deployment or Pages publication.
 
 Cloudflare Workers Build failure `159484487443` remains unclassified: GitHub's public check summary gives only build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`; Cloudflare dashboard build logs require the connected account session, and no Cloudflare connector is available here. Do not retry deployment or alter Worker/Cron/D1. Manual Historical Trades probe remains undispatched. No production, D1, secrets, paper activation, Pages or exchange-order changes.
+
+
+### 2026-12-24 — latest HEAD CI and deployment-gate inspection
+
+On PR HEAD `759e63094bc79210936661d2c2d4c3615bea95ee`, read-only API run `51602511465` SUCCESS and collector run `51602511528` SUCCESS. Prototype run `51602511555` remains IN_PROGRESS; its only active step at last poll was installing Chromium and WebKit. PR #337 remains draft/open/unmerged.
+
+Inspected `.github/workflows/miniapp-worker-deploy.yml` and `miniapp/worker/wrangler.toml`. The Mini App proxy deployment workflow is gated to branch `research/telegram-mini-app`; manual dispatch requires explicit boolean `confirm_worker_deploy=true` and protected GitHub environment `miniapp-worker-production`, while push deployment additionally requires `[publish-approved-miniapp]`. The current PR feature branch is not a deployment target. This confirms no Mini App proxy deployment was triggered by these feature-branch documentation commits. Separate collector Wrangler config still declares per-minute Cron/D1 binding; no deployment or remote D1 operation was performed.
+
+Cloudflare Workers Builds check `159484487443` remains opaque from public GitHub summary; it points to Cloudflare dashboard build `d5489f5e-605b-4f16-aebd-f2a2328b0f16`. No Cloudflare account connector/dashboard logs are available in this session, so root cause cannot be established. Do not retry build/deploy or change settings without authorization. Manual Historical Trades probe remains undispatched. No secrets, production, Pages, paper activation, D1 mutation or exchange orders.
