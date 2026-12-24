@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-24 — GOLD collector migration compatibility fix](2026-12-24-gold-collector-migration-0003.md): identified the exact D1 schema/code mismatch (`collection_runs.contract_specs_seen` and `contract_specs_history_seen` missing from 0001/0002); PR #335 adds migration 0003 and regression assertions. Dedicated Worker tests passed; broad collector validation has an unrelated existing history-export failure, so no merge or deployment yet. D1 authorization remains blocked at error 10000.
+
 - [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
 
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
