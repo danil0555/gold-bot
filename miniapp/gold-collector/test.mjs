@@ -221,7 +221,8 @@ assert.ok(historySql.filter(sql => sql.includes("interval = '5m'")).every(sql =>
 assert.ok(historySql.filter(sql => sql.includes("FROM collection_runs r") && sql.includes("r.decision_at >= ?"))
   .every(sql => sql.includes("r.completed_at < ?")),
   "decision-windowed history queries exclude unfinished collection runs");
-assert.ok(historySql.some(sql => sql.includes("r.decision_at IS NULL") && sql.includes("r.completed_at < ?")),
+assert.ok(historySql.some(sql => sql.startsWith("SELECT COUNT(*) AS count FROM collection_runs WHERE") &&
+  sql.includes("decision_at IS NULL") && sql.includes("completed_at < ?")),
   "history export fails closed when a completed run has no recorded decision timestamp");
 assert.ok(historySql.every(sql => !/paper_(accounts|forecasts|trades|events)/i.test(sql)), "history export never exposes paper ledger tables");
 
