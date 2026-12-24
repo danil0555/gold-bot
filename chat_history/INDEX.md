@@ -1,5 +1,7 @@
 # GOLD SCALPER project history
 
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live D1 error breakdown, backward-compatible collector writes, exact-head Collector CI and BingX rate-limit follow-up.
+
 ## Active implementation plan
 - `planned_tasks/gold-scalper-autonomous-plan.md` — product invariants, server engine rules, historical replay backlog, CI state and deployment gates.
 
@@ -59,3 +61,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — current verified Actions, remaining data-evidence task and strict remote migration/deployment gates.
 
 - `miniapp/gold-collector/READ_ONLY_EXPORT.md` — SELECT-only SQL procedure for exporting the currently approved remote D1 schema; now included on the feature branch for the next real-data diagnostics step.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — backward-compatible collector writes for remote D1 0001+0002 schema, user-observed error classification and Collector Validation SUCCESS.
