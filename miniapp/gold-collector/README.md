@@ -377,3 +377,14 @@ Official sources checked:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingxservice.zendesk.com/hc/en-001/articles/17088838065807-CFD-Margin-Calculation
+
+
+### 2026-12-24: temporary TradFi risk controls and dual-price liquidation evidence
+
+BingX's 2026-09-30 TradFi risk-control notice documents time-dependent restrictions near session boundaries and dynamic maximum-leverage reductions for new positions. The notice says existing positions are unaffected, but its two GOLD(XAU) temporary-leverage tables conflict (200x in one table, 50x in another). This is unresolved publication inconsistency, not a usable numeric parameter. Do not hardcode either value or infer historical activation times.
+
+The current GOLD(XAU)-USDT trading page states that liquidation is triggered only when both Last Price and Mark Price reach the liquidation line. Existing Mark Price touch annotations in the replay are not a liquidation engine: they do not evaluate the combined trigger, tiered maintenance margin, remaining margin, or closing fees. A single-series touch must never be labelled liquidation.
+
+The public API reference lists `GET /openApi/swap/v1/maintMarginRatio`, but only documents a `tiers` array without a usable inner schema. No public numerical GOLD tier/maintenance-amount table was recovered. Do not call authenticated account endpoints or use credentials. Liquidation stays `NOT_SIMULATED` until effective-dated tier values, maintenance amounts, initial margin, close fees, position grandfathering, and the dual-price trigger are represented and tested.
+
+Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT ; https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
