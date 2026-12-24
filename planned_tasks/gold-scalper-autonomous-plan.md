@@ -300,3 +300,7 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Exact-head collector and read-only API checks passed; Mini App browser validation was still running at last check. PR #337 remains Draft/open/unmerged.
 - Next: verify exact-head Chromium/mobile WebKit CI; then manually capture bounded funding/schedule evidence only through an authorized workflow dispatch. Do not infer LONG/SHORT cashflows from a single fundingRate or historical sessions from the current rolling schedule.
 - No D1 writes/migrations, Worker/Cron/Pages deployment, paper engine, production changes or real orders.
+
+
+## Latest checkpoint — 2026-12-24
+PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks green, including Chromium/mobile WebKit and Cloudflare preview build. PR remains Draft/open/unmerged. Continue with bounded manual funding/schedule capture (plan-only; no D1 import), then refresh read-only D1 inventory and immutable exports. Do not treat preview build as production deployment. Funding payer direction, historical trading-session status and effective-dated GOLD MMR tiers remain unresolved. No D1 writes/migrations, Worker/Cron/paper activation, production changes or real orders.
