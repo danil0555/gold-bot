@@ -30,3 +30,14 @@
 
 ## Next action
 - The assistant has no direct Cloudflare dashboard control in this session. Give the user one exact Cloudflare D1 link and a single first action: open the database and confirm that the Console tab is visible. Then guide the preflight query, inspect its result, and only then run migration SQL. Do not claim to have clicked or deployed anything in Cloudflare.
+
+
+## 2026-12-24 continuation — schema mismatch isolated
+- Current feature branch head at start: `43436db308b80cb80143c854def5f53a9f0e6902`.
+- User-reported D1 failure: `collection_runs` has no `contract_specs_seen` column; the remote journal had only `0001_init.sql` and `0002_quotes.sql`.
+- Source inspection confirmed the collector writes two counters: `contract_specs_seen` and `contract_specs_history_seen`. Migration 0001 creates the table without either; migration 0002 adds only `quotes_seen`.
+- Opened PR #335: https://github.com/danil0555/gold-bot/pull/335. It adds migration 0003 for both counters and test assertions. Head SHA `08864f041925bd9aed01274eef7566d4df8fe1c0`.
+- Exact-head check run #51525883136 passed dedicated Worker tests. Check run #51525883031 failed in the pre-existing broader collector test at `test.mjs:231` (`history export fails closed when a completed run has no recorded decision timestamp`), unrelated to migration 0003. Check run #51525883029 was still running browser integration at last poll. No merge.
+- Current deployment preflight run #51328836011 verified token status active, then direct D1 GET failed with error 10000. Migration, deploy and health checks skipped. No claim of Worker deployment or data collection.
+- Official Cloudflare D1 GET API docs specify accepted permissions D1 Metadata Read, D1 Read, D1 Write. User had reported adding D1 Edit in token UI. Confirm permission mapping and account ownership; don't rotate token or repeatedly rerun without new evidence.
+- Next: finish PR #335 checks; separately resolve Cloudflare D1 authorization. Once authorized, inspect remote migration journal. If it contains only 0001 and 0002, apply 0003 exactly once and verify both columns before enabling the collector.
