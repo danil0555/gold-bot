@@ -549,3 +549,14 @@ Liquidation stays `NOT_SIMULATED`.
 
 No new financial parameters are available from the public page. Liquidation remains NOT_SIMULATED.
 Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+
+### 2026-12-24 — MMR table access boundary
+
+- [x] Follow the official GOLD(XAU) “previous values” link; it resolves to the BTC-USDT old-maintenance-margin route, not a GOLD tier archive.
+- [x] Inspect the official public `swap-maintenance-margin` route; static response contains no rendered tier rows.
+- [x] Verify BingX's official margin terms say detailed leverage/margin and funding-history tables require login.
+- [ ] Obtain a current GOLD contract tier snapshot through a user-visible interface export if the user chooses to provide one; do not request credentials or API keys.
+- [ ] Obtain historical effective-dated tier versions independently; a current screenshot/export is insufficient for historical replay.
+
+No numerical parameters were added. Liquidation remains NOT_SIMULATED. Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
