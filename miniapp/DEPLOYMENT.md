@@ -107,3 +107,12 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - The workflow builds from the approved `research/telegram-mini-app` branch and deploys only `_site/` containing the main static Mini App shell and `_site/gold/` module. It explicitly excludes Worker and Collector source, D1, secrets, and runtime databases.
 - No Worker deployment, D1 migration, paper-engine activation, FadeHost/main change, or exchange order is part of this publication.
 - Publication result must be recorded after the Actions run completes; until then, publication is pending verification.
+
+
+## Telegram initData authentication correction — 2026-12-25
+- Root cause of `invalid_or_expired_telegram_init_data` was reversed HMAC secret derivation in the isolated GOLD Collector: the implementation used the bot token as the HMAC key instead of using `WebAppData` as the key and the bot token as the message, per Telegram's official validation specification.
+- Corrected `miniapp/gold-collector/src/telegram-alerts.js`; corrected the unit-test signer and added Telegram's published validation vector with its full user object.
+- Read-only token identity preflight passed for `@ZolotoAnalitiiikBot` in run #51672789967. Collector validation passed in #51672930614.
+- The Worker correction still requires the guarded Collector redeployment. The static Mini App frontend is unchanged; no Pages publication is needed.
+- After deploy, user must opt in again from Telegram. Confirm D1 subscription before describing notifications as active.
+- Paper engine remains false; real orders disabled; no FadeHost/main changes.
