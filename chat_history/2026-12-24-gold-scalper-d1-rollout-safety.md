@@ -76,3 +76,13 @@ Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489
 - Follow-up CI on test commit 06fafe21 exposed a test expectation error only: expected `runQueryFrom` was 120 seconds too early. The implementation uses `runFrom - MAX_COLLECTION_RUN_MS` (50 seconds), which is the intended bound. Corrected the expected value and SQL bindings in test commit d1adeed094a8089c80cca296ecd0499e7c5babf1. Exact-head Collector Validation run 51541177780 was queued at the last check; no pass claimed yet.
 
 - Corrected test commit 4c3f42b168a57aa0cd5160d98bd96c26c79c9729 passed Collector Validation run 51541288377: all steps successful, including collector source tests, D1 migration checks and deploy workflow safety validation. Worker Deployment run 51541288375 was SKIPPED. Mini App Validation 51541288480 and preview artifact 51541288393 were still in progress at the last check.
+
+
+## Final CI confirmation and current checkpoint — 2026-12-24
+- Rechecked the feature branch ref: current HEAD is `f42f7f8181cc84aa4443171221e5c77177f37fc5` (documentation commits after the validated code SHA).
+- Exact code SHA `4c3f42b168a57aa0cd5160d98bd96c26c79c9729`: Collector Validation run 51541288377 — SUCCESS; Mini App Validation run 51541288480 — SUCCESS; read-only Preview artifact run 51541288393 — SUCCESS; protected Worker Deployment run 51541288375 — SKIPPED.
+- The 22-bar M1/M5 warm-up exporter correction and its test assertions are therefore validated by both Collector and Mini App workflows. Preview artifact build succeeded but was not published.
+- Current source review confirms the export endpoint requires the post-0003 contract metadata tables/counters and post-0005 `decision_at`; remote D1 remains on 0001+0002 according to the user's last schema inspection. The endpoint also remains token-gated. No current immutable export has been obtained.
+- Therefore actual chronological holdout/replay is still blocked by remote schema/deployment/token prerequisites and missing exported rows. No trading performance or OOS result is claimed.
+- Next safe path: obtain a read-only raw export of the currently available candle/quote tables for preliminary integrity diagnostics, while treating missing run-level decision timestamps and contract metadata as hard limits; full holdout evaluation must wait for separately approved migration/deployment and export access.
+- No remote D1 migration, Worker deployment, export secret change, paper engine activation, Pages publication or exchange order was performed.
