@@ -127,3 +127,8 @@ PR #337 HEAD `57f690f38caea9cd1c50cf475a024a67b82a6524`: all three PR Actions pa
 Static review confirms the Mark Price backfill is a bounded research-only fetch (up to seven days; the configured sample makes 34 sequential public requests at >=1.5s intervals, no retries, 10s timeout, exclusive artifact output, no D1 writer). It validates the full minute grid and OHLCV envelope. Mark observations remain diagnostic only: no fills, position exits, PnL or liquidation simulation. Funding cashflows remain blocked until GOLD-specific LONG/SHORT settlement semantics are resolved.
 
 Historical Trades manual workflow has not been dispatched; no live artifact exists. Next research step remains one bounded manual probe followed by inspection of its JSON artifact; it cannot establish archive depth or cursor semantics. No deployment, D1 mutation/migration, secrets, paper activation, production or real orders.
+
+
+## 2026-12-24 — Cloudflare build diagnostic gate
+
+On exact PR HEAD `78815c8ff262776b7f3fafdf036cf85e6caca525`, all three GitHub Actions validations are SUCCESS (`51607941207`, `51607941218`, `51607941304`), but Cloudflare check `Workers Builds: gold-scalper-shadow-collector` is FAILED. Build ID `344dc5e6-d01d-4474-a918-2fc9ffe8ba25`; dashboard log URL: https://dash.cloudflare.com/e117f99f700ebcf96c1d1833ac57fe72/workers/services/view/gold-scalper-shadow-collector/production/builds/344dc5e6-d01d-4474-a918-2fc9ffe8ba25. Public check metadata has no error details; root cause unknown. Do not guess or deploy. User must provide the visible build-log error from authenticated Cloudflare dashboard before a targeted fix can be justified.
