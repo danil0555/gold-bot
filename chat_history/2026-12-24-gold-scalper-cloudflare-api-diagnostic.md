@@ -128,3 +128,24 @@ Interpretation: Cloudflare's Preview feature and the requested branch's auto-bui
 Token policy as confirmed by user on the final summary screen: scoped to the single account shown as `Entire Bespalovdanil21@gmail.com's Account account`; permissions include `Workers Builds Configuration: Edit`, `Workers Scripts: Read`, and extra `Workers: Metadata Read`; no expiration; all IPs allowed. Extra Metadata Read was not required by the diagnostic but is read-only.
 
 Important correction: the earlier checkpoint saying token creation was unconfirmed / scope was All accounts is superseded by this successful creation and the user's subsequent final summary. The earlier failed run's 403 is superseded by the successful rerun.
+
+
+## Follow-up diagnostic enhancement: actual Preview build state (2026-12-24)
+
+Official Cloudflare Builds API documentation was checked. The successful diagnostic above proves registration/configuration only; it did not inspect actual build history or return a Preview URL. Cloudflare documents GET endpoints to list builds for a Preview and retrieve a build by UUID (the latter returns `preview_url` once a Preview artifact exists):
+- https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/
+- https://developers.cloudflare.com/api/builds/previews/methods/list-builds/
+- https://developers.cloudflare.com/api/builds/methods/get/
+
+Extended the default-branch diagnostic workflow (read-only only) to:
+1. Resolve the exact Preview ID for `feature/gold-scalper-m1-backfill` from the already-read Preview list.
+2. GET that Preview's build history.
+3. Print each listed build's status, outcome, branch, commit hash and creation timestamp.
+4. GET each build by UUID and print its Preview URL if Cloudflare has produced one.
+
+- Workflow file update commit on `main`: `af5cfdb8bd47ebd9c787af9f3130aad12e57ea38`.
+- No POST/PATCH/PUT/DELETE calls were added; no build is started and no Cloudflare configuration/deployment/data is changed.
+- GitHub connector does not expose a workflow-dispatch operation. The updated workflow therefore needs one manual `Run workflow` dispatch from the same Actions page before the new build-status details can be read.
+- The workflow extension is on `main`; it does not change the GOLD SCALPER feature code or PR #337.
+
+Next step: user manually dispatches the updated diagnostic once; assistant then reads the job logs and determines whether a successful Preview artifact and URL exist for the current branch commit.
