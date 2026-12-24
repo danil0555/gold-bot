@@ -54,6 +54,10 @@ The Mini App reads this server snapshot from the dedicated Worker. Browser-local
 - `0001_init.sql`: market candles and collection runs.
 - `0002_quotes.sql`: quote snapshots.
 - `0003_paper_ledger.sql`: seeded 100 USDT paper account, 10 USDT fixed position notional, forecasts, trades, event journal, current and timestamped contract metadata, and engine-run journal.
+- `0004_history_export_indexes.sql`: read-only history-export indexes.
+- `0005_collection_decision_time.sql`: `collection_runs.decision_at` and its export index.
+
+The current remote D1 database was last inspected by the user and had only migrations 0001 and 0002 applied. Migration 0003 also adds `contract_specs_seen` and `contract_specs_history_seen`, the two columns missing from the observed remote schema. Applying migrations 0003–0005 is a remote schema change and remains blocked on separate explicit approval. The manual deployment workflow applies all pending migrations before deploying the Worker; do not trigger it as a casual CI rerun.
 
 Migration 0003 is present in the repository but has NOT been applied to remote D1. The Worker code has NOT been deliberately deployed with the new paper engine. The approval-gated deployment workflow must remain unused until the code, tests, token permissions and migration plan are reviewed and the user explicitly approves the remote change. Automatic branch builds, if enabled in Cloudflare, do not imply that remote migration 0003 was applied.
 
