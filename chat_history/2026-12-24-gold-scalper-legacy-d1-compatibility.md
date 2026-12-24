@@ -75,3 +75,10 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - Preview artifact [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106) completed SUCCESS; artifact build/upload only, no publication.
 - Guarded Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069) was SKIPPED. These checks do not prove the collector Worker is deployed or currently collecting.
 - Next major evidence blocker remains a preserved export of actual D1 rows. Current remote schema 0001+0002 cannot support the complete decision-time/contract-history holdout pipeline; raw export may still support limited integrity diagnostics, with provenance limitations explicitly reported.
+
+
+## BingX request-path inspection — 2026-12-24
+- Inspected the current feature-branch collector source and Wrangler schedule. One scheduled collection attempts five serial public API requests: contract metadata, trading schedule, M1 klines, M5 klines, and bookTicker. The two klines calls target the same endpoint path with different interval parameters.
+- The client has an in-isolate endpoint cooldown and recognizes BingX code 100410; the scheduled collector additionally persists the failure in `collection_runs` and checks recent persisted 100410 failures before starting a new collection. The persisted guard is a fixed five-minute pause and only recognizes the current `bingx_code_100410:` error prefix.
+- Wrangler cron is every minute. This confirms request shape/cadence in source, not actual deployed invocation count, BingX quota dimension, or current Worker health. The historical error rows cannot identify whether UID, IP, endpoint quota, invalid-request frequency, or overlapping invocations caused the original blocks.
+- No speculative Cron change, endpoint substitution, request parallelization, D1 migration, Worker deployment, secret change, or production action was made. Next evidence step is a preserved read-only export of actual D1 rows; the existing 0001+0002 schema cannot provide run-to-row provenance or contract-spec history needed for a full holdout replay.
