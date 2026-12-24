@@ -430,3 +430,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - PR #197 exact-head CI run #49834098474 is running against 18f1a0ed722d0dab4dc74edd37d054d6ff88811e; do not merge until exact-head CI and code review pass. First run #49833924816 was canceled after the PR branch was updated and is not the final validation.
 - Safety: no main.py, Strategy B, production runtime, DB/schema, dependencies, FadeHost, Telegram, order execution, or trading authorization changes. No production deploy/restart. Strategy B remains REST-authoritative; no source blending or timestamp correction of historical rows.
 - Next gate after PR #197 CI passes: run a fresh 2.5–4.5h capture from the corrected research branch, then replay its new artifact against REST and verify exact timestamps/OHLCV. Keep this research-only; only consider production implications after independent validation.
+
+
+## GOLD collector continuation — 2026-12-24
+- Feature branch checkpoint before migration fix: `43436db308b80cb80143c854def5f53a9f0e6902`.
+- User's D1 error `collection_runs.contract_specs_seen` is explained by schema drift: current collector inserts `contract_specs_seen` and `contract_specs_history_seen`, but migrations 0001/0002 create neither. PR #335 adds migration 0003 and test assertions; head `08864f041925bd9aed01274eef7566d4df8fe1c0`.
+- Dedicated Worker test #51525883136 passed. Broader collector test #51525883031 failed at pre-existing history-export assertion `test.mjs:231`; unrelated to migration. Browser integration #51525883029 was still running at last poll. Do not merge until exact-head checks are fully green.
+- Deployment remains blocked: #51328836011 verified Cloudflare token active, but D1 database GET returned error 10000. No migrations/deploy/health check ran. Official D1 GET docs list D1 Metadata Read, D1 Read, D1 Write as accepted permissions; exact token permission mapping/account scope unresolved.
+- After authorization: inspect remote `d1_migrations`; if only 0001/0002, let Wrangler apply 0003 once, verify both columns, then deploy and confirm first Cron write. No production bot, Strategy A/B, real orders, or FadeHost changes.
