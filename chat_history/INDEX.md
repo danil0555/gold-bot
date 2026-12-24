@@ -227,3 +227,6 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-contract-identity.md` — multilingual/public-source MMR search checkpoint: no numerical GOLD tiers or maintenance amounts found; generic 500x TradFi FAQ maximum and third-party DeFiLlama snapshot rejected as contract-specific MMR evidence.
+
+
+- chat_history/2026-12-24-gold-scalper-contract-identity.md — public unauthenticated GOLD(XAU)-USDT trading-page inspection: dual Last+Mark liquidation rule reconfirmed; visible/indexed margin and price fields are placeholders, no numeric MMR tiers or maintenance amounts exposed. Liquidation remains NOT_SIMULATED.
