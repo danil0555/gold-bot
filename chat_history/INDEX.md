@@ -74,3 +74,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — 2026-12-24 BingX request-path inspection: five sequential public requests per scheduled collection; two klines calls share endpoint path; source has in-isolate and persisted five-minute 100410 cooldowns. No deployment/Cron changes. Actual D1 export remains the next evidence blocker.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added verified request-path findings and the no-speculative-Cron-change gate.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — locked Bid/Ask snapshots are now rejected (`ask <= bid`), with regression coverage and Collector Validation SUCCESS on exact branch HEAD `4fa8b6f`; manual validation trigger added; D1/export/deployment remain gated.
