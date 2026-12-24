@@ -1,4 +1,5 @@
 name: GOLD collector remote D1 audit (read-only)
+# Triggered by a push on the isolated research branch; both Wrangler commands below are read-only.
 
 on:
   push:
