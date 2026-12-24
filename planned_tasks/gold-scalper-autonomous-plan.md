@@ -435,3 +435,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The earlier dedicated `CLOUDFLARE_D1_AUDIT_TOKEN` requirement was abandoned. No new token was created; existing token and GitHub secrets remain unchanged. Do not create another token just to repeat the test.
 - Next: inspect whether the existing token can be edited in place and verify its permission list before requesting any credential change. After explicit approval and minimal D1 Read authorization, rerun the read-only migration/schema audit.
 - No D1 data/schema/migration changes, Worker deployment, Cron activation, paper engine enablement, Pages publication, production bot changes or real orders occurred.
+
+- Cloudflare's current API-token documentation says existing tokens can be edited after creation. Prefer inspecting/editing the existing Account API Token in place and adding only Account → D1 → Read if approved; do not create another token by default. Official reference: https://developers.cloudflare.com/fundamentals/api/get-started/create-token/.
