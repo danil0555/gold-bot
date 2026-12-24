@@ -538,3 +538,14 @@ Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Expl
 - [ ] Obtain authoritative numerical effective-dated GOLD MMR tiers/maintenance amounts via a genuinely public source or a user-visible manual contract-info export (current snapshot only; historical archive still required).
 
 Liquidation stays `NOT_SIMULATED`.
+
+
+### 2026-12-24 — public trading-page inspection
+
+- [x] Inspect unauthenticated GOLD(XAU)-USDT Perpetual page for visible margin parameters.
+- [x] Confirm public page states the dual Last Price + Mark Price liquidation trigger.
+- [x] Record that indexed page content returns placeholders for price/funding and 0X leverage rather than a usable tier schedule; do not treat placeholders as actual values.
+- [ ] Obtain effective-dated numerical GOLD MMR tiers, notional breakpoints and maintenance amounts from a verified contract-specific source.
+
+No new financial parameters are available from the public page. Liquidation remains NOT_SIMULATED.
+Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
