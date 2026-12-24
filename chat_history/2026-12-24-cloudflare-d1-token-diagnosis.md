@@ -24,3 +24,10 @@ Do not create another token merely to repeat this test. Do not change the existi
 - Before any new token or secret action, establish whether the current token can be edited in place and inspect its permissions through Cloudflare's token settings.
 - Once D1 Read authorization is corrected through an explicitly approved credential change, rerun the same read-only migration-list and schema SELECT workflow.
 - Continue to keep migrations 0003/0004, Worker deployment, Cron, paper engine, Pages publication and real orders disabled pending separate explicit approval.
+
+## Cloudflare token edit-in-place option
+- Current Cloudflare documentation states that an API token can be edited after creation (Create API token, step 10). This supports investigating a minimal permission adjustment on the existing token instead of creating another token.
+- Relevant official docs: https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ and https://developers.cloudflare.com/fundamentals/api/reference/permissions/.
+- The current credential identifies itself to Wrangler as an Account API Token. Its Account API Tokens entry should be inspected in the account settings; do not assume the separate user-profile token list is the correct list.
+- Desired minimal scope, if the existing token is editable and the owner approves: Account → D1 → Read, scoped to the account that owns `gold-scalper-research`. Do not add D1 Edit/Write.
+- No UI change has been made. User action is not yet required until the exact existing-token entry and edit controls are confirmed.
