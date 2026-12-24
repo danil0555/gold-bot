@@ -96,6 +96,7 @@ async function sendTelegram(token, chatId, message) {
       const error = new Error("telegram_send_failed");
       error.retryAfter = Number(body?.parameters?.retry_after) || null;
       error.permanent = response.status >= 400 && response.status < 500 && response.status !== 429;
+      error.disableSubscription = response.status === 400 || response.status === 403;
       throw error;
     }
     return true;
@@ -121,7 +122,7 @@ export async function deliverTelegramOutbox(db, token, now = Date.now(), limit =
       const status = permanent ? "DEAD" : "RETRY";
       await db.prepare("UPDATE gold_telegram_outbox SET status = ?, attempts = ?, next_attempt_at = ?, last_error = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY')")
         .bind(status, attempts, now + delay, String(error?.message || "send_failed").slice(0, 120), row.outbox_id).run();
-      if (error?.permanent === true) {
+      if (error?.disableSubscription === true) {
         await db.prepare("UPDATE gold_telegram_subscriptions SET enabled = 0, updated_at = ? WHERE telegram_user_id = ?")
           .bind(now, row.telegram_user_id).run();
       }
