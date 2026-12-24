@@ -69,6 +69,10 @@ export function validateTrades(rows) {
   });
   const ids = normalized.map(x => BigInt(x.id));
   const times = normalized.map(x => x.time);
+  const idMin = ids.reduce((a, b) => a < b ? a : b);
+  const idMax = ids.reduce((a, b) => a > b ? a : b);
+  const minTime = Math.min(...times);
+  const maxTime = Math.max(...times);
   const direction = values => values.every((v, i) => i === 0 || v >= values[i - 1])
     ? "nondecreasing"
     : values.every((v, i) => i === 0 || v <= values[i - 1]) ? "nonincreasing" : "mixed";
@@ -78,9 +82,16 @@ export function validateTrades(rows) {
       count: normalized.length,
       firstId: normalized[0].id,
       lastId: normalized.at(-1).id,
+      minId: idMin.toString(),
+      maxId: idMax.toString(),
+      idSpan: (idMax - idMin + 1n).toString(),
+      idRangeContiguous: idMax - idMin + 1n === BigInt(normalized.length),
       idOrder: direction(ids),
       firstTime: times[0],
       lastTime: times.at(-1),
+      minTime,
+      maxTime,
+      timeSpanMs: maxTime - minTime,
       timeOrder: direction(times),
       duplicateIds: 0
     }
@@ -107,6 +118,7 @@ export async function fetchProbe({ limit = 20, now = () => Date.now(), fetchImpl
     symbol: SYMBOL,
     endpoint: API_URL,
     requestedLimit: limit,
+    returnedMoreThanRequested: checked.observed.count > limit,
     ...checked,
     interpretation: "ONE_PUBLIC_SNAPSHOT_ONLY; NOT_COMPLETE_HISTORY; NOT_EXECUTABLE_FILLS; NO_SLIPPAGE_CALIBRATION"
   };
