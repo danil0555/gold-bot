@@ -122,3 +122,16 @@
 - The GOLD static Pages artifact is built and validated but has not been published; the publish guard remains intact pending separate explicit approval.
 - The main Mini App's personal feed of production bot signals and live bot-process status remain unconnected. The public market data and GOLD research module are separate and do not imply access to FadeHost's private SQLite database. Do not expose personal signals without a separately approved authenticated data relay/API.
 - `GOLD_PAPER_ENGINE_ENABLED=false`; optional paper-ledger migration unapplied; real exchange orders disabled. No FadeHost/main production changes.
+
+
+## 2026-12-25 — Updated Mini App and GOLD SCALPER published
+
+- User explicitly authorized publication in the conversation. Trigger commit: `d70b87b891aa12db76e6025269e7bba8a8de43fb`, message includes the required `[publish-approved-gold-preview]` guard marker.
+- Static publication workflow [#51671430413](https://github.com/danil0555/gold-bot/actions/runs/51671430413) completed with conclusion SUCCESS.
+- Build job passed all steps: checkout approved research branch, verify live GOLD contract and fresh M1 data, assemble only the static Mini App shell and GOLD module, upload Pages artifact.
+- Publish job passed. Deployment log confirms Pages deployment created for SHA `d70b87b891aa12db76e6025269e7bba8a8de43fb`, GitHub reported `Reported success!`, and environment URL was `https://danil0555.github.io/gold-bot/`.
+- Workflow source assembles only `_site/index.html`, `styles.css`, `app.js`, study JSON, and the static `_site/gold/` assets. It explicitly excludes Worker and Collector source. Separate Worker deployment and broad Mini App publication workflow were skipped as expected.
+- The publication is confirmed by GitHub Pages deployment status. Direct network fetch from this execution environment could not resolve external DNS, so browser reachability from the user's iPhone/Telegram has not yet been independently confirmed.
+- Next user action: open the existing Telegram bot menu button for `@ZolotoAnalitiiikBot`, launch the Mini App, enter GOLD SCALPER, and tap `ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ` if alerts are wanted. This opt-in should create the subscription; do not claim notifications are active until the runtime audit shows a subscription/outbox record.
+- Main production bot personal signal feed and process status remain unconnected pending separately reviewed authenticated relay.
+- Safety verified: no Worker redeploy, no D1 migration, no FadeHost/main production changes, `GOLD_PAPER_ENGINE_ENABLED=false`, real exchange orders disabled.
