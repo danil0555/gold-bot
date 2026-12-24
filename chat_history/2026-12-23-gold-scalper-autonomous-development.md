@@ -652,3 +652,14 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - No Worker/Cron deploy, Pages publish, FadeHost/main runtime change, secret mutation, virtual paper-engine activation, or real exchange orders.
 - Forecast algorithm remains research-only and not OOS-validated. Telegram messages explicitly distinguish `SIGNAL` (research filters passed) from `OBSERVATION` (entry blocked), and state that forecasts are not trading recommendations.
 - Next: confirm latest-head CI; audit migration ordering/schema and Telegram API behavior; add tests for outbox retry/duplicate handling; then request explicit user approval for guarded D1+Worker activation and the single Telegram bot-token secret. Keep PR #339 Draft/unmerged until review.
+
+## 2026-12-24 validation refinement — PR #339
+
+- Collector validation initially exposed three defects during incremental implementation; each was corrected and rerun:
+  - Run #51645430070: health handler assumed a non-null Worker env in a unit test. Fixed with optional access.
+  - Run #51645611046: forecast-only test exposed a missing enqueueForecastAlert import. Added the import.
+  - Run #51645768655: outbox success test asserted the wrong SQL parameter position. Corrected the assertion to check the SET clause and actual bind order.
+- Latest collector validation run #51645890107 on the feature branch completed its source tests, forecast-only cycle test, Telegram initData HMAC tests, outbox success/retry/permanent-failure tests, migration assertions, and deployment-workflow syntax/safety checks successfully.
+- Mini App prototype validation run #51645890019 was still running at this checkpoint; Chromium and WebKit/browser checks were pending after dependency installation. Do not claim browser validation passed until its final conclusion is SUCCESS.
+- Current code behavior: Worker Cron runs the isolated server forecast cycle by default; GOLD_PAPER_ENGINE_ENABLED is explicitly false. The forecast-only cycle writes gold_forecasts, not paper_forecasts/paper_trades. Telegram outbox only queues for explicitly enabled subscriptions. Mini App server history polls /api/forecasts; opt-in requires Telegram WebApp initData.
+- No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
