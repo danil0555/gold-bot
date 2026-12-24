@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { parseArgs, validateCandle, reconcileCandles, fetchRange, buildBackfill } from "./backfill-m1.mjs";
 
-const now = 1_800_000_000_000;
+const now = Math.floor(Date.now() / 60_000) * 60_000 - 120_000;
 const minute = 60_000;
 const from = now - 5 * minute;
 const to = now - minute;
