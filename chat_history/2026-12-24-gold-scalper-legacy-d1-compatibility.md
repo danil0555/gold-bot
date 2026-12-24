@@ -44,3 +44,11 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 3. Review the endpoint-specific request cadence and BingX rate-limit headers/messages before changing the collection architecture.
 4. Keep remote D1 migrations, Worker deployment, history-export token configuration and paper engine activation blocked pending separate explicit approval.
 5. Obtain an immutable read-only export of actual candle/quote rows and run data-quality/replay analysis only after safe export path is available.
+
+
+## Follow-up scheduled-handler integration coverage
+- Added a mocked end-to-end scheduled collection test on the legacy D1 schema in `miniapp/gold-collector/test.mjs` (commit `0ba0cab69f34fdfef98338658ad8712a0c2b91d7`). The test mocks the four public BingX data stages (contracts, trading schedule, M1/M5 klines, book ticker) and a D1 binding with only the base 0001+0002 `collection_runs` columns.
+- It asserts that scheduled collection writes a success run using only existing columns, persists the quote, omits the absent contract metadata counters, and skips the `decision_at` update when that column is missing. Paper engine is explicitly false.
+- No exact-head Actions run was returned for commit `0ba0cab69f34fdfef98338658ad8712a0c2b91d7` at the checkpoint. Prior Collector Validation `51546336377` and Mini App Validation `51546336429` are SUCCESS on the earlier code/test commit `e8243279a1c10630d9be07fd651d38f23d04d467`; they do not validate this new integration test.
+- Mini App Validation 51546336429 completed SUCCESS across Chromium, mobile WebKit, Worker syntax, live read-only market proxy smoke test and static/API/security checks. Preview artifact run 51546336440 still had no job result at checkpoint. Worker deployment 51546336405 remained SKIPPED.
+- No remote D1 migration, Worker deployment, secret change, paper activation, Pages publication or exchange order was performed.
