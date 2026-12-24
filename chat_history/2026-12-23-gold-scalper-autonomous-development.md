@@ -679,3 +679,17 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Updated `.github/workflows/miniapp-validation.yml` to require both exact endpoint names and URLs. Commit: `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b`.
 - Exact-head follow-up runs at this checkpoint: collector validation #51646593138 SUCCESS; read-only API validation #51646593176 SUCCESS; Mini App prototype validation #51646584524 was still installing Chromium/WebKit; PR-triggered Mini App validation #51646593115 and static preview build #51646593235 were still running.
 - PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, paper-engine activation, FadeHost/main changes or real exchange orders. `GOLD_PAPER_ENGINE_ENABLED=false` remains mandatory.
+
+
+## 2026-12-24 — PR #339 latest-head CI and migration audit
+
+- Latest PR head at checkpoint: `371674036931a66d2f090976c988e3744c04a175`.
+- Exact-head PR checks completed successfully:
+  - Mini App prototype validation #51646694404 — SUCCESS; Chromium and mobile WebKit passed, JS syntax and static/API/security checks passed. Live market proxy smoke test is skipped on pull_request events; the equivalent push run #51646584524 on the same code commit `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b` passed.
+  - Mini App read-only API validation #51646694398 — SUCCESS.
+  - GOLD shadow collector validation #51646694560 — SUCCESS.
+  - Static preview build #51646694366 — SUCCESS; publish job skipped as expected for Draft PR.
+- Migration directory verified: `0001_init.sql`, `0002_quotes.sql`, `0003_paper_ledger.sql`, `0004_telegram_alerts.sql`. The last known remote D1 state is 0001/0002 only, but this must be rechecked immediately before any apply. Migration 0003 creates virtual ledger schema and seeds one 100-USDT account with 10-USDT position notional. The Worker paper engine remains explicitly disabled; schema/account creation is not the same as engine activation, but it is still a persistent D1 change requiring informed approval. Migration 0004 adds server forecast and Telegram subscription/outbox tables.
+- Deployment workflow is constrained to `research/telegram-mini-app`, with manual dispatch confirmation or the protected marker, and requires Cloudflare account credentials plus protected environment secret `GOLD_TELEGRAM_BOT_TOKEN`. It applies all pending migrations before deploying the dedicated Worker with a one-minute Cron. PR #339 must first be integrated into its base branch; no merge was performed.
+- No D1 migrations, Worker/Cron deploy, Pages publication, Telegram secret provisioning, FadeHost/main changes, paper-engine activation or real orders. PR #339 remains Draft/open/unmerged. Public Mini App remains the previous static release.
+- Next actions require separate explicit user approvals: merge PR; apply 0003/0004 after checking remote state; configure the bot token directly in GitHub Environment; dispatch isolated Worker/Cron deployment and test Telegram opt-in; separately approve Pages publication. Keep `GOLD_PAPER_ENGINE_ENABLED=false` and real orders disabled.
