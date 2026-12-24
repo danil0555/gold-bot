@@ -566,7 +566,7 @@ try {
   const outputPath = join(tempDir, "report.json");
   const inputContent = JSON.stringify({
     m1Candles, m5Candles, quotes, contractSpecsHistory,
-    collectionRuns: runsForQuotes(quotes),
+    collectionRuns: runsForQuotes(quotes), fundingEvidence,
     sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory,
       collectionRuns: runsForQuotes(quotes) })
   });
@@ -598,6 +598,9 @@ try {
     collectionRuns: runsForQuotes(quotes)
   }));
   assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v6");
+  assert.equal(cliReport.fundingEvidence.returned, 2);
+  assert.equal(cliReport.development.fundingResearch.returnedEvents, 1);
+  assert.equal(cliReport.holdout.fundingResearch.returnedEvents, 1);
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
