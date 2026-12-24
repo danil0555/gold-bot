@@ -33,3 +33,11 @@
 - At audit time: 1,952 collection_runs, 1,240 M1 candles, 278 M5 candles, 838 quote snapshots, 6 stored forecasts. Latest M1/quote timestamps were fresh relative to the audit. Since the latest Worker deployment, 1 collection run completed successfully and 0 failed.
 - Historical failures include 665 old writes against a nonexistent `contract_specs_seen` column (last seen before the current deployment) and 103 BingX `100410` rate-limit responses. These are historical totals; the post-deploy sample currently has no failures.
 - Current user action is complete; wait for the next forecast generated after opt-in. Verify outbox/SENT status in a later read-only audit before saying a notification has been delivered.
+
+
+## Forecast-quality audit extension — run #51674480273
+- Extended the read-only D1 audit with a recent-forecast detail query (forecast ID/time, side, status/reason, score and model version); no schema or runtime changes.
+- Audit snapshot at 22:00:47Z: six forecasts in D1, all six status SIGNAL and LONG; absolute composite scores ranged from 0.3338 to 0.5425. This is a short sample only, not a quality or profitability conclusion.
+- Subscription remains enabled (1/1). Outbox remains empty. Latest forecast was created at 21:55Z, before opt-in at 21:55:56Z; at audit time the 22:00Z candle boundary had not yet been collected (latest M1 open was 21:58Z), so no post-opt-in forecast had been evaluated yet.
+- Since the signal-only Worker deployment, collection has 2 successful runs and 0 failures. Latest M1/quote data continued advancing; latest M5 close still 21:50Z at this snapshot.
+- Historical failure totals unchanged; none occurred in the post-deploy sample. Await the next Cron run and five-minute forecast boundary before concluding whether a post-opt-in alert is enqueued.
