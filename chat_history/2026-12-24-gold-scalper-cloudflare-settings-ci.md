@@ -89,3 +89,12 @@ Fresh GitHub read at this checkpoint:
 Safety: no Cloudflare dashboard controls were clicked; no Retry/Redeploy/Save; no Production config or deployment changed; no D1, Cron, Pages, paper-engine, secrets, or exchange orders touched.
 
 Next diagnostic: inspect the Worker Build/Deployments view for a distinct Preview entry tied to `feature/gold-scalper-m1-backfill` / PR #337, or open the Preview build log if Cloudflare exposes it. Keep Production untouched. If no separate Preview item is available, capture the full Deployments list / Preview build status rather than retrying. PR remains Draft until Preview status and the independent historical-trades evidence gate are resolved.
+
+
+### User-provided build-history detail — 2026-12-24
+
+User opened Cloudflare View build history and supplied ten entries. Every entry is explicitly `Wrangler` / `Manually deployed` / `100%`, all about 7 hours old, on the Production branch history: `2a5609d9` (08:42:01 UTC), `b50f48be` (08:41:17), `1092e4fa` (08:38:57), `0882ee46` (08:38:12), `dfce8824` (08:36:55), `bd68217d` (08:36:12), `e717b66d` (08:35:36), `00568038` (08:35:01), `36ecfd0c` (08:34:30), `1537ac71` (08:33:55). No entry identifies a Preview or branch `feature/gold-scalper-m1-backfill`. This is not evidence that a Preview does not exist; Cloudflare documents Previews as distinct from versions/deployments and says they appear under the Worker's Previews selector/section.
+
+Official docs rechecked: https://developers.cloudflare.com/workers/ci-cd/builds/ (build history and Preview URLs); https://developers.cloudflare.com/workers/previews/ (Previews are separate from active deployments); https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ (non-production branch Preview behavior). Cloudflare Blog dashboard description: switch using the breadcrumb next to the Worker name, which defaults to Production, to view Previews.
+
+Next UI check: in the Worker dashboard, tap the environment breadcrumb/dropdown next to the Worker name currently showing Production; inspect whether `feature/gold-scalper-m1-backfill` appears in the Preview list. Do not select or promote any Production version, and do not click Retry/Redeploy/Save. If Preview branch is absent, capture the selector/list and then inspect Build history specifically for branch build events.
