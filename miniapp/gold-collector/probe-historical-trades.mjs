@@ -41,7 +41,6 @@ function positiveDecimal(value, field) {
   if (typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test(value)) {
     throw new TypeError("trade " + field + " must be a decimal string");
   }
-  // Keep exchange decimals as strings: Number() can round, overflow, or underflow.
   if (!/[1-9]/.test(value)) throw new TypeError("trade " + field + " must be positive");
   return value;
 }
@@ -52,18 +51,18 @@ export function validateTrades(rows) {
   const seen = new Set();
   const normalized = rows.map((row, i) => {
     if (!row || typeof row !== "object" || Array.isArray(row)) throw new TypeError("trade row " + i + " must be an object");
-    if (typeof row.id !== "string") throw new TypeError("trade id must be a decimal integer string");
-    const id = row.id;
-    if (id.length === 0 || [...id].some(ch => ch < "0" || ch > "9")) throw new TypeError("trade id must be a decimal integer string");
-    if (seen.has(id)) throw new TypeError("duplicate trade id: " + id);
-    seen.add(id);
+    if (typeof row.id !== "string" || row.id.length === 0 || [...row.id].some(ch => ch < "0" || ch > "9")) {
+      throw new TypeError("trade id must be a decimal integer string");
+    }
+    if (seen.has(row.id)) throw new TypeError("duplicate trade id: " + row.id);
+    seen.add(row.id);
     const time = Number(row.time);
     if (!Number.isSafeInteger(time) || time <= 0 || time < 1_000_000_000_000) {
       throw new TypeError("trade time must be a Unix millisecond timestamp");
     }
     if (typeof row.isBuyerMaker !== "boolean") throw new TypeError("isBuyerMaker must be boolean");
     return {
-      id,
+      id: row.id,
       price: positiveDecimal(row.price, "price"),
       qty: positiveDecimal(row.qty, "qty"),
       quoteQty: positiveDecimal(row.quoteQty, "quoteQty"),
@@ -105,9 +104,6 @@ export function validateTrades(rows) {
 export async function fetchProbe({ limit = 20, fromId = null, now = () => Date.now(), fetchImpl = fetch } = {}) {
   const timestamp = now();
   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new TypeError("invalid current timestamp");
-  if (fromId !== null && (typeof fromId !== "string" || !/^\d+$/.test(fromId) || !/[1-9]/.test(fromId))) {
-    throw new TypeError("fromId must be a positive decimal integer string");
-  }
   const url = new URL(API_URL);
   url.searchParams.set("symbol", SYMBOL);
   url.searchParams.set("timestamp", String(timestamp));
@@ -126,6 +122,7 @@ export async function fetchProbe({ limit = 20, fromId = null, now = () => Date.n
     symbol: SYMBOL,
     endpoint: API_URL,
     requestedLimit: limit,
+    fromId,
     returnedMoreThanRequested: checked.observed.count > limit,
     ...checked,
     interpretation: "ONE_PUBLIC_SNAPSHOT_ONLY; NOT_COMPLETE_HISTORY; NOT_EXECUTABLE_FILLS; NO_SLIPPAGE_CALIBRATION"
@@ -137,7 +134,7 @@ async function main() {
   try { args = parseArgs(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = 2; return; }
   if (args.help) {
-    console.log("Plan-only by default. Use --fetch for one public read-only request. --limit 1..20; --output plain-file-name.");
+    console.log("Plan-only by default. Use --fetch for one public read-only request. --limit 1..20; --from-id positive integer; --output plain-file-name.");
     return;
   }
   console.log(JSON.stringify({ mode: args.fetch ? "FETCH" : "PLAN_ONLY", symbol: SYMBOL, limit: args.limit, fromId: args.fromId, output: args.output }));
