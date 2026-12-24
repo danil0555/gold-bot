@@ -273,12 +273,10 @@ export default {
       } else {
         // Keep decision-time audit data flowing while the paper ledger remains inert.
       }
-      try {
-        if (collectionRunId && env.GOLD_RESEARCH_DB) {
-          await env.GOLD_RESEARCH_DB.prepare(
-            "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
-          ).bind(decisionAt, collectionRunId).run();
-        }
+      if (collectionRunId && env.GOLD_RESEARCH_DB) {
+        await env.GOLD_RESEARCH_DB.prepare(
+          "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
+        ).bind(decisionAt, collectionRunId).run();
       }
     })());
   }
