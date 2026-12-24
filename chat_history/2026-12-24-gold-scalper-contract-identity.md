@@ -106,3 +106,12 @@ Conclusion unchanged: no verified public numerical GOLD MMR tier/maintenance-amo
 Inspected the public BingX GOLD(XAU)-USDT Perpetual trading page without logging in or accessing account APIs. The indexed/public page confirms the instrument label and explicitly states that liquidation requires both Last Price and Mark Price to reach the liquidation line. However, the publicly rendered/indexed content exposes market values as placeholders (for example Mark/Index Price and funding shown as “--”, maximum leverage as “0X”); it does not expose a usable MMR tier table, notional breakpoints or maintenance amounts. These placeholders are not contract parameters and must not be interpreted as zero leverage or zero risk. No tier values can be extracted from this page snapshot. The result does not change the existing NOT_SIMULATED liquidation gate.
 
 Official page: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+
+### Official margin-table access boundary — 2026-12-24
+
+A second official route audit established why the public MMR values remain unavailable. BingX's official 2020 Perpetual Futures Margin Trading Terms article explicitly says users must log in to view the detailed leverage/margin and funding-rate-history tables. The current public “Leverage and Margin” link resolves to a client-rendered `tradeInfo/swap-trade-info?type=swap-maintenance-margin` page whose static public response contains no rendered tier rows. The May 19 GOLD(XAU) MMR notice's “previous values” link was followed directly and resolves specifically to the BTC-USDT old-maintenance-margin route, not a GOLD route. This confirms that the public notice does not provide an unauthenticated GOLD history table.
+
+This does not justify using login-only account data or authenticated endpoints. No account session, API key, or private endpoint was accessed. A user-visible manual export/screenshot from the ordinary BingX interface could provide a current snapshot, but it would not by itself recover historical effective-dated tier versions. Until both current and historical contract-specific tier data are evidenced, keep liquidation NOT_SIMULATED.
+
+Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT ; https://bingxservice.zendesk.com/hc/en-001/articles/16169874822543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-GOLD-XAU-in-Perpetual-Futures-2026-05-19
