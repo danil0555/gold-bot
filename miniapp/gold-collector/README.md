@@ -283,3 +283,13 @@ Example normalized dataset shape (include the complete captured evidence object,
 ```
 
 The example is structural only; epoch values and funding rows must come from the original verified evidence artifact.
+
+
+ 
+### Historical Mark Price in holdout replay (v8)
+
+The normalized dataset may optionally include the complete `markPriceEvidence` object emitted by `backfill-mark-m1.mjs` (`gold-scalper-mark-m1-backfill-candidate-v1`). The holdout builder verifies the exact GOLD symbol, 1m interval, `MARK_PRICE` designation, generated timestamp, half-open range, declared counts, zero missing timestamps, every OHLC envelope, unique timestamps, and a complete consecutive minute grid covering the full replay decision window.
+
+Mark candles are partitioned at the holdout boundary and passed to each independent replay. Each open trade receives separate `markPriceObservations` with OHLC, full-minute vs partial-boundary classification, and whether Mark OHLC touched the trade's TP/SL reference levels. These flags are diagnostic only: a Mark Price touch never creates an executable fill, closes a position, changes PnL/balance, or asserts liquidation. The report's `markPriceResearch` section explicitly leaves liquidation unmodeled until historical margin tiers/maintenance amounts, fees and dual-price Mark/Last trigger rules are available.
+
+Mark Price volume is retained as source data only. The known BingX Mark Price endpoint returned zero volume throughout the sampled archive; it must not be used as trade volume or liquidity. Last Price candles and Bid/Ask quote snapshots remain separate and continue to determine replay execution. The evidence manifest binds the report to the exact candidate range and source endpoint; the CLI's input SHA-256 covers the complete embedded archive.
