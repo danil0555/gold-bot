@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyTelegramInitData } from "../src/telegram-alerts.js";
+import { verifyTelegramInitData, deliverTelegramOutbox } from "../src/telegram-alerts.js";
 
 async function signedInitData(botToken, fields) {
   const enc = new TextEncoder();
@@ -37,7 +37,6 @@ test("rejects expired, future and duplicate-key initData", async () => {
   assert.equal(await verifyTelegramInitData(good+"&auth_date="+Math.floor(now/1000),token,now),null);
 });
 
-import { deliverTelegramOutbox } from "../src/telegram-alerts.js";
 
 function fakeOutboxDb(rows) {
   const updates=[];
