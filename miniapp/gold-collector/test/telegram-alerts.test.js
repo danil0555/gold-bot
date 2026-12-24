@@ -10,7 +10,7 @@ async function signedInitData(botToken, fields) {
   };
   const hex = bytes => [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
   const secret = await hmac(enc.encode(botToken), "WebAppData");
-  const check = Object.entries(fields).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
+  const check = Object.entries(fields).sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0).map(([k,v])=>k+"="+v).join("\n");
   const hash = hex(await hmac(secret, check));
   const params = new URLSearchParams({...fields,hash});
   return params.toString();
