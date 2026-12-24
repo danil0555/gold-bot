@@ -92,8 +92,12 @@ jobs:
           grep -q "ADD COLUMN exchange_size REAL" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
           grep -q "UPDATE contract_specs SET exchange_size = contract_size, contract_size = 1.0" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
           grep -q "exchange_size" miniapp/gold-collector/src/index.js
+          echo 'RUNNING paper schema test'
           python3 miniapp/gold-collector/test-paper-schema.py
+          echo 'PAPER_SCHEMA_TEST_OK'
+          echo 'RUNNING D1 upgrade preflight'
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
+          echo 'D1_PREFLIGHT_TEST_OK'
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
