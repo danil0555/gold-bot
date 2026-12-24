@@ -2,6 +2,10 @@ name = "gold-scalper-shadow-collector"
 main = "src/index.js"
 compatibility_date = "2026-12-18"
 
+[vars]
+# Schema deployment must never activate the experimental virtual trading cycle.
+GOLD_PAPER_ENGINE_ENABLED = "false"
+
 [triggers]
 crons = ["* * * * *"]
 
