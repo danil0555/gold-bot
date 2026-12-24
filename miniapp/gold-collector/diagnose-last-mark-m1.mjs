@@ -69,7 +69,7 @@ export function diagnoseSeries(lastCandidate, markCandidate, { unchangedRunMinut
     } else rows.push({ open_time: t, last_close: l?.close ?? null, mark_close: m?.close ?? null,
       abs_close_diff: null, abs_close_diff_pct: null, flags });
   }
-  const count = flag => rows.filter(r => r.flags.includes(flag)).length;
+  let runStart = -1;\n  for (let i = 0; i <= rows.length; i++) {\n    if (i < rows.length && rows[i].flags.includes("MARK_CLOSE_UNCHANGED")) { if (runStart < 0) runStart = i - 1; }\n    else if (runStart >= 0) {\n      if (i - runStart >= unchangedRunMinutes) for (let j = Math.max(0, runStart); j < i; j++) rows[j].flags.push("MARK_UNCHANGED_CLOSE_RUN");\n      runStart = -1;\n    }\n  }\n  const count = flag => rows.filter(r => r.flags.includes(flag)).length;
   const matched = rows.filter(r => r.flags.includes("MATCHED")).map(r => r.abs_close_diff_pct).sort((a,b)=>a-b);
   const median = values => values.length ? (values.length % 2 ? values[(values.length-1)/2] : (values[values.length/2-1]+values[values.length/2])/2) : null;
   const maxFlatRun = (() => {
@@ -91,7 +91,7 @@ export function diagnoseSeries(lastCandidate, markCandidate, { unchangedRunMinut
       expected, lastRows: last.byTime.size, markRows: mark.byTime.size,
       lastMissing: count("LAST_MISSING"), markMissing: count("MARK_MISSING"),
       matched: count("MATCHED"), lastFlatBody: count("LAST_FLAT_BODY"),
-      markFlatBody: count("MARK_FLAT_BODY"), markZeroRange: count("MARK_ZERO_RANGE")
+      markFlatBody: count("MARK_FLAT_BODY"), markZeroRange: count("MARK_ZERO_RANGE"),\n      markUnchangedClose: count("MARK_CLOSE_UNCHANGED"), markUnchangedCloseRun: count("MARK_UNCHANGED_CLOSE_RUN")
     },
     markPriceDiagnostics: {
       allReturnedVolumeValuesZero: allMarkVolumeZero,
