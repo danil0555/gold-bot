@@ -33,6 +33,12 @@ jobs:
         run: |
           node --check miniapp/gold-collector/probe-historical-trades.mjs
           node miniapp/gold-collector/test-probe-historical-trades.mjs
+          node --check miniapp/gold-collector/probe-trade-websocket.mjs
+          node miniapp/gold-collector/test-probe-trade-websocket.mjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-trade-websocket-probe.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-trade-websocket-probe.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-trade-websocket-probe.yml
+          grep -q "research/gold-scalper-trade-websocket-probe-once.trigger" .github/workflows/gold-trade-websocket-probe.yml
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-historical-trades-probe.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-historical-trades-probe.yml
           grep -q "push:" .github/workflows/gold-historical-trades-probe.yml

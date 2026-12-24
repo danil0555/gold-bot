@@ -430,3 +430,8 @@ BingX documents a public USDⓢ-M Historical Trades endpoint (`GET /openApi/swap
 ### 28-day LAST/MARK M1 research backfill
 
 `backfill-m1-pair-28d.mjs` composes the existing validated Last Price and Mark Price fetchers for a bounded maximum 28-day UTC minute range. It preserves the existing 300-bar pages, no-retry behavior, closed-minute checks, 1.5-second request spacing, immutable output, exact timestamp reconciliation and Last/Mark diagnostics. It performs public GET requests only and never writes to D1 or a database. The dedicated workflow is separately bounded to the 2026-11-26 09:16Z–2026-12-24 09:16Z sample, validates 40,320 exact rows per series, and stores an immutable Actions artifact. Mark candles remain reference prices, not executable fills or liquidity.
+
+
+### Public trade WebSocket probe
+
+`probe-trade-websocket.mjs` makes a short unauthenticated subscription to the public `NCCOGOLD2USD-USDT@trade` channel (5–30 seconds, default 15 seconds). It validates the trade ID, timestamp, price, quantity and buyer-maker flag, records a small immutable sample and summary, and never writes to D1 or places orders. A successful short subscription proves only that the public channel is reachable and emits the observed schema; it does not prove continuous capture or historical completeness.

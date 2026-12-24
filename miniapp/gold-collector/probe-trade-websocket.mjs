@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const ENDPOINT = "wss://open-api-swap.bingx.com/swap-market";
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
@@ -26,10 +26,10 @@ function parseArgs(argv) {
   return { durationMs, output };
 }
 
-async function decodeFrame(data) {
+async export async function decodeFrame(data) {
   let raw;
   if (typeof data === "string") raw = Buffer.from(data, "utf8");
-  else if (data instanceof ArrayBuffer) raw = Buffer.from(data);
+  else if (data instanceof ArrayBuffer) raw = Buffer.from(data);\n  else if (typeof Blob === "function" && data instanceof Blob) raw = Buffer.from(await data.arrayBuffer());
   else if (ArrayBuffer.isView(data)) raw = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   else if (data && typeof data.arrayBuffer === "function") raw = Buffer.from(await data.arrayBuffer());
   else throw new TypeError("unsupported WebSocket frame type: " + Object.prototype.toString.call(data));
@@ -37,7 +37,7 @@ async function decodeFrame(data) {
   return raw.toString("utf8").trim();
 }
 
-function summarize(trades) {
+export function summarize(trades) {
   const ids = trades.map(x => BigInt(x.id));
   const times = trades.map(x => x.time);
   const direction = values => values.every((v, i) => i === 0 || v >= values[i - 1])
