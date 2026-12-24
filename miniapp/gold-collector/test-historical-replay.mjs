@@ -238,4 +238,4 @@ const noFunding = replayShadowHistory({
   contractSpecsHistory: [specs], collectionRuns: [run1]
 });
 assert.equal(noFunding.fundingResearch.returnedEvents, 0);
-\nconsole.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, SL-first ambiguous bar with conservative executable quote bound, fees/slippage, lifecycle updates and fail-closed fee metadata.");
+console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, SL-first ambiguous bar with conservative executable quote bound, fees/slippage, lifecycle updates and fail-closed fee metadata.");
