@@ -312,3 +312,6 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — GET-only run [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004) confirms Preview root directory `/` vs Wrangler config at `miniapp/gold-collector`. Added guarded single-Preview PATCH/read-back workflow on main, commit `13ce6352958d7f377c5e25b403b70c69a83e3343`, blob `5ecb4dbcd84e948639e56f76b45fa98490ffccdf`. User authorized the change; manual workflow dispatch still required. No Cloudflare mutation has yet run; no Production/base-config/other Preview/deployment changes.
+
+
+- Latest Cloudflare Preview status (2026-12-24): run [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210) SUCCESS applied and GET-verified only the target Preview root directory as `miniapp/gold-collector`; deploy command unchanged. This supersedes prior “not yet applied” notes. Next: trigger one Preview-specific build for `feature/gold-scalper-m1-backfill` and inspect URL/logs; no Production build or promotion.

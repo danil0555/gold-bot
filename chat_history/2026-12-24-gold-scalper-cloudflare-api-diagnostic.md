@@ -236,23 +236,12 @@ Likely correction: set the Cloudflare Preview root directory to `miniapp/gold-co
 Next gate: obtain explicit user approval to change only the Preview root directory to `miniapp/gold-collector`; then apply the narrow setting update and verify via GET. Do not alter Production settings or deploy/start a build without separate authorization.
 
 
-## Preview-only root-directory correction prepared — 2026-12-24
+## Preview-only root-directory correction — 2026-12-24 (supersedes preparation note)
 
-User explicitly granted broad permission to continue and make the required changes. Latest diagnostic run [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004), job `159573627449`, completed SUCCESS. Its logs establish:
-- Worker `gold-scalper-shadow-collector` found; Preview builds enabled; legacy migration not offered.
-- Preview branch `feature/gold-scalper-m1-backfill` is registered with `auto-build=true`.
-- Base Preview root directory is `/`; deploy command is `npx wrangler preview`.
-- Latest build at snapshot was `3d8a0378-0f35-45ef-b543-73e8b9f9e5c6`, commit `24c19b8b6e8819198072d983a8131d103be1f7d3`, status `running`. Its eventual result was not established in this run.
-- Failed build logs reproduce the missing `previews` block error. The config exists in `miniapp/gold-collector/wrangler.toml`NaN`settings.root_directory`; the endpoint is scoped to a single Preview. Source: https://developers.cloudflare.com/api/builds/previews/methods/edit/ .
+User explicitly authorized the Cloudflare Preview-only correction and continuation. The preceding GET-only diagnostic run [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004) established that the Preview root directory was `/` while the Wrangler config is located at `miniapp/gold-collector/wrangler.toml`; the failed build logs reported that Wrangler could not find a `[previews]` block.
 
-Added a guarded one-time workflow on `main`:
-- File: `.github/workflows/cloudflare-preview-root-fix.yml`
-- Commit: `13ce6352958d7f377c5e25b403b70c69a83e3343`
-- Blob SHA after read-back: `5ecb4dbcd84e948639e56f76b45fa98490ffccdf`
-- Link: https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-root-fix.yml
+Added guarded workflow `.github/workflows/cloudflare-preview-root-fix.yml` on `main`: commit `13ce6352958d7f377c5e25b403b70c69a83e3343`, blob `5ecb4dbcd84e948639e56f76b45fa98490ffccdf`. GitHub Actions run [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210), job `159576510133`, completed SUCCESS. Cloudflare API PATCH changed only the Preview for branch `feature/gold-scalper-m1-backfill`; subsequent GET verified `settings.root_directory=miniapp/gold-collector` and unchanged `deploy_command=npx wrangler preview`. Logs explicitly confirm Production settings, Preview base config, other Previews, and deployments were not modified.
 
-The workflow resolves only the Preview for `feature/gold-scalper-m1-backfill`, verifies the branch, current root directory (`/` or already-correct path), and deploy command (`npx wrangler preview`), then PATCHes only that Preview's `settings.root_directory` to `miniapp/gold-collector` and GETs the same Preview to verify. It does not update `previews_base_config`, Production settings, other Preview branches, build commands, deploy command, Preview registration, or any deployment. It does not start/retry a build. If the safety checks do not match, it fails closed without mutation.
+Cloudflare documentation confirms that build settings take effect on the next build and documents the single-Preview build endpoint: POST `/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}/builds`. A successful Preview build produces/updates a Preview URL and does not promote Production. Sources: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/api/builds/previews/methods/create-build/ .
 
-The workflow file was read back from `main` and verified. GitHub connector has no workflow-dispatch operation; it still needs one manual dispatch. No Cloudflare PATCH has yet been executed. After the run, inspect job logs; if the PATCH/read-back succeeds, separately inspect the next Preview build outcome and URL. Do not merge PR #337 or promote Production as part of this step.
-
-PR #337 remains open and Draft; latest observed head `96fdd57d6207288e7a6736ca5d3c0718f60bd456`, base `feature/gold-scalper-module`. No production/D1/Cron/paper-engine/exchange-order changes.
+Next step: trigger exactly one Preview build for branch `feature/gold-scalper-m1-backfill` after the root-directory fix, then poll its build UUID/status/logs and capture Preview URL. Use only the Preview-specific build endpoint; do not call production build/retry endpoints. No Preview build has yet been triggered after the fix as of this note. PR #337 remains Draft/open/unmerged. No Production, D1, Cron, paper-engine, or exchange-order changes.
