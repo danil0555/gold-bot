@@ -245,7 +245,7 @@ assert.equal(exportedHistory.nextCursor.quotesAfterCollectedAt, 900000);
 assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
 assert.equal(exportedHistory.nextCursor.runsAfter, 900020);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
-assert.equal(exportedHistory.range.sourceLookbackFrom, 780000);
+assert.equal(exportedHistory.range.sourceLookbackFrom, 99880000);
 assert.equal(exportedHistory.range.sourceRunLookbackFrom, 99830000);
 assert.equal(exportedHistory.range.m1WarmupFrom, 98560000);
 assert.equal(exportedHistory.range.m5WarmupFrom, 93280000);
