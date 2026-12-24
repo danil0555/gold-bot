@@ -451,3 +451,10 @@ Final v7 exact-head verification: report version bump and test expectation were 
 - Tests added for Mark observations, invalid OHLC, duplicate timestamps, complete evidence manifest, split partitioning, CLI file-in/file-out, incomplete grid and insufficient range coverage.
 - No D1 writes, production deploy, Worker/Cron/Pages deployment, paper engine activation, secret changes or exchange orders.
 - CI for exact current head is pending; do not claim green until the Collector Validation run on the final head completes.
+
+
+ 
+Mark Price replay CI correction and validation:
+- Initial Collector Validation [51570688162](https://github.com/danil0555/gold-bot/actions/runs/51570688162) failed only because the negative test's declared row count did not match its range, so it failed at the earlier count-integrity guard instead of the intended consecutive-grid assertion. Production validation behavior was correct; the test fixture was changed to keep row count/range consistent while placing one candle outside the grid.
+- Corrected exact-code Collector Validation [51570791191](https://github.com/danil0555/gold-bot/actions/runs/51570791191) SUCCESS on code head `6b71d3bb53f672d096c706a25ac21a841a5139a3`; source/replay tests, D1 migration/preflight, and deployment workflow safety gates all passed.
+- Mini App prototype [51570791184](https://github.com/danil0555/gold-bot/actions/runs/51570791184) remained in Chromium/WebKit installation at last poll; browser result not yet known.
