@@ -226,3 +226,18 @@ node miniapp/gold-collector/capture-funding-schedule.mjs \
 ```
 
 Append `--fetch` only after reviewing the range. Funding events may be sparse or absent; do not treat an empty result as zero funding without confirming contract support and API semantics. The schedule endpoint's seven-day rolling UTC+08:00 window must be interpreted using its returned timestamps, not the funding query range. No live funding/schedule fetch has been run as part of implementation.
+
+### Funding and contract evidence capture
+
+`capture-funding-schedule.mjs` is a bounded, manual research collector. It fetches four public endpoints sequentially with at least one second between request starts: historical settled funding events, the current seven-calendar-day trading schedule, current contract metadata, and the current premiumIndex funding snapshot. Default mode is plan-only; `--fetch` is required for public requests. It has no database writer/import path and fails closed without automatic retries.
+
+The historical funding endpoint returns one `fundingRate` and associated `markPrice` per settled event. It does not expose separate historical LONG and SHORT rates or account-level realized cashflows. The current premiumIndex endpoint additionally exposes current `fundingIntervalHours`, `minFundingRate`, `maxFundingRate`, `lastFundingRate` and `nextFundingTime`; these are current snapshots, not historical parameter series. The contract metadata endpoint captures current status, sizing, precision, fee and API open/close fields. Do not backfill today's contract metadata into past replay intervals.
+
+BingX's Fee Schedule explicitly states that Global Indices, Forex, Commodities and other non-Crypto markets can have different funding values for long and short orders. Since GOLD is identified as `nonCryptoCommodity`, do not apply the generic crypto perpetual sign convention to this contract's single historical `fundingRate` value. Direction-specific historical cashflows remain blocked until contract-specific payer/payee semantics or authoritative realized settlement records are available.
+
+The tradingSchedule endpoint returns a rolling seven-calendar-day forward schedule in UTC+08:00 and current market status, not historical session/suspension history. For future evidence, contract status and schedule must be timestamped repeatedly; an isolated current snapshot cannot reconstruct past pauses. Public contract metadata distinguishes active/offline and API open/close flags; error 109415 can indicate a non-crypto contract is currently paused, but only a contemporaneously timestamped observation can evidence that state.
+
+Official references:
+- https://bingx.com/en/support/articles/360027240173
+- https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
