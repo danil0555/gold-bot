@@ -109,7 +109,7 @@ const malformedQuotes = [
     bid: 901, ask: 900 },
   { ...secondQuote, observed_at: now + 179_000, collected_at: now + 180_000,
     bid: 0, ask: 0 },
-  { ...secondQuote, observed_at: now + 126_000, collected_at: now + 120_000,
+  { ...secondQuote, observed_at: now + 186_000, collected_at: now + 180_000,
     bid: 900, ask: 901 }
 ];
 for (const malformed of malformedQuotes) {
@@ -146,8 +146,8 @@ const ambiguousBar = {
   collected_at: now + 180_000
 };
 const postBarTpQuote = {
-  ...secondQuote, observed_at: now + 119_000,
-  collected_at: now + 120_000,
+  ...secondQuote, observed_at: now + 179_000,
+  collected_at: now + 180_000,
   bid: entryCandidate.takeProfit + 0.08,
   ask: entryCandidate.takeProfit + 0.12
 };
