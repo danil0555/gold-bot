@@ -183,3 +183,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — official Commodity Perpetual rule discovered: MMR ×1.025 for five minutes before close, affects existing positions; funding may continue while trading is unavailable; GOLD TP cap removed 2026-01-16. Requires exact product/API contract mapping and historical sessions.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added session-close MMR uplift and funding-during-closure gates; liquidation remains blocked.
+
+- `chat_history/2026-12-24-gold-scalper-contract-identity.md` — official alias chain from NCCOGOLD2USDUSDT to renamed GOLD(XAU), Commodity Perpetual session-close MMR uplift and funding-semantics conflict; direct contract-ID join and numerical tier tables remain open.
