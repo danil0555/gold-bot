@@ -541,3 +541,16 @@ Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
 Followed the official GOLD(XAU) MMR notice's “previous values” link; it resolves to the BTC-USDT old-maintenance-margin route. BingX's official margin terms state detailed leverage/margin and funding-history tables are available after login. The public maintenance-margin route returns no static tier rows in the unauthenticated page response. This reinforces the evidence boundary: no public GOLD historical tier archive has been recovered. Do not access private/account endpoints or request credentials. A manual UI export may establish current displayed tiers but cannot reconstruct historical effective-dated changes by itself. Liquidation remains NOT_SIMULATED.
 
 Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
+
+
+### Public historical-trades endpoint — research gate (2026-12-24)
+
+Official BingX API documentation lists the unauthenticated USDⓢ-M endpoint `GET /openApi/swap/v1/market/historicalTrades`. Required inputs are `symbol` and a current Unix-millisecond `timestamp`; optional inputs are `fromId`, `recvWindow`, and `limit` (default 500, maximum 1000). The response contains transaction `id`, `price`, `qty`, `quoteQty`, `time`, and `isBuyerMaker`; documented rate limit is 1 request/second. This is a plausible source for trade-level execution/markout evidence, unlike OHLCV bars.
+
+Important limits: the public reference does not specify a guaranteed historical lookback, whether `fromId` advances or retreats, ID continuity, stable ordering, retention, or whether the exact GOLD API symbol is accepted. Therefore it is not yet evidence of a complete seven-day trade archive. The separate recent-trades endpoint is not a substitute: its documented limit is max 1000, and the BingX-API reference records a production observation where requested limit values were not reliably enforced. Do not treat returned row count as coverage.
+
+Next validation must be a narrowly bounded, public, read-only probe for the exact API symbol `NCCOGOLD2USD-USDT`: validate response envelope/types, timestamp units/order, ID monotonicity and page overlap/gaps, repeated-call behavior, actual oldest returned time, and request spacing >=1 second. Fail closed on empty/malformed data, duplicate IDs, non-monotonic pages, rate limits, or uncertain cursor semantics. Only after a successful probe should a separate manual-only bounded collector be designed. Keep it independent of Worker/Cron/D1 and do not infer fills solely from trade prints; pair trade prints with contemporaneous Bid/Ask/depth before calibrating slippage.
+
+Sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md (Historical Trades §10, Recent Trades §3); https://developers.bingx.com/.
+
+No network probe, D1 write/import/migration, Worker/Cron/Pages deployment, secret change, paper-engine activation, production change or exchange order was performed in this research step. The current Mini App remains unchanged.
