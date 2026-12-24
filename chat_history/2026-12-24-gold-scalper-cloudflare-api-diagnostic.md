@@ -149,3 +149,12 @@ Extended the default-branch diagnostic workflow (read-only only) to:
 - The workflow extension is on `main`; it does not change the GOLD SCALPER feature code or PR #337.
 
 Next step: user manually dispatches the updated diagnostic once; assistant then reads the job logs and determines whether a successful Preview artifact and URL exist for the current branch commit.
+
+
+### Workflow shell-escaping correction
+
+A read-back review caught malformed escaping in the newly added TSV loop before asking the user to dispatch it. Corrected the shell line in two small main-branch commits:
+- Initial extension: `af5cfdb8bd47ebd9c787af9f3130aad12e57ea38`.
+- Curl line-continuation correction: `c022814d18011ab04e0fb78a9dedae1e22d8b593`.
+- TSV delimiter correction: `05bec6b4bd956b93277bed2dec4183e9984307d0`.
+- Read-back confirms the loop now uses the literal Bash tab delimiter `IFS=$'\\t'` and both curl calls are single-line commands. The updated workflow still requires a manual dispatch to validate at runtime; do not claim the enhanced diagnostic has run yet.
