@@ -258,3 +258,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — decimal validator follow-up: removed `Number()` coercion to preserve extreme decimal precision; added tiny/huge/zero regressions. Commits `19b1e0eb...` and `1542945c...`; exact-head CI pending.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records lexical positivity validation and outstanding exact-head CI/manual probe gates.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact-head CI caught and fixed stale `NaN` assertion; collector validation push/PR and read-only API PR green on `c2132362...`; prototype runs pending; Cloudflare Worker build check failure remains separate and unresolved.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records corrected test and exact-head CI status; live probe and Cloudflare build investigation remain outstanding.
