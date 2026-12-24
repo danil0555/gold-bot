@@ -253,7 +253,8 @@ function validateFundingEvidence(evidence, firstDecisionAt, lastDecisionAt) {
     cashflowStatus: "OBSERVATIONS_ONLY_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS_UNCONFIRMED"
   }};
 }
-\nfunction normalizedInputCounts(dataset) {
+
+function normalizedInputCounts(dataset) {
   return Object.fromEntries(REQUIRED_ARRAYS.map(key => {
     const target = dataset[key].filter(row => row.symbol === SYMBOL).length;
     return [key, { total: dataset[key].length, targetSymbol: target, otherSymbols: dataset[key].length - target }];
