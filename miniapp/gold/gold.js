@@ -233,6 +233,65 @@ async function loadPaperLedger(){
   }
 }
 
+
+async function loadServerForecasts(){
+  const status=$("#server-forecast-status"),history=$("#server-forecast-history");
+  if(!status||!history)return;
+  if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
+  try{
+    const response=await fetch(PAPER_API+"/api/forecasts?limit=20",{headers:{Accept:"application/json"},cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.error)throw new Error(data.error||"HTTP_"+response.status);
+    if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items))throw new Error("INVALID_SERVER_FORECAST_RESPONSE");
+    history.replaceChildren();
+    for(const f of data.items){
+      const row=document.createElement("div");row.className="forecast-row";
+      const left=document.createElement("div"),right=document.createElement("div");
+      const title=document.createElement("b"),detail=document.createElement("small"),result=document.createElement("b");
+      const side=f.side==="LONG"?"LONG":f.side==="SHORT"?"SHORT":"UNKNOWN";
+      const payload=(()=>{try{return JSON.parse(f.payload_json||"{}");}catch{return {};}})();
+      title.textContent=side+" · "+fmt(Number(payload.referencePrice));
+      detail.textContent=new Date(Number(f.created_at)).toLocaleString("ru-RU")+" · "+String(f.model_version||"")+" · до "+new Date(Number(f.expires_at)).toLocaleTimeString("ru-RU");
+      result.textContent=f.status==="SIGNAL"?"СИГНАЛ":("НАБЛЮДЕНИЕ · "+String(f.status_reason||"вход заблокирован"));
+      result.className=f.status==="SIGNAL"?"good":"warn";
+      left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
+    }
+    if(!data.items.length)history.textContent="Сервер ещё не записал ни одного прогноза.";
+    status.textContent="СЕРВЕР · "+data.items.length;
+    status.className="tag "+(data.items.length?"good":"warn");
+  }catch(error){
+    status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
+    status.className="tag warn";
+    history.textContent="Серверная история пока недоступна: "+error.message;
+  }
+}
+async function setupTelegramAlerts(){
+  const subscribe=$("#telegram-alert-subscribe"),unsubscribe=$("#telegram-alert-unsubscribe"),status=$("#telegram-alert-status");
+  if(!subscribe||!unsubscribe||!status)return;
+  const tg=window.Telegram?.WebApp;
+  if(!tg?.initData){status.textContent="Открой Mini App внутри Telegram, чтобы подключить личные уведомления.";return;}
+  tg.ready();
+  if(!PAPER_API){status.textContent="Сервер GOLD-уведомлений ещё не подключён к интерфейсу.";return;}
+  const send=async(path)=>{
+    const response=await fetch(PAPER_API+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({initData:tg.initData}),cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok!==true)throw new Error(data.error||"HTTP_"+response.status);
+    return data;
+  };
+  subscribe.disabled=false;unsubscribe.disabled=false;
+  subscribe.addEventListener("click",async()=>{
+    subscribe.disabled=unsubscribe.disabled=true;status.textContent="Подключаем уведомления…";
+    try{await send("/api/telegram/subscribe");status.textContent="Уведомления включены. Бот сможет присылать новые GOLD-прогнозы."; }
+    catch(error){status.textContent="Не удалось включить уведомления: "+error.message;}
+    finally{subscribe.disabled=unsubscribe.disabled=false;}
+  });
+  unsubscribe.addEventListener("click",async()=>{
+    subscribe.disabled=unsubscribe.disabled=true;status.textContent="Отключаем уведомления…";
+    try{await send("/api/telegram/unsubscribe");status.textContent="Уведомления отключены."; }
+    catch(error){status.textContent="Не удалось отключить уведомления: "+error.message;}
+    finally{subscribe.disabled=unsubscribe.disabled=false;}
+  });
+}
 async function loadContract(){try{const data=await get("/api/v1/gold/contract");if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);}catch(e){contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Торговые данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
-loadContract();loadPaperLedger();setInterval(loadPaperLedger,15000);setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
+setupTelegramAlerts();loadServerForecasts();setInterval(loadServerForecasts,30000);loadContract();loadPaperLedger();setInterval(loadPaperLedger,15000);setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);

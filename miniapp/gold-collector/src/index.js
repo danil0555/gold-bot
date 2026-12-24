@@ -1,5 +1,6 @@
 import { getPaperSnapshot } from "./paper-store.js";
-import { runPaperCycle } from "./paper-cycle.js";
+import { runPaperCycle, runForecastOnlyCycle } from "./paper-cycle.js";
+import { verifyTelegramInitData, subscribeTelegramUser, unsubscribeTelegramUser, deliverTelegramOutbox } from "./telegram-alerts.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
@@ -14,7 +15,7 @@ function response(data, status = 200) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type"
   } });
 }
@@ -189,13 +190,49 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Accept, Content-Type",
       "Access-Control-Max-Age": "600"
     } });
-    if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
+    if (request.method !== "GET" && request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
     if (url.pathname === "/health") {
-      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-paper", symbol: SYMBOL, writes: "separate D1 research database only" });
+      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-forecast", symbol: SYMBOL, paper_engine_enabled: env?.GOLD_PAPER_ENGINE_ENABLED === "true", telegram_delivery_configured: Boolean(env?.GOLD_TELEGRAM_BOT_TOKEN), writes: "separate D1 research database only" });
+    }
+
+    if (url.pathname === "/api/telegram/subscribe" || url.pathname === "/api/telegram/unsubscribe") {
+      if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+      if (!env.GOLD_RESEARCH_DB || !env.GOLD_TELEGRAM_BOT_TOKEN) {
+        return response({ error: "telegram_delivery_not_configured" }, 503);
+      }
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 10000) return response({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw);
+      } catch { return response({ error: "invalid_json" }, 400); }
+      const identity = await verifyTelegramInitData(body?.initData, env.GOLD_TELEGRAM_BOT_TOKEN);
+      if (!identity) return response({ error: "invalid_or_expired_telegram_init_data" }, 401);
+      try {
+        const result = url.pathname.endsWith("/subscribe")
+          ? await subscribeTelegramUser(env.GOLD_RESEARCH_DB, identity.userId)
+          : await unsubscribeTelegramUser(env.GOLD_RESEARCH_DB, identity.userId);
+        return response({ ok: true, ...result });
+      } catch {
+        return response({ error: "telegram_subscription_unavailable" }, 503);
+      }
+    }
+    if (url.pathname === "/api/forecasts") {
+      if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
+      if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
+      try {
+        const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 30));
+        const result = await env.GOLD_RESEARCH_DB.prepare(
+          "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts ORDER BY created_at DESC LIMIT ?"
+        ).bind(limit).all();
+        return response({ symbol: SYMBOL, items: result?.results ?? [] });
+      } catch {
+        return response({ error: "forecast_history_unavailable" }, 503);
+      }
     }
     if (url.pathname === "/api/paper/state") {
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
@@ -214,7 +251,7 @@ export default {
   }
 };
 
-export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle) {
+export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle, forecastCycleFn = runForecastOnlyCycle) {
   try {
     await collectFn(env);
   } catch (error) {
@@ -230,17 +267,28 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
     console.error("gold_collection_error", String(error?.message || "unknown").slice(0, 200));
   }
 
-  // Always advance paper-state transitions after a collection attempt. The paper
-  // cycle independently rejects stale quotes, so a failed collection cannot
-  // create a fill or close using an expired book snapshot. Pending-entry expiry
-  // is local state and should not wait for the next successful market poll.
+  // Forecast generation and Telegram delivery are independent from virtual
+  // trade execution. The paper engine remains opt-in and disabled by default.
   if (env.GOLD_RESEARCH_DB) {
     try {
-      await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+      await forecastCycleFn(env.GOLD_RESEARCH_DB, Date.now());
     } catch (error) {
-      console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+      console.error("gold_forecast_cycle_error", String(error?.message || "unknown").slice(0, 200));
+    }
+    if (env.GOLD_PAPER_ENGINE_ENABLED === "true") {
+      try {
+        await paperCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+      } catch (error) {
+        console.error("gold_paper_cycle_error", String(error?.message || "unknown").slice(0, 200));
+      }
+    }
+    try {
+      const delivery = await deliverTelegramOutbox(env.GOLD_RESEARCH_DB, env.GOLD_TELEGRAM_BOT_TOKEN, Date.now(), 20);
+      if (delivery.attempted) console.log("gold_telegram_delivery", JSON.stringify(delivery));
+    } catch (error) {
+      console.error("gold_telegram_delivery_error", String(error?.message || "unknown").slice(0, 160));
     }
   }
 }
 
-export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle, runForecastOnlyCycle };

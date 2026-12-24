@@ -637,3 +637,59 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Re-inspected `scripts/market_data_collector.py::save_candle` and `tests/test_market_data_collector.py` after the microstructure SQLite review. The collector already supports the observed BingX provider variant where `t/openTime` is absent and `T` is minute-aligned: it buffers the active minute and persists it only when a later minute arrives. `flush_all()` intentionally discards a still-active T-only bar.
 - Existing regression tests explicitly cover next-minute transition persistence and active-bar discard. Therefore the probe's `minute_candles=0` is not proof of a parser defect. The artifact records only the first kline event; it does not show whether subsequent aligned T values advanced. This remains a short-capture / channel-delivery question.
 - Next diagnostic: longer bounded capture with counters for every kline frame, unique T values, timestamp deltas and pending-bar transitions. Preserve the rule that only closed bars are persisted; do not synthesize or force-close the last active bar.
+
+## 2026-12-24 — Autonomous GOLD forecast + Telegram alert implementation (Draft PR #339)
+
+- New isolated branch: `feature/gold-telegram-alerts`, based on `research/telegram-mini-app`. Draft PR #339: https://github.com/danil0555/gold-bot/pull/339. No merge or deployment.
+- Added a separate `gold_forecasts` server history table and opt-in Telegram subscription/outbox schema in migration `0004_telegram_alerts.sql`. Outbox is unique by (forecast_id, Telegram user), so scheduled retries do not create duplicate queue records.
+- Added Telegram WebApp initData verification using the bot-token HMAC derivation, strict 10-minute freshness window, duplicate-key rejection and server-derived Telegram user ID. Browser-supplied recipient IDs are not trusted.
+- Added subscribe/unsubscribe endpoints, Telegram Bot API sender, bounded retry/backoff, permanent-failure deactivation, and Mini App opt-in controls. Telegram delivery requires the user to have started the bot in a private chat.
+- Split scheduled forecast generation from the virtual paper engine. New forecast-only cycle writes to `gold_forecasts`; it does not create virtual trades. `GOLD_PAPER_ENGINE_ENABLED` is explicitly `false` in Wrangler config and the paper engine only runs if deliberately changed to `true`.
+- Mini App now has a separate server forecast history panel polling `/api/forecasts`; the older local forecast panel remains labelled as browser-local and stops when the page closes. Telegram notifications are queued/delivered by the Worker Cron independently of the page.
+- Guarded collector deployment workflow now expects GitHub environment secret `GOLD_TELEGRAM_BOT_TOKEN` and passes it to Wrangler as a Worker secret. This workflow was not launched. No secret value was read, set or printed.
+- Validation workflow includes Node syntax checks, initData HMAC tests, scheduler-mode tests and migration assertions. The initial PR validation run #51644989070 completed SUCCESS before the later refinement commits; latest-head CI still needs confirmation.
+- Runtime activation remains blocked on explicit approval and D1 migration application. The existing remote D1 is known to have only migrations 0001/0002; migration 0003 supplies contract_specs plus the isolated paper ledger schema, and migration 0004 adds server forecasts/Telegram. Applying D1 migrations is a write and was not done.
+- No Worker/Cron deploy, Pages publish, FadeHost/main runtime change, secret mutation, virtual paper-engine activation, or real exchange orders.
+- Forecast algorithm remains research-only and not OOS-validated. Telegram messages explicitly distinguish `SIGNAL` (research filters passed) from `OBSERVATION` (entry blocked), and state that forecasts are not trading recommendations.
+- Next: confirm latest-head CI; audit migration ordering/schema and Telegram API behavior; add tests for outbox retry/duplicate handling; then request explicit user approval for guarded D1+Worker activation and the single Telegram bot-token secret. Keep PR #339 Draft/unmerged until review.
+
+## 2026-12-24 validation refinement — PR #339
+
+- Collector validation initially exposed three defects during incremental implementation; each was corrected and rerun:
+  - Run #51645430070: health handler assumed a non-null Worker env in a unit test. Fixed with optional access.
+  - Run #51645611046: forecast-only test exposed a missing enqueueForecastAlert import. Added the import.
+  - Run #51645768655: outbox success test asserted the wrong SQL parameter position. Corrected the assertion to check the SET clause and actual bind order.
+- Latest collector validation run #51645890107 on the feature branch completed its source tests, forecast-only cycle test, Telegram initData HMAC tests, outbox success/retry/permanent-failure tests, migration assertions, and deployment-workflow syntax/safety checks successfully.
+- Mini App prototype validation run #51645890019 was still running at this checkpoint; Chromium and WebKit/browser checks were pending after dependency installation. Do not claim browser validation passed until its final conclusion is SUCCESS.
+- Current code behavior: Worker Cron runs the isolated server forecast cycle by default; GOLD_PAPER_ENGINE_ENABLED is explicitly false. The forecast-only cycle writes gold_forecasts, not paper_forecasts/paper_trades. Telegram outbox only queues for explicitly enabled subscriptions. Mini App server history polls /api/forecasts; opt-in requires Telegram WebApp initData.
+- No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
+
+## 2026-12-24 — Telegram outbox concurrency hardening
+
+- Added a leased SENDING state to the Telegram outbox. A Worker invocation must atomically claim an item before sending; concurrent invocations that lose the claim skip it. The lease expires after 60 seconds so a crashed invocation can be retried.
+- The migration status constraint now includes SENDING. Tests cover SENT, 429 retry_after scheduling, permanent chat failure/subscription disable, and duplicate concurrent claim rejection.
+- Collector validation run #51646130412 completed SUCCESS on the feature branch after this change, including source syntax, all collector/paper/forecast-only tests, Telegram initData and outbox tests, migration assertions, and deployment workflow YAML/safety checks.
+- Mini App prototype validation run #51646130303 was still running (browser dependency setup) at this checkpoint. The prior browser run #51645890019 had Chromium pass and WebKit in progress; wait for final result.
+- Feature PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
+
+
+## 2026-12-24 — Mini App static-check correction on PR #339
+
+- Follow-up inspection of Mini App prototype validation #51646130303 confirmed Chromium, mobile WebKit, frontend/Worker syntax and live smoke test of the deployed read-only market proxy all passed. The final static/API/security step failed because an older assertion prohibited `name="gold-paper-api"`, even though the GOLD module now intentionally uses that separate endpoint for the collector while retaining `name="gold-api"` for the read-only market proxy.
+- Updated `.github/workflows/miniapp-validation.yml` to require both exact endpoint names and URLs. Commit: `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b`.
+- Exact-head follow-up runs at this checkpoint: collector validation #51646593138 SUCCESS; read-only API validation #51646593176 SUCCESS; Mini App prototype validation #51646584524 was still installing Chromium/WebKit; PR-triggered Mini App validation #51646593115 and static preview build #51646593235 were still running.
+- PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, paper-engine activation, FadeHost/main changes or real exchange orders. `GOLD_PAPER_ENGINE_ENABLED=false` remains mandatory.
+
+
+## 2026-12-24 — PR #339 latest-head CI and migration audit
+
+- Latest PR head at checkpoint: `371674036931a66d2f090976c988e3744c04a175`.
+- Exact-head PR checks completed successfully:
+  - Mini App prototype validation #51646694404 — SUCCESS; Chromium and mobile WebKit passed, JS syntax and static/API/security checks passed. Live market proxy smoke test is skipped on pull_request events; the equivalent push run #51646584524 on the same code commit `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b` passed.
+  - Mini App read-only API validation #51646694398 — SUCCESS.
+  - GOLD shadow collector validation #51646694560 — SUCCESS.
+  - Static preview build #51646694366 — SUCCESS; publish job skipped as expected for Draft PR.
+- Migration directory verified: `0001_init.sql`, `0002_quotes.sql`, `0003_paper_ledger.sql`, `0004_telegram_alerts.sql`. The last known remote D1 state is 0001/0002 only, but this must be rechecked immediately before any apply. Migration 0003 creates virtual ledger schema and seeds one 100-USDT account with 10-USDT position notional. The Worker paper engine remains explicitly disabled; schema/account creation is not the same as engine activation, but it is still a persistent D1 change requiring informed approval. Migration 0004 adds server forecast and Telegram subscription/outbox tables.
+- Deployment workflow is constrained to `research/telegram-mini-app`, with manual dispatch confirmation or the protected marker, and requires Cloudflare account credentials plus protected environment secret `GOLD_TELEGRAM_BOT_TOKEN`. It applies all pending migrations before deploying the dedicated Worker with a one-minute Cron. PR #339 must first be integrated into its base branch; no merge was performed.
+- No D1 migrations, Worker/Cron deploy, Pages publication, Telegram secret provisioning, FadeHost/main changes, paper-engine activation or real orders. PR #339 remains Draft/open/unmerged. Public Mini App remains the previous static release.
+- Next actions require separate explicit user approvals: merge PR; apply 0003/0004 after checking remote state; configure the bot token directly in GitHub Environment; dispatch isolated Worker/Cron deployment and test Telegram opt-in; separately approve Pages publication. Keep `GOLD_PAPER_ENGINE_ENABLED=false` and real orders disabled.

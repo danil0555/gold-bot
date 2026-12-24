@@ -158,7 +158,8 @@ jobs:
           assert (root / "gold/index.html").exists() and (root / "gold/gold.js").exists() and (root / "gold/engine.js").exists()
           assert (root / "gold/forecast-stream.js").exists()
           assert 'class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ' in gold_html
-          assert 'name="gold-api"' in gold_html and 'name="gold-paper-api"' not in gold_html
+          assert 'name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"' in gold_html
+          assert 'name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev"' in gold_html
           assert 'id="chart"' in gold_html and 'id="quality"' in gold_html
           assert all(x in gold_html for x in ['id="quote-status"', 'id="quote-bid"', 'id="quote-ask"', 'id="quote-spread"', 'id="quote-age"'])
           assert 'id="paper-status"' in gold_html and 'id="paper-balance"' in gold_html

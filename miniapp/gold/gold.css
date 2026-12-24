@@ -157,3 +157,10 @@ main{max-width:1320px;padding:clamp(14px,2.4vw,30px)}
  .canvas-wrap{height:360px}
  .toolbar-right .primary{font-size:8px}
 }
+
+
+.telegram-alert-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:12px;border:1px solid #29394c;border-radius:10px;background:rgba(15,27,42,.72)}
+.telegram-alert-controls button{border:1px solid #8e7543;border-radius:8px;padding:10px 12px;background:#d6b66e;color:#111;font-weight:700;font-size:11px;letter-spacing:.04em}
+.telegram-alert-controls button:disabled{opacity:.45}
+.telegram-alert-controls button:last-of-type{background:transparent;color:#c3ceda;border-color:#53657a}
+.telegram-alert-controls small{flex-basis:100%;color:#9eafc2;line-height:1.45}

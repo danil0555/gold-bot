@@ -70,7 +70,7 @@ assert.equal(parseMarkPriceWindow([markRows[0], {...markRows[1], high:"3999"}], 
   "invalid mark-price row rejects the entire window");
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
-assert.equal((await health.json()).mode, "scheduled-read-only-paper");
+assert.equal((await health.json()).mode, "scheduled-read-only-forecast");
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 503);
 const preflight = await worker.fetch(new Request("https://collector.example/api/paper/state", { method: "OPTIONS" }));
