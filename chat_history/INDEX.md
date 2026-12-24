@@ -240,3 +240,5 @@ Official sources checked:
 - `planned_tasks/gold-scalper-historical-trades-research.md` — manual-only one-request public probe implemented; unknown pagination/lookback semantics remain a blocker.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records user-authorized main-only manual Historical Trades workflow, exact-head CI failure diagnosis, feature-only validator correction and remaining manual public probe gate.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records exact-head green CI for Historical Trades probe, active main-branch manual workflow, and remaining user-dispatch/artifact gate.
