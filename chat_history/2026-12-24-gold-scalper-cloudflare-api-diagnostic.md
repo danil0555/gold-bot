@@ -184,3 +184,28 @@ Extended the main-branch diagnostic to print build UUIDs and fetch up to 100 log
 - Read-back confirms literal Bash `IFS=$'\\t'`, proper `${CF_API_TOKEN}` expansion, and GET-only log lookup. Runtime validation of this latest version is pending.
 
 PR #337 remains open and Draft; current head observed during this check: `b2d6015b037b2948ace5c022b280be5e18e69989`. No feature code changed in this diagnostic follow-up.
+
+
+## Root cause from Cloudflare Preview build logs — 2026-12-24
+
+Latest diagnostic run [51625638372](https://github.com/danil0555/gold-bot/actions/runs/51625638372), job `159572092866`, completed SUCCESS. The GET-only build-log retrieval now exposed the actual Cloudflare failure for build `f7438d76-2a01-4f90-a5a8-9864c81e28e5` (branch `feature/gold-scalper-m1-backfill`, commit `dfb8db4e25de0bf41bb00855926d43b3de5055b4`):
+
+`npx wrangler preview` fails with:
+`Your Wrangler configuration is missing a previews block to run this command.`
+
+Python dependencies install successfully; the failure is at the Wrangler Preview command. Cloudflare's own log states the block can be empty.
+
+Important discrepancy: GitHub file read-back at the exact failed commit confirms `miniapp/gold-collector/wrangler.toml` contains:
+```toml
+# Isolated Cloudflare Preview configuration; no production bindings are inherited.
+[previews]
+```
+The file is at blob `3474988e12cc2a5b81149572705e0059db48511a`. Therefore the block exists in the repository at the failing commit, but Wrangler did not load that file in the Cloudflare build environment. Do not blindly add another `[previews]` block.
+
+Official Cloudflare docs identify Workers Builds `root_directory` as the directory where build/deploy commands execute, and note this is stored in Workers Builds settings rather than Wrangler config:
+- https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
+- https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/
+
+Diagnostic workflow further extended on `main` to print the configured Preview root directory/deploy command and actual failing build metadata (root directory, build/deploy command). Latest workflow commit `ae55df54382731d08ce7e380ec85d27caefcb159`, blob verified as `068f79fd479abcaac12a77567e190087f9a9f932`. Runtime validation is pending; this remains GET-only and makes no Cloudflare changes.
+
+Next: manually dispatch the workflow once more, then compare the configured Preview root directory and failed build's recorded root directory with `miniapp/gold-collector`. Only after that evidence should we make a targeted correction. No Worker deployment, Preview creation/retry, Production, D1, Cron, or paper-engine mutation was performed.
