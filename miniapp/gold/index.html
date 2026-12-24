@@ -99,6 +99,11 @@
     <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
   </section>
   <section class="card forecast-card" aria-live="polite">
+    <div class="card-title"><small>СЕРВЕРНЫЕ GOLD-ПРОГНОЗЫ</small><span id="server-forecast-status" class="tag warn">ОЖИДАНИЕ СЕРВЕРА</span></div>
+    <div class="forecast-history" id="server-forecast-history"><p>Серверная история появится после активации отдельного Worker и D1.</p></div>
+    <p class="forecast-note">Эта история загружается с сервера и не зависит от того, была ли открыта Mini App в момент появления прогноза.</p>
+  </section>
+  <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>ПЯТИМИНУТНЫЕ LONG / SHORT SHADOW-СИГНАЛЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
     <div class="forecast-summary">
       <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
@@ -114,7 +119,7 @@
       <small id="telegram-alert-status" role="status">Уведомления GOLD будут доступны после подключения серверного Worker и Telegram.</small>
     </div>
     <div class="forecast-history" id="forecast-history"><p>История прогнозов появится после первой пятиминутной границы.</p></div>
-    <p class="forecast-note">ТЕСТОВЫЙ РЕЖИМ: LONG / SHORT формируются по знаку технического уклона на закрытых 1М свечах каждые 5 минут. Даже слабый уклон может дать направление. История хранится только в этом браузере. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
+    <p class="forecast-note">ТЕСТОВЫЙ РЕЖИМ: LONG / SHORT формируются по знаку технического уклона на закрытых 1М свечах каждые 5 минут. Даже слабый уклон может дать направление. Эта нижняя панель — локальная история браузера и останавливается при закрытии страницы. Серверные прогнозы показаны отдельным блоком выше. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
   </section>
 </main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
