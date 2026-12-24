@@ -53,3 +53,11 @@ PR head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` has all three Actions green: 
 ## 2026-12-24 — Trade ID precision hardening
 
 Require BingX historical trade `id` to be a JSON string (not a numeric value) before ASCII-digit validation; numeric JSON IDs may already have lost precision. Regression test added. Source commit `e8bd8c40698ea3788799fd7f859bd352ab674a7d`; test commit `6c077500d2b59b38715125bc4d4d35b07ef83041`. Earlier exact head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` was green on all three validations. New strict-ID head has no Actions result at last poll; verify before calling green. Manual workflow ID `466866144` is active on main but no live run/artifact verified. User action remains dispatch on `feature/gold-scalper-m1-backfill`. No production/D1/Worker/Cron/Pages/paper/real-order change.
+
+
+## 2026-12-24 — latest verification checkpoint
+
+- PR #337 head `a26732c5be5717193488991dc4687c92d3049213`: Collector Validation 51594140599, Mini App read-only API 51594140657, and Mini App prototype 51594140707 all SUCCESS. The live deployed proxy smoke in the prototype workflow remains skipped; no deployment/publication is implied.
+- Manual-only Historical Trades workflow has no observed run/artifact yet. Dispatch remains a user action; no endpoint behavior is inferred before its JSON artifact is inspected.
+- A separate funding/schedule workflow push run 51594133158 failed and its GitHub jobs endpoint returned zero jobs. YAML inspection found likely indentation defects in its embedded Python heredoc; root cause remains unconfirmed. Do not use this run as new funding evidence. Workflow repair/rerun is outstanding.
+- No D1 import, Worker/Cron/Pages deployment, secrets, paper activation, production change or exchange order.
