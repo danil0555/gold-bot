@@ -347,3 +347,19 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 2. Add focused tests for Telegram outbox uniqueness, retry timing, permanent failures, and server forecast generation without paper ledger writes.
 3. Review D1 migration sequence 0001 → 0002 → 0003 → 0004 and the Worker secret workflow. Do not apply remotely yet.
 4. Only after user approval: add GitHub environment secret `GOLD_TELEGRAM_BOT_TOKEN`, apply dedicated D1 migrations, deploy the isolated Worker/Cron, verify `/health`, subscribe from Telegram and confirm one test notification. Keep `GOLD_PAPER_ENGINE_ENABLED=false` and real orders disabled.
+
+## 2026-12-24 validation refinement — PR #339
+
+- Collector validation initially exposed three defects during incremental implementation; each was corrected and rerun:
+  - Run #51645430070: health handler assumed a non-null Worker env in a unit test. Fixed with optional access.
+  - Run #51645611046: forecast-only test exposed a missing enqueueForecastAlert import. Added the import.
+  - Run #51645768655: outbox success test asserted the wrong SQL parameter position. Corrected the assertion to check the SET clause and actual bind order.
+- Latest collector validation run #51645890107 on the feature branch completed its source tests, forecast-only cycle test, Telegram initData HMAC tests, outbox success/retry/permanent-failure tests, migration assertions, and deployment-workflow syntax/safety checks successfully.
+- Mini App prototype validation run #51645890019 was still running at this checkpoint; Chromium and WebKit/browser checks were pending after dependency installation. Do not claim browser validation passed until its final conclusion is SUCCESS.
+- Current code behavior: Worker Cron runs the isolated server forecast cycle by default; GOLD_PAPER_ENGINE_ENABLED is explicitly false. The forecast-only cycle writes gold_forecasts, not paper_forecasts/paper_trades. Telegram outbox only queues for explicitly enabled subscriptions. Mini App server history polls /api/forecasts; opt-in requires Telegram WebApp initData.
+- No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
+
+### Remaining before guarded activation
+1. Wait for Mini App prototype validation #51645890019 to finish; inspect any failure and fix it.
+2. Review migration 0004 and Worker secret wiring one more time. Keep paper engine false.
+3. Request explicit approval before applying remote D1 migrations and deploying the collector/Cron; add only the GOLD_TELEGRAM_BOT_TOKEN secret to the protected GitHub environment.
