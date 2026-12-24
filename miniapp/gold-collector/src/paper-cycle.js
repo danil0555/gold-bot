@@ -1,5 +1,4 @@
 // Server-side five-minute GOLD shadow cycle. Public market data only; no exchange orders.
-import { enqueueForecastAlert } from "./telegram-alerts.js";
 import {
   getPaperSnapshot,
   recordPaperForecast,
