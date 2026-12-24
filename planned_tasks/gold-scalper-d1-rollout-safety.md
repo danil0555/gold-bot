@@ -245,3 +245,13 @@ BingX's 2026-03-26 announcement lists GOLD (XAU) as 24/7, with temporary suspens
 - Official BingX API reference consulted: `GET /openApi/swap/v1/market/markPriceKlines`; parameters `symbol`, `interval`, `startTime`, `endTime`, `limit`; maximum 1,440 for 1m; response object fields `openTime`, `closeTime`, OHLC, volume. Public endpoint; no credentials used.
 - Next: verify the workflow actually starts and completes; download the exact artifact, independently hash/audit it, then join on `open_time` with the already retained Last Price archive. Compare mark-vs-last OHLC divergence, timestamp coverage, and flat-body timestamps (including Dec 19–20). Preserve all raw bars and classify anomalies; do not infer exchange closure or execution fills from mark candles alone.
 - No D1 writes/import/migration, Worker/Cron/Pages deployment, secret change, paper-engine activation, production change or exchange order.
+
+
+### Completed Mark Price comparison — 2026-12-24
+
+- User-approved run [51559097091](https://github.com/danil0555/gold-bot/actions/runs/51559097091) SUCCESS: Mark Price M1 10,080/10,080, no missing timestamps, 34 sequential requests; artifact [17757615504](https://github.com/danil0555/gold-bot/actions/runs/51559097091/artifacts/17757615504). ZIP SHA-256 `33feddac1dc53857ac0c7b2b430557b58913448daa3ff224c04061d9f014e8b8`; JSON SHA-256 `e21ca066f20eb5c4bd90ce9c9f4e4e34c690fb0cdae9d02404b20170f302abe2`.
+- Exact timestamp join with Last Price archive: 10,080/10,080. Last `open==close`: 1,142 (11.33%); Mark `open==close`: 2,160 (21.43%); Mark `high==low`: 1,908 (18.93%). All Mark volume values are zero; do not treat as volume/liquidity.
+- Dec 19 15:29–16:13 UTC: Mark OHLC fixed at 3663.86 for 45 minutes, while Last Price moved 3663.85–3663.86 with positive volume every minute. This shows unchanged Mark bars do not imply closed trading; exact feed cause remains unresolved.
+- Matched close divergence: median absolute 0%, p95 0.00487%, p99 0.01034%, max 0.04196% / 1.51 price units at Dec 22 11:19 UTC. Keep both series separate.
+- Next: build offline diagnostics that compare and annotate LAST_PRICE vs MARK_PRICE, but do not infer fill prices from either OHLC series. Acquire historical bid/ask/trades only if separately approved; require fee/funding/contract/maintenance-margin inputs before executable PnL/liquidation replay. Preserve anomalies and source provenance.
+- D1, migrations, deployment, secrets, paper activation, production and orders remain blocked.
