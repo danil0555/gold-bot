@@ -87,3 +87,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact code/test head `1c50c719...`: Collector and read-only API validations SUCCESS; browser validation still pending.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — PR #337 final head `209efcad...`: all three GitHub Actions green; live proxy smoke skipped; Cloudflare Worker preview failed/not deployed; PR remains Draft.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — backfill now rejects null/blank OHLCV fields; exact code/test head `3f27e05e...` awaits CI.
