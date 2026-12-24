@@ -511,3 +511,19 @@ Important scope distinctions:
 - Other XAU currency pairs (for example XAUINR / XAUJPY / XAUCHF) also have their own notices and must not be treated as the same contract.
 
 The May 19 GOLD(XAU) grandfathering rule remains critical: position entry time selects the applicable tier version. Temporary risk controls, standard-futures funding notices and other XAU symbols are separate evidence classes. No numerical MMR/maintenance-amount rows were found, so liquidation remains `NOT_SIMULATED`. No authenticated endpoint, account credential, secret, production service, database, paper engine or exchange order was accessed or changed.
+
+
+
+### Critical product-specific margin rule: Commodity Perpetual close-session uplift (2026-12-24)
+
+A further official BingX product article was found for Commodity Perpetual Futures (the product family of the GOLD(XAU)USDT market page). It states:
+- Five minutes before market close, the maintenance margin rate increases by 2.5% on top of its current value; the article's example changes 1.000% to 1.025% (a 1.025 multiplier, not +2.5 percentage points).
+- This uplift affects existing positions, unlike the May 19 tier-table update's grandfathering of existing positions against the new base tier schedule.
+- During a non-trading session, opening/closing positions and new/modified orders are not supported, while funding deductions may continue and can still contribute to liquidation risk.
+- GOLD/SILVER's first-five-minutes 20x Take-Profit cap was removed effective 2026-01-16.
+- The GOLD(XAU)USDT trading page describes the liquidation line as requiring both Last Price and Mark Price to reach it.
+Sources: https://bingx.com/support/articles/14044674770447 and https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+Implementation consequence: the replay needs a timestamped session-close calendar and a separate temporary MMR uplift applied to open positions during the five-minute pre-close window, in addition to the effective-dated base tier version bound at position entry. The 2.5% rule must be encoded as the documented example's relative uplift (rate × 1.025), not as +0.025 percentage points. The actual contract mapping between product page GOLD(XAU)USDT and API symbol `NCCOGOLD2USD-USDT` / contract_id `101773` still requires authoritative confirmation before applying the rule in code. The article's funding-frequency wording is generic and is not used to override the observed 4-hour settled-event history or current contract metadata.
+
+This discovery supersedes the earlier assumption that no public product-specific close-session margin adjustment was known. Numeric base tier bounds/MMR/maintenance amounts and historical session times are still missing; liquidation remains `NOT_SIMULATED`. No production, D1, Worker/Cron, Pages, paper-engine, secrets or exchange actions were taken.
