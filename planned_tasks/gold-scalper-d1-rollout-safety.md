@@ -418,3 +418,14 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 - [x] Recheck Mark candidate generation timestamp against its full range end; reject stale metadata.
 - [x] Collector Validation [51571094424](https://github.com/danil0555/gold-bot/actions/runs/51571094424) SUCCESS on exact code SHA `a695173dc81785a686ddf864d024b312467172a4`.
 - [ ] Latest Mini App prototype [51571095509](https://github.com/danil0555/gold-bot/actions/runs/51571095509) still running browser installation at last poll; previous shell validation 51570797381 passed.
+
+
+ 
+### Effective-dated GOLD maintenance-margin tiers
+
+- [x] Confirmed second GOLD margin-rule change effective 2026-05-19 (UTC+1); existing positions retain their prior rate, new positions use latest schedule.
+- [x] Confirmed `/openApi/swap/v1/maintMarginRatio` is in the HMAC-authenticated Swap Trade API (timestamp + API key + signature); response docs expose only a `tiers` array, without tier field schema or historical version archive.
+- [x] Confirmed linked old-tier web page does not expose numeric GOLD tier rows in fetched page content.
+- [ ] Obtain verified numeric GOLD tier table(s), including notional bounds, MMR, maintenance amount, contract identifier and effective timestamps, for each schedule version (at minimum Jan and May 2026, plus later changes).
+- [ ] Bind each virtual position to the tier version effective at its entry; do not retroactively apply current tiers to existing positions.
+- [ ] Keep liquidation simulation BLOCKED until tiers, fees, initial margin and dual-price trigger rules are evidenced.
