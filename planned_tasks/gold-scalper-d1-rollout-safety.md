@@ -446,3 +446,16 @@ Sources:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingx.com/en/support/articles/17555168725519
 - https://bingxservice.zendesk.com/hc/en-001/articles/17552475080079-BingX-Adjusts-XAUT-GOLD-Funding-Rate-Settlement-Frequency-Standard-Futures
+
+
+
+### Commodity Perpetual session-close margin uplift
+
+- [x] Find official Commodity Perpetual Futures rule: maintenance margin rate increases by 2.5% five minutes before market close and affects existing positions; published example is 1.000% → 1.025% (multiply current rate by 1.025).
+- [x] Record that funding deductions may continue during non-trading sessions while opening/closing orders are unavailable.
+- [x] Record removal of GOLD/SILVER first-five-minutes 20x TP cap effective 2026-01-16.
+- [ ] Verify authoritative mapping of product page GOLD(XAU)USDT to API `NCCOGOLD2USD-USDT` / contract_id `101773` before applying this rule in replay.
+- [ ] Obtain historical market close/session boundaries and apply the 1.025 MMR multiplier for the five-minute pre-close window to existing positions, while separately binding each position to its base tier version at entry.
+- [ ] Test overlap of base-tier changes, session-close uplift, funding deductions, fees and dual-price liquidation; do not activate liquidation until all inputs are evidenced.
+
+Source: https://bingx.com/support/articles/14044674770447
