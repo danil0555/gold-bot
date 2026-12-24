@@ -533,14 +533,16 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
         "Historical Mark Price M1 data has been retrieved and compared offline, but is not yet part of the normalized replay input or liquidation-event engine; Mark Price is a reference price, not an executable fill.",
         "Historical funding-rate events and payment accounting are not present in the replay input.",
         "Timestamped initial-margin and maintenance-margin tier schedules, maintenance amounts, liquidation fees and closing-fee rules are not modeled.",
-        "No mark-price-triggered liquidation event simulation or atomic liquidation accounting is implemented."
+        "No dual-price Mark/Last-price liquidation trigger simulation or atomic liquidation accounting is implemented.",
+        "No historical contract trading-hours schedule or temporary suspension/status timeline is included; do not infer exchange closure or tradability from flat candles alone."
       ],
       requiredBeforeFinanciallyFaithfulReplay: [
         "Integrate independently validated Mark Price history as a separate price series; never substitute it for Last Price or executable Bid/Ask.",
         "Obtain historical execution-side Bid/Ask or trade/order-book evidence at sufficient resolution and define conservative fill/latency assumptions.",
         "Add timestamped funding events and account for funding payments.",
         "Add timestamped leverage, initial-margin, maintenance-margin tiers and maintenance amounts, liquidation/closing fees, and the exchange's liquidation trigger rules.",
-        "Implement and test mark-price-triggered liquidation, margin depletion and atomic close accounting against official contract rules."
+        "Implement and test the dual-price Mark/Last liquidation trigger, margin depletion and atomic close accounting against official contract rules.",
+        "Reconcile the historical contract trading schedule and temporary suspension/status intervals before classifying flat bars, tradability or executable entry/exit windows."
       ],
       interpretation: "The current replay may be used for signal research and limited quote-snapshot scenario analysis only. It must not be described as a financially faithful futures backtest, paper-trading validation or deployment-readiness result."
     },
