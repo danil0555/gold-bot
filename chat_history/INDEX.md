@@ -247,3 +247,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact-head PR #337 CI all green on `a26732c5...`; proxy smoke skipped; adjacent funding/schedule workflow failed with likely heredoc indentation defect (root cause unconfirmed); Historical Trades manual probe still awaits dispatch.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — updated exact-head CI, untriggered manual probe, and failed adjacent funding-workflow checkpoint.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records feature-only repair of funding evidence workflow Python heredoc indentation, producer-field cross-check, exact commit `8893194330ad2f0d7f097800b3c3e399f202fa17`, and pending CI verification.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records funding workflow repair as committed but not CI-verified; no new evidence artifact.
