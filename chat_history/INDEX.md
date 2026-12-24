@@ -236,3 +236,5 @@ Official sources checked:
 
 - `planned_tasks/gold-scalper-historical-trades-research.md` — public BingX historical-trades endpoint, unknown pagination/lookback semantics, and fail-closed validation plan.
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — 2026-12-24 public historical-trades endpoint research gate; no GOLD probe or collector yet.
+
+- `planned_tasks/gold-scalper-historical-trades-research.md` — manual-only one-request public probe implemented; unknown pagination/lookback semantics remain a blocker.
