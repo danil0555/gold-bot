@@ -5,7 +5,9 @@ const lastRows=[], markRows=[];
 for(let i=0;i<6;i++){
  const t=from+i*60_000;
  lastRows.push({open_time:t,open:100+i,high:102+i,low:99+i,close:101+i,volume:10});
- markRows.push({open_time:t,open:100+i,high:102+i,low:99+i,close:i<4?100:105+i-4,volume:0});
+ const markClose=i<4?100:105+i-4;
+ const markOpen=100+i;
+ markRows.push({open_time:t,open:markOpen,high:Math.max(markOpen,markClose)+1,low:Math.min(markOpen,markClose)-1,close:markClose,volume:0});
 }
 lastRows[1].close=lastRows[1].open;
 markRows[1].open=markRows[1].close;
