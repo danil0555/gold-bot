@@ -34,7 +34,7 @@ export async function verifyTelegramInitData(initData, botToken, now = Date.now(
   try { user = JSON.parse(userRaw); } catch { return null; }
   if (!user || !Number.isSafeInteger(Number(user.id)) || Number(user.id) <= 0) return null;
   const checkString = entries.filter(([key]) => key !== "hash")
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => key + "=" + value).join("\n");
   const secret = await hmac(new TextEncoder().encode(botToken), "WebAppData");
   const expected = bytesToHex(await hmac(secret, checkString));
