@@ -148,3 +148,13 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Further hardened CLI parsing: repeated `--fetch` now fails explicitly; test added. Code commit `7eb4f5f71d762a3b7167dd15776f1828782e90ec`; test commit `e89cdb9416a05429d8e8fc66430574fc87e58e25` (current code/test head at validation).
 - Latest-head Collector Validation run `51551057608` passed, including collector source, D1/paper-ledger validation and manual deployment workflow safety checks. Latest-head Mini App read-only API validation run `51551057691` passed. Mini App prototype validation run `51551057829` was still running browser dependency setup at the time of this note; do not claim it passed until its final conclusion is checked.
 - PR #337 remains Draft and unmerged. No live BingX fetch, D1 import, Worker/Cron/Pages deployment, secret change, paper activation, production change or trade occurred.
+
+
+## 2026-12-24 — PR #337 backfill validation checkpoint
+
+- Latest completed PR-head validations: Collector Validation [51551155087](https://github.com/danil0555/gold-bot/actions/runs/51551155087) SUCCESS; Mini App read-only API [51551154925](https://github.com/danil0555/gold-bot/actions/runs/51551154925) SUCCESS; Mini App prototype [51551155104](https://github.com/danil0555/gold-bot/actions/runs/51551155104) SUCCESS for Chromium/WebKit, JS syntax and static/API/security checks. The live proxy smoke-test step was SKIPPED.
+- Cloudflare PR preview integration reported build Failed / Not deployed for commit `b3f6936`; this did not deploy the Worker and is not a GitHub Actions conclusion.
+- Offline hardening commit `f49f7198683806bc78310398e2c109ec71b56ceb` rejects unknown CLI flags and mixed `--help` arguments. Test commit `1c50c71973cc2e11ab44a5d973728fc01cdc6960` adds direct coverage for 302-bar pagination and the minimum 1.5-second request-start gap.
+- Exact-head validation for `1c50c719...` is running: Collector [51551771293], Mini App API [51551771363], Mini App prototype [51551771292]. Check final conclusions before marking green.
+- PR #337 remains Draft/unmerged. No live BingX fetch or D1 import; no Worker/Cron/Pages deployment, secret change, paper activation, production change or order.
+- Next gates: finish exact-head CI; investigate/record Cloudflare preview failure separately; obtain a user-selected bounded period before any public BingX `--fetch`; retain the no-D1-import gate.
