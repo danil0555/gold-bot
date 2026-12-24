@@ -66,3 +66,8 @@ Require BingX historical trade `id` to be a JSON string (not a numeric value) be
 ## 2026-12-24 — funding evidence workflow repair
 
 The feature-branch funding/schedule workflow contained malformed indentation in its embedded Python validation heredoc and summary writer. Repaired in commit `8893194330ad2f0d7f097800b3c3e399f202fa17`. The assertions were checked against the producer's actual `dataQuality` fields. No run was returned for the repair commit at checkpoint time, and the previous failed run exposed no jobs; the fix is committed but not yet CI-verified. Do not treat this as new funding evidence. Feature branch only; no main, D1, deployment, secrets, paper or production changes.
+
+
+## 2026-12-24 — exact historical trade decimal strings
+
+Official BingX docs type Historical Trades `id`, `price`, `qty`, and `quoteQty` as strings. The probe now requires price/qty/quoteQty to be plain positive decimal strings rather than accepting JSON numbers or exponent/hex syntax. Regression cases cover all three invalid forms. Source commit `881613c8d088138aade577a24caa92949abdba6e`; test commit `6a7a8f9cb4f72994ae8a4aa032d2f704d4f0f839`. Exact-head Actions have not returned; not CI-verified. No live request or artifact exists yet.
