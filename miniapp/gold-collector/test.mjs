@@ -147,21 +147,23 @@ const historyWriteAttempt = await worker.fetch(new Request("https://collector.ex
 assert.equal(historyWriteAttempt.status, 404, "history export exposes no mutation method");
 
 assert.equal(MAX_COLLECTION_RUN_MS, 50_000, "collector and history exporter share the same run-duration limit");
-const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1"));
+const historyParams = parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=100000000&to=110000000&limit=1"));
 assert.equal(historyParams.symbol, "NCCOGOLD2USD-USDT");
-assert.equal(historyParams.m1After, 719999);
-assert.equal(historyParams.m5After, 479999);
-assert.equal(historyParams.quotesAfterCollectedAt, 779999);
-assert.equal(historyParams.specsAfter, 779999);
-assert.equal(historyParams.runsAfter, 899999);
-assert.equal(historyParams.runFrom, 780000);
-assert.equal(historyParams.runQueryFrom, 730000);
-assert.equal(historyParams.m1From, 720000);
-assert.equal(historyParams.m5From, 480000);
+assert.equal(historyParams.m1After, 98559999);
+assert.equal(historyParams.m5After, 93279999);
+assert.equal(historyParams.quotesAfterCollectedAt, 99879999);
+assert.equal(historyParams.specsAfter, 99879999);
+assert.equal(historyParams.runsAfter, 99999999);
+assert.equal(historyParams.runFrom, 99880000);
+assert.equal(historyParams.runQueryFrom, 99710000);
+assert.equal(historyParams.m1From, 98560000);
+assert.equal(historyParams.m5From, 93280000);
+assert.equal(historyParams.m1From, historyParams.runFrom - 22 * 60_000, "export includes the complete 22-candle M1 warm-up");
+assert.equal(historyParams.m5From, historyParams.runFrom - 22 * 300_000, "export includes the complete 22-candle M5 warm-up");
 assert.equal(historyParams.limit, 1);
 assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=1000&to=9999999999999")),
   /cannot exceed 90 days/);
-assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=900000&to=10000000&limit=1001")),
+assert.throws(() => parseHistoryExportParams(new URL("https://collector.example/api/v1/history/export?from=100000000&to=110000000&limit=1001")),
   /limit must be between/);
 const recentHistoryTo = Date.now() - 60_000;
 assert.throws(() => parseHistoryExportParams(new URL(
@@ -219,13 +221,13 @@ const fakeHistoryDb = {
 const exportedHistory = await exportHistoricalDataset(fakeHistoryDb, historyParams);
 assert.equal(exportedHistory.decisionTimeBasis, "collection_runs.decision_at");
 assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 batch snapshot");
-assert.deepEqual(historyBatchStatements[0].args, [850000, 10000000]);
-assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 720000, 10000000, 780000, 10000000, 10000000]);
-assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 780000, 10000000, 730000, 10000000, 10000000, 900000, 10000000]);
-assert.deepEqual(historyBatchStatements[5].args, [730000, 10000000, 10000000, 900000, 10000000]);
-assert.deepEqual(historyBatchStatements[6].args, ["NCCOGOLD2USD-USDT", 720000, 10000000, 719999, 780000, 10000000, 10000000, 2]);
-assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 780000, 10000000, 730000, 10000000, 10000000, 900000, 10000000, 779999, 779999, 0, 2]);
-assert.deepEqual(historyBatchStatements[10].args, [730000, 10000000, 10000000, 900000, 10000000, 899999, 899999, "", 2]);
+assert.deepEqual(historyBatchStatements[0].args, [99950000, 110000000]);
+assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 99880000, 110000000, 110000000]);
+assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000]);
+assert.deepEqual(historyBatchStatements[5].args, [99710000, 110000000, 110000000, 100000000, 110000000]);
+assert.deepEqual(historyBatchStatements[6].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 98559999, 99880000, 110000000, 110000000, 2]);
+assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000, 99879999, 99879999, 0, 2]);
+assert.deepEqual(historyBatchStatements[10].args, [99710000, 110000000, 110000000, 100000000, 110000000, 99999999, 99999999, "", 2]);
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
@@ -243,8 +245,8 @@ assert.equal(exportedHistory.nextCursor.runsAfter, 900020);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.equal(exportedHistory.range.sourceLookbackFrom, 780000);
 assert.equal(exportedHistory.range.sourceRunLookbackFrom, 730000);
-assert.equal(exportedHistory.range.m1WarmupFrom, 720000);
-assert.equal(exportedHistory.range.m5WarmupFrom, 480000);
+assert.equal(exportedHistory.range.m1WarmupFrom, 98560000);
+assert.equal(exportedHistory.range.m5WarmupFrom, 93280000);
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_quotes") || sql.includes("FROM contract_specs_history"))
   .every(sql => sql.includes("EXISTS (SELECT 1 FROM collection_runs") && sql.includes("r.decision_at >= ?")),
   "quotes and contract metadata are tied to recorded engine decision events");
