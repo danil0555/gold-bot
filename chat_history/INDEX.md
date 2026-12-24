@@ -164,3 +164,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - Mark Price holdout v8 Collector Validation [51570791191](https://github.com/danil0555/gold-bot/actions/runs/51570791191) SUCCESS on `6b71d3bb53f672d096c706a25ac21a841a5139a3`; browser prototype [51570791184](https://github.com/danil0555/gold-bot/actions/runs/51570791184) pending at last poll.
+
+
+- Mark Price holdout v8 exact-code checks: Collector Validation 51570791191 SUCCESS; Mini App prototype 51570797381 SUCCESS (Chromium + mobile WebKit; live deployed proxy smoke skipped); read-only API 51570797366 SUCCESS, all on code SHA `6b71d3bb53f672d096c706a25ac21a841a5139a3`.
+- Margin research: GOLD maintenance-margin notice effective 2026-01-18 provides formula but not numeric tier rows; official API exposes `/openApi/swap/v1/maintMarginRatio` under general HMAC auth and no historical archive. Historical tier snapshots remain required; no account credentials accessed.
