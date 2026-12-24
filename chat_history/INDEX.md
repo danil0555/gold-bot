@@ -139,3 +139,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - Funding replay caution: BingX states long/short funding rates can differ for non-crypto markets; generic positive/negative crypto payer rules are not safe for NCCOGOLD2USD-USDT without contract-specific semantics.
 
 - Current funding/contract metadata capture v2 added: historical settled funding + current contract specs + current premiumIndex interval/rate bounds. Direction-specific historical funding remains blocked for nonCryptoCommodity.
+
+- Funding metadata v2 validation: Collector Validation 51567533065 SUCCESS on exact code/docs head; Mini App prototype 51567533063 and read-only API 51567533157 pending at last poll. New v2 live capture not yet run.
