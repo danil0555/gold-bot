@@ -485,3 +485,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The user-provided Cloudflare token list did not contain the previously expected proxy CI/CD token. Do not ask the user to locate it again or modify the two tokens shown; create a dedicated D1-only token instead.
 - Next: user creates Cloudflare token with only Account → D1 → Edit for the account containing `gold-scalper-research`, then stores it directly as GitHub Environment secret `CLOUDFLARE_D1_API_TOKEN` in `miniapp-worker-production`. Never expose token value in chat. Existing Worker token remains unchanged.
 - Before retrying guarded deployment, verify remote migration list remains exactly `0003_contract_specs.sql` and `0004_telegram_alerts.sql`; then use manual workflow dispatch with explicit confirmation. No migration or Worker/Cron deployment occurred in this checkpoint. Paper engine and real orders remain disabled; Pages publish remains separately gated.
+
+
+## 2026-12-24 — D1 token verification without user rework
+- Dedicated GitHub Environment secret `CLOUDFLARE_D1_API_TOKEN` is reported saved by user; clipboard correctness remains unverified, but do not ask for a new token.
+- Read-only audit workflow now uses this dedicated token for `wrangler whoami`, `d1 migrations list --remote`, and schema SELECT. Commit: `f6427022acc5e5724d5ea3f335c2a679ca08d682`.
+- Run #51665837898 is queued: https://github.com/danil0555/gold-bot/actions/runs/51665837898.
+- Next: inspect run. Do not retry deployment or apply migrations until the read-only run proves the credential works and confirms expected pending migrations. Keep paper engine and real orders disabled; no Worker/Cron deployment until the separately approved guarded workflow is deliberately dispatched.
