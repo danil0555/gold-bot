@@ -324,3 +324,11 @@ A final statistics review caught a labeling error in the preceding comparison no
 Official BingX fee schedule section 1.3.4 explicitly says Global Indices, Forex, Commodities and other non-Crypto markets may have different funding rates for long and short orders. Since NCCOGOLD2USD-USDT is confirmed as nonCryptoCommodity, do NOT infer long/short payer from the generic crypto perpetual sign convention. The 42 fundingRate events are historical observations, but direction-specific cashflow cannot yet be derived. Require contract-specific long/short funding terms or authoritative realized funding settlement records before implementing PnL adjustments. Source: https://bingx.com/pl-pl/support/articles/360027240173-Fee-Schedule.
 
 The sample events are 4h apart, but this is an observed historical cadence only; do not hardcode it as a permanent rule. Use actual event timestamps and preserve gaps. Funding-adjusted financial replay remains BLOCKED until sign/payer semantics and contract-specific rate interpretation are confirmed.
+
+### Funding/contract metadata capture v2 — implemented
+
+- Collector now captures four sequential public endpoints (>=1s spacing): settled historical funding, current schedule, current contract metadata, current premiumIndex funding parameters. Tests and independent workflow validation updated to schema v2.
+- Current premiumIndex provides current interval (1/2/4/8h), min/max/current rate, nextFundingTime; contract endpoint provides current status, size, precision, min order, fee and API open/close flags. These values must not be backfilled into historical replay.
+- Historical fundingRate endpoint provides one rate per event, not separate long/short rates or realized cashflows. BingX's Fee Schedule says long/short funding values can differ for non-Crypto markets. Do not apply generic crypto sign convention to GOLD/nonCryptoCommodity until contract-specific side semantics or realized settlement evidence is obtained.
+- Collector Validation run 51567395976 SUCCESS on head abaf3f46632e516b0c195b901c1a76122a347f4c. API run 51567396002 pending and prototype 51567396039 in progress at last poll.
+- To collect live v2 metadata, manually rerun the active main workflow; no dispatch tool available. No database or production path is present.
