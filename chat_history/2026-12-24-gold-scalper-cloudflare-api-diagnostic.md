@@ -158,3 +158,29 @@ A read-back review caught malformed escaping in the newly added TSV loop before 
 - Curl line-continuation correction: `c022814d18011ab04e0fb78a9dedae1e22d8b593`.
 - TSV delimiter correction: `05bec6b4bd956b93277bed2dec4183e9984307d0`.
 - Read-back confirms the loop now uses the literal Bash tab delimiter `IFS=$'\\t'` and both curl calls are single-line commands. The updated workflow still requires a manual dispatch to validate at runtime; do not claim the enhanced diagnostic has run yet.
+
+
+## Preview build-history diagnostic result — 2026-12-24
+
+The enhanced GET-only workflow was manually dispatched and completed successfully:
+- Workflow run: [51624542550](https://github.com/danil0555/gold-bot/actions/runs/51624542550)
+- Job: `inspect`, ID `159568444263`, conclusion SUCCESS.
+- Diagnostic snapshot: Worker found; Preview builds enabled; legacy migration not offered; target branch `feature/gold-scalper-m1-backfill` registered with `auto-build=true`.
+- At snapshot time, newest build record was `queued`, commit `b2d6015b037b2948ace5c022b280be5e18e69989` (current PR head at that time). No Preview URL was returned.
+- Numerous prior builds for the target branch were `stopped` with `outcome=fail` or `skipped`. The current queued build may have changed state after the snapshot; recheck is required.
+- The diagnostic at this point did not print build UUIDs or fetch build logs, so the exact cause of the failures is not yet known.
+
+### Read-only build-log follow-up
+
+Cloudflare official API documentation confirms a GET endpoint for build logs:
+`GET /accounts/{account_id}/builds/builds/{build_uuid}/logs`.
+Docs: https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/ and https://developers.cloudflare.com/api/builds/methods/logs/
+
+Extended the main-branch diagnostic to print build UUIDs and fetch up to 100 log lines for the newest failed Preview build (GET only). No build retry/start, settings update, deployment, migration, or other Cloudflare mutation is included.
+- Initial extension commit: `2a1ed628165f3cf6d085a8662c8a64449071055d` (read-back caught malformed shell string; do not use as current source).
+- Shell loop repair: `459c5df6e10d8a89dd2df5914cf59cea17afcf2e`.
+- Token interpolation correction: `290dc935acbc7c1a23e7c5d9fd24b242c80668c0`.
+- Latest main workflow blob SHA verified by read-back: `573e0d2c8d07678721f624f3d8a979aecdbaf0eb`.
+- Read-back confirms literal Bash `IFS=$'\\t'`, proper `${CF_API_TOKEN}` expansion, and GET-only log lookup. Runtime validation of this latest version is pending.
+
+PR #337 remains open and Draft; current head observed during this check: `b2d6015b037b2948ace5c022b280be5e18e69989`. No feature code changed in this diagnostic follow-up.
