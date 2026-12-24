@@ -97,3 +97,12 @@ Cloudflare Workers Builds check `159484487443` failed for prior head `910271017.
 On exact documentation HEAD `f6e0cb481f3e421c4f5006958b95eff997f2c86c`, collector validation PR run `51599947917` and read-only API PR run `51599947981` are SUCCESS. Mini App prototype PR run `51599948127` remains IN_PROGRESS at browser installation; full matrix is not yet green.
 
 Cloudflare Workers Builds check `159484487443` for prior HEAD `910271017...` failed; public GitHub check metadata contains only build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`, no diagnostic. Dashboard-only detail unavailable in public check response; do not infer cause or deploy/retry. Static `wrangler.toml` review shows a per-minute cron and D1 binding, but config does not prove deployment/activation. No Worker/Cron/D1 changes. PR #337 remains Draft/open/unmerged. Manual Historical Trades probe remains pending.
+
+
+## 2026-12-24 — green validation matrix and latest HEAD recheck
+
+All three PR validation workflows are SUCCESS on prior code HEAD `f6e0cb481f3e421c4f5006958b95eff997f2c86c`: collector `51599947917`, read-only API `51599947981`, prototype `51599948127`.
+
+After docs advanced PR HEAD to `58dedb310df80e8ae193fcf7cf776d2f9d1bcb64`, exact-head checks were triggered. At last poll: read-only API `51600230638` SUCCESS; collector `51600230611` QUEUED; prototype `51600230606` IN_PROGRESS. Latest HEAD is not fully green yet.
+
+Worker static source/README confirms D1 writes are part of scheduled collection code and Wrangler config declares per-minute Cron; README says migration 0003 unapplied and no deliberate Worker deployment with paper engine. No deployment/Cron/D1/paper operation performed. Cloudflare build failure remains unobservable beyond build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16`. Manual Historical Trades probe still pending.
