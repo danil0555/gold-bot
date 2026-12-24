@@ -402,3 +402,7 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 - [x] Advance report schema to v8; tests cover evidence, split and CLI.
 - [ ] Exact-head Collector Validation and Mini App browser validation for v8.
 - [ ] Obtain timestamped historical leverage/initial-margin/maintenance-margin tiers and maintenance amounts, liquidation/closing fees, plus authoritative dual-price trigger behavior before any liquidation simulation.
+
+
+- [x] Exact-code Collector Validation: [51570791191](https://github.com/danil0555/gold-bot/actions/runs/51570791191) SUCCESS on `6b71d3bb53f672d096c706a25ac21a841a5139a3`.
+- [ ] Mini App browser validation: [51570791184](https://github.com/danil0555/gold-bot/actions/runs/51570791184) was still installing Chromium/WebKit at last poll.
