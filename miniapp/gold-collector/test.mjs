@@ -2,12 +2,31 @@ import assert from "node:assert/strict";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./src/history-export.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
-const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled, getPersistedRateLimitCooldown } = mod;
+const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled, getPersistedRateLimitCooldown, getTableColumns } = mod;
 assert.equal(isPaperEngineEnabled({}), false, "paper engine is disabled when no explicit flag is configured");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "false" }), false);
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "TRUE" }), false, "activation flag must match exact lowercase true");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: true }), false, "boolean values do not activate the engine");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "true" }), true, "only the explicit string true opts in");
+
+const legacySchemaDb = {
+  prepare(sql) {
+    assert.equal(sql, "PRAGMA table_info(collection_runs)");
+    return { async all() { return { results: [
+      { name: "run_id" }, { name: "started_at" }, { name: "completed_at" },
+      { name: "status" }, { name: "candles_seen" }, { name: "quotes_seen" }, { name: "error" }
+    ] }; } };
+  }
+};
+const legacyRunColumns = await getTableColumns(legacySchemaDb, "collection_runs");
+assert.equal(legacyRunColumns.has("contract_specs_seen"), false,
+  "legacy D1 schema must be detected without assuming optional metadata columns");
+assert.equal(legacyRunColumns.has("decision_at"), false,
+  "legacy D1 schema must be detected without assuming decision_at");
+assert.equal(legacyRunColumns.has("error"), true,
+  "legacy D1 retains the required error column used for cooldown and failure audit");
+assert.throws(() => getTableColumns(legacySchemaDb, "collection_runs; DROP TABLE gold_candles"),
+  /invalid D1 table name/);
 
 const cooldownSql = [];
 const cooldownDb = {
