@@ -612,3 +612,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next strategy work: implement a deterministic offline challenger for multi-timeframe M5 trend alignment and volume/volatility regime, replay chronologically against the incumbent, report forecast coverage, unresolved/data-gap rate, gross/net outcomes and fee/slippage stress. Keep challenger shadow-only; do not change production model, D1 schema, Worker or alert routing without review.
 
 - Validation completed successfully on 76f3279a09ef3cc5c93723d104a640f4acce6132: Chromium + mobile WebKit, syntax/unit tests, live market proxy, static/API/security checks all passed (run #51675780371). Static artifact build #51675780418 also passed; Pages publication was skipped by gate.
+
+
+## 2026-12-25 Telegram opt-out reliability
+- Fix unsubscribe semantics: disable subscription and atomically terminalize queued PENDING/RETRY/SENDING rows using existing DEAD status; do not introduce a D1 migration.
+- Delivery claim must require an enabled subscription. Regression tests cover queue cancellation and the claim guard.
+- Frontend now explains expired Telegram initData without weakening the 10-minute authentication freshness policy.
+- Validation runs #51679012235 and #51679012218 were started for commit 084d932; asset cache version was subsequently bumped in f9c7e73. Await validation on latest branch head.
+- Deployment remains gated: Worker source fix requires the isolated Collector deploy approval; frontend source fix requires Pages publication approval. Do not merge or publish automatically.
