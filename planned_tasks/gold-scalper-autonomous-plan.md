@@ -602,3 +602,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Follow-up audit #51674652610 found the first post-opt-in forecast at 22:00Z was SHORT / OBSERVATION / LOW_CONVICTION with score -0.2887. It correctly generated no Telegram alert under the SIGNAL-only gate.
 - Subscription remains enabled; outbox remains empty. No delivery/authentication failure is indicated. Wait for a later forecast to pass the quality and execution gates.
 - Collector: 3/3 successful runs since deployment, 0 failures; current research sample 1,954 collection runs, 1,242 M1 candles, 279 M5 candles, 840 quote snapshots and 7 forecasts.
+
+
+## 2026-12-25 next iteration: explainability and challenger research
+- User confirmed Telegram notifications are working. Keep the delivery gate strict: only qualified SIGNAL rows; no OBSERVATION push alerts.
+- Mini App server forecast history now displays signed score as technical bias (never label it probability/confidence) and translates known blocked-entry reasons into Russian. Commit 76f3279a09ef3cc5c93723d104a640f4acce6132.
+- Mini App validation #51675780371 is pending at last check; static artifact build #51675780418 passed. Do not publish the updated frontend until the separate Pages publication gate is approved.
+- Strategy review: current server candidate is a 1m EMA9/EMA21 momentum + price-vs-EMA50 trend + 30-bar breakout composite (0.55/0.30/0.15), with a 0.30 conviction gate plus quote freshness, spread, contract metadata and min-notional checks. M5 is currently a data-continuity gate, not a directional confirmation. Do not change these production parameters based on the small sample.
+- Next strategy work: implement a deterministic offline challenger for multi-timeframe M5 trend alignment and volume/volatility regime, replay chronologically against the incumbent, report forecast coverage, unresolved/data-gap rate, gross/net outcomes and fee/slippage stress. Keep challenger shadow-only; do not change production model, D1 schema, Worker or alert routing without review.
