@@ -253,3 +253,5 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records official BingX Historical Trades string field types and feature-only decimal-string precision hardening with regression tests; CI pending.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records strict decimal-string validation and pending exact-head CI/live probe gates.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records correction of the decimal-string regex escaping and exact source commit `228f5bb7f845dc753eeac4d281aa46dd51d00827`; full Node CI remains pending.
