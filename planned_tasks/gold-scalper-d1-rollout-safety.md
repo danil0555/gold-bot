@@ -29,6 +29,6 @@ Branch: feature/gold-scalper-module
 - No remote migration, Worker deployment, token configuration, paper activation, Pages publication or exchange order.
 
 ## Next implementation task
-Create and run a local migration-upgrade/preflight test that mirrors the observed 0001+0002 remote schema, applies 0003–0005 in sequence, and asserts: the two missing columns are added; decision_at and export indexes exist; paper account seed is present but no engine code is executed; collection-run inserts with and without explicit metadata counters behave as expected; and the Worker runtime flag remains false by default.
+Added local migration-upgrade/preflight test miniapp/gold-collector/test-d1-upgrade-preflight.py and wired it into Collector CI (commit 29865fcfdac1bb0b020c9c1f85ad053a04f230b7; run 51539952269 was still in progress at checkpoint). It mirrors the observed 0001+0002 remote schema, applies 0003–0005 in sequence, and asserts: the two missing columns are added; decision_at and export indexes exist; paper account seed is present but no engine code is executed; collection-run inserts with and without explicit metadata counters behave as expected; and the Worker runtime flag remains false by default.
 
 Then continue code review of the history exporter/downloader. Actual remote migrations, Worker deployment and export-token setup remain blocked on separate explicit approval. The next performance evidence must come from an immutable export of actual D1 rows, not synthetic fixtures.
