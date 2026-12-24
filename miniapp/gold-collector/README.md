@@ -1,6 +1,6 @@
 # GOLD SCALPER shadow collector
 
-This directory contains an isolated, read-only BingX market-data collector and an **unactivated** server-side paper-ledger implementation. It never submits orders. The collector/ledger Worker has not been deployed and D1 migration `0003_paper_ledger.sql` has not been applied remotely. The paper-cycle code is research-only until the account-deficit policy is defined and deployment is separately approved.
+This directory contains an isolated, read-only BingX market-data collector and an **unactivated** server-side paper-ledger implementation. It never submits orders. The collector Worker has not been deployed. The default notification migrations `0003_contract_specs.sql` and `0004_telegram_alerts.sql` are pending remotely; the optional virtual ledger migration `optional-paper-ledger/0001_paper_ledger.sql` is outside Wrangler's default migration directory and has not been applied. The paper-cycle code is research-only until the account-deficit policy is defined and deployment is separately approved.
 
 ## Dedicated database
 
@@ -52,7 +52,7 @@ The API symbol still must be confirmed against the exact GOLD(XAU)-USDT instrume
 - No fallback to XAUT or arbitrary symbols.
 - A successful collection is not evidence of a profitable strategy.
 
-## Persistent virtual ledger (migration 0003)
+## Persistent virtual ledger (optional migration)
 
 The isolated research D1 migration file `optional-paper-ledger/0001_paper_ledger.sql` is prepared but **not applied remotely** and is deliberately outside the default Wrangler migration directory. If separately approved and applied later, it will add:
 - One seeded paper account: 100 USDT starting balance and 10 USDT fixed position notional.
@@ -82,3 +82,8 @@ If required sizing or fee metadata is missing, market-data collection may contin
 - Verify the exact BingX GOLD contract symbol and public contract specifications against a live response.
 - Diagnose the Cloudflare Git integration preview build failure recorded for PR #312 before deciding on collector deployment.
 - Obtain explicit deployment approval before applying the default collector migrations or deploying the collector Worker. The optional paper-ledger migration requires a separate approval and is excluded from the collector's default migration command.
+
+
+## Notification activation checkpoint — 2026-12-24
+
+The read-only D1 audit job passed and reports only `0003_contract_specs.sql` and `0004_telegram_alerts.sql` pending; the SELECT audit made no changes. The separate Telegram token preflight failed because GitHub Environment `miniapp-worker-production` does not yet contain `GOLD_TELEGRAM_BOT_TOKEN`. Add the existing token for `@ZolotoAnalitiiikBot` directly in GitHub; never put it in source, a commit, or chat. Verify it with the read-only `getMe` preflight before requesting separately approved D1 migration and Worker/Cron activation. Static preview build success does not mean Pages were published or the Worker is deployed.
