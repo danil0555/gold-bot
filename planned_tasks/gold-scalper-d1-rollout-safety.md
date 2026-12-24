@@ -318,3 +318,9 @@ A final statistics review caught a labeling error in the preceding comparison no
 - Historical trading-hours/suspension evidence remains BLOCKED; obtain an authoritative timestamped historical source or retain this as an explicit replay limitation.
 - Earlier Mini App prototype run 51565425618 SUCCESS; read-only API run 51565425546 CANCELLED (not a failure conclusion). Collector Validation 51565425547 SUCCESS on prior exact head; re-run all relevant CI on the latest branch head after documentation changes if needed.
 - Main-branch scope under explicit approval: only .github/workflows/gold-funding-schedule-evidence.yml, commits 252b1c8d31a8144d78e9cdb821c1cb18e82b3a4f and 181c86031f977d8cb47b42404056227fa714bc72. PR #337 otherwise remains Draft/open/unmerged.
+
+### Funding cashflow semantics — unresolved blocker (2026-12-24)
+
+Official BingX fee schedule section 1.3.4 explicitly says Global Indices, Forex, Commodities and other non-Crypto markets may have different funding rates for long and short orders. Since NCCOGOLD2USD-USDT is confirmed as nonCryptoCommodity, do NOT infer long/short payer from the generic crypto perpetual sign convention. The 42 fundingRate events are historical observations, but direction-specific cashflow cannot yet be derived. Require contract-specific long/short funding terms or authoritative realized funding settlement records before implementing PnL adjustments. Source: https://bingx.com/pl-pl/support/articles/360027240173-Fee-Schedule.
+
+The sample events are 4h apart, but this is an observed historical cadence only; do not hardcode it as a permanent rule. Use actual event timestamps and preserve gaps. Funding-adjusted financial replay remains BLOCKED until sign/payer semantics and contract-specific rate interpretation are confirmed.
