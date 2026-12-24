@@ -570,3 +570,15 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next: guarded redeploy of isolated Collector Worker only; D1 migration list already confirmed, do not rerun migrations blindly. Frontend did not change; no Pages republish required. Then user opts in once and a read-only D1 audit verifies subscription.
 - Safety unchanged: paper engine false; real exchange orders disabled; no FadeHost/main production changes; no unsolicited test messages.
 - Full details: `chat_history/2026-12-25-telegram-initdata-fix.md`.
+
+
+## 2026-12-25 current deployed service and notification gate
+- Current active scope is the isolated GOLD Collector Worker on research/telegram-mini-app; do not rely on the older 2026-12-23 "not deployed" notes above for the market collector / notification path.
+- Worker deploy with Telegram initData HMAC correction completed successfully in run #51673072601.
+- Telegram authentication test uses Telegram's official validation example; bot-token identity preflight matched @ZolotoAnalitiiikBot.
+- Alert policy: only status=SIGNAL is eligible for Telegram delivery. OBSERVATION forecasts remain research-visible but do not notify. Regression test and exact-head validation passed in run #51674115217.
+- A signal-only Worker redeploy was triggered by commit 36e5ccf8e37db737636c19dee323042830d486f4; verify Actions before calling it deployed.
+- The public-data forecast engine runs every five minutes from closed M1/M5 candles; Cron collector runs every minute. No message is expected unless a forecast passes directional, quote freshness, contract metadata, spread and minimum-contract gates.
+- Telegram subscription status is not yet independently verified in D1 after the user's latest opt-in. Do not claim active until read-only audit confirms enabled subscription.
+- GOLD_PAPER_ENGINE_ENABLED remains false. No paper-ledger operation or real exchange order is enabled.
+- Next research priority: establish signal frequency/rejection-reason baseline, then chronological out-of-sample replay and fee/slippage sensitivity. Avoid in-sample threshold optimization and profitability claims.
