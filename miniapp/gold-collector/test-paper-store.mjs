@@ -44,9 +44,10 @@ class D1SQLite {
 
 const sqlite = new DatabaseSync(":memory:");
 sqlite.exec("PRAGMA foreign_keys = ON");
-for (const name of ["0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql"]) {
+for (const name of ["0001_init.sql", "0002_quotes.sql", "0003_contract_specs.sql", "0004_telegram_alerts.sql"]) {
   sqlite.exec(await readFile(new URL("./migrations/" + name, import.meta.url), "utf8"));
 }
+sqlite.exec(await readFile(new URL("./optional-paper-ledger/0001_paper_ledger.sql", import.meta.url), "utf8"));
 const d1 = new D1SQLite(sqlite);
 const forecast = (id, side, extra = {}) => ({
   id, side, createdAt: 1000, expiresAt: 2000,
