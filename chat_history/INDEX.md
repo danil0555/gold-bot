@@ -180,3 +180,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — bounded official-source scope check: distinguish general TradFi temporary risk controls, PAXG/XAUT Standard Futures funding notices and other XAU pairs from exact `NCCOGOLD2USD-USDT`; no later exact-contract MMR table verified; liquidation remains blocked.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added evidence gates for exact-contract mapping, effective-dated tier tables and temporary session/initial-margin controls.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — official Commodity Perpetual rule discovered: MMR ×1.025 for five minutes before close, affects existing positions; funding may continue while trading is unavailable; GOLD TP cap removed 2026-01-16. Requires exact product/API contract mapping and historical sessions.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — added session-close MMR uplift and funding-during-closure gates; liquidation remains blocked.
