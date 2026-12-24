@@ -132,3 +132,12 @@ Historical Trades manual workflow has not been dispatched; no live artifact exis
 ## 2026-12-24 — Cloudflare build diagnostic gate
 
 On exact PR HEAD `78815c8ff262776b7f3fafdf036cf85e6caca525`, all three GitHub Actions validations are SUCCESS (`51607941207`, `51607941218`, `51607941304`), but Cloudflare check `Workers Builds: gold-scalper-shadow-collector` is FAILED. Build ID `344dc5e6-d01d-4474-a918-2fc9ffe8ba25`; dashboard log URL: https://dash.cloudflare.com/e117f99f700ebcf96c1d1833ac57fe72/workers/services/view/gold-scalper-shadow-collector/production/builds/344dc5e6-d01d-4474-a918-2fc9ffe8ba25. Public check metadata has no error details; root cause unknown. Do not guess or deploy. User must provide the visible build-log error from authenticated Cloudflare dashboard before a targeted fix can be justified.
+
+
+## 2026-12-24 — Cloudflare Preview diagnosis refined
+
+User-provided build log confirms Python dependency installation succeeded and `npx wrangler preview` failed because the active branch config lacks `previews`. On PR #337 head `82984535ea8d578136e1d4a260a595aa4f0aef45`, GitHub Actions collector/API/prototype runs `51608408059`, `51608408048`, `51608407999` are all SUCCESS. Branch comparison: PR head and Cloudflare Production branch `feature/gold-scalper-module` both lack `[previews]`; `research/telegram-mini-app` has an empty block but is not the PR head/base.
+
+Cloudflare official docs: Preview reads the current branch's Wrangler config; empty `previews` is valid. Preview does not inherit production vars/bindings; D1 requires an explicit Preview binding to a test database. Do not copy production D1 into Preview. Cron triggers are not Preview settings. Log's repository-root Python dependency install is a clue that Root directory/build settings should be rechecked, but it does not conclusively prove the saved Root directory value.
+
+No config change pushed: connected branch pushes may create a Cloudflare Preview, and user has not separately authorized Preview deployment. Next step is read-only verification of Cloudflare Settings > Build: Root directory, Build command, Preview command, Production branch, Preview Builds toggle. Do not retry or deploy. No D1/Cron/production/Pages/paper-engine/secret/order actions. Manual Historical Trades probe remains undispatched.

@@ -718,3 +718,22 @@ Exact HEAD `78815c8ff262776b7f3fafdf036cf85e6caca525` has all three GitHub Actio
 Static review confirms the collector Wrangler config names the isolated Worker and D1 binding and declares a per-minute Cron; README explicitly says remote migrations 0003–0005 have not been applied and the Worker has not been deliberately deployed with the paper engine. Deployment workflow remains separately approval-gated and targets `feature/gold-scalper-module`, not this research branch. Do not trigger it. No D1 mutation/migration, Worker/Cron deploy, Pages publish, secrets, paper activation, production change or exchange order.
 
 PR #337 remains Draft/open/unmerged. The latest exact-head GitHub Actions matrix is green but Cloudflare preview build is not. Next diagnostic requires the authenticated Cloudflare build log shown at the details URL above; until then no speculative repair. Historical Trades manual probe remains undispatched, with no live artifact.
+
+
+### 2026-12-24 — Cloudflare Preview failure diagnosis refined from supplied log
+
+User supplied the Cloudflare build log timestamped 2026-12-24 14:47 UTC. Python dependency installation from repository-root `requirements.txt` completed successfully; the failure is at `npx wrangler preview`, which exits because the active Wrangler config lacks a required `previews` block. This is a Preview-command/configuration failure, not a Python dependency failure and not evidence that collector JavaScript tests fail.
+
+Verified exact branch configuration:
+- `feature/gold-scalper-m1-backfill`: `miniapp/gold-collector/wrangler.toml` has no `[previews]`.
+- Cloudflare Production branch `feature/gold-scalper-module`: same config also has no `[previews]`.
+- `research/telegram-mini-app`: its config has an empty `[previews]` block, but this branch is neither PR #337 head nor Cloudflare Production branch.
+- PR #337 head is `82984535ea8d578136e1d4a260a595aa4f0aef45`, base `feature/gold-scalper-module`; PR remains open, Draft, unmerged, mergeable=true, mergeable_state=unstable.
+
+Official Cloudflare docs (updated 2026-12-16) establish that Preview uses the config from the current branch; an empty `previews` block is valid. Preview settings do not inherit production bindings/vars. D1 bindings must be explicitly configured under `previews` and pointed to a Preview-safe database; Cron Triggers and production routes must not be put under `previews`. Thus an empty block would satisfy Wrangler's immediate config check but would leave Preview without the top-level D1 binding and paper-engine var; Cron is not activated for Preview. Do not copy the production D1 binding into Preview.
+
+The supplied log also reports Python dependency installation from the repository-level `requirements.txt`, while `miniapp/gold-collector` has no local `requirements.txt`. Cloudflare docs say Root directory determines where build commands run. This is a second configuration clue, but the log alone does not prove which saved Root directory setting was active for that build; re-check the saved Build settings before concluding it was unset.
+
+No code/config fix was pushed because a commit to the connected non-production branch may automatically create/update a Cloudflare Worker Preview. User has not separately authorized a Preview deployment. Do not change Production branch, Build settings, deploy/Preview command, D1 bindings, Cron, or deploy Worker. Next safe action: verify Cloudflare Settings > Build values (Root directory, Build command, Preview command, Production branch, Preview Builds toggle) against the expected project path; do not press retry/deploy. If a Preview is later explicitly authorized, use an empty `[previews]` block only for a no-binding/no-Cron preview, or configure a separate test D1 binding before testing D1-dependent routes.
+
+Exact PR Actions on HEAD `82984535ea8d578136e1d4a260a595aa4f0aef45`: collector `51608408059` SUCCESS, read-only API `51608408048` SUCCESS, prototype `51608407999` SUCCESS. These are GitHub CI results only; Cloudflare Preview still failed and no Worker was deployed. No D1 writes/migrations, Cron operation, Pages publication, secrets, paper-engine activation, production changes, or exchange orders.

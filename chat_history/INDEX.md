@@ -1,3 +1,4 @@
+`chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — refined Cloudflare Preview diagnosis from user-supplied log, exact branch config comparison, Preview isolation/security constraints, and exact-head CI results.
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact HEAD GitHub Actions green matrix contrasted with Cloudflare preview build failure and the required diagnostic gate.
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact latest PR #337 HEAD CI matrix (all three green), bounded Mark Price M1 static review, and explicit non-deployment/replay limitations.
 # GOLD SCALPER project history
