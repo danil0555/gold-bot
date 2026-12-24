@@ -334,3 +334,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-24 — Autonomous GOLD forecast + Telegram alert implementation](2026-12-23-gold-scalper-autonomous-development.md): Draft PR #339 adds server-side forecast history, authenticated opt-in Telegram subscriptions/outbox and Worker delivery; forecast-only scheduler is independent from virtual paper engine, which remains explicitly disabled. No D1/Worker/secret deployment; latest-head CI still needs confirmation.
 
 - [2026-12-24 — PR #339 validation refinement](2026-12-23-gold-scalper-autonomous-development.md): latest collector validation #51645890107 passed after fixing health env handling, forecast-cycle import and outbox test assertions; browser validation #51645890019 was still running. No activation/deployment.
+
+- [2026-12-24 — Telegram outbox concurrency hardening](2026-12-23-gold-scalper-autonomous-development.md): leased SENDING state prevents overlapping Worker invocations from sending the same queue row; collector validation #51646130412 passed; browser validation #51646130303 was still running. No activation/deployment.
