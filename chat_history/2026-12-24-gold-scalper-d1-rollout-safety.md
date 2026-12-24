@@ -56,3 +56,11 @@ Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489
 - Added `test-d1-upgrade-preflight.py` to `.github/workflows/gold-collector-deploy.yml` before the remote migration step. This makes the observed-schema migration test a mandatory precondition for an explicitly authorized deployment.
 - Workflow update commit: 37092a4ab9c5102a909d20edccd3e184e1b2ac3c. Its Actions are pending/queued at the time of this note.
 - Worker deployment remains SKIPPED; D1 migration, Worker deployment, export secret configuration, paper engine and exchange orders remain untouched.
+
+
+## Immutable holdout report artifacts — 2026-12-24
+- Found that run-historical-holdout.mjs used ordinary writeFile semantics and could overwrite an existing reviewed report.
+- Changed output creation to exclusive wx; reruns to an existing path now fail closed.
+- Added CLI regression test: rerun against the same output must exit with EEXIST and preserve the original report bytes.
+- Commits: runner c0f9a707d7dce26e69b533f020a68d6ed56c95c3; test 6042a2323123a7f93b1dd8e025ffa0c7fecd6b20; README 8497dd5a4664482cf77774d39a80208b8fa77414.
+- Exact-head Actions lookup returned no runs at checkpoint; validation is unverified until a run result is observed.
