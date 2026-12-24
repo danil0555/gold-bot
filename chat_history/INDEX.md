@@ -261,3 +261,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact-head CI caught and fixed stale `NaN` assertion; collector validation push/PR and read-only API PR green on `c2132362...`; prototype runs pending; Cloudflare Worker build check failure remains separate and unresolved.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records corrected test and exact-head CI status; live probe and Cloudflare build investigation remain outstanding.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — current HEAD CI: collector + read-only API green; prototype still running; Cloudflare build failure metadata lacks public diagnostics; wrangler config inspected but no deployment inferred.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — CI and Cloudflare investigation checkpoint; manual Historical Trades probe still pending.
