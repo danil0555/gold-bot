@@ -1,4 +1,4 @@
-import { replayShadowHistory, validateFundingEvents } from "./historical-replay.js";
+import { replayShadowHistory, validateFundingEvents, validateMarkPriceCandles } from "./historical-replay.js";
 
 const REQUIRED_ARRAYS = ["m1Candles", "m5Candles", "quotes", "contractSpecsHistory"];
 const SYMBOL = "NCCOGOLD2USD-USDT";
