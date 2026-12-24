@@ -284,3 +284,5 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — Cloudflare Deployments overview confirms active Production version `2a5609d9` on `feature/gold-scalper-module`; no Preview entry for PR #337 shown; exact PR-head GitHub Actions all SUCCESS on `cc1cb21f...`; Preview remains unverified and Production untouched.
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — user confirmed ten Cloudflare build-history entries are Wrangler manually deployed Production versions (100%); no PR #337 Preview entry shown. Official docs clarify Previews are separate; next check is the Worker environment breadcrumb/Preview selector.
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — added read-only GitHub Actions diagnostic using existing Cloudflare secrets to inspect Worker build configuration and registered Preview branches; commit `4f5a3f55...`; no workflow run observed yet, no Cloudflare settings/deployments changed.
