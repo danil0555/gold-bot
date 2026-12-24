@@ -534,3 +534,10 @@ This discovery supersedes the earlier assumption that no public product-specific
 The unauthenticated public trading-page content was inspected after the multilingual help-center search. It confirms the dual-price liquidation wording but exposes no usable MMR tier schedule or maintenance amounts; indexed values for price/funding are placeholders and maximum leverage may render as 0X. These are missing/session-dependent display values, not actual contract parameters. No authenticated API was called and no credentials were used. This does not unblock liquidation simulation.
 
 Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+
+### MMR archive route verification — 2026-12-24
+
+Followed the official GOLD(XAU) MMR notice's “previous values” link; it resolves to the BTC-USDT old-maintenance-margin route. BingX's official margin terms state detailed leverage/margin and funding-history tables are available after login. The public maintenance-margin route returns no static tier rows in the unauthenticated page response. This reinforces the evidence boundary: no public GOLD historical tier archive has been recovered. Do not access private/account endpoints or request credentials. A manual UI export may establish current displayed tiers but cannot reconstruct historical effective-dated changes by itself. Liquidation remains NOT_SIMULATED.
+
+Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
