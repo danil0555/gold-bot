@@ -92,3 +92,10 @@
 - Operational limitation: no Cloudflare invocation/log connector is available in this session, so actual post-deploy scheduled invocations and Telegram message delivery have not yet been independently observed. Do not claim that a Telegram notification has been delivered. The health step passing is confirmed by the workflow.
 - Safety remains intact: `GOLD_PAPER_ENGINE_ENABLED=false`; real exchange orders disabled; optional paper-ledger migration remains outside default migrations; no Pages publication, FadeHost/main production changes, or secrets exposed.
 - Next: observe Worker invocations / D1 collection timestamps and verify Telegram bot token preflight/delivery path without sending an unsolicited message. Continue to keep all production and trading boundaries unchanged.
+
+
+### Deployment log detail — verified from attempt 3 job logs
+- The workflow confirmed `GOLD_TELEGRAM_BOT_TOKEN` is present in the protected GitHub Environment and successfully uploaded it as a Worker secret. The value was masked; it was not exposed.
+- Wrangler reported `No migrations to apply!`, then successfully created the Worker secret, uploaded `gold-scalper-shadow-collector`, and deployed its triggers.
+- The /health curl returned JSON identifying service `gold-scalper-shadow-collector`, mode `scheduled-shadow-paper-only`, symbol `NCCOGOLD2USD-USDT`, and writes limited to the separate D1 research database with no exchange orders.
+- The workflow's config validation explicitly checked the one-minute Cron declaration; Wrangler reported deployed triggers. Actual recurring invocations and a real Telegram delivery are still not observed.
