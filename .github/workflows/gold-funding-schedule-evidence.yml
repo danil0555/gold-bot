@@ -30,10 +30,13 @@ jobs:
         with:
           node-version: "22"
       - name: Capture public settled funding and current trading schedule
+        env:
+          FROM_EPOCH_MS: ${{ inputs.from_epoch_ms }}
+          TO_EPOCH_MS: ${{ inputs.to_epoch_ms }}
         run: |
           node miniapp/gold-collector/capture-funding-schedule.mjs \
-            --from "${{ inputs.from_epoch_ms }}" \
-            --to "${{ inputs.to_epoch_ms }}" \
+            --from "$FROM_EPOCH_MS" \
+            --to "$TO_EPOCH_MS" \
             --output gold-funding-schedule-evidence.json \
             --fetch
       - name: Independently validate evidence artifact
