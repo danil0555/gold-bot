@@ -363,3 +363,16 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 1. Wait for Mini App prototype validation #51645890019 to finish; inspect any failure and fix it.
 2. Review migration 0004 and Worker secret wiring one more time. Keep paper engine false.
 3. Request explicit approval before applying remote D1 migrations and deploying the collector/Cron; add only the GOLD_TELEGRAM_BOT_TOKEN secret to the protected GitHub environment.
+
+## 2026-12-24 — Telegram outbox concurrency hardening
+
+- Added a leased SENDING state to the Telegram outbox. A Worker invocation must atomically claim an item before sending; concurrent invocations that lose the claim skip it. The lease expires after 60 seconds so a crashed invocation can be retried.
+- The migration status constraint now includes SENDING. Tests cover SENT, 429 retry_after scheduling, permanent chat failure/subscription disable, and duplicate concurrent claim rejection.
+- Collector validation run #51646130412 completed SUCCESS on the feature branch after this change, including source syntax, all collector/paper/forecast-only tests, Telegram initData and outbox tests, migration assertions, and deployment workflow YAML/safety checks.
+- Mini App prototype validation run #51646130303 was still running (browser dependency setup) at this checkpoint. The prior browser run #51645890019 had Chromium pass and WebKit in progress; wait for final result.
+- Feature PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
+
+### Remaining before guarded activation
+1. Wait for Mini App prototype validation #51646130303 to finish and inspect final Chromium/WebKit/smoke-test results.
+2. Do not deploy until the user separately approves remote D1 migrations and the isolated Worker/Cron. Deployment requires the protected GitHub environment secret GOLD_TELEGRAM_BOT_TOKEN.
+3. Keep GOLD_PAPER_ENGINE_ENABLED=false and real orders disabled.
