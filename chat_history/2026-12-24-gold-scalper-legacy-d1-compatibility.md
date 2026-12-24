@@ -565,3 +565,12 @@ Added `.github/workflows/gold-historical-trades-probe.yml`, `workflow_dispatch` 
 Commits: probe `45fff92421b8fb49edf9a1e7633a35b2fbfcbd89`; tests `cdd2685ec6453d9e312bcde35997706055dac097`; manual workflow `55a11cd462ae3f33ddac70673c01197567ec0188`; output newline fix `900c1fd1594eedd55e5b099d9422e4691ab0b4e5`; validation integration `9fd06c3b98f995c32ecf3506cf8230d7b2cc8f5f`.
 
 No D1/Worker/Cron/Pages/main/FadeHost changes, no secrets, no paper engine, and no exchange orders.
+
+
+### Historical Trades workflow unblock and CI follow-up — 2026-12-24
+
+The user explicitly authorized adding only `.github/workflows/gold-historical-trades-probe.yml` to `main`, with no other PR #337 files copied. A subsequent read confirms that exact workflow exists on both `main` and `feature/gold-scalper-m1-backfill`; the main-branch file blob is `9821ce474d0d2191f93a1c7482891e45557e3572`. It remains `workflow_dispatch` only, contents:read, and checks out the selected feature revision. GitHub's manual-run documentation confirms this default-branch requirement and the branch selector flow. No other main file was changed in this follow-up.
+
+Exact PR head `6d09f80d52302b822e506c7776ebb45b48cf58de` Actions completed: Mini App read-only API validation SUCCESS (run `51590671341`), Mini App prototype validation SUCCESS (run `51590671370`), GOLD shadow collector validation FAILURE (run `51590671238`). The failure was isolated to the Historical Trades test: `test-probe-historical-trades.mjs` rejected a valid decimal ID in its first fixture, at the decimal-ID check. No later collector/D1/deployment checks ran in that job. The source validator was made explicit using an ASCII digit-range check rather than a regex, in commit `e4741a1ddc19fc50d9f11eefb280fe539717db2c`. This is a feature-branch-only change. The new head's workflow run list had not yet populated at the time of this note; do not claim the fix passed until an exact-head run is observed.
+
+PR #337 remains Draft/open/unmerged. The main workflow file is present, so the user can now open the workflow and choose `feature/gold-scalper-m1-backfill`; however the live BingX request has NOT been made. The workflow, when manually dispatched, runs offline tests first, then exactly one public GET for `NCCOGOLD2USD-USDT`, max 20 rows, 10-second timeout, no retries or credentials, and uploads a seven-day artifact. No D1 writes/import/migration, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production/FadeHost changes or exchange orders were performed.
