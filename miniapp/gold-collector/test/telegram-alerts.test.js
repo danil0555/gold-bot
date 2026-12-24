@@ -61,9 +61,9 @@ test("marks a delivered Telegram outbox item as SENT", async () => {
     assert.equal(token,"test-token");assert.equal(chat,"123");assert.equal(message,"GOLD LONG");
   });
   assert.deepEqual(result,{attempted:1,sent:1,deferred:false});
-  assert.equal(db.updates[0].args[0],"SENT");
-  assert.equal(db.updates[0].args[1],1);
-  assert.equal(db.updates[0].args[2],now);
+  assert.match(db.updates[0].sql,/SET status = 'SENT'/);
+  assert.equal(db.updates[0].args[0],1);
+  assert.equal(db.updates[0].args[1],now);
 });
 test("retries Telegram rate limits using retry_after", async () => {
   const now=1_800_000_000_000;
