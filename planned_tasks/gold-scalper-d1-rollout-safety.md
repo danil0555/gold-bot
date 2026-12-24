@@ -117,3 +117,10 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Preview artifact [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106): SUCCESS (build/upload only; not published).
 - Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069): SKIPPED.
 - This confirms code/test validity, not live collector deployment or active data collection. Actual D1 export/replay, root-cause analysis of BingX 100410, schema upgrade and controlled rollout remain outstanding.
+
+
+## BingX request-path inspection — 2026-12-24
+- Verified source cadence: five sequential public requests per scheduled collection (contracts, trading schedule, M1 klines, M5 klines, bookTicker); the two klines calls share the endpoint path.
+- Current source has an in-isolate 100410 cooldown plus a persisted five-minute D1 guard based on recent `bingx_code_100410:` error rows. This is code-level evidence only; no live deployment/health confirmation.
+- Do not change the every-minute cron spec or parallelize requests without evidence identifying the quota dimension and observed invocation overlap. Do not treat 100410 as solved until a fresh post-deployment collection history confirms stable successful runs.
+- Immediate blocker: immutable read-only export of actual D1 candles, quotes and collection_runs. Existing remote 0001+0002 schema has no row-level run linkage or contract metadata history, so it supports limited integrity diagnostics but not the complete decision-time holdout replay.
