@@ -155,7 +155,7 @@ assert.equal(historyParams.quotesAfterCollectedAt, 99879999);
 assert.equal(historyParams.specsAfter, 99879999);
 assert.equal(historyParams.runsAfter, 99999999);
 assert.equal(historyParams.runFrom, 99880000);
-assert.equal(historyParams.runQueryFrom, 99710000);
+assert.equal(historyParams.runQueryFrom, 99830000);
 assert.equal(historyParams.m1From, 98560000);
 assert.equal(historyParams.m5From, 93280000);
 assert.equal(historyParams.m1From, historyParams.runFrom - 22 * 60_000, "export includes the complete 22-candle M1 warm-up");
@@ -224,12 +224,12 @@ assert.equal(historyBatchCalls, 1, "all export counts and rows come from one D1 
 assert.deepEqual(historyBatchStatements[0].args, [99950000, 110000000]);
 assert.deepEqual(historyBatchStatements[1].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 99880000, 110000000, 110000000]);
 assert.deepEqual(historyBatchStatements[2].args, ["NCCOGOLD2USD-USDT", 93280000, 110000000, 99880000, 110000000, 110000000]);
-assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000]);
-assert.deepEqual(historyBatchStatements[5].args, [99710000, 110000000, 110000000, 100000000, 110000000]);
+assert.deepEqual(historyBatchStatements[3].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99830000, 110000000, 110000000, 100000000, 110000000]);
+assert.deepEqual(historyBatchStatements[5].args, [99830000, 110000000, 110000000, 100000000, 110000000]);
 assert.deepEqual(historyBatchStatements[6].args, ["NCCOGOLD2USD-USDT", 98560000, 110000000, 98559999, 99880000, 110000000, 110000000, 2]);
 assert.deepEqual(historyBatchStatements[7].args, ["NCCOGOLD2USD-USDT", 93280000, 110000000, 93279999, 99880000, 110000000, 110000000, 2]);
-assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99710000, 110000000, 110000000, 100000000, 110000000, 99879999, 99879999, 0, 2]);
-assert.deepEqual(historyBatchStatements[10].args, [99710000, 110000000, 110000000, 100000000, 110000000, 99999999, 99999999, "", 2]);
+assert.deepEqual(historyBatchStatements[8].args, ["NCCOGOLD2USD-USDT", 99880000, 110000000, 99830000, 110000000, 110000000, 100000000, 110000000, 99879999, 99879999, 0, 2]);
+assert.deepEqual(historyBatchStatements[10].args, [99830000, 110000000, 110000000, 100000000, 110000000, 99999999, 99999999, "", 2]);
 assert.deepEqual(exportedHistory.counts, {
   m1Candles: 2, m5Candles: 2, quotes: 2, contractSpecsHistory: 2, collectionRuns: 2
 });
@@ -246,7 +246,7 @@ assert.equal(exportedHistory.nextCursor.quotesAfterObservedAt, 899990);
 assert.equal(exportedHistory.nextCursor.runsAfter, 900020);
 assert.equal(exportedHistory.nextCursor.runsAfterId, "r1");
 assert.equal(exportedHistory.range.sourceLookbackFrom, 780000);
-assert.equal(exportedHistory.range.sourceRunLookbackFrom, 730000);
+assert.equal(exportedHistory.range.sourceRunLookbackFrom, 99830000);
 assert.equal(exportedHistory.range.m1WarmupFrom, 98560000);
 assert.equal(exportedHistory.range.m5WarmupFrom, 93280000);
 assert.ok(historySql.filter(sql => sql.includes("FROM gold_quotes") || sql.includes("FROM contract_specs_history"))
