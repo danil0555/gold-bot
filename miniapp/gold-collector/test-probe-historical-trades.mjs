@@ -25,6 +25,9 @@ assert.throws(() => validateTrades([{ ...sample[0], price: "NaN" }]), /positive/
 assert.throws(() => validateTrades([{ ...sample[0], price: 3650.12 }]), /decimal string/);
 assert.throws(() => validateTrades([{ ...sample[0], qty: "1e-3" }]), /decimal string/);
 assert.throws(() => validateTrades([{ ...sample[0], quoteQty: "0x10" }]), /decimal string/);
+assert.throws(() => validateTrades([{ ...sample[0], price: "0.000" }]), /must be positive/);
+assert.equal(validateTrades([{ ...sample[0], price: "0.0000000000000000000000000000000000000000000000000001" }]).trades[0].price, "0.0000000000000000000000000000000000000000000000000001");
+assert.equal(validateTrades([{ ...sample[0], qty: "999999999999999999999999999999999999999999999999999999" }]).trades[0].qty, "999999999999999999999999999999999999999999999999999999");
 
 let requested;
 const result = await fetchProbe({
