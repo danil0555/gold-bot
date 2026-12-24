@@ -53,3 +53,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - GOLD SCALPER 2026-12-24: Worker paper engine now has an exact-string opt-in and a checked-in Wrangler default of `false`; see the 2026-12-24 safety-hardening section in `chat_history/2026-12-23-gold-scalper-autonomous-development.md`.
+
+
+- `chat_history/2026-12-24-gold-scalper-d1-rollout-safety.md` — final exact-head confirmation: Collector Validation, Mini App Validation and read-only Preview artifact all SUCCESS; Worker Deployment SKIPPED; full 22-bar M1/M5 warm-up export validated; actual D1 export/replay still blocked by old remote schema and unconfigured export token.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — current verified Actions, remaining data-evidence task and strict remote migration/deployment gates.
