@@ -148,3 +148,11 @@ The documentation-only updates advanced the PR head to `209efcad8960d142d8a719aa
 - Code commit: `cea5a96b3af0ee3bb5c15a5d309ef228aae2951c`; test commit/current code-test head: `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
 - At the time of this note, no Actions runs or commit status checks had yet appeared for the new head. The previous PR head `209efcad8960d142d8a719aadfc0e4a859a1b3dc` had all three validations green (Collector, read-only API, browser prototype); that result does not validate this latest numeric-field change.
 - PR remains Draft/unmerged. No BingX fetch, D1 write/migration, Worker/Cron/Pages deployment, secret change, paper activation, production change or exchange order.
+
+
+### Updated Actions conclusions for numeric-field hardening — 2026-12-24
+
+- Collector Validation [51552693737](https://github.com/danil0555/gold-bot/actions/runs/51552693737) completed SUCCESS on the current code/test head `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`. Its source-validation step ran `node --check` and `test-backfill-m1.mjs`, including null/blank volume regressions; schema and deployment-safety checks also passed.
+- Mini App read-only API [51552693854](https://github.com/danil0555/gold-bot/actions/runs/51552693854) completed SUCCESS.
+- Mini App prototype [51552693772](https://github.com/danil0555/gold-bot/actions/runs/51552693772) was still installing Chromium/WebKit at last check; browser steps remain pending.
+- PR #337 remains Draft/unmerged. Latest docs-only PR head at this checkpoint: `9bec32790d5673f33141191cc550af05015d7d9e`; source/test head is `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
