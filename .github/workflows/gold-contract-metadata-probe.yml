@@ -1,0 +1,62 @@
+name: GOLD contract metadata read-only probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-contract-metadata-once.trigger
+
+permissions:
+  contents: read
+
+jobs:
+  public-contract-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact GOLD contract specification from BingX public API
+        run: |
+          python3 - <<'PY'
+          import datetime, json, urllib.request
+          symbol = "NCCOGOLD2USD-USDT"
+          url = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts?symbol=" + symbol
+          request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "gold-scalper-research/1.0"})
+          with urllib.request.urlopen(request, timeout=15) as response:
+              status = response.status
+              body = json.loads(response.read().decode("utf-8"))
+          if status != 200 or str(body.get("code")) != "0":
+              raise SystemExit(f"BingX contract query failed: HTTP {status}, code={body.get('code')}")
+          rows = body.get("data")
+          if not isinstance(rows, list) or len(rows) != 1 or rows[0].get("symbol") != symbol:
+              raise SystemExit("BingX did not return exactly the requested GOLD contract")
+          row = rows[0]
+          required = ["size", "quantityPrecision", "pricePrecision", "tradeMinQuantity", "tradeMinUSDT", "asset", "currency", "status", "apiStateOpen", "apiStateClose"]
+          missing = [key for key in required if key not in row]
+          if missing:
+              raise SystemExit("Contract response missing required fields: " + ",".join(missing))
+          result = {
+              "schema": "gold-scalper-bingx-contract-metadata-v1",
+              "retrievedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "requestUrl": url,
+              "httpStatus": status,
+              "responseCode": body.get("code"),
+              "symbol": symbol,
+              "contract": row,
+              "interpretation": {
+                  "quantityAndNotional": "Do not infer price*qty is USDT notional until size and exchange quantity units are interpreted against the current contract rules.",
+                  "feeRates": "Current snapshot only; not a historical fee schedule or verified account-specific fee tier."
+              }
+          }
+          with open("gold-contract-metadata.json", "x", encoding="utf-8") as f:
+              json.dump(result, f, indent=2, ensure_ascii=False)
+          print(json.dumps(result, indent=2, ensure_ascii=False))
+          PY
+      - name: Preserve contract metadata snapshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-contract-metadata
+          path: gold-contract-metadata.json
+          if-no-files-found: error
+          retention-days: 7
