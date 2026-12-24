@@ -271,3 +271,6 @@ A final statistics review caught a labeling error in the preceding comparison no
 
 
 - Follow-up hardening: unchanged Mark-close runs reset at missing Mark timestamps; raw volume is validated but preserved. Regression covers a missing interior minute. Code `692f26df84c6a4f9d49f3d8ed344846d6a162281`, test `8f4214da7d8d058a123dd7e1ec54cb4935ed95eb`; exact-head CI pending.
+
+
+- Audit correction (2026-12-24): earlier CI workflow did not invoke the new diagnostics tests, and an escaped newline was present in the test source. Fixed in commits `0c1cb5c5e3465be3819a4a796f926d64c6c06c88`, `f8b84c6432737cd650a75ae70de639b6482e70bc`, `06daebc1aab13b1daf15e87ec6d836f57a52ba74`, `44b8894e59e36e4809644af5cc6e75f2d62377a3`. Collector Validation now explicitly runs Mark backfill and diagnostics checks; wait for exact-head result before considering them verified.
