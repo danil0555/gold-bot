@@ -192,7 +192,7 @@ assert.throws(() => buildReport({
 }, boundary), /duplicate/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
-  fundingEvidence: { ...fundingEvidence, requestedRange: { ...fundingEvidence.requestedRange, to: boundary } }
+  fundingEvidence: { ...fundingEvidence, requestedRange: { ...fundingEvidence.requestedRange, to: boundary + 40 * 60_000 } }
 }, boundary), /does not cover the complete replay decision window/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
