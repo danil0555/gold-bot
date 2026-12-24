@@ -455,3 +455,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Source review confirms Cron calls market collection, then the forecast-only cycle, then Telegram outbox delivery when D1 is bound. The virtual trade cycle is called only when `GOLD_PAPER_ENGINE_ENABLED === "true"`; current Wrangler config is `false`.
 - The forecast-only test asserts no reads/writes to paper ledger tables. Therefore the merged design supports autonomous server forecasts and opt-in Telegram delivery without activating virtual trade execution.
 - Remaining activation prerequisites are still gated: pending D1 migrations 0003/0004, GitHub Environment secret `GOLD_TELEGRAM_BOT_TOKEN`, and explicit approval to run the guarded Worker/Cron deploy. Do not trigger deployment or apply migrations without separate approval.
+
+
+## 2026-12-24 — Safe notification-only migration split and verified blocker
+
+- Reworked the not-yet-applied migrations on `research/telegram-mini-app`: `0003_contract_specs.sql` and `0004_telegram_alerts.sql` are the default scheduled collector migrations; paper ledger DDL/seed moved to `optional-paper-ledger/0001_paper_ledger.sql`, outside Wrangler's default migrations directory.
+- This means the notification collector's normal migration command no longer creates paper account/trade tables or seeds the 100 USDT virtual account. `GET /api/paper/state` is hidden with 404 while `GOLD_PAPER_ENGINE_ENABLED=false`.
+- Validation run [#51655092174](https://github.com/danil0555/gold-bot/actions/runs/51655092174) passed all collector, Telegram, migration and safety tests.
+- Read-only D1 audit [#51655268954](https://github.com/danil0555/gold-bot/actions/runs/51655268954) passed. Remote database still unchanged; pending migrations exactly 0003_contract_specs and 0004_telegram_alerts; SELECT reports rows_written=0 and changed_db=false.
+- Read-only Telegram preflight conclusively found GitHub Environment `miniapp-worker-production` does **not** contain `GOLD_TELEGRAM_BOT_TOKEN`. Add it only after user supplies/configures the existing token for `@ZolotoAnalitiiikBot`; verify via getMe preflight. Never print the token.
+- Next: wait for user to configure that one GitHub Environment secret, then verify it read-only. After that, request explicit approval for the default two D1 migrations and isolated Worker/Cron deployment. Keep optional paper-ledger migration separate and engine false. No deployment or migration is authorized yet.
