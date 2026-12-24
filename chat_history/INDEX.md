@@ -150,3 +150,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — isolated replay funding-event annotations: strict event validation, open-position interval matching, boundary ambiguity, cashflow remains blocked; Collector Validation 51569418662 SUCCESS.
 - Funding replay follow-up: connect events to normalized holdout export/CLI with provenance/range reconciliation; do not calculate direction-specific cashflows until GOLD-specific settlement semantics are authoritative.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — funding-aware chronological holdout v7: optional full v2 evidence bundle, split-aligned replay annotations, strict provenance/range checks, cashflow still blocked.
+- Latest exact-code validation before v7 report-version-only change: Collector Validation 51570055183 SUCCESS; revalidate after final version bump.
