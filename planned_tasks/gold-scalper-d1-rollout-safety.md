@@ -165,3 +165,13 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Code/test head `1c50c71973cc2e11ab44a5d973728fc01cdc6960`: Collector Validation [51551771293](https://github.com/danil0555/gold-bot/actions/runs/51551771293) SUCCESS; Mini App read-only API [51551771363](https://github.com/danil0555/gold-bot/actions/runs/51551771363) SUCCESS.
 - Mini App prototype [51551771292](https://github.com/danil0555/gold-bot/actions/runs/51551771292) was still running browser dependency installation at last check.
 - PR documentation head is now `f1e4c535bdd1fa8bcae69bc6bfe7fab33fa5bdc4`; no source changes after the tested code/test head. Keep merge gate until browser validation finishes and Cloudflare preview failure is understood.
+
+
+### Final PR #337 validation — 2026-12-24
+
+Final PR head `209efcad8960d142d8a719aadfc0e4a859a1b3dc` has all GitHub Actions validation green:
+- Collector [51551949313](https://github.com/danil0555/gold-bot/actions/runs/51551949313) SUCCESS.
+- Mini App read-only API [51551949356](https://github.com/danil0555/gold-bot/actions/runs/51551949356) SUCCESS.
+- Mini App prototype [51551949236](https://github.com/danil0555/gold-bot/actions/runs/51551949236) SUCCESS for Chromium, mobile WebKit and static/API/security checks; live deployed market-proxy smoke step SKIPPED.
+Cloudflare Git integration reported the `gold-scalper-shadow-collector` build Failed / Not deployed. The GitHub comment does not expose the cause; no deployment occurred, and this PR does not modify Worker source/config. Do not treat this as a successful Worker preview or production deployment.
+PR #337 remains Draft/unmerged. The bounded BingX `--fetch` path remains unexecuted pending user-selected dates; candidate remains not approved for D1 import. No D1/Worker/Cron/Pages/production/secret/paper-engine change was made.
