@@ -413,3 +413,10 @@ Sources: https://bingx.com/support/articles/22260528334617 ; https://bingxservic
 The unauthenticated/indexed GOLD(XAU)-USDT page confirms the dual Last+Mark liquidation trigger but does not publish usable live contract parameters in its public page content: price/funding fields appear as placeholders and the leverage field may appear as 0X. Treat these as unavailable rendering/session values, never as numeric settings. No GOLD MMR tier thresholds, rates or maintenance amounts were recovered. Liquidation remains NOT_SIMULATED; do not use placeholder values or substitute generic CFD/crypto tiers.
 
 Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+
+### Official MMR table access boundary — 2026-12-24
+
+BingX's official Perpetual Futures Margin Trading Terms article states that detailed leverage/margin and funding-history tables are available after logging in. The public `swap-trade-info?type=swap-maintenance-margin` page returns no static tier rows in its public response, and the May 19 GOLD(XAU) MMR notice's “previous values” link resolves to the BTC-USDT old-maintenance-margin route. Therefore no unauthenticated GOLD MMR archive was recovered. Do not scrape or call authenticated account endpoints and do not infer GOLD tiers from BTC. A user-visible current UI export could support a current snapshot only; historical tier versions remain separately required. Liquidation remains NOT_SIMULATED.
+
+Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
