@@ -1,0 +1,46 @@
+# GOLD SCALPER — legacy D1 collector compatibility
+
+Date: 2026-12-24
+Branch: feature/gold-scalper-module
+
+## User-provided live D1 evidence
+The user's read-only aggregate query returned:
+- `error`: 807 runs, 0 candles, 0 quotes, 89 rate-limit errors, latest completion 1798100988339.
+- `success`: 336 runs, 16,254 candles, 336 quotes, latest completion 1798057127543.
+
+The user's read-only error grouping returned:
+- 665: `D1_ERROR: table collection_runs has no column named contract_specs_seen`.
+- 53: explicit BingX `100410` response from `/openApi/swap/v3/quote/klines`.
+- 37: `bingx_code_100410` without full endpoint text.
+- 34: `bingx_endpoint_cooldown` skips for the klines endpoint.
+- 11: `invalid_or_stale_book_ticker`.
+- 5: `D1_ERROR: no such table: contract_specs`.
+- 3: `incomplete_or_gapped_candles_5m`.
+
+This confirms multiple independent causes. The dominant 665 errors are the old D1 schema missing the new metadata counter; rate limiting is a separate issue. The 5 missing contract_specs table errors are consistent with the optional contract metadata table not existing before migration 0003.
+
+## Code change
+- `src/index.js` now reads `PRAGMA table_info(collection_runs)` using a table-name allowlist guard.
+- Successful collection INSERT now builds its column/value list from the actual columns present. It requires the base 0001+0002 columns (`run_id`, `started_at`, `completed_at`, `status`, `candles_seen`, `quotes_seen`, `error`) and writes `contract_specs_seen` and `contract_specs_history_seen` only when available.
+- The scheduled `decision_at` UPDATE is conditional on that column existing. Thus the observed 0001+0002 schema no longer causes a follow-up error after a successful collection, while upgraded schemas still receive the new metadata and decision timestamp.
+- Existing optional `contract_specs` and `contract_specs_history` table checks remain in place.
+- No D1 migration, Worker deployment, secret change, paper-engine activation, Pages publication or exchange order was performed.
+
+## Tests and CI
+- Added test coverage for legacy column detection, absence of optional metadata fields, presence of the required error column, and rejection of an unsafe table identifier.
+- Exact test/code SHA: `e8243279a1c10630d9be07fd651d38f23d04d467`.
+- Collector Validation run [51546336377](https://github.com/danil0555/gold-bot/actions/runs/51546336377): SUCCESS. `Validate collector source`, `Validate D1 migrations and persistent paper ledger`, and `Validate manual deployment workflow syntax and safety gates` all passed.
+- Worker Deployment run [51546336405](https://github.com/danil0555/gold-bot/actions/runs/51546336405): SKIPPED.
+- Mini App Validation run [51546336429](https://github.com/danil0555/gold-bot/actions/runs/51546336429) and Preview artifact run [51546336440](https://github.com/danil0555/gold-bot/actions/runs/51546336440) were pending at the last inspection; do not claim their outcomes until rechecked.
+
+## BingX 100410 interpretation
+- Current BingX API documentation describes `100410` as a rate-limit block with a five-minute cooldown. The official support FAQ recommends reducing/pausing requests, checking endpoint-specific quotas, and using queues, caching and WebSocket where appropriate.
+- The precise quota dimension and root cause of this collector's klines responses remain unverified. A five-minute cooldown is defensive handling, not a root-cause fix.
+- No change was made to the Cron frequency or request strategy in this pass; do not speculate that the 1-minute schedule alone explains the block.
+
+## Next steps
+1. Recheck Mini App Validation and Preview artifact Actions.
+2. Add a mocked scheduled-collection integration test if code review finds the schema helper test insufficient.
+3. Review the endpoint-specific request cadence and BingX rate-limit headers/messages before changing the collection architecture.
+4. Keep remote D1 migrations, Worker deployment, history-export token configuration and paper engine activation blocked pending separate explicit approval.
+5. Obtain an immutable read-only export of actual candle/quote rows and run data-quality/replay analysis only after safe export path is available.
