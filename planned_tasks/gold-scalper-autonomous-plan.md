@@ -522,3 +522,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - D1 audit #51668927138 succeeded: no pending migrations; schema inspection was SELECT-only, rows_written=0, changed_db=false. Deploy retry reported no migrations to apply. No further D1 changes.
 - Required next user action (no new token object): Cloudflare Profile > API Tokens > `gold-bot-preview-diagnostic` > three-dot menu > Roll > Confirm. Copy newly displayed value and replace GitHub Environment `miniapp-worker-production` secret `CLOUDFLARE_API_TOKEN` directly. Rolling invalidates old token value but retains permissions. Never paste value in chat. Then rerun read-only token verification; only after it reports active and matching suffix retry the already-approved isolated Worker deploy.
 - No Pages publish, no Cron activation, paper engine false, real trading disabled.
+
+
+## 2026-12-25 — GOLD Collector deployment completed
+
+- Successful deployment: [GitHub Actions run #959, attempt 3](https://github.com/danil0555/gold-bot/actions/runs/51667726466), SHA `9d163af86464634f3a4a8ab93fde93e98f7f42c4`, branch `research/telegram-mini-app`.
+- The rolled existing Cloudflare Worker token was saved by the user as `CLOUDFLARE_API_TOKEN`; read-only audit #51669706196 verified the token and target resource successfully.
+- D1 migrations 0003 and 0004 were applied in the first attempt and confirmed by successful migration step on attempt 3; no blind reapplication.
+- Worker `gold-scalper-shadow-collector` deploy passed, and workflow health endpoint check passed. Cron `* * * * *` is configured in the deployed Wrangler configuration.
+- Runtime verification remains: inspect actual scheduled invocations and D1 collection freshness; separately verify Telegram token preflight and delivery. Do not send an unsolicited Telegram test message.
+- Safety: `GOLD_PAPER_ENGINE_ENABLED=false`; real orders disabled; optional paper-ledger migration remains unapplied; no Pages publication or FadeHost/main production modification.
