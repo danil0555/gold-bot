@@ -138,3 +138,10 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Updated miniapp/README.md to remove stale publication and notification statements.
 - Strategy policy: do not tune the production forecast weights or the 0.30 conviction gate against the current short sample. Next step is to gather a larger chronological dataset and evaluate candidate multi-timeframe/volume filters as separate challengers with fee/slippage sensitivity and no look-ahead.
 - No D1 migrations, Worker redeploy, Pages publication, paper-engine activation, FadeHost/main changes, secret changes, or real exchange orders were performed in this UI iteration.
+
+
+## Telegram opt-out reliability fix — source only
+- Unsubscribe now disables the subscription and marks all queued PENDING/RETRY/SENDING messages for that user as DEAD with reason subscription_disabled; delivery claims also require enabled=1.
+- Uses only existing D1 columns and statuses; no migration is needed.
+- UI shows a clear instruction to fully close and reopen Telegram Mini App when initData expires (HTTP 401). The authentication age limit remains unchanged.
+- Regression tests were added. Latest source is not deployed: Worker deployment and Pages publication remain behind their separate explicit approval gates.
