@@ -107,6 +107,83 @@ assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, ti
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000, high: "3999"}, {...valid, time: minute}], "1m", now), null, "invalid oldest candle must reject the entire window");
 assert.equal(parseCandleWindow([{...valid, time: minute - 60_000}, {...valid, time: minute + 60_000}], "1m", now), null, "gapped window must reject");
 assert.equal(parseCandleWindow([{...valid, time: minute}, {...valid, time: minute - 60_000}], "1m", now).length, 2, "out-of-order API rows are normalized by timestamp");
+
+// Integration regression: scheduled collection must succeed against the observed 0001+0002 schema.
+const legacyStatements = [];
+const legacyDb = {
+  prepare(sql) {
+    return {
+      sql,
+      bind(...args) { return { sql, args }; },
+      async first() {
+        if (sql.includes("FROM collection_runs WHERE status = 'error'")) return null;
+        if (sql.includes("sqlite_master") && sql.includes("contract_specs")) return null;
+        if (sql.includes("sqlite_master") && sql.includes("contract_specs_history")) return null;
+        throw new Error("unexpected legacy D1 first query: " + sql);
+      },
+      async all() {
+        if (sql === "PRAGMA table_info(collection_runs)") return { results: [
+          { name: "run_id" }, { name: "started_at" }, { name: "completed_at" },
+          { name: "status" }, { name: "candles_seen" }, { name: "quotes_seen" }, { name: "error" }
+        ] };
+        throw new Error("unexpected legacy D1 all query: " + sql);
+      },
+      async run() { legacyStatements.push({ sql, args: [] }); return { success: true }; }
+    };
+  },
+  async batch(statements) {
+    legacyStatements.push(...statements);
+    return statements.map(() => ({ success: true, meta: { changes: 1 } }));
+  }
+};
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const parsedUrl = new URL(String(url));
+  let data;
+  if (parsedUrl.pathname.endsWith("/quote/contracts")) {
+    data = [{ symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+      quantityPrecision: 4, pricePrecision: 2, makerFeeRate: "0.0002",
+      takerFeeRate: "0.0005", tradeMinQuantity: "0.0001", tradeMinUSDT: "2" }];
+  } else if (parsedUrl.pathname.endsWith("/quote/tradingSchedule")) {
+    data = [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: "open" }];
+  } else if (parsedUrl.pathname.endsWith("/quote/klines")) {
+    const interval = parsedUrl.searchParams.get("interval");
+    const step = interval === "1m" ? 60_000 : 300_000;
+    const count = interval === "1m" ? 30 : 26;
+    const lastClosed = Math.floor(Date.now() / step) * step - step;
+    data = Array.from({ length: count }, (_, index) => {
+      const time = lastClosed - (count - index - 1) * step;
+      return { time, open: "4000", high: "4010", low: "3990", close: "4005", volume: "12" };
+    });
+  } else if (parsedUrl.pathname.endsWith("/quote/bookTicker")) {
+    data = { symbol: "NCCOGOLD2USD-USDT", time: Date.now(),
+      bidPrice: "4000", askPrice: "4000.5", bidQty: "2", askQty: "3" };
+  } else {
+    throw new Error("unexpected mocked BingX URL: " + parsedUrl.href);
+  }
+  return new Response(JSON.stringify({ code: 0, data }), { status: 200 });
+};
+let scheduledPromise;
+try {
+  await worker.scheduled({}, { GOLD_RESEARCH_DB: legacyDb, GOLD_PAPER_ENGINE_ENABLED: "false" }, {
+    waitUntil(promise) { scheduledPromise = promise; }
+  });
+  await scheduledPromise;
+} finally {
+  globalThis.fetch = originalFetch;
+}
+const legacyRunInsert = legacyStatements.find(statement =>
+  statement.sql?.startsWith("INSERT INTO collection_runs")
+);
+assert.ok(legacyRunInsert, "scheduled collector writes a successful collection_runs row on legacy D1");
+assert.ok(legacyRunInsert.sql.includes("candles_seen") && legacyRunInsert.sql.includes("quotes_seen"));
+assert.ok(!legacyRunInsert.sql.includes("contract_specs_seen"),
+  "legacy success INSERT omits metadata counters absent from remote D1");
+assert.ok(!legacyStatements.some(statement => statement.sql?.includes("UPDATE collection_runs SET decision_at")),
+  "legacy scheduled collection skips decision_at UPDATE when the column is absent");
+assert.ok(legacyStatements.some(statement => statement.sql?.includes("INSERT OR IGNORE INTO gold_quotes")),
+  "legacy scheduled collection still persists the quote snapshot");
+
 const health = await worker.fetch(new Request("https://collector.example/health", {
   headers: { Origin: "https://danil0555.github.io" }
 }));
