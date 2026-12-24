@@ -303,3 +303,6 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — enhanced Cloudflare Preview diagnostic run `51624542550` SUCCESS. Target Preview registered; latest snapshot showed build `queued` for PR head `b2d6015b...`, no Preview URL; older target-branch builds show fail/skipped. Follow-up workflow now fetches logs for newest failed build via GET; latest main commit `290dc935acbc7c1a23e7c5d9fd24b242c80668c0`; awaiting one manual dispatch to validate and retrieve failure reason.
+
+
+- Cloudflare Preview failure root cause is now visible in read-only logs: Wrangler reports missing `previews` block, although `miniapp/gold-collector/wrangler.toml` at failed commit `dfb8db4e...` demonstrably contains `[previews]`. Likely build working-directory/config discovery mismatch; not yet proven. Diagnostic main commit `ae55df54382731d08ce7e380ec85d27caefcb159` now prints configured and per-build root-directory/command metadata; requires one manual dispatch before any correction.
