@@ -38,3 +38,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-23-gold-scalper-autonomous-development.md` — 2026-12-24 safety hardening: confirmed scheduled engine activation coupling and added exact-string opt-in gate, tests, CI checks and docs.
+
+
+- GOLD SCALPER 2026-12-24: Worker paper engine now has an exact-string opt-in and a checked-in Wrangler default of `false`; see the 2026-12-24 safety-hardening section in `chat_history/2026-12-23-gold-scalper-autonomous-development.md`.
