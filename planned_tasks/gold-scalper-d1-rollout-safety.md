@@ -274,3 +274,6 @@ A final statistics review caught a labeling error in the preceding comparison no
 
 
 - Audit correction (2026-12-24): earlier CI workflow did not invoke the new diagnostics tests, and an escaped newline was present in the test source. Fixed in commits `0c1cb5c5e3465be3819a4a796f926d64c6c06c88`, `f8b84c6432737cd650a75ae70de639b6482e70bc`, `06daebc1aab13b1daf15e87ec6d836f57a52ba74`, `44b8894e59e36e4809644af5cc6e75f2d62377a3`. Collector Validation now explicitly runs Mark backfill and diagnostics checks; wait for exact-head result before considering them verified.
+
+
+- Diagnostics CI audit closed: Collector Validation `51561660137` SUCCESS on PR head `dcadb672afd758ed07913bc62e28593faa8b582f`; tests for Last/Mark diagnostics ran and passed, followed by D1 schema/preflight and deployment safety checks. Earlier failed attempts were due to missing workflow test path and invalid synthetic test fixtures; corrections are documented in chat history. Mini App API check `51561660071` SUCCESS; prototype and repeat Mark data fetch pending at checkpoint.
