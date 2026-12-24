@@ -2,7 +2,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [feature/gold-scalper-module]
+    branches: [feature/gold-scalper-module, feature/gold-scalper-m1-backfill]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -31,6 +31,8 @@ jobs:
           node-version: "22"
       - name: Validate collector source
         run: |
+          node --check miniapp/gold-collector/backfill-m1.mjs
+          node miniapp/gold-collector/test-backfill-m1.mjs
           node --check miniapp/gold-collector/src/history-export.js
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
