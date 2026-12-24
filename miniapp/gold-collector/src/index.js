@@ -93,6 +93,12 @@ function parseCandleWindow(data, interval, now) {
   }
   return candles.length >= 2 ? candles : null;
 }
+async function getTableColumns(db, tableName) {
+  if (!/^[a-z_]+$/i.test(tableName)) throw new TypeError("invalid D1 table name");
+  const result = await db.prepare("PRAGMA table_info(" + tableName + ")").all();
+  return new Set((result?.results || []).map(column => column.name).filter(Boolean));
+}
+
 export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("D1 binding is required for persisted rate-limit checks");
   const since = Math.max(1, now - 5 * 60_000);
@@ -174,10 +180,21 @@ async function collect(env) {
   if (completedAt - now > MAX_COLLECTION_RUN_MS) {
     throw new Error("collection_run_duration_exceeded");
   }
+  const runColumns = await getTableColumns(env.GOLD_RESEARCH_DB, "collection_runs");
+  const runFields = [
+    ["run_id", runId], ["started_at", now], ["completed_at", completedAt],
+    ["status", "success"], ["candles_seen", rows.length], ["quotes_seen", 1],
+    ["contract_specs_seen", contractSpecsPersisted],
+    ["contract_specs_history_seen", contractSpecsHistoryPersisted], ["error", null]
+  ].filter(([name]) => runColumns.has(name));
+  if (!["run_id", "started_at", "completed_at", "status", "candles_seen", "quotes_seen", "error"]
+    .every(name => runColumns.has(name))) {
+    throw new Error("collection_runs_required_columns_missing");
+  }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
-    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(runId, now, completedAt, "success", rows.length, 1,
-    contractSpecsPersisted, contractSpecsHistoryPersisted));
+    "INSERT INTO collection_runs (" + runFields.map(([name]) => name).join(", ") + ") VALUES (" +
+    runFields.map(() => "?").join(", ") + ")"
+  ).bind(...runFields.map(([, value]) => value)));
   await env.GOLD_RESEARCH_DB.batch(statements);
   return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_persisted: contractSpecsPersisted, contract_specs_history_persisted: contractSpecsHistoryPersisted, collected_at: new Date(candleCollectedAt).toISOString() };
 }
@@ -293,9 +310,12 @@ export default {
         // Keep decision-time audit data flowing while the paper ledger remains inert.
       }
       if (collectionRunId && env.GOLD_RESEARCH_DB) {
-        await env.GOLD_RESEARCH_DB.prepare(
-          "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
-        ).bind(decisionAt, collectionRunId).run();
+        const runColumns = await getTableColumns(env.GOLD_RESEARCH_DB, "collection_runs");
+        if (runColumns.has("decision_at")) {
+          await env.GOLD_RESEARCH_DB.prepare(
+            "UPDATE collection_runs SET decision_at = ? WHERE run_id = ?"
+          ).bind(decisionAt, collectionRunId).run();
+        }
       }
     })());
   }
