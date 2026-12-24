@@ -100,6 +100,7 @@ jobs:
           echo 'RUNNING D1 upgrade preflight'
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
           echo 'D1_PREFLIGHT_TEST_OK'
+          python3 -m unittest scripts.test_d1_readonly_schema_audit -v
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
