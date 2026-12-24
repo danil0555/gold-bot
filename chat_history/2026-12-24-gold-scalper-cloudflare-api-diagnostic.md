@@ -258,3 +258,14 @@ Run: [51626953210](https://github.com/danil0555/gold-bot/actions/runs/5162695321
 Added `.github/workflows/cloudflare-preview-build.yml` on main, commit `52fb92c118d85487579947a930c28e41cb0a3bd6`, blob SHA `1ee72d01e2c934d83f48d01802f2e4be7a6c401b` (read-back verified). The workflow first GET-verifies the exact Preview branch, corrected root directory and `npx wrangler preview` command, then POSTs a build only for `feature/gold-scalper-m1-backfill`; it polls Preview build records, requests build details and logs. It does not touch the production branch or call any Worker deploy endpoint. Cloudflare API documentation confirms this Preview-specific POST endpoint and separate GET build listing: https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/ .
 
 No run was observed for the workflow file-creation push (the GitHub integration's push does not reliably trigger a workflow in this setup); GitHub connector exposes GET-only workflow-run inspection and no workflow-dispatch action. One manual workflow dispatch is therefore required at https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-build.yml . After user starts it, fetch run/job logs and verify Preview build outcome and URL. No Preview build has yet been triggered after the root-directory fix. No Production/D1/Cron/paper-engine/exchange-order changes.
+
+
+## Preview root fix applied; rebuild in progress — 2026-12-24
+
+User said “Продолжай” after granting permission for all required work. Guarded root-fix workflow [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210), job `159576510133`, completed SUCCESS. Cloudflare API PATCH was accepted and GET read-back confirmed the exact Preview branch `feature/gold-scalper-m1-backfill` now has `settings.root_directory=miniapp/gold-collector` and unchanged `deploy_command=npx wrangler preview`. Log explicitly confirms Production settings, Preview base config, other Previews, and deployments were not modified.
+
+An isolated Preview-build workflow is present on main at `.github/workflows/cloudflare-preview-build.yml` (workflow ID `467091433`, commit `52fb92c118d85487579947a930c28e41cb0a3bd6`, blob `1ee72d01e2c934d83f48d01802f2e4be7a6c401b`). It verifies the exact Preview branch/root/command, requests a build only for `feature/gold-scalper-m1-backfill`, then polls build state and retrieves detail/log tail. It does not target Production.
+
+Push-triggered run [51627327827](https://github.com/danil0555/gold-bot/actions/runs/51627327827), job `159577763817`, was observed `in_progress` at the last poll (2026-12-24 16:43:53Z). Its build request/outcome/Preview URL are not yet confirmed; job logs are not downloadable until the job finishes. Next: poll run, fetch logs, record build UUID/outcome/Preview URL, and diagnose any new error. Do not start a second build while this one is running.
+
+No Production deployment/promotion, D1/Cron/paper-engine change, or exchange order.
