@@ -55,3 +55,19 @@ Official sources checked:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingxservice.zendesk.com/hc/en-001/articles/17088838065807-CFD-Margin-Calculation
+
+
+### GOLD(XAU) temporary TradFi risk controls — 2026-12-24 additional source audit
+
+The official BingX notice “Explanation of TradFi Trading Risk Control Rules” dated 2026-09-30 documents temporary pre-open/pre-close restrictions and dynamic maximum-leverage reductions for newly opened positions. It states these controls apply to new positions and do not affect existing positions. The notice is internally inconsistent for GOLD(XAU): one table lists a temporary leverage limit of 200x, while a later table lists 50x. Treat both as conflicting publication data, not as a valid range or a selectable value. Neither value may be hardcoded as the contract's normal leverage, initial-margin rule, or historical event parameter. The notice does not supply historical timestamps for when the restrictions were active.
+
+The current GOLD(XAU)-USDT trading page explicitly describes liquidation as requiring both Last Price and Mark Price to reach the liquidation line. Keep the v8 Mark Price overlap/touch annotations strictly diagnostic: they do not simulate this dual-price trigger, margin balance, close fees, or liquidation. A Last-only or Mark-only touch must not be represented as a confirmed liquidation.
+
+The official API reference lists `GET /openApi/swap/v1/maintMarginRatio` for position/maintenance-margin tiers, but the currently published reference only describes a `tiers` array and does not document the inner tier schema. The endpoint remains outside the public unauthenticated evidence path; do not call it or request credentials as part of this research task. The numerical GOLD tier schedule and maintenance amounts remain unavailable from verified public evidence. Keep `NOT_SIMULATED_MARGIN_TIERS_AND_DUAL_PRICE_TRIGGER_RULES_UNAVAILABLE`.
+
+Sources:
+- https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
+- https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+- https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
+- https://bingxservice.zendesk.com/hc/fa/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
+- https://bingxservice.zendesk.com/hc/de/articles/16169874822543-BingX-aktualisiert-die-Regeln-f%C3%BCr-die-Margin-Rate-zur-Aufrecherhaltung-f%C3%BCr-GOLD-XAU-bei-Perpetual-Futures-2026-05-19
