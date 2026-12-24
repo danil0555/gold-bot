@@ -620,3 +620,16 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Frontend now explains expired Telegram initData without weakening the 10-minute authentication freshness policy.
 - Validation runs #51679012235 and #51679012218 were started for commit 084d932; asset cache version was subsequently bumped in f9c7e73. Await validation on latest branch head.
 - Deployment remains gated: Worker source fix requires the isolated Collector deploy approval; frontend source fix requires Pages publication approval. Do not merge or publish automatically.
+
+
+## 2026-12-25 opt-out reliability shipped
+- Isolated Collector Worker deployment #51679315876 SUCCESS: existing D1 migrations already applied/no pending migrations, Worker deploy succeeded, /health passed, one-minute Cron unchanged. Paper engine false.
+- Static Mini App publication #51679349548 SUCCESS; URL https://danil0555.github.io/gold-bot/. Only static shell + GOLD module were published.
+- Opt-out now disables the subscription and closes queued rows as DEAD; delivery claim requires enabled subscription. Existing schema only; no migration.
+- Ask user to test after opening a fresh Telegram Mini App. A notification already in flight cannot be recalled.
+
+## 2026-12-25 offline challenger v1
+- Added research-only M5 EMA9/EMA21 alignment + M1 relative-volume + ATR regime challenger, using closed candles only and fail-closed continuity checks.
+- Experimental defaults: min incumbent conviction 0.30; relative volume 0.80x prior-20 median; ATR14/close max 0.0040. These are challenger parameters only, not production gates.
+- Future-row invariance, gap rejection, volume filter and boundary tests added; integrated validation #51679521254 running at last checkpoint.
+- Next: use a read-only provenance-preserving D1 export (M1/M5/quotes/contract specs) to compare incumbent vs challenger chronologically, including gross/net returns, coverage, missing-data rate and fee/slippage stress. Do not tune production or claim profitability from synthetic tests.
