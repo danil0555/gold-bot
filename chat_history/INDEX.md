@@ -74,3 +74,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — 2026-12-24 BingX request-path inspection: five sequential public requests per scheduled collection; two klines calls share endpoint path; source has in-isolate and persisted five-minute 100410 cooldowns. No deployment/Cron changes. Actual D1 export remains the next evidence blocker.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added verified request-path findings and the no-speculative-Cron-change gate.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — separate M1 historical backfill candidate tool, bounded/no-retry public fetch design, fail-closed validation and no-D1-write boundary.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — isolated M1 backfill implementation and exact-head CI / fetch / import approval gates.
