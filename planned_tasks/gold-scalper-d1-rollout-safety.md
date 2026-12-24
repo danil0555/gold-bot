@@ -90,3 +90,12 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Mini App Validation run 51546336429 was still running at checkpoint; Preview artifact run 51546336440 was pending at checkpoint.
 - BingX official API docs describe `100410` as a rate-limit block with a five-minute cooldown; BingX FAQ advises pausing/reducing requests, checking endpoint-specific quotas, and using queues/caching/WebSocket. The precise quota dimension/root cause for the observed klines errors remains unverified. Do not treat the five-minute cooldown as a root-cause fix.
 - Next: inspect the completed Mini App/preview Actions; then add a dedicated mocked scheduled-collection integration test if needed. Only after code/test review should any deployment be considered, and remote D1/Worker changes remain blocked on separate explicit approval.
+
+
+## Scheduled-collection legacy-schema integration test — 2026-12-24
+- Added a mocked end-to-end `scheduled()` test in `miniapp/gold-collector/test.mjs` using the exact base `collection_runs` columns observed in remote D1 (0001+0002). It mocks BingX public responses for contracts, trading schedule, M1/M5 klines and book ticker, then exercises the Worker scheduled handler with the paper engine explicitly false.
+- Assertions require a successful legacy `collection_runs` INSERT, confirm optional metadata counters are omitted, confirm `decision_at` UPDATE is skipped when absent, and confirm the quote INSERT still occurs.
+- Test commit: `0ba0cab69f34fdfef98338658ad8712a0c2b91d7`.
+- No exact-head Actions run was returned for this new commit at the checkpoint. The prior Collector Validation run 51546336377 SUCCESS validated the preceding schema-introspection test/code commit `e8243279a1c10630d9be07fd651d38f23d04d467`, not this new scheduled-handler integration test. Do not mark the new test validated until a run for 0ba0cab concludes.
+- Mini App Validation run 51546336429 on e824327: SUCCESS, including Chromium, mobile WebKit, Worker syntax, live read-only market proxy smoke test and static/API/security checks. Preview artifact run 51546336440 had no job result at checkpoint; Worker Deployment 51546336405 was SKIPPED.
+- Latest code test commit is `0ba0cab69f34fdfef98338658ad8712a0c2b91d7`; latest docs/history commits follow it. No remote D1 or Worker operation was performed.
