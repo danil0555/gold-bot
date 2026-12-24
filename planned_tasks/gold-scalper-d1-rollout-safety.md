@@ -139,3 +139,12 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 
 - CI first run for PR #337 failed in the new test fixture, not in production code: its hard-coded timestamp (2027-era epoch) was rejected by the CLI's real-clock closed-minute guard. Fixed test fixture to derive a safely closed UTC minute from current time (commit `adfdce7446cb4953ecb7538e5d9de69ab9b9f360`). Re-run exact-head CI pending.
 - Official BingX API reference checked: `/openApi/swap/v3/quote/klines` supports `startTime`, `endTime`, `limit`; response is an array of objects with `time`, `open`, `high`, `low`, `close`, `volume`; 1m max limit 1440 and documented rate limit 1 request/second/IP. Our 300-bar pages and 1.5-second gap are conservative. This does not confirm that the GOLD symbol is currently queryable or validate live response for that contract. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+
+## 2026-12-24 — CI correction and current validation
+
+- The first rerun of run `51550501776` was against its original merge ref (`9224ced...`), whose test fixture still had the old timestamp; its failure did not test the later correction.
+- The corrected fixture commit `adfdce7446cb4953ecb7538e5d9de69ab9b9f360` passed Collector Validation run `51550636568` (all steps successful).
+- Further hardened CLI parsing: repeated `--fetch` now fails explicitly; test added. Code commit `7eb4f5f71d762a3b7167dd15776f1828782e90ec`; test commit `e89cdb9416a05429d8e8fc66430574fc87e58e25` (current code/test head at validation).
+- Latest-head Collector Validation run `51551057608` passed, including collector source, D1/paper-ledger validation and manual deployment workflow safety checks. Latest-head Mini App read-only API validation run `51551057691` passed. Mini App prototype validation run `51551057829` was still running browser dependency setup at the time of this note; do not claim it passed until its final conclusion is checked.
+- PR #337 remains Draft and unmerged. No live BingX fetch, D1 import, Worker/Cron/Pages deployment, secret change, paper activation, production change or trade occurred.
