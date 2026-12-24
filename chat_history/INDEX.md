@@ -278,3 +278,5 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — current HEAD API + collector green, prototype running; deployment workflow gates verified; Cloudflare build root cause unavailable without dashboard logs.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — deployment-gate and latest CI checkpoint; manual probe still pending.
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — user-authorized empty isolated `[previews]` config added to feature branch at `a0ac2309...`; all three exact-head GitHub validation workflows SUCCESS; Cloudflare Preview deployment itself remains unverified, PR #337 still Draft/open/unmerged.
