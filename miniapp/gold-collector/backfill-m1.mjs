@@ -137,7 +137,7 @@ export async function buildBackfill({ from, to, fetchImpl, sleepImpl, now = Date
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    process.stdout.write("Usage: node miniapp/gold-collector/backfill-m1.mjs --from EPOCH_MS --to EPOCH_MS --output FILE [--fetch]\\nDefault is plan-only. --fetch explicitly performs bounded public BingX GET requests.\\n");
+    process.stdout.write("Usage: node miniapp/gold-collector/backfill-m1.mjs --from EPOCH_MS --to EPOCH_MS --output FILE [--fetch]\nDefault is plan-only. --fetch explicitly performs bounded public BingX GET requests.\n");
     return;
   }
   if (!args.fetch) {
@@ -148,19 +148,19 @@ async function main() {
       maxRangeMs: MAX_RANGE_MS, pageBars: PAGE_BARS,
       minimumRequestGapMs: MIN_REQUEST_GAP_MS,
       note: "No network requests and no file writes. Add --fetch to retrieve a candidate."
-    }, null, 2) + "\\n");
+    }, null, 2) + "\n");
     return;
   }
   const candidate = await buildBackfill(args);
-  await writeFile(args.output, JSON.stringify(candidate, null, 2) + "\\n", { encoding: "utf8", flag: "wx" });
+  await writeFile(args.output, JSON.stringify(candidate, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
   process.stdout.write(JSON.stringify({
     output: args.output, counts: candidate.counts,
     requestCount: candidate.source.requestCount,
     immutableCreate: true,
     databaseWrites: false
-  }, null, 2) + "\\n");
+  }, null, 2) + "\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(error => { process.stderr.write(String(error?.message || error) + "\\n"); process.exitCode = 1; });
+  main().catch(error => { process.stderr.write(String(error?.message || error) + "\n"); process.exitCode = 1; });
 }
