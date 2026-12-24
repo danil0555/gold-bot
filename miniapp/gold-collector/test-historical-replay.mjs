@@ -177,15 +177,15 @@ assert.ok(replay.counts.quoteGapsOver90s === 0);
 assert.ok(replay.limitations.some(item => item.includes("one-minute quote snapshots")));
 
 const adverseQuote = {
-  ...secondQuote, observed_at: now + 119_000,
-  collected_at: now + 120_000,
+  ...secondQuote, observed_at: now + 179_000,
+  collected_at: now + 180_000,
   bid: entryCandidate.stopLoss - 0.08,
   ask: entryCandidate.stopLoss - 0.04
 };
 const adverseReplay = replayShadowHistory({
   m1Candles: [...m1, ambiguousBar], m5Candles: m5,
-  quotes: [firstQuote, secondQuote, adverseQuote],
-  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3]
+  quotes: [firstQuote, secondQuote, thirdQuote, adverseQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3, run4]
 });
 assert.equal(adverseReplay.trades[0].closeReason, "SL_AMBIGUOUS_BAR");
 assert.equal(adverseReplay.trades[0].exitPrice, adverseQuote.bid,
