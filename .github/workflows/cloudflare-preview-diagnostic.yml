@@ -90,9 +90,7 @@ jobs:
           if [[ -z "$preview_id" || "$preview_id" == "null" ]]; then
             echo "Target Preview registration was not found; no build lookup performed."
           else
-            code="$(curl -sS -o "$tmp/preview-builds.json" -w '%{http_code}' \\
-              "$api/builds/workers/$tag/previews/$preview_id/builds" \\
-              -H "Authorization: Bearer ${CF_API_TOKEN}")"
+            code="$(curl -sS -o "$tmp/preview-builds.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" -H "Authorization: Bearer ${CF_API_TOKEN}")"
             if [[ "$code" != "200" ]]; then
               echo "Preview builds API returned HTTP $code."
               jq -r '.errors[]?.message // empty' "$tmp/preview-builds.json" 2>/dev/null || true
@@ -106,9 +104,7 @@ jobs:
 \\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
                 [[ -z "$build_uuid" ]] && continue
                 echo "Preview build: status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
-                code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' \\
-                  "$api/builds/builds/$build_uuid" \\
-                  -H "Authorization: Bearer ${CF_API_TOKEN}")"
+                code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer ${CF_API_TOKEN}")"
                 if [[ "$code" == "200" ]]; then
                   jq -r '.result.preview_url // empty | "Preview URL: " + .' "$tmp/build-detail.json"
                 else
