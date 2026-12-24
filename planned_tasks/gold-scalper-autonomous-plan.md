@@ -428,3 +428,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The audit workflow now fails closed at the preflight guard because `CLOUDFLARE_D1_AUDIT_TOKEN` has not yet been added to `miniapp-worker-production`. Existing `CLOUDFLARE_ACCOUNT_ID` is present. Both D1 commands were skipped; no Cloudflare API request or database operation occurred.
 - Cloudflare permission documentation confirms the minimum scope is **Account → D1 → Read**. Do not select D1 Edit/Write, Workers permissions, or any other scope for this audit-only token.
 - Keep `CLOUDFLARE_API_TOKEN` untouched for deployment. Add the new token as `CLOUDFLARE_D1_AUDIT_TOKEN`; after it is saved, trigger a new audit-only run.
+
+## 2026-12-24 Cloudflare D1 access checkpoint
+- Read-only audit run #51651470558 using the existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` passed credential-presence preflight and `wrangler whoami`. Cloudflare identified the expected account; the account ID was accepted.
+- `wrangler d1 migrations list gold-scalper-research --remote` failed with API error 7403 (account invalid or not authorized for D1). The schema SELECT was skipped. This isolates the failure to D1 authorization/resource access; missing secret and failed authentication are ruled out. Missing Account-level D1 Read is the leading explanation, not yet conclusively proven by inspecting token permissions.
+- The earlier dedicated `CLOUDFLARE_D1_AUDIT_TOKEN` requirement was abandoned. No new token was created; existing token and GitHub secrets remain unchanged. Do not create another token just to repeat the test.
+- Next: inspect whether the existing token can be edited in place and verify its permission list before requesting any credential change. After explicit approval and minimal D1 Read authorization, rerun the read-only migration/schema audit.
+- No D1 data/schema/migration changes, Worker deployment, Cron activation, paper engine enablement, Pages publication, production bot changes or real orders occurred.
