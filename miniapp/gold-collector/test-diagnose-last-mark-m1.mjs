@@ -23,7 +23,7 @@ assert.equal(result.counts.markZeroRange,1);
 assert.equal(result.markPriceDiagnostics.allReturnedVolumeValuesZero,true);
 assert.equal(result.markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,4);
 assert.equal(result.markPriceDiagnostics.volumeInterpretation,"UNAVAILABLE_NOT_LIQUIDITY");
-assert.throws(()=>diagnoseSeries(last,{...mark,range:{from,to:to+60_000}}),/match exactly/);
+assert.throws(()=>diagnoseSeries(last,{...mark,range:{from,to:to+60_000,toExclusive:true}}),/match exactly/);
 assert.throws(()=>diagnoseSeries({...last,candles:[...lastRows,lastRows[0]]},mark),/duplicate/);
 assert.equal(diagnoseSeries(last,{...mark,candles:markRows.map((r,i)=>i? r:{...r,volume:1})}).markPriceDiagnostics.allReturnedVolumeValuesZero,false);
 assert.equal(diagnoseSeries(last,{...mark,candles:markRows.filter((_,i)=>i!==2)}).markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,2);
