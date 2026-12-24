@@ -1,6 +1,6 @@
 # GOLD SCALPER shadow collector — deployment checklist
 
-**Updated:** 2026-12-23  
+**Updated:** 2026-12-24 09:20 Europe/Moscow  
 **State:** source validated; Cloudflare deployment blocked on D1 access; alternate Workers Builds route under setup.
 
 ## Fixed resources
@@ -63,3 +63,12 @@
 - Separate research D1 only. No production bot DB/schema, Strategy A/B, leverage/risk, FadeHost, or Pages publication changes.
 - One quote snapshot/minute is sparse sampling, not tick data or actual fills.
 - Do not infer strategy profitability from collection data.
+
+
+## 2026-12-24 migration compatibility finding
+- The current collector source writes both `collection_runs.contract_specs_seen` and `collection_runs.contract_specs_history_seen` in its success row.
+- The deployed D1 migration journal shown by the user contains only `0001_init.sql` and `0002_quotes.sql`; those migrations create `collection_runs` and add only `quotes_seen`. This exactly explains the reported `D1_ERROR: table collection_runs has no column named contract_specs_seen`.
+- PR #335 adds migration `0003_collection_run_contract_specs.sql` with both missing NOT NULL counters defaulting to 0 and a regression assertion. PR head: `08864f041925bd9aed01274eef7566d4df8fe1c0`; dedicated Worker test run #51525883136 passed. The broad collector validation job failed on an unrelated existing history-export assertion at test.mjs:231; Mini App browser suite remained in progress at last poll. Do not merge until the relevant exact-head checks are green or the unrelated failure is resolved and classified.
+- Do not edit the remote database manually to add these columns and then also apply migration 0003; avoid double application. First inspect `d1_migrations`. If only 0001 and 0002 are recorded, let Wrangler apply 0003 once after D1 API authorization is resolved.
+- Deployment remains blocked: run #51328836011 on main SHA `4c580b6aed1fd318dfea48c08c49346bddb591e9` verified the token as active but failed the direct D1 database GET with error 10000; migration/deploy/health steps were skipped. Do not keep retrying unchanged credentials.
+- Official Cloudflare Get D1 Database docs state that GET accepts D1 Metadata Read, D1 Read or D1 Write permissions; current API token UI was reported as D1 Edit. The exact mapping/scope and account ownership still need confirmation. See https://developers.cloudflare.com/api/d1/methods/get/ and https://developers.cloudflare.com/d1/cli-commands/.
