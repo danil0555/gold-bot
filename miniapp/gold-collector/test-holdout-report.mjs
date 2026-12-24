@@ -221,6 +221,10 @@ assert.throws(() => buildReport({
 }, boundary), /complete consecutive M1 series/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence, generatedAt: markPriceEvidence.range.to - 1 }
+}, boundary), /complete gap-free Mark Price M1 candidate/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
   markPriceEvidence: { ...markPriceEvidence,
     range: { ...markPriceEvidence.range, to: boundary + 30 * 60_000 },
     counts: { expected: 90, returned: 90, missing: 0 },
