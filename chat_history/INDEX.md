@@ -250,3 +250,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records feature-only repair of funding evidence workflow Python heredoc indentation, producer-field cross-check, exact commit `8893194330ad2f0d7f097800b3c3e399f202fa17`, and pending CI verification.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — records funding workflow repair as committed but not CI-verified; no new evidence artifact.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records official BingX Historical Trades string field types and feature-only decimal-string precision hardening with regression tests; CI pending.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records strict decimal-string validation and pending exact-head CI/live probe gates.
