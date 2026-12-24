@@ -29,7 +29,8 @@ export function parseArgs(argv) {
 export async function decodeFrame(data) {
   let raw;
   if (typeof data === "string") raw = Buffer.from(data, "utf8");
-  else if (data instanceof ArrayBuffer) raw = Buffer.from(data);\n  else if (typeof Blob === "function" && data instanceof Blob) raw = Buffer.from(await data.arrayBuffer());
+  else if (data instanceof ArrayBuffer) raw = Buffer.from(data);
+  else if (typeof Blob === "function" && data instanceof Blob) raw = Buffer.from(await data.arrayBuffer());
   else if (ArrayBuffer.isView(data)) raw = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   else if (data && typeof data.arrayBuffer === "function") raw = Buffer.from(await data.arrayBuffer());
   else throw new TypeError("unsupported WebSocket frame type: " + Object.prototype.toString.call(data));
