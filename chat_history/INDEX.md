@@ -1,3 +1,5 @@
+- [2026-12-24 — read-only D1 token diagnostic](2026-12-24-d1-token-separation.md): audit workflow now uses dedicated `CLOUDFLARE_D1_API_TOKEN` for identity, migration list and schema SELECT only; run [#51665837898](https://github.com/danil0555/gold-bot/actions/runs/51665837898) queued at checkpoint. No D1 writes or Worker/Cron deployment.
+
 # Trading Bot chat history
 
 This folder stores concise, dated project-session summaries so later chats can recover decisions and resume work. It is not a full transcript archive.
