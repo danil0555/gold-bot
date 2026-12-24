@@ -24,3 +24,12 @@
 2. Run/inspect read-only D1 audit: enabled subscription row, outbox states, latest forecast and Cron collection freshness.
 3. If user opted in, confirm subscription without disclosing Telegram user identifiers.
 4. Continue research-only signal-quality work: collect enough clean observations, report signal frequency and rejection reasons, then run chronological out-of-sample replay with fees/slippage sensitivity. Do not tune thresholds against the same sample used for evaluation.
+
+
+## Post-deploy read-only audit — run #51674300584
+- Signal-only Worker deploy #51674175890 succeeded. Worker version ID: cb1dcb4c-1481-49f6-af22-c6e17f60f7a3; one-minute Cron remains configured. Health endpoint reports `scheduled-read-only-forecast`, paper engine false, Telegram delivery configured.
+- D1 migrations list: no migrations to apply. Read-only audit passed: https://github.com/danil0555/gold-bot/actions/runs/51674300584
+- Subscription is confirmed: 1 row, enabled_count=1. No Telegram outbox rows exist yet. The latest stored forecast timestamp (1798149300000) is earlier than the subscription update timestamp (1798149356435), so no eligible post-opt-in forecast has yet been queued; no test message was sent.
+- At audit time: 1,952 collection_runs, 1,240 M1 candles, 278 M5 candles, 838 quote snapshots, 6 stored forecasts. Latest M1/quote timestamps were fresh relative to the audit. Since the latest Worker deployment, 1 collection run completed successfully and 0 failed.
+- Historical failures include 665 old writes against a nonexistent `contract_specs_seen` column (last seen before the current deployment) and 103 BingX `100410` rate-limit responses. These are historical totals; the post-deploy sample currently has no failures.
+- Current user action is complete; wait for the next forecast generated after opt-in. Verify outbox/SENT status in a later read-only audit before saying a notification has been delivered.
