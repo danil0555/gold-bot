@@ -73,3 +73,33 @@ Conclusion scoped to the tested contract and these live observations: `fromId` i
 Exact-head PR validations on `3c6aac7df8169ae38c6f4437321c5f023297aab1`: Collector [51631580533](https://github.com/danil0555/gold-bot/actions/runs/51631580533) SUCCESS; read-only API [51631580397](https://github.com/danil0555/gold-bot/actions/runs/51631580397) SUCCESS; Mini App prototype [51631580433](https://github.com/danil0555/gold-bot/actions/runs/51631580433) SUCCESS. Live proxy smoke remains skipped by design. PR #337 remains Draft/open/unmerged.
 
 No D1 writes/imports/migrations, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production changes, or exchange orders. Next research gate: look for an alternative authoritative trade archive or formally exclude this endpoint from historical pagination/replay; candle/Mark/quote research remains separate.
+
+
+## 2026-12-24 — GOLD public WebSocket and microstructure capture verified
+
+### Short WebSocket subscription probe
+
+- Workflow [51632389036](https://github.com/danil0555/gold-bot/actions/runs/51632389036) SUCCESS; artifact [17787335804](https://github.com/danil0555/gold-bot/actions/runs/51632389036/artifacts/17787335804), digest `sha256:f28cbd8cadc184a9c06511e7c6ab1955c927a9431a2be86e3c4f05e4c2020b8c`.
+- Public channel `NCCOGOLD2USD-USDT@trade` received a correlated successful subscription acknowledgement, 54 data frames and 90 unique trade records in 15 seconds; no duplicate IDs in this short sample.
+- Trade timestamps were nondecreasing in arrival order, while trade IDs were mixed in arrival order. Do not sort WebSocket arrival by ID and assume it is chronological. Preserve both ID and exchange event time.
+- Raw JSON SHA-256: `8f32086a8da228e007226bbb76e23e8d94eb084a4a044796a950ae9e80a86525`.
+
+### Five-minute isolated microstructure capture
+
+- Workflow [51632729986](https://github.com/danil0555/gold-bot/actions/runs/51632729986) SUCCESS; artifact [17785709988](https://github.com/danil0555/gold-bot/actions/runs/51632729986/artifacts/17785709988), digest `sha256:c0f852072e9c340bf867c9bbe28d44c61e409d152db14a7c213035dcaaa7c1cc`.
+- Dedicated temporary SQLite DB only; no production bot DB or Cloudflare D1 used.
+- Five complete minute-feature rows contained 1,663 unique GOLD trades: per-minute counts 246, 367, 333, 358, 359.
+- 567 depth snapshots were incorporated (87, then 120 per minute for the next four minutes); two public derivatives snapshots were recorded.
+- All three subscribed channels acknowledged successfully. The kline stream emitted an accepted initial update, but no closed rows reached `minute_candles` in this short capture; trade-derived minute features and depth were captured independently.
+- The collector's `buy_quote_usdt` / `sell_quote_usdt` fields are price×quantity estimates. Do not interpret them as verified notional until the GOLD contract-size/quantity convention is independently checked.
+- DB SHA-256: `df9841a50b28e3ba50b61bd12e319b8717c756eae280cb5d3afd7f409d117dbf`; summary JSON SHA-256: `8e58c40c3393e4b02d1150135bbd430092e7a6c6d1c6c3d65f7a90008d26a9ab`.
+
+### Existing code and next collection
+
+The existing main.py WebSocket path subscribes only the bot's 15 crypto scan symbols; `NCCOGOLD2USD-USDT` is not in that list, and its in-memory `ws_1m_frames` are not persistent. The separate `scripts/market_data_collector.py` is the appropriate research collector: it persists minute trade-flow aggregates, depth features, optional kline rows and derivatives snapshots to a separate SQLite file. The five-minute run validates this path for GOLD.
+
+A first 2.5-hour GOLD + BTC-control capture has now been triggered: [workflow run 51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290), currently in progress at the time of this note. It uses public read-only market data, an isolated temporary research database, and no fee override. Its event-study step uses a fixed 12 bps sensitivity assumption; that is exploratory, not a verified GOLD cost model.
+
+For credible validation, collect at least four independent UTC-day clusters (the existing aggregate workflow requires four qualifying clusters and at least 60 minutes per day). A five-minute sample proves connectivity only; it is not strategy evidence. Do not claim profitability, executable fills, liquidation behavior, or complete trade history from these captures.
+
+No D1 migrations/writes, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production DB mutation, or exchange orders occurred.

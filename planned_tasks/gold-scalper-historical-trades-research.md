@@ -161,3 +161,14 @@ Live requests with `fromId=219916176`, `fromId=219919554` (twice), and far-futur
 Do not use this endpoint for historical pagination or trade-level replay. Do not infer that a complete history can be reconstructed by advancing `fromId`. Preserve the one-snapshot output as a current trade-print sample only. Next: seek a separate authoritative archive endpoint/provider; otherwise exclude trade-print history from the replay and rely on independently validated M1/M5/Mark/quote evidence with its own limits. Detailed run/artifact IDs and hashes are in `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md`.
 
 Latest exact-head CI on `3c6aac7df8169ae38c6f4437321c5f023297aab1`: Collector 51631580533 SUCCESS; read-only API 51631580397 SUCCESS; Mini App prototype 51631580433 SUCCESS. PR #337 remains Draft/open/unmerged. No D1, deployment, secret, paper, production or exchange-order operation.
+
+
+## 2026-12-24 — verified GOLD live stream path
+
+The REST historicalTrades endpoint's `fromId` remains unusable for pagination. A better forward-only source was verified:
+- WebSocket probe [51632389036](https://github.com/danil0555/gold-bot/actions/runs/51632389036): GOLD `@trade` channel acknowledged, 90 unique trades / 54 data frames in 15s; timestamps ordered, IDs mixed.
+- Isolated five-minute capture [51632729986](https://github.com/danil0555/gold-bot/actions/runs/51632729986): 1,663 trades across five minute buckets, 567 depth snapshots, two derivatives snapshots. Artifact 17785709988. No closed Kline rows were persisted in that short window; trade-flow/depth data did persist.
+- Existing `main.py` WebSocket list excludes GOLD and its frame buffer is in-memory only. Use `scripts/market_data_collector.py`, which persists to a separate research SQLite DB and does not touch the production bot database.
+- First 2.5h GOLD + BTC control run [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is in progress. The event-study report uses a fixed 12 bps sensitivity assumption; do not treat as verified execution cost.
+
+Next gate: inspect the long-run artifact, then accumulate at least four independent UTC-day clusters (>=60 minutes per day) before event-study/holdout interpretation. Verify GOLD contract size before treating price×qty aggregates as USDT notional. No D1/production/worker changes, no orders.
