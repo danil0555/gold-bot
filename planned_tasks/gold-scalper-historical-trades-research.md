@@ -71,3 +71,8 @@ The feature-branch funding/schedule workflow contained malformed indentation in 
 ## 2026-12-24 — exact historical trade decimal strings
 
 Official BingX docs type Historical Trades `id`, `price`, `qty`, and `quoteQty` as strings. The probe now requires price/qty/quoteQty to be plain positive decimal strings rather than accepting JSON numbers or exponent/hex syntax. Regression cases cover all three invalid forms. Source commit `881613c8d088138aade577a24caa92949abdba6e`; test commit `6a7a8f9cb4f72994ae8a4aa032d2f704d4f0f839`. Exact-head Actions have not returned; not CI-verified. No live request or artifact exists yet.
+
+
+## 2026-12-24 — decimal validator regex correction
+
+Corrected a doubled-backslash escaping defect in the decimal-string regex. The checked source now contains the intended single-escaped regex `^\\d+(?:\\.\\d+)?$` in JavaScript. Equivalent regex behavior was checked against decimal/integer, exponent, and hexadecimal samples, but the complete Node tests still need exact-head CI. Correction commit `228f5bb7f845dc753eeac4d281aa46dd51d00827`.
