@@ -175,3 +175,11 @@ Final PR head `209efcad8960d142d8a719aadfc0e4a859a1b3dc` has all GitHub Actions 
 - Mini App prototype [51551949236](https://github.com/danil0555/gold-bot/actions/runs/51551949236) SUCCESS for Chromium, mobile WebKit and static/API/security checks; live deployed market-proxy smoke step SKIPPED.
 Cloudflare Git integration reported the `gold-scalper-shadow-collector` build Failed / Not deployed. The GitHub comment does not expose the cause; no deployment occurred, and this PR does not modify Worker source/config. Do not treat this as a successful Worker preview or production deployment.
 PR #337 remains Draft/unmerged. The bounded BingX `--fetch` path remains unexecuted pending user-selected dates; candidate remains not approved for D1 import. No D1/Worker/Cron/Pages/production/secret/paper-engine change was made.
+
+
+### Additional OHLCV validation hardening — pending CI
+
+- Static review found `Number(null)` and `Number(" ")` both coerce to zero, which could silently convert missing volume into a valid zero-volume candle.
+- Backfill parser now rejects null/undefined/blank numeric fields while accepting finite numeric strings; regression tests cover null and blank volume.
+- Code commit `cea5a96b3af0ee3bb5c15a5d309ef228aae2951c`; test commit `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
+- Previous head CI was green; exact-head Actions/status for this change had not appeared at note time. Do not treat prior green CI as validating this new change.
