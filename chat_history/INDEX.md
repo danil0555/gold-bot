@@ -320,3 +320,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **Correction to 2026-12-24 D1 export checkpoint:** Earlier user-run SQL had already observed M1/M5 rows, no candle continuity gaps or duplicate keys, seven complete M5 windows without M1 aggregation mismatches, and three ~120-second quote gaps associated with `bingx_code_100410` collection errors. Rows did exist then; current row counts and immutable raw exports still need refresh. Do not describe the D1 as empty. See the correction section in the development log.
+
+- [2026-12-24 — GOLD funding identity hardening](2026-12-23-gold-scalper-autonomous-development.md): PR #337 now rejects settled funding rows without the exact GOLD symbol; regression tests added. Exact-head collector #51640411112 and read-only API #51640411050 passed; browser #51640411071 was still installing Chromium/WebKit at checkpoint. PR remains Draft. No live funding capture, D1, deployment or trading activation.
