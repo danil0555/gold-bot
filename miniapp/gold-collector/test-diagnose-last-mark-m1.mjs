@@ -24,5 +24,6 @@ assert.equal(result.markPriceDiagnostics.volumeInterpretation,"UNAVAILABLE_NOT_L
 assert.throws(()=>diagnoseSeries(last,{...mark,range:{from,to:to+60_000}}),/match exactly/);
 assert.throws(()=>diagnoseSeries({...last,candles:[...lastRows,lastRows[0]]},mark),/duplicate/);
 assert.equal(diagnoseSeries(last,{...mark,candles:markRows.map((r,i)=>i? r:{...r,volume:1})}).markPriceDiagnostics.allReturnedVolumeValuesZero,false);
-assert.equal(diagnoseSeries(last,{...mark,candles:markRows.filter((_,i)=>i!==2)}).markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,1);\nassert.throws(()=>diagnoseSeries(last,mark,{unchangedRunMinutes:1}),/integer >= 2/);
+assert.equal(diagnoseSeries(last,{...mark,candles:markRows.filter((_,i)=>i!==2)}).markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,2);
+assert.throws(()=>diagnoseSeries(last,mark,{unchangedRunMinutes:1}),/integer >= 2/);
 process.stdout.write("Last/Mark diagnostics tests passed\n");
