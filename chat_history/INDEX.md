@@ -91,3 +91,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — backfill now rejects null/blank OHLCV fields; exact code/test head `3f27e05e...` awaits CI.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — null/blank OHLCV validation added; Collector and read-only API CI SUCCESS; browser validation pending.
+
+- **2026-12-24:** PR #337 24-hour M1 backfill check approved for 2026-12-23 09:16Z–2026-12-24 09:16Z (exclusive), 1,440 expected slots. Browser/collector/API CI passed; live proxy smoke was skipped. Direct BingX access from the execution container failed DNS resolution, so no candles were fetched. Details: [legacy D1 compatibility and M1 backfill notes](2026-12-24-gold-scalper-legacy-d1-compatibility.md).
