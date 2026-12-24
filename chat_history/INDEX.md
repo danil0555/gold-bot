@@ -185,3 +185,14 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added session-close MMR uplift and funding-during-closure gates; liquidation remains blocked.
 
 - `chat_history/2026-12-24-gold-scalper-contract-identity.md` — official alias chain from NCCOGOLD2USDUSDT to renamed GOLD(XAU), Commodity Perpetual session-close MMR uplift and funding-semantics conflict; direct contract-ID join and numerical tier tables remain open.
+
+
+### GOLD(XAU) 24/7 schedule qualification — 2026-12-24 follow-up
+
+The updated BingX TradFi FAQ (displayed as updated 2026-08-03; article note says updated 2026-04-01) explicitly lists GOLD (XAU) among instruments enabled for 24/7 trading, while warning that temporary suspensions can still occur due to unstable market data sources or holidays. It directs users to Info → Trading hours for the latest schedule. This is stronger and more product-specific than generic commodity-futures descriptions of weekly market hours. Do not assign a routine weekly closure to GOLD(XAU) by analogy with other commodities; model it as 24/7 with possible exceptional, time-bounded suspensions unless a historical schedule proves otherwise.
+
+The same FAQ describes TradFi funding as settled every 4–8 hours and gives the usual positive-long-pays / negative-short-pays convention. However, the separate Fee Schedule non-crypto section says long/short funding values may differ for commodities. Preserve this source conflict: the generic FAQ does not by itself establish the actual historical LONG/SHORT cashflow for this exact contract. Use observed settled event timestamps; do not hardcode a cadence or infer amounts/direction until GOLD-specific terms or realized settlement records resolve the discrepancy.
+
+The FAQ also describes time-dependent restrictions near weekly market boundaries and event-driven leverage reductions for new positions. Because GOLD(XAU) is listed as 24/7, do not assume those weekly close windows occur for this product. They may matter only during an actual exceptional suspension/market-close event if BingX applies the commodity rule there; historical trigger timestamps and contract-specific applicability are not yet available. The five-minute pre-close ×1.025 MMR rule remains a conditional rule, not a continuously active uplift.
+
+Source: https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
