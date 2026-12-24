@@ -379,3 +379,22 @@ To obtain live v2 metadata, the user must manually rerun the active main workflo
 Collector Validation [51567533065](https://github.com/danil0555/gold-bot/actions/runs/51567533065) SUCCESS on exact PR head `bb8f95b33ba49d769134cf5b340fecc72cf9f492`. The updated source checks, funding/schedule/contract/premiumIndex regression tests, D1 schema/preflight and manual deployment safety checks all passed. Mini App prototype [51567533063](https://github.com/danil0555/gold-bot/actions/runs/51567533063) remained in progress during browser dependency installation; read-only API [51567533157](https://github.com/danil0555/gold-bot/actions/runs/51567533157) remained pending. These must not be reported as green until terminal statuses are checked.
 
 The manual workflow file on main is active (workflow ID 466709425) and pinned to checkout the isolated feature branch. Its v2 independent validator was updated only within the already-authorized same path; main commit 524e9819c34caa32d2e2d4c600e7515113e8ff03. No other main file was changed. A new live v2 capture has not yet been run; the earlier successful run 51566661575 is v1 and must not be described as containing current premiumIndex or contract metadata.
+
+
+ 
+### Live funding metadata v2 result and snapshot-quality hardening — 2026-12-24
+
+The user confirmed the manual v2 capture completed. Verified Actions run [51567820166](https://github.com/danil0555/gold-bot/actions/runs/51567820166) SUCCESS and artifact [17760711326](https://github.com/danil0555/gold-bot/actions/runs/51567820166/artifacts/17760711326). ZIP SHA-256 `dd655dbb5fdd6d95db030b11dbaacb4b6822f4870e02918462d3f8ff0e3aa602`; JSON SHA-256 `1411073feeb8536e1d7759e8d9463471b08be000ad541e6e1a9652d73c5a8bd9`. Run returned 42 historical settled funding events and passed the independent v2 artifact validator.
+
+Artifact audit:
+- Contract endpoint: status 1, contractId 101773, size 0.0001, quantity precision 4, price precision 2, min quantity 0.0006, min notional 2 USDT, maker fee 0.0002, taker fee 0.0005, API open/close true. Contract metadata `contract_type` is null; the schedule endpoint separately identifies `nonCryptoCommodity`. Do not assume `size` is quantity step.
+- premiumIndex: mark/index 3652.22, lastFundingRate -0.00005, interval 4h, bounds -0.005/+0.005, next funding 2026-12-24 12:00Z, updateTime 08:00Z. Captured at 10:41:34Z; source timestamp age about 2h41m. This snapshot exceeds the new 60-second research freshness threshold and must not be used as current live market/funding metadata.
+- tradingSchedule: marketStatus open; REGULAR interval 2026-12-24 08:00Z through 2026-12-31 08:00Z covers response capture. schedule updateTime is 2026-10-16 16:15:38Z. It is treated as schedule-configuration update time, not a query heartbeat; the endpoint response capture time is the observation timestamp. This remains forward/current schedule evidence, not historical suspension evidence.
+
+Implemented after reviewing the actual artifact:
+- `capture-funding-schedule.mjs` now exports `assessSourceTimestamp` and includes `dataQuality`: premiumIndex FRESH/STALE/UNKNOWN/CLOCK_SKEW with age and 60s threshold; schedule response capture time and session-at-capture classification; contract metadata capture time and explicit lack of source update timestamp.
+- `test-funding-schedule.mjs` adds regression coverage for all four timestamp states and unknown schedule coverage.
+- The manual evidence workflow's independent validator asserts the new quality fields and adds them to the step summary.
+- README and rollout plan document that contract constraints/fees remain evidence-only; no size-to-step assumption, no current-to-historical backfill, and no funding debit/credit direction inference.
+
+Commits: collector `44f9c62353698192e1792bc651c8a2999d5e8b5a`; tests `cf9d2de3f80943523449e316bfd32813f86c9346`; workflow `e20a4ee73894b7d1c0f49330b97e39ba9a806109`; README `db7f0e6403786035ae08377badf4947ddfa112de`; plan `d9e995f27ff9938cb05b7723e80181ffb77c4dda`. Exact-head CI is required; do not mark these new changes validated until Actions returns terminal success.
