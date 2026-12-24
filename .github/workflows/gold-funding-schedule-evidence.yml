@@ -42,7 +42,7 @@ jobs:
           import json, math, hashlib
           p = "gold-funding-schedule-evidence.json"
           d = json.load(open(p, encoding="utf-8"))
-          assert d["schema"] == "gold-scalper-funding-schedule-evidence-v1"
+          assert d["schema"] == "gold-scalper-funding-schedule-evidence-v2"
           assert d["symbol"] == "NCCOGOLD2USD-USDT"
           r = d["requestedRange"]
           assert r["toExclusive"] is True and r["to"] > r["from"]
@@ -54,6 +54,14 @@ jobs:
               assert x["symbol"] == d["symbol"]
               assert r["from"] <= x["funding_time"] < r["to"]
               assert math.isfinite(x["funding_rate"]) and math.isfinite(x["mark_price"]) and x["mark_price"] > 0
+          contract = d["contractMetadata"]
+          assert contract["symbol"] == d["symbol"]
+          assert isinstance(contract["status"], int)
+          premium = d["currentFundingMetadata"]
+          assert premium["symbol"] == d["symbol"]
+          assert premium["funding_interval_hours"] in (1, 2, 4, 8)
+          assert premium["min_funding_rate"] <= premium["last_funding_rate"] <= premium["max_funding_rate"]
+          assert premium["next_funding_time"] > 0
           schedule = d["tradingSchedule"]
           assert schedule["status"] in ("CONTRACT_RETURNED", "CONTRACT_NOT_RETURNED")
           if schedule["contract"]:
@@ -68,8 +76,11 @@ jobs:
               f.write("# GOLD funding and trading schedule evidence\\n")
               f.write(f"- Settled funding records: {len(records)}\\n")
               f.write(f"- Contract schedule status: {schedule['status']}\\n")
+              f.write(f"- Current funding interval hours: {premium['funding_interval_hours']}\\n")
+              f.write(f"- Current funding bounds: [{premium['min_funding_rate']}, {premium['max_funding_rate']}]\\n")
               f.write(f"- JSON SHA-256: `{digest}`\\n")
               f.write("- Schedule endpoint is a current rolling UTC+08:00 seven-calendar-day schedule, not historical status proof.\\n")
+              f.write("- Funding metadata is a current snapshot; it does not provide side-specific historical funding settlements.\\n")
           PY
       - name: Preserve research-only evidence
         if: always()
