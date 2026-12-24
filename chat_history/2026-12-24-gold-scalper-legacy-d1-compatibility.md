@@ -652,3 +652,18 @@ Exact HEAD `c21323623510f8b4802cd65ab53fd4886ce2a72f` verification observed:
 Cloudflare's GitHub App separately reported a failed `Workers Builds: gold-scalper-shadow-collector` check on `910271017d2c898df4407a2f94dd04bbc3de1fe7` (check run `159484487443`). This is not a GitHub Actions validation failure and does not establish a successful deployment; no Worker deployment is claimed. Need inspect the Cloudflare build failure reason before treating that integration check as resolved.
 
 The manual Historical Trades workflow remains undispatched and no live sample/artifact exists. PR #337 remains draft/open/unmerged. No D1 import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production change or exchange order.
+
+
+### 2026-12-24 — CI follow-up and Cloudflare build boundary review
+
+Re-polled exact current documentation HEAD `f6e0cb481f3e421c4f5006958b95eff997f2c86c`:
+- GOLD shadow collector validation PR run `51599947917`: SUCCESS.
+- Mini App read-only API validation PR run `51599947981`: SUCCESS.
+- Mini App prototype validation PR run `51599948127`: still IN_PROGRESS at last poll, waiting at Chromium/WebKit installation; browser tests and remaining checks not yet complete.
+Thus 2/3 required workflows are green on this exact HEAD; do not call the whole matrix green yet.
+
+Inspected PR check runs for prior head `910271017...`: Cloudflare GitHub App check `Workers Builds: gold-scalper-shadow-collector` run/check `159484487443` failed, but the public check summary exposes only build ID `d5489f5e-605b-4f16-aebd-f2a2328b0f16` and no failure details. Its details link is Cloudflare dashboard-only; cannot infer root cause from public GitHub metadata. Do not retry/deploy or change Cloudflare settings without explicit permission.
+
+Inspected `miniapp/gold-collector/wrangler.toml`: it declares worker `gold-scalper-shadow-collector`, `main = src/index.js`, a per-minute cron (`* * * * *`), D1 binding `GOLD_RESEARCH_DB` to `gold-scalper-research`, and paper engine var false. This is repository configuration only; it is not evidence that the worker is deployed or cron is active. No Worker deployment, cron edit, D1 mutation or production operation was performed.
+
+PR #337 remains open, draft, unmerged; latest metadata at poll: mergeable true, mergeable_state unstable. Historical Trades manual probe still undispatched; no real API response/artifact. No production, D1, secrets, paper activation, Pages or exchange-order changes.
