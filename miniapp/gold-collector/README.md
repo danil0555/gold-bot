@@ -205,3 +205,24 @@ node miniapp/gold-collector/diagnose-last-mark-m1.mjs \
 ```
 
 The Mark endpoint's observed all-zero volume is explicitly treated as unavailable, not liquidity. LAST_PRICE candles are research inputs, MARK_PRICE is a separate reference/liquidation-price series, and neither is an executable fill. Historical bid/ask or trades, decision-time provenance, fees, funding, contract specifications, maintenance-margin tiers and liquidation/closing-fee rules remain prerequisites for financially meaningful execution replay. Collector Validation runs the offline unit tests; this command does not download the historical artifacts itself.
+
+
+## Historical funding and trading-schedule evidence (manual, research-only)
+
+`capture-funding-schedule.mjs` captures settled historical funding records for a bounded UTC range (maximum seven days) and the contract's current public trading-schedule response. It is not connected to the replay engine or D1.
+
+- Default mode is plan-only; `--fetch` is required for exactly two public GETs.
+- Funding uses BingX `GET /openApi/swap/v2/quote/fundingRate`, with a half-open `[from,to)` range and at most 1,000 returned records. Duplicate timestamps, wrong symbols, out-of-range events, missing/non-finite rates or invalid mark prices fail closed. There are no retries.
+- Trading schedule uses `GET /openApi/swap/v1/quote/tradingSchedule`. This endpoint returns a rolling seven-calendar-day schedule starting at 00:00 UTC+08:00, not the requested historical window. Its `marketStatus` is current status, not a historical suspension timeline. A missing contract is reported as unresolved eligibility/mapping, never as proof that no trading sessions existed.
+- The output is exclusively created (`wx`), preserves funding records and schedule sessions separately, and records the capture timestamp. No D1/database writes, import, normalization into candles or paper-engine integration occurs.
+- The manual GitHub Actions workflow `GOLD SCALPER bounded funding and schedule evidence` is the only live acquisition entry point. It requires explicit UTC epoch-ms `from` and exclusive `to` inputs. Collector Validation runs offline unit tests for both endpoints' payload validation and fail-stop behavior.
+
+Example plan-only:
+
+```sh
+node miniapp/gold-collector/capture-funding-schedule.mjs \
+  --from <START_EPOCH_MS> --to <END_EPOCH_MS> \
+  --output gold-funding-schedule-evidence.json
+```
+
+Append `--fetch` only after reviewing the range. Funding events may be sparse or absent; do not treat an empty result as zero funding without confirming contract support and API semantics. The schedule endpoint's seven-day rolling UTC+08:00 window must be interpreted using its returned timestamps, not the funding query range. No live funding/schedule fetch has been run as part of implementation.
