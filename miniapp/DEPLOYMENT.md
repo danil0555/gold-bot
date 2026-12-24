@@ -118,3 +118,12 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Paper engine remains false; real orders disabled; no FadeHost/main changes.
 
 - Guarded deployment authorization: the user had explicitly approved deployment of the isolated GOLD Collector Worker and its one-minute Cron. This documentation commit carries the approved deploy marker so the corrected HMAC implementation is deployed; it does not change Pages, D1 schema, paper-engine setting, or production bot.
+
+
+## Telegram alert quality gate — 2026-12-25
+- Review found that the forecast-only cycle passed both SIGNAL and OBSERVATION forecasts to the Telegram outbox. That could create unnecessary notifications for forecasts whose entry was blocked by stale quotes, missing contract metadata, or other execution gates.
+- Updated enqueueForecastAlert to enqueue only forecasts with status SIGNAL. Observation forecasts remain available in the Mini App/API and D1 research history but do not produce Telegram push messages.
+- Added a regression test proving that OBSERVATION creates no outbox write and SIGNAL enqueues only for enabled subscribers.
+- Collector validation passed on exact commit 2eaed06dcc3173bbc31a06985f367fdbf0445998, run #51674115217: https://github.com/danil0555/gold-bot/actions/runs/51674115217
+- This is a Worker-source change only. It does not alter D1 schema, subscriptions, forecast strategy, Cron cadence, Mini App pages, paper engine, or real trading.
+- The user previously authorized isolated GOLD Collector deployment and Cron. This marker triggers that already-approved deployment path after validation. It rechecks already-applied migrations, deploys the isolated Worker and confirms health; it does not activate the paper engine.
