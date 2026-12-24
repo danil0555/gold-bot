@@ -244,3 +244,6 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — records exact-head green CI for Historical Trades probe, active main-branch manual workflow, and remaining user-dispatch/artifact gate.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — adds strict string-only trade-ID validation, regression test, and pending exact-head CI/manual probe gates.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact-head PR #337 CI all green on `a26732c5...`; proxy smoke skipped; adjacent funding/schedule workflow failed with likely heredoc indentation defect (root cause unconfirmed); Historical Trades manual probe still awaits dispatch.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — updated exact-head CI, untriggered manual probe, and failed adjacent funding-workflow checkpoint.
