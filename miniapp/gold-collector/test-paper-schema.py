@@ -13,19 +13,19 @@ for name in ("0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql", "0004_
 db.execute("""INSERT INTO contract_specs
     (symbol, contract_size, quantity_precision, price_precision,
      maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at)
-    VALUES ('NCCOGOLD2USD-USDT', 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2, 500)""")
+    VALUES ('LEGACY-GOLD', 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2, 500)""")
 db.execute("""INSERT INTO contract_specs_history
     (symbol, collected_at, contract_size, quantity_precision, price_precision,
      maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt)
-    VALUES ('NCCOGOLD2USD-USDT', 500, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2)""")
+    VALUES ('LEGACY-GOLD', 500, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2)""")
 db.executescript((root / "migrations" / "0006_normalize_coin_quantity_contract_size.sql").read_text())
 
 legacy = db.execute(
-    "SELECT contract_size, exchange_size FROM contract_specs WHERE symbol='NCCOGOLD2USD-USDT'"
+    "SELECT contract_size, exchange_size FROM contract_specs WHERE symbol='LEGACY-GOLD'"
 ).fetchone()
 assert legacy == (1.0, 0.0001), legacy
 legacy_history = db.execute(
-    "SELECT contract_size, exchange_size FROM contract_specs_history WHERE symbol='NCCOGOLD2USD-USDT' AND collected_at=500"
+    "SELECT contract_size, exchange_size FROM contract_specs_history WHERE symbol='LEGACY-GOLD' AND collected_at=500"
 ).fetchone()
 assert legacy_history == (1.0, 0.0001), legacy_history
 
@@ -70,7 +70,7 @@ db.execute("""INSERT INTO contract_specs_history
      maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt)
     VALUES ('NCCOGOLD2USD-USDT', 1000, 1, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2)""")
 history = db.execute(
-    "SELECT taker_fee_rate, exchange_size FROM contract_specs_history WHERE symbol='NCCOGOLD2USD-USDT' AND collected_at=1000"
+    "SELECT taker_fee_rate, exchange_size FROM contract_specs_history WHERE symbol='LEGACY-GOLD' AND collected_at=1000"
 ).fetchone()
 assert history == (0.0005, 0.0001), history
 
