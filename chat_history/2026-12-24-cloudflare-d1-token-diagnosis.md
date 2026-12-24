@@ -63,3 +63,31 @@ Do not create another token merely to repeat this test. Do not change the existi
 - The forecast-only cycle test asserts it does not read or write `paper_accounts`, `paper_trades`, or `paper_forecasts`; it stores server-side forecasts and queues no alert unless a Telegram subscription is enabled.
 - This confirms the intended notification-only runtime path is already implemented independently of virtual trade execution. It still requires pending D1 migrations 0003/0004, a configured `GOLD_TELEGRAM_BOT_TOKEN` GitHub Environment secret, and the separately approved guarded Worker/Cron deployment.
 - No migration, D1 write, secret change, Worker deployment, Cron activation or paper-engine enablement was performed.
+
+
+## 2026-12-24 — Notification-only migration boundary and Telegram credential preflight
+
+### Code changes on research/telegram-mini-app
+
+- Split the previous combined `0003_paper_ledger.sql` before any remote application:
+  - `migrations/0003_contract_specs.sql` now contains only public BingX contract sizing/fee metadata.
+  - `migrations/0004_telegram_alerts.sql` contains server forecasts, opt-in subscriptions and Telegram outbox.
+  - The virtual ledger DDL and seeded 100 USDT paper account were moved to `optional-paper-ledger/0001_paper_ledger.sql`, outside Wrangler's configured default migrations directory.
+- Updated the paper-store and schema tests to apply core market/notification migrations first, assert no paper ledger tables are created by them, then separately apply the optional ledger migration for its isolated tests.
+- Updated deployment-workflow wording and validation checks so the default collector deployment explicitly excludes the optional paper ledger.
+- Gated `GET /api/paper/state` behind `GOLD_PAPER_ENGINE_ENABLED === "true"`; while disabled it returns 404 rather than exposing a route whose optional schema is intentionally absent.
+- Current `wrangler.toml` still has `GOLD_PAPER_ENGINE_ENABLED = "false"`. No remote migrations or deployment were run.
+
+### Validation and remote audit
+
+- GOLD collector validation [run #51655092174](https://github.com/danil0555/gold-bot/actions/runs/51655092174) completed SUCCESS. All source tests, Telegram initData/outbox tests, isolated paper-store tests, migration schema checks, and deploy-workflow safety checks passed.
+- Read-only D1 audit [run #51655268954](https://github.com/danil0555/gold-bot/actions/runs/51655268954) completed SUCCESS. Cloudflare identity, remote migration listing and sqlite_master SELECT all passed. Remote pending migrations are now exactly `0003_contract_specs.sql` and `0004_telegram_alerts.sql`; SELECT metadata confirms `rows_written=0` and `changed_db=false`.
+- Separate read-only Telegram credential preflight in the same workflow failed because `GOLD_TELEGRAM_BOT_TOKEN` is absent from GitHub Environment `miniapp-worker-production`. No bot token value was accessed or exposed. This is now a confirmed activation blocker, not an assumption.
+- The collector validation and static preview workflows did not deploy the Worker or publish Pages; guarded Worker deploy and combined Mini App publish jobs were skipped. Static preview build artifact succeeded only.
+
+### Remaining activation gates
+
+1. User must add the existing Telegram bot token for `@ZolotoAnalitiiikBot` as GitHub Environment secret `GOLD_TELEGRAM_BOT_TOKEN`; then the read-only `getMe` preflight can verify it without exposing the token.
+2. Separately approve applying only the default D1 migrations `0003_contract_specs.sql` and `0004_telegram_alerts.sql` and deploying `gold-scalper-shadow-collector` with its minute Cron.
+3. Keep `optional-paper-ledger/0001_paper_ledger.sql` unapplied and `GOLD_PAPER_ENGINE_ENABLED=false`. Any future paper-ledger setup requires separate approval.
+4. No Pages publish, Telegram Mini App publish, Worker/Cron deployment, D1 writes, paper-engine activation, FadeHost/main production changes or real exchange orders occurred.
