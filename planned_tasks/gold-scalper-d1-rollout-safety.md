@@ -268,3 +268,6 @@ A final statistics review caught a labeling error in the preceding comparison no
 - Unit tests are wired into Collector Validation; exact-head Actions are pending.
 - Keep signal research on LAST_PRICE distinct from MARK_PRICE reference/liquidation analysis. Neither OHLC stream establishes executable fills. Still missing for financially correct replay: historical bid/ask or trades, decision-time source provenance, fees, funding, contract metadata, current maintenance-margin tiers and liquidation/closing-fee rules.
 - Do not apply D1 migrations/import, deploy Worker/Cron/Pages, change secrets, activate paper engine, alter production, or place orders without separate explicit approval.
+
+
+- Follow-up hardening: unchanged Mark-close runs reset at missing Mark timestamps; raw volume is validated but preserved. Regression covers a missing interior minute. Code `692f26df84c6a4f9d49f3d8ed344846d6a162281`, test `8f4214da7d8d058a123dd7e1ec54cb4935ed95eb`; exact-head CI pending.
