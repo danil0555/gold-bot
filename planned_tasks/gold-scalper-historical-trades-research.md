@@ -31,5 +31,10 @@ Determine whether BingX public historical trade prints can provide defensible tr
 - Do not update strategy thresholds or claim profitability from a single short sample.
 - No changes to Mini App UI, Worker/Cron, D1, Pages, main/FadeHost, credentials, paper engine, or live trading without separate approval.
 
+## Implementation status (2026-12-24)
+A standalone probe and mocked regression tests are present: `miniapp/gold-collector/probe-historical-trades.mjs` and `test-probe-historical-trades.mjs`. It is plan-only by default and can make exactly one public GET only with `--fetch`; limit is hard-capped at 20, no retries, 10-second timeout, exclusive output creation, no secrets, and strict response validation. The manual-only workflow is `.github/workflows/gold-historical-trades-probe.yml` (`workflow_dispatch` only). It runs offline tests first, then one bounded request, and retains the JSON artifact for seven days.
+
+No live GOLD probe has run yet. The workflow must be manually dispatched from `feature/gold-scalper-m1-backfill`; the selected run performs one read-only public request, not pagination. Its output can establish API acceptance and a small current sample only. It cannot establish archive depth, cursor semantics, or complete coverage. After the artifact is reviewed, a separately bounded cursor experiment may be designed if the returned IDs support it.
+
 ## Current status
-Research only. Endpoint is documented, but no GOLD probe has been run and complete historical coverage is unverified. Next action is a bounded public read-only probe after exact contract-symbol mapping is rechecked. See `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md`, section “Public historical-trades endpoint”.
+Implementation ready for manual validation; historical coverage and cursor behavior remain unverified. See `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md`, section “Public historical-trades endpoint”.
