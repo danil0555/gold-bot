@@ -36,3 +36,15 @@
 - Push triggered read-only audit run [#51665837898](https://github.com/danil0555/gold-bot/actions/runs/51665837898); at checkpoint it was queued. The run cannot apply migrations or deploy a Worker. Inspect its final result before any further step.
 - The guarded deployment workflow remains unchanged and still requires explicit manual confirmation. No D1 writes/migrations, Worker deployment, Cron activation, Telegram send, Pages publication, paper-engine activation or real orders occurred.
 - Next: inspect run #51665837898. If successful, verify the migration list is exactly `0003_contract_specs.sql` and `0004_telegram_alerts.sql` pending and remote schema remains unchanged. If it fails, diagnose from the run logs without asking the user to recreate/copy credentials unless the logs prove that is necessary.
+
+
+## 2026-12-25 — Manual deployment run #959: D1 migrations applied; Worker secret upload blocked
+
+- User launched the previously approved guarded workflow manually: [run #51667726466](https://github.com/danil0555/gold-bot/actions/runs/51667726466), branch `research/telegram-mini-app`, commit `9d163af86464634f3a4a8ab93fde93e98f7f42c4`.
+- Collector validation and all four credential-presence checks passed.
+- Remote D1 migration step succeeded. Wrangler reported `0003_contract_specs.sql` and `0004_telegram_alerts.sql` both applied (final migration list showed both with success markers). This is a confirmed remote schema mutation; do not reapply blindly. Read-only preflight earlier showed the same two pending migrations.
+- Worker deployment did not complete. Cloudflare rejected upload to `/workers/scripts/gold-scalper-shadow-collector/secrets-bulk` with `No access to the specified resource.` The failed action is the secret-bulk upload for `GOLD_TELEGRAM_BOT_TOKEN`; health verification was skipped. No successful Worker version or Cron activation is confirmed.
+- The error is associated with the existing Worker deployment credential `CLOUDFLARE_API_TOKEN`, not the dedicated D1 credential. Do not ask the user to recreate the D1 token. Need diagnose Worker-token resource scope/permissions (including Workers Scripts write and secret write) against the correct account; do not request token value in chat and do not change secrets without user action.
+- `wrangler.toml` still declares isolated Worker `gold-scalper-shadow-collector`, D1 binding `GOLD_RESEARCH_DB`, and 1-minute Cron; `GOLD_PAPER_ENGINE_ENABLED = "false"` remains unchanged.
+- No health check success, Telegram delivery, paper-engine activation, real exchange orders, Pages publication or FadeHost/main production changes.
+- Next: verify remote D1 migration list read-only; inspect exact Cloudflare token policy guidance and workflow secret binding; provide one minimal, exact correction for the existing Worker token. Then deploy only after authorization already scoped to this collector, and verify /health and Cron.
