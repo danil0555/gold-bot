@@ -111,7 +111,8 @@ export async function fetchProbe({ limit = 20, fromId = null, now = () => Date.n
   const url = new URL(API_URL);
   url.searchParams.set("symbol", SYMBOL);
   url.searchParams.set("timestamp", String(timestamp));
-  url.searchParams.set("limit", String(limit));\n  if (fromId !== null) url.searchParams.set("fromId", fromId);
+  url.searchParams.set("limit", String(limit));
+  if (fromId !== null) url.searchParams.set("fromId", fromId);
   const response = await fetchImpl(url, { method: "GET", signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error("BingX HTTP " + response.status);
   const payload = await response.json();
