@@ -107,6 +107,15 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT error, COUNT(*) AS failures, MAX(completed_at) AS latest_at FROM collection_runs WHERE status = 'error' GROUP BY error ORDER BY failures DESC LIMIT 10"
 
+      - name: Inspect recent forecast quality and rejection distribution (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT forecast_id, created_at, side, status, COALESCE(status_reason, 'NONE') AS status_reason, ROUND(score, 4) AS score, model_version FROM gold_forecasts ORDER BY created_at DESC LIMIT 12"
+
       - name: Inspect Telegram subscription and delivery queue (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
