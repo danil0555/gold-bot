@@ -145,3 +145,9 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Uses only existing D1 columns and statuses; no migration is needed.
 - UI shows a clear instruction to fully close and reopen Telegram Mini App when initData expires (HTTP 401). The authentication age limit remains unchanged.
 - Regression tests were added. Latest source is not deployed: Worker deployment and Pages publication remain behind their separate explicit approval gates.
+
+
+## Approved isolated Collector deployment — Telegram opt-out fix
+- User explicitly approved deploying the corrected GOLD Collector Worker after successful validation.
+- Deploy marker authorizes only the isolated `gold-scalper-shadow-collector` Worker and its existing one-minute Cron. The workflow rechecks already-applied D1 migrations; no new migration is expected.
+- Paper engine remains `false`; real exchange orders remain disabled. No FadeHost/main changes.
