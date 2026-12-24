@@ -626,3 +626,8 @@ Manual Historical Trades workflow remains active on main, ID `466866144`, and wo
 - Feature-only source commit: `881613c8d088138aade577a24caa92949abdba6e`; regression tests commit: `6a7a8f9cb4f72994ae8a4aa032d2f704d4f0f839`.
 - Tests added for numeric price, exponent-form quantity, and hexadecimal quoteQty rejection. Exact-head Actions have not returned runs yet; this change is not CI-verified. PR #337 remains Draft/open/unmerged. The latest connector snapshot reports `mergeable=false`, but no merge-conflict diagnosis has been established; treat mergeability as unresolved.
 - No live Historical Trades request, D1 write, deployment, secret change, paper activation, production change, or exchange order.
+
+
+### Validation-regex correction — 2026-12-24
+
+A source re-read caught an escaping error in the first decimal-string hardening commit: the regular expression was written with doubled backslashes, which would not match ordinary decimal strings. Corrected the source to the intended ASCII decimal grammar `^\\d+(?:\\.\\d+)?$` (single regex escapes in the JavaScript file). Re-read the exact GitHub file and exercised the equivalent regex against decimal/integer, exponent, and hexadecimal samples; plain decimal/integer forms pass, exponent and hex forms fail. Source correction commit: `228f5bb7f845dc753eeac4d281aa46dd51d00827`. This small regex check is not a substitute for running the complete Node test suite; exact-head Actions are still absent. PR #337 remains Draft/open/unmerged; raw GitHub API reports `mergeable_state=unknown`, not a confirmed conflict. No live request or artifact exists.
