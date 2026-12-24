@@ -62,6 +62,65 @@ function annotateFundingObservations(trades, fundingEvents, lastDecisionAt) {
   };
 }
 
+
+function validateMarkPriceCandles(rows) {
+  if (!Array.isArray(rows)) throw new TypeError("markPriceCandles must be an array");
+  const seen = new Set();
+  return rows.map(row => {
+    const values = [row?.open_time, row?.open, row?.high, row?.low, row?.close, row?.volume, row?.close_time];
+    if (!row || typeof row !== "object" || Array.isArray(row) ||
+        !values.every(value => typeof value === "number" && Number.isFinite(value)) ||
+        !Number.isSafeInteger(row.open_time) || row.open_time <= 0 || row.open_time % 60_000 ||
+        row.close_time !== row.open_time + 59_999 ||
+        [row.open,row.high,row.low,row.close].some(value => value <= 0) || row.volume < 0 ||
+        row.low > Math.min(row.open,row.close) || row.high < Math.max(row.open,row.close)) {
+      throw new TypeError("historical Mark Price candle is invalid");
+    }
+    if (seen.has(row.open_time)) throw new TypeError("duplicate historical Mark Price candle timestamp");
+    seen.add(row.open_time);
+    return { open_time: row.open_time, close_time: row.close_time, open: row.open,
+      high: row.high, low: row.low, close: row.close, volume: row.volume };
+  }).sort((a,b) => a.open_time-b.open_time);
+}
+
+function annotateMarkPriceObservations(trades, markPriceCandles, lastDecisionAt) {
+  const candles = validateMarkPriceCandles(markPriceCandles);
+  let matched = 0, partialBoundary = 0, stopTouches = 0, targetTouches = 0;
+  for (const trade of trades) {
+    trade.markPriceObservations = [];
+    if (!Number.isSafeInteger(trade.entryAt)) continue;
+    const end = trade.status === "CLOSED" ? trade.closedAt : lastDecisionAt;
+    if (!Number.isSafeInteger(end)) continue;
+    for (const candle of candles) {
+      const candleEnd = candle.close_time + 1;
+      if (candleEnd <= trade.entryAt || candle.open_time >= end) continue;
+      const complete = candle.open_time >= trade.entryAt && candleEnd <= end;
+      const stopTouched = trade.side === "LONG"
+        ? candle.low <= trade.stopLoss : candle.high >= trade.stopLoss;
+      const targetTouched = trade.side === "LONG"
+        ? candle.high >= trade.takeProfit : candle.low <= trade.takeProfit;
+      if (complete) matched++;
+      else partialBoundary++;
+      if (stopTouched) stopTouches++;
+      if (targetTouched) targetTouches++;
+      trade.markPriceObservations.push({
+        open_time: candle.open_time, close_time: candle.close_time,
+        open: candle.open, high: candle.high, low: candle.low, close: candle.close,
+        intervalClassification: complete ? "FULL_MINUTE_WITHIN_POSITION" : "PARTIAL_POSITION_BOUNDARY",
+        markStopLevelTouched: stopTouched, markTargetLevelTouched: targetTouched,
+        executionStatus: "REFERENCE_PRICE_ONLY_NOT_AN_EXECUTABLE_FILL_OR_POSITION_EXIT"
+      });
+    }
+  }
+  return {
+    suppliedCandles: candles.length, fullMinutePositionOverlaps: matched,
+    partialBoundaryOverlaps: partialBoundary, markStopLevelTouches: stopTouches,
+    markTargetLevelTouches: targetTouches,
+    liquidationStatus: "NOT_SIMULATED_MARGIN_TIERS_AND_DUAL_PRICE_TRIGGER_RULES_UNAVAILABLE",
+    note: "Mark Price OHLC is recorded as a separate reference series. A Mark Price touch never closes a replay position and is not an executable fill."
+  };
+}
+
 function closeTrade(trade, quote, now, reason, exitPrice, balance) {
   const direction = trade.side === "LONG" ? 1 : -1;
   const gross = (exitPrice - trade.entryPrice) * trade.quantity * trade.contractSize * direction;
@@ -80,7 +139,7 @@ function closeTrade(trade, quote, now, reason, exitPrice, balance) {
 
 export function replayShadowHistory({
   m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns,
-  initialBalanceUsdt = 100, positionNotionalUsdt = 10, fundingEvents = []
+  initialBalanceUsdt = 100, positionNotionalUsdt = 10, fundingEvents = [], markPriceCandles = []
 }) {
   if (![m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns].every(Array.isArray) ||
       !collectionRuns.length) {
@@ -338,6 +397,7 @@ export function replayShadowHistory({
 
   if (active) trades.push({ ...active, statusAtEnd: active.status });
   const fundingResearch = annotateFundingObservations(trades, fundingEvents, runRows.at(-1)?.decision_at ?? null);
+  const markPriceResearch = annotateMarkPriceObservations(trades, markPriceCandles, runRows.at(-1)?.decision_at ?? null);
   const closed = trades.filter(t => t.status === "CLOSED");
   const wins = closed.filter(t => t.netPnlUsdt > 0).length;
   const losses = closed.filter(t => t.netPnlUsdt < 0).length;
@@ -377,7 +437,7 @@ export function replayShadowHistory({
       averageNetPnlPerClosedTrade: closed.length
         ? closed.reduce((sum,t)=>sum+t.netPnlUsdt,0)/closed.length : null
     },
-    forecasts, trades, equity, fundingResearch,
+    forecasts, trades, equity, fundingResearch, markPriceResearch,
     limitations: [
       "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
       "Each replay decision uses the recorded collection_runs.decision_at timestamp, after the source batch is committed and immediately before the live shadow engine is invoked.",
@@ -387,6 +447,7 @@ export function replayShadowHistory({
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
       "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
       "Historical funding events are matched to open-position intervals for research visibility only; direction-specific GOLD funding cashflows are not calculated or applied to balance.",
+      "Historical Mark Price M1 candles are annotated separately against open-position intervals; Mark Price level touches do not trigger fills, exits or liquidation accounting.",
       "Open positions and pending entries at the window end are right-censored: realized balance and closed-trade metrics exclude them; unrealized PnL is not estimated.",
       "This replay is research evidence only and does not establish profitability."
     ]
