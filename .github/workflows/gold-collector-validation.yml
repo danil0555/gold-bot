@@ -1,6 +1,7 @@
 name: GOLD shadow collector validation
 
 on:
+  workflow_dispatch:
   push:
     branches: [feature/gold-scalper-module]
     paths:
