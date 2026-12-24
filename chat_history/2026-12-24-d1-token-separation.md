@@ -27,3 +27,12 @@
 - Optional paper-ledger migration remains outside the default migration directory and unapplied.
 - `GOLD_PAPER_ENGINE_ENABLED=false`; real exchange orders remain disabled.
 - No Pages publication, FadeHost/main production changes, secret disclosure, or Telegram test message was performed.
+
+
+## 2026-12-24 — Read-only D1 diagnostic switched to dedicated token
+
+- User confirmed the new Cloudflare token value was copied and stored as GitHub Environment secret `CLOUDFLARE_D1_API_TOKEN`, but was concerned the clipboard copy might be incomplete after the Cloudflare creation page closed. Do not ask them to create another token or repeat setup.
+- Updated `.github/workflows/gold-collector-d1-audit.yml` in commit `f6427022acc5e5724d5ea3f335c2a679ca08d682`: all read-only Wrangler identity, migration-list and schema-SELECT commands now use only `CLOUDFLARE_D1_API_TOKEN`; the unrelated Telegram-token preflight was removed from this D1-only diagnostic to keep its result focused.
+- Push triggered read-only audit run [#51665837898](https://github.com/danil0555/gold-bot/actions/runs/51665837898); at checkpoint it was queued. The run cannot apply migrations or deploy a Worker. Inspect its final result before any further step.
+- The guarded deployment workflow remains unchanged and still requires explicit manual confirmation. No D1 writes/migrations, Worker deployment, Cron activation, Telegram send, Pages publication, paper-engine activation or real orders occurred.
+- Next: inspect run #51665837898. If successful, verify the migration list is exactly `0003_contract_specs.sql` and `0004_telegram_alerts.sql` pending and remote schema remains unchanged. If it fails, diagnose from the run logs without asking the user to recreate/copy credentials unless the logs prove that is necessary.
