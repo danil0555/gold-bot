@@ -472,3 +472,10 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Code commit `222f285aa1da8212cb0a2ec9ff6e3163e0fdadab` fixed the scheduled handler after the initial guard edit; follow-up test commit `8b62c70b732c8141b349d187bc856f4fe35b817e`; documentation/CI commits `646999b11589221c19e8cd16627ae29d3e494088` and `edc160cb6da42b77abdba5daf34bc54505e0a769`.
 - At time of check, latest exact-head validation run `51539194540` was in progress; Mini App run `51539194495` and static preview artifact `51539194506` were also in progress. Guarded collector deploy run `51539194696` was skipped. Await final outcomes before treating the guard as CI-validated.
 - No D1 migrations, Worker deployment, Pages publication, export token configuration, paper engine activation, or exchange order was performed.
+
+
+### Additional deployment-default hardening
+
+- Added `[vars] GOLD_PAPER_ENGINE_ENABLED = "false"` to `miniapp/gold-collector/wrangler.toml`, so a Worker deployment explicitly pins the experimental engine off rather than relying only on an absent dashboard variable.
+- Collector CI now asserts both the exact-string runtime gate and the checked-in false deployment default. Commits: `3999d609eaae00c9448db29d163d5f7d393f3e1b` (Wrangler config), `b9f582e1d56b9a9352e8ed655a0dbcfdeb3406c7` (CI), `e4c38061bbc50fac9adcdeda30560c4303d3bc1e1` (README).
+- This remains source-only; no Worker deployment or remote variable change.
