@@ -10,6 +10,8 @@ assert.throws(()=>parseArgs(["--from","1","--to","2","--output","x"]),/minute bo
 const row={symbol:"NCCOGOLD2USD-USDT",fundingTime:from+8*step,fundingRate:"0.0001",markPrice:"3600.5"};
 assert.deepEqual(validateFundingRecord(row,from,to),{symbol:row.symbol,funding_time:from+8*step,funding_rate:0.0001,mark_price:3600.5});
 assert.throws(()=>validateFundingRecord({...row,fundingRate:null},from,to),/fundingRate/);
+assert.throws(()=>validateFundingRecord(({symbol:undefined,...row}),from,to),/symbol missing or unexpected/);
+assert.throws(()=>validateFundingRecord({...row,symbol:"OTHER-USDT"},from,to),/symbol missing or unexpected/);
 assert.throws(()=>validateFundingRecord({...row,fundingTime:to},from,to),/outside/);
 assert.throws(()=>reconcileFunding([row,row],from,to),/duplicate/);
 const schedule={symbol:"NCCOGOLD2USD-USDT",contractType:"nonCryptoCommodity",marketStatus:"open",timeZone:"UTC+08:00",updateTime:123,sessions:[
