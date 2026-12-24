@@ -119,3 +119,11 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - Exact-head CI for `1c50c719...` has started: Collector Validation [51551771293](https://github.com/danil0555/gold-bot/actions/runs/51551771293) was executing its final checkout cleanup after all substantive validation steps passed; Mini App read-only API [51551771363](https://github.com/danil0555/gold-bot/actions/runs/51551771363) was queued; Mini App prototype [51551771292](https://github.com/danil0555/gold-bot/actions/runs/51551771292) was still running. These are pending until their final conclusions are checked.
 - PR #337 remains Draft, open and unmerged. No BingX live fetch, D1 import, Worker/Cron/Pages deployment, secret change, paper activation, production bot change or exchange order occurred. The candidate still has no quote/mark-price/contract/collection-run provenance and is not approved for D1 import.
 - Next: verify all exact-head Actions; continue static review. Do not run `--fetch` until the user supplies a bounded historical period, and do not import the candidate into D1.
+
+
+### Exact-head Collector/API checks — 2026-12-24
+
+- On code/test head `1c50c71973cc2e11ab44a5d973728fc01cdc6960`, Collector Validation [51551771293](https://github.com/danil0555/gold-bot/actions/runs/51551771293) completed SUCCESS; all substantive collector, migration/ledger and deployment-safety validation steps passed.
+- On the same head, Mini App read-only API validation [51551771363](https://github.com/danil0555/gold-bot/actions/runs/51551771363) completed SUCCESS, including JS syntax and read-only Worker tests.
+- Mini App prototype validation [51551771292](https://github.com/danil0555/gold-bot/actions/runs/51551771292) remained IN_PROGRESS at the last check while installing Chromium/WebKit; browser and static checks must still be confirmed.
+- The documentation/index commits advanced PR head to `f1e4c535bdd1fa8bcae69bc6bfe7fab33fa5bdc4`; they do not change the tested source files. PR #337 remains Draft/unmerged.
