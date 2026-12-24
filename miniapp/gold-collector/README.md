@@ -67,6 +67,7 @@ Migration 0003 is present in the repository but has NOT been applied to remote D
 - `node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs`
 - `node --experimental-sqlite miniapp/gold-collector/test-shadow-engine.mjs`
 - `python3 miniapp/gold-collector/test-paper-schema.py`
+- `python3 miniapp/gold-collector/test-d1-upgrade-preflight.py` — reproduces the observed remote 0001+0002 schema, then locally applies 0003–0005 and checks collector success/error inserts.
 
 These tests use local in-memory SQLite to verify schema constraints, atomic ledger transitions, concurrency, stale-data guards, entry/exit sides, timeout, fees, slippage, SL-first ambiguity handling and the read-only API. They do not prove live deployment or strategy profitability.
 
