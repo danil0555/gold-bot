@@ -1,0 +1,71 @@
+name: Cloudflare Preview root-directory fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fix-preview-root:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update only the GOLD SCALPER Preview root directory
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_ACCOUNT_ID}" || -z "${CF_API_TOKEN}" ]]; then
+            echo "::error::Cloudflare GitHub secrets are missing."
+            exit 1
+          fi
+
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          code="$(curl -sS -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          [[ "$code" == "200" ]] || { echo "::error::Worker lookup failed: HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/scripts.json"; exit 1; }
+
+          tag="$(jq -r '.result[] | select(.id == "gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
+          [[ -n "$tag" && "$tag" != "null" ]] || { echo "::error::Target Worker not found."; exit 1; }
+
+          code="$(curl -sS -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          [[ "$code" == "200" ]] || { echo "::error::Preview list failed: HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/previews.json"; exit 1; }
+
+          preview_id="$(jq -r '.result[] | select(.branch == "feature/gold-scalper-m1-backfill") | .preview_id' "$tmp/previews.json" | head -n1)"
+          [[ -n "$preview_id" && "$preview_id" != "null" ]] || { echo "::error::Exact target Preview not found."; exit 1; }
+
+          code="$(curl -sS -o "$tmp/before.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          [[ "$code" == "200" ]] || { echo "::error::Preview detail lookup failed: HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/before.json"; exit 1; }
+
+          branch="$(jq -r '.result.branch // empty' "$tmp/before.json")"
+          old_root="$(jq -r '.result.settings.root_directory // "/"' "$tmp/before.json")"
+          deploy_command="$(jq -r '.result.settings.deploy_command // empty' "$tmp/before.json")"
+          [[ "$branch" == "feature/gold-scalper-m1-backfill" ]] || { echo "::error::Preview branch safety check failed."; exit 1; }
+          [[ "$old_root" == "/" || "$old_root" == "miniapp/gold-collector" ]] || { echo "::error::Unexpected existing root directory: $old_root"; exit 1; }
+          [[ "$deploy_command" == "npx wrangler preview" ]] || { echo "::error::Unexpected deploy command: $deploy_command"; exit 1; }
+
+          if [[ "$old_root" == "miniapp/gold-collector" ]]; then
+            echo "Preview root directory is already correct; no mutation needed."
+          else
+            jq -n '{settings:{root_directory:"miniapp/gold-collector"}}' > "$tmp/patch.json"
+            code="$(curl -sS -o "$tmp/patch-result.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" -X PATCH -H "Authorization: Bearer ${CF_API_TOKEN}" -H "Content-Type: application/json" --data-binary @"$tmp/patch.json")"
+            [[ "$code" == "200" ]] || { echo "::error::Preview-only settings update failed: HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/patch-result.json"; exit 1; }
+          fi
+
+          code="$(curl -sS -o "$tmp/after.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+          [[ "$code" == "200" ]] || { echo "::error::Read-back verification failed: HTTP $code"; exit 1; }
+          new_root="$(jq -r '.result.settings.root_directory // "/"' "$tmp/after.json")"
+          new_branch="$(jq -r '.result.branch // empty' "$tmp/after.json")"
+          new_command="$(jq -r '.result.settings.deploy_command // empty' "$tmp/after.json")"
+          [[ "$new_root" == "miniapp/gold-collector" && "$new_branch" == "feature/gold-scalper-m1-backfill" && "$new_command" == "npx wrangler preview" ]] || { echo "::error::Read-back values did not match expected Preview settings."; exit 1; }
+
+          echo "Verified Preview-only update:"
+          echo "Worker: gold-scalper-shadow-collector"
+          echo "Branch: $new_branch"
+          echo "Root directory: $new_root"
+          echo "Deploy command unchanged: $new_command"
+          echo "Production settings, Preview base config, other Previews, and deployments were not modified."
