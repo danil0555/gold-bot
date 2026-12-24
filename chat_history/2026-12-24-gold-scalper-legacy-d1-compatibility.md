@@ -437,3 +437,17 @@ No database, deployment, paper engine, production, secrets or exchange actions w
 
  
 Final v7 exact-head verification: report version bump and test expectation were included in the later documentation/index head `e2932ce1b1a69795aad271aef93e4fd64796b77b`. Collector Validation [51570200200](https://github.com/danil0555/gold-bot/actions/runs/51570200200) SUCCESS on that exact head; collector/replay tests, D1 schema/preflight and workflow safety gates all passed. Mini App prototype [51570200226](https://github.com/danil0555/gold-bot/actions/runs/51570200226) was still installing Chromium/WebKit at last poll; browser tests are not yet confirmed.
+
+
+ 
+### Mark Price evidence integrated into holdout replay v8
+
+- Added `validateMarkPriceCandles` to replay: numeric OHLCV validation, aligned minute timestamp, exact close_time, unique timestamp and valid OHLC envelope. Mark volume is retained only; zero is allowed and never interpreted as liquidity.
+- Replay accepts optional `markPriceCandles`. For each filled/open trade it records Mark OHLC observations overlapping the position interval, distinguishing full minutes from partial entry/exit boundary minutes. It flags Mark High/Low touches of the trade's TP/SL reference levels.
+- These flags are reference-price diagnostics only. Mark Price never creates a fill, exits a trade, changes PnL/balance or declares liquidation. Liquidation remains explicitly NOT_SIMULATED until historical margin tiers, maintenance amounts, fees and dual-price trigger rules are evidenced.
+- Holdout accepts optional complete `markPriceEvidence` candidate v1. It validates symbol/interval/priceType, generatedAt, half-open range, counts, zero missing list, exact consecutive 1m grid, OHLC envelopes, uniqueness and full replay decision-window coverage.
+- Candidate is partitioned at the chronological split and sent to the corresponding independent development/holdout replay. Report summary includes Mark diagnostics and top-level evidence manifest. CLI provenance SHA-256 covers full normalized input and embedded Mark archive.
+- Report schema advanced to `gold-scalper-chronological-holdout-v8`.
+- Tests added for Mark observations, invalid OHLC, duplicate timestamps, complete evidence manifest, split partitioning, CLI file-in/file-out, incomplete grid and insufficient range coverage.
+- No D1 writes, production deploy, Worker/Cron/Pages deployment, paper engine activation, secret changes or exchange orders.
+- CI for exact current head is pending; do not claim green until the Collector Validation run on the final head completes.
