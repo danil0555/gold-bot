@@ -269,3 +269,29 @@ An isolated Preview-build workflow is present on main at `.github/workflows/clou
 Push-triggered run [51627327827](https://github.com/danil0555/gold-bot/actions/runs/51627327827), job `159577763817`, was observed `in_progress` at the last poll (2026-12-24 16:43:53Z). Its build request/outcome/Preview URL are not yet confirmed; job logs are not downloadable until the job finishes. Next: poll run, fetch logs, record build UUID/outcome/Preview URL, and diagnose any new error. Do not start a second build while this one is running.
 
 No Production deployment/promotion, D1/Cron/paper-engine change, or exchange order.
+
+
+## Preview build, runtime probe, and isolated config follow-up — 2026-12-24 (supersedes older pending notes)
+
+### Confirmed Cloudflare Preview result
+- Preview-only root directory update: GitHub Actions [51626953210](https://github.com/danil0555/gold-bot/actions/runs/51626953210) SUCCESS. Cloudflare GET read-back confirmed only target Preview branch `feature/gold-scalper-m1-backfill` now uses `miniapp/gold-collector`; deploy command remains `npx wrangler preview`.
+- Cloudflare Preview build `46a06409-b81c-43bf-8ca2-0bf6eeaab140`, outcome `success`, commit `471c26545fbfaf457244dbca6e65e7a043344cb2`, root `miniapp/gold-collector`. Logs returned stable URL: https://feature-gold-scalper-m1-backfill-gold-scalper-shadow-collector.bespalovdanil21.workers.dev and unique deployment URL https://0bbb837d-gold-scalper-shadow-collector.bespalovdanil21.workers.dev.
+- A later Preview build `a02b9747-c02e-4a17-818f-9fa8a8b05b97` also completed `stopped/success` after the corrected build polling flow; unique deployment URL https://0f859683-gold-scalper-shadow-collector.bespalovdanil21.workers.dev; stable Preview URL unchanged.
+- GET-only live probe run [51628658097](https://github.com/danil0555/gold-bot/actions/runs/51628658097), job `159582204865`, SUCCESS: stable Preview `/health` returned HTTP 200 with service `gold-scalper-shadow-collector`, mode `scheduled-shadow-paper-only`, symbol `NCCOGOLD2USD-USDT`, writes limited to separate D1 research DB, no exchange orders. Read-only `/api/v1/paper/snapshot` returned HTTP 503 `paper_ledger_not_initialized`, expected because the Preview has no D1 binding; this is a known runtime limitation, not a Preview deployment failure.
+
+### Corrected automation
+- Original build workflow run [51627327827](https://github.com/danil0555/gold-bot/actions/runs/51627327827) failed because Cloudflare uses status `stopped` plus outcome `success/fail`, while old script expected status `success`. It also repeatedly re-selected a prior build. This is now superseded by a corrected workflow on `main`; commit [`aaaff5e3b4e183a25f2face6f8ce0cd60b30a2b1`](https://github.com/danil0555/gold-bot/commit/aaaff5e3b4e183a25f2face6f8ce0cd60b30a2b1) rewrites it to capture exact UUID from POST, poll that UUID, bound API calls, use job timeout, and manual-only dispatch to prevent accidental repeated builds.
+- Added GET-only live status workflow `.github/workflows/cloudflare-preview-live-status.yml`; it lists recent Preview builds, inspects latest and last-success build, extracts stable URL from logs, probes `/health` and paper snapshot. Current verified revision commit `f4cddee8b319223a6d259f7d790129016b5c1ba0`; live status run [51628658097](https://github.com/danil0555/gold-bot/actions/runs/51628658097) confirmed health 200 and snapshot 503.
+- Official Cloudflare docs: Preview settings do not inherit Production settings; the Wrangler `previews` block must explicitly define Preview vars and bindings, and D1 requires a separate staging/test DB for isolation. Sources: https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/previews/resources/ .
+
+### Preview safety config follow-up
+- Updated `miniapp/gold-collector/wrangler.toml` on feature branch: added `[previews.vars]` with `GOLD_PAPER_ENGINE_ENABLED = "false"`, keeping the experimental virtual paper engine explicitly disabled in Preview. Blob SHA `d6c1915c3d5a966e34e49e6430758e86e83883f3`; commit `d99ef0b4dafbad7321acff13ecd053ddcde8f75d`.
+- This commit triggered Cloudflare Preview build UUID `a9a65840-ba22-4935-8d13-9feb42c3a9b8`, observed `queued` at 2026-12-24 16:52:11Z. The most recent completed successful build at that snapshot was still `a02b9747-c02e-4a17-818f-9fa8a8b05b97`; therefore the new vars config has not yet been confirmed in a completed build. Poll the live-status workflow after queue settles; do not trigger another Preview build unnecessarily.
+- Deliberately did NOT bind production D1 database `gold-scalper-research` into Preview. A separate Preview D1 database would be required to make paper snapshot functional; current API token lacks D1 edit permission. Keep the 503 limitation until a dedicated staging DB is provisioned. No D1 migrations or production DB writes performed.
+
+### Validation and project safety
+- GOLD shadow collector validation run [51628695889](https://github.com/danil0555/gold-bot/actions/runs/51628695889) SUCCESS on config commit `d99ef0b4...`; collector source, D1 migrations/paper ledger, manual deployment workflow gates, and no-real-order checks passed.
+- Mini App prototype validation run `51628695890` was still in progress at last check; inspect final result.
+- PR #337 remains open and Draft; HEAD `d99ef0b4dafbad7321acff13ecd053ddcde8f75d`, base `feature/gold-scalper-module`. Do not merge or deploy Production as part of this Preview work.
+- GitHub Actions security-audit runs have been failing due zizmor warnings across existing workflows (including missing concurrency/environment isolation and missing action-version comments); separate from Preview build/health. Needs a dedicated remediation pass; do not misreport as a Preview runtime failure.
+- No Production deployment/promotion, D1 database creation/migration/write, Cron change, paper-engine activation, or exchange order.
