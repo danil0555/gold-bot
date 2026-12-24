@@ -506,3 +506,15 @@ Official sources checked:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingxservice.zendesk.com/hc/en-001/articles/17088838065807-CFD-Margin-Calculation
+
+
+### 2026-12-24 — additional GOLD risk-control gates
+
+- [x] Record official 2026-09-30 TradFi risk-control notice: temporary session-boundary restrictions and dynamic leverage reductions apply to new positions; existing positions are unaffected.
+- [x] Record source inconsistency: the notice lists GOLD(XAU) at both 200x and 50x in separate temporary-leverage tables. Neither number is a reliable default or historical parameter; activation timestamps are absent.
+- [x] Confirm the current GOLD(XAU)-USDT trading page describes a dual-price liquidation trigger requiring both Last Price and Mark Price to reach the liquidation line.
+- [ ] Obtain authoritative, effective-dated GOLD MMR tier rows and maintenance amounts. Public API reference lists a `tiers` array but does not document its inner schema; authenticated endpoint remains intentionally uncalled.
+- [ ] Obtain historical timestamps for exceptional suspensions and temporary leverage/session restrictions.
+- [ ] Implement/test dual-price liquidation trigger together with tiered maintenance margin, remaining margin and closing fees before any liquidation simulation.
+
+Do not infer liquidation from a Mark-only or Last-only touch. Existing replay Mark annotations are reference diagnostics only. Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT ; https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
