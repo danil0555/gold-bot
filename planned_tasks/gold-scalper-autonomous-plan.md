@@ -400,3 +400,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 3. User configures `GOLD_TELEGRAM_BOT_TOKEN` directly in protected GitHub Environment; never paste it into chat.
 4. Separate approval to dispatch guarded Worker deploy and activate Cron; verify health, forecast endpoint and opt-in Telegram delivery. Keep paper engine and real orders disabled.
 5. Separate static Pages publication approval if user wants the new Mini App UI visible at the public URL.
+
+
+## 2026-12-24 post-PR #339 merge checkpoint
+- PR #339 is merged into `research/telegram-mini-app` at `127985f907f51adbbefe62fea649506bcac5356d`.
+- Post-merge collector validation #51647782036 and Mini App prototype #51647782051 passed. Static preview build #51647782002 passed but publish skipped; combined Mini App publish #51647782165 and collector deploy #51647782030 were skipped.
+- Cloudflare Worker Builds Production branch remains `feature/gold-scalper-module`; merge to research branch did not target the configured Production branch.
+- Migration 0003 creates paper ledger schema and seeds a 100-USDT paper account (10-USDT notional). Migration 0004 adds server forecasts and Telegram outbox independently, but current deployment workflow applies all pending migrations sequentially. Paper engine remains false.
+- A read-only D1 audit workflow exists: `.github/workflows/gold-collector-d1-audit.yml`; it lists remote migration status and schema objects using SELECT only. It has not yet been dispatched. Last known remote migrations 0001/0002 only; re-audit before any write.
+- **Next:** run the read-only D1 audit manually; review exact migration state/schema; design a safe notification-only activation path that does not silently seed or activate the paper ledger. Separate approval remains required for D1 writes, Worker/Cron deployment, Telegram secret and Pages publication.
