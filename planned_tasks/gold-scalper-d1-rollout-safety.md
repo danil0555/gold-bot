@@ -389,3 +389,16 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 
 - [x] Exact-head Collector Validation after v7 version update: [51570200200](https://github.com/danil0555/gold-bot/actions/runs/51570200200) SUCCESS on `e2932ce1b1a69795aad271aef93e4fd64796b77b`.
 - [ ] Browser validation run [51570200226](https://github.com/danil0555/gold-bot/actions/runs/51570200226) was still in Chromium/WebKit installation at last poll.
+
+
+ 
+### Mark Price-aware chronological holdout v8
+
+- [x] Accept optional complete Mark M1 candidate v1 in normalized holdout input.
+- [x] Strictly validate metadata, half-open range, full consecutive minute grid, missing list, OHLC and duplicate timestamps.
+- [x] Split Mark observations at the development/holdout boundary and align separate reference-price candles to open-position intervals.
+- [x] Report Mark TP/SL reference-level touches without treating them as executable fills or exits.
+- [x] Keep Mark Price liquidation unmodeled; no margin tiers/fees/dual-price liquidation assumptions or PnL/balance mutations.
+- [x] Advance report schema to v8; tests cover evidence, split and CLI.
+- [ ] Exact-head Collector Validation and Mini App browser validation for v8.
+- [ ] Obtain timestamped historical leverage/initial-margin/maintenance-margin tiers and maintenance amounts, liquidation/closing fees, plus authoritative dual-price trigger behavior before any liquidation simulation.
