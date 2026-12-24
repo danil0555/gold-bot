@@ -56,9 +56,11 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS paper_accounts" miniapp/gold-collector/migrations/0003_paper_ledger.sql
           grep -q "idx_paper_one_active_trade" miniapp/gold-collector/migrations/0003_paper_ledger.sql
           grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "CREATE TABLE IF NOT EXISTS gold_forecasts" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_telegram_subscriptions" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_telegram_outbox" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "GOLD_TELEGRAM_BOT_TOKEN" miniapp/gold-collector/src/index.js
+          grep -q "GOLD_PAPER_ENGINE_ENABLED = \"false\"" miniapp/gold-collector/wrangler.toml
           python3 miniapp/gold-collector/test-paper-schema.py
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
