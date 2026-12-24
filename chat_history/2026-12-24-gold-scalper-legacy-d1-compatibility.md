@@ -168,3 +168,17 @@ The documentation-only updates advanced the PR head to `209efcad8960d142d8a719aa
 - Attempted a direct public BingX GET for the approved interval from the available execution container; outbound DNS resolution failed (`Could not resolve host: open-api.bingx.com`). No exchange response was received, no rows were downloaded, and no live-data validation is claimed.
 - No D1 writes/import, Worker/Cron/Pages deployment, migration, secret change, paper-engine activation, or exchange order occurred.
 - Next: execute the exact bounded read-only fetch from an environment with outbound BingX connectivity, preserving 1.5-second request-start spacing and fail-stop behavior; then validate count, duplicate timestamps, OHLCV, and missing-minute list. Do not treat skipped CI smoke as success.
+
+
+## 2026-12-24 — live 24-hour M1 backfill SUCCESS
+
+Correction to the preceding runtime-DNS note: direct outbound DNS from the assistant's execution container failed, but the same approved bounded fetch was then executed successfully by an isolated GitHub Actions runner with public BingX connectivity.
+
+- Live run: [Actions 51554103573](https://github.com/danil0555/gold-bot/actions/runs/51554103573), conclusion SUCCESS.
+- Executed the repository candidate CLI with `--fetch` for `NCCOGOLD2USD-USDT`, interval `1m`, UTC range `1798017360000 <= open_time < 1798103760000` (2026-12-23 09:16:00Z to 2026-12-24 09:16:00Z), 1,440 expected slots.
+- Result: 1,440 returned, 0 missing, 5 sequential public GET requests, candidate file created exclusively; no database writes. First open_time `1798017360000`; last `1798103700000`.
+- The CLI's candle validation and reconciliation passed: malformed/non-finite/unclosed OHLCV rows, duplicate timestamps, and invalid OHLC envelopes fail the run; complete timestamp coverage was found.
+- Artifact: [gold-m1-24h-20261224](https://github.com/danil0555/gold-bot/actions/runs/51554103573/artifacts/17753843921), 33,064 bytes, expires 2026-12-31. Archive SHA-256: `ce10be678e260e2768833a2d54b0cfb04bb89034a6b4f697c22eeb61e76548e5`.
+- This confirms BingX returned a complete 24-hour M1 history window for the configured symbol at test time. It does NOT prove completeness outside this interval, collector provenance, quote/mark-price availability, or strategy profitability.
+- No D1 import, Worker/Cron/Pages deployment, migration, secret change, paper-engine activation, or exchange order occurred.
+- Next: inspect the immutable candidate's full OHLCV distribution and, if clean, request/plan the separate 7-day range. Keep D1 import as a separate approval gate.
