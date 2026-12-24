@@ -225,3 +225,12 @@ The approved interval `1798017360000 <= open_time < 1798103760000` (UTC, exactly
 
 ### 2026-12-24 — BingX session-hours research
 BingX's 2026-03-26 announcement lists GOLD (XAU) as 24/7, with temporary suspensions possible due to unstable external data sources or holidays; its TradFi FAQ recommends checking Info → Trading hours for the live contract schedule. Thus the 36.25% / 34.51% open==close candle cluster on Dec 19–20 is not explained by an ordinary scheduled weekend closure. Keep it as an unresolved feed/session anomaly; acquire trade/ticker/mark-price and contract-status evidence before replay. Sources: https://bingx.com/en/support/articles/15593776879887/ and https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs.
+
+
+### Replay-readiness gate and flat-body anomaly follow-up — 2026-12-24
+
+- Offline audit reconfirmed 1,142/10,080 `open == close` bars, broadly distributed over Dec 19–20 UTC rather than concentrated at a session boundary; longest consecutive run 11 minutes. All observed bars retain positive reported volume and nonzero high-low range. Cause remains UNKNOWN; do not filter or relabel as market closure.
+- BingX documents public M1 historical mark-price klines at `/openApi/swap/v1/market/markPriceKlines` (max 1,440 rows/request, 360-day M1 lookback). Not queried yet; it is a separate endpoint from the already approved last-price backfill.
+- Next bounded research action: fetch exactly the same 7-day interval from the mark-price endpoint in an isolated validation workflow, sequentially and fail-stop; compare timestamp coverage and open/close/high/low behavior with the retained last-price dataset. No D1 writes.
+- Proposed replay gates: (a) structural timestamp/OHLCV validation; (b) immutable raw-source provenance and hashes; (c) explicit UNKNOWN/session/suspension/stale/flat-body/volume annotations; (d) no look-ahead; (e) executable PnL requires historical mark price plus quote/trade/fill assumptions, fees, funding, contract specs and maintenance/liquidation rules; (f) report excluded intervals and reasons. Last-price candles alone are not executable fill prices.
+- Do not apply D1 migrations/import, activate paper engine, deploy Worker/Cron/Pages, change secrets or production, or place orders. PR #337 stays Draft/open/unmerged until data comparison and remaining gates are reviewed.
