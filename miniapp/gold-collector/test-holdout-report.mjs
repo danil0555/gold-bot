@@ -100,6 +100,9 @@ assert.equal(report.executionReadiness.positionNotionalSemantics,
 assert.ok(report.executionReadiness.blockers.some(item => item.includes("Historical funding-rate events")));
 assert.ok(report.executionReadiness.requiredBeforeFinanciallyFaithfulReplay.some(item =>
   item.includes("maintenance-margin tiers")));
+assert.ok(report.executionReadiness.blockers.some(item => item.includes("historical contract trading-hours schedule")));
+assert.ok(report.executionReadiness.requiredBeforeFinanciallyFaithfulReplay.some(item =>
+  item.includes("dual-price Mark/Last liquidation trigger")));
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 60);
 assert.equal(report.split.holdoutQuoteCount, 60);
