@@ -80,7 +80,7 @@ function closeTrade(trade, quote, now, reason, exitPrice, balance) {
 
 export function replayShadowHistory({
   m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns,
-  initialBalanceUsdt = 100, positionNotionalUsdt = 10
+  initialBalanceUsdt = 100, positionNotionalUsdt = 10, fundingEvents = []
 }) {
   if (![m1Candles, m5Candles, quotes, contractSpecsHistory, collectionRuns].every(Array.isArray) ||
       !collectionRuns.length) {
