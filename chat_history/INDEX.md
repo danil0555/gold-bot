@@ -300,3 +300,6 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — diagnostic expanded on main at `af5cfdb8bd47ebd9c787af9f3130aad12e57ea38` to read target Preview build history and Preview URLs (GET-only); one manual Actions dispatch is needed to execute the added checks.
 
 - Cloudflare Preview diagnostic follow-up: main workflow shell escaping corrected and read back at `05bec6b4bd956b93277bed2dec4183e9984307d0`; enhanced GET-only build-history check awaits manual dispatch.
+
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — enhanced Cloudflare Preview diagnostic run `51624542550` SUCCESS. Target Preview registered; latest snapshot showed build `queued` for PR head `b2d6015b...`, no Preview URL; older target-branch builds show fail/skipped. Follow-up workflow now fetches logs for newest failed build via GET; latest main commit `290dc935acbc7c1a23e7c5d9fd24b242c80668c0`; awaiting one manual dispatch to validate and retrieve failure reason.
