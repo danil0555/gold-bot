@@ -9,6 +9,7 @@ on:
       - research/gold-scalper-historical-trades-probe-once.trigger
       - research/gold-scalper-historical-trades-fromid-once.trigger
       - research/gold-scalper-historical-trades-fromid-tail-once.trigger
+      - research/gold-scalper-historical-trades-fromid-future-once.trigger
 
 permissions:
   contents: read
@@ -32,11 +33,11 @@ jobs:
           node miniapp/gold-collector/test-probe-historical-trades.mjs
       - name: Make one bounded public read-only request
         run: |
-          node miniapp/gold-collector/probe-historical-trades.mjs --limit 20 --from-id 219919554 --output gold-historical-trades-fromid-219919554.json --fetch
+          node miniapp/gold-collector/probe-historical-trades.mjs --limit 20 --from-id 999999999999 --output gold-historical-trades-fromid-999999999999.json --fetch
       - name: Preserve probe evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gold-historical-trades-fromid-219919554
-          path: gold-historical-trades-fromid-219919554.json
+          name: gold-historical-trades-fromid-999999999999
+          path: gold-historical-trades-fromid-999999999999.json
           if-no-files-found: error
           retention-days: 7
