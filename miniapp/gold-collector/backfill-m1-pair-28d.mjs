@@ -10,7 +10,7 @@ const MAX_RANGE_MS = 28 * 24 * 60 * 60_000;
 const MIN_SOURCE_GAP_MS = 1_500;
 
 function positiveInteger(value, name) {
-  if (!/^\\d+$/.test(String(value ?? ""))) throw new TypeError(name + " must be a positive integer");
+  if (!/^\d+$/.test(String(value ?? ""))) throw new TypeError(name + " must be a positive integer");
   const n = Number(value);
   if (!Number.isSafeInteger(n) || n <= 0) throw new TypeError(name + " must be a positive safe integer");
   return n;
@@ -94,7 +94,7 @@ export async function buildPair({ from, to, fetchImpl = fetch, sleepImpl = ms =>
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    process.stdout.write("Usage: node miniapp/gold-collector/backfill-m1-pair-28d.mjs --from EPOCH_MS --to EPOCH_MS --output FILE [--fetch]\\nPlan-only by default; --fetch performs bounded public GET requests for LAST_PRICE and MARK_PRICE.\\n");
+    process.stdout.write("Usage: node miniapp/gold-collector/backfill-m1-pair-28d.mjs --from EPOCH_MS --to EPOCH_MS --output FILE [--fetch]\nPlan-only by default; --fetch performs bounded public GET requests for LAST_PRICE and MARK_PRICE.\n");
     return;
   }
   if (!args.fetch) {
@@ -103,18 +103,18 @@ async function main() {
       from: args.from, to: args.to, expectedBarsPerSeries: (args.to - args.from) / STEP_MS,
       maxRangeMs: MAX_RANGE_MS, pageBars: 300, minimumRequestGapMs: MIN_SOURCE_GAP_MS,
       databaseWrites: false, exchangeOrders: false
-    }, null, 2) + "\\n");
+    }, null, 2) + "\n");
     return;
   }
   const candidate = await buildPair(args);
-  await writeFile(args.output, JSON.stringify(candidate, null, 2) + "\\n", { encoding: "utf8", flag: "wx" });
+  await writeFile(args.output, JSON.stringify(candidate, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
   process.stdout.write(JSON.stringify({
     output: args.output, counts: candidate.counts,
     requestCount: candidate.sources.totalRequests, immutableCreate: true,
     databaseWrites: false, exchangeOrders: false
-  }, null, 2) + "\\n");
+  }, null, 2) + "\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(error => { process.stderr.write(String(error?.message || error) + "\\n"); process.exitCode = 1; });
+  main().catch(error => { process.stderr.write(String(error?.message || error) + "\n"); process.exitCode = 1; });
 }
