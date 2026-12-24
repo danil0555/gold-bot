@@ -99,3 +99,10 @@ Conclusion unchanged: no verified public numerical GOLD MMR tier/maintenance-amo
 - https://bingxservice.zendesk.com/hc/nl/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
 - https://bingxservice.zendesk.com/hc/nl/articles/16169874822543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-GOLD-XAU-in-Perpetual-Futures-2026-05-19
 - https://defillama.com/rwa/perps/contract/bingx%3Anccogold2usd-usdt
+
+
+### Public GOLD trading-page inspection — 2026-12-24
+
+Inspected the public BingX GOLD(XAU)-USDT Perpetual trading page without logging in or accessing account APIs. The indexed/public page confirms the instrument label and explicitly states that liquidation requires both Last Price and Mark Price to reach the liquidation line. However, the publicly rendered/indexed content exposes market values as placeholders (for example Mark/Index Price and funding shown as “--”, maximum leverage as “0X”); it does not expose a usable MMR tier table, notional breakpoints or maintenance amounts. These placeholders are not contract parameters and must not be interpreted as zero leverage or zero risk. No tier values can be extracted from this page snapshot. The result does not change the existing NOT_SIMULATED liquidation gate.
+
+Official page: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
