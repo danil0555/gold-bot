@@ -255,3 +255,8 @@ BingX's 2026-03-26 announcement lists GOLD (XAU) as 24/7, with temporary suspens
 - Matched close divergence: median absolute 0%, p95 0.00487%, p99 0.01034%, max 0.04196% / 1.51 price units at Dec 22 11:19 UTC. Keep both series separate.
 - Next: build offline diagnostics that compare and annotate LAST_PRICE vs MARK_PRICE, but do not infer fill prices from either OHLC series. Acquire historical bid/ask/trades only if separately approved; require fee/funding/contract/maintenance-margin inputs before executable PnL/liquidation replay. Preserve anomalies and source provenance.
 - D1, migrations, deployment, secrets, paper activation, production and orders remain blocked.
+
+
+### Erratum — corrected close-divergence median, 2026-12-24
+
+A final statistics review caught a labeling error in the preceding comparison note: `median(close_mark - close_last)` is 0, but that is the signed median, NOT the median absolute divergence. Correct absolute statistics are: median absolute close difference `0.01` price units; median absolute percentage difference `0.000272922%`; p90 `0.002492736%`; p95 `0.004870572%`; p99 `0.010340196%`; p99.9 `0.022677161%`; max `0.041955050%` / `1.51` price units at 2026-12-22 11:19Z. Exactly 4,124/10,080 closes are equal. The previously recorded signed median of zero remains correct, but must not be described as a median absolute value.
