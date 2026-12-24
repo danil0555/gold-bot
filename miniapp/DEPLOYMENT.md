@@ -157,3 +157,11 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - User explicitly approved publication of the Mini App frontend fix after validation.
 - Publish only the static Mini App shell and GOLD SCALPER module through the isolated static Pages workflow. No read-only market proxy redeploy is needed for this UI-only change.
 - The artifact excludes Worker and Collector source. Paper engine remains disabled and real exchange orders remain disabled.
+
+
+## Telegram opt-out fix deployed and static UI published — 2026-12-25
+- Collector Worker deploy #51679315876 SUCCESS; D1 migration check found no pending migrations; health check passed; existing one-minute Cron retained. Paper engine remains false.
+- Static-only Pages publication #51679349548 SUCCESS: https://danil0555.github.io/gold-bot/. Build verified active GOLD contract and fresh M1 data; only Mini App shell and GOLD module were published.
+- Opt-out disables the subscription and terminalizes queued PENDING/RETRY/SENDING rows as DEAD; delivery claim requires enabled=1. No schema migration.
+- UI explains expired Telegram initData with a reopen instruction; auth freshness policy unchanged.
+- Research-only offline M5/volume challenger added; no production strategy changes. Integrated validation #51679521254 was still running at checkpoint.
