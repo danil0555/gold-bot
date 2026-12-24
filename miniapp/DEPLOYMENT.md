@@ -127,3 +127,14 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Collector validation passed on exact commit 2eaed06dcc3173bbc31a06985f367fdbf0445998, run #51674115217: https://github.com/danil0555/gold-bot/actions/runs/51674115217
 - This is a Worker-source change only. It does not alter D1 schema, subscriptions, forecast strategy, Cron cadence, Mini App pages, paper engine, or real trading.
 - The user previously authorized isolated GOLD Collector deployment and Cron. This marker triggers that already-approved deployment path after validation. It rechecks already-applied migrations, deploys the isolated Worker and confirms health; it does not activate the paper engine.
+
+
+## Current Mini App and notification checkpoint — 2026-12-25
+- User confirmed GOLD Telegram notifications are now working. The authenticated subscription was independently confirmed enabled in read-only D1 audit; delivery is limited to qualified SIGNAL forecasts. OBSERVATION forecasts are intentionally not sent.
+- Added a small server-forecast UI improvement in miniapp/gold/gold.js: each server forecast now displays its raw signed technical score as an explicitly labelled 'уклон' (not a probability), and known no-entry reasons are translated into Russian explanations. This does not change model weights, entry thresholds, forecast generation, or delivery.
+- Source commit: 76f3279a09ef3cc5c93723d104a640f4acce6132.
+- Mini App browser/security validation is running in #51675780371: https://github.com/danil0555/gold-bot/actions/runs/51675780371
+- Static preview artifact build #51675780418 completed successfully: https://github.com/danil0555/gold-bot/actions/runs/51675780418. The guarded Pages publication workflow was skipped; the new UI change is not yet live on the public site.
+- Updated miniapp/README.md to remove stale publication and notification statements.
+- Strategy policy: do not tune the production forecast weights or the 0.30 conviction gate against the current short sample. Next step is to gather a larger chronological dataset and evaluate candidate multi-timeframe/volume filters as separate challengers with fee/slippage sensitivity and no look-ahead.
+- No D1 migrations, Worker redeploy, Pages publication, paper-engine activation, FadeHost/main changes, secret changes, or real exchange orders were performed in this UI iteration.
