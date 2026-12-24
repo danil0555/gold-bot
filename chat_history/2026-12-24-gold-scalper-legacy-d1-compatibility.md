@@ -433,3 +433,7 @@ No D1, Worker/Cron/Pages, production, paper-engine activation, secrets or exchan
 Exact-code Collector Validation [51570055183](https://github.com/danil0555/gold-bot/actions/runs/51570055183) SUCCESS on code head `da7b50ec2b979026f58ea8166938efc7b5266034). It passed source/replay tests, D1 schema/preflight and workflow safety gates. Failures before this success were retained and corrected: escaped newline in the test, escaped newline in the report helper, and a test range that failed at the earlier event-membership check rather than the intended full-window coverage assertion. After that green run, report schema version and its test expectation were advanced to v7; those final version-only edits require another exact-head validation. Mini App prototype browser validation [51570055267](https://github.com/danil0555/gold-bot/actions/runs/51570055267) was still installing Chromium/WebKit at last poll.
  
 No database, deployment, paper engine, production, secrets or exchange actions were taken.
+
+
+ 
+Final v7 exact-head verification: report version bump and test expectation were included in the later documentation/index head `e2932ce1b1a69795aad271aef93e4fd64796b77b`. Collector Validation [51570200200](https://github.com/danil0555/gold-bot/actions/runs/51570200200) SUCCESS on that exact head; collector/replay tests, D1 schema/preflight and workflow safety gates all passed. Mini App prototype [51570200226](https://github.com/danil0555/gold-bot/actions/runs/51570200226) was still installing Chromium/WebKit at last poll; browser tests are not yet confirmed.
