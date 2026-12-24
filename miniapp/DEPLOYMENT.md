@@ -28,7 +28,6 @@
 - Worker path: `miniapp/worker/`.
 - Upstream: public BingX USDⓢ-M ticker endpoint; no BingX credentials are used.
 - Strict exact `APP_ORIGIN` CORS allowlist, fixed 14-symbol universe, GET-only API route, 10-second edge cache, 8-second upstream timeout, no account/order endpoints and no arbitrary upstream URL.
-- CORS is a browser-origin control, not authentication. This endpoint serves only public market data; it must never be extended to personal data without authentication and authorization.
 - GitHub Actions runner received HTTP 403 from BingX. Cloudflare Worker egress is not yet verified.
 - Frontend API meta URL remains intentionally blank; it does not claim live prices.
 - Cloudflare integration is not connected in this workspace. Do not request or paste API tokens in chat.
@@ -40,8 +39,6 @@
 4. Only after Worker tests pass, configure the frontend API URL and publish a new static artifact.
 5. Configure the Telegram BotFather menu button only after the public URL and market proxy have been tested.
 6. A separate read-only authenticated API is still required before displaying personal bot signals, user settings or bot health.
-
-
 
 ## Manual Cloudflare Worker deployment workflow
 - Added `.github/workflows/miniapp-worker-deploy.yml` on `research/telegram-mini-app`.
@@ -56,7 +53,6 @@
 - Never put Telegram bot token, BingX API secrets, private data, or DB files in the static site.
 - Do not configure BotFather until the HTTPS URL is actually verified.
 
-
 ## Current Worker deployment update (2026-12-20)
 - The user created the Worker resource `gold-bot-miniapp-market-proxy` in Cloudflare and added GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - Deployment workflow run #50553546521, attempt 2, succeeded: https://github.com/danil0555/gold-bot/actions/runs/50553546521.
@@ -66,32 +62,26 @@
 - Do not claim live prices until the published page is loaded and the Worker returns all 14 symbols with the expected CORS header. Signals, chart, bot status and settings remain demo/static; only the market ticker/watchlist can become live.
 - No FadeHost production, database, strategy, risk, or trading-order changes. Real orders remain disabled.
 
-
 ## Verified current state — 2026-12-20 (supersedes earlier pending notes)
 - GitHub Pages was successfully published from the main workflow, which checks out the approved research/telegram-mini-app branch and copies only the three static frontend files. Successful run: #50554250523. Public URL: https://danil0555.github.io/gold-bot/.
 - The deployed Cloudflare Worker is https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev.
 - Live integration smoke test succeeded in Mini App validation run #50554338101: request sent with Origin: https://danil0555.github.io, HTTP response was successful, CORS header matched exactly, all 14 approved symbols were returned, and each price/change field passed numeric validation. Log reported: Live proxy OK: 14 symbols; source=BingX public USDⓢ-M ticker.
 - This verifies the Worker-to-BingX public ticker path from GitHub Actions and the configured CORS response. It does not yet verify the page loaded inside the Telegram iOS WebView or that Telegram's menu button has been configured.
-- Only market ticker/watchlist quotes are live-capable. Chart, sample LONG/SHORT cards, bot status and settings remain demo/static. There is no authenticated API for personal signals or bot data.
+- Only market ticker/watchlist quotes are live-capable. Chart, sample LONG/SHORT cards, bot status and settings remain demo/static. No API currently reads production `signals` or `signal_events`.
 - Next user-only setup: configure the Telegram BotFather menu button to open the public URL. Do not expose personal data or add order controls.
 - No FadeHost production, database, bot strategy/risk, or order changes; real orders remain disabled.
 
-
 ## Authoritative checkpoint — 2026-12-20, Telegram launch confirmed
-
-This section supersedes earlier pending notes above where they conflict.
-
 - The user completed BotFather `/setmenubutton` for `@ZolotoAnalitiiikBot`, supplied the HTTPS project URL, and confirmed that the Mini App opens successfully inside Telegram.
 - Public Mini App URL: https://danil0555.github.io/gold-bot/
 - Cloudflare Worker `gold-bot-miniapp-market-proxy` is deployed at https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev.
 - GitHub Actions run #50554338101 succeeded. Its live smoke test sent the exact allowed browser Origin, received HTTP success and the matching CORS header, and validated numeric ticker data for all 14 configured symbols. Log: `Live proxy OK: 14 symbols`.
 - Frontend source on `research/telegram-mini-app` is configured to poll this proxy every 60 seconds. The user's confirmation that the app opens in Telegram proves the Telegram menu launch path; it does not by itself prove every iOS WebView refresh cycle. The CI smoke test proves the Worker-to-BingX data path and CORS response from the Actions runner.
-- Only market ticker/watchlist data is intended to be live. The chart, example LONG/SHORT cards, bot state, and settings remain demo/static. No API currently reads production `signals` or `signal_events`.
+- Only market ticker/watchlist data is intended to be live. The chart, example LONG/SHORT cards, bot state, and settings remain demo/static. There is no API currently reads production `signals` or `signal_events`.
 - The API contract remains a design document, not an implemented backend. There is no Telegram `initData` validation server, no personal signal endpoint, and no authenticated bot-health endpoint.
 - Production `main.py`, FadeHost deployment, SQLite database, strategy/risk settings, and order execution were not changed. Real orders remain disabled.
 
 ## Next engineering phase: authenticated read-only bot data
-
 Do not expose SQLite or add a public unauthenticated signals endpoint. The production bot uses aiogram long polling and a local SQLite database; a separate host cannot be assumed to share that database. Before implementation:
 1. Prove the actual FadeHost process/port model and whether an additional HTTP listener is supported without destabilizing polling or exceeding the 256 MB memory limit.
 2. Compare two isolated designs: (a) a minimal read-only HTTP endpoint in the existing bot process using the already-installed aiohttp, versus (b) a signed outbound snapshot relay to Cloudflare storage. Do not select either until data ownership, authentication, failure behavior, and secret handling are reviewed.
@@ -101,15 +91,19 @@ Do not expose SQLite or add a public unauthenticated signals endpoint. The produ
 
 The Worker CORS allowlist is not user authentication. It is safe only for public ticker data. Never put personal bot data behind that CORS rule alone.
 
+## Verified runtime and build checkpoint — 2026-12-25
+- GOLD Collector Worker is deployed and healthy at https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev; one-minute Cron is active. Post-deploy audit confirmed 8/8 scheduled runs succeeded.
+- Read-only D1 audit confirmed fresh M1/M5 candles and quote snapshots; audit wrote zero rows. Paper engine remains disabled.
+- Telegram delivery credentials are configured server-side, but Telegram subscriptions/outbox are empty. Notifications are not active until the user opts in from the Mini App.
+- GOLD static artifact build #51671049241 passed and includes the validated main Mini App shell and GOLD module. The separate publish job was still guarded at that checkpoint.
+- Browser tests passed in Chromium and mobile WebKit in run #51670561749. Live public market checks returned 14 tickers, 20/20 depth levels and 120 BTC M15 candles.
+- The GOLD virtual-ledger panel clearly reports that its engine is disabled; no paper-ledger migration or activation was performed.
+- Personal production-bot signals and process health are still not connected; they require a separately reviewed authenticated relay.
+- Real trading remains disabled. No FadeHost/main production changes were made.
 
-## Current verified state — 2026-12-25 (supersedes earlier pending notes above)
-
-- Public read-only market proxy: `https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev`. Mini App validation #51670561749 passed live checks: 14 ticker symbols, 20 bid/ask depth levels, 120 BTC 15m candles, correct CORS.
-- GOLD Collector: `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`, deployed with one-minute Cron. Deploy run #51667726466 attempt 3 passed. Read-only audit #51670854783 confirms health, active Worker token, Telegram token configured, and one server forecast.
-- Post-deploy D1 audit confirmed 8 scheduled collection runs since deployment, all 8 successful; 1,214 M1 candles, 273 M5 candles, 813 quote snapshots. No D1 writes were made by the audit.
-- Telegram alerts are not yet delivering because the subscription and outbox tables currently have zero rows. The user must open the GOLD module inside Telegram and tap “ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ” to opt in. Do not send an unsolicited test message.
-- The GOLD module's virtual-ledger panel now accurately states that the virtual engine is disabled. The obsolete browser request/polling to the paper-ledger endpoint was removed. `GOLD_PAPER_ENGINE_ENABLED=false`; optional paper-ledger migration remains unapplied.
-- Mini App browser validation #51670561749 passed in Chromium and mobile WebKit, with no page or console errors. GOLD static artifact build #51670587094 passed after verifying the active contract and fresh M1 data.
-- The latest GOLD artifact is built and validated but not published. The guarded Pages publish job remains untriggered. Obtain separate explicit user approval before publishing the updated public site.
-- The main Mini App's personal production-bot signal feed and live bot-process status remain unconnected pending a separately reviewed authenticated data relay. Do not assume the public market proxy or GOLD Collector provides access to FadeHost's private SQLite database.
-- Real orders remain disabled. No FadeHost/main production changes were made.
+## Publication authorization — 2026-12-25
+- The user explicitly authorized publication of the updated static Mini App and GOLD module in this conversation.
+- This commit triggers the guarded `gold-scalper-static-pages.yml` workflow using the required `[publish-approved-gold-preview]` marker.
+- The workflow builds from the approved `research/telegram-mini-app` branch and deploys only `_site/` containing the main static Mini App shell and `_site/gold/` module. It explicitly excludes Worker and Collector source, D1, secrets, and runtime databases.
+- No Worker deployment, D1 migration, paper-engine activation, FadeHost/main change, or exchange order is part of this publication.
+- Publication result must be recorded after the Actions run completes; until then, publication is pending verification.
