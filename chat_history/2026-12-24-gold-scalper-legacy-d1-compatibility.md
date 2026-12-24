@@ -82,3 +82,15 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - The client has an in-isolate endpoint cooldown and recognizes BingX code 100410; the scheduled collector additionally persists the failure in `collection_runs` and checks recent persisted 100410 failures before starting a new collection. The persisted guard is a fixed five-minute pause and only recognizes the current `bingx_code_100410:` error prefix.
 - Wrangler cron is every minute. This confirms request shape/cadence in source, not actual deployed invocation count, BingX quota dimension, or current Worker health. The historical error rows cannot identify whether UID, IP, endpoint quota, invalid-request frequency, or overlapping invocations caused the original blocks.
 - No speculative Cron change, endpoint substitution, request parallelization, D1 migration, Worker deployment, secret change, or production action was made. Next evidence step is a preserved read-only export of actual D1 rows; the existing 0001+0002 schema cannot provide run-to-row provenance or contract-spec history needed for a full holdout replay.
+
+
+## 2026-12-24 — isolated M1 backfill candidate
+
+- Created separate branch `feature/gold-scalper-m1-backfill`; no Worker, Cron, D1, Pages, secret, production bot, or exchange order changes.
+- Added `miniapp/gold-collector/backfill-m1.mjs`, an independent public BingX M1 history candidate builder. It is not imported by the Worker or paper engine.
+- Default is plan-only with no network/file writes. Explicit `--fetch` is required for public GET requests. Bounds: at most seven days, chunks of 300 M1 bars, sequential requests with a 1.5-second minimum start gap, no retries, immediate stop on HTTP/API errors (including 100410), malformed rows, invalid OHLCV or duplicate timestamps.
+- Candidate output is normalized, lists missing minute timestamps without interpolation, and uses exclusive file creation (`wx`). It has no D1 writer and makes no quote/mark-price/contract/run provenance claims.
+- Added `test-backfill-m1.mjs` for CLI parsing, OHLCV/timestamp validation, duplicate detection, missing-minute reconciliation, request parameters and fail-stop handling. Added the test to Collector Validation and documented use in README.
+- Initial code commits: tool `28fc4ddb49f9ed7a6d1fcca3ce2bcf186f1db806`; tests `77d341068add5792f1e46d50ccd0368667091a48`; CI `dc4536761ffbfe2b4c1b3194f5de9e6d39752ba0`; README `806149cb3e80ada0df9f0a0274acb77155f743f4`.
+- BingX official API documentation landing page was checked: https://bingx-api.github.io/docs/. The implementation uses the same public v3 klines path already used by the collector, but no live request has been sent and API acceptance of the bounded historical parameters has not yet been verified against the GOLD contract.
+- Next: open a draft PR to `feature/gold-scalper-module`, run exact-head CI, fix any issues. Do not execute `--fetch` until the user explicitly chooses a historical date range; do not import the candidate into D1.
