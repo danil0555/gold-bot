@@ -158,3 +158,10 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Exact-head validation for `1c50c719...` is running: Collector [51551771293], Mini App API [51551771363], Mini App prototype [51551771292]. Check final conclusions before marking green.
 - PR #337 remains Draft/unmerged. No live BingX fetch or D1 import; no Worker/Cron/Pages deployment, secret change, paper activation, production change or order.
 - Next gates: finish exact-head CI; investigate/record Cloudflare preview failure separately; obtain a user-selected bounded period before any public BingX `--fetch`; retain the no-D1-import gate.
+
+
+### 2026-12-24 exact-head CI update
+
+- Code/test head `1c50c71973cc2e11ab44a5d973728fc01cdc6960`: Collector Validation [51551771293](https://github.com/danil0555/gold-bot/actions/runs/51551771293) SUCCESS; Mini App read-only API [51551771363](https://github.com/danil0555/gold-bot/actions/runs/51551771363) SUCCESS.
+- Mini App prototype [51551771292](https://github.com/danil0555/gold-bot/actions/runs/51551771292) was still running browser dependency installation at last check.
+- PR documentation head is now `f1e4c535bdd1fa8bcae69bc6bfe7fab33fa5bdc4`; no source changes after the tested code/test head. Keep merge gate until browser validation finishes and Cloudflare preview failure is understood.
