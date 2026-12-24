@@ -51,3 +51,19 @@ Current exact facts:
 - No Cloudflare settings, deployments, D1, or Cron changes occurred.
 
 Next gate: request explicit permission to add this single read-only diagnostic workflow file to `main`, then dispatch it against the isolated feature branch. It must remain GET-only and must not call any migration, create-preview, deployment, or mutation endpoint.
+
+
+## Authorized default-branch installation (2026-12-24)
+
+User explicitly approved adding the single read-only diagnostic workflow to the default branch and gave broad authorization to continue. The file did not exist on `main` (GitHub contents API returned 404), so it was created by copying the exact verified feature-branch source.
+
+- Main commit: `b97e922c0d79a2f1b2a8a6ce7bf497b9b3d3097a`.
+- Path: `.github/workflows/cloudflare-preview-diagnostic.yml`.
+- Source feature-branch blob SHA: `ee3eeded8aa74a941a198c1762d07c96f26553ac`.
+- Main branch read-back confirmed the file exists and includes `workflow_dispatch`.
+- Checked push-triggered runs for commit `b97e922c0d79a2f1b2a8a6ce7bf497b9b3d3097a`: zero runs. The workflow's push filter only targets `feature/gold-scalper-m1-backfill`; it is designed for manual dispatch.
+- Available GitHub connector tools expose read/fetch and file writes but no workflow-dispatch operation. The workflow is now registered from the default branch, but no run has been started yet.
+- Direct manual-run URL: `https://github.com/danil0555/gold-bot/actions/workflows/cloudflare-preview-diagnostic.yml`.
+- No Cloudflare API call has been made by the workflow; no Preview/migration state is known. No Cloudflare settings, deployments, D1, or Cron changes occurred.
+
+Next step: use GitHub Actions page's Run workflow control to dispatch the workflow. It will perform only the three GET requests described above. Once run, retrieve the run and job logs through the GitHub connector.
