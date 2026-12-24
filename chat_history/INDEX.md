@@ -177,3 +177,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - README now specifies the required effective-dated GOLD maintenance-margin evidence and the no-hardcoding liquidation gate.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — bounded official-source scope check: distinguish general TradFi temporary risk controls, PAXG/XAUT Standard Futures funding notices and other XAU pairs from exact `NCCOGOLD2USD-USDT`; no later exact-contract MMR table verified; liquidation remains blocked.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — added evidence gates for exact-contract mapping, effective-dated tier tables and temporary session/initial-margin controls.
