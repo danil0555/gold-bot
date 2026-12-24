@@ -216,8 +216,8 @@ assert.throws(() => buildReport({
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
   markPriceEvidence: { ...markPriceEvidence,
-    candles: markPriceEvidence.candles.slice(1),
-    counts: { ...markPriceEvidence.counts, returned: 119 } }
+    candles: markPriceEvidence.candles.map((row, index) => index === 0
+      ? { ...row, open_time: row.open_time - 60_000, close_time: row.close_time - 60_000 } : row) }
 }, boundary), /complete consecutive M1 series/);
 assert.throws(() => buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
