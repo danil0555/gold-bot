@@ -499,3 +499,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Worker deploy failed during upload of `GOLD_TELEGRAM_BOT_TOKEN` to the Worker secrets API with Cloudflare `No access to the specified resource`. The D1 credential is verified working; the remaining issue is the existing Worker deployment token's access to the target Worker/account resource. Health step skipped; no Cron activation or Telegram notifications confirmed.
 - Worker config remains isolated (`gold-scalper-shadow-collector`, D1 binding `GOLD_RESEARCH_DB`, one-minute Cron declaration) and `GOLD_PAPER_ENGINE_ENABLED=false`.
 - Next: read-only verify migration ledger; diagnose least-privilege Workers Scripts/Secrets permissions and token resource scope; avoid asking user to recreate D1 token or expose secrets. No paper engine or real orders.
+
+
+## 2026-12-25 Cloudflare Worker access finding
+- Workflow secret upload precedes wrangler deploy; failed request targets Worker gold-scalper-shadow-collector secret-bulk endpoint.
+- Cloudflare current docs: existing Worker deploy/secrets require Editor on that Worker or Workers product; creation of a new Worker requires product-level Admin. Individual Worker Editor cannot grant access before the Worker exists.
+- Determine whether gold-scalper-shadow-collector already exists. If it does, update existing token scope to include it; if absent, create the empty Worker once before CI secret upload and then use Individual Worker Editor. Do not recreate token. No permission changes made.
