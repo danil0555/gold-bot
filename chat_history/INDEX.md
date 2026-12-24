@@ -125,3 +125,7 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — chronological holdout report v6 with explicit execution-readiness status and financial replay blockers; Collector regression tests passed on `e22a379c8034bd06af35bfd21bedbd1ae9ca7e89`. Repeat Mark Price acquisition separated from routine PR updates.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — financial replay gates: separate Mark Price, executable Bid/Ask/trades, funding, timestamped margin/maintenance/liquidation rules and atomic liquidation accounting.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — v6 replay readiness hardening with BingX's dual-price liquidation rule, tiered GOLD maintenance-margin formula and unresolved historical trading-hours/suspension evidence; includes repeat Mark Price artifact/hash and exact-head Collector/API checks.
+- `planned_tasks/gold-scalper-d1-rollout-safety.md` — require Mark + Last liquidation trigger, historical tier/fee/funding inputs and timestamped contract session/suspension evidence before financially faithful replay.
