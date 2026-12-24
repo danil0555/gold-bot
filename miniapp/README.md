@@ -6,8 +6,8 @@ Mobile-first, read-only Telegram Mini App. The frontend is served from GitHub Pa
 
 - Main dashboard: public BingX USDⓢ-M ticker, OHLCV candles and order-book snapshots for the fixed 14-symbol watchlist. The deployed market proxy is smoke-tested from GitHub Actions.
 - GOLD SCALPER module: fixed public contract `NCCOGOLD2USD-USDT`, live contract verification, M1/M5 and chart candles, fresh Bid/Ask, depth, and server-side research forecasts from the isolated `gold-scalper-research` D1 database.
-- GOLD collection: isolated Cloudflare Worker with a one-minute Cron. Recent read-only audit confirmed 8/8 scheduled runs after deployment succeeded.
-- GOLD Telegram alerts: bot token is configured server-side. Users must explicitly opt in from inside Telegram; subscriptions are authenticated with raw Telegram WebApp `initData`.
+- GOLD collection: isolated Cloudflare Worker with a one-minute Cron. Recent read-only audits confirmed successful one-minute collection after deployment; the latest recorded post-deploy sample was 3/3 successful runs with no failures.
+- GOLD Telegram alerts: bot token is configured server-side. The user has confirmed Telegram alerts are now working. Opt-in is explicit; subscriptions are authenticated with raw Telegram WebApp `initData`. Only qualified `SIGNAL` forecasts enter the Telegram outbox; `OBSERVATION` rows remain research-visible and do not notify.
 
 ## Not connected / deliberately disabled
 
@@ -19,7 +19,7 @@ Mobile-first, read-only Telegram Mini App. The frontend is served from GitHub Pa
 
 - Existing public site: https://danil0555.github.io/gold-bot/
 - GOLD static artifact and browser/security checks have passed in the research branch.
-- The latest GOLD module artifact has not yet been published. The Pages workflow has an explicit publication gate; do not bypass it.
+- The GOLD module has been published to the existing GitHub Pages site. Newer source changes remain subject to the explicit Pages publication gate; do not bypass it.
 - Public market data is not personal data. CORS is not authentication; any future personal endpoint must validate Telegram identity server-side and enforce an allowlist.
 
 ## Safety
