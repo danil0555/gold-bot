@@ -332,3 +332,5 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md` — live public Historical Trades probe: 1,000 returned despite limit 20, contiguous unique IDs, mixed response order, artifact/hash, exact-head CI and next cursor-semantics gate.
+
+- `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md` — follow-up cursor tests show `fromId` is not a usable pagination cursor in live GOLD responses; all snapshots return latest-looking 1,000 rows, including a far-future cursor control. Exact-head CI 3/3 SUCCESS; no database/deployment changes.

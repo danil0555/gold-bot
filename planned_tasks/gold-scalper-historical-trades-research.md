@@ -152,3 +152,12 @@ This is one short snapshot only. The server returning 1,000 despite limit 20 is 
 Probe code now reports actual-vs-requested count, ID bounds/span/contiguity and timestamp bounds/span. Source `69b47facbbace42bdbd9042e1697b9dcaec954a2`; tests `28e5145c5592e4f2da6a51ace5bcd850e5f14b71`; CI guard `9e34c068237f730e9136ed0659d2713cd0c2e105`. Exact-head Collector/API/Prototype PR validations: `51630498406`, `51630498498`, `51630498341` — all SUCCESS.
 
 Next: one bounded `fromId` semantics probe, then reconcile overlap/gaps/direction before any history-completeness claim. No D1, deployment, secret, paper, production or exchange-order operation.
+
+
+## 2026-12-24 — Historical Trades cursor is not usable for pagination
+
+Live requests with `fromId=219916176`, `fromId=219919554` (twice), and far-future `fromId=999999999999` all returned 1,000 records despite `limit=20`. In the near-tail test the requested ID was in the middle of the returned page, with hundreds of lower IDs before it. The far-future ID was not in the returned range at all; the endpoint still returned the latest-looking 1,000 rows. This is strong evidence that the endpoint ignores `fromId` for `NCCOGOLD2USD-USDT` or otherwise does not implement documented cursor semantics in the observed environment.
+
+Do not use this endpoint for historical pagination or trade-level replay. Do not infer that a complete history can be reconstructed by advancing `fromId`. Preserve the one-snapshot output as a current trade-print sample only. Next: seek a separate authoritative archive endpoint/provider; otherwise exclude trade-print history from the replay and rely on independently validated M1/M5/Mark/quote evidence with its own limits. Detailed run/artifact IDs and hashes are in `chat_history/2026-12-24-gold-scalper-historical-trades-probe.md`.
+
+Latest exact-head CI on `3c6aac7df8169ae38c6f4437321c5f023297aab1`: Collector 51631580533 SUCCESS; read-only API 51631580397 SUCCESS; Mini App prototype 51631580433 SUCCESS. PR #337 remains Draft/open/unmerged. No D1, deployment, secret, paper, production or exchange-order operation.

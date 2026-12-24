@@ -49,3 +49,27 @@ The artifact expires 2026-12-31 unless separately preserved. Its digest and summ
 ## Next bounded research gate
 
 Test `fromId` semantics with one additional public read-only request anchored to the observed ID range. Preserve the same strict response validation and one-request bound. Do not claim history coverage until cursor behavior, overlap, gaps, and direction have been independently verified. Keep replay, fills, PnL and liquidation claims blocked.
+
+
+## Cursor and pagination verification — 2026-12-24
+
+The endpoint was tested with three different `fromId` values and a repeat of the near-tail cursor. Every response still returned 1,000 records despite `limit=20`:
+
+| Run | Requested `fromId` | Returned ID range | Observation |
+|---|---:|---:|---|
+| [51631302238](https://github.com/danil0555/gold-bot/actions/runs/51631302238) | `219916176` | `219918555–219919554` | Earliest returned ID was 2,379 above the requested ID. |
+| [51631471197](https://github.com/danil0555/gold-bot/actions/runs/51631471197) | `219919554` | `219918902–219919901` | The requested ID was inside the page at zero-based index 652; 652 lower IDs were included before it. |
+| [51631498375](https://github.com/danil0555/gold-bot/actions/runs/51631498375) | `219919554` | `219918948–219919947` | Repeated 9 seconds later; the anchor was at index 606, again with lower IDs before it. |
+| [51631577184](https://github.com/danil0555/gold-bot/actions/runs/51631577184) | `999999999999` | `219919102–219920101` | A far-future cursor was ignored; API still returned the latest-looking 1,000 trades. |
+
+GitHub artifact IDs and SHA-256:
+- Run 51631302238: artifact `17787435189`, ZIP digest `9af347ef0c52a6e7c0d2cf30093852b4454f8d275eb5ca5fc63f803d12979f5b`; extracted JSON SHA-256 `09556f4bd0f1cb7882890aac0ff56c1af689e1fa5a6a120ff119ebc998b0e38c`.
+- Run 51631471197: artifact `17786977237`, ZIP digest `53a59371aaed859ce95ace4b0c63940475ac48121ad4898e4075732a7aa7d00c`; extracted JSON SHA-256 `47f8977a704555cb70a7a4b52e37a8d2de89f8690e16b50aa13ebd2d696e2753`.
+- Run 51631498375: artifact `17787246045`, ZIP digest `bde95ba8acb11adcd39ad46d9351641d403f677be0a11c6bdb2d4c9e5abc7ecf`; extracted JSON SHA-256 `f5a9371b4344e33eb9828a8b437997850dbf9bb943d7fdda2ce757f0c61dce15`.
+- Run 51631577184: artifact `17787096793`, ZIP digest `e4bb39622f9228f1b8359f37dea42b2eb6b7873a3490d5ffe3142e00e02e06b3`; extracted JSON SHA-256 `2d785b86913b1de7f388d99ac5f6d21918206e79723295ed197ac08bbb8c26ac`.
+
+Conclusion scoped to the tested contract and these live observations: `fromId` is not behaving as a usable starting cursor. The endpoint appears to return a rolling latest-1,000 window, irrespective of the supplied cursor. Do not paginate this endpoint, claim complete historical trade coverage, or use it for a trade-level historical replay unless BingX confirms/fixes the behavior or an alternative endpoint is found.
+
+Exact-head PR validations on `3c6aac7df8169ae38c6f4437321c5f023297aab1`: Collector [51631580533](https://github.com/danil0555/gold-bot/actions/runs/51631580533) SUCCESS; read-only API [51631580397](https://github.com/danil0555/gold-bot/actions/runs/51631580397) SUCCESS; Mini App prototype [51631580433](https://github.com/danil0555/gold-bot/actions/runs/51631580433) SUCCESS. Live proxy smoke remains skipped by design. PR #337 remains Draft/open/unmerged.
+
+No D1 writes/imports/migrations, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production changes, or exchange orders. Next research gate: look for an alternative authoritative trade archive or formally exclude this endpoint from historical pagination/replay; candle/Mark/quote research remains separate.
