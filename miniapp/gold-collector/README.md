@@ -249,3 +249,37 @@ The v2 evidence artifact keeps raw endpoint values and adds a separate `dataQual
 The schedule response capture time is recorded separately from its `updateTime`. That schedule timestamp is treated as a configuration-update timestamp, not a query heartbeat; its age alone is not proof that the returned schedule is stale. The active session at response capture is reported only when exactly one returned interval covers that instant; otherwise it is `UNKNOWN`. Contract metadata records retrieval time but the endpoint does not expose a source update timestamp.
 
 Contract size, quantity precision, minimum quantity/notional and maker/taker fees are evidence fields only at this stage. Do not interpret `size` as quantity step, derive margin/max loss from notional, or use current fee/spec snapshots for historical periods. Historical funding cashflows remain blocked until GOLD-specific LONG/SHORT settlement semantics are confirmed.
+
+
+ 
+### Funding evidence in chronological holdout reports (v7)
+
+The normalized holdout dataset may optionally include the complete `fundingEvidence` object from `capture-funding-schedule.mjs` (schema `gold-scalper-funding-schedule-evidence-v2`). When present, the holdout builder:
+- validates the bundle schema, exact GOLD symbol, capture timestamp, half-open requested range, returned count, every event, and duplicate timestamps;
+- requires a non-empty event bundle's requested range to cover the entire replay decision-time window;
+- partitions events at the chronological holdout boundary using the same split convention as quote decisions (before boundary = development; at/after = holdout);
+- passes the matching event observations into each independent replay and emits the evidence manifest in the report, while the CLI's input SHA-256 binds the report to the exact supplied bundle.
+
+The replay annotates events inside an open virtual-position interval and marks entry/exit boundary matches ambiguous. No funding amount is calculated or applied to PnL, equity or balance. The evidence manifest explicitly records that direction-specific GOLD settlement semantics remain unconfirmed. Omit `fundingEvidence` when no verified v2 artifact is available; older normalized datasets remain valid without it.
+
+Example normalized dataset shape (include the complete captured evidence object, not hand-copied selected fields):
+
+```json
+{
+  "m1Candles": [],
+  "m5Candles": [],
+  "quotes": [],
+  "contractSpecsHistory": [],
+  "collectionRuns": [],
+  "sourceCounts": {},
+  "fundingEvidence": {
+    "schema": "gold-scalper-funding-schedule-evidence-v2",
+    "symbol": "NCCOGOLD2USD-USDT",
+    "capturedAt": 0,
+    "requestedRange": { "from": 0, "to": 1, "toExclusive": true },
+    "funding": { "returned": 0, "records": [] }
+  }
+}
+```
+
+The example is structural only; epoch values and funding rows must come from the original verified evidence artifact.
