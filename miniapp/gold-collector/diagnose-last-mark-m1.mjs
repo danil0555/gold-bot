@@ -60,7 +60,7 @@ export function diagnoseSeries(lastCandidate, markCandidate, { unchangedRunMinut
       lastRun++;
       if (lastRun > maxMarkUnchangedRun) { maxMarkUnchangedRun = lastRun; maxMarkUnchangedStart = lastRunStart; }
     } else lastRun = 0;
-    if (m) previousMarkClose = m.close;
+    if (m) previousMarkClose = m.close;\n    else previousMarkClose = undefined;
     if (l && m) {
       const abs = Math.abs(m.close - l.close);
       flags.push("MATCHED");
