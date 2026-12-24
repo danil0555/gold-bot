@@ -406,3 +406,10 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 
 - [x] Exact-code Collector Validation: [51570791191](https://github.com/danil0555/gold-bot/actions/runs/51570791191) SUCCESS on `6b71d3bb53f672d096c706a25ac21a841a5139a3`.
 - [ ] Mini App browser validation: [51570791184](https://github.com/danil0555/gold-bot/actions/runs/51570791184) was still installing Chromium/WebKit at last poll.
+
+
+ 
+- [x] Exact-code Mini App prototype validation: [51570797381](https://github.com/danil0555/gold-bot/actions/runs/51570797381) SUCCESS on `6b71d3bb53f672d096c706a25ac21a841a5139a3`; Chromium/mobile WebKit and static/API/security checks passed; deployed proxy live smoke skipped.
+- [x] Read-only API validation: [51570797366](https://github.com/danil0555/gold-bot/actions/runs/51570797366) SUCCESS.
+- [ ] Obtain timestamped GOLD maintenance-margin tiers and maintenance amounts. Current BingX GOLD notice effective 2026-01-18 describes formula but not numeric tier rows; documented API `/openApi/swap/v1/maintMarginRatio` returns tier array under HMAC-authenticated API reference and has no historical archive. No credentials/API calls used.
+- [ ] Reconstruct historical tier schedule boundaries and existing-position grandfathering; do not apply current schedule retroactively.
