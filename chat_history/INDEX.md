@@ -306,3 +306,6 @@ Official sources checked:
 
 
 - Cloudflare Preview failure root cause is now visible in read-only logs: Wrangler reports missing `previews` block, although `miniapp/gold-collector/wrangler.toml` at failed commit `dfb8db4e...` demonstrably contains `[previews]`. Likely build working-directory/config discovery mismatch; not yet proven. Diagnostic main commit `ae55df54382731d08ce7e380ec85d27caefcb159` now prints configured and per-build root-directory/command metadata; requires one manual dispatch before any correction.
+
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — Cloudflare Preview root cause confirmed by GET-only API run [51626102004](https://github.com/danil0555/gold-bot/actions/runs/51626102004): configured Preview root directory is `/`, while Wrangler config is under `miniapp/gold-collector`; latest failed logs show config discovery error. Proposed Preview-only root directory correction is `miniapp/gold-collector`, but no Cloudflare mutation/build/deploy was performed; explicit approval required.
