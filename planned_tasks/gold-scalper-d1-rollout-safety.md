@@ -260,3 +260,11 @@ BingX's 2026-03-26 announcement lists GOLD (XAU) as 24/7, with temporary suspens
 ### Erratum — corrected close-divergence median, 2026-12-24
 
 A final statistics review caught a labeling error in the preceding comparison note: `median(close_mark - close_last)` is 0, but that is the signed median, NOT the median absolute divergence. Correct absolute statistics are: median absolute close difference `0.01` price units; median absolute percentage difference `0.000272922%`; p90 `0.002492736%`; p95 `0.004870572%`; p99 `0.010340196%`; p99.9 `0.022677161%`; max `0.041955050%` / `1.51` price units at 2026-12-22 11:19Z. Exactly 4,124/10,080 closes are equal. The previously recorded signed median of zero remains correct, but must not be described as a median absolute value.
+
+
+### Next gate — historical diagnostics and replay readiness
+
+- Offline comparison utility `miniapp/gold-collector/diagnose-last-mark-m1.mjs` now accepts the immutable Last Price and Mark Price candidate JSONs, enforces exact matching symbol/range and structural validity, and emits per-minute anomaly flags plus coverage/divergence summaries. It does not fetch, repair, filter, synthesize or import data.
+- Unit tests are wired into Collector Validation; exact-head Actions are pending.
+- Keep signal research on LAST_PRICE distinct from MARK_PRICE reference/liquidation analysis. Neither OHLC stream establishes executable fills. Still missing for financially correct replay: historical bid/ask or trades, decision-time source provenance, fees, funding, contract metadata, current maintenance-margin tiers and liquidation/closing-fee rules.
+- Do not apply D1 migrations/import, deploy Worker/Cron/Pages, change secrets, activate paper engine, alter production, or place orders without separate explicit approval.
