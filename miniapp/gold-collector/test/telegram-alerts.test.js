@@ -36,3 +36,52 @@ test("rejects expired, future and duplicate-key initData", async () => {
   const good=await signedInitData(token,{auth_date:String(Math.floor(now/1000)),user:JSON.stringify({id:123456})});
   assert.equal(await verifyTelegramInitData(good+"&auth_date="+Math.floor(now/1000),token,now),null);
 });
+
+import { deliverTelegramOutbox } from "../src/telegram-alerts.js";
+
+function fakeOutboxDb(rows) {
+  const updates=[];
+  return {
+    updates,
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async all() { return {results:rows}; },
+            async run() { updates.push({sql,args}); return {meta:{changes:1}}; }
+          };
+        }
+      };
+    }
+  };
+}
+test("marks a delivered Telegram outbox item as SENT", async () => {
+  const now=1_800_000_000_000;
+  const db=fakeOutboxDb([{outbox_id:"out-1",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0}]);
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async(token,chat,message)=>{
+    assert.equal(token,"test-token");assert.equal(chat,"123");assert.equal(message,"GOLD LONG");
+  });
+  assert.deepEqual(result,{attempted:1,sent:1,deferred:false});
+  assert.equal(db.updates[0].args[0],"SENT");
+  assert.equal(db.updates[0].args[1],1);
+  assert.equal(db.updates[0].args[2],now);
+});
+test("retries Telegram rate limits using retry_after", async () => {
+  const now=1_800_000_000_000;
+  const db=fakeOutboxDb([{outbox_id:"out-2",telegram_user_id:"123",chat_id:"123",message_text:"GOLD SHORT",attempts:0}]);
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{const error=new Error("rate_limited");error.retryAfter=3;throw error;});
+  assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
+  assert.equal(db.updates[0].args[0],"RETRY");
+  assert.equal(db.updates[0].args[1],1);
+  assert.equal(db.updates[0].args[2],now+3000);
+});
+test("marks permanent chat failures DEAD and disables only that subscription", async () => {
+  const now=1_800_000_000_000;
+  const db=fakeOutboxDb([{outbox_id:"out-3",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0}]);
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{
+    const error=new Error("telegram_send_failed");error.permanent=true;error.disableSubscription=true;throw error;
+  });
+  assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
+  assert.equal(db.updates[0].args[0],"DEAD");
+  assert.match(db.updates[1].sql,/UPDATE gold_telegram_subscriptions SET enabled = 0/);
+});
