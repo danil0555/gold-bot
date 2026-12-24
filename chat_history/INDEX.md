@@ -118,3 +118,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — correction of diagnostics implementation and CI coverage audit; new exact-head tests now explicitly wired, result pending.
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — final Last/Mark offline diagnostics implementation audit, CI corrections and verified success run `51561660137` on PR head `dcadb672afd758ed07913bc62e28593faa8b582f`.
