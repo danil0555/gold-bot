@@ -495,3 +495,7 @@ Official API sources: https://github.com/BingX-API/api-ai-skills/blob/main/skill
 BingX's May notice links to an old maintenance-margin page, but the public page renders a dynamic generic contract route and the fetched page did not expose numerical GOLD rows. Therefore numeric historical tier rows and the exact January/May table deltas remain unavailable from verified text evidence. No tier values are hardcoded.
 
 Operational conclusion: keep liquidation simulation BLOCKED. Next viable route is to ask the user to export/share a read-only screenshot or document of GOLD tier tables from BingX's trading information UI (including current and any available previous values), or obtain an official archived rule table. No account API key is required for a user-provided screenshot/document. The evidence needs tier bounds, MMR, maintenance amount, effective date/time and contract identifier. Existing positions must retain the rule version active at their entry.
+
+
+ 
+README now documents the two verified GOLD maintenance-margin change dates, grandfathering behavior, authenticated tier endpoint limitation, required effective-dated tier evidence fields, and the explicit no-hardcoding / NOT_SIMULATED gate. This is documentation only; replay behavior is unchanged.
