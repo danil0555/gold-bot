@@ -235,6 +235,12 @@ export default {
       }
     }
     if (url.pathname === "/api/paper/state") {
+      // The optional virtual ledger schema is deliberately excluded from the
+      // notification-only migration set. Do not expose a broken route while
+      // the paper engine remains disabled.
+      if (env.GOLD_PAPER_ENGINE_ENABLED !== "true") {
+        return response({ error: "paper_engine_disabled" }, 404);
+      }
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
       try {
         const forecastLimit = Math.max(1, Math.min(100, Number(url.searchParams.get("forecasts")) || 30));
