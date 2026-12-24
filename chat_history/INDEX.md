@@ -69,3 +69,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — added mocked scheduled collection integration test against the old D1 schema; awaiting exact-head Collector Actions.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — final exact-head Collector Validation SUCCESS for legacy D1 scheduled collection test; BingX 100410 docs clarified; Mini App Validation still running at last checkpoint.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — final exact-head Collector and Mini App Validation SUCCESS; legacy D1 scheduled integration test passes; real D1 export/replay and rollout remain outstanding.
