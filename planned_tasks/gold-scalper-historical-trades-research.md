@@ -38,3 +38,8 @@ No live GOLD probe has run yet. The workflow must be manually dispatched from `f
 
 ## Current status
 Implementation ready for manual validation; historical coverage and cursor behavior remain unverified. See `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md`, section “Public historical-trades endpoint”.
+
+
+## 2026-12-24 — Manual Historical Trades probe unblocked
+
+The manual-only workflow `.github/workflows/gold-historical-trades-probe.yml` is verified present on `main` and the feature branch (main blob SHA `9821ce474d0d2191f93a1c7482891e45557e3572`). It can now be manually dispatched against `feature/gold-scalper-m1-backfill`. Exact-head validation on `6d09f80d52302b822e506c7776ebb45b48cf58de` exposed a decimal trade-ID test failure; the feature-only validator was changed to explicit ASCII digit checking in `e4741a1ddc19fc50d9f11eefb280fe539717db2c`. Wait for exact-head Collector Validation before considering the fix verified. No live Historical Trades request has yet been run; manual dispatch remains a user action. No D1 import, Worker/Cron/Pages deploy, secrets, paper engine or real orders.
