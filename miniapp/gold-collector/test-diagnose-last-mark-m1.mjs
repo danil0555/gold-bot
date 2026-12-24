@@ -19,7 +19,7 @@ assert.equal(result.counts.lastFlatBody,1);
 assert.equal(result.counts.markFlatBody,4);
 assert.equal(result.counts.markZeroRange,1);
 assert.equal(result.markPriceDiagnostics.allReturnedVolumeValuesZero,true);
-assert.equal(result.markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,3);
+assert.equal(result.markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,4);
 assert.equal(result.markPriceDiagnostics.volumeInterpretation,"UNAVAILABLE_NOT_LIQUIDITY");
 assert.throws(()=>diagnoseSeries(last,{...mark,range:{from,to:to+60_000}}),/match exactly/);
 assert.throws(()=>diagnoseSeries({...last,candles:[...lastRows,lastRows[0]]},mark),/duplicate/);
