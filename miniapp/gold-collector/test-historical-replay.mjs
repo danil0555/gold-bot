@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { replayShadowHistory } from "./src/historical-replay.js";
+import { replayShadowHistory, validateFundingEvents } from "./src/historical-replay.js";
 
 const now = 9_000_000;
 const m1 = [], m5 = [];
@@ -204,4 +204,69 @@ assert.throws(() => replayShadowHistory({
   m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
   contractSpecsHistory: [specs], collectionRuns: [run1], initialBalanceUsdt: 5, positionNotionalUsdt: 10
 }), /replay account parameters are invalid/);
+
+ 
+// Historical funding events are matched to position-open intervals, but the
+// direction-specific GOLD cashflow remains explicitly uncalculated.
+
+const markFixture = Array.from({ length: 3 }, (_, i) => ({
+  open_time: now + 60_000 + i * 60_000,
+  close_time: now + 119_999 + i * 60_000,
+  open: 1000, high: 1002, low: 998, close: 1001, volume: 0
+}));
+const markReplay = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [firstQuote, secondQuote, thirdQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3],
+  markPriceCandles: markFixture
+});
+assert.ok(markReplay.markPriceResearch.suppliedCandles === 3);
+assert.ok(markReplay.trades[0].markPriceObservations.length > 0);
+assert.ok(markReplay.trades[0].markPriceObservations.every(row =>
+  row.executionStatus === "REFERENCE_PRICE_ONLY_NOT_AN_EXECUTABLE_FILL_OR_POSITION_EXIT"));
+assert.equal(markReplay.markPriceResearch.liquidationStatus,
+  "NOT_SIMULATED_MARGIN_TIERS_AND_DUAL_PRICE_TRIGGER_RULES_UNAVAILABLE");
+assert.equal(markReplay.performance.finalBalanceUsdt, 100,
+  "Mark Price observations must not change replay balance");
+assert.throws(() => replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1],
+  markPriceCandles: [{ ...markFixture[0], high: 900 }]
+}), /invalid/);
+assert.throws(() => replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1],
+  markPriceCandles: [markFixture[0], markFixture[0]]
+}), /duplicate/);
+
+const fundingFixture = [
+  { symbol: "NCCOGOLD2USD-USDT", funding_time: now + 60_020, funding_rate: -0.00005, mark_price: 1000 },
+  { symbol: "NCCOGOLD2USD-USDT", funding_time: now + 90_000, funding_rate: 0.0001, mark_price: 1001 },
+  { symbol: "NCCOGOLD2USD-USDT", funding_time: now + 120_020, funding_rate: 0.0002, mark_price: 1002 }
+];
+assert.equal(validateFundingEvents(fundingFixture).length, 3);
+assert.throws(() => validateFundingEvents([fundingFixture[0], fundingFixture[0]]), /duplicate/);
+assert.throws(() => validateFundingEvents([{ ...fundingFixture[0], funding_rate: null }]), /invalid/);
+assert.throws(() => validateFundingEvents([{ ...fundingFixture[0], symbol: "BTC-USDT" }]), /invalid/);
+const fundingReplay = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5,
+  quotes: [firstQuote, secondQuote, thirdQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1, run2, run3],
+  fundingEvents: fundingFixture
+});
+assert.equal(fundingReplay.trades[0].statusAtEnd, "OPEN");
+assert.deepEqual(fundingReplay.trades[0].fundingObservations.map(x => x.classification),
+  ["BOUNDARY_AMBIGUOUS", "POSITION_OPEN_AT_EVENT", "BOUNDARY_AMBIGUOUS"]);
+assert.equal(fundingReplay.fundingResearch.returnedEvents, 3);
+assert.equal(fundingReplay.fundingResearch.assignedToOpenPositionIntervals, 1);
+assert.equal(fundingReplay.fundingResearch.boundaryAmbiguous, 2);
+assert.equal(fundingReplay.fundingResearch.cashflowStatus,
+  "BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS");
+assert.equal(fundingReplay.performance.finalBalanceUsdt, 100,
+  "funding observations must never alter balance while cashflow semantics are blocked");
+const noFunding = replayShadowHistory({
+  m1Candles: m1, m5Candles: m5, quotes: [firstQuote],
+  contractSpecsHistory: [specs], collectionRuns: [run1]
+});
+assert.equal(noFunding.fundingResearch.returnedEvents, 0);
 console.log("GOLD historical replay tests passed: closed-candle candidate, pending expiry window, Ask fill, SL-first ambiguous bar with conservative executable quote bound, fees/slippage, lifecycle updates and fail-closed fee metadata.");

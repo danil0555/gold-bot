@@ -55,7 +55,21 @@ await page.addInitScript(()=>{
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(route.request().method()==="OPTIONS"){
-    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data","Access-Control-Max-Age":"600"}});
+    const requestHeaders=await route.request().allHeaders();
+    const origin=requestHeaders.origin||"null";
+    const requestedMethod=requestHeaders["access-control-request-method"]||"GET";
+    const requestedHeaders=requestHeaders["access-control-request-headers"]||"accept, x-telegram-init-data";
+    const headers={
+      "Access-Control-Allow-Origin":origin,
+      "Access-Control-Allow-Methods":requestedMethod+", OPTIONS",
+      "Access-Control-Allow-Headers":requestedHeaders,
+      "Access-Control-Max-Age":"600",
+      "Vary":"Origin, Access-Control-Request-Headers, Access-Control-Request-Method"
+    };
+    if(requestHeaders["access-control-request-private-network"]==="true"){
+      headers["Access-Control-Allow-Private-Network"]="true";
+    }
+    await route.fulfill({status:204,headers});
     return;
   }
   if(url.pathname==="/api/v1/gold/contract"){

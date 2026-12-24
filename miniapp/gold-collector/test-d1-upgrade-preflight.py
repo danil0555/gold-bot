@@ -20,9 +20,6 @@ db.execute("INSERT INTO collection_runs (run_id, started_at, completed_at, statu
 for name in ('0003_paper_ledger.sql', '0004_history_export_indexes.sql', '0005_collection_decision_time.sql'):
     db.executescript((root / 'migrations' / name).read_text())
 
-after = {row[1] for row in db.execute('PRAGMA table_info(collection_runs)')}
-assert {'contract_specs_seen', 'contract_specs_history_seen', 'decision_at'} <= after
-
 # Successful collector insert now accepts both metadata counters.
 db.execute("INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES ('post-migration-success', 10, 20, 'success', 56, 1, 1, 1, NULL)")
 

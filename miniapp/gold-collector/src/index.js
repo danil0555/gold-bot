@@ -46,15 +46,19 @@ function parseQuote(row, now) {
 }
 function parseContractSpecs(contract, collectedAt) {
   if (!contract || contract.symbol !== SYMBOL) return null;
-  const contractSize = Number(contract.size);
+  const exchangeSize = Number(contract.size);
+  // BingX linear USDT-M quantity is already expressed in base-asset coin units.
+  // "size" is the exchange contract face value; it is retained for audit only,
+  // not multiplied into order quantity, notional, fees or PnL.
+  const contractSize = 1;
   const quantityPrecision = Number(contract.quantityPrecision);
   const pricePrecision = Number(contract.pricePrecision);
   const minQuantity = Number(contract.tradeMinQuantity);
   const minNotionalUsdt = Number(contract.tradeMinUSDT);
   const makerFeeRate = contract.makerFeeRate == null ? null : Number(contract.makerFeeRate);
   const takerFeeRate = contract.takerFeeRate == null ? null : Number(contract.takerFeeRate);
-  if (![contractSize, quantityPrecision, pricePrecision, minQuantity, minNotionalUsdt].every(Number.isFinite)) return null;
-  if (contractSize <= 0 || !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
+  if (![exchangeSize, quantityPrecision, pricePrecision, minQuantity, minNotionalUsdt].every(Number.isFinite)) return null;
+  if (exchangeSize <= 0 || !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
       !Number.isInteger(pricePrecision) || pricePrecision < 0 || pricePrecision > 12 ||
       minQuantity <= 0 || minNotionalUsdt <= 0) return null;
   if ((makerFeeRate !== null && (!Number.isFinite(makerFeeRate) || makerFeeRate < 0)) ||
@@ -62,6 +66,7 @@ function parseContractSpecs(contract, collectedAt) {
   return {
     symbol: SYMBOL,
     contract_size: contractSize,
+    exchange_size: exchangeSize,
     quantity_precision: quantityPrecision,
     price_precision: pricePrecision,
     maker_fee_rate: makerFeeRate,
@@ -159,14 +164,14 @@ async function collect(env) {
   ).first();
   if (contractSpecs && contractSpecsTable) {
     statements.push(env.GOLD_RESEARCH_DB.prepare(
-      "INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
-    ).bind(contractSpecs.symbol, contractSpecs.contract_size, contractSpecs.quantity_precision,
-      contractSpecs.price_precision, contractSpecs.maker_fee_rate, contractSpecs.taker_fee_rate,
-      contractSpecs.min_quantity, contractSpecs.min_notional_usdt, contractSpecs.collected_at));
+      "INSERT INTO contract_specs (symbol, contract_size, exchange_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, exchange_size = excluded.exchange_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
+    ).bind(contractSpecs.symbol, contractSpecs.contract_size, contractSpecs.exchange_size,
+      contractSpecs.quantity_precision, contractSpecs.price_precision, contractSpecs.maker_fee_rate,
+      contractSpecs.taker_fee_rate, contractSpecs.min_quantity, contractSpecs.min_notional_usdt, contractSpecs.collected_at));
     if (contractSpecsHistoryTable) {
       statements.push(env.GOLD_RESEARCH_DB.prepare(
-      "INSERT OR IGNORE INTO contract_specs_history (symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(contractSpecs.symbol, contractSpecs.collected_at, contractSpecs.contract_size,
+      "INSERT OR IGNORE INTO contract_specs_history (symbol, collected_at, contract_size, exchange_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(contractSpecs.symbol, contractSpecs.collected_at, contractSpecs.contract_size, contractSpecs.exchange_size,
       contractSpecs.quantity_precision, contractSpecs.price_precision, contractSpecs.maker_fee_rate,
       contractSpecs.taker_fee_rate, contractSpecs.min_quantity, contractSpecs.min_notional_usdt));
     }

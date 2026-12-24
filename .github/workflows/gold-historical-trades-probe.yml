@@ -1,0 +1,43 @@
+name: GOLD SCALPER public historical-trades probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-historical-trades-probe-once.trigger
+      - research/gold-scalper-historical-trades-fromid-once.trigger
+      - research/gold-scalper-historical-trades-fromid-tail-once.trigger
+      - research/gold-scalper-historical-trades-fromid-future-once.trigger
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-public-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout selected feature branch revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Validate probe offline
+        run: |
+          node --check miniapp/gold-collector/probe-historical-trades.mjs
+          node miniapp/gold-collector/test-probe-historical-trades.mjs
+      - name: Make one bounded public read-only request
+        run: |
+          node miniapp/gold-collector/probe-historical-trades.mjs --limit 20 --from-id 999999999999 --output gold-historical-trades-fromid-999999999999.json --fetch
+      - name: Preserve probe evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-historical-trades-fromid-999999999999
+          path: gold-historical-trades-fromid-999999999999.json
+          if-no-files-found: error
+          retention-days: 7

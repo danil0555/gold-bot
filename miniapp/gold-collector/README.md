@@ -171,3 +171,272 @@ The token must be supplied through the environment; never put it in source contr
 Applying the D1 schema does **not** authorize or enable the virtual trading cycle. The scheduled Worker invokes `runShadowEngine` only when the Worker environment contains the exact string `GOLD_PAPER_ENGINE_ENABLED=true`. If the variable is absent, false, differently cased, or supplied as a Boolean rather than the string, the engine stays disabled; collection and decision-time audit continue independently. Do not configure this variable during collector/data-quality rollout. Enabling it is a separate explicit activation decision after margin, execution, replay and settlement gates have been reviewed.
 
 The checked-in `wrangler.toml` pins `GOLD_PAPER_ENGINE_ENABLED = "false"` as the deployment default, and Collector CI asserts both this config value and the exact-string runtime guard. Do not change the default as part of data collection deployment.
+
+
+## Isolated M1 historical backfill candidate (not connected to D1)
+
+`backfill-m1.mjs` is a separate, bounded public-market-data utility for investigating missing M1 candles. It is not imported by the Worker, scheduled handler, paper engine, or D1 repository.
+
+- Default invocation is plan-only: it performs no network request and writes no file.
+- Network access requires an explicit `--fetch` flag.
+- Range is limited to seven days; requests are paginated in chunks of at most 300 bars, one at a time, with at least 1.5 seconds between request starts.
+- Any HTTP/API error (including BingX 100410), malformed payload, invalid OHLCV row, or duplicate timestamp stops the run. There is no automatic retry.
+- Output is a normalized candidate JSON file created with exclusive `wx`; existing files are never overwritten.
+- Missing minutes are listed explicitly. No interpolation, synthetic bars, D1 insert, quote reconstruction, mark-price reconstruction, or collection-run attribution is performed.
+
+Example plan-only command:
+
+```sh
+node miniapp/gold-collector/backfill-m1.mjs --from <START_EPOCH_MS> --to <END_EPOCH_MS> --output gold-m1-candidate.json
+```
+
+Only after reviewing the printed plan, add `--fetch` to make the bounded public GET requests. The output is a research candidate, not an approved import file and not a substitute for the original D1 export. The downloader has not been run against BingX in this task.
+
+
+## Offline Last Price vs Mark Price diagnostics
+
+`diagnose-last-mark-m1.mjs` compares the two normalized candidate JSON files already produced by the isolated backfill utilities. It is offline: no network requests, D1 access or database writes. It requires identical symbol and UTC range, preserves source metadata and reports coverage, missing timestamps, flat bodies, zero-range Mark bars, repeated unchanged Mark closes and absolute close divergence. It never repairs or filters input rows. The default repeated-close run threshold is five minutes.
+
+```sh
+node miniapp/gold-collector/diagnose-last-mark-m1.mjs \
+  --last gold-m1-7d-20261224.json \
+  --mark gold-mark-m1-7d-20261224.json \
+  --output gold-last-mark-diagnostics.json
+```
+
+The Mark endpoint's observed all-zero volume is explicitly treated as unavailable, not liquidity. LAST_PRICE candles are research inputs, MARK_PRICE is a separate reference/liquidation-price series, and neither is an executable fill. Historical bid/ask or trades, decision-time provenance, fees, funding, contract specifications, maintenance-margin tiers and liquidation/closing-fee rules remain prerequisites for financially meaningful execution replay. Collector Validation runs the offline unit tests; this command does not download the historical artifacts itself.
+
+
+## Historical funding and trading-schedule evidence (manual, research-only)
+
+`capture-funding-schedule.mjs` captures settled historical funding records for a bounded UTC range (maximum seven days) and the contract's current public trading-schedule response. It is not connected to the replay engine or D1.
+
+- Default mode is plan-only; `--fetch` is required for exactly two public GETs.
+- Funding uses BingX `GET /openApi/swap/v2/quote/fundingRate`, with a half-open `[from,to)` range and at most 1,000 returned records. Duplicate timestamps, wrong symbols, out-of-range events, missing/non-finite rates or invalid mark prices fail closed. There are no retries.
+- Trading schedule uses `GET /openApi/swap/v1/quote/tradingSchedule`. This endpoint returns a rolling seven-calendar-day schedule starting at 00:00 UTC+08:00, not the requested historical window. Its `marketStatus` is current status, not a historical suspension timeline. A missing contract is reported as unresolved eligibility/mapping, never as proof that no trading sessions existed.
+- The output is exclusively created (`wx`), preserves funding records and schedule sessions separately, and records the capture timestamp. No D1/database writes, import, normalization into candles or paper-engine integration occurs.
+- The manual GitHub Actions workflow `GOLD SCALPER bounded funding and schedule evidence` is the only live acquisition entry point. It requires explicit UTC epoch-ms `from` and exclusive `to` inputs. Collector Validation runs offline unit tests for both endpoints' payload validation and fail-stop behavior.
+
+Example plan-only:
+
+```sh
+node miniapp/gold-collector/capture-funding-schedule.mjs \
+  --from <START_EPOCH_MS> --to <END_EPOCH_MS> \
+  --output gold-funding-schedule-evidence.json
+```
+
+Append `--fetch` only after reviewing the range. Funding events may be sparse or absent; do not treat an empty result as zero funding without confirming contract support and API semantics. The schedule endpoint's seven-day rolling UTC+08:00 window must be interpreted using its returned timestamps, not the funding query range. No live funding/schedule fetch has been run as part of implementation.
+
+### Funding and contract evidence capture
+
+`capture-funding-schedule.mjs` is a bounded, manual research collector. It fetches four public endpoints sequentially with at least one second between request starts: historical settled funding events, the current seven-calendar-day trading schedule, current contract metadata, and the current premiumIndex funding snapshot. Default mode is plan-only; `--fetch` is required for public requests. It has no database writer/import path and fails closed without automatic retries.
+
+The historical funding endpoint returns one `fundingRate` and associated `markPrice` per settled event. It does not expose separate historical LONG and SHORT rates or account-level realized cashflows. The current premiumIndex endpoint additionally exposes current `fundingIntervalHours`, `minFundingRate`, `maxFundingRate`, `lastFundingRate` and `nextFundingTime`; these are current snapshots, not historical parameter series. The contract metadata endpoint captures current status, sizing, precision, fee and API open/close fields. Do not backfill today's contract metadata into past replay intervals.
+
+BingX's Fee Schedule explicitly states that Global Indices, Forex, Commodities and other non-Crypto markets can have different funding values for long and short orders. Since GOLD is identified as `nonCryptoCommodity`, do not apply the generic crypto perpetual sign convention to this contract's single historical `fundingRate` value. Direction-specific historical cashflows remain blocked until contract-specific payer/payee semantics or authoritative realized settlement records are available.
+
+The tradingSchedule endpoint returns a rolling seven-calendar-day forward schedule in UTC+08:00 and current market status, not historical session/suspension history. For future evidence, contract status and schedule must be timestamped repeatedly; an isolated current snapshot cannot reconstruct past pauses. Public contract metadata distinguishes active/offline and API open/close flags; error 109415 can indicate a non-crypto contract is currently paused, but only a contemporaneously timestamped observation can evidence that state.
+
+Official references:
+- https://bingx.com/en/support/articles/360027240173
+- https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+
+### Funding evidence freshness and execution constraints
+
+The v2 evidence artifact keeps raw endpoint values and adds a separate `dataQuality` block. The premiumIndex `updateTime` is compared with the response capture time using a 60-second research freshness threshold; `STALE`, `UNKNOWN` or `CLOCK_SKEW` means its mark/index/funding snapshot must not be consumed as a current live value. This does not invalidate the historical settled funding records.
+
+The schedule response capture time is recorded separately from its `updateTime`. That schedule timestamp is treated as a configuration-update timestamp, not a query heartbeat; its age alone is not proof that the returned schedule is stale. The active session at response capture is reported only when exactly one returned interval covers that instant; otherwise it is `UNKNOWN`. Contract metadata records retrieval time but the endpoint does not expose a source update timestamp.
+
+Contract size, quantity precision, minimum quantity/notional and maker/taker fees are evidence fields only at this stage. Do not interpret `size` as quantity step, derive margin/max loss from notional, or use current fee/spec snapshots for historical periods. Historical funding cashflows remain blocked until GOLD-specific LONG/SHORT settlement semantics are confirmed.
+
+
+ 
+### Funding evidence in chronological holdout reports (v7)
+
+The normalized holdout dataset may optionally include the complete `fundingEvidence` object from `capture-funding-schedule.mjs` (schema `gold-scalper-funding-schedule-evidence-v2`). When present, the holdout builder:
+- validates the bundle schema, exact GOLD symbol, capture timestamp, half-open requested range, returned count, every event, and duplicate timestamps;
+- requires a non-empty event bundle's requested range to cover the entire replay decision-time window;
+- partitions events at the chronological holdout boundary using the same split convention as quote decisions (before boundary = development; at/after = holdout);
+- passes the matching event observations into each independent replay and emits the evidence manifest in the report, while the CLI's input SHA-256 binds the report to the exact supplied bundle.
+
+The replay annotates events inside an open virtual-position interval and marks entry/exit boundary matches ambiguous. No funding amount is calculated or applied to PnL, equity or balance. The evidence manifest explicitly records that direction-specific GOLD settlement semantics remain unconfirmed. Omit `fundingEvidence` when no verified v2 artifact is available; older normalized datasets remain valid without it.
+
+Example normalized dataset shape (include the complete captured evidence object, not hand-copied selected fields):
+
+```json
+{
+  "m1Candles": [],
+  "m5Candles": [],
+  "quotes": [],
+  "contractSpecsHistory": [],
+  "collectionRuns": [],
+  "sourceCounts": {},
+  "fundingEvidence": {
+    "schema": "gold-scalper-funding-schedule-evidence-v2",
+    "symbol": "NCCOGOLD2USD-USDT",
+    "capturedAt": 0,
+    "requestedRange": { "from": 0, "to": 1, "toExclusive": true },
+    "funding": { "returned": 0, "records": [] }
+  }
+}
+```
+
+The example is structural only; epoch values and funding rows must come from the original verified evidence artifact.
+
+
+ 
+### Historical Mark Price in holdout replay (v8)
+
+The normalized dataset may optionally include the complete `markPriceEvidence` object emitted by `backfill-mark-m1.mjs` (`gold-scalper-mark-m1-backfill-candidate-v1`). The holdout builder verifies the exact GOLD symbol, 1m interval, `MARK_PRICE` designation, generated timestamp, half-open range, declared counts, zero missing timestamps, every OHLC envelope, unique timestamps, and a complete consecutive minute grid covering the full replay decision window.
+
+Mark candles are partitioned at the holdout boundary and passed to each independent replay. Each open trade receives separate `markPriceObservations` with OHLC, full-minute vs partial-boundary classification, and whether Mark OHLC touched the trade's TP/SL reference levels. These flags are diagnostic only: a Mark Price touch never creates an executable fill, closes a position, changes PnL/balance, or asserts liquidation. The report's `markPriceResearch` section explicitly leaves liquidation unmodeled until historical margin tiers/maintenance amounts, fees and dual-price Mark/Last trigger rules are available.
+
+Mark Price volume is retained as source data only. The known BingX Mark Price endpoint returned zero volume throughout the sampled archive; it must not be used as trade volume or liquidity. Last Price candles and Bid/Ask quote snapshots remain separate and continue to determine replay execution. The evidence manifest binds the report to the exact candidate range and source endpoint; the CLI's input SHA-256 covers the complete embedded archive.
+
+
+ 
+### GOLD maintenance-margin evidence requirements
+
+BingX published GOLD(XAU) maintenance-margin changes effective 2026-01-18 and 2026-05-19 (UTC+1). The May notice explicitly states that positions already open retain their previous maintenance-margin rate; the latest schedule applies to newly opened positions. Therefore the replay must bind each position to an effective-dated tier version at entry. A current tier table cannot be applied retroactively.
+
+BingX's `GET /openApi/swap/v1/maintMarginRatio` endpoint is documented in the HMAC-authenticated Swap Trade API. It requires a timestamp, API key and signature. The public reference documents only a `tiers` array, without its inner field schema or a historical-version query. This project has not accessed account credentials or called the private endpoint. The linked old-tier web page did not expose numerical GOLD rows in the fetched content.
+
+Required evidence before liquidation accounting:
+- exact GOLD contract identifier and tier table version;
+- lower/upper notional bounds, maintenance-margin rate and maintenance amount for every tier;
+- effective-from/effective-to timestamps and the source publication;
+- initial-margin/leverage limits and fee/closing-fee rules for the same version;
+- position-entry binding to the applicable rule version.
+
+Until verified tables are available, liquidation remains `NOT_SIMULATED`. Do not hardcode illustrative values, infer missing tiers, or apply a later schedule to grandfathered positions.
+
+
+Additional scope guard: BingX's 2026-09-30 general TradFi risk-control notice describes temporary session restrictions and leverage limits; it is not a historical GOLD maintenance-margin tier table. Funding-frequency notices for PAXG(GOLD) and XAUT(GOLD), and margin notices for other XAU currency pairs, belong to separate instruments. Do not apply those values or schedules to `NCCOGOLD2USD-USDT`. A bounded search found no later public maintenance-margin notice explicitly naming this exact contract after 2026-05-19; this does not prove that no platform-side changes occurred. Keep liquidation `NOT_SIMULATED` until exact contract mapping and effective-dated numerical tier tables are evidenced.
+
+
+
+### Commodity Perpetual session-close risk adjustment
+
+BingX's official Commodity Perpetual Futures article states that five minutes before market close the maintenance margin rate increases by 2.5% on top of its current value; its example is 1.000% → 1.025%, so the documented interpretation is a relative multiplier of 1.025 (not +2.5 percentage points). The uplift affects existing positions. During non-trading sessions, opening/closing positions and new/modified orders are unavailable, but funding deductions may continue. The article also says the first-five-minutes 20x Take-Profit cap was removed for GOLD/SILVER effective 2026-01-16. Source: https://bingx.com/support/articles/14044674770447
+
+Do not apply this rule to the API symbol `NCCOGOLD2USD-USDT` until the product page GOLD(XAU)USDT is authoritatively mapped to contract_id `101773` / that API symbol. If confirmed, replay needs historical session-close boundaries and a temporary ×1.025 MMR uplift during the five-minute pre-close window, including for already-open positions, layered on top of each position's grandfathered base tier version. This is separate from the May 19 base-tier grandfathering rule. Funding may accrue during closure, so session closure does not imply a risk-free pause. Liquidation remains `NOT_SIMULATED` until base tier rows, effective dates, session history, fee inputs and dual-price triggers are verified.
+
+
+### GOLD(XAU) product identity and Commodity Perpetual rule reconciliation — 2026-12-24
+
+Official-source cross-check strengthened the identity chain for the research contract:
+- BingX's 2026-01-13 maintenance-margin notice explicitly names `NCCOGOLD2USDUSDT` (without the API separator hyphen) and states that an adjustment applies to newly opened positions while existing positions retain their prior rate.
+- BingX's 2026-02-09 TradFi rename notice says the displayed underlying name `GOLD` becomes `GOLD(XAU)` effective 2026-02-10 and explicitly says this is a display-name change only, not a trading change.
+- The current official trading page is `/en/tradfi/perpetual/GOLD(XAU)-USDT`; the independently captured public contracts endpoint reports API symbol `NCCOGOLD2USD-USDT`, asset `NCCOGOLD2USD`, contract_id `101773`.
+
+Assessment: the alias chain from the exact maintenance-notice symbol to the renamed GOLD(XAU) display name and the API symbol is HIGH-CONFIDENCE. However, the public trading page does not expose contract_id 101773 in its fetched content, and the rename notice does not print the API symbol. Keep the final page-to-contract_id join labelled NOT_DIRECTLY_CROSS_LINKED until a public response or official source contains both identifiers together. Do not describe the mapping as fully proven at the contract-ID level.
+
+The official Commodity Perpetual article applies to the commodity product family and states: no opening/closing or new/modified orders during non-trading sessions (cancellations allowed); funding may continue during closure; the MMR increases by 2.5% relative (example 1.000% to 1.025%) in the five minutes before close and affects existing positions; dynamic maximum leverage for new positions may also change before close. It says the GOLD/SILVER first-five-minute 20x TP cap was removed effective 2026-01-16. Apply these as required product-family replay rules only after the remaining historical session/effective-parameter evidence is obtained. The ×1.025 uplift is multiplicative, not +2.5 percentage points.
+
+Funding documentation conflict: the Commodity Perpetual FAQ describes the generic positive/negative payer convention, while BingX's Fee Schedule section 1.3.4 states that long/short funding values may differ for non-Crypto markets including commodities. Since this contract is identified as nonCryptoCommodity, retain BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS until a contract-specific GOLD settlement rule or authoritative realized settlement records resolve the conflict. Do not infer cashflows from the generic sign statement alone.
+
+No numerical GOLD maintenance-margin tier table or maintenance-amount schedule was recovered. The authenticated `maintMarginRatio` endpoint remains uncalled; no credentials were used. Current/forward tradingSchedule is not a historical session archive. Liquidation remains NOT_SIMULATED.
+
+Sources:
+- https://bingxservice.zendesk.com/hc/fa/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
+- https://bingx.com/ru/support/articles/15132815911951
+- https://bingx.com/en/tradfi/perpetual/GOLD(XAU)-USDT
+- https://bingx.com/en/support/articles/14044674770447
+- https://bingx.com/en/support/articles/360027240173
+
+
+### GOLD(XAU) 24/7 schedule qualification — 2026-12-24 follow-up
+
+The updated BingX TradFi FAQ (displayed as updated 2026-08-03; article note says updated 2026-04-01) explicitly lists GOLD (XAU) among instruments enabled for 24/7 trading, while warning that temporary suspensions can still occur due to unstable market data sources or holidays. It directs users to Info → Trading hours for the latest schedule. This is stronger and more product-specific than generic commodity-futures descriptions of weekly market hours. Do not assign a routine weekly closure to GOLD(XAU) by analogy with other commodities; model it as 24/7 with possible exceptional, time-bounded suspensions unless a historical schedule proves otherwise.
+
+The same FAQ describes TradFi funding as settled every 4–8 hours and gives the usual positive-long-pays / negative-short-pays convention. However, the separate Fee Schedule non-crypto section says long/short funding values may differ for commodities. Preserve this source conflict: the generic FAQ does not by itself establish the actual historical LONG/SHORT cashflow for this exact contract. Use observed settled event timestamps; do not hardcode a cadence or infer amounts/direction until GOLD-specific terms or realized settlement records resolve the discrepancy.
+
+The FAQ also describes time-dependent restrictions near weekly market boundaries and event-driven leverage reductions for new positions. Because GOLD(XAU) is listed as 24/7, do not assume those weekly close windows occur for this product. They may matter only during an actual exceptional suspension/market-close event if BingX applies the commodity rule there; historical trigger timestamps and contract-specific applicability are not yet available. The five-minute pre-close ×1.025 MMR rule remains a conditional rule, not a continuously active uplift.
+
+Source: https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
+
+
+### Maintenance-margin archive endpoint follow-up — 2026-12-24
+
+Rechecked both official maintenance-margin announcements and followed their “previous values” links. The Jan 13 announcement explicitly names `NCCOGOLD2USDUSDT`; the May 19 announcement names `GOLD(XAU)`. Both state that existing positions retain their prior MMR schedule and only new positions in a symbol with no current open position take the updated schedule. Both describe the USDⓢ-M formula `notional × MMR − maintenance amount` and say the numeric maintenance amount is published on the maintenance-margin rules page.
+
+The “previous values” links on both announcements currently resolve/redirect to the generic old-maintenance-margin page for `BTC-USDT`, not a GOLD-specific page. The fetched page text contains no GOLD tier table. This is now a reproducible official-link failure, not merely a failed search. Do not copy BTC tier values or use the generic CFD XAUUSD margin example as a substitute: that is a different product (CFD, not NCCOGOLD2USD-USDT Perpetual).
+
+The 2026-08-03 updated TradFi FAQ explicitly lists GOLD(XAU) as 24/7, while warning that temporary suspensions may still occur. It says TradFi funding is settled every 4–8 hours and gives the generic positive-long-pays/negative-short-pays convention. Preserve the previously documented conflict with the separate Fee Schedule non-crypto clause that long/short funding values may differ for commodities. Therefore: use observed event timestamps; do not hardcode a 4h schedule or calculate directional funding cashflows from a single scalar rate until the exact contract settlement semantics are resolved.
+
+The FAQ also describes generic pre-close restrictions for instruments with weekly sessions, but GOLD(XAU) is explicitly 24/7. Do not schedule routine weekly close windows for GOLD. Exceptional suspension/closure periods may still occur; only apply close-window MMR uplift or trading restrictions when an actual timestamped GOLD suspension/session boundary is evidenced. The separate 2026-09-30 TradFi risk-control notice gives temporary leverage limits for new positions (including GOLD XAU) in affected periods, but it does not provide historical event timestamps or the MMR tier table. It must not be used as a permanent leverage setting.
+
+Additional negative finding: official generic CFD XAUUSD margin examples/tier values are explicitly CFD product data, denominated in USDx and with a different execution/margin model. They are not applicable to this USDⓢ-M Perpetual contract and must not enter replay.
+
+Remaining hard blockers: (1) numeric GOLD effective-dated MMR tiers and maintenance amounts; (2) direct contract/page identity evidence for contract_id 101773; (3) timestamped exceptional suspension history and dynamic leverage events; (4) contract-specific long/short funding settlement semantics. Authenticated `maintMarginRatio` remains intentionally uncalled and no API credentials were accessed. Liquidation remains NOT_SIMULATED.
+
+Official sources checked:
+- https://bingxservice.zendesk.com/hc/nl/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
+- https://bingxservice.zendesk.com/hc/nl/articles/16169874822543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-GOLD-XAU-in-Perpetual-Futures-2026-05-19
+- https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
+- https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
+- https://bingxservice.zendesk.com/hc/en-001/articles/17088838065807-CFD-Margin-Calculation
+
+
+### 2026-12-24: temporary TradFi risk controls and dual-price liquidation evidence
+
+BingX's 2026-09-30 TradFi risk-control notice documents time-dependent restrictions near session boundaries and dynamic maximum-leverage reductions for new positions. The notice says existing positions are unaffected, but its two GOLD(XAU) temporary-leverage tables conflict (200x in one table, 50x in another). This is unresolved publication inconsistency, not a usable numeric parameter. Do not hardcode either value or infer historical activation times.
+
+The current GOLD(XAU)-USDT trading page states that liquidation is triggered only when both Last Price and Mark Price reach the liquidation line. Existing Mark Price touch annotations in the replay are not a liquidation engine: they do not evaluate the combined trigger, tiered maintenance margin, remaining margin, or closing fees. A single-series touch must never be labelled liquidation.
+
+The public API reference lists `GET /openApi/swap/v1/maintMarginRatio`, but only documents a `tiers` array without a usable inner schema. No public numerical GOLD tier/maintenance-amount table was recovered. Do not call authenticated account endpoints or use credentials. Liquidation stays `NOT_SIMULATED` until effective-dated tier values, maintenance amounts, initial margin, close fees, position grandfathering, and the dual-price trigger are represented and tested.
+
+Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT ; https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
+
+
+### Risk-control notice interpretation correction — 2026-12-24
+
+Correction: BingX's 2026-09-30 notice lists 200x and 50x for two distinct temporary scenarios, not as conflicting values for one scenario. The 200x figure is in the pre-close restriction section; 50x is in the macroeconomic data/event section. Both apply only to new positions during affected periods; existing positions are unaffected. No historical activation timestamps are published. Model them as separate conditional event types and never as permanent leverage defaults.
+
+The 2026-03-02 notice names `XAUT(GOLD)USDT`, not `GOLD(XAU)`. Without a direct symbol/contract mapping, do not apply that 200x adjustment to `NCCOGOLD2USD-USDT` or contract_id 101773.
+
+The 2026-03-26/27 official notice specifically includes `GOLD(XAU)` in 24/7 trading support, subject to temporary closures/delays when external price feeds are unstable or during holidays.
+
+Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs ; https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
+
+
+### 2026-12-24 — public MMR table search result
+
+Multilingual public BingX help-center searches and the generic leverage/margin page yielded no numeric GOLD MMR tiers, notional breakpoints or maintenance amounts. The 2026 Jan/May notices publish formulas and grandfathering rules but no numeric table; previous-value links still fail to expose GOLD values. Generic “up to 500x” TradFi FAQ language is tier/position-size dependent and must not be used as a GOLD-wide setting. Third-party DeFiLlama snapshot has no max-leverage or MMR tier values and is not authoritative risk evidence. No parameter was imported into the model. Liquidation remains `NOT_SIMULATED`.
+
+Sources: https://bingx.com/support/articles/22260528334617 ; https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs ; https://defillama.com/rwa/perps/contract/bingx%3Anccogold2usd-usdt
+
+
+### Public trading-page visibility check — 2026-12-24
+
+The unauthenticated/indexed GOLD(XAU)-USDT page confirms the dual Last+Mark liquidation trigger but does not publish usable live contract parameters in its public page content: price/funding fields appear as placeholders and the leverage field may appear as 0X. Treat these as unavailable rendering/session values, never as numeric settings. No GOLD MMR tier thresholds, rates or maintenance amounts were recovered. Liquidation remains NOT_SIMULATED; do not use placeholder values or substitute generic CFD/crypto tiers.
+
+Source: https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT
+
+
+### Official MMR table access boundary — 2026-12-24
+
+BingX's official Perpetual Futures Margin Trading Terms article states that detailed leverage/margin and funding-history tables are available after logging in. The public `swap-trade-info?type=swap-maintenance-margin` page returns no static tier rows in its public response, and the May 19 GOLD(XAU) MMR notice's “previous values” link resolves to the BTC-USDT old-maintenance-margin route. Therefore no unauthenticated GOLD MMR archive was recovered. Do not scrape or call authenticated account endpoints and do not infer GOLD tiers from BTC. A user-visible current UI export could support a current snapshot only; historical tier versions remain separately required. Liquidation remains NOT_SIMULATED.
+
+Sources: https://bingx.com/en/support/articles/360045900114-perpetualfuturesbingxmargintradingterms ; https://bingx.com/en/tradeInfo/swap-trade-info?type=swap-maintenance-margin ; https://bingx.com/en/tradeInfo/perpetual/old-maintenance-margin-ratio/BTC-USDT
+
+
+## Historical trade evidence (research only)
+
+BingX documents a public USDⓢ-M Historical Trades endpoint (`GET /openApi/swap/v1/market/historicalTrades`) with `symbol` and current millisecond `timestamp` required, optional `fromId`/`limit` (max 1000), and a 1 request/second rate limit. Retention, cursor direction, and complete pagination guarantees are not documented. A plan-only probe script and manual-only one-request workflow are implemented; no live GOLD probe has run yet. See `planned_tasks/gold-scalper-historical-trades-research.md`; do not infer replay fills from trade prints alone.
+
+
+### 28-day LAST/MARK M1 research backfill
+
+`backfill-m1-pair-28d.mjs` composes the existing validated Last Price and Mark Price fetchers for a bounded maximum 28-day UTC minute range. It preserves the existing 300-bar pages, no-retry behavior, closed-minute checks, 1.5-second request spacing, immutable output, exact timestamp reconciliation and Last/Mark diagnostics. It performs public GET requests only and never writes to D1 or a database. The dedicated workflow is separately bounded to the 2026-11-26 09:16Z–2026-12-24 09:16Z sample, validates 40,320 exact rows per series, and stores an immutable Actions artifact. Mark candles remain reference prices, not executable fills or liquidity.
+
+
+### Public trade WebSocket probe
+
+`probe-trade-websocket.mjs` makes a short unauthenticated subscription to the public `NCCOGOLD2USD-USDT@trade` channel (5–30 seconds, default 15 seconds). It validates the trade ID, timestamp, price, quantity and buyer-maker flag, records a small immutable sample and summary, and never writes to D1 or places orders. A successful short subscription proves only that the public channel is reachable and emits the observed schema; it does not prove continuous capture or historical completeness.
+
+
+### GOLD contract quantity units (critical accounting invariant)
+
+For `NCCOGOLD2USD-USDT`, BingX's public `size` field is retained as `exchange_size` (current snapshot: `0.0001`). The order/trade/depth quantities are already expressed in the underlying contract coin units: the public `tradeMinQuantity` is `0.0006` coin, and live REST `price × qty` agrees with `quoteQty` to cent rounding. Therefore notional, fees and PnL use `price × quantity` with a quantity multiplier of `1.0`; do **not** multiply by `exchange_size` a second time. The migration `0006_normalize_coin_quantity_contract_size.sql` preserves the old raw value in `exchange_size` and normalizes `contract_size` to `1.0`. No real orders are placed by this Worker.

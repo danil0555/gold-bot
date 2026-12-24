@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./src/history-export.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
+const runtimeSourceFiles = [
+  "src/index.js", "src/bingx-client.js", "src/paper-store.js",
+  "src/shadow-engine.js", "src/historical-replay.js",
+  "src/holdout-report.js", "src/history-export.js"
+];
+const runtimeSources = await Promise.all(runtimeSourceFiles.map(path =>
+  readFile(new URL("./" + path, import.meta.url), "utf8")
+));
+assert.ok(
+  runtimeSources.every(source => !new RegExp("trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order", "i").test(source)),
+  "runtime source must not reference the legacy bot or real-order endpoints"
+);
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled, getPersistedRateLimitCooldown, getTableColumns } = mod;
 assert.equal(isPaperEngineEnabled({}), false, "paper engine is disabled when no explicit flag is configured");
 assert.equal(isPaperEngineEnabled({ GOLD_PAPER_ENGINE_ENABLED: "false" }), false);
@@ -86,16 +99,16 @@ assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
 const contractSpecs = parseContractSpecs({
-  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "0.0001",
   quantityPrecision: 4, pricePrecision: 2,
   makerFeeRate: "0.0002", takerFeeRate: "0.0005",
-  tradeMinQuantity: "0.0001", tradeMinUSDT: "2"
+  tradeMinQuantity: "0.0006", tradeMinUSDT: "2"
 }, now);
 assert.deepEqual(contractSpecs, {
-  symbol: "NCCOGOLD2USD-USDT", contract_size: 1,
+  symbol: "NCCOGOLD2USD-USDT", contract_size: 1, exchange_size: 0.0001,
   quantity_precision: 4, price_precision: 2,
   maker_fee_rate: 0.0002, taker_fee_rate: 0.0005,
-  min_quantity: 0.0001, min_notional_usdt: 2, collected_at: now
+  min_quantity: 0.0006, min_notional_usdt: 2, collected_at: now
 });
 assert.equal(parseContractSpecs({ symbol: "NCCOGOLD2USD-USDT", size: "1" }, now), null,
   "incomplete contract specifications must fail closed for paper execution");

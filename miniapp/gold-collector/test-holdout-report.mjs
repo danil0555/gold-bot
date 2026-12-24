@@ -90,7 +90,19 @@ function buildReport(dataset, holdoutStart) {
 const report = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory
 }, new Date(boundary).toISOString());
-assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v5");
+assert.equal(report.reportVersion, "gold-scalper-chronological-holdout-v8");
+assert.equal(report.executionReadiness.schemaVersion, 1);
+assert.equal(report.executionReadiness.signalResearch, "READY_WITHIN_VALIDATED_INPUT_COVERAGE");
+assert.equal(report.executionReadiness.quoteSnapshotReplay, "RESEARCH_ONLY_LIMITED");
+assert.equal(report.executionReadiness.financiallyFaithfulExecutionSimulation, "BLOCKED");
+assert.equal(report.executionReadiness.positionNotionalSemantics,
+  "EXPOSURE_CAP_NOT_INITIAL_MARGIN_OR_MAX_LOSS");
+assert.ok(report.executionReadiness.blockers.some(item => item.includes("Historical funding observations may be aligned")));
+assert.ok(report.executionReadiness.requiredBeforeFinanciallyFaithfulReplay.some(item =>
+  item.includes("maintenance-margin tiers")));
+assert.ok(report.executionReadiness.blockers.some(item => item.includes("historical contract trading-hours schedule")));
+assert.ok(report.executionReadiness.requiredBeforeFinanciallyFaithfulReplay.some(item =>
+  item.includes("dual-price Mark/Last liquidation trigger")));
 assert.equal(report.split.holdoutStartMs, boundary);
 assert.equal(report.split.developmentQuoteCount, 60);
 assert.equal(report.split.holdoutQuoteCount, 60);
@@ -145,6 +157,83 @@ assert.equal(decisionSplitReport.split.developmentQuoteCount, 60);
 assert.equal(decisionSplitReport.split.holdoutQuoteCount, 61);
 assert.equal(decisionSplitReport.holdout.dataRange.firstDecisionAt, boundary + 10);
 
+
+
+
+const markPriceEvidence = {
+  schema: "gold-scalper-mark-m1-backfill-candidate-v1",
+  symbol, interval: "1m", priceType: "MARK_PRICE",
+  generatedAt: boundary + 2 * 60 * 60_000,
+  range: { from: boundary - 60 * 60_000, to: boundary + 60 * 60_000, toExclusive: true },
+  source: { endpoint: "https://open-api.bingx.com/openApi/swap/v1/market/markPriceKlines" },
+  counts: { expected: 120, returned: 120, missing: 0 },
+  missingOpenTimes: [],
+  candles: Array.from({ length: 120 }, (_, i) => {
+    const open_time = boundary - 60 * 60_000 + i * 60_000;
+    return { open_time, close_time: open_time + 59_999,
+      open: 1005, high: 1006, low: 1004, close: 1005.5, volume: 0 };
+  })
+};
+
+const fundingEvidence = {
+  schema: "gold-scalper-funding-schedule-evidence-v2",
+  symbol,
+  capturedAt: boundary + 120_000,
+  requestedRange: { from: boundary - 60 * 60_000, to: boundary + 60 * 60_000, toExclusive: true },
+  funding: {
+    endpoint: "https://open-api.bingx.com/openApi/swap/v2/quote/fundingRate",
+    returned: 2,
+    records: [
+      { symbol, funding_time: boundary - 30 * 60_000, funding_rate: -0.00005, mark_price: 1000 },
+      { symbol, funding_time: boundary + 30 * 60_000, funding_rate: 0.0001, mark_price: 1001 }
+    ]
+  }
+};
+const fundingReport = buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence, markPriceEvidence
+}, boundary);
+assert.equal(fundingReport.fundingEvidence.returned, 2);
+assert.equal(fundingReport.fundingEvidence.cashflowStatus,
+  "OBSERVATIONS_ONLY_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS_UNCONFIRMED");
+assert.equal(fundingReport.development.fundingResearch.returnedEvents, 1);
+assert.equal(fundingReport.holdout.fundingResearch.returnedEvents, 1);
+assert.equal(fundingReport.markPriceEvidence.returned, 120);
+assert.equal(fundingReport.development.markPriceResearch.suppliedCandles, 60);
+assert.equal(fundingReport.holdout.markPriceResearch.suppliedCandles, 60);
+assert.equal(fundingReport.development.fundingResearch.cashflowStatus,
+  "BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS");
+assert.equal(fundingReport.holdout.fundingResearch.cashflowStatus,
+  "BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS");
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  fundingEvidence: { ...fundingEvidence, funding: { ...fundingEvidence.funding,
+    records: [...fundingEvidence.funding.records, fundingEvidence.funding.records[0]], returned: 3 } }
+}, boundary), /duplicate/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  fundingEvidence: { ...fundingEvidence, requestedRange: { ...fundingEvidence.requestedRange, to: boundary + 40 * 60_000 } }
+}, boundary), /does not cover the complete replay decision window/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence,
+    candles: markPriceEvidence.candles.map((row, index) => index === 0
+      ? { ...row, open_time: row.open_time - 60_000, close_time: row.close_time - 60_000 } : row) }
+}, boundary), /complete consecutive M1 series/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence, generatedAt: markPriceEvidence.range.to - 1 }
+}, boundary), /complete gap-free Mark Price M1 candidate/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory, fundingEvidence,
+  markPriceEvidence: { ...markPriceEvidence,
+    range: { ...markPriceEvidence.range, to: boundary + 30 * 60_000 },
+    counts: { expected: 90, returned: 90, missing: 0 },
+    candles: markPriceEvidence.candles.slice(0, 90) }
+}, boundary), /does not cover the complete replay decision window/);
+assert.throws(() => buildReport({
+  m1Candles, m5Candles, quotes, contractSpecsHistory,
+  fundingEvidence: { ...fundingEvidence, schema: "unknown" }
+}, boundary), /complete v2 GOLD evidence bundle/);
 
 const customAccountReport = buildReport({
   m1Candles, m5Candles, quotes, contractSpecsHistory,
@@ -513,7 +602,7 @@ try {
   const outputPath = join(tempDir, "report.json");
   const inputContent = JSON.stringify({
     m1Candles, m5Candles, quotes, contractSpecsHistory,
-    collectionRuns: runsForQuotes(quotes),
+    collectionRuns: runsForQuotes(quotes), fundingEvidence, markPriceEvidence,
     sourceCounts: sourceCountsFor({ m1Candles, m5Candles, quotes, contractSpecsHistory,
       collectionRuns: runsForQuotes(quotes) })
   });
@@ -544,7 +633,13 @@ try {
     m1Candles, m5Candles, quotes, contractSpecsHistory,
     collectionRuns: runsForQuotes(quotes)
   }));
-  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v5");
+  assert.equal(cliReport.reportVersion, "gold-scalper-chronological-holdout-v8");
+  assert.equal(cliReport.fundingEvidence.returned, 2);
+  assert.equal(cliReport.development.fundingResearch.returnedEvents, 1);
+  assert.equal(cliReport.holdout.fundingResearch.returnedEvents, 1);
+  assert.equal(cliReport.markPriceEvidence.returned, 120);
+  assert.equal(cliReport.development.markPriceResearch.suppliedCandles, 60);
+  assert.equal(cliReport.holdout.markPriceResearch.suppliedCandles, 60);
   assert.equal(cliReport.split.holdoutStartMs, boundary);
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));

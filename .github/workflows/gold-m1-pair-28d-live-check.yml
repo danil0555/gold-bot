@@ -1,0 +1,86 @@
+name: GOLD SCALPER 28-day LAST and MARK M1 research backfill
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-m1-pair-28d-once.trigger
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-public-fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated feature revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Validate pair builder offline
+        run: |
+          node --check miniapp/gold-collector/backfill-m1-pair-28d.mjs
+          node miniapp/gold-collector/test-backfill-m1-pair-28d.mjs
+          node --check miniapp/gold-collector/backfill-m1.mjs
+          node --check miniapp/gold-collector/backfill-mark-m1.mjs
+          node --check miniapp/gold-collector/diagnose-last-mark-m1.mjs
+      - name: Fetch 28 days of public LAST and MARK M1 candles
+        run: |
+          node miniapp/gold-collector/backfill-m1-pair-28d.mjs \
+            --from 1795684560000 \
+            --to 1798103760000 \
+            --output gold-last-mark-m1-pair-28d-20261224.json \
+            --fetch
+      - name: Independently validate exact grids, OHLCV and diagnostics
+        run: |
+          python3 - <<'PY'
+          import json, math, hashlib, os
+          p = "gold-last-mark-m1-pair-28d-20261224.json"
+          d = json.load(open(p, encoding="utf-8"))
+          start, end, step = 1795684560000, 1798103760000, 60000
+          expected = list(range(start, end, step))
+          assert len(expected) == 40320
+          assert d["schema"] == "gold-scalper-last-mark-m1-pair-candidate-v1"
+          assert d["symbol"] == "NCCOGOLD2USD-USDT" and d["interval"] == "1m"
+          assert d["range"] == {"from": start, "to": end, "toExclusive": True}
+          for key in ("last", "mark"):
+              c = d[key]["candles"]
+              times = [x["open_time"] for x in c]
+              assert times == expected, (key, len(times), times[:1], times[-1:])
+              assert d[key]["counts"]["expected"] == 40320
+              assert d[key]["counts"]["returned"] == 40320
+              assert d[key]["counts"]["missing"] == 0
+              assert d[key]["source"]["requestCount"] == 135
+              for x in c:
+                  assert all(math.isfinite(x[k]) for k in ("open", "high", "low", "close", "volume"))
+                  assert min(x["open"], x["high"], x["low"], x["close"]) > 0 and x["volume"] >= 0
+                  assert x["high"] >= max(x["open"], x["low"], x["close"])
+                  assert x["low"] <= min(x["open"], x["high"], x["close"])
+          q = d["diagnostics"]
+          assert q["counts"]["expected"] == 40320
+          assert q["counts"]["matched"] == 40320
+          assert q["counts"]["lastMissing"] == 0 and q["counts"]["markMissing"] == 0
+          assert d["sources"]["totalRequests"] == 270
+          digest = hashlib.sha256(open(p, "rb").read()).hexdigest()
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              print("# GOLD SCALPER 28-day LAST/MARK M1 research", file=f)
+              print("- UTC interval: 2026-11-26 09:16:00 to 2026-12-24 09:16:00 (exclusive)", file=f)
+              print("- Rows: 40,320 LAST + 40,320 MARK; missing: 0; requests: 270", file=f)
+              print(f"- Pair JSON SHA-256: `{digest}`", file=f)
+              print("- This is research data, not fills, liquidity, PnL or liquidation evidence.", file=f)
+          print(json.dumps({"counts":d["counts"],"requests":d["sources"]["totalRequests"],"sha256":digest},indent=2))
+          PY
+      - name: Preserve immutable 28-day research candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-last-mark-m1-pair-28d-20261224
+          path: gold-last-mark-m1-pair-28d-20261224.json
+          if-no-files-found: error
+          retention-days: 7

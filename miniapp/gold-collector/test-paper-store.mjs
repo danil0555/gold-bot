@@ -38,7 +38,7 @@ class D1SQLite {
 
 const sqlite = new DatabaseSync(":memory:");
 sqlite.exec("PRAGMA foreign_keys = ON");
-for (const name of ["0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql"]) {
+for (const name of ["0001_init.sql", "0002_quotes.sql", "0003_paper_ledger.sql", "0006_normalize_coin_quantity_contract_size.sql"]) {
   sqlite.exec(await readFile(new URL("./migrations/" + name, import.meta.url), "utf8"));
 }
 const d1 = new D1SQLite(sqlite);
@@ -61,7 +61,7 @@ const noSpecs = await recordPaperForecast(d1, forecast("f-no-specs", "LONG"));
 assert.equal(noSpecs.status, "NO_TRADE");
 assert.equal(noSpecs.status_reason, "CONTRACT_SPECS_UNAVAILABLE");
 
-sqlite.prepare("INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES ('NCCOGOLD2USD-USDT', 1, 4, 2, 0.0002, 0.0005, 0.0001, 2, 1000)").run();
+sqlite.prepare("INSERT INTO contract_specs (symbol, contract_size, exchange_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES ('NCCOGOLD2USD-USDT', 1, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2, 1000)").run();
 
 const first = await recordPaperForecast(d1, forecast("f-long", "LONG"));
 assert.equal(first.status, "PENDING_ENTRY");

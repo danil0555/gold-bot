@@ -1,0 +1,37 @@
+name: GOLD SCALPER public trade WebSocket probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-trade-websocket-probe-once.trigger
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-public-ws-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout selected feature branch revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Validate and run one short public subscription
+        run: |
+          node --check miniapp/gold-collector/probe-trade-websocket.mjs
+          node miniapp/gold-collector/probe-trade-websocket.mjs --duration-ms 15000 --output gold-trade-websocket-probe.json
+      - name: Preserve probe evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-trade-websocket-probe
+          path: gold-trade-websocket-probe.json
+          if-no-files-found: error
+          retention-days: 7

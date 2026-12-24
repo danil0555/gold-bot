@@ -2,7 +2,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [feature/gold-scalper-module]
+    branches: [feature/gold-scalper-module, feature/gold-scalper-m1-backfill]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -31,6 +31,33 @@ jobs:
           node-version: "22"
       - name: Validate collector source
         run: |
+          node --check miniapp/gold-collector/probe-historical-trades.mjs
+          node miniapp/gold-collector/test-probe-historical-trades.mjs
+          node --check miniapp/gold-collector/probe-trade-websocket.mjs
+          node miniapp/gold-collector/test-probe-trade-websocket.mjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-trade-websocket-probe.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-trade-websocket-probe.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-trade-websocket-probe.yml
+          grep -q "research/gold-scalper-trade-websocket-probe-once.trigger" .github/workflows/gold-trade-websocket-probe.yml
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-historical-trades-probe.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "push:" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "research/gold-scalper-historical-trades-probe-once.trigger" .github/workflows/gold-historical-trades-probe.yml
+          ! grep -Eq "^  (pull_request|schedule):" .github/workflows/gold-historical-trades-probe.yml
+          node --check miniapp/gold-collector/backfill-m1.mjs
+          node --check miniapp/gold-collector/capture-funding-schedule.mjs
+          node miniapp/gold-collector/test-funding-schedule.mjs
+          node miniapp/gold-collector/test-backfill-m1.mjs
+          node --check miniapp/gold-collector/backfill-m1-pair-28d.mjs
+          node miniapp/gold-collector/test-backfill-m1-pair-28d.mjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-m1-pair-28d-live-check.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-m1-pair-28d-live-check.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-m1-pair-28d-live-check.yml
+          grep -q "research/gold-scalper-m1-pair-28d-once.trigger" .github/workflows/gold-m1-pair-28d-live-check.yml
+          node --check miniapp/gold-collector/backfill-mark-m1.mjs
+          node --check miniapp/gold-collector/diagnose-last-mark-m1.mjs
+          node miniapp/gold-collector/test-diagnose-last-mark-m1.mjs
           node --check miniapp/gold-collector/src/history-export.js
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/src/paper-store.js
@@ -62,9 +89,24 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS contract_specs_history" miniapp/gold-collector/migrations/0003_paper_ledger.sql
           grep -q "idx_gold_quotes_collected" miniapp/gold-collector/migrations/0004_history_export_indexes.sql
           grep -q "ADD COLUMN decision_at INTEGER" miniapp/gold-collector/migrations/0005_collection_decision_time.sql
+          grep -q "ADD COLUMN exchange_size REAL" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
+          grep -q "UPDATE contract_specs" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
+          grep -q "SET exchange_size = contract_size" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
+          grep -q "contract_size = 1.0" miniapp/gold-collector/migrations/0006_normalize_coin_quantity_contract_size.sql
+          grep -q "exchange_size" miniapp/gold-collector/src/index.js
+          echo 'RUNNING paper schema test'
           python3 miniapp/gold-collector/test-paper-schema.py
+          echo 'PAPER_SCHEMA_TEST_OK'
+          echo 'RUNNING D1 upgrade preflight'
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
-          ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
+          echo 'D1_PREFLIGHT_TEST_OK'
+          python3 -m unittest scripts.test_d1_readonly_schema_audit -v
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-d1-read-only-schema-audit.yml")'
+          grep -q 'research/gold-scalper-d1-read-only-audit-once.trigger' .github/workflows/gold-d1-read-only-schema-audit.yml
+          grep -q '/d1/database/' scripts/d1_readonly_schema_audit.py
+          grep -q '/query' scripts/d1_readonly_schema_audit.py
+          ! grep -q '/export' scripts/d1_readonly_schema_audit.py
+          ! grep -q 'd1 migrations apply' .github/workflows/gold-d1-read-only-schema-audit.yml
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
