@@ -1,0 +1,34 @@
+# GOLD SCALPER — D1 rollout safety addendum
+
+Updated: 2026-12-24
+Repository: danil0555/gold-bot
+Branch: feature/gold-scalper-module
+
+## Verified state
+- The user-observed remote D1 schema has only migrations 0001 and 0002 applied.
+- The observed collection_runs table lacks contract_specs_seen and contract_specs_history_seen.
+- Current collector success inserts require both columns.
+- Migration 0003 adds those columns but also creates and seeds the paper ledger (100 USDT initial/balance, 10 USDT notional) and creates forecast/trade/event, contract metadata and engine journal tables.
+- Migration 0004 adds history-export indexes.
+- Migration 0005 adds decision_at, required by the export's decision-time basis.
+- Local test-paper-schema.py applies migrations 0001–0005 in order and validates schema/ledger constraints; this does not change remote D1.
+
+## Activation safety
+- The scheduled Worker invokes the virtual engine only when GOLD_PAPER_ENGINE_ENABLED is exactly the string true.
+- Checked-in Wrangler config pins GOLD_PAPER_ENGINE_ENABLED = false.
+- Collector CI checks both the exact-string gate and the false Wrangler default.
+- Migration and engine activation are now decoupled in code. Keep the engine off.
+- The deployment workflow applies every pending D1 migration and then deploys the Worker. It is a combined schema/deployment operation, not a harmless test rerun.
+- History export additionally requires the Worker secret GOLD_HISTORY_EXPORT_TOKEN; it has not been configured.
+
+## Latest verified Actions
+- Current HEAD before this addendum: d74c38dfa385f6e9232b3a906655984304d1913d.
+- Preview artifact run 51539467612: SUCCESS.
+- Worker deployment run 51539467602: SKIPPED.
+- Collector validation 51539438455, preview 51539438505, Mini App validation 51539438673 on e4c3806: all SUCCESS.
+- No remote migration, Worker deployment, token configuration, paper activation, Pages publication or exchange order.
+
+## Next implementation task
+Create and run a local migration-upgrade/preflight test that mirrors the observed 0001+0002 remote schema, applies 0003–0005 in sequence, and asserts: the two missing columns are added; decision_at and export indexes exist; paper account seed is present but no engine code is executed; collection-run inserts with and without explicit metadata counters behave as expected; and the Worker runtime flag remains false by default.
+
+Then continue code review of the history exporter/downloader. Actual remote migrations, Worker deployment and export-token setup remain blocked on separate explicit approval. The next performance evidence must come from an immutable export of actual D1 rows, not synthetic fixtures.
