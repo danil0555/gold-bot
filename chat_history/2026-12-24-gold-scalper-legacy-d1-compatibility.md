@@ -636,3 +636,19 @@ A source re-read caught an escaping error in the first decimal-string hardening 
 ### 2026-12-24 — decimal validation without floating-point coercion
 
 Static review found a precision defect in the newly added positive-decimal validator: converting exchange decimal strings to JavaScript `Number` can round valid values and reject extremely small/large decimal strings through underflow/overflow. Replaced that conversion with lexical positivity validation (`/[1-9]/`) after strict plain-decimal syntax validation; values remain strings end-to-end. Added regressions for zero-only decimals, a very small positive decimal, and a very large positive decimal. Feature commits: validator `19b1e0eb009dca39f02929157a1770dafab71612`; tests `1542945ca31f125124ef42f0b99a5b622fcd2307`. This is a static source review only: exact-head Node/Actions execution has not yet been observed. The manual Historical Trades workflow remains undispatched and no live API sample/artifact exists. PR #337 remains draft/open/unmerged; latest metadata reports mergeable true. No D1, Worker/Cron/Pages deployment, secrets, paper activation, production changes or exchange orders.
+
+
+### 2026-12-24 — decimal validator CI correction and verification
+
+The first exact-head run for decimal precision hardening exposed a stale test expectation, not a validator defect: the test passed `price: "NaN"` and expected `/positive/`, while strict decimal grammar correctly rejects it earlier with `decimal string`. Corrected the assertion in `test-probe-historical-trades.mjs`, commit `c21323623510f8b4802cd65ab53fd4886ce2a72f`.
+
+Exact HEAD `c21323623510f8b4802cd65ab53fd4886ce2a72f` verification observed:
+- GOLD shadow collector validation push run `51599833954` SUCCESS.
+- GOLD shadow collector validation PR run `51599841715` SUCCESS.
+- Mini App read-only API PR run `51599841685` SUCCESS.
+- Mini App prototype push run `51599833972` and PR run `51599841712` were still in progress at the last poll; do not mark the full three-workflow matrix green until both conclude.
+- Earlier HEAD `910271017d2c898df4407a2f94dd04bbc3de1fe7` prototype and API PR runs succeeded; collector validation failed solely on the stale `/positive/` assertion, now corrected.
+
+Cloudflare's GitHub App separately reported a failed `Workers Builds: gold-scalper-shadow-collector` check on `910271017d2c898df4407a2f94dd04bbc3de1fe7` (check run `159484487443`). This is not a GitHub Actions validation failure and does not establish a successful deployment; no Worker deployment is claimed. Need inspect the Cloudflare build failure reason before treating that integration check as resolved.
+
+The manual Historical Trades workflow remains undispatched and no live sample/artifact exists. PR #337 remains draft/open/unmerged. No D1 import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production change or exchange order.
