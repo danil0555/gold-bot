@@ -116,3 +116,5 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - The Worker correction still requires the guarded Collector redeployment. The static Mini App frontend is unchanged; no Pages publication is needed.
 - After deploy, user must opt in again from Telegram. Confirm D1 subscription before describing notifications as active.
 - Paper engine remains false; real orders disabled; no FadeHost/main changes.
+
+- Guarded deployment authorization: the user had explicitly approved deployment of the isolated GOLD Collector Worker and its one-minute Cron. This documentation commit carries the approved deploy marker so the corrected HMAC implementation is deployed; it does not change Pages, D1 schema, paper-engine setting, or production bot.
