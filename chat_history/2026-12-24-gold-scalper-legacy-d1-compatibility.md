@@ -574,3 +574,17 @@ The user explicitly authorized adding only `.github/workflows/gold-historical-tr
 Exact PR head `6d09f80d52302b822e506c7776ebb45b48cf58de` Actions completed: Mini App read-only API validation SUCCESS (run `51590671341`), Mini App prototype validation SUCCESS (run `51590671370`), GOLD shadow collector validation FAILURE (run `51590671238`). The failure was isolated to the Historical Trades test: `test-probe-historical-trades.mjs` rejected a valid decimal ID in its first fixture, at the decimal-ID check. No later collector/D1/deployment checks ran in that job. The source validator was made explicit using an ASCII digit-range check rather than a regex, in commit `e4741a1ddc19fc50d9f11eefb280fe539717db2c`. This is a feature-branch-only change. The new head's workflow run list had not yet populated at the time of this note; do not claim the fix passed until an exact-head run is observed.
 
 PR #337 remains Draft/open/unmerged. The main workflow file is present, so the user can now open the workflow and choose `feature/gold-scalper-m1-backfill`; however the live BingX request has NOT been made. The workflow, when manually dispatched, runs offline tests first, then exactly one public GET for `NCCOGOLD2USD-USDT`, max 20 rows, 10-second timeout, no retries or credentials, and uploads a seven-day artifact. No D1 writes/import/migration, Worker/Cron/Pages deployment, secret changes, paper-engine activation, production/FadeHost changes or exchange orders were performed.
+
+
+### Historical Trades probe CI green — 2026-12-24 (exact feature head)
+
+The user's authorization to continue is recorded. PR #337 is still OPEN, Draft, unmerged, mergeable; latest observed head at this check: `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72`. Exact-head Actions are now all SUCCESS:
+- Collector Validation run `51592519615` (run 839), including source tests, D1/schema preflight and manual deployment safety checks.
+- Mini App read-only API validation run `51592519630` (run 581).
+- Mini App prototype validation run `51592519645` (run 1581), Chromium and mobile WebKit passed; live deployed proxy smoke was SKIPPED, not tested.
+
+The earlier Collector Validation failure on head `6d09f80d52302b822e506c7776ebb45b48cf58de` was fixed by explicit ASCII-digit trade-ID validation in the probe. Latest feature file blob SHA for `probe-historical-trades.mjs`: `474be854a81747ff71257bdea23f4b8c6ab8b5f4`; test blob SHA: `41fe812f643b49507ecbf3df9c57ae1baaedce43`. Source/test review confirms: plan-only default; fixed symbol `NCCOGOLD2USD-USDT`; one public GET only when `--fetch`; CLI limit 1..20; 10s timeout; no retry; validates decimal ID, unique IDs, positive price/qty/quoteQty, Unix-ms timestamp and boolean `isBuyerMaker`; exclusive JSON output. These are one-snapshot observations, not complete history or executable fills.
+
+The manual workflow is verified ACTIVE on default branch `main` (workflow ID `466866144`, path `.github/workflows/gold-historical-trades-probe.yml`). It is still `workflow_dispatch` only and has no automatic trigger. No matching manual workflow run/artifact has been established in the current check; user has not reported dispatch. The UI workflow URL is https://github.com/danil0555/gold-bot/actions/workflows/gold-historical-trades-probe.yml. Select branch `feature/gold-scalper-m1-backfill`, then Run workflow. Do not claim a live BingX response until run + artifact are verified.
+
+No Mini App code, production, FadeHost, D1, Worker, Cron, Pages, secrets, paper engine, or exchange orders were changed/activated. PR remains Draft.
