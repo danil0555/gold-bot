@@ -1,10 +1,6 @@
 name: Cloudflare GOLD SCALPER Preview build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/cloudflare-preview-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,13 +12,14 @@ concurrency:
 
 jobs:
   build-preview:
+    name: Trigger and inspect only the GOLD SCALPER Preview
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Trigger and inspect only the GOLD SCALPER Preview
         env:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        timeout-minutes: 8
         shell: bash
         run: |
           set -euo pipefail
@@ -31,67 +28,77 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           auth=(-H "Authorization: Bearer ${CF_API_TOKEN}")
-          curl_api() { curl --connect-timeout 10 --max-time 30 -sS "$@"; }
-          code="$(curl_api -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" "${auth[@]}")"
+
+          code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/scripts.json" -w '%{http_code}' "$api/workers/scripts" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Worker list HTTP $code"; exit 1; }
           tag="$(jq -r '.result[] | select(.id=="gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
           [[ -n "$tag" && "$tag" != null ]] || { echo "::error::Worker missing"; exit 1; }
-          code="$(curl_api -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" "${auth[@]}")"
+
+          code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Preview list HTTP $code"; exit 1; }
           preview_id="$(jq -r '.result[] | select(.branch=="feature/gold-scalper-m1-backfill") | .preview_id' "$tmp/previews.json" | head -n1)"
           [[ -n "$preview_id" && "$preview_id" != null ]] || { echo "::error::Target Preview missing"; exit 1; }
-          code="$(curl_api -o "$tmp/config.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" "${auth[@]}")"
+
+          code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/config.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Preview config HTTP $code"; exit 1; }
           jq -e '.result.branch=="feature/gold-scalper-m1-backfill" and .result.settings.root_directory=="miniapp/gold-collector" and .result.settings.deploy_command=="npx wrangler preview"' "$tmp/config.json" >/dev/null || { echo "::error::Preview safety/config assertion failed"; exit 1; }
+
           echo "Verified isolated Preview settings; requesting Preview build (not Production)."
-          code="$(curl_api -o "$tmp/trigger.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" -X POST "${auth[@]}" -H "Content-Type: application/json" --data '{"branch":"feature/gold-scalper-m1-backfill"}')"
+          code="$(curl --connect-timeout 15 --max-time 90 -sS -o "$tmp/trigger.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" -X POST "${auth[@]}" -H "Content-Type: application/json" --data '{"branch":"feature/gold-scalper-m1-backfill"}')"
           [[ "$code" == "200" ]] || { echo "::error::Preview build request HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/trigger.json"; exit 1; }
-          echo "Preview build request accepted."
-          build_uuid="$(jq -r '.result.build_uuid // empty' "$tmp/trigger.json")"
-          [[ -n "$build_uuid" ]] || { echo "::error::Cloudflare accepted request but returned no build UUID"; jq -r '.errors[]?.message // empty' "$tmp/trigger.json"; exit 1; }
+          jq -e '.success==true and (.result.build_uuid|type=="string" and length>0)' "$tmp/trigger.json" >/dev/null || { echo "::error::Preview build API did not return a build UUID"; jq -r '.errors[]?.message // empty' "$tmp/trigger.json"; exit 1; }
+          build_uuid="$(jq -r '.result.build_uuid' "$tmp/trigger.json")"
           echo "Preview build UUID: $build_uuid"
+
+          finished=false
           for attempt in $(seq 1 36); do
-            code="$(curl_api -o "$tmp/build.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+            code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
             [[ "$code" == "200" ]] || { echo "::error::Build detail HTTP $code"; exit 1; }
-            status="$(jq -r '.result.status // empty' "$tmp/build.json")"
-            outcome="$(jq -r '.result.build_outcome // empty' "$tmp/build.json")"
-            if [[ -n "$build_uuid" ]]; then
-              echo "Preview build status: ${status:-unknown}"
-              echo "Preview build outcome: ${outcome:-unknown}"
-              case "${status,,}" in
-                stopped)
-                  if [[ "${outcome,,}" == "success" ]]; then
-                    echo "Preview build completed successfully."
-                    break
-                  fi
-                  echo "::error::Preview build stopped with outcome: ${outcome:-not returned}"
-                  jq -r '.result[] | select(.build_uuid=="'"${build_uuid}"'")' "$tmp/builds.json"
-                  exit 1
-                  ;;
-                queued|initializing|running)
-                  ;;
-                *)
-                  echo "::error::Unexpected Preview build status: ${status:-not returned}; outcome: ${outcome:-not returned}"
-                  exit 1
-                  ;;
-              esac
-              if [[ "$attempt" -eq 36 ]]; then echo "::error::Timed out waiting for Preview build"; exit 1; fi
-            else
-              echo "Waiting for build record ($attempt/36)"
-              if [[ "$attempt" -eq 36 ]]; then echo "::error::No build record appeared"; exit 1; fi
-            fi
-            sleep 10
+            status="$(jq -r '.result.status // "unknown"' "$tmp/detail.json")"
+            outcome="$(jq -r '.result.build_outcome // "unknown"' "$tmp/detail.json")"
+            echo "Build status: $status; outcome: $outcome (poll $attempt/36)"
+            case "${outcome,,}" in
+              success)
+                finished=true
+                break
+                ;;
+              fail|skipped|cancelled|terminated)
+                echo "::error::Preview build ended with outcome $outcome"
+                break
+                ;;
+            esac
+            if [[ "$attempt" -lt 36 ]]; then sleep 10; fi
           done
-          code="$(curl_api -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
-          if [[ "$code" == "200" ]]; then
-            jq -r '"Final build status: " + (.result.status // "not returned"), "Final outcome: " + (.result.build_outcome // "not returned"), "Preview URL: " + (.result.preview_url // "not returned")' "$tmp/detail.json"
-          else
-            echo "Build detail endpoint returned HTTP $code; list status above is authoritative."
+
+          code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+          [[ "$code" == "200" ]] || { echo "::error::Final build detail HTTP $code"; exit 1; }
+          final_status="$(jq -r '.result.status // "unknown"' "$tmp/detail.json")"
+          final_outcome="$(jq -r '.result.build_outcome // "unknown"' "$tmp/detail.json")"
+          preview_url="$(jq -r '.result.preview_url // empty' "$tmp/detail.json")"
+          echo "Final build status: $final_status"
+          echo "Final build outcome: $final_outcome"
+          echo "Preview URL: ${preview_url:-not returned}"
+
+          if [[ -n "$preview_url" ]]; then
+            http_code="$(curl --connect-timeout 15 --max-time 30 -sS -o "$tmp/preview-response.txt" -w '%{http_code}' "$preview_url" || true)"
+            echo "Preview HTTP probe: ${http_code:-request failed}"
           fi
-          code="$(curl_api -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
-          if [[ "$code" == "200" ]]; then
-            echo "---- Preview build log tail ----"
-            jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs.json" | tail -n 100
-          else
-            echo "Build logs unavailable through API: HTTP $code"
+
+          if [[ "$final_outcome" != "success" ]]; then
+            code="$(curl --connect-timeout 15 --max-time 45 -sS -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}" || true)"
+            if [[ "$code" == "200" ]]; then
+              echo "---- Preview build log tail ----"
+              jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs.json" | tail -n 100
+            else
+              echo "Build logs unavailable through API: HTTP ${code:-unknown}"
+            fi
+            exit 1
           fi
+
+          {
+            echo "# GOLD SCALPER Preview build"
+            echo "- Branch: feature/gold-scalper-m1-backfill"
+            echo "- Build UUID: $build_uuid"
+            echo "- Outcome: $final_outcome"
+            echo "- Preview URL: ${preview_url:-not returned}"
+          } >> "$GITHUB_STEP_SUMMARY"
