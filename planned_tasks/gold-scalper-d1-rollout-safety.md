@@ -332,3 +332,9 @@ The sample events are 4h apart, but this is an observed historical cadence only;
 - Historical fundingRate endpoint provides one rate per event, not separate long/short rates or realized cashflows. BingX's Fee Schedule says long/short funding values can differ for non-Crypto markets. Do not apply generic crypto sign convention to GOLD/nonCryptoCommodity until contract-specific side semantics or realized settlement evidence is obtained.
 - Collector Validation run 51567395976 SUCCESS on head abaf3f46632e516b0c195b901c1a76122a347f4c. API run 51567396002 pending and prototype 51567396039 in progress at last poll.
 - To collect live v2 metadata, manually rerun the active main workflow; no dispatch tool available. No database or production path is present.
+
+### Exact-head validation checkpoint for funding metadata v2 — 2026-12-24
+
+Collector Validation [51567533065](https://github.com/danil0555/gold-bot/actions/runs/51567533065) SUCCESS on exact PR head `bb8f95b33ba49d769134cf5b340fecc72cf9f492`. The updated source checks, funding/schedule/contract/premiumIndex regression tests, D1 schema/preflight and manual deployment safety checks all passed. Mini App prototype [51567533063](https://github.com/danil0555/gold-bot/actions/runs/51567533063) remained in progress during browser dependency installation; read-only API [51567533157](https://github.com/danil0555/gold-bot/actions/runs/51567533157) remained pending. These must not be reported as green until terminal statuses are checked.
+
+The manual workflow file on main is active (workflow ID 466709425) and pinned to checkout the isolated feature branch. Its v2 independent validator was updated only within the already-authorized same path; main commit 524e9819c34caa32d2e2d4c600e7515113e8ff03. No other main file was changed. A new live v2 capture has not yet been run; the earlier successful run 51566661575 is v1 and must not be described as containing current premiumIndex or contract metadata.
