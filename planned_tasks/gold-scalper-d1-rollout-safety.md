@@ -518,3 +518,13 @@ Official sources checked:
 - [ ] Implement/test dual-price liquidation trigger together with tiered maintenance margin, remaining margin and closing fees before any liquidation simulation.
 
 Do not infer liquidation from a Mark-only or Last-only touch. Existing replay Mark annotations are reference diagnostics only. Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingx.com/en/tradfi/perpetual/GOLD%28XAU%29-USDT ; https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
+
+
+### 2026-12-24 — correction to leverage evidence classification
+
+- [x] Correct interpretation of BingX 2026-09-30 risk-control notice: 200x is a pre-close temporary limit; 50x is a separate macroeconomic-event temporary limit. Both affect new positions only and lack historical activation timestamps. They are separate conditional event classes, not conflicting values for one scenario.
+- [x] Record that 2026-03-02 `XAUT(GOLD)USDT` leverage notice is not proven to identify `GOLD(XAU)` / contract_id 101773. Do not join by name similarity.
+- [x] Confirm 2026-03-26/27 notice explicitly includes `GOLD(XAU)` in 24/7 support, subject to temporary external-feed/holiday suspensions.
+- [ ] Obtain event timestamps and actual effective leverage/position limits from authoritative historical records before using conditional risk controls in replay.
+
+Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs ; https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
