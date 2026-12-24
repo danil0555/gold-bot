@@ -9,7 +9,7 @@ async function signedInitData(botToken, fields) {
     return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
   };
   const hex = bytes => [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
-  const secret = await hmac(enc.encode("WebAppData"), botToken);
+  const secret = await hmac(enc.encode(botToken), "WebAppData");
   const check = Object.entries(fields).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
   const hash = hex(await hmac(secret, check));
   const params = new URLSearchParams({...fields,hash});
