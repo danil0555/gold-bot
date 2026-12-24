@@ -588,3 +588,12 @@ The earlier Collector Validation failure on head `6d09f80d52302b822e506c7776ebb4
 The manual workflow is verified ACTIVE on default branch `main` (workflow ID `466866144`, path `.github/workflows/gold-historical-trades-probe.yml`). It is still `workflow_dispatch` only and has no automatic trigger. No matching manual workflow run/artifact has been established in the current check; user has not reported dispatch. The UI workflow URL is https://github.com/danil0555/gold-bot/actions/workflows/gold-historical-trades-probe.yml. Select branch `feature/gold-scalper-m1-backfill`, then Run workflow. Do not claim a live BingX response until run + artifact are verified.
 
 No Mini App code, production, FadeHost, D1, Worker, Cron, Pages, secrets, paper engine, or exchange orders were changed/activated. PR remains Draft.
+
+
+### Historical trade ID precision hardening — 2026-12-24
+
+A further code review found the validator converted any ID to String before checking digits. That would silently accept a JSON numeric ID even though the BingX response contract documents IDs as strings; large numeric IDs can lose integer precision during JSON parsing. The validator now requires `typeof id === "string"` before checking ASCII digits, and a regression test rejects numeric IDs. Feature-only commits: source `e8bd8c40698ea3788799fd7f859bd352ab674a7d`; test `6c077500d2b59b38715125bc4d4d35b07ef83041`. This is a conservative schema-validation hardening, not evidence about live API responses.
+
+The preceding code/test head `3af5c4fcfd7f5493f90ff82c819a0cedcfd95e72` had all three Actions green (Collector `51592519615`, read-only API `51592519630`, prototype `51592519645`). The newer ID-string hardening head `6c077500d2b59b38715125bc4d4d35b07ef83041` had no workflow runs returned at the last poll; exact-head CI remains pending/unverified. PR #337 remains Draft/open/unmerged.
+
+Manual Historical Trades workflow remains active on main, ID `466866144`, and workflow_dispatch-only. No run/artifact is verified. User must select `feature/gold-scalper-m1-backfill` and click Run workflow to make the one bounded public BingX GET. No Mini App, D1, Worker/Cron/Pages, secrets, production/FadeHost, paper engine, or exchange orders were changed/activated.
