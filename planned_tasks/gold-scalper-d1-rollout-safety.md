@@ -191,3 +191,8 @@ PR #337 remains Draft/unmerged. The bounded BingX `--fetch` path remains unexecu
 - Mini App read-only API [51552693854](https://github.com/danil0555/gold-bot/actions/runs/51552693854) SUCCESS.
 - Mini App prototype [51552693772](https://github.com/danil0555/gold-bot/actions/runs/51552693772) still running browser dependency installation at last check.
 - No live BingX fetch or D1 import is authorized/performed. Keep PR Draft until browser validation finishes and bounded target-symbol query is reviewed.
+
+
+## 2026-12-24 — bounded M1 backfill execution gate
+
+The user approved one 24-hour M1 history check: `1798017360000 <= open_time < 1798103760000` (UTC; 2026-12-23 09:16 to 2026-12-24 09:16, exclusive), exactly 1,440 expected slots. The current tool's closed-candle guard requires this one-minute safety lag. Code/test CI and browser checks passed, but the live proxy smoke step was skipped. A direct BingX request from the available execution runtime failed DNS resolution, so the fetch remains unexecuted and no market-data result exists. Resume only from a runtime with outbound BingX access; preserve sequential requests, at least 1.5 seconds between starts, no retries, and fail-stop on API errors. Do not import to D1 or change Worker/Cron/Pages, migrations, secrets, or paper-engine state without separate approval.
