@@ -5,6 +5,10 @@ on:
     branches: [feature/gold-scalper-m1-backfill]
     paths:
       - ".github/workflows/gold-m1-backfill-live-check.yml"
+  pull_request:
+    branches: [feature/gold-scalper-module]
+    paths:
+      - ".github/workflows/gold-m1-backfill-live-check.yml"
 
 permissions:
   contents: read
