@@ -22,7 +22,7 @@ jobs:
         uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
           node-version: "22"
-      - name: Fetch the user-approved fixed 24-hour M1 interval
+      - name: Fetch the user-approved fixed 7-day M1 interval
         run: |
           node miniapp/gold-collector/backfill-m1.mjs \
             --from 1797498960000 \
@@ -64,7 +64,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gold-m1-24h-20261224
-          path: gold-m1-24h-20261224.json
-          if-no-files-found: ignore
+          name: gold-m1-7d-20261224
+          path: gold-m1-7d-20261224.json
+          if-no-files-found: error
           retention-days: 7
