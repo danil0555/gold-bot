@@ -596,3 +596,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Read-only audit extended with recent forecast detail. At 22:00:47Z: six stored forecasts, all LONG/SIGNAL, scores 0.3338–0.5425. This short contiguous sample is not enough to validate signal quality or change thresholds.
 - The single enabled subscription was created after the latest forecast; outbox remained empty. At that audit snapshot, the 22:00Z candle boundary had not yet been collected (latest M1 open 21:58Z). Wait for the next Cron run and five-minute boundary to test the first eligible post-opt-in forecast.
 - Two successful Cron collection runs since signal-only Worker deployment, zero failures. No changes to the forecast model or trading controls.
+
+
+## 2026-12-25 first post-opt-in forecast
+- Follow-up audit #51674652610 found the first post-opt-in forecast at 22:00Z was SHORT / OBSERVATION / LOW_CONVICTION with score -0.2887. It correctly generated no Telegram alert under the SIGNAL-only gate.
+- Subscription remains enabled; outbox remains empty. No delivery/authentication failure is indicated. Wait for a later forecast to pass the quality and execution gates.
+- Collector: 3/3 successful runs since deployment, 0 failures; current research sample 1,954 collection runs, 1,242 M1 candles, 279 M5 candles, 840 quote snapshots and 7 forecasts.
