@@ -105,23 +105,27 @@ async function sendTelegram(token, chatId, message) {
 export async function deliverTelegramOutbox(db, token, now = Date.now(), limit = 20, send = sendTelegram) {
   if (!db || !token) return { attempted: 0, sent: 0, deferred: true };
   const rows = await db.prepare(
-    "SELECT outbox_id, telegram_user_id, chat_id, message_text, attempts FROM gold_telegram_outbox WHERE status IN ('PENDING', 'RETRY') AND next_attempt_at <= ? ORDER BY created_at LIMIT ?"
+    "SELECT outbox_id, telegram_user_id, chat_id, message_text, attempts FROM gold_telegram_outbox WHERE status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? ORDER BY created_at LIMIT ?"
   ).bind(now, Math.max(1, Math.min(50, Number(limit) || 20))).all();
   let sent = 0, attempted = 0;
   for (const row of rows?.results ?? []) {
     attempted++;
     const attempts = Number(row.attempts) + 1;
+    const claim = await db.prepare(
+      "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ?"
+    ).bind(attempts, now + 60_000, row.outbox_id, now).run();
+    if (!Number(claim?.meta?.changes ?? 0)) continue;
     try {
       await send(token, row.chat_id, row.message_text);
-      await db.prepare("UPDATE gold_telegram_outbox SET status = 'SENT', attempts = ?, sent_at = ?, last_error = NULL WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY')")
-        .bind(attempts, now, row.outbox_id).run();
+      await db.prepare("UPDATE gold_telegram_outbox SET status = 'SENT', sent_at = ?, last_error = NULL WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
+        .bind(now, row.outbox_id, attempts).run();
       sent++;
     } catch (error) {
       const permanent = error?.permanent === true || attempts >= MAX_ATTEMPTS;
       const delay = error?.retryAfter ? Math.min(3600, error.retryAfter) * 1000 : Math.min(3600_000, 15_000 * (2 ** Math.min(attempts - 1, 8)));
       const status = permanent ? "DEAD" : "RETRY";
-      await db.prepare("UPDATE gold_telegram_outbox SET status = ?, attempts = ?, next_attempt_at = ?, last_error = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY')")
-        .bind(status, attempts, now + delay, String(error?.message || "send_failed").slice(0, 120), row.outbox_id).run();
+      await db.prepare("UPDATE gold_telegram_outbox SET status = ?, next_attempt_at = ?, last_error = ? WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
+        .bind(status, now + delay, String(error?.message || "send_failed").slice(0, 120), row.outbox_id, attempts).run();
       if (error?.disableSubscription === true) {
         await db.prepare("UPDATE gold_telegram_subscriptions SET enabled = 0, updated_at = ? WHERE telegram_user_id = ?")
           .bind(now, row.telegram_user_id).run();
