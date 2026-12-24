@@ -96,7 +96,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
-          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_deploy, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798147563000"
+          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_deploy, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798149474000"
 
       - name: Summarize collector failure reasons (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
@@ -118,3 +118,5 @@ jobs:
 
 
 # 2026-12-25: harmless audit refresh after approved migration run; read-only only.
+
+# 2026-12-25: baseline refreshed to signal-only Worker deployment run #51674175890; all D1 queries remain read-only.
