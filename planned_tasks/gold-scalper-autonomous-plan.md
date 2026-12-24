@@ -384,3 +384,19 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The current GOLD module correctly has two distinct endpoints: `gold-api` for the existing read-only market proxy and `gold-paper-api` for the isolated collector. Updated `.github/workflows/miniapp-validation.yml` to assert both exact endpoint names and URLs instead of rejecting the collector endpoint.
 - Fix commit: `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b`. Exact-head follow-up: collector validation #51646593138 SUCCESS; read-only API validation #51646593176 SUCCESS; Mini App prototype validation #51646584524 still running its browser dependency setup; PR Mini App validation #51646593115 and static preview build #51646593235 also pending at checkpoint.
 - PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, paper-engine activation or real orders. Keep `GOLD_PAPER_ENGINE_ENABLED=false`.
+
+
+## 2026-12-24 — PR #339 latest-head validation complete
+
+- Latest documented head SHA `371674036931a66d2f090976c988e3744c04a175` has the full PR validation set green: Mini App prototype #51646694404 SUCCESS (Chromium, mobile WebKit, JS syntax and static/API/security checks); read-only API #51646694398 SUCCESS; GOLD collector #51646694560 SUCCESS; static preview build #51646694366 SUCCESS with publish skipped as expected for a Draft PR.
+- The prior exact-code commit `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b` also passed browser run #51646584524 and PR browser #51646593115, plus collector #51646593138, API #51646593176 and preview build #51646593235. Latest-head run #51646694404 confirms documentation-only commits did not break the browser build.
+- Migration audit: repository migration sequence is `0001_init.sql`, `0002_quotes.sql`, `0003_paper_ledger.sql`, `0004_telegram_alerts.sql`. Prior remote-state evidence says only 0001/0002 were applied. 0003 creates paper ledger tables and seeds a 100-USDT paper account (10-USDT position notional); the paper engine remains disabled by `GOLD_PAPER_ENGINE_ENABLED=false`, but applying 0003 still creates that schema/account row. 0004 adds server forecasts and Telegram subscription/outbox tables. Do not apply remotely until user explicitly approves this exact migration impact and current remote migration status is rechecked.
+- The guarded deploy workflow only operates on `research/telegram-mini-app` (after PR integration) and requires explicit manual dispatch confirmation or the protected approval marker, plus Cloudflare credentials and GitHub Environment secret `GOLD_TELEGRAM_BOT_TOKEN`. It applies all pending migrations then deploys the isolated collector with 1-minute Cron. No deployment, migration, Pages publication or secret change has occurred.
+- PR #339 remains Draft/open/unmerged. No FadeHost/main production changes, paper-engine activation or real exchange orders. Public Pages still show the previous static release until a separately approved Pages publication.
+
+### Activation decision still required
+1. User approval to merge PR #339 into `research/telegram-mini-app` (merge not performed).
+2. Separate user approval to apply pending D1 migrations 0003 and 0004; verify remote state immediately beforehand. Explain that 0003 seeds an unused paper account even while the engine is off.
+3. User configures `GOLD_TELEGRAM_BOT_TOKEN` directly in protected GitHub Environment; never paste it into chat.
+4. Separate approval to dispatch guarded Worker deploy and activate Cron; verify health, forecast endpoint and opt-in Telegram delivery. Keep paper engine and real orders disabled.
+5. Separate static Pages publication approval if user wants the new Mini App UI visible at the public URL.
