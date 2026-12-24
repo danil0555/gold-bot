@@ -194,7 +194,7 @@ export default {
       "Access-Control-Allow-Headers": "Accept, Content-Type",
       "Access-Control-Max-Age": "600"
     } });
-    if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
+    if (request.method !== "GET" && request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
     if (url.pathname === "/health") {
       return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-paper", symbol: SYMBOL, writes: "separate D1 research database only" });
     }
