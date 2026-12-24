@@ -71,3 +71,17 @@ Sources:
 - https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
 - https://bingxservice.zendesk.com/hc/fa/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13
 - https://bingxservice.zendesk.com/hc/de/articles/16169874822543-BingX-aktualisiert-die-Regeln-f%C3%BCr-die-Margin-Rate-zur-Aufrecherhaltung-f%C3%BCr-GOLD-XAU-bei-Perpetual-Futures-2026-05-19
+
+
+### Risk-control notice interpretation correction — 2026-12-24
+
+Correction to the preceding addendum: the two GOLD(XAU) temporary leverage values in BingX's 2026-09-30 TradFi risk-control notice are not contradictory values for the same event. They appear in separate sections with distinct triggers: 200x is listed for the pre-close restriction window; 50x is listed for major macroeconomic data releases/events. Both are temporary limits for affected periods and apply to newly opened positions; existing positions are explicitly unaffected. The notice does not provide historical activation timestamps or event-by-event duration. Preserve these as two distinct conditional rule classes, not as one ambiguous range and not as permanent leverage defaults. Actual trading-page parameters remain authoritative for a live event.
+
+A separate 2026-03-02 notice lists `XAUT(GOLD)USDT` for a 200x maximum-leverage adjustment. This is a different displayed instrument label from `GOLD(XAU)` and is not sufficient evidence to apply that adjustment to `NCCOGOLD2USD-USDT` / contract_id 101773. Keep the identity join unresolved; do not merge symbols by the shared word GOLD.
+
+The 2026-03-26/27 BingX notice specifically names `GOLD(XAU)` among products supporting 24/7 trading, while warning that unstable external price sources and holidays can still cause temporary closure or delayed opening. This supports the existing 24/7-with-exceptional-suspensions model, not an unconditional guarantee of continuous availability.
+
+Sources:
+- https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
+- https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs
+- https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
