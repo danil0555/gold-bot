@@ -32,15 +32,6 @@ jobs:
           test -n "$CF_D1_TOKEN" || { echo "::error::Missing CLOUDFLARE_D1_API_TOKEN in miniapp-worker-production environment"; exit 1; }
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in miniapp-worker-production environment"; exit 1; }
 
-      - name: Identify the account visible to the existing token (read-only)
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
-          workingDirectory: miniapp/gold-collector
-          command: whoami
-
       - name: List remote D1 migration status (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
