@@ -63,7 +63,7 @@ function annotateFundingObservations(trades, fundingEvents, lastDecisionAt) {
 }
 
 
-function validateMarkPriceCandles(rows) {
+export function validateMarkPriceCandles(rows) {
   if (!Array.isArray(rows)) throw new TypeError("markPriceCandles must be an array");
   const seen = new Set();
   return rows.map(row => {
