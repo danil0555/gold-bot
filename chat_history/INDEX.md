@@ -233,3 +233,6 @@ Official sources checked:
 
 
 - chat_history/2026-12-24-gold-scalper-contract-identity.md — official MMR table access boundary: BingX says detailed leverage/margin tables require login; public page has no static tier rows; GOLD “previous values” link redirects to BTC-USDT, so no public GOLD historical tier table is exposed.
+
+- `planned_tasks/gold-scalper-historical-trades-research.md` — public BingX historical-trades endpoint, unknown pagination/lookback semantics, and fail-closed validation plan.
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — 2026-12-24 public historical-trades endpoint research gate; no GOLD probe or collector yet.
