@@ -101,15 +101,10 @@ jobs:
               echo "No build records are currently listed for the target Preview."
             else
               failed_logs_fetched=0
-              while IFS=
-            fi
-          fi
-
-          echo "Read-only diagnostic completed. No settings or deployments were changed."
-\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
+              while IFS=$'\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
                 [[ -z "$build_uuid" ]] && continue
                 echo "Preview build: uuid=$build_uuid status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
-                code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+                code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer \${CF_API_TOKEN}")"
                 if [[ "$code" == "200" ]]; then
                   jq -r '.result.preview_url // empty | "Preview URL: " + .' "$tmp/build-detail.json"
                 else
@@ -118,7 +113,7 @@ jobs:
                 if [[ "$build_outcome" == "fail" && "$failed_logs_fetched" == "0" ]]; then
                   failed_logs_fetched=1
                   echo "Fetching logs for the newest failed Preview build (read-only)."
-                  code="$(curl -sS -o "$tmp/build-logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" -H "Authorization: Bearer ${CF_API_TOKEN}")"
+                  code="$(curl -sS -o "$tmp/build-logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" -H "Authorization: Bearer \${CF_API_TOKEN}")"
                   if [[ "$code" == "200" ]]; then
                     jq -r '.result.lines[]? | .[]? | select(type == "string")' "$tmp/build-logs.json" | tail -n 100
                   else
