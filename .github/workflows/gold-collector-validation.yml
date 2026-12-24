@@ -63,6 +63,7 @@ jobs:
           grep -q "idx_gold_quotes_collected" miniapp/gold-collector/migrations/0004_history_export_indexes.sql
           grep -q "ADD COLUMN decision_at INTEGER" miniapp/gold-collector/migrations/0005_collection_decision_time.sql
           python3 miniapp/gold-collector/test-paper-schema.py
+          python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
