@@ -61,3 +61,19 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Follow-up CI initially exposed a wrong expected `runQueryFrom` value in the new test (the implementation correctly subtracts the 50-second maximum run duration). Corrected the expected bound and all related SQL parameter assertions in test commit d1adeed094a8089c80cca296ecd0499e7c5babf1. Exact-head Collector Validation run 51541177780 was queued at the last check; wait for its result.
 
 - Corrected test commit `4c3f42b168a57aa0cd5160d98bd96c26c79c9729` passed Collector Validation run 51541288377 (all three jobs/steps successful, including source tests, D1 migration checks and deployment workflow safety checks). Worker Deployment run 51541288375 was SKIPPED. Mini App Validation run 51541288480 and preview artifact run 51541288393 were still in progress at the checkpoint.
+
+
+## 2026-12-24 verified checkpoint
+- Feature branch HEAD at documentation checkpoint: `f42f7f8181cc84aa4443171221e5c77177f37fc5`; latest code validation SHA: `4c3f42b168a57aa0cd5160d98bd96c26c79c9729`.
+- Collector Validation 51541288377: SUCCESS.
+- Mini App Validation 51541288480: SUCCESS.
+- Read-only Preview artifact build 51541288393: SUCCESS (artifact only; not published).
+- Worker Deployment 51541288375: SKIPPED.
+- The full 22-bar M1/M5 warm-up export correction is validated. The endpoint still requires the later D1 schema (metadata fields/tables and decision_at) and a configured export token; neither is present remotely per the latest user-provided schema state.
+- Actual immutable D1 export and chronological OOS replay remain outstanding. Do not represent synthetic fixtures or CI success as market-performance evidence.
+
+## Next safe task
+1. Use the existing SELECT-only D1 export guide to obtain raw M1/M5 candle and quote rows from the currently available schema, without changing D1.
+2. Run the existing data-quality diagnostics on that actual export. Clearly mark run-level decision-time provenance, contract metadata, and full replay as unavailable under the old schema; do not infer them.
+3. Keep the full history-export endpoint blocked until the user separately approves the migration/deployment/token prerequisites. Migration 0003 is coupled to paper-ledger schema/seed, so it is not a harmless hotfix.
+4. Keep paper engine disabled, real orders disabled, and production untouched.
