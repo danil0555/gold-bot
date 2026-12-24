@@ -48,7 +48,8 @@ export function validateTrades(rows) {
   const seen = new Set();
   const normalized = rows.map((row, i) => {
     if (!row || typeof row !== "object" || Array.isArray(row)) throw new TypeError("trade row " + i + " must be an object");
-    const id = String(row.id ?? "");
+    if (typeof row.id !== "string") throw new TypeError("trade id must be a decimal integer string");
+    const id = row.id;
     if (id.length === 0 || [...id].some(ch => ch < "0" || ch > "9")) throw new TypeError("trade id must be a decimal integer string");
     if (seen.has(id)) throw new TypeError("duplicate trade id: " + id);
     seen.add(id);
