@@ -56,7 +56,7 @@ jobs:
               if [[ "$code" == "200" ]]; then
                 echo "---- Last successful Preview build log tail ----"
                 jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs-$label.json" | tail -n 80
-                preview_url="$(jq -r '.lines[]?[1] // empty | select(startswith("Preview URL: ")) | sub("Preview URL: "; "")' "$tmp/logs-$label.json" | tail -n1)"
+                preview_url="$(jq -r '(.result.lines // .lines // [])[]?[1] // empty | select(startswith("Preview URL: ")) | sub("Preview URL: "; "")' "$tmp/logs-$label.json" | tail -n1)"
                 if [[ -n "$preview_url" ]]; then
                   echo "Checking public /health endpoint:"
                   code="$(curl_api -o "$tmp/health.json" -w '%{http_code}' "$preview_url/health")"
