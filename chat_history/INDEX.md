@@ -218,3 +218,6 @@ Official sources checked:
 - https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs
 - https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
 - https://bingxservice.zendesk.com/hc/en-001/articles/17088838065807-CFD-Margin-Calculation
+
+
+- `chat_history/2026-12-24-gold-scalper-contract-identity.md` — additional official risk-control audit: Sep 30 TradFi notice has conflicting GOLD(XAU) temporary leverage values (200x vs 50x), applies to new positions only, and provides no historical activation times; current GOLD trading page confirms dual Last+Mark liquidation trigger; numerical MMR tiers remain unavailable. Related README and rollout safety plan updated.
