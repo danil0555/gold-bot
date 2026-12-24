@@ -100,8 +100,7 @@ jobs:
             if [[ "$count" == "0" ]]; then
               echo "No build records are currently listed for the target Preview."
             else
-              while IFS=
-\\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
+              while IFS=$'\t' read -r build_uuid build_status build_outcome build_branch commit_hash created_on; do
                 [[ -z "$build_uuid" ]] && continue
                 echo "Preview build: status=$build_status outcome=$build_outcome branch=$build_branch commit=$commit_hash created=$created_on"
                 code="$(curl -sS -o "$tmp/build-detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" -H "Authorization: Bearer ${CF_API_TOKEN}")"
