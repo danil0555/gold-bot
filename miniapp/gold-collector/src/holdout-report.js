@@ -504,7 +504,11 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       throw new RangeError(windowName + " window has insufficient fresh contract metadata coverage");
     }
   }
-  const allDecisionTimes = [...developmentQuotes, ...holdoutQuotes].map(row => row.decision_at);\n  const fundingEvidence = validateFundingEvidence(dataset.fundingEvidence, Math.min(...allDecisionTimes), Math.max(...allDecisionTimes));\n  const developmentFunding = fundingEvidence.records.filter(row => row.funding_time < boundary);\n  const holdoutFunding = fundingEvidence.records.filter(row => row.funding_time >= boundary);\n  const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
+  const allDecisionTimes = [...developmentQuotes, ...holdoutQuotes].map(row => row.decision_at);
+  const fundingEvidence = validateFundingEvidence(dataset.fundingEvidence, Math.min(...allDecisionTimes), Math.max(...allDecisionTimes));
+  const developmentFunding = fundingEvidence.records.filter(row => row.funding_time < boundary);
+  const holdoutFunding = fundingEvidence.records.filter(row => row.funding_time >= boundary);
+  const initialBalanceUsdt = dataset.initialBalanceUsdt ?? 100;
   const positionNotionalUsdt = dataset.positionNotionalUsdt ?? 10;
   const replayInputs = {
     m1Candles: dataset.m1Candles,
