@@ -292,3 +292,11 @@ Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini A
 - Earlier user-run D1 SQL had already found M1/M5 rows, no continuity gaps or duplicate candle keys, and seven complete M5 windows with no M1 aggregation mismatches.
 - Quote analysis found three approximately 120-second gaps, each containing two collection runs and one `bingx_code_100410` error.
 - Do not assume the D1 is empty. Refresh current counts and export immutable raw CSVs; current availability and replay fixture readiness are not reverified in this session. Row-to-run attribution is still unavailable.
+
+
+## Settled funding identity hardening — 2026-12-24
+- PR #337 now requires every historical settled funding row to carry the exact GOLD symbol; missing or mismatched symbols fail closed. Regression tests cover both cases.
+- Source/test commits: `12e3575ab4cdef0dec8a4366e3f4fb991d839788`, `3a1ce9c0aca51b1f64c62352d9418bf54650c796`, final fixture correction `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`.
+- Exact-head collector and read-only API checks passed; Mini App browser validation was still running at last check. PR #337 remains Draft/open/unmerged.
+- Next: verify exact-head Chromium/mobile WebKit CI; then manually capture bounded funding/schedule evidence only through an authorized workflow dispatch. Do not infer LONG/SHORT cashflows from a single fundingRate or historical sessions from the current rolling schedule.
+- No D1 writes/migrations, Worker/Cron/Pages deployment, paper engine, production changes or real orders.
