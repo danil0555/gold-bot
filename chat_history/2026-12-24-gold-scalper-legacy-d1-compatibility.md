@@ -554,3 +554,14 @@ Next validation must be a narrowly bounded, public, read-only probe for the exac
 Sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md (Historical Trades §10, Recent Trades §3); https://developers.bingx.com/.
 
 No network probe, D1 write/import/migration, Worker/Cron/Pages deployment, secret change, paper-engine activation, production change or exchange order was performed in this research step. The current Mini App remains unchanged.
+
+
+### Historical Trades probe implementation (2026-12-24)
+
+Added `miniapp/gold-collector/probe-historical-trades.mjs` and mocked tests. Default mode is plan-only; `--fetch` makes exactly one public GET to `/openApi/swap/v1/market/historicalTrades` for `NCCOGOLD2USD-USDT`. Request limit is hard-capped at 20; timeout 10s; no retries, no credentials, no parallel requests. Validates API envelope, nonempty array, decimal string IDs, unique IDs, positive numeric price/qty/quoteQty, millisecond timestamps, and boolean `isBuyerMaker`. Reports observed ID/time ordering but does not assume which direction is canonical. Creates output exclusively (`wx`).
+
+Added `.github/workflows/gold-historical-trades-probe.yml`, `workflow_dispatch` only, no push/schedule trigger. It runs offline tests before making one bounded request and uploads the evidence artifact for seven days. The existing Collector Validation workflow now runs the mocked tests and checks that the new workflow is manual-only. This workflow has not yet been dispatched: no live GOLD trades have been retrieved. A successful artifact would confirm endpoint acceptance and a small current sample only, not historical coverage or pagination semantics.
+
+Commits: probe `45fff92421b8fb49edf9a1e7633a35b2fbfcbd89`; tests `cdd2685ec6453d9e312bcde35997706055dac097`; manual workflow `55a11cd462ae3f33ddac70673c01197567ec0188`; output newline fix `900c1fd1594eedd55e5b099d9422e4691ab0b4e5`; validation integration `9fd06c3b98f995c32ecf3506cf8230d7b2cc8f5f`.
+
+No D1/Worker/Cron/Pages/main/FadeHost changes, no secrets, no paper engine, and no exchange orders.
