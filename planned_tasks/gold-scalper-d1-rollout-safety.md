@@ -49,3 +49,11 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Added CLI regression coverage asserting a second run exits with EEXIST and leaves the original report bytes unchanged.
 - Runner commit c0f9a707d7dce26e69b533f020a68d6ed56c95c3; test commit 6042a2323123a7f93b1dd8e025ffa0c7fecd6b20; README commit 8497dd5a4664482cf77774d39a80208b8fa77414.
 - Exact-head Actions were not returned by the commit-run lookup at the time of this note; do not claim validation until a run result is observed.
+
+
+## Correct full holdout warm-up export — 2026-12-24
+- Found a mismatch: the holdout validator requires 22 continuous closed M1 and M5 candles at the split, but the history exporter originally fetched only about one M1 and one M5 interval before the collection-run lookback start (roughly 3/7 minutes before requested start).
+- Updated `src/history-export.js` to fetch 22 closed M1 bars and 22 closed M5 bars before `runFrom`, retaining the existing decision-time and collected-before-range-end filters.
+- Expanded `test.mjs` with exact lower-bound assertions for M1/M5 count and page queries; changed the fixture range so it can assert full 22-bar lookback rather than clipping at epoch zero.
+- Commits: exporter bc9ede65ec48ccadc5d6ff09911d0ec4fe84ece3; test 06fafe21af50ceb6f4f9731e667fd8f4b758e303; README 09b4b404fd3d03fdbe5869acd39c1ee3b367c5ba.
+- At checkpoint: preview for exporter commit succeeded (run 51541001298); Collector Validation for test commit 51541035331 was queued; Mini App Validation 51541035322 queued; preview 51541035383 pending; Worker deployment 51541035308 skipped. Await exact-head CI before claiming test success.
