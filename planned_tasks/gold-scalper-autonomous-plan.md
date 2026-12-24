@@ -492,3 +492,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Read-only audit workflow now uses this dedicated token for `wrangler whoami`, `d1 migrations list --remote`, and schema SELECT. Commit: `f6427022acc5e5724d5ea3f335c2a679ca08d682`.
 - Run #51665837898 is queued: https://github.com/danil0555/gold-bot/actions/runs/51665837898.
 - Next: inspect run. Do not retry deployment or apply migrations until the read-only run proves the credential works and confirms expected pending migrations. Keep paper engine and real orders disabled; no Worker/Cron deployment until the separately approved guarded workflow is deliberately dispatched.
+
+
+## 2026-12-25 deployment checkpoint — migrations applied, Worker still blocked
+- Manual guarded run #51667726466 applied remote migrations `0003_contract_specs.sql` and `0004_telegram_alerts.sql` successfully. Do not rerun these blindly; verify migration state first.
+- Worker deploy failed during upload of `GOLD_TELEGRAM_BOT_TOKEN` to the Worker secrets API with Cloudflare `No access to the specified resource`. The D1 credential is verified working; the remaining issue is the existing Worker deployment token's access to the target Worker/account resource. Health step skipped; no Cron activation or Telegram notifications confirmed.
+- Worker config remains isolated (`gold-scalper-shadow-collector`, D1 binding `GOLD_RESEARCH_DB`, one-minute Cron declaration) and `GOLD_PAPER_ENGINE_ENABLED=false`.
+- Next: read-only verify migration ledger; diagnose least-privilege Workers Scripts/Secrets permissions and token resource scope; avoid asking user to recreate D1 token or expose secrets. No paper engine or real orders.
