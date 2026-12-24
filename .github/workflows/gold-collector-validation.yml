@@ -38,6 +38,8 @@ jobs:
           node --check miniapp/gold-collector/src/historical-replay.js
           node --check miniapp/gold-collector/src/holdout-report.js
           node --check miniapp/gold-collector/run-historical-holdout.mjs
+          node --check miniapp/gold-collector/download-history-export.mjs
+          node miniapp/gold-collector/test-history-export-downloader.mjs
           node miniapp/gold-collector/test-holdout-report.mjs
           node miniapp/gold-collector/test.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
@@ -58,6 +60,8 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
           grep -q "CREATE TABLE IF NOT EXISTS paper_engine_runs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
           grep -q "CREATE TABLE IF NOT EXISTS contract_specs_history" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "idx_gold_quotes_collected" miniapp/gold-collector/migrations/0004_history_export_indexes.sql
+          grep -q "ADD COLUMN decision_at INTEGER" miniapp/gold-collector/migrations/0005_collection_decision_time.sql
           python3 miniapp/gold-collector/test-paper-schema.py
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
