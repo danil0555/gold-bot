@@ -196,7 +196,7 @@ export default {
     } });
     if (request.method !== "GET" && request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
     if (url.pathname === "/health") {
-      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-paper", symbol: SYMBOL, writes: "separate D1 research database only" });
+      return response({ service: "gold-scalper-shadow-collector", mode: "scheduled-read-only-forecast", symbol: SYMBOL, paper_engine_enabled: env.GOLD_PAPER_ENGINE_ENABLED === "true", telegram_delivery_configured: Boolean(env.GOLD_TELEGRAM_BOT_TOKEN), writes: "separate D1 research database only" });
     }
 
     if (url.pathname === "/api/telegram/subscribe" || url.pathname === "/api/telegram/unsubscribe") {
@@ -219,6 +219,19 @@ export default {
         return response({ ok: true, ...result });
       } catch {
         return response({ error: "telegram_subscription_unavailable" }, 503);
+      }
+    }
+    if (url.pathname === "/api/forecasts") {
+      if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
+      if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
+      try {
+        const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 30));
+        const result = await env.GOLD_RESEARCH_DB.prepare(
+          "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts ORDER BY created_at DESC LIMIT ?"
+        ).bind(limit).all();
+        return response({ symbol: SYMBOL, items: result?.results ?? [] });
+      } catch {
+        return response({ error: "forecast_history_unavailable" }, 503);
       }
     }
     if (url.pathname === "/api/paper/state") {
