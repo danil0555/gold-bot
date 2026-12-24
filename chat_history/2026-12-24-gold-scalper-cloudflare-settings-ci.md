@@ -54,3 +54,19 @@ Latest PR #337 head `b1ff7940719bdbf5af70f770b671e53a3ab79a08` has all three Act
 - Mini App prototype run `51609454643` SUCCESS; Chromium and mobile WebKit passed, static/API/security checks passed; deployed-proxy live smoke was SKIPPED.
 
 Run `51609454643` confirms exact PR head SHA `b1ff7940719bdbf5af70f770b671e53a3ab79a08`. PR #337 remains Draft, open, unmerged; mergeable=true, mergeable_state=unstable. Green CI does not mean Worker deployment or Telegram Mini App live update. No Worker/Cron/D1/Pages deployment or mutation occurred.
+
+
+## Follow-up: isolated Preview block added and exact-head CI green
+
+User explicitly authorized adding the Preview config and running Cloudflare Preview. On 2026-12-24, feature branch `feature/gold-scalper-m1-backfill` was updated only at `miniapp/gold-collector/wrangler.toml` with an empty `[previews]` block and a comment documenting isolation. Commit: `a0ac2309bb8ab3d8290b17577e877a4127cdafa3`; file blob SHA: `3474988e12cc2a5b81149572705e0059db48511a`.
+
+The Preview block is intentionally empty: no production D1 binding, Cron configuration, or paper-engine activation was added to Preview. The existing top-level Worker configuration remains unchanged. This config change is on the feature branch only; no Cloudflare dashboard Save/Retry was clicked.
+
+Exact PR head is `a0ac2309bb8ab3d8290b17577e877a4127cdafa3`. All GitHub validation workflows completed SUCCESS:
+- GOLD shadow collector validation: run `51610304424` SUCCESS (also duplicate run `51610294222` SUCCESS).
+- Mini App read-only API validation: run `51610304254` SUCCESS.
+- Mini App prototype validation: run `51610304275` SUCCESS (also duplicate run `51610294273` SUCCESS).
+
+PR #337 remains open, Draft, unmerged; mergeable=true, mergeable_state=unstable. Green GitHub Actions prove repository validation only. They do NOT prove Cloudflare Preview deployment succeeded. No Cloudflare deployment result is accessible in the connected tools at this checkpoint; the user must inspect the Cloudflare deployment/build result or provide its log/screenshot. No Production Worker, Cron, D1, Pages, or Telegram Mini App publication was performed. No D1 migrations/data writes, paper activation, or exchange orders occurred.
+
+Next: verify Cloudflare Preview result specifically for this feature branch/commit. If Cloudflare still fails, inspect the full Preview build log and correct only the demonstrated issue; do not touch production settings or expose production D1 to Preview.
