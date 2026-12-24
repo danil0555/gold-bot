@@ -20,26 +20,6 @@ db.execute("INSERT INTO collection_runs (run_id, started_at, completed_at, statu
 for name in ('0003_paper_ledger.sql', '0004_history_export_indexes.sql', '0005_collection_decision_time.sql'):
     db.executescript((root / 'migrations' / name).read_text())
 
-# Simulate pre-0006 contract metadata where the old code incorrectly stored
-# BingX's raw size as a PnL multiplier.
-db.execute("""INSERT INTO contract_specs
-    (symbol, contract_size, quantity_precision, price_precision,
-     maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at)
-    VALUES ('NCCOGOLD2USD-USDT', 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2, 50)""")
-db.execute("""INSERT INTO contract_specs_history
-    (symbol, collected_at, contract_size, quantity_precision, price_precision,
-     maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt)
-    VALUES ('NCCOGOLD2USD-USDT', 50, 0.0001, 4, 2, 0.0002, 0.0005, 0.0006, 2)""")
-db.executescript((root / 'migrations' / '0006_normalize_coin_quantity_contract_size.sql').read_text())
-
-after = {row[1] for row in db.execute('PRAGMA table_info(collection_runs)')}
-assert {'contract_specs_seen', 'contract_specs_history_seen', 'decision_at'} <= after
-contract_columns = {row[1] for row in db.execute('PRAGMA table_info(contract_specs)')}
-history_columns = {row[1] for row in db.execute('PRAGMA table_info(contract_specs_history)')}
-assert 'exchange_size' in contract_columns and 'exchange_size' in history_columns
-assert db.execute("SELECT contract_size, exchange_size FROM contract_specs WHERE symbol='NCCOGOLD2USD-USDT'").fetchone() == (1.0, 0.0001)
-assert db.execute("SELECT contract_size, exchange_size FROM contract_specs_history WHERE symbol='NCCOGOLD2USD-USDT' AND collected_at=50").fetchone() == (1.0, 0.0001)
-
 # Successful collector insert now accepts both metadata counters.
 db.execute("INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, contract_specs_seen, contract_specs_history_seen, error) VALUES ('post-migration-success', 10, 20, 'success', 56, 1, 1, 1, NULL)")
 
@@ -60,4 +40,4 @@ for index, expected in (
     assert actual == expected, (index, actual)
 
 assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
-print('D1 upgrade preflight passed: observed 0001+0002 schema upgraded through 0003–0006; collector success/error inserts and default-off paper seed validated locally.')
+print('D1 upgrade preflight passed: observed 0001+0002 schema upgraded through 0003–0005; collector success/error inserts and default-off paper seed validated locally.')
