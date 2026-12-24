@@ -768,3 +768,14 @@ Exact-head validations on `879ccb07b8c97fccbd34b31e93f83799386b803d`:
 - Cloudflare Workers Builds check SUCCESS as Preview, build UUID `ab6eefc9-5817-4955-b2da-792762519f29`; no Production deployment.
 
 The separate 2.5-hour public GOLD+BTC microstructure capture [51633817290](https://github.com/danil0555/gold-bot/actions/runs/51633817290) is still in progress; no final artifact/report exists yet. The initial 5-minute probe's `minute_candles` table was empty despite the channel subscription acknowledgement; the longer capture is expected to determine whether this was simply insufficient boundary coverage or a feed/parser issue. Do not claim kline persistence until its artifact is validated.
+
+
+## 2026-12-24 — read-only D1 schema audit prepared; waiting for D1 Read credential
+
+- Added `scripts/d1_readonly_schema_audit.py` and unit tests. The script uses a single fixed `SELECT name,type,sql FROM sqlite_master` against the known research database UUID `8f2c116c-6342-4e90-b34f-70d162207d00`.
+- Added workflow `.github/workflows/gold-d1-read-only-schema-audit.yml`, restricted to the feature branch and a one-time sentinel file. It expects GitHub Actions secret `CLOUDFLARE_D1_READ_TOKEN`; it does not run until that secret and the sentinel are provided.
+- The script calls only the D1 `/query` endpoint; it does not use `/export`, `/raw`, import, migrations, database management, or Worker deployment. It verifies API `rows_written=0`, never prints the token, and uploads a bounded schema artifact. No remote query has been run yet.
+- Cloudflare's current API docs explicitly accept `D1 Read` for the `/query` endpoint. The database export endpoint requires `D1 Write`, so it is intentionally excluded. Sources: https://developers.cloudflare.com/api/d1/methods/query/ and https://developers.cloudflare.com/d1/observability/debug-d1/
+- Unit tests passed in GOLD collector validation [51639718556](https://github.com/danil0555/gold-bot/actions/runs/51639718556): mocked SELECT-only response accepted, any nonzero rows_written rejected. Added workflow YAML and static endpoint/safety checks.
+- Next user action: create a separate user-owned token scoped to this account with only Account `D1 Read` (no D1 Write), then add its secret value in GitHub Actions as `CLOUDFLARE_D1_READ_TOKEN`. Do not replace the existing Preview token. After confirmation, trigger the one-time schema inventory; only then design bounded candle/quote row exports from observed schema.
+- PR #337 remains Draft/open/unmerged. No D1 remote writes/migrations, Preview binding changes, Worker deploy, Production deploy, paper-engine activation, or exchange orders.

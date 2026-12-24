@@ -569,3 +569,10 @@ No numerical parameters were added. Liquidation remains NOT_SIMULATED. Sources: 
 - Exact-head tests all passed on `cb784a2ded0602b39f849fcf4fa8785bc0ecc451`: Collector [51638329190](https://github.com/danil0555/gold-bot/actions/runs/51638329190), read-only API [51638329057](https://github.com/danil0555/gold-bot/actions/runs/51638329057), Mini App prototype [51638329133](https://github.com/danil0555/gold-bot/actions/runs/51638329133). Cloudflare Preview build UUID `58c0aacc-8191-4e3e-a775-7ed99e2e54ab` also SUCCESS.
 - These tests use local SQLite fixtures; they do not prove the actual remote D1 schema or rows. Migration 0006 and earlier migrations have NOT been applied remotely.
 - Next: add a separate user-owned Cloudflare API token with D1 Read only, then run bounded read-only export and audit. Do not request D1 Edit until a separate Preview staging DB is genuinely needed. Do not run any remote migration or enable paper mode; Production remains untouched.
+
+
+## 2026-12-24 — read-only D1 schema inventory implementation
+
+The next safe step is now prepared in code. `scripts/d1_readonly_schema_audit.py` calls only Cloudflare's D1 `/query` endpoint with a fixed SELECT from `sqlite_master`; it verifies `rows_written=0`, suppresses the token, and emits a bounded schema artifact. The new workflow is `.github/workflows/gold-d1-read-only-schema-audit.yml`, gated by a one-time sentinel push and secret `CLOUDFLARE_D1_READ_TOKEN`. Tests and workflow safety checks run in collector CI [51639718556](https://github.com/danil0555/gold-bot/actions/runs/51639718556) SUCCESS.
+
+Cloudflare docs: `D1 Read` is accepted for the D1 `/query` endpoint; the database `/export` endpoint requires `D1 Write`, so export endpoint is deliberately not used. Create a separate user-owned token with exactly Account > D1 Read, no D1 Write, and add as GitHub Actions secret `CLOUDFLARE_D1_READ_TOKEN`. Keep existing Preview token unchanged. No remote D1 query has yet run; no migration has been applied.

@@ -101,6 +101,12 @@ jobs:
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
           echo 'D1_PREFLIGHT_TEST_OK'
           python3 -m unittest scripts.test_d1_readonly_schema_audit -v
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-d1-read-only-schema-audit.yml")'
+          grep -q 'research/gold-scalper-d1-read-only-audit-once.trigger' .github/workflows/gold-d1-read-only-schema-audit.yml
+          grep -q '/d1/database/' scripts/d1_readonly_schema_audit.py
+          grep -q '/query' scripts/d1_readonly_schema_audit.py
+          ! grep -q '/export' scripts/d1_readonly_schema_audit.py
+          ! grep -q 'd1 migrations apply' .github/workflows/gold-d1-read-only-schema-audit.yml
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
