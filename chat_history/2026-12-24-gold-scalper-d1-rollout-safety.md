@@ -46,3 +46,13 @@ Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489
 3. Review the export endpoint/downloader against the actual remote schema only after separately approved migration and deployment.
 4. Obtain an immutable read-only export and run diagnostics/replay/OOS; do not substitute synthetic fixtures for actual history.
 5. Keep real orders disabled and paper engine disabled. Do not apply migrations, deploy Worker, configure secrets or publish Pages without separate explicit approval.
+
+## Durable BingX rate-limit handling — 2026-12-24
+- Identified that the original 5-minute BingX 100410 cooldown was only held in a Worker isolate-level Map, which is not durable across isolate restarts.
+- Added persisted cooldown lookup before collection in miniapp/gold-collector/src/index.js. It reads only existing collection_runs columns status/completed_at/error, finds a recent `bingx_code_100410:` error, and suppresses all BingX requests for five minutes after that failed run's completion.
+- Cooldown skips use `bingx_persisted_cooldown_until:` rather than the original 100410 marker, preventing self-extension on every minute Cron.
+- No D1 migration or remote write was performed for this fix.
+- Added unit tests; Collector validation run 51540388885 completed SUCCESS, including `Validate collector source`, `Validate D1 migrations and persistent paper ledger`, and `Validate manual deployment workflow syntax and safety gates`.
+- Added `test-d1-upgrade-preflight.py` to `.github/workflows/gold-collector-deploy.yml` before the remote migration step. This makes the observed-schema migration test a mandatory precondition for an explicitly authorized deployment.
+- Workflow update commit: 37092a4ab9c5102a909d20edccd3e184e1b2ac3c. Its Actions are pending/queued at the time of this note.
+- Worker deployment remains SKIPPED; D1 migration, Worker deployment, export secret configuration, paper engine and exchange orders remain untouched.
