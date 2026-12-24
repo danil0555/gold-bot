@@ -459,3 +459,17 @@ Sources:
 - [ ] Test overlap of base-tier changes, session-close uplift, funding deductions, fees and dual-price liquidation; do not activate liquidation until all inputs are evidenced.
 
 Source: https://bingx.com/support/articles/14044674770447
+
+
+## 2026-12-24 contract identity follow-up
+
+- [x] Record the official chain: 2026-01-13 margin notice names `NCCOGOLD2USDUSDT`; 2026-02-09 rename notice changes displayed GOLD to GOLD(XAU) without changing the traded instrument; current official trading page is GOLD(XAU)USDT; public contracts capture reports API symbol `NCCOGOLD2USD-USDT`, asset `NCCOGOLD2USD`, contract_id `101773`.
+- [x] Classify the name/API-symbol relationship HIGH-CONFIDENCE, but keep the exact public page-to-contract_id link NOT_DIRECTLY_CROSS_LINKED because no public source fetched so far contains both page name and contract_id together.
+- [x] Record Commodity Perpetual constraints: no open/close/new/modified orders during non-trading sessions; funding may continue; MMR ×1.025 during the five minutes before close, affecting existing positions; dynamic max leverage for new positions before close; GOLD/SILVER initial 20x TP cap removed 2026-01-16.
+- [x] Record conflicting funding descriptions: generic Commodity FAQ sign convention vs Fee Schedule non-crypto exception permitting different LONG/SHORT rates. Direction-specific funding cashflows remain BLOCKED pending GOLD-specific settlement semantics or realized records.
+- [ ] Obtain numerical effective-dated GOLD MMR tiers and maintenance amounts; authenticated endpoint remains intentionally uncalled.
+- [ ] Obtain historical trading sessions/closures/suspensions and time-varying leverage/fee rules.
+- [ ] Establish a direct authoritative page-to-contract_id join before applying product-specific rule snapshots to contract_id 101773 in executable risk simulation.
+- [ ] Keep liquidation NOT_SIMULATED until all above, initial margin, close fees and dual-price trigger conditions are represented and tested.
+
+Evidence links: https://bingxservice.zendesk.com/hc/fa/articles/14867854118543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-NCCOGOLD2USDUSDT-in-Perpetual-Futures-2026-01-13 ; https://bingx.com/ru/support/articles/15132815911951 ; https://bingx.com/en/tradfi/perpetual/GOLD(XAU)-USDT ; https://bingx.com/en/support/articles/14044674770447 ; https://bingx.com/en/support/articles/360027240173
