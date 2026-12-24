@@ -29,3 +29,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-23-gold-scalper-preview-integration.md` — adds the protected, paginated, read-only D1 history export endpoint, local migration 0004/index checks, exact-head CI status, and the remaining CLI/D1 approval gates.
 
 - `chat_history/2026-12-23-gold-scalper-input-symbol-validation.md` — extended with same-snapshot D1 source counts, collection-run/quote/contract metadata reconciliation, 50-second non-overlap guard, 90-second quote-gap gate, and token-gated paginated history export; exact-head CI still running at the recorded point.
+
+
+- `chat_history/2026-12-23-gold-scalper-autonomous-development.md` — 2026-12-24 continuation: decision-time export/replay, exact D1 schema mismatch, migration 0003/0005 coupling, CI assertion correction, exact-head Actions and next steps.
