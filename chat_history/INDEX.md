@@ -83,3 +83,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — PR #337: corrected time-dependent test fixture passed Collector CI; latest code/test head also passed Collector Validation and read-only Worker validation. Browser validation status was pending at note time. PR remains Draft; no live fetch or deployment.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — PR #337 browser/API/Collector validation, Cloudflare preview build failure (not deployed), CLI unknown-flag hardening and multi-page rate-spacing regression test; exact-head Actions pending.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — exact code/test head `1c50c719...`: Collector and read-only API validations SUCCESS; browser validation still pending.
