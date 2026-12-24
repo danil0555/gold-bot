@@ -35,7 +35,10 @@ jobs:
           node miniapp/gold-collector/test-probe-historical-trades.mjs
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-historical-trades-probe.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-historical-trades-probe.yml
-          ! grep -Eq "^  (push|pull_request|schedule):" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "push:" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "feature/gold-scalper-m1-backfill" .github/workflows/gold-historical-trades-probe.yml
+          grep -q "research/gold-scalper-historical-trades-probe-once.trigger" .github/workflows/gold-historical-trades-probe.yml
+          ! grep -Eq "^  (pull_request|schedule):" .github/workflows/gold-historical-trades-probe.yml
           node --check miniapp/gold-collector/backfill-m1.mjs
           node --check miniapp/gold-collector/capture-funding-schedule.mjs
           node miniapp/gold-collector/test-funding-schedule.mjs
