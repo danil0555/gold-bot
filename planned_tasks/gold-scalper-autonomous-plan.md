@@ -582,3 +582,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Telegram subscription status is not yet independently verified in D1 after the user's latest opt-in. Do not claim active until read-only audit confirms enabled subscription.
 - GOLD_PAPER_ENGINE_ENABLED remains false. No paper-ledger operation or real exchange order is enabled.
 - Next research priority: establish signal frequency/rejection-reason baseline, then chronological out-of-sample replay and fee/slippage sensitivity. Avoid in-sample threshold optimization and profitability claims.
+
+
+## 2026-12-25 post-deploy audit update
+- Signal-only Worker version cb1dcb4c-1481-49f6-af22-c6e17f60f7a3 deployed successfully; health confirms paper_engine_enabled=false and telegram_delivery_configured=true.
+- Read-only audit #51674300584 confirms one enabled Telegram subscription. Outbox is empty because the latest stored forecast predates the subscription timestamp; wait for a new five-minute forecast after opt-in. Do not send an unsolicited test message.
+- The first post-deploy Cron collection completed successfully (1/1, 0 failures). D1 totals at audit: 1,952 collection runs, 1,240 M1 candles, 278 M5 candles, 838 quotes, 6 forecasts.
+- No pending D1 migrations. Historical `contract_specs_seen` and BingX 100410 errors predate the current deployed code; post-deploy sample has no failures so far.
+- Next: collect another few hours of observations, measure SIGNAL frequency and rejection distribution, then run chronological out-of-sample replay with fees/slippage sensitivity before tuning thresholds.
