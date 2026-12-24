@@ -56,6 +56,19 @@ jobs:
               if [[ "$code" == "200" ]]; then
                 echo "---- Last successful Preview build log tail ----"
                 jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs-$label.json" | tail -n 80
+                preview_url="$(jq -r '.lines[]?[1] // empty | select(startswith("Preview URL: ")) | sub("Preview URL: "; "")' "$tmp/logs-$label.json" | tail -n1)"
+                if [[ -n "$preview_url" ]]; then
+                  echo "Checking public /health endpoint:"
+                  code="$(curl_api -o "$tmp/health.json" -w '%{http_code}' "$preview_url/health")"
+                  echo "Preview /health HTTP: $code"
+                  jq -c . "$tmp/health.json" 2>/dev/null || true
+                  echo "Checking read-only paper snapshot endpoint:"
+                  code="$(curl_api -o "$tmp/paper.json" -w '%{http_code}' "$preview_url/api/v1/paper/snapshot")"
+                  echo "Preview paper snapshot HTTP: $code"
+                  jq -c . "$tmp/paper.json" 2>/dev/null || true
+                else
+                  echo "Preview URL was not present in build logs."
+                fi
               fi
             fi
           done
