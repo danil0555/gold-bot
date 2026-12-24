@@ -469,3 +469,10 @@ Final v8 validation and next margin-data blocker:
 - No authenticated API call, account credential access or secret use was performed. Therefore numeric historical GOLD tiers remain unverified; current dynamic table cannot be safely backfilled to Jan 2026 or earlier. Need timestamped official tier snapshots / archived table evidence before liquidation accounting. Current GOLD article also says existing positions retain their prior margin rate after the update, so one current tier schedule cannot be retroactively applied to all positions.
 - General official liquidation rules define isolated risk ratio using maintenance margin + closing fee divided by position margin + unrealized PnL. Source: https://bingx.com/en/support/articles/16934295548441-%D9%81%D0%B8%D1%8E%D1%87%D0%B5%D1%80%D0%B7%D0%BF%D0%B5%D1%80%D0%BF%D0%B5%D1%87%D1%83%D0%B0%D0%BB%D0%BA%D0%B0%D0%BB%D0%B8%D0%B4%D0%B0%D1%86%D0%B8%D1%8F
 - PR branch still isolated; no D1/Worker/Cron/Pages deployment, paper engine activation, secret changes or exchange orders.
+
+
+ 
+Final v8 validation after strengthening Mark candidate generation-time integrity:
+- Added fail-closed check that candidate `generatedAt` must be at/after the exclusive range end; regression test covers stale candidate metadata.
+- Collector Validation [51571094424](https://github.com/danil0555/gold-bot/actions/runs/51571094424) SUCCESS on exact code head `a695173dc81785a686ddf864d024b312467172a4`. Collector/replay tests, D1 preflight and workflow safety checks all passed.
+- Mini App prototype [51571095509](https://github.com/danil0555/gold-bot/actions/runs/51571095509) was still installing Chromium/WebKit at last poll. The prior same-shell browser validation [51570797381](https://github.com/danil0555/gold-bot/actions/runs/51570797381) had SUCCESS on the earlier Mark Price code head; latest run is not yet complete.
