@@ -505,3 +505,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Workflow secret upload precedes wrangler deploy; failed request targets Worker gold-scalper-shadow-collector secret-bulk endpoint.
 - Cloudflare current docs: existing Worker deploy/secrets require Editor on that Worker or Workers product; creation of a new Worker requires product-level Admin. Individual Worker Editor cannot grant access before the Worker exists.
 - Determine whether gold-scalper-shadow-collector already exists. If it does, update existing token scope to include it; if absent, create the empty Worker once before CI secret upload and then use Individual Worker Editor. Do not recreate token. No permission changes made.
+
+
+## 2026-12-25 — Collector deployment token remediation
+
+- Corrected root cause: GitHub Environment secret `CLOUDFLARE_API_TOKEN` contains existing Cloudflare token `gold-bot-preview-diagnostic` (confirmed from prior chat), whose permissions are Workers Builds Configuration Edit + Workers Metadata Read + Workers Scripts Read. It lacks write/editor rights; run #959 failed uploading `GOLD_TELEGRAM_BOT_TOKEN` for this reason.
+- User's current Cloudflare token list contains only `gold-bot-d1-migrations`, `gold-bot-preview-diagnostic`, and `Workers Builds - 2026-12-23 16:02`. Do not refer to `gold-bot-github-deploy` as an available token.
+- User authorized all required project work. Assistant cannot modify Cloudflare dashboard/token policy through available connectors; user must edit existing `gold-bot-preview-diagnostic` once. Set Workers Scripts to Edit (legacy permission) or assign Workers product Editor / Individual Worker Editor scoped to `gold-scalper-shadow-collector`. Do not grant broad Admin. Do not create another token or expose any secret.
+- After user confirms permission edit, run the already-approved guarded deployment only after read-only verification that migrations 0003/0004 are already applied. Then verify Worker deployment, /health, and Cron. Never enable paper engine; real trading remains disabled.
