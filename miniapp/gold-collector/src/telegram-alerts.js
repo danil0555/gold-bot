@@ -60,7 +60,10 @@ function safePrice(value) {
   return Number.isFinite(n) && n > 0 ? n.toFixed(2) : "—";
 }
 export async function enqueueForecastAlert(db, forecast, now = Date.now()) {
-  if (!db || !forecast || !/^gold-\d+$/.test(String(forecast.id)) ||
+  // Only actionable, fully qualified forecasts may generate a push alert.
+  // OBSERVATION rows remain available in the Mini App/API but must not create Telegram noise.
+  if (!db || !forecast || forecast.status !== "SIGNAL" ||
+      !/^gold-\d+$/.test(String(forecast.id)) ||
       !["LONG", "SHORT"].includes(forecast.side)) return 0;
   const reference = safePrice(forecast.payload?.referencePrice);
   const signalStatus = forecast.status === "SIGNAL"
