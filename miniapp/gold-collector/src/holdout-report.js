@@ -487,7 +487,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     ...replayInputs, quotes: holdoutQuotes, collectionRuns: holdoutRuns
   });
   return {
-    reportVersion: "gold-scalper-chronological-holdout-v5",
+    reportVersion: "gold-scalper-chronological-holdout-v6",
     symbol: SYMBOL,
     modelVersion: "gold-shadow-v1",
     accounting: {
@@ -516,6 +516,34 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
     },
     development: summary(development),
     holdout: summary(holdout),
+    executionReadiness: {
+      schemaVersion: 1,
+      signalResearch: "READY_WITHIN_VALIDATED_INPUT_COVERAGE",
+      quoteSnapshotReplay: "RESEARCH_ONLY_LIMITED",
+      financiallyFaithfulExecutionSimulation: "BLOCKED",
+      positionNotionalSemantics: "EXPOSURE_CAP_NOT_INITIAL_MARGIN_OR_MAX_LOSS",
+      availableEvidence: [
+        "Chronologically reconciled one-minute Last Price M1/M5 candles.",
+        "Timestamped sampled Bid/Ask snapshots and public contract fee/size metadata.",
+        "Conservative two-tick slippage proxy and explicit fee arithmetic."
+      ],
+      blockers: [
+        "No historical tick-level Bid/Ask stream, order-book depth, trades or queue data; one-minute snapshots cannot establish executable fills or intraminute spread paths.",
+        "The two-tick slippage proxy is a sensitivity assumption, not calibrated historical execution evidence.",
+        "Historical Mark Price M1 data has been retrieved and compared offline, but is not yet part of the normalized replay input or liquidation-event engine; Mark Price is a reference price, not an executable fill.",
+        "Historical funding-rate events and payment accounting are not present in the replay input.",
+        "Timestamped initial-margin and maintenance-margin tier schedules, maintenance amounts, liquidation fees and closing-fee rules are not modeled.",
+        "No mark-price-triggered liquidation event simulation or atomic liquidation accounting is implemented."
+      ],
+      requiredBeforeFinanciallyFaithfulReplay: [
+        "Integrate independently validated Mark Price history as a separate price series; never substitute it for Last Price or executable Bid/Ask.",
+        "Obtain historical execution-side Bid/Ask or trade/order-book evidence at sufficient resolution and define conservative fill/latency assumptions.",
+        "Add timestamped funding events and account for funding payments.",
+        "Add timestamped leverage, initial-margin, maintenance-margin tiers and maintenance amounts, liquidation/closing fees, and the exchange's liquidation trigger rules.",
+        "Implement and test mark-price-triggered liquidation, margin depletion and atomic close accounting against official contract rules."
+      ],
+      interpretation: "The current replay may be used for signal research and limited quote-snapshot scenario analysis only. It must not be described as a financially faithful futures backtest, paper-trading validation or deployment-readiness result."
+    },
     interpretation: [
       "The holdout window is strictly later than the development window; quotes at the split timestamp belong only to holdout.",
       "Pre-holdout candles and contract metadata are available for indicator warm-up, but replay decisions are made only at timestamps represented by the selected window's quotes.",
