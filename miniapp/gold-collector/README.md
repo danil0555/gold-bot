@@ -103,7 +103,7 @@ The runner first reconciles the exported array lengths to the same-snapshot D1 `
 Example:
 
 ```sh
-node miniapp/gold-collector/run-historical-holdout.mjs \
+node miniapp/gold-collector/run-historical-holdout.mjs writes reports exclusively and refuses to overwrite an existing output file, preserving reviewed report artifacts. \
   --input gold-scalper-export.json \
   --holdout-start 2026-12-01T00:00:00Z \
   --output gold-scalper-holdout-report.json
