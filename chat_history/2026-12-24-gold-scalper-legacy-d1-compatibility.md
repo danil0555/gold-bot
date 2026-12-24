@@ -476,3 +476,22 @@ Final v8 validation after strengthening Mark candidate generation-time integrity
 - Added fail-closed check that candidate `generatedAt` must be at/after the exclusive range end; regression test covers stale candidate metadata.
 - Collector Validation [51571094424](https://github.com/danil0555/gold-bot/actions/runs/51571094424) SUCCESS on exact code head `a695173dc81785a686ddf864d024b312467172a4`. Collector/replay tests, D1 preflight and workflow safety checks all passed.
 - Mini App prototype [51571095509](https://github.com/danil0555/gold-bot/actions/runs/51571095509) was still installing Chromium/WebKit at last poll. The prior same-shell browser validation [51570797381](https://github.com/danil0555/gold-bot/actions/runs/51570797381) had SUCCESS on the earlier Mark Price code head; latest run is not yet complete.
+
+
+ 
+### Follow-up: GOLD maintenance-margin rule chronology and endpoint authentication (2026-12-24)
+
+A fresh check of BingX's official material found a second GOLD maintenance-margin change, effective 2026-05-19 (UTC+1), in addition to the previously documented 2026-01-18 change. The May notice explicitly says existing positions retain the maintenance-margin rate they had when opened; the latest schedule applies to new positions only. It restates USDT-M maintenance margin as Mark notional × MMR − maintenance amount, with closing fees included in liquidation threshold. Official notice: https://bingxservice.zendesk.com/hc/en-001/articles/16169874822543-BingX-to-Update-the-Maintenance-Margin-Rate-Rules-for-GOLD-XAU-in-Perpetual-Futures-2026-05-19
+
+This means the historical tier model needs effective-dated rule versions and position-open-time binding, not just a daily/current tier snapshot. We cannot safely apply the May schedule to positions opened before the change, nor infer the exact grandfathered tier from the current API.
+
+Important API clarification confirmed against the official BingX API reference:
+- `GET /openApi/swap/v1/maintMarginRatio` is documented in the **Perpetual Swap Trade** API reference, whose header states HMAC-SHA256 authentication.
+- It requires common `timestamp`, API key header, signature, and authenticated request handling; rate limit 5/s per UID.
+- Its documented response only specifies `data.tiers` as an array of tier objects; it does not document individual tier field names in the reference text and does not provide historical version retrieval.
+- It is not a public market-data endpoint. We have not called it, accessed user credentials, or created/changed secrets.
+Official API sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-trade/api-reference.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/references/authentication.md
+
+BingX's May notice links to an old maintenance-margin page, but the public page renders a dynamic generic contract route and the fetched page did not expose numerical GOLD rows. Therefore numeric historical tier rows and the exact January/May table deltas remain unavailable from verified text evidence. No tier values are hardcoded.
+
+Operational conclusion: keep liquidation simulation BLOCKED. Next viable route is to ask the user to export/share a read-only screenshot or document of GOLD tier tables from BingX's trading information UI (including current and any available previous values), or obtain an official archived rule table. No account API key is required for a user-provided screenshot/document. The evidence needs tier bounds, MMR, maintenance amount, effective date/time and contract identifier. Existing positions must retain the rule version active at their entry.
