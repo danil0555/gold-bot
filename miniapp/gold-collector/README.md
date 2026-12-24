@@ -13,7 +13,7 @@ This Worker is an isolated research service. It reads public BingX market data a
 
 ## Collection
 
-A BingX `100410` response is recorded in `collection_runs`. Subsequent Cron runs query the latest persisted rate-limit error and pause all collection for five minutes from the failed run's completion time. This survives Worker isolate restarts and requires no additional D1 migration. The in-memory endpoint cooldown remains an additional same-isolate guard.
+A BingX `100410` response is recorded in `collection_runs`. Subsequent Cron runs query the latest persisted rate-limit error and pause all collection for five minutes from the failed run's completion time. This survives Worker isolate restarts and requires no additional D1 migration. The in-memory endpoint cooldown remains an additional same-isolate guard. BingX documents `100410` as a rate-limit block with a five-minute cooldown; its support FAQ also advises reducing/pausing requests, checking endpoint-specific quotas, and using caching/queues/WebSocket where appropriate. The observed `100410` events on the klines endpoint are not yet attributed to a specific quota dimension or confirmed root cause.
 
 
 Each successful scheduled collection records:
@@ -22,11 +22,11 @@ Each successful scheduled collection records:
 - public contract size, quantity/price precision, minimum quantity/notional and maker/taker fee metadata;
 - collection-run status.
 
-The collector rejects forming, invalid, stale or gapped candles. It requires a matching active contract and an open BingX trading schedule. Quote timestamps must be no older than 15 seconds. Contract metadata is refreshed on each successful collection. The optional contract-spec write is guarded so the market-data collector continues to work before migration 0003 is applied.
+The collector rejects forming, invalid, stale or gapped candles. It requires a matching active contract and an open BingX trading schedule. Quote timestamps must be no older than 15 seconds. Contract metadata is refreshed on each successful collection. Optional contract-spec writes are guarded so market-data collection can continue before migration 0003. The collector also inspects `PRAGMA table_info(collection_runs)` and writes only columns present in the remote schema: the required base columns are enforced, while `contract_specs_seen`, `contract_specs_history_seen`, and `decision_at` are optional. This preserves collection compatibility with the observed remote 0001+0002 schema without applying migrations or enabling the paper engine.
 
 ## Server-side virtual engine
 
-`src/shadow-engine.js` runs after each collection attempt. It can expire pending entries even when collection fails; fills and closes require fresh quote and contract data and fail closed otherwise.
+`src/shadow-engine.js` is called after each collection attempt only when `GOLD_PAPER_ENGINE_ENABLED` is explicitly set to the exact string `true`. It can expire pending entries even when collection fails; fills and closes require fresh quote and contract data and fail closed otherwise. The checked-in default remains `false`.
 
 - Existing pending/open virtual trades are managed every minute.
 - New candidate forecasts are evaluated only at five-minute boundaries, using at least 22 continuous closed M1 and 22 continuous closed M5 candles.
