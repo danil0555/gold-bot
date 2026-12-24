@@ -448,3 +448,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - **Do not apply either migration yet.** 0003 creates the virtual paper-ledger schema and seeds a paper account even while `GOLD_PAPER_ENGINE_ENABLED=false`; 0004 adds server forecasts and Telegram subscription/outbox tables. The guarded deploy currently applies pending migrations together, so a separate notification-only activation design/review is needed before any write.
 - No D1 write/migration, Worker deployment, Cron activation, Pages publication, Telegram secret change, paper engine activation, FadeHost/main production change or real exchange order occurred.
 - Next: inspect migration files and deployment workflow for safe separation of forecast/Telegram tables from paper ledger; add tests/docs if required; request separate explicit approval before any remote migration or Worker/Cron deployment.
+
+
+### Notification-only scheduler verification — 2026-12-24
+
+- Source review confirms Cron calls market collection, then the forecast-only cycle, then Telegram outbox delivery when D1 is bound. The virtual trade cycle is called only when `GOLD_PAPER_ENGINE_ENABLED === "true"`; current Wrangler config is `false`.
+- The forecast-only test asserts no reads/writes to paper ledger tables. Therefore the merged design supports autonomous server forecasts and opt-in Telegram delivery without activating virtual trade execution.
+- Remaining activation prerequisites are still gated: pending D1 migrations 0003/0004, GitHub Environment secret `GOLD_TELEGRAM_BOT_TOKEN`, and explicit approval to run the guarded Worker/Cron deploy. Do not trigger deployment or apply migrations without separate approval.
