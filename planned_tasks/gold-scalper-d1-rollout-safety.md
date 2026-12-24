@@ -432,3 +432,17 @@ Validation: Collector Validation [51569418662](https://github.com/danil0555/gold
 
 
 - [x] Document effective-dated tier-version requirements and the authenticated API limitation in `miniapp/gold-collector/README.md`.
+
+
+### Scope controls for later BingX risk notices
+
+- [x] Search official BingX material for later GOLD(XAU) maintenance-margin changes after 2026-05-19; no later notice naming exact contract `NCCOGOLD2USD-USDT` was verified in this bounded search (not proof of no platform-side changes).
+- [x] Record 2026-09-30 TradFi risk-control notice as temporary session/leverage restrictions, not as a numeric historical maintenance-margin tier table.
+- [x] Separate PAXG(GOLD), XAUT(GOLD), and XAUINR/XAUJPY/XAUCHF notices from `NCCOGOLD2USD-USDT`; do not transfer their funding schedules, margin tiers or fee rules.
+- [ ] Obtain the numeric effective-dated GOLD(XAU) tier tables and exact contract mapping for every applicable version, including grandfathering at position entry.
+- [ ] Obtain authoritative contract-specific historical temporary leverage/initial-margin restrictions and any applicable fee changes before execution or liquidation simulation.
+
+Sources:
+- https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
+- https://bingx.com/en/support/articles/17555168725519
+- https://bingxservice.zendesk.com/hc/en-001/articles/17552475080079-BingX-Adjusts-XAUT-GOLD-Funding-Rate-Settlement-Frequency-Standard-Futures
