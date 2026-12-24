@@ -118,3 +118,24 @@ Follow-up: tightened ambiguous-bar replay exits. When an M1 bar touches both SL 
 - Corrected the synthetic replay assertion: a sample with net losses and no net wins has net profit factor 0, not null. Null is reserved for a sample with no net losses (undefined denominator).
 - Latest test commit: a9c236b3da0b02826f234fae4453ea06944fb95e.
 - Exact-head collector validation run 51360294028 and Mini App validation run 51360293982 were queued when checked. No success is claimed for this exact head yet.
+
+
+## 2026-12-24 continuation — decision-time export, CI correction, D1 mismatch
+
+I resumed from the previous chat and inspected the active `feature/gold-scalper-module` branch rather than comparing the collector against `research/telegram-mini-app`. That branch distinction matters: the feature collector really does insert the new per-run metadata counters.
+
+### Branch and decision-time changes
+- Branch head at start: `43436db308b80cb80143c854def5f53a9f0e6902` (message: `test(gold-scalper): align preview workflow assertion with current step`).
+- The latest feature commits implement decision-time semantics across the export and replay path: source runs are selected by `collection_runs.decision_at`; the export exposes `decisionTimeBasis: collection_runs.decision_at`; quote/candle/spec data are tied back to decision-event runs; failed runs are represented in the audit; incomplete/missing decision timestamps fail closed.
+- The branch migration directory contains 0001 through 0005. Migration 0003 adds the two source counters, contract specs/history, paper engine journal and seeded paper account/ledger. Migration 0004 adds indexes. Migration 0005 adds `decision_at`.
+- The user's remote D1 console result remains authoritative for live state: only 0001 and 0002 are applied. The remote schema lacks the counter fields and `decision_at`, matching the observed D1 error. This is a schema/code version mismatch, not a bug in the current branch's SQL field names.
+- Applying 0003 is coupled to creation/seeding of the paper ledger, and the scheduled Worker invokes the shadow engine. It must not be treated as a narrow schema-only repair. No migration or deployment was performed.
+
+### CI and correction
+- On `43436db...`, preview artifact run 51437186752 passed; Mini App run 51437186647 failed only in the final static assertion stage after browser smoke tests (Chromium/WebKit), JS syntax, and live market proxy smoke all passed; guarded collector deploy run 51437186658 was skipped.
+- The failed assertion was obsolete: it required `actions/configure-pages`, but the pinned research Pages workflow does not use that action. It uses the upload-pages-artifact/deploy-pages actions. Updated the assertion in `.github/workflows/miniapp-validation.yml`.
+- Correction commit: `f8993e1e74ac18cde1056bbb01a39bf24791c15e`. Exact-head preview artifact run 51535644536 passed. Exact-head Mini App run 51535644557 was still running at the time of this note. Guarded collector deployment run 51535644586 was skipped.
+- No D1 migration, Worker deployment, Pages publication, secret change, paper-cycle activation, or real order was performed.
+
+### Next
+Verify run 51535644557, then finish the paginated local export downloader and offline replay review. Keep all remote D1/Worker actions separately gated.
