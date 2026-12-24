@@ -264,3 +264,6 @@ Official sources checked:
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — current HEAD CI: collector + read-only API green; prototype still running; Cloudflare build failure metadata lacks public diagnostics; wrangler config inspected but no deployment inferred.
 - `planned_tasks/gold-scalper-historical-trades-research.md` — CI and Cloudflare investigation checkpoint; manual Historical Trades probe still pending.
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — all three validation workflows green on code HEAD `f6e0cb48...`; docs HEAD `58dedb31...` has API green, collector queued, prototype running at last poll; Worker deployment/D1/Cron safety boundaries re-confirmed.
+- `planned_tasks/gold-scalper-historical-trades-research.md` — records prior fully green CI matrix and latest HEAD recheck; manual probe and Cloudflare diagnostic still pending.
