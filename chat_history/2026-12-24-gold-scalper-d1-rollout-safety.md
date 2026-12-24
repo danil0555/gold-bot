@@ -34,6 +34,12 @@ The user's d1_migrations query showed only 0001_init.sql and 0002_quotes.sql app
 ## Documentation correction
 Updated miniapp/gold-collector/README.md at commit 706150c14901ef02bb0aaf88e0489560fe8983dc: corrected engine lifecycle, documented migrations 0004/0005, and documented remote migration state and full scope of 0003.
 
+## Migration preflight added
+- Added miniapp/gold-collector/test-d1-upgrade-preflight.py to reproduce the observed 0001+0002 schema, apply 0003–0005 locally, and verify success/error collection-run inserts, metadata-counter defaults, paper-account seed, indexes and SQLite integrity.
+- Added the preflight to Collector CI in commit 29865fcfdac1bb0b020c9c1f85ad053a04f230b7.
+- Exact-head Collector validation run 51539952269 was in progress at the last inspection; do not mark it passed until its conclusion is SUCCESS.
+- Preview artifact run 51539952251 was pending; Worker deploy run 51539952258 completed SKIPPED.
+
 ## Next safe work
 1. Add a migration preflight/compatibility test starting from the observed remote 0001+0002 schema and demonstrate that 0003–0005 upgrade it in order without executing scheduled collection or engine code.
 2. Review migration 0003 seed/account semantics and ensure the default-off gate is asserted in every deployment path.
