@@ -99,3 +99,26 @@
 - Wrangler reported `No migrations to apply!`, then successfully created the Worker secret, uploaded `gold-scalper-shadow-collector`, and deployed its triggers.
 - The /health curl returned JSON identifying service `gold-scalper-shadow-collector`, mode `scheduled-shadow-paper-only`, symbol `NCCOGOLD2USD-USDT`, and writes limited to the separate D1 research database with no exchange orders.
 - The workflow's config validation explicitly checked the one-minute Cron declaration; Wrangler reported deployed triggers. Actual recurring invocations and a real Telegram delivery are still not observed.
+
+
+## 2026-12-25 — GOLD Mini App integration and live collector verification
+
+### Frontend correction
+- Reviewed the GOLD module against the deployed Collector API. The page's virtual-ledger panel was polling the obsolete `/api/v1/paper/snapshot` path and could report a misleading DB/migration error even though the virtual ledger is intentionally excluded from default migrations.
+- Updated `miniapp/gold/gold.js` and `miniapp/gold/index.html`: virtual ledger now clearly reports `ДВИЖОК ВЫКЛЮЧЕН`, no virtual balance/PnL/trades are presented, and the unnecessary 15-second API polling was removed. Server forecasts and Telegram opt-in remain independent.
+- No paper-ledger migration, paper-engine activation, or Worker redeploy was performed.
+
+### Validation
+- Mini App validation [#51670561749](https://github.com/danil0555/gold-bot/actions/runs/51670561749) passed on commit `4caf260e07632235b9cd77d29d0354d43612e533`: Chromium and mobile WebKit browser smoke tests passed with no page/console errors; collector/Worker and GOLD engine/forecast tests passed; live market proxy returned all 14 tickers, 20/20 depth levels and 120 BTC 15m candles; static/API/security checks passed.
+- GOLD static artifact build [#51670587094](https://github.com/danil0555/gold-bot/actions/runs/51670587094) passed: active GOLD contract and fresh M1 data verified; static artifact assembled and uploaded. The publish job remains separately gated and was not run.
+- Read-only D1/runtime audit [#51670854783](https://github.com/danil0555/gold-bot/actions/runs/51670854783) passed. Worker token is active and can see the target Worker; /health confirms `paper_engine_enabled=false` and `telegram_delivery_configured=true`; public forecast API returns one server forecast.
+- D1 snapshot at 2026-12-24 21:34 UTC: 1,926 collection_runs (813 successful); 1,214 M1 candles; 273 M5 candles; 813 Bid/Ask quote snapshots; 1 server forecast. Latest collection and quote timestamps were within the preceding minute.
+- Post-deployment interval query: 8 scheduled collection runs since the successful deployment, 8 successes and 0 failures. This confirms the one-minute Cron is firing and collecting successfully after the latest Worker deployment.
+- Historical failure summary: 665 old collection-run errors were from a prior Worker version attempting to write nonexistent `collection_runs.contract_specs_seen`; last occurrence was 2026-12-24 08:29 UTC, well before the current deployment at 21:26 UTC. BingX public endpoint rate-limit errors also occurred historically (103 primary 100410 errors; last at 20:41 UTC). No failures were recorded in the 8 post-deploy runs.
+- Telegram tables currently contain 0 subscriptions and 0 outbox messages. The token is configured, but the user must opt in from the Mini App inside Telegram before any forecast alerts can be addressed. No test message was sent.
+- Read-only audit queries wrote zero rows. No migrations were applied during this audit.
+
+### Remaining release boundaries
+- The GOLD static Pages artifact is built and validated but has not been published; the publish guard remains intact pending separate explicit approval.
+- The main Mini App's personal feed of production bot signals and live bot-process status remain unconnected. The public market data and GOLD research module are separate and do not imply access to FadeHost's private SQLite database. Do not expose personal signals without a separately approved authenticated data relay/API.
+- `GOLD_PAPER_ENGINE_ENABLED=false`; optional paper-ledger migration unapplied; real exchange orders disabled. No FadeHost/main production changes.
