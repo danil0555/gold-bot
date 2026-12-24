@@ -15,6 +15,53 @@ function latestAt(rows, time) {
   }
   return selected;
 }
+export function validateFundingEvents(rows) {
+  if (!Array.isArray(rows)) throw new TypeError("fundingEvents must be an array");
+  const seen = new Set();
+  return rows.map(row => {
+    if (!row || typeof row !== "object" || Array.isArray(row) ||
+        row.symbol !== SYMBOL ||
+        !Number.isSafeInteger(row.funding_time) || row.funding_time <= 0 ||
+        typeof row.funding_rate !== "number" || !Number.isFinite(row.funding_rate) ||
+        typeof row.mark_price !== "number" || !Number.isFinite(row.mark_price) || row.mark_price <= 0) {
+      throw new TypeError("historical funding event is invalid");
+    }
+    if (seen.has(row.funding_time)) throw new TypeError("duplicate historical funding event timestamp");
+    seen.add(row.funding_time);
+    return { symbol: SYMBOL, funding_time: row.funding_time,
+      funding_rate: row.funding_rate, mark_price: row.mark_price };
+  }).sort((a,b) => a.funding_time - b.funding_time);
+}
+
+function annotateFundingObservations(trades, fundingEvents, lastDecisionAt) {
+  const events = validateFundingEvents(fundingEvents);
+  let assigned = 0, boundaryAmbiguous = 0;
+  for (const trade of trades) {
+    trade.fundingObservations = [];
+    if (!Number.isSafeInteger(trade.entryAt)) continue;
+    const end = trade.status === "CLOSED" ? trade.closedAt : lastDecisionAt;
+    if (!Number.isSafeInteger(end)) continue;
+    for (const event of events) {
+      if (event.funding_time === trade.entryAt || event.funding_time === end) {
+        trade.fundingObservations.push({ ...event, classification: "BOUNDARY_AMBIGUOUS",
+          cashflow_status: "NOT_CALCULATED" });
+        boundaryAmbiguous++;
+      } else if (event.funding_time > trade.entryAt && event.funding_time < end) {
+        trade.fundingObservations.push({ ...event, classification: "POSITION_OPEN_AT_EVENT",
+          cashflow_status: "NOT_CALCULATED" });
+        assigned++;
+      }
+    }
+  }
+  return {
+    returnedEvents: events.length,
+    assignedToOpenPositionIntervals: assigned,
+    boundaryAmbiguous,
+    cashflowStatus: "BLOCKED_DIRECTION_SPECIFIC_GOLD_SETTLEMENT_SEMANTICS",
+    note: "Events are matched to replay position intervals only. funding_rate is retained as a historical observation; no LONG/SHORT payer inference or balance adjustment is made."
+  };
+}
+
 function closeTrade(trade, quote, now, reason, exitPrice, balance) {
   const direction = trade.side === "LONG" ? 1 : -1;
   const gross = (exitPrice - trade.entryPrice) * trade.quantity * trade.contractSize * direction;
@@ -290,6 +337,7 @@ export function replayShadowHistory({
   }
 
   if (active) trades.push({ ...active, statusAtEnd: active.status });
+  const fundingResearch = annotateFundingObservations(trades, fundingEvents, runRows.at(-1)?.decision_at ?? null);
   const closed = trades.filter(t => t.status === "CLOSED");
   const wins = closed.filter(t => t.netPnlUsdt > 0).length;
   const losses = closed.filter(t => t.netPnlUsdt < 0).length;
@@ -329,7 +377,7 @@ export function replayShadowHistory({
       averageNetPnlPerClosedTrade: closed.length
         ? closed.reduce((sum,t)=>sum+t.netPnlUsdt,0)/closed.length : null
     },
-    forecasts, trades, equity,
+    forecasts, trades, equity, fundingResearch,
     limitations: [
       "Uses one-minute quote snapshots; cannot reconstruct tick-level fills or intraminute spread/queue changes.",
       "Each replay decision uses the recorded collection_runs.decision_at timestamp, after the source batch is committed and immediately before the live shadow engine is invoked.",
@@ -338,6 +386,7 @@ export function replayShadowHistory({
       "If a single closed M1 bar spans both TP and SL, replay resolves SL-first and uses the worse of the stop level and the first stored executable quote after the bar; the intrabar fill remains unknowable.",
       "SL/TP exits are observed only at stored quote snapshots; gaps can hide the actual trigger path.",
       "Contract fees and sizing use timestamped public contract metadata; no private account or order data is used.",
+      "Historical funding events are matched to open-position intervals for research visibility only; direction-specific GOLD funding cashflows are not calculated or applied to balance.",
       "Open positions and pending entries at the window end are right-censored: realized balance and closed-trade metrics exclude them; unrealized PnL is not estimated.",
       "This replay is research evidence only and does not establish profitability."
     ]
