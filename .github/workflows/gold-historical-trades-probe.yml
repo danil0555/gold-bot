@@ -30,11 +30,11 @@ jobs:
           node miniapp/gold-collector/test-probe-historical-trades.mjs
       - name: Make one bounded public read-only request
         run: |
-          node miniapp/gold-collector/probe-historical-trades.mjs --limit 20 --output gold-historical-trades-probe.json --fetch
+          node miniapp/gold-collector/probe-historical-trades.mjs --limit 20 --from-id 219916176 --output gold-historical-trades-fromid-219916176.json --fetch
       - name: Preserve probe evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: gold-historical-trades-probe
-          path: gold-historical-trades-probe.json
+          name: gold-historical-trades-fromid-219916176
+          path: gold-historical-trades-fromid-219916176.json
           if-no-files-found: error
           retention-days: 7

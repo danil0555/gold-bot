@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { parseArgs, validateTrades, fetchProbe } from "./probe-historical-trades.mjs";
 
-assert.deepEqual(parseArgs([]), { limit: 20, output: "gold-historical-trades-probe.json", fetch: false });
-assert.equal(parseArgs(["--limit", "5", "--fetch"]).fetch, true);
+assert.deepEqual(parseArgs([]), { limit: 20, output: "gold-historical-trades-probe.json", fromId: null, fetch: false });
+assert.equal(parseArgs(["--limit", "5", "--fetch"]).fetch, true);\nassert.equal(parseArgs(["--from-id", "219916176"]).fromId, "219916176");\nassert.throws(() => parseArgs(["--from-id", "1e3"]), /positive decimal integer string/);\nassert.throws(() => parseArgs(["--from-id", "0"]), /positive decimal integer string/);
 assert.throws(() => parseArgs(["--limit", "21"]), /1 to 20/);
 assert.throws(() => parseArgs(["--fetch", "--fetch"]), /duplicate/);
 assert.throws(() => parseArgs(["--bad"]), /unknown/);
@@ -39,11 +39,11 @@ const result = await fetchProbe({
   }
 });
 assert.equal(requested.url.searchParams.get("symbol"), "NCCOGOLD2USD-USDT");
-assert.equal(requested.url.searchParams.get("limit"), "1");
+assert.equal(requested.url.searchParams.get("limit"), "1");\nassert.equal(requested.url.searchParams.get("fromId"), "1001");
 assert.equal(requested.url.searchParams.get("timestamp"), "1798117317000");
 assert.equal(requested.options.method, "GET");
 assert.equal(result.trades.length, 2);
-assert.equal(result.returnedMoreThanRequested, true);
+assert.equal(result.fromId, "1001");\nassert.equal(result.returnedMoreThanRequested, true);
 assert.equal(result.observed.minId, "1001");
 assert.equal(result.observed.maxId, "1002");
 assert.equal(result.observed.idSpan, "2");

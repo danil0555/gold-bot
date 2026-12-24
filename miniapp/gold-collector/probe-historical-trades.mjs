@@ -18,7 +18,7 @@ export function parseArgs(argv) {
       if (argv.length !== 1) throw new TypeError("--help cannot be combined with other arguments");
       return { help: true };
     }
-    if (!["--limit", "--output"].includes(key)) throw new TypeError("unknown argument: " + key);
+    if (!["--limit", "--output", "--from-id"].includes(key)) throw new TypeError("unknown argument: " + key);
     if (Object.hasOwn(out, key)) throw new TypeError("duplicate argument: " + key);
     out[key] = argv[++i];
     if (!out[key] || out[key].startsWith("--")) throw new TypeError("missing value for " + key);
@@ -26,11 +26,15 @@ export function parseArgs(argv) {
   if (out.help) return { help: true };
   const limit = Number(out["--limit"] ?? "20");
   if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new TypeError("--limit must be an integer from 1 to 20");
+  const fromId = out["--from-id"] ?? null;
+  if (fromId !== null && (!/^\\d+$/.test(fromId) || !/[1-9]/.test(fromId))) {
+    throw new TypeError("--from-id must be a positive decimal integer string");
+  }
   const output = out["--output"] ?? "gold-historical-trades-probe.json";
   if (output.includes("/") || output.includes("\\") || output === "." || output === "..") {
     throw new TypeError("--output must be a plain file name");
   }
-  return { limit, output, fetch: out.fetch === true };
+  return { limit, output, fromId, fetch: out.fetch === true };
 }
 
 function positiveDecimal(value, field) {
@@ -98,13 +102,13 @@ export function validateTrades(rows) {
   };
 }
 
-export async function fetchProbe({ limit = 20, now = () => Date.now(), fetchImpl = fetch } = {}) {
+export async function fetchProbe({ limit = 20, fromId = null, now = () => Date.now(), fetchImpl = fetch } = {}) {
   const timestamp = now();
   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new TypeError("invalid current timestamp");
   const url = new URL(API_URL);
   url.searchParams.set("symbol", SYMBOL);
   url.searchParams.set("timestamp", String(timestamp));
-  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("limit", String(limit));\n  if (fromId !== null) url.searchParams.set("fromId", fromId);
   const response = await fetchImpl(url, { method: "GET", signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error("BingX HTTP " + response.status);
   const payload = await response.json();
@@ -132,9 +136,9 @@ async function main() {
     console.log("Plan-only by default. Use --fetch for one public read-only request. --limit 1..20; --output plain-file-name.");
     return;
   }
-  console.log(JSON.stringify({ mode: args.fetch ? "FETCH" : "PLAN_ONLY", symbol: SYMBOL, limit: args.limit, output: args.output }));
+  console.log(JSON.stringify({ mode: args.fetch ? "FETCH" : "PLAN_ONLY", symbol: SYMBOL, limit: args.limit, fromId: args.fromId, output: args.output }));
   if (!args.fetch) return;
-  const result = await fetchProbe({ limit: args.limit });
+  const result = await fetchProbe({ limit: args.limit, fromId: args.fromId });
   await writeFile(args.output, JSON.stringify(result, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify(result.observed));
 }
