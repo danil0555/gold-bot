@@ -418,3 +418,18 @@ Implemented in isolated replay only:
 CI correction trail: first replay implementation omitted the new optional `fundingEvents` parameter from the function signature; Collector Validation [51569281328](https://github.com/danil0555/gold-bot/actions/runs/51569281328) failed and exposed the ReferenceError. The parameter was added in `82a6717519faddbb2bea05e7e31cf73c5b36e2bd`. The next run exposed a literal escaped newline in the test file; fixed in `1cddd4d1f5159d26d723f1a208bd66fb765ad219`. Collector Validation [51569418662](https://github.com/danil0555/gold-bot/actions/runs/51569418662) SUCCESS on that exact head; all collector/replay, D1 schema/preflight and deploy-safety checks passed. Mini App prototype [51569418809](https://github.com/danil0555/gold-bot/actions/runs/51569418809) was still running browser checks at last poll.
  
 No D1, Worker/Cron/Pages, production, paper-engine activation, secrets or exchange orders were changed.
+
+
+ 
+### Funding evidence integrated into chronological holdout v7
+
+- Optional normalized dataset field `fundingEvidence` accepts the complete v2 capture bundle; no source table count is fabricated and no D1 funding table is assumed.
+- Strict checks: schema, exact symbol, capture timestamp, half-open requested range, reported vs actual returned count, each row via replay validator, duplicate timestamps, event range membership, and complete decision-window range coverage for non-empty evidence.
+- Events are split by the holdout decision boundary: development events before the boundary; holdout events at/after it. Each split gets its own event list, and replay attaches events only to position-open intervals. Boundary equality remains ambiguous.
+- Report version advanced to `gold-scalper-chronological-holdout-v7`; output contains the evidence manifest and per-split `fundingResearch` summaries. CLI input SHA-256 covers the entire supplied normalized dataset and thus the exact embedded funding bundle.
+- No funding payer/payee inference, amount, fee, PnL, equity or balance adjustment is made. The evidence bundle's current metadata is not interpreted as historical specs.
+- Regression tests cover valid two-window split, v2 manifest, CLI file-in/file-out, duplicate event rejection, invalid schema, and insufficient requested-range coverage.
+
+Exact-code Collector Validation [51570055183](https://github.com/danil0555/gold-bot/actions/runs/51570055183) SUCCESS on code head `da7b50ec2b979026f58ea8166938efc7b5266034). It passed source/replay tests, D1 schema/preflight and workflow safety gates. Failures before this success were retained and corrected: escaped newline in the test, escaped newline in the report helper, and a test range that failed at the earlier event-membership check rather than the intended full-window coverage assertion. After that green run, report schema version and its test expectation were advanced to v7; those final version-only edits require another exact-head validation. Mini App prototype browser validation [51570055267](https://github.com/danil0555/gold-bot/actions/runs/51570055267) was still installing Chromium/WebKit at last poll.
+ 
+No database, deployment, paper engine, production, secrets or exchange actions were taken.
