@@ -139,3 +139,16 @@ I resumed from the previous chat and inspected the active `feature/gold-scalper-
 
 ### Next
 Verify run 51535644557, then finish the paginated local export downloader and offline replay review. Keep all remote D1/Worker actions separately gated.
+
+
+## 2026-12-24 follow-up — export downloader and replay fixture correction
+
+- Added `miniapp/gold-collector/download-history-export.mjs`, a token-authenticated HTTPS-only paginated downloader for the read-only history export. It maintains independent cursors for all five source streams, verifies stable range/count manifests across pages, rejects duplicate rows/cursor stalls, reconciles downloaded rows to sourceCounts, and writes with exclusive-create semantics so it cannot overwrite an existing export.
+- Added `test-history-export-downloader.mjs` and wired syntax/test plus migration 0004/0005 checks into Collector CI. Added usage documentation to the collector README. No token, remote API, or deployment was configured.
+- The first CI pass exposed a stale SQL assertion in `test.mjs`; corrected it to match the actual SELECT-only missing-decision query. The next pass exposed a flawed ambiguous-bar fixture: the bar opened 20 ms before the simulated fill and therefore correctly could not be used as a post-entry bar. Moved the ambiguous bar to the next full M1 interval, added an intermediate quote/decision to preserve the 90-second continuity gate, and aligned the adverse-quote fixture to the same decision event. The implementation's conservative SL-first logic was not weakened.
+- Exact code/test SHA `df01cae45b33bb2846756a47d4edce89fcd3a377`: Collector CI run 51536386014 SUCCESS; preview artifact run 51536386021 SUCCESS; Mini App run 51536385976 still running at note time; collector deployment run 51536386033 SKIPPED.
+- README-only commit `acf7b2b1e90fa33ccaac398cf0703dce75d66e7c` documents the downloader command and reiterates that no migration, deployment or paper activation occurs.
+- No remote D1 migration, Worker deployment, Pages publication, secret change, paper-cycle activation, or real order was performed.
+
+### Next
+Verify Mini App run 51536385976, then keep the D1 migration/export endpoint activation separately gated. The downloader is ready for an authorized deployed endpoint but cannot access the current remote schema because migrations 0003 and 0005 are not applied.
