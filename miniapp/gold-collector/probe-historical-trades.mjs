@@ -27,7 +27,7 @@ export function parseArgs(argv) {
   const limit = Number(out["--limit"] ?? "20");
   if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new TypeError("--limit must be an integer from 1 to 20");
   const fromId = out["--from-id"] ?? null;
-  if (fromId !== null && (!/^\\d+$/.test(fromId) || !/[1-9]/.test(fromId))) {
+  if (fromId !== null && (!/^\d+$/.test(fromId) || !/[1-9]/.test(fromId))) {
     throw new TypeError("--from-id must be a positive decimal integer string");
   }
   const output = out["--output"] ?? "gold-historical-trades-probe.json";
@@ -105,6 +105,9 @@ export function validateTrades(rows) {
 export async function fetchProbe({ limit = 20, fromId = null, now = () => Date.now(), fetchImpl = fetch } = {}) {
   const timestamp = now();
   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new TypeError("invalid current timestamp");
+  if (fromId !== null && (typeof fromId !== "string" || !/^\d+$/.test(fromId) || !/[1-9]/.test(fromId))) {
+    throw new TypeError("fromId must be a positive decimal integer string");
+  }
   const url = new URL(API_URL);
   url.searchParams.set("symbol", SYMBOL);
   url.searchParams.set("timestamp", String(timestamp));
