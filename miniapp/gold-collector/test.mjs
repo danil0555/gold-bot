@@ -83,6 +83,8 @@ assert.deepEqual(parseQuote(bingxQuote, now), {
   symbol: "NCCOGOLD2USD-USDT", observed_at: now, bid: 3603.27, ask: 3603.28, bid_qty: 140.6971, ask_qty: 297.3634
 }, "BingX book_ticker snake_case payload must be accepted");
 assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
+assert.equal(parseQuote({ ...quote, askPrice: "4000" }, now), null,
+  "locked Bid/Ask snapshots must not be persisted as executable quotes");
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
 const contractSpecs = parseContractSpecs({
