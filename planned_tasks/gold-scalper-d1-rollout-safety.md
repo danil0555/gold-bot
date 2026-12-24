@@ -360,3 +360,16 @@ The manual workflow file on main is active (workflow ID 466709425) and pinned to
 - Mini App read-only API [51568819986](https://github.com/danil0555/gold-bot/actions/runs/51568819986) SUCCESS on the same head.
 - Mini App prototype [51568820081](https://github.com/danil0555/gold-bot/actions/runs/51568820081) was still installing Chromium/WebKit at last check. Browser CI remains pending.
 - Earlier failed Collector run [51568735293](https://github.com/danil0555/gold-bot/actions/runs/51568735293) is retained as a syntax-correction failure, not hidden. No deployment, DB, paper engine, production or exchange action.
+
+
+ 
+### Historical funding event annotations in replay
+
+- [x] Strictly validate historical GOLD funding event rows and reject duplicates/malformed values.
+- [x] Attach events strictly inside open-position intervals to replay trades as observations.
+- [x] Mark events exactly at entry/exit/window-end as boundary-ambiguous; do not assume settlement boundary semantics.
+- [x] Keep funding cashflow blocked; no LONG/SHORT payer inference, PnL or balance mutation.
+- [ ] Integrate validated funding events into normalized holdout export/CLI with explicit provenance and range reconciliation.
+- [ ] Obtain authoritative GOLD-specific direction-dependent settlement calculation or exchange settlement records before calculating cashflows.
+
+Validation: Collector Validation [51569418662](https://github.com/danil0555/gold-bot/actions/runs/51569418662) SUCCESS on exact code head `1cddd4d1f5159d26d723f1a208bd66fb765ad219`. Earlier failed runs 51569281328 and 51569354110 identified, respectively, a missing function parameter and a literal escaped newline in the test; both were corrected before the successful run. Browser validation [51569418809](https://github.com/danil0555/gold-bot/actions/runs/51569418809) was still in progress at last poll.
