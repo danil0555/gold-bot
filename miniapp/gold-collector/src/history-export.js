@@ -50,8 +50,8 @@ export function parseHistoryExportParams(url) {
     throw new TypeError("limit must be between 1 and " + MAX_PAGE_SIZE);
   }
   const { runFrom, runQueryFrom, runsAfter } = runCursorParam(url, from, to);
-  const m1From = Math.max(1, runFrom - 60_000);
-  const m5From = Math.max(1, runFrom - 300_000);
+  const m1From = Math.max(1, runFrom - 22 * 60_000);
+  const m5From = Math.max(1, runFrom - 22 * 300_000);
   const quotesAfterCollectedAt = cursorParam(url, "quotesAfterCollectedAt", runFrom, to);
   const quotesAfterObservedAt = integerParam(url.searchParams.get("quotesAfterObservedAt"), "quotesAfterObservedAt", {
     optional: true, fallback: 0
