@@ -81,3 +81,12 @@ Corrected a doubled-backslash escaping defect in the decimal-string regex. The c
 ## 2026-12-24 — exact decimal precision follow-up
 
 A second static review caught that `Number(value)` in the positive-decimal validator undermined string preservation by potentially rounding, overflowing or underflowing valid exchange decimal strings. It is now replaced with lexical non-zero digit detection after the strict decimal grammar check. Regression tests cover zero-only, extremely small positive and extremely large positive decimals. Commits: source `19b1e0eb009dca39f02929157a1770dafab71612`; tests `1542945ca31f125124ef42f0b99a5b622fcd2307`. Not yet executed by exact-head Node/Actions CI. Live probe still awaits manual workflow dispatch; no artifact exists.
+
+
+## 2026-12-24 — decimal validator CI correction
+
+Exact-head CI exposed one stale regression assertion: `price: "NaN"` was expected to fail with `/positive/`, but strict decimal syntax rejects it first with `/decimal string/`. Corrected in test commit `c21323623510f8b4802cd65ab53fd4886ce2a72f`.
+
+For exact HEAD `c21323623510f8b4802cd65ab53fd4886ce2a72f`: collector validation push `51599833954` SUCCESS, collector validation PR `51599841715` SUCCESS, and Mini App read-only API PR `51599841685` SUCCESS. Mini App prototype push `51599833972` and PR `51599841712` were still running at last poll. Earlier exact-head `910271017...` prototype/API PR validations passed, while collector validation failed on the now-corrected stale assertion. Do not mark the full validation matrix green until the two prototype runs complete.
+
+Cloudflare Workers Builds check `159484487443` failed for prior head `910271017...`; no deployment is implied. Failure reason still needs investigation. Historical Trades manual probe has not run and no live artifact exists. No D1, deployment, secrets, paper, production or real-order changes.
