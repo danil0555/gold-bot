@@ -539,3 +539,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Wrangler explicitly reported `No migrations to apply!`; then Worker upload, secret creation, and trigger deployment succeeded.
 - Health response: service `gold-scalper-shadow-collector`, mode `scheduled-shadow-paper-only`, symbol `NCCOGOLD2USD-USDT`; writes are restricted to the separate D1 research database and no exchange orders.
 - Remaining validation: observe recurring Cron executions and confirm actual Telegram delivery; do not send an unsolicited test message.
+
+
+## 2026-12-25 — Collector runtime stable; GOLD Mini App frontend corrected
+
+- Runtime audit #51670854783: 8 scheduled runs since current Worker deployment, 8 successful and 0 failed. One-minute Cron is confirmed operational over this observation window.
+- D1 contains 1,214 M1 candles, 273 M5 candles, 813 Bid/Ask snapshots, and one server forecast. Latest collection/quote data were fresh at audit time.
+- Historical 665 errors from missing `contract_specs_seen` were last recorded 2026-12-24 08:29 UTC, before the 21:26 UTC deployment. BingX 100410 rate limits were also historical; no errors occurred in the 8 post-deploy runs.
+- Health API confirms paper engine false and Telegram token configured. Telegram subscription and outbox tables are empty until the user opts in from the Telegram Mini App.
+- Frontend virtual-ledger block no longer calls the stale endpoint; it explicitly states the virtual engine is disabled and removes unnecessary polling. Server forecast history and Telegram subscription remain independent.
+- Browser validation #51670561749 passed Chromium and mobile WebKit with no page/console errors; live proxy returned 14 tickers, 20 depth levels and 120 BTC M15 candles. GOLD static build #51670587094 passed.
+- Remaining release step: separate explicit approval to publish the GOLD Pages artifact. Main bot personal signal feed/live bot status still need a separately reviewed authenticated relay; do not read or expose FadeHost SQLite directly. No Pages publish, FadeHost/main production change, paper-ledger migration, paper-engine activation, or real orders.
