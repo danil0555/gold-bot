@@ -12,7 +12,7 @@ const runtimeSources = await Promise.all(runtimeSourceFiles.map(path =>
   readFile(new URL("./" + path, import.meta.url), "utf8")
 ));
 assert.ok(
-  runtimeSources.every(source => !/trading_bot_v9|fadehost|REAL_TRADING_ENABLED|\\/trade\\/order/i.test(source)),
+  runtimeSources.every(source => !new RegExp("trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order", "i").test(source)),
   "runtime source must not reference the legacy bot or real-order endpoints"
 );
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, isPaperEngineEnabled, getPersistedRateLimitCooldown, getTableColumns } = mod;
