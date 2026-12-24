@@ -41,3 +41,11 @@
 - Subscription remains enabled (1/1). Outbox remains empty. Latest forecast was created at 21:55Z, before opt-in at 21:55:56Z; at audit time the 22:00Z candle boundary had not yet been collected (latest M1 open was 21:58Z), so no post-opt-in forecast had been evaluated yet.
 - Since the signal-only Worker deployment, collection has 2 successful runs and 0 failures. Latest M1/quote data continued advancing; latest M5 close still 21:50Z at this snapshot.
 - Historical failure totals unchanged; none occurred in the post-deploy sample. Await the next Cron run and five-minute forecast boundary before concluding whether a post-opt-in alert is enqueued.
+
+
+## First post-opt-in forecast — run #51674652610
+- Follow-up read-only audit completed successfully: https://github.com/danil0555/gold-bot/actions/runs/51674652610
+- The first forecast created after opt-in is gold-1798149600000 at 22:00Z: SHORT, status OBSERVATION, reason LOW_CONVICTION, score -0.2887. It correctly did not enter the Telegram outbox because only SIGNAL forecasts are eligible for push delivery.
+- Subscription remains enabled (1 row, enabled_count=1); outbox remains empty. No notification has been sent yet, and no test message was sent.
+- Collector continues normally: 3 successful runs since deployment, 0 failures; totals now 1,954 collection runs, 1,242 M1 candles, 279 M5 candles, 840 quotes and 7 forecasts.
+- This confirms the no-message state is currently expected behavior, not an authentication or delivery failure. Wait for a future forecast to pass the conviction and execution filters.
