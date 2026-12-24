@@ -99,3 +99,13 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - No exact-head Actions run was returned for this new commit at the checkpoint. The prior Collector Validation run 51546336377 SUCCESS validated the preceding schema-introspection test/code commit `e8243279a1c10630d9be07fd651d38f23d04d467`, not this new scheduled-handler integration test. Do not mark the new test validated until a run for 0ba0cab concludes.
 - Mini App Validation run 51546336429 on e824327: SUCCESS, including Chromium, mobile WebKit, Worker syntax, live read-only market proxy smoke test and static/API/security checks. Preview artifact run 51546336440 had no job result at checkpoint; Worker Deployment 51546336405 was SKIPPED.
 - Latest code test commit is `0ba0cab69f34fdfef98338658ad8712a0c2b91d7`; latest docs/history commits follow it. No remote D1 or Worker operation was performed.
+
+
+## Exact-head legacy D1 scheduled test passed — 2026-12-24
+- The first integration test run failed only because the D1 test double's bound statement omitted `.run()`. Fixed the mock in commit `8ec420a21072f3647c69ef3aaee516330d8e8629`.
+- Collector Validation [51546723111](https://github.com/danil0555/gold-bot/actions/runs/51546723111): all substantive steps SUCCESS, including `node miniapp/gold-collector/test.mjs`, D1 migration/paper-ledger validation and deploy workflow safety validation. This is the first successful validation of the scheduled() integration test against the legacy 0001+0002 schema mock.
+- Preview artifact [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106): SUCCESS; built/uploaded artifact only, no publication.
+- Mini App Validation [51546723057](https://github.com/danil0555/gold-bot/actions/runs/51546723057) still in progress at the checkpoint; must be rechecked.
+- Worker Deployment [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069): SKIPPED.
+- BingX official docs: `100410` has a 300-second affected-endpoint block (UID 1s/IP 10s; endpoint isolation; retries during cooldown do not extend it). BingX support FAQ characterizes it as too many invalid requests in a short time and advises correcting the request and reviewing endpoint/UID/IP quotas. The actual quota dimension/root cause for our klines calls remains unknown; do not infer that the one-minute Cron is itself the cause.
+- Next: recheck Mini App Validation, then design evidence-based rate-limit instrumentation/request strategy. Do not deploy Worker or apply remote D1 migrations without separate explicit approval.
