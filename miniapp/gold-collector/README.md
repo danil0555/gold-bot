@@ -161,3 +161,5 @@ The token must be supplied through the environment; never put it in source contr
 ## Paper engine activation boundary
 
 Applying the D1 schema does **not** authorize or enable the virtual trading cycle. The scheduled Worker invokes `runShadowEngine` only when the Worker environment contains the exact string `GOLD_PAPER_ENGINE_ENABLED=true`. If the variable is absent, false, differently cased, or supplied as a Boolean rather than the string, the engine stays disabled; collection and decision-time audit continue independently. Do not configure this variable during collector/data-quality rollout. Enabling it is a separate explicit activation decision after margin, execution, replay and settlement gates have been reviewed.
+
+The checked-in `wrangler.toml` pins `GOLD_PAPER_ENGINE_ENABLED = "false"` as the deployment default, and Collector CI asserts both this config value and the exact-string runtime guard. Do not change the default as part of data collection deployment.
