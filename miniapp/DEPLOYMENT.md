@@ -100,3 +100,16 @@ Do not expose SQLite or add a public unauthenticated signals endpoint. The produ
 5. Build fixture-based tests first. Deploy only after separate user approval; no production changes in this phase without review.
 
 The Worker CORS allowlist is not user authentication. It is safe only for public ticker data. Never put personal bot data behind that CORS rule alone.
+
+
+## Current verified state — 2026-12-25 (supersedes earlier pending notes above)
+
+- Public read-only market proxy: `https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev`. Mini App validation #51670561749 passed live checks: 14 ticker symbols, 20 bid/ask depth levels, 120 BTC 15m candles, correct CORS.
+- GOLD Collector: `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`, deployed with one-minute Cron. Deploy run #51667726466 attempt 3 passed. Read-only audit #51670854783 confirms health, active Worker token, Telegram token configured, and one server forecast.
+- Post-deploy D1 audit confirmed 8 scheduled collection runs since deployment, all 8 successful; 1,214 M1 candles, 273 M5 candles, 813 quote snapshots. No D1 writes were made by the audit.
+- Telegram alerts are not yet delivering because the subscription and outbox tables currently have zero rows. The user must open the GOLD module inside Telegram and tap “ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ” to opt in. Do not send an unsolicited test message.
+- The GOLD module's virtual-ledger panel now accurately states that the virtual engine is disabled. The obsolete browser request/polling to the paper-ledger endpoint was removed. `GOLD_PAPER_ENGINE_ENABLED=false`; optional paper-ledger migration remains unapplied.
+- Mini App browser validation #51670561749 passed in Chromium and mobile WebKit, with no page or console errors. GOLD static artifact build #51670587094 passed after verifying the active contract and fresh M1 data.
+- The latest GOLD artifact is built and validated but not published. The guarded Pages publish job remains untriggered. Obtain separate explicit user approval before publishing the updated public site.
+- The main Mini App's personal production-bot signal feed and live bot-process status remain unconnected pending a separately reviewed authenticated data relay. Do not assume the public market proxy or GOLD Collector provides access to FadeHost's private SQLite database.
+- Real orders remain disabled. No FadeHost/main production changes were made.
