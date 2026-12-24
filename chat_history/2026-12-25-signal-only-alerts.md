@@ -62,3 +62,15 @@
 ## Validation completion
 - Mini App prototype validation #51675780371 completed SUCCESS on UI commit 76f3279a09ef3cc5c93723d104a640f4acce6132: Chromium smoke test passed, mobile WebKit smoke test passed, JS syntax/unit checks passed, live market-proxy smoke test passed, static asset/API/security checks passed. https://github.com/danil0555/gold-bot/actions/runs/51675780371
 - Static preview artifact build #51675780418 completed SUCCESS. Pages publication remained skipped by the explicit gate; no new public deployment occurred.
+
+
+## Telegram opt-out hardening — 2026-12-25
+- User reported that the Mini App's “Отключить уведомления” control stopped working.
+- Code-path review confirmed the endpoint existed and authenticated initData, but opt-out only set the subscription row to disabled. Previously queued PENDING/RETRY/SENDING outbox rows were left eligible for delivery, so a user could continue receiving queued messages after opting out.
+- Worker source now batches two D1 updates: disable the user's subscription and move their queued outbox rows to the existing terminal status DEAD with last_error=subscription_disabled. No schema migration or new status was introduced.
+- Delivery claim SQL now includes an EXISTS check requiring the recipient's subscription to remain enabled, preventing a queued row from being claimed after opt-out.
+- Mini App now explains HTTP 401 caused by expired Telegram initData: fully close the Mini App and reopen it from the bot to obtain a fresh Telegram session. Authentication age limits were not weakened.
+- Added regression coverage in miniapp/gold-collector/test.mjs for atomic opt-out queue cancellation and the enabled-subscription delivery guard.
+- Commits: 6c885841e3b265e7c40fe5cc401bbf7168d817d6 (initial queue fix); d58a9360768a64aaf3246e4222d5a2e5ef8252ff (align SQL with existing D1 schema); dc58f78e394c307962455cb340c8f8699cac5a4d (expired-session UI explanation); 084d932063c7bad732fadbd92d3a4b3131b77afa (regression tests); f9c7e736395e13ab9754a9b0f66a6f0596669b34 (cache-bust version).
+- Validation for SHA 084d932 is running: Mini App #51679012235 and Collector validation #51679012218. The subsequent asset-version commit f9c7e73 triggers another validation cycle.
+- Not deployed: Worker and Pages remain unchanged until their separate guarded approvals. No D1 migrations, paper-engine activation, FadeHost/main changes, secret changes or real exchange orders.
