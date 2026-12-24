@@ -105,3 +105,26 @@ The user was guided through Cloudflare's custom API token UI on iPhone. The assi
 
 ### Process failure / standing operating rule reinforced
 For every user-facing UI instruction: verify the current official documentation and exact screen flow first; use actual labels from the user's observed screen; do not invent intermediate sections or permissions; provide one actionable step at a time with a direct URL, exact button labels, expected next screen, and clear stop condition. Maintain `chat_history/` and update `chat_history/INDEX.md` after every substantial project session. Distinguish confirmed facts from pending/unverified outcomes. The user should not have to repeat this requirement.
+
+
+## Successful Cloudflare API diagnostic after token replacement — 2026-12-24
+
+User confirmed the newly created user-owned Cloudflare API token was saved into GitHub Actions secret `CLOUDFLARE_API_TOKEN` (the token value was never exposed in chat or logs). Assistant reran the failed job through the GitHub Actions rerun-failed-jobs endpoint; no user-side dispatch was needed.
+
+- Workflow: Cloudflare Preview diagnostic, workflow ID `467039247`.
+- Run: `51619724216`; retried job ID: `159566847552`; job `inspect` completed SUCCESS.
+- Run URL: https://github.com/danil0555/gold-bot/actions/runs/51619724216
+- The first API call successfully found Worker `gold-scalper-shadow-collector`.
+- Builds configuration GET succeeded (previous attempt with old token had HTTP 403).
+- Production branch: `feature/gold-scalper-module`.
+- `Preview builds enabled: true`.
+- `Legacy Preview migration still offered: false` (no migration action needed; no migration endpoint was called).
+- Preview listing GET succeeded. Target branch `feature/gold-scalper-m1-backfill` is registered with `auto-build: true`.
+- The API also returned many other registered preview branches; no changes were made to them.
+- Workflow is strictly GET-only. No settings, Preview builds, deployments, Production, D1, or Cron were changed.
+
+Interpretation: Cloudflare's Preview feature and the requested branch's auto-build registration are configured. This diagnostic does NOT prove that a Preview build for the latest branch commit has completed successfully or establish its deployed Preview URL. Next safe step is to inspect the Cloudflare Preview build/deployment result for `feature/gold-scalper-m1-backfill` (read-only); do not invoke migration, deploy, promote Production, or mutate D1/Cron.
+
+Token policy as confirmed by user on the final summary screen: scoped to the single account shown as `Entire Bespalovdanil21@gmail.com's Account account`; permissions include `Workers Builds Configuration: Edit`, `Workers Scripts: Read`, and extra `Workers: Metadata Read`; no expiration; all IPs allowed. Extra Metadata Read was not required by the diagnostic but is read-only.
+
+Important correction: the earlier checkpoint saying token creation was unconfirmed / scope was All accounts is superseded by this successful creation and the user's subsequent final summary. The earlier failed run's 403 is superseded by the successful rerun.
