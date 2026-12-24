@@ -151,3 +151,9 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - User explicitly approved deploying the corrected GOLD Collector Worker after successful validation.
 - Deploy marker authorizes only the isolated `gold-scalper-shadow-collector` Worker and its existing one-minute Cron. The workflow rechecks already-applied D1 migrations; no new migration is expected.
 - Paper engine remains `false`; real exchange orders remain disabled. No FadeHost/main changes.
+
+
+## Approved static Mini App publication — Telegram opt-out UI fix
+- User explicitly approved publication of the Mini App frontend fix after validation.
+- Publish only the static Mini App shell and GOLD SCALPER module through the isolated static Pages workflow. No read-only market proxy redeploy is needed for this UI-only change.
+- The artifact excludes Worker and Collector source. Paper engine remains disabled and real exchange orders remain disabled.
