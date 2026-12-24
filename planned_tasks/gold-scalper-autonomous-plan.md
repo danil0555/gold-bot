@@ -423,3 +423,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The deployment workflow remains unchanged and continues to use `CLOUDFLARE_API_TOKEN`; do not replace or delete that secret. This avoids breaking the deploy credential while granting the audit only read access.
 - Required next: create a Cloudflare API token scoped to the account containing `gold-scalper-research`, with permission **Account → D1 → Read** only; add its value as the GitHub Environment secret `CLOUDFLARE_D1_AUDIT_TOKEN` in `miniapp-worker-production`. Never paste token material into chat or logs.
 - After the secret is saved, make a harmless audit-workflow-only push to trigger the read-only audit and inspect both migration list and schema SELECT. No migrations, Worker/Cron deployment, Telegram token, Pages publication, paper engine or real trading has been activated.
+
+### D1 audit credential follow-up — run #51650534519
+- The audit workflow now fails closed at the preflight guard because `CLOUDFLARE_D1_AUDIT_TOKEN` has not yet been added to `miniapp-worker-production`. Existing `CLOUDFLARE_ACCOUNT_ID` is present. Both D1 commands were skipped; no Cloudflare API request or database operation occurred.
+- Cloudflare permission documentation confirms the minimum scope is **Account → D1 → Read**. Do not select D1 Edit/Write, Workers permissions, or any other scope for this audit-only token.
+- Keep `CLOUDFLARE_API_TOKEN` untouched for deployment. Add the new token as `CLOUDFLARE_D1_AUDIT_TOKEN`; after it is saved, trigger a new audit-only run.
