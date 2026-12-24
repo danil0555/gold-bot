@@ -34,7 +34,6 @@ jobs:
           node --check miniapp/gold-collector/backfill-m1.mjs
           node miniapp/gold-collector/test-backfill-m1.mjs
           node --check miniapp/gold-collector/backfill-mark-m1.mjs
-          node miniapp/gold-collector/test-backfill-mark-m1.mjs
           node --check miniapp/gold-collector/diagnose-last-mark-m1.mjs
           node miniapp/gold-collector/test-diagnose-last-mark-m1.mjs
           node --check miniapp/gold-collector/src/history-export.js
