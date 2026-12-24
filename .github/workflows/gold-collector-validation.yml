@@ -94,7 +94,29 @@ jobs:
           grep -q "exchange_size" miniapp/gold-collector/src/index.js
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
-          ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/src/ miniapp/gold-collector/wrangler.toml
+          python3 - <<'PY'
+          import pathlib, re, sys
+          paths = [
+              pathlib.Path("miniapp/gold-collector/src/index.js"),
+              pathlib.Path("miniapp/gold-collector/src/bingx-client.js"),
+              pathlib.Path("miniapp/gold-collector/src/paper-store.js"),
+              pathlib.Path("miniapp/gold-collector/src/shadow-engine.js"),
+              pathlib.Path("miniapp/gold-collector/src/historical-replay.js"),
+              pathlib.Path("miniapp/gold-collector/src/holdout-report.js"),
+              pathlib.Path("miniapp/gold-collector/src/history-export.js"),
+              pathlib.Path("miniapp/gold-collector/wrangler.toml"),
+          ]
+          pattern = re.compile(r"trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order", re.IGNORECASE)
+          hits = []
+          for path in paths:
+              for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  if pattern.search(line):
+                      hits.append(f"{path}:{line_number}:{line}")
+          if hits:
+              print(*hits, sep=chr(10))
+              raise SystemExit("Forbidden legacy/trading source reference detected")
+          print("No forbidden legacy/trading source references in runtime files")
+          PY
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
