@@ -137,3 +137,22 @@ The Worker code now includes `GET /api/v1/history/export?from=<epoch-ms>&to=<epo
 The endpoint is read-only and deliberately excludes all `paper_*` tables. It fails closed if D1 is missing or returns malformed result shapes. Regression tests use a fake D1 binding and assert that every SQL statement is SELECT-only. The endpoint is code-only until the separately approved Worker deployment and D1 migration; no remote migration or deployment has been run.
 
 Migration `0004_history_export_indexes.sql` adds indexes for the export's persistence-time quote scan and collection-run keyset pagination. It is included in local schema tests but has not been applied to remote D1.
+
+
+## Paginated local D1 export downloader
+
+`download-history-export.mjs` downloads all pages from the protected read-only history endpoint and assembles the normalized JSON input expected by `run-historical-holdout.mjs`. It validates the decision-time basis, stable source counts and range manifest on every page, checks per-table cursors, rejects duplicate rows, and requires final downloaded row counts to match the D1 source manifest. The output is created with exclusive file creation (`wx`) so an existing export is never overwritten.
+
+Example (run only after the history endpoint is deployed and its dedicated token is configured):
+
+```sh
+GOLD_HISTORY_EXPORT_TOKEN="$GOLD_HISTORY_EXPORT_TOKEN" \
+  node miniapp/gold-collector/download-history-export.mjs \
+  --base-url "https://<collector-worker>.workers.dev" \
+  --from <START_EPOCH_MS> \
+  --to <END_EPOCH_MS> \
+  --limit 500 \
+  --output gold-scalper-export.json
+```
+
+The token must be supplied through the environment; never put it in source control, command history, a URL, or the exported JSON. Use a fixed end timestamp at least five minutes old and no wider than 90 days. Keep the original JSON export immutable; the holdout runner records its SHA-256 and byte length in the report provenance. This downloader does not deploy the Worker, create the token, apply D1 migrations or activate the paper engine.
