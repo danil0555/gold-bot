@@ -399,3 +399,10 @@ The 2026-03-02 notice names `XAUT(GOLD)USDT`, not `GOLD(XAU)`. Without a direct 
 The 2026-03-26/27 official notice specifically includes `GOLD(XAU)` in 24/7 trading support, subject to temporary closures/delays when external price feeds are unstable or during holidays.
 
 Sources: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX ; https://bingxservice.zendesk.com/hc/en-001/articles/15334157632655-BingX-Will-Update-the-Tiered-Leverage-Limit-for-Some-Perpetual-Futures-Trading-Pairs ; https://bingxservice.zendesk.com/hc/en-001/articles/15593776879887-BingX-Supports-24-7-Trading-of-TradFi-Instruments-Including-Gold-and-Crude-Oil
+
+
+### 2026-12-24 — public MMR table search result
+
+Multilingual public BingX help-center searches and the generic leverage/margin page yielded no numeric GOLD MMR tiers, notional breakpoints or maintenance amounts. The 2026 Jan/May notices publish formulas and grandfathering rules but no numeric table; previous-value links still fail to expose GOLD values. Generic “up to 500x” TradFi FAQ language is tier/position-size dependent and must not be used as a GOLD-wide setting. Third-party DeFiLlama snapshot has no max-leverage or MMR tier values and is not authoritative risk evidence. No parameter was imported into the model. Liquidation remains `NOT_SIMULATED`.
+
+Sources: https://bingx.com/support/articles/22260528334617 ; https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs ; https://defillama.com/rwa/perps/contract/bingx%3Anccogold2usd-usdt
