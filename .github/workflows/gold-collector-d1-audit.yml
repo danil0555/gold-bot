@@ -80,6 +80,15 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT 'collection_runs' AS source, COUNT(*) AS rows, COALESCE(MAX(completed_at), 0) AS latest_at, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS detail FROM collection_runs UNION ALL SELECT 'gold_candles_1m', COUNT(*), COALESCE(MAX(open_time), 0), COUNT(DISTINCT open_time) FROM gold_candles WHERE interval = '1m' UNION ALL SELECT 'gold_candles_5m', COUNT(*), COALESCE(MAX(open_time), 0), COUNT(DISTINCT open_time) FROM gold_candles WHERE interval = '5m' UNION ALL SELECT 'gold_quotes', COUNT(*), COALESCE(MAX(collected_at), 0), COUNT(DISTINCT observed_at) FROM gold_quotes UNION ALL SELECT 'gold_forecasts', COUNT(*), COALESCE(MAX(created_at), 0), SUM(CASE WHEN status = 'SIGNAL' THEN 1 ELSE 0 END) FROM gold_forecasts"
 
+      - name: Verify scheduled collection after latest deployment (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_deploy, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798147563000"
+
       - name: Summarize collector failure reasons (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
