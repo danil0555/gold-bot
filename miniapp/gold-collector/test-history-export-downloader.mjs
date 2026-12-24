@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { downloadHistoricalExport } from "./download-history-export.mjs";
 
 const from = 1_800_000_000_000;
-const to = from + 1_000_000;
+const to = from + 1_500_000;
 const token = "test-history-export-token-at-least-24";
 const m1 = [1, 2, 3].map(n => ({
   symbol: "NCCOGOLD2USD-USDT", interval: "1m", open_time: from + n * 60_000,
