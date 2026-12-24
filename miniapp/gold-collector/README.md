@@ -171,3 +171,23 @@ The token must be supplied through the environment; never put it in source contr
 Applying the D1 schema does **not** authorize or enable the virtual trading cycle. The scheduled Worker invokes `runShadowEngine` only when the Worker environment contains the exact string `GOLD_PAPER_ENGINE_ENABLED=true`. If the variable is absent, false, differently cased, or supplied as a Boolean rather than the string, the engine stays disabled; collection and decision-time audit continue independently. Do not configure this variable during collector/data-quality rollout. Enabling it is a separate explicit activation decision after margin, execution, replay and settlement gates have been reviewed.
 
 The checked-in `wrangler.toml` pins `GOLD_PAPER_ENGINE_ENABLED = "false"` as the deployment default, and Collector CI asserts both this config value and the exact-string runtime guard. Do not change the default as part of data collection deployment.
+
+
+## Isolated M1 historical backfill candidate (not connected to D1)
+
+`backfill-m1.mjs` is a separate, bounded public-market-data utility for investigating missing M1 candles. It is not imported by the Worker, scheduled handler, paper engine, or D1 repository.
+
+- Default invocation is plan-only: it performs no network request and writes no file.
+- Network access requires an explicit `--fetch` flag.
+- Range is limited to seven days; requests are paginated in chunks of at most 300 bars, one at a time, with at least 1.5 seconds between request starts.
+- Any HTTP/API error (including BingX 100410), malformed payload, invalid OHLCV row, or duplicate timestamp stops the run. There is no automatic retry.
+- Output is a normalized candidate JSON file created with exclusive `wx`; existing files are never overwritten.
+- Missing minutes are listed explicitly. No interpolation, synthetic bars, D1 insert, quote reconstruction, mark-price reconstruction, or collection-run attribution is performed.
+
+Example plan-only command:
+
+```sh
+node miniapp/gold-collector/backfill-m1.mjs --from <START_EPOCH_MS> --to <END_EPOCH_MS> --output gold-m1-candidate.json
+```
+
+Only after reviewing the printed plan, add `--fetch` to make the bounded public GET requests. The output is a research candidate, not an approved import file and not a substitute for the original D1 export. The downloader has not been run against BingX in this task.
