@@ -57,3 +57,8 @@
 - Mini App browser validation #51675780371 was still running at the last check: https://github.com/danil0555/gold-bot/actions/runs/51675780371
 - Static preview artifact build #51675780418 passed: https://github.com/danil0555/gold-bot/actions/runs/51675780418. The guarded publication workflow skipped, so this UI change has not been published to Pages.
 - README and deployment docs refreshed to remove stale statements.
+
+
+## Validation completion
+- Mini App prototype validation #51675780371 completed SUCCESS on UI commit 76f3279a09ef3cc5c93723d104a640f4acce6132: Chromium smoke test passed, mobile WebKit smoke test passed, JS syntax/unit checks passed, live market-proxy smoke test passed, static asset/API/security checks passed. https://github.com/danil0555/gold-bot/actions/runs/51675780371
+- Static preview artifact build #51675780418 completed SUCCESS. Pages publication remained skipped by the explicit gate; no new public deployment occurred.
