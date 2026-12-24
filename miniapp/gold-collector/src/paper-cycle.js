@@ -1,4 +1,5 @@
 // Server-side five-minute GOLD shadow cycle. Public market data only; no exchange orders.
+import { enqueueForecastAlert } from "./telegram-alerts.js";
 import {
   getPaperSnapshot,
   recordPaperForecast,
@@ -307,7 +308,16 @@ export async function runPaperCycle(db, now = Date.now()) {
       if (forecast) {
         forecast.sourceM5OpenTime = Number(closedM5.at(-1).open_time);
         await recordPaperForecast(db, forecast);
-        forecastAction = forecast.tradeAllowed ? "FORECAST_RECORDED" : "NO_TRADE_" + forecast.noTradeReason;
+        const persisted = await db.prepare("SELECT * FROM paper_forecasts WHERE forecast_id = ?").bind(id).first();
+        const alertQueued = persisted ? await enqueueForecastAlert(db, {
+          id, side: persisted.side, createdAt: Number(persisted.created_at),
+          expiresAt: Number(persisted.expires_at), entryMin: Number(persisted.entry_min),
+          entryMax: Number(persisted.entry_max), takeProfit: Number(persisted.take_profit),
+          stopLoss: Number(persisted.stop_loss), modelVersion: persisted.model_version,
+          payload: JSON.parse(persisted.payload_json || "{}")
+        }, now) : 0;
+        forecastAction = (forecast.tradeAllowed ? "FORECAST_RECORDED" : "NO_TRADE_" + forecast.noTradeReason) +
+          (alertQueued ? "_TELEGRAM_QUEUED" : "");
       } else forecastAction = "INSUFFICIENT_OR_GAPPED_CANDLES";
     } else forecastAction = "ALREADY_RECORDED";
   }
