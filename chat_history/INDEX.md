@@ -295,3 +295,6 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — 2026-12-24: user-owned Cloudflare token saved to GitHub secret; rerun of diagnostic SUCCESS (run `51619724216`, job `159566847552`). Builds API confirms Preview builds enabled, legacy migration not required, and `feature/gold-scalper-m1-backfill` registered with auto-build=true. Actual latest Preview build result/URL remains to be checked read-only; no deployment or data mutation.
+
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — diagnostic expanded on main at `af5cfdb8bd47ebd9c787af9f3130aad12e57ea38` to read target Preview build history and Preview URLs (GET-only); one manual Actions dispatch is needed to execute the added checks.
