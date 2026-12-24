@@ -671,3 +671,11 @@ Next: wait for exact-head validation #51430971896; fix any failures; publish the
 - Collector validation run #51646130412 completed SUCCESS on the feature branch after this change, including source syntax, all collector/paper/forecast-only tests, Telegram initData and outbox tests, migration assertions, and deployment workflow YAML/safety checks.
 - Mini App prototype validation run #51646130303 was still running (browser dependency setup) at this checkpoint. The prior browser run #51645890019 had Chromium pass and WebKit in progress; wait for final result.
 - Feature PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, FadeHost changes, paper-engine activation or real orders.
+
+
+## 2026-12-24 — Mini App static-check correction on PR #339
+
+- Follow-up inspection of Mini App prototype validation #51646130303 confirmed Chromium, mobile WebKit, frontend/Worker syntax and live smoke test of the deployed read-only market proxy all passed. The final static/API/security step failed because an older assertion prohibited `name="gold-paper-api"`, even though the GOLD module now intentionally uses that separate endpoint for the collector while retaining `name="gold-api"` for the read-only market proxy.
+- Updated `.github/workflows/miniapp-validation.yml` to require both exact endpoint names and URLs. Commit: `bfa5afc2ab34f9cbcafabd8acf9f3ace5440230b`.
+- Exact-head follow-up runs at this checkpoint: collector validation #51646593138 SUCCESS; read-only API validation #51646593176 SUCCESS; Mini App prototype validation #51646584524 was still installing Chromium/WebKit; PR-triggered Mini App validation #51646593115 and static preview build #51646593235 were still running.
+- PR #339 remains Draft/open/unmerged. No D1 migrations, Worker/Cron deployment, Pages publication, Telegram secret provisioning, paper-engine activation, FadeHost/main changes or real exchange orders. `GOLD_PAPER_ENGINE_ENABLED=false` remains mandatory.
