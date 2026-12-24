@@ -171,3 +171,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - Final Mark Price holdout v8 Collector Validation 51571094424 SUCCESS on exact code SHA `a695173dc81785a686ddf864d024b312467172a4`; latest Mini App prototype 51571095509 pending at last poll (earlier shell browser validation 51570797381 SUCCESS).
+
+
+- Follow-up research found a second GOLD maintenance-margin change effective 2026-05-19; existing positions are grandfathered and retain their prior rate. The maintenance-tier endpoint is HMAC-authenticated and does not document tier fields or historical versions. Numeric tier evidence still missing; liquidation remains blocked.
