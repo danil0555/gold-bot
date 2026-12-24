@@ -499,3 +499,15 @@ Operational conclusion: keep liquidation simulation BLOCKED. Next viable route i
 
  
 README now documents the two verified GOLD maintenance-margin change dates, grandfathering behavior, authenticated tier endpoint limitation, required effective-dated tier evidence fields, and the explicit no-hardcoding / NOT_SIMULATED gate. This is documentation only; replay behavior is unchanged.
+
+
+### Follow-up: scope-check of later BingX GOLD / TradFi notices (2026-12-24)
+
+A further official-source search was performed for maintenance-margin changes after 2026-05-19 and for related GOLD-labelled instruments. No later notice specifically naming the exact perpetual contract `NCCOGOLD2USD-USDT` or GOLD(XAU) maintenance-margin tiers was verified in this search. This is a bounded search result, not proof that no later private/platform-side adjustment exists.
+
+Important scope distinctions:
+- BingX's 2026-09-30 TradFi risk-control explanation describes temporary restrictions near market open/close, possible dynamic leverage limits for new positions, and restrictions on reducing margin before close. It says existing positions are not affected by those temporary leverage restrictions. This is relevant operational context, but it does not publish historical MMR tier rows or maintenance amounts for `NCCOGOLD2USD-USDT`. Source: https://bingxservice.zendesk.com/hc/en-001/articles/15482597835919-Explanation-of-TradFi-Trading-Risk-Control-Rules-on-BingX
+- BingX notices changing funding frequency for `PAXG(GOLD)` and `XAUT(GOLD)` in Standard Futures are separate products, not evidence for the `NCCOGOLD2USD-USDT` non-crypto commodity perpetual. Do not merge their funding schedules or margin parameters into this contract. Sources: https://bingx.com/en/support/articles/17555168725519 and https://bingxservice.zendesk.com/hc/en-001/articles/17552475080079-BingX-Adjusts-XAUT-GOLD-Funding-Rate-Settlement-Frequency-Standard-Futures
+- Other XAU currency pairs (for example XAUINR / XAUJPY / XAUCHF) also have their own notices and must not be treated as the same contract.
+
+The May 19 GOLD(XAU) grandfathering rule remains critical: position entry time selects the applicable tier version. Temporary risk controls, standard-futures funding notices and other XAU symbols are separate evidence classes. No numerical MMR/maintenance-amount rows were found, so liquidation remains `NOT_SIMULATED`. No authenticated endpoint, account credential, secret, production service, database, paper engine or exchange order was accessed or changed.
