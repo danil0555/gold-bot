@@ -154,3 +154,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — funding-aware chronological holdout v7: optional full v2 evidence bundle, split-aligned replay annotations, strict provenance/range checks, cashflow still blocked.
 - Latest exact-code validation before v7 report-version-only change: Collector Validation 51570055183 SUCCESS; revalidate after final version bump.
+
+
+- Funding-aware holdout v7 exact-head Collector Validation: 51570200200 SUCCESS on `e2932ce1b1a69795aad271aef93e4fd64796b77b`; browser prototype run 51570200226 pending at last poll.
