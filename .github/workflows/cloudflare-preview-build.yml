@@ -36,26 +36,26 @@ jobs:
           [[ "$code" == "200" ]] || { echo "::error::Worker list HTTP $code"; exit 1; }
           tag="$(jq -r '.result[] | select(.id=="gold-scalper-shadow-collector") | .tag' "$tmp/scripts.json" | head -n1)"
           [[ -n "$tag" && "$tag" != null ]] || { echo "::error::Worker missing"; exit 1; }
-          code="$(curl -sS -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" "${auth[@]}")"
+          code="$(curl_api -o "$tmp/previews.json" -w '%{http_code}' "$api/builds/workers/$tag/previews" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Preview list HTTP $code"; exit 1; }
           preview_id="$(jq -r '.result[] | select(.branch=="feature/gold-scalper-m1-backfill") | .preview_id' "$tmp/previews.json" | head -n1)"
           [[ -n "$preview_id" && "$preview_id" != null ]] || { echo "::error::Target Preview missing"; exit 1; }
-          code="$(curl -sS -o "$tmp/config.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" "${auth[@]}")"
+          code="$(curl_api -o "$tmp/config.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id" "${auth[@]}")"
           [[ "$code" == "200" ]] || { echo "::error::Preview config HTTP $code"; exit 1; }
           jq -e '.result.branch=="feature/gold-scalper-m1-backfill" and .result.settings.root_directory=="miniapp/gold-collector" and .result.settings.deploy_command=="npx wrangler preview"' "$tmp/config.json" >/dev/null || { echo "::error::Preview safety/config assertion failed"; exit 1; }
           echo "Verified isolated Preview settings; requesting Preview build (not Production)."
-          code="$(curl -sS -o "$tmp/trigger.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" -X POST "${auth[@]}" -H "Content-Type: application/json" --data '{"branch":"feature/gold-scalper-m1-backfill"}')"
+          code="$(curl_api -o "$tmp/trigger.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" -X POST "${auth[@]}" -H "Content-Type: application/json" --data '{"branch":"feature/gold-scalper-m1-backfill"}')"
           [[ "$code" == "200" ]] || { echo "::error::Preview build request HTTP $code"; jq -r '.errors[]?.message // empty' "$tmp/trigger.json"; exit 1; }
           echo "Preview build request accepted."
-          sleep 5
+          build_uuid="$(jq -r '.result.build_uuid // empty' "$tmp/trigger.json")"
+          [[ -n "$build_uuid" ]] || { echo "::error::Cloudflare accepted request but returned no build UUID"; jq -r '.errors[]?.message // empty' "$tmp/trigger.json"; exit 1; }
+          echo "Preview build UUID: $build_uuid"
           for attempt in $(seq 1 36); do
-            code="$(curl -sS -o "$tmp/builds.json" -w '%{http_code}' "$api/builds/workers/$tag/previews/$preview_id/builds" "${auth[@]}")"
-            [[ "$code" == "200" ]] || { echo "::error::Build list HTTP $code"; exit 1; }
-            build_uuid="$(jq -r '[.result[]] | sort_by(.created_on // .created_at // "") | last | .build_uuid // empty' "$tmp/builds.json")"
-            status="$(jq -r '[.result[]] | sort_by(.created_on // .created_at // "") | last | .status // empty' "$tmp/builds.json")"
-            outcome="$(jq -r '[.result[]] | sort_by(.created_on // .created_at // "") | last | .build_outcome // empty' "$tmp/builds.json")"
+            code="$(curl_api -o "$tmp/build.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+            [[ "$code" == "200" ]] || { echo "::error::Build detail HTTP $code"; exit 1; }
+            status="$(jq -r '.result.status // empty' "$tmp/build.json")"
+            outcome="$(jq -r '.result.build_outcome // empty' "$tmp/build.json")"
             if [[ -n "$build_uuid" ]]; then
-              echo "Preview build UUID: $build_uuid"
               echo "Preview build status: ${status:-unknown}"
               echo "Preview build outcome: ${outcome:-unknown}"
               case "${status,,}" in
@@ -82,13 +82,13 @@ jobs:
             fi
             sleep 10
           done
-          code="$(curl -sS -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
+          code="$(curl_api -o "$tmp/detail.json" -w '%{http_code}' "$api/builds/builds/$build_uuid" "${auth[@]}")"
           if [[ "$code" == "200" ]]; then
             jq -r '"Final build status: " + (.result.status // "not returned"), "Final outcome: " + (.result.build_outcome // "not returned"), "Preview URL: " + (.result.preview_url // "not returned")' "$tmp/detail.json"
           else
             echo "Build detail endpoint returned HTTP $code; list status above is authoritative."
           fi
-          code="$(curl -sS -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
+          code="$(curl_api -o "$tmp/logs.json" -w '%{http_code}' "$api/builds/builds/$build_uuid/logs" "${auth[@]}")"
           if [[ "$code" == "200" ]]; then
             echo "---- Preview build log tail ----"
             jq -r 'if type=="string" then . else (.result // .) end' "$tmp/logs.json" | tail -n 100
