@@ -86,16 +86,16 @@ assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
 const contractSpecs = parseContractSpecs({
-  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+  symbol: "NCCOGOLD2USD-USDT", status: 1, size: "0.0001",
   quantityPrecision: 4, pricePrecision: 2,
   makerFeeRate: "0.0002", takerFeeRate: "0.0005",
-  tradeMinQuantity: "0.0001", tradeMinUSDT: "2"
+  tradeMinQuantity: "0.0006", tradeMinUSDT: "2"
 }, now);
 assert.deepEqual(contractSpecs, {
-  symbol: "NCCOGOLD2USD-USDT", contract_size: 1,
+  symbol: "NCCOGOLD2USD-USDT", contract_size: 1, exchange_size: 0.0001,
   quantity_precision: 4, price_precision: 2,
   maker_fee_rate: 0.0002, taker_fee_rate: 0.0005,
-  min_quantity: 0.0001, min_notional_usdt: 2, collected_at: now
+  min_quantity: 0.0006, min_notional_usdt: 2, collected_at: now
 });
 assert.equal(parseContractSpecs({ symbol: "NCCOGOLD2USD-USDT", size: "1" }, now), null,
   "incomplete contract specifications must fail closed for paper execution");

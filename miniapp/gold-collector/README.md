@@ -435,3 +435,8 @@ BingX documents a public USDⓢ-M Historical Trades endpoint (`GET /openApi/swap
 ### Public trade WebSocket probe
 
 `probe-trade-websocket.mjs` makes a short unauthenticated subscription to the public `NCCOGOLD2USD-USDT@trade` channel (5–30 seconds, default 15 seconds). It validates the trade ID, timestamp, price, quantity and buyer-maker flag, records a small immutable sample and summary, and never writes to D1 or places orders. A successful short subscription proves only that the public channel is reachable and emits the observed schema; it does not prove continuous capture or historical completeness.
+
+
+### GOLD contract quantity units (critical accounting invariant)
+
+For `NCCOGOLD2USD-USDT`, BingX's public `size` field is retained as `exchange_size` (current snapshot: `0.0001`). The order/trade/depth quantities are already expressed in the underlying contract coin units: the public `tradeMinQuantity` is `0.0006` coin, and live REST `price × qty` agrees with `quoteQty` to cent rounding. Therefore notional, fees and PnL use `price × quantity` with a quantity multiplier of `1.0`; do **not** multiply by `exchange_size` a second time. The migration `0006_normalize_coin_quantity_contract_size.sql` preserves the old raw value in `exchange_size` and normalizes `contract_size` to `1.0`. No real orders are placed by this Worker.
