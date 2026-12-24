@@ -60,9 +60,16 @@ jobs:
               print(f"- Missing minutes: {d['counts']['missing']}", file=f)
               print(f"- Public requests: {d['source']['requestCount']}", file=f)
               print("- Missing timestamps are preserved; no synthetic candles are created.", file=f)
+          times = [x["open_time"] for x in d["candles"]]
+          assert times == list(range(1797498960000, 1798103760000, 60000))
+          for x in d["candles"]:
+              assert all(isinstance(x[k], (int, float)) for k in ("open", "high", "low", "close", "volume"))
+              assert all(__import__("math").isfinite(x[k]) for k in ("open", "high", "low", "close", "volume"))
+              assert x["volume"] >= 0 and x["low"] <= min(x["open"], x["close"]) <= max(x["open"], x["close"]) <= x["high"]
           print(json.dumps({"counts": d["counts"], "requests": d["source"]["requestCount"],
-                            "first": d["candles"][0]["open_time"] if d["candles"] else None,
-                            "last": d["candles"][-1]["open_time"] if d["candles"] else None}, indent=2))
+                            "first": times[0] if times else None, "last": times[-1] if times else None}, indent=2))
+          PY
+          sha256sum gold-m1-7d-20261224.json | tee -a "$GITHUB_STEP_SUMMARY"
           PY
       - name: Preserve immutable candidate artifact
         if: always()
