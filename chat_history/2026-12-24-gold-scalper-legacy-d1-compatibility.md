@@ -138,3 +138,13 @@ The documentation-only updates advanced the PR head to `209efcad8960d142d8a719aa
 - Cloudflare Git integration separately reported Worker `gold-scalper-shadow-collector` build Failed / Not deployed for the same commit. This is not a GitHub Actions failure and no deployment occurred. The PR changes only the backfill utility, its tests, validation workflow and documentation; no Worker source/config is changed in this PR. Cloudflare build logs are behind the account dashboard, and the precise cause is not available from the GitHub comment alone.
 - PR #337 remains Draft, open and unmerged. Code/test head remains `1c50c71973cc2e11ab44a5d973728fc01cdc6960`; final docs/PR head is `209efcad8960d142d8a719aadfc0e4a859a1b3dc`.
 - No live BingX fetch, D1 import/migration, Worker/Cron/Pages deployment, secret change, paper activation, production bot change or exchange order was performed.
+
+
+### Additional strict numeric-field validation — 2026-12-24
+
+- Continued static review found JavaScript numeric coercion would treat a null or blank volume field as zero. For exchange OHLCV data, silently accepting a missing volume is unsafe even though zero volume itself is valid.
+- Updated `validateCandle` to reject null, undefined and blank numeric fields before conversion; finite numeric strings remain accepted for BingX payload compatibility.
+- Added regression tests for null and whitespace-only volume. No live network request was used.
+- Code commit: `cea5a96b3af0ee3bb5c15a5d309ef228aae2951c`; test commit/current code-test head: `3f27e05ec832a580cb6152c8c3c85c085a5cddfa`.
+- At the time of this note, no Actions runs or commit status checks had yet appeared for the new head. The previous PR head `209efcad8960d142d8a719aadfc0e4a859a1b3dc` had all three validations green (Collector, read-only API, browser prototype); that result does not validate this latest numeric-field change.
+- PR remains Draft/unmerged. No BingX fetch, D1 write/migration, Worker/Cron/Pages deployment, secret change, paper activation, production change or exchange order.
