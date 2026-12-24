@@ -31,3 +31,25 @@ Do not create another token merely to repeat this test. Do not change the existi
 - The current credential identifies itself to Wrangler as an Account API Token. Its Account API Tokens entry should be inspected in the account settings; do not assume the separate user-profile token list is the correct list.
 - Desired minimal scope, if the existing token is editable and the owner approves: Account → D1 → Read, scoped to the account that owns `gold-scalper-research`. Do not add D1 Edit/Write.
 - No UI change has been made. User action is not yet required until the exact existing-token entry and edit controls are confirmed.
+
+
+## 2026-12-24 — Existing Cloudflare token updated; D1 audit passed
+
+- User inspected the exact Account API Token entry named `CI/CD token for gold-bot-miniapp-market-proxy`. This was identified as the credential used by GitHub Environment `miniapp-worker-production` through correlation with the audit run timestamp; the separate `gold-bot-github-deploy` token was not touched.
+- The existing token was edited in place. The reviewed summary showed:
+  - Account scope: Entire `Bespalovdanil21@gmail.com's Account`.
+  - Added permission: `D1 Read`.
+  - Existing permission retained: `Workers → gold-bot-miniapp-market-proxy → Individual Workers Editor`.
+  - No `D1 Edit`, no D1 Write, no broad bulk permissions.
+  - No expiration; all IP addresses allowed (unchanged).
+- User confirmed `Update Token`; no token value was shared in chat and no GitHub secret was changed.
+- Re-ran only the failed `audit` job from workflow run [#51651470558](https://github.com/danil0555/gold-bot/actions/runs/51651470558), attempt 2. Final conclusion: **SUCCESS**. Job ID: `159667831236`.
+- Verified log outcomes:
+  1. `wrangler whoami` succeeded and identified the expected Cloudflare Account API Token/account.
+  2. `wrangler d1 migrations list gold-scalper-research --remote` succeeded. Pending migrations: `0003_paper_ledger.sql` and `0004_telegram_alerts.sql`.
+  3. Read-only SQL `SELECT name, type FROM sqlite_master WHERE type IN ('table','index') ORDER BY type, name;` succeeded against database `8f2c116c-6342-4e90-b34f-70d162207d00`.
+  4. SQL metadata: `rows_read=26`, `rows_written=0`, `changes=0`, `changed_db=false`; schema remains unchanged.
+  5. Existing schema currently includes `collection_runs`, `d1_migrations`, `gold_candles`, `gold_quotes` plus indexes; new ledger/forecast/outbox objects from migrations 0003/0004 are not yet present.
+- Diagnosis is now confirmed: adding Account-level D1 Read to the existing Account API Token resolved the 7403 authorization failure. No new token or secret was created/changed.
+- Safety boundary remains: do not apply migrations 0003/0004, deploy Worker/Cron, enable `GOLD_PAPER_ENGINE_ENABLED`, publish Pages, alter FadeHost/main/production, or enable real orders without separate explicit user approval. Migration 0003 creates paper-ledger schema and seeds a paper account even while the engine is disabled; explain this before requesting any migration approval.
+- Next engineering work: inspect migration 0003/0004 and guarded deploy path, design an activation path that supports Telegram forecast notifications without inadvertently activating the paper ledger, and prepare a clear approval gate. Read-only audit is complete.
