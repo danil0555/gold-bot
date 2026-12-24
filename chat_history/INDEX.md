@@ -57,3 +57,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-d1-rollout-safety.md` — final exact-head confirmation: Collector Validation, Mini App Validation and read-only Preview artifact all SUCCESS; Worker Deployment SKIPPED; full 22-bar M1/M5 warm-up export validated; actual D1 export/replay still blocked by old remote schema and unconfigured export token.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — current verified Actions, remaining data-evidence task and strict remote migration/deployment gates.
+
+- `miniapp/gold-collector/READ_ONLY_EXPORT.md` — SELECT-only SQL procedure for exporting the currently approved remote D1 schema; now included on the feature branch for the next real-data diagnostics step.
