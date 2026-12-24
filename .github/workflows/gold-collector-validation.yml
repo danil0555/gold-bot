@@ -44,7 +44,7 @@ jobs:
           node miniapp/gold-collector/test-paper-replay.mjs
           node miniapp/gold-collector/test-replay-data-quality.mjs
           node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
-      - name: Validate D1 migrations and persistent paper ledger
+      - name: Validate notification migrations and isolated optional paper ledger
         run: |
           grep -q "gold-scalper-research" miniapp/gold-collector/wrangler.toml
           grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
@@ -54,9 +54,10 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS collection_runs" miniapp/gold-collector/migrations/0001_init.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_quotes" miniapp/gold-collector/migrations/0002_quotes.sql
           grep -q "quotes_seen" miniapp/gold-collector/migrations/0002_quotes.sql
-          grep -q "CREATE TABLE IF NOT EXISTS paper_accounts" miniapp/gold-collector/migrations/0003_paper_ledger.sql
-          grep -q "idx_paper_one_active_trade" miniapp/gold-collector/migrations/0003_paper_ledger.sql
-          grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_paper_ledger.sql
+          grep -q "CREATE TABLE IF NOT EXISTS contract_specs" miniapp/gold-collector/migrations/0003_contract_specs.sql
+          grep -q "CREATE TABLE IF NOT EXISTS paper_accounts" miniapp/gold-collector/optional-paper-ledger/0001_paper_ledger.sql
+          grep -q "idx_paper_one_active_trade" miniapp/gold-collector/optional-paper-ledger/0001_paper_ledger.sql
+          ! grep -RqiE "CREATE TABLE IF NOT EXISTS paper_(accounts|forecasts|trades|events)" miniapp/gold-collector/migrations/
           grep -q "CREATE TABLE IF NOT EXISTS gold_forecasts" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_telegram_subscriptions" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_telegram_outbox" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
