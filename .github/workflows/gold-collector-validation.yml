@@ -31,6 +31,11 @@ jobs:
           node-version: "22"
       - name: Validate collector source
         run: |
+          node --check miniapp/gold-collector/probe-historical-trades.mjs
+          node miniapp/gold-collector/test-probe-historical-trades.mjs
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-historical-trades-probe.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-historical-trades-probe.yml
+          ! grep -Eq "^  (push|pull_request|schedule):" .github/workflows/gold-historical-trades-probe.yml
           node --check miniapp/gold-collector/backfill-m1.mjs
           node --check miniapp/gold-collector/capture-funding-schedule.mjs
           node miniapp/gold-collector/test-funding-schedule.mjs
