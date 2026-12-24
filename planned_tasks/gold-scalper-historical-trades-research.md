@@ -188,3 +188,8 @@ Next: inspect the ongoing independent-day capture 51633817290, validate the cont
 Workflow 51634549358 SUCCESS; artifact 17788665070. Live `NCCOGOLD2USD-USDT` contract snapshot: size 0.0001, quantity precision 4, price precision 2, minimum quantity 0.0006 asset units, minimum notional 2 USDT, maker base rate 0.02%, taker base rate 0.05%, status=1, API open/close=true. Display name GOLD(XAU)-USDT. The 15-second WS trade sample quantities are multiples of 0.0001. Official BingX API docs define `tradeMinQuantity` in coin units and order-book quantities in base-asset units; price×qty is therefore the appropriate provisional quote-turnover calculation, without multiplying by `size` again. Still preserve raw q and cross-check against REST trade `quoteQty` before using as an accounting invariant. Fee rates are base snapshot only, not user's account-specific tier.
 
 A 12 bps total-cost scenario roughly corresponds to 10 bps round-trip base taker fee plus 2 bps extra friction, but neither account-specific fee nor actual slippage is verified. Do not treat 12 bps as measured all-in cost.
+
+
+### 2026-12-24 — quote turnover formula cross-checked
+
+Workflow 51634960203 SUCCESS; artifact 17787694448. Public REST recent trades returned price, qty and quoteQty; for five trades, price×qty matched quoteQty within cent rounding (max relative difference 0.0921% on a $1.09 print). This validates price×qty for observed trade-flow quote turnover; do not multiply by contract size 0.0001 again. BingX docs define tradeMinQuantity in coin units and depth quantity in base-asset units. Preserve raw price/qty/quoteQty where available and keep depth as a snapshot metric, not executable fill proof.

@@ -130,3 +130,11 @@ The first longer independent-day capture [51633817290](https://github.com/danil0
 - Base taker fee 5 bps per side implies 10 bps round-trip before spread/slippage/funding if that base rate applies. The existing 12 bps event-study input is therefore a scenario, not a verified all-in cost: account-specific fee tier and execution slippage remain unverified.
 
 No API keys, signed/private endpoints, order placement, D1 writes, deployment or production mutation were used.
+
+
+### Trade quantity / notional cross-check
+
+- Follow-up workflow [51634960203](https://github.com/danil0555/gold-bot/actions/runs/51634960203) SUCCESS; artifact [17787694448](https://github.com/danil0555/gold-bot/actions/runs/51634960203/artifacts/17787694448), archive SHA-256 `04b9d8a96a3be0dd99b2826800b41eb2fe2ba10b8e016f6b82393defcc320d4a`; extracted JSON SHA-256 `db44f5722dfe9266635edb7b4b76209edc9aa38b6b0a3e825ed4e64ce664c96c`.
+- Queried current public `quote/trades` and `depth` endpoints. For all five recent trades, `price × qty` matched exchange `quoteQty` to the expected cent rounding; maximum relative difference was 0.0921% on a $1.09 trade. This independently validates the collector's price×qty quote-turnover calculation for observed GOLD trade quantities; do not multiply quantity by `size=0.0001` again.
+- The public depth response labels quantities in base-asset units in BingX API docs; top-of-book sample showed 370.3751 bid units and 535.089 ask units at the captured timestamp. These are one-time snapshots, not guaranteed executable depth or sustained liquidity.
+- BingX developer docs define `size` as single-contract face value, `tradeMinQuantity` in coin units, and depth quantities in base-asset units. The API's `quoteQty` cross-check resolves the practical calculation for the observed feed. Official docs: https://developers.bingx.com/api-docs/zh-TW?id=swap-v2-quote-contracts&view=docs
