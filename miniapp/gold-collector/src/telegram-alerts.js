@@ -36,7 +36,8 @@ export async function verifyTelegramInitData(initData, botToken, now = Date.now(
   const checkString = entries.filter(([key]) => key !== "hash")
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => key + "=" + value).join("\n");
-  const secret = await hmac(new TextEncoder().encode(botToken), "WebAppData");
+  // Telegram Bot API: HMAC-SHA256(key="WebAppData", message=botToken).
+  const secret = await hmac(new TextEncoder().encode("WebAppData"), botToken);
   const expected = bytesToHex(await hmac(secret, checkString));
   if (!safeEqualHex(suppliedHash, expected)) return null;
   return { userId: String(user.id), username: typeof user.username === "string" ? user.username : null };
