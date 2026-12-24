@@ -264,7 +264,7 @@ function validateMarkPriceEvidence(evidence, firstDecisionAt, lastDecisionAt) {
       evidence.priceType !== "MARK_PRICE" || !Number.isSafeInteger(evidence.generatedAt) ||
       !evidence.range || !Number.isSafeInteger(evidence.range.from) ||
       !Number.isSafeInteger(evidence.range.to) || evidence.range.toExclusive !== true ||
-      evidence.range.to <= evidence.range.from ||
+      evidence.range.to <= evidence.range.from || evidence.generatedAt < evidence.range.to ||
       evidence.range.from % 60_000 || evidence.range.to % 60_000 ||
       !evidence.counts || !Number.isSafeInteger(evidence.counts.expected) ||
       !Number.isSafeInteger(evidence.counts.returned) || evidence.counts.missing !== 0 ||
@@ -611,6 +611,7 @@ export function buildChronologicalHoldoutReport(dataset, holdoutStart) {
       availableEvidence: [
         "Chronologically reconciled one-minute Last Price M1/M5 candles.",
         "Timestamped sampled Bid/Ask snapshots and public contract fee/size metadata.",
+        "Separately validated historical Mark Price M1 reference candles, kept distinct from Last Price and executable quotes.",
         "Conservative two-tick slippage proxy and explicit fee arithmetic."
       ],
       blockers: [
