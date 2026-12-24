@@ -122,7 +122,7 @@ async function main() {
   console.log(JSON.stringify({ mode: args.fetch ? "FETCH" : "PLAN_ONLY", symbol: SYMBOL, limit: args.limit, output: args.output }));
   if (!args.fetch) return;
   const result = await fetchProbe({ limit: args.limit });
-  await writeFile(args.output, JSON.stringify(result, null, 2) + "\\n", { flag: "wx" });
+  await writeFile(args.output, JSON.stringify(result, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify(result.observed));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
