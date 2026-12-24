@@ -550,3 +550,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Frontend virtual-ledger block no longer calls the stale endpoint; it explicitly states the virtual engine is disabled and removes unnecessary polling. Server forecast history and Telegram subscription remain independent.
 - Browser validation #51670561749 passed Chromium and mobile WebKit with no page/console errors; live proxy returned 14 tickers, 20 depth levels and 120 BTC M15 candles. GOLD static build #51670587094 passed.
 - Remaining release step: separate explicit approval to publish the GOLD Pages artifact. Main bot personal signal feed/live bot status still need a separately reviewed authenticated relay; do not read or expose FadeHost SQLite directly. No Pages publish, FadeHost/main production change, paper-ledger migration, paper-engine activation, or real orders.
+
+
+## 2026-12-25 — Static Mini App release completed
+
+- User approved publication of the updated static Mini App and GOLD SCALPER module.
+- GitHub Actions [#51671430413](https://github.com/danil0555/gold-bot/actions/runs/51671430413) completed SUCCESS. Contract/M1 freshness gate, static assembly, artifact upload and Pages deployment all passed. Deployment log confirms the Pages URL: https://danil0555.github.io/gold-bot/.
+- Publication was static-only: main Mini App shell + GOLD module. No Worker or Collector source, D1, FadeHost/main runtime, secrets, or DB files were deployed. Separate Worker deployment workflow was skipped.
+- Next: user opens Mini App from the Telegram menu button, enters GOLD SCALPER, and opts in using “ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ”. Then perform a read-only runtime audit to verify a Telegram subscription appears. Do not send unsolicited test messages.
+- Remaining product gap: personal production-bot signals and live process health are not connected. Design a minimal authenticated read-only relay separately; do not touch FadeHost/main without separate explicit approval.
+- Safety invariants unchanged: GOLD paper engine disabled; real exchange orders disabled.
