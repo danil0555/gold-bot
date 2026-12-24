@@ -590,3 +590,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The first post-deploy Cron collection completed successfully (1/1, 0 failures). D1 totals at audit: 1,952 collection runs, 1,240 M1 candles, 278 M5 candles, 838 quotes, 6 forecasts.
 - No pending D1 migrations. Historical `contract_specs_seen` and BingX 100410 errors predate the current deployed code; post-deploy sample has no failures so far.
 - Next: collect another few hours of observations, measure SIGNAL frequency and rejection distribution, then run chronological out-of-sample replay with fees/slippage sensitivity before tuning thresholds.
+
+
+## 2026-12-25 forecast-quality baseline (short sample)
+- Read-only audit extended with recent forecast detail. At 22:00:47Z: six stored forecasts, all LONG/SIGNAL, scores 0.3338–0.5425. This short contiguous sample is not enough to validate signal quality or change thresholds.
+- The single enabled subscription was created after the latest forecast; outbox remained empty. At that audit snapshot, the 22:00Z candle boundary had not yet been collected (latest M1 open 21:58Z). Wait for the next Cron run and five-minute boundary to test the first eligible post-opt-in forecast.
+- Two successful Cron collection runs since signal-only Worker deployment, zero failures. No changes to the forecast model or trading controls.
