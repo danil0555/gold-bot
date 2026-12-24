@@ -161,3 +161,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — Mark Price M1 evidence integrated into chronological holdout v8 as a separate reference series; position overlap and TP/SL reference-touch diagnostics; no fills, PnL or liquidation inferred.
 - Next gate: exact-head Collector Validation and browser validation for v8; liquidation remains blocked pending timestamped historical margin tiers, maintenance amounts, fees and authoritative dual-price rules.
+
+
+- Mark Price holdout v8 Collector Validation [51570791191](https://github.com/danil0555/gold-bot/actions/runs/51570791191) SUCCESS on `6b71d3bb53f672d096c706a25ac21a841a5139a3`; browser prototype [51570791184](https://github.com/danil0555/gold-bot/actions/runs/51570791184) pending at last poll.
