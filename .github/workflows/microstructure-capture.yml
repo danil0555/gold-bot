@@ -19,6 +19,12 @@ on:
         type: string
         default: ""
 
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-microstructure-long-capture-once.trigger
+
 permissions:
   contents: read
 
@@ -37,9 +43,9 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements.txt
       - name: Validate capture settings
         env:
-          DURATION_HOURS: ${{ inputs.duration_hours }}
-          SYMBOLS: ${{ inputs.symbols }}
-          TAKER_FEE_BPS_PER_SIDE: ${{ inputs.taker_fee_bps_per_side }}
+          DURATION_HOURS: ${{ inputs.duration_hours || '2.5' }}
+          SYMBOLS: ${{ inputs.symbols || 'NCCOGOLD2USD-USDT,BTC-USDT' }}
+          TAKER_FEE_BPS_PER_SIDE: ${{ inputs.taker_fee_bps_per_side || '' }}
         run: |
           python - <<'PY'
           import math
@@ -58,10 +64,13 @@ jobs:
           print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols; fee assumption {'provided' if fee_raw else 'omitted'}")
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
+        env:
+          SYMBOLS: ${{ inputs.symbols || 'NCCOGOLD2USD-USDT,BTC-USDT' }}
+          DURATION_HOURS: ${{ inputs.duration_hours || '2.5' }}
         run: |
           python -m scripts.market_data_collector \
-            --symbols "${{ inputs.symbols }}" \
-            --duration-hours "${{ inputs.duration_hours }}" \
+            --symbols "$SYMBOLS" \
+            --duration-hours "$DURATION_HOURS" \
             --derivatives-interval 30 \
             --db-path /tmp/market_microstructure.sqlite3
       - name: Build CEX spread/depth cost profile
