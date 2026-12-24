@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS gold_telegram_outbox (
   telegram_user_id TEXT NOT NULL REFERENCES gold_telegram_subscriptions(telegram_user_id),
   chat_id TEXT NOT NULL,
   message_text TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'SENT', 'RETRY', 'DEAD')),
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'SENDING', 'SENT', 'RETRY', 'DEAD')),
   attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   next_attempt_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
