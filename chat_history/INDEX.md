@@ -288,3 +288,5 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — added read-only GitHub Actions diagnostic using existing Cloudflare secrets to inspect Worker build configuration and registered Preview branches; commit `4f5a3f55...`; no workflow run observed yet, no Cloudflare settings/deployments changed.
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — follow-up explains why the feature-branch diagnostic did not run (GitHub integration commits suppress Actions triggers); adding it to default branch requires separate permission. No Cloudflare API response or Preview status established.
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — read-only Cloudflare diagnostic workflow copied to `main` with user approval; main commit `b97e922c0d79a2f1b2a8a6ce7bf497b9b3d3097a`; workflow registered but not dispatched because connector has no Actions dispatch operation. Manual run link recorded in report.
