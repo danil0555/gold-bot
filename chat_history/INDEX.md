@@ -298,3 +298,5 @@ Official sources checked:
 
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-api-diagnostic.md` — diagnostic expanded on main at `af5cfdb8bd47ebd9c787af9f3130aad12e57ea38` to read target Preview build history and Preview URLs (GET-only); one manual Actions dispatch is needed to execute the added checks.
+
+- Cloudflare Preview diagnostic follow-up: main workflow shell escaping corrected and read back at `05bec6b4bd956b93277bed2dec4183e9984307d0`; enhanced GET-only build-history check awaits manual dispatch.
