@@ -41,3 +41,11 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Added tests for active cooldown, no recent event, and query marker. Collector validation run 51540388885 passed all steps, including source, D1 migration and deploy workflow safety validation.
 - Added the D1 upgrade preflight to the manual deploy workflow's pre-migration validation, so the exact observed 0001+0002 to 0003–0005 local upgrade test gates remote migration execution.
 - Latest deployment workflow validation after this addition is pending under the new commit; remote migration/deploy remains unapproved and untouched.
+
+
+## Immutable holdout report artifacts — 2026-12-24
+- The holdout CLI previously wrote its JSON report with normal write semantics and could silently replace an existing report at the same path.
+- Changed run-historical-holdout.mjs to exclusive file creation (`flag: wx`); a pre-existing output now fails closed.
+- Added CLI regression coverage asserting a second run exits with EEXIST and leaves the original report bytes unchanged.
+- Runner commit c0f9a707d7dce26e69b533f020a68d6ed56c95c3; test commit 6042a2323123a7f93b1dd8e025ffa0c7fecd6b20; README commit 8497dd5a4664482cf77774d39a80208b8fa77414.
+- Exact-head Actions were not returned by the commit-run lookup at the time of this note; do not claim validation until a run result is observed.
