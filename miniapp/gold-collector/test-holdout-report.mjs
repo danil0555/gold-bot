@@ -549,6 +549,20 @@ try {
   assert.equal(cliReport.provenance.inputSha256,
     createHash("sha256").update(inputContent).digest("hex"));
   assert.equal(cliReport.provenance.inputBytes, Buffer.byteLength(inputContent));
+
+  // Holdout reports are immutable outputs: a rerun must never replace an
+  // existing report (which may already have been reviewed or archived).
+  const originalReportBytes = readFileSync(outputPath);
+  const duplicateOutput = spawnSync(process.execPath, [
+    cliPath, "--input", inputPath,
+    "--holdout-start", new Date(boundary).toISOString(),
+    "--output", outputPath
+  ], { encoding: "utf8" });
+  assert.equal(duplicateOutput.status, 1);
+  assert.match(duplicateOutput.stderr, /EEXIST/);
+  assert.deepEqual(readFileSync(outputPath), originalReportBytes,
+    "a second CLI run must not overwrite the original holdout report");
+
   const runnerBytes = readFileSync(cliPath);
   const reportBuilderBytes = readFileSync(new URL("./src/holdout-report.js", import.meta.url));
   const replayBytes = readFileSync(new URL("./src/historical-replay.js", import.meta.url));
