@@ -53,6 +53,15 @@ jobs:
           scripts="$(curl --fail --silent --show-error "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts" -H "Authorization: Bearer $CF_WORKER_TOKEN")"
           printf '%s' "$scripts" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.success)process.exit(1);const found=(j.result||[]).some(x=>x.id==="gold-scalper-shadow-collector");console.log("Target Worker visible to token: "+(found?"YES":"NO"));if(!found)process.exit(2);});'
 
+      - name: Verify configured Telegram bot token identity (read-only)
+        env:
+          GOLD_TELEGRAM_BOT_TOKEN: ${{ secrets.GOLD_TELEGRAM_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GOLD_TELEGRAM_BOT_TOKEN" || { echo "::error::Missing GOLD_TELEGRAM_BOT_TOKEN"; exit 1; }
+          curl --fail --silent --show-error --max-time 15 "https://api.telegram.org/bot${GOLD_TELEGRAM_BOT_TOKEN}/getMe" -o /tmp/gold-telegram-getme.json
+          node -e 'const x=require("/tmp/gold-telegram-getme.json"); if(x.ok!==true || x.result?.username!=="ZolotoAnalitiiikBot") { console.error("Configured token does not authenticate as @ZolotoAnalitiiikBot; token value withheld."); process.exit(1); } console.log("Telegram token identity OK: @"+x.result.username+"; bot_id="+x.result.id);'
+
       - name: Verify deployed collector and forecast API (read-only)
         run: |
           set -euo pipefail
