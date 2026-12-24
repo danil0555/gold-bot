@@ -18,6 +18,8 @@ assert.throws(() => parseArgs(["--from", String(from), "--to", String(to), "--ou
 assert.throws(() => parseArgs(["--help", "--fetch"]), /cannot be combined/);
 assert.throws(() => parseArgs(["--from", "1", "--to", "2", "--output", "x"]), /minute boundaries/);
 assert.throws(() => validateCandle({ ...rows[0], high: "98" }, now), /OHLCV/);
+assert.throws(() => validateCandle({ ...rows[0], volume: null }, now), /volume is missing/);
+assert.throws(() => validateCandle({ ...rows[0], volume: " " }, now), /volume is missing/);
 assert.throws(() => validateCandle({ ...rows[0], time: from + 1 }, now), /timestamp/);
 assert.throws(() => reconcileCandles([rows[0], rows[0]], from, to, now), /duplicate/);
 
