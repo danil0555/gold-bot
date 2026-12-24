@@ -94,7 +94,13 @@ jobs:
           grep -q "exchange_size" miniapp/gold-collector/src/index.js
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
-          ! git grep -I -niE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" -- miniapp/gold-collector/
+          if forbidden=$(git grep -I -niE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" -- miniapp/gold-collector/); then
+            echo "$forbidden"
+            echo "Forbidden legacy/trading source reference detected"
+            exit 1
+          else
+            echo "No forbidden legacy/trading source references in tracked text files"
+          fi
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
