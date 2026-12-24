@@ -115,3 +115,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — Last/Mark diagnostics hardened to reset repeated-close runs across missing Mark minutes, validate raw volume, and add a gap-boundary regression (exact-head CI pending).
+
+
+- `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — correction of diagnostics implementation and CI coverage audit; new exact-head tests now explicitly wired, result pending.
