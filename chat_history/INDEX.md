@@ -282,3 +282,5 @@ Official sources checked:
 - `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — user-authorized empty isolated `[previews]` config added to feature branch at `a0ac2309...`; all three exact-head GitHub validation workflows SUCCESS; Cloudflare Preview deployment itself remains unverified, PR #337 still Draft/open/unmerged.
 
 - `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — Cloudflare Deployments overview confirms active Production version `2a5609d9` on `feature/gold-scalper-module`; no Preview entry for PR #337 shown; exact PR-head GitHub Actions all SUCCESS on `cc1cb21f...`; Preview remains unverified and Production untouched.
+
+- `chat_history/2026-12-24-gold-scalper-cloudflare-settings-ci.md` — user confirmed ten Cloudflare build-history entries are Wrangler manually deployed Production versions (100%); no PR #337 Preview entry shown. Official docs clarify Previews are separate; next check is the Worker environment breadcrumb/Preview selector.
