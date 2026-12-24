@@ -46,6 +46,7 @@ jobs:
           node --experimental-sqlite miniapp/gold-collector/test-shadow-engine.mjs
           node miniapp/gold-collector/test-historical-replay.mjs
           python3 miniapp/gold-collector/test-paper-schema.py
+          python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
           grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
           grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
           ! grep -q 'REPLACE_WITH_' miniapp/gold-collector/wrangler.toml
