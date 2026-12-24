@@ -247,7 +247,12 @@ async function setupTelegramAlerts(){
   const send=async(path)=>{
     const response=await fetch(PAPER_API+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({initData:tg.initData}),cache:"no-store"});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok||data.ok!==true)throw new Error(data.error||"HTTP_"+response.status);
+    if(!response.ok||data.ok!==true){
+      const message=response.status===401
+        ?"Данные Telegram устарели. Полностью закрой Mini App и открой её заново из бота."
+        :(data.error||"HTTP_"+response.status);
+      throw new Error(message);
+    }
     return data;
   };
   subscribe.disabled=false;unsubscribe.disabled=false;
