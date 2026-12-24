@@ -57,3 +57,5 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - Expanded `test.mjs` with exact lower-bound assertions for M1/M5 count and page queries; changed the fixture range so it can assert full 22-bar lookback rather than clipping at epoch zero.
 - Commits: exporter bc9ede65ec48ccadc5d6ff09911d0ec4fe84ece3; test 06fafe21af50ceb6f4f9731e667fd8f4b758e303; README 09b4b404fd3d03fdbe5869acd39c1ee3b367c5ba.
 - At checkpoint: preview for exporter commit succeeded (run 51541001298); Collector Validation for test commit 51541035331 was queued; Mini App Validation 51541035322 queued; preview 51541035383 pending; Worker deployment 51541035308 skipped. Await exact-head CI before claiming test success.
+
+- Follow-up CI initially exposed a wrong expected `runQueryFrom` value in the new test (the implementation correctly subtracts the 50-second maximum run duration). Corrected the expected bound and all related SQL parameter assertions in test commit d1adeed094a8089c80cca296ecd0499e7c5babf1. Exact-head Collector Validation run 51541177780 was queued at the last check; wait for its result.
