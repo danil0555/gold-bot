@@ -133,3 +133,6 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — isolated settled-funding and trading-schedule evidence collector, tests, manual workflow, limitations and CI checkpoint.
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — next requirement: capture funding for the backfill period and separately capture the current rolling schedule, preserving that it is not historical session/suspension evidence.
+
+- chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md — live settled funding capture verified: 42 four-hour events for the 7-day M1 sample; current rolling trading schedule captured but explicitly not historical suspension evidence; run 51566661575 and artifact/hash recorded.
+- planned_tasks/gold-scalper-d1-rollout-safety.md — next replay gate: verify funding payer/payee semantics and implement direction-aware cashflows; historical session/suspension evidence remains unresolved.
