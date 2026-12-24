@@ -52,3 +52,18 @@ This confirms multiple independent causes. The dominant 665 errors are the old D
 - No exact-head Actions run was returned for commit `0ba0cab69f34fdfef98338658ad8712a0c2b91d7` at the checkpoint. Prior Collector Validation `51546336377` and Mini App Validation `51546336429` are SUCCESS on the earlier code/test commit `e8243279a1c10630d9be07fd651d38f23d04d467`; they do not validate this new integration test.
 - Mini App Validation 51546336429 completed SUCCESS across Chromium, mobile WebKit, Worker syntax, live read-only market proxy smoke test and static/API/security checks. Preview artifact run 51546336440 still had no job result at checkpoint. Worker deployment 51546336405 remained SKIPPED.
 - No remote D1 migration, Worker deployment, secret change, paper activation, Pages publication or exchange order was performed.
+
+
+## Exact-head scheduled integration test validation — 2026-12-24
+- The first scheduled-handler integration test run exposed an incomplete D1 mock: its bound statement lacked `.run()`. Collector Validation run 51546544397 failed at the test harness (`TypeError ... bind(...).run is not a function`), not at production Worker code.
+- Added the missing bound-statement `.run()` mock in test commit `8ec420a21072f3647c69ef3aaee516330d8e8629`.
+- Exact-head Collector Validation run [51546723111](https://github.com/danil0555/gold-bot/actions/runs/51546723111): all three substantive steps completed SUCCESS — collector source/tests, D1 migration/paper ledger validation, and manual deployment workflow safety validation. This validates the legacy-schema scheduled handler integration test.
+- Exact-head Preview artifact run [51546723106](https://github.com/danil0555/gold-bot/actions/runs/51546723106): SUCCESS; static artifact built and uploaded, not published.
+- Exact-head Mini App Validation run [51546723057](https://github.com/danil0555/gold-bot/actions/runs/51546723057) was still in progress at this checkpoint; recheck before recording its conclusion.
+- Worker Deployment run [51546723069](https://github.com/danil0555/gold-bot/actions/runs/51546723069): SKIPPED.
+
+## BingX 100410 official interpretation update
+- Current BingX API docs specify a fixed 300-second block on the affected endpoint after its rate limit is exceeded; documented windows are UID 1 second and IP 10 seconds, with endpoint isolation and no timer extension from retries during cooldown.
+- BingX support FAQ describes 100410 as too many invalid requests in a short time and advises correcting invalid requests, checking endpoint/UID/IP quota dimensions, and reducing duplicate requests through queueing, caching and applicable WebSocket subscriptions.
+- The observed klines error text in D1 is generic `Too many requests, please retry later`; current stored rows do not establish which quota dimension or invalid-request condition triggered the block. The one-minute Cron interval alone is not proven to be the cause.
+- No BingX request architecture or Cron change was made pending better evidence. No private API, API keys, exchange orders or account data are involved.
