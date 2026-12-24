@@ -313,3 +313,11 @@ Until verified tables are available, liquidation remains `NOT_SIMULATED`. Do not
 
 
 Additional scope guard: BingX's 2026-09-30 general TradFi risk-control notice describes temporary session restrictions and leverage limits; it is not a historical GOLD maintenance-margin tier table. Funding-frequency notices for PAXG(GOLD) and XAUT(GOLD), and margin notices for other XAU currency pairs, belong to separate instruments. Do not apply those values or schedules to `NCCOGOLD2USD-USDT`. A bounded search found no later public maintenance-margin notice explicitly naming this exact contract after 2026-05-19; this does not prove that no platform-side changes occurred. Keep liquidation `NOT_SIMULATED` until exact contract mapping and effective-dated numerical tier tables are evidenced.
+
+
+
+### Commodity Perpetual session-close risk adjustment
+
+BingX's official Commodity Perpetual Futures article states that five minutes before market close the maintenance margin rate increases by 2.5% on top of its current value; its example is 1.000% → 1.025%, so the documented interpretation is a relative multiplier of 1.025 (not +2.5 percentage points). The uplift affects existing positions. During non-trading sessions, opening/closing positions and new/modified orders are unavailable, but funding deductions may continue. The article also says the first-five-minutes 20x Take-Profit cap was removed for GOLD/SILVER effective 2026-01-16. Source: https://bingx.com/support/articles/14044674770447
+
+Do not apply this rule to the API symbol `NCCOGOLD2USD-USDT` until the product page GOLD(XAU)USDT is authoritatively mapped to contract_id `101773` / that API symbol. If confirmed, replay needs historical session-close boundaries and a temporary ×1.025 MMR uplift during the five-minute pre-close window, including for already-open positions, layered on top of each position's grandfathered base tier version. This is separate from the May 19 base-tier grandfathering rule. Funding may accrue during closure, so session closure does not imply a risk-free pause. Liquidation remains `NOT_SIMULATED` until base tier rows, effective dates, session history, fee inputs and dual-price triggers are verified.
