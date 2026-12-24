@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { fetchBingx, resetBingxCooldownsForTests } from "./src/bingx-client.js";
 import { parseHistoryExportParams, exportHistoricalDataset, MAX_COLLECTION_RUN_MS } from "./src/history-export.js";
 const mod = await import(new URL("./src/index.js", import.meta.url));
 const { default: worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow } = mod;
+const migration0003 = await readFile(new URL("./migrations/0003_collection_run_contract_specs.sql", import.meta.url), "utf8");
+assert.match(migration0003, /ALTER TABLE collection_runs ADD COLUMN contract_specs_seen INTEGER NOT NULL DEFAULT 0;/);
+assert.match(migration0003, /ALTER TABLE collection_runs ADD COLUMN contract_specs_history_seen INTEGER NOT NULL DEFAULT 0;/);
+assert.equal((migration0003.match(/ALTER TABLE collection_runs ADD COLUMN/g) || []).length, 2,
+  "migration 0003 adds exactly the two counters written by the collector");
+
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
 const fiveMinute = Math.floor(now / 300_000) * 300_000 - 300_000;
