@@ -37,8 +37,8 @@ function positiveDecimal(value, field) {
   if (typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test(value)) {
     throw new TypeError("trade " + field + " must be a decimal string");
   }
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) throw new TypeError("trade " + field + " must be finite and positive");
+  // Keep exchange decimals as strings: Number() can round, overflow, or underflow.
+  if (!/[1-9]/.test(value)) throw new TypeError("trade " + field + " must be positive");
   return value;
 }
 
