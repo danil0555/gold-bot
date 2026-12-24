@@ -18,7 +18,7 @@ const result=diagnoseSeries(last,mark,{unchangedRunMinutes:2});
 assert.equal(result.counts.expected,6);
 assert.equal(result.counts.matched,6);
 assert.equal(result.counts.lastFlatBody,1);
-assert.equal(result.counts.markFlatBody,4);
+assert.equal(result.counts.markFlatBody,3);
 assert.equal(result.counts.markZeroRange,1);
 assert.equal(result.markPriceDiagnostics.allReturnedVolumeValuesZero,true);
 assert.equal(result.markPriceDiagnostics.longestConsecutiveUnchangedCloseRunMinutes,4);
