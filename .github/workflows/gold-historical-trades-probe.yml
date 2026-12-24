@@ -2,6 +2,11 @@ name: GOLD SCALPER public historical-trades probe
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/gold-scalper-m1-backfill
+    paths:
+      - research/gold-scalper-historical-trades-probe-once.trigger
 
 permissions:
   contents: read
