@@ -13,6 +13,7 @@ assert.deepEqual(parseArgs(["--from", String(from), "--to", String(to), "--outpu
   from, to, output: "candidate.json", fetch: false
 });
 assert.equal(parseArgs(["--from", String(from), "--to", String(to), "--output", "candidate.json", "--fetch"]).fetch, true);
+assert.throws(() => parseArgs(["--from", String(from), "--to", String(to), "--output", "candidate.json", "--fetch", "--fetch"]), /duplicate argument/);
 assert.throws(() => parseArgs(["--from", "1", "--to", "2", "--output", "x"]), /minute boundaries/);
 assert.throws(() => validateCandle({ ...rows[0], high: "98" }, now), /OHLCV/);
 assert.throws(() => validateCandle({ ...rows[0], time: from + 1 }, now), /timestamp/);
