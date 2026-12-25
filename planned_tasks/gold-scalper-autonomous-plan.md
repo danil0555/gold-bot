@@ -795,3 +795,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No active endpoint cooldown at audit time. Cooldown code is deployed and tests pass, but post-deploy natural 100410 activation has not yet been observed; do not claim live cooldown efficacy.
 - Health: scheduled-read-only-forecast; Paper Engine false. Forecast endpoint reachable. SIGNAL/OBSERVATION counts are not performance evidence.
 - Next: passively accumulate continuous provenance and historical contract metadata; perform another read-only audit later. Check whether natural 100410 diagnostics identify the exact endpoint and whether cooldown records are written/expire correctly. Keep request cadence unchanged; no retries, threshold tuning, migrations, Worker/Cron deploys, Pages publish, FadeHost/main edits, or trading activation without separate explicit approval.
+
+
+### 2026-12-25 — provenance checkpoint follow-up
+- Read-only audit #51786083952 passed. Since Worker v `ae7b64b3-9486-40f3-8d3a-694ea3910149`: 879 cycles, 864 success / 15 BingX 100410 errors; latest 19 cycles 19/19 successful. Four datasets have 19 captures each; 19 historical contract-spec snapshots; FK check clean; no active cooldown at audit time. All D1 audit queries read-only.
+- Next: passively accumulate data, then quantify uninterrupted M1/M5 intervals and quote freshness from a read-only export/audit before considering a bounded technical replay. Do not treat 19 recent successful cycles as proof of strategy performance. Keep request cadence, thresholds, Paper Engine and real-trading state unchanged.
