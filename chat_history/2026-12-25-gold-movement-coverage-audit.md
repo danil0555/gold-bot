@@ -53,3 +53,5 @@ Detector v2 now includes PRE_BREAKOUT_COMPRESSION: five-bar true-range compressi
 
 ## Pre-breakout compression replay result
 Detector v2 was replayed on the immutable seven-day M1 artifact: 139 PRE_BREAKOUT_COMPRESSION watch candidates (71 LONG / 68 SHORT, 0.83/hour). At 10 bps / 5m, overall episode coverage improved modestly from 173 to 178 early detections and missed episodes fell from 110 to 108 (387 episodes). However, only 8/139 candidates (5.8%) reached a 10 bps same-direction LAST_PRICE excursion within the next five minutes; 25/139 reached 5 bps and 3/139 reached 20 bps. This is not executable PnL and not holdout validation. Keep the family research-only; no Telegram integration. Collector #51833559965 and API #51833559988 passed; static preview #51833559959 passed with publish skipped; browser #51833560040 still running at checkpoint.
+
+Additional diagnostics: compression-candidate five-minute MFE median was 1.21 bps LONG / 2.03 bps SHORT, with 75th percentile 2.89 / 5.14 bps. Volume ratios did not reliably separate the few 10 bps hits from non-hits (n=3 LONG and n=5 SHORT). No volume filter or threshold promotion is justified.
