@@ -4,6 +4,9 @@
 
 ## Текущее подтверждённое состояние
 
+Последний CI checkpoint: branch head `df5447867bd20e2db66b2b3ce96c4720e9e576b0`; Static Preview #51823474530 — SUCCESS (контракт/M1 freshness, сборка Mini App/GOLD и upload artifact), Pages publish job — SKIPPED. Артефакт #17862999217, 104,120 bytes, SHA-256 `248ec3ee5454c24734993c32ae46a6711622a71c2fc49cde1d97cdb0c03a8e27`. Это не публикация production Mini App и не новый D1 export.
+
+
 - Worker: `gold-scalper-shadow-collector`.
 - Режим: `scheduled-read-only-forecast`; Cron — один запуск в минуту (`* * * * *`).
 - D1: `gold-scalper-research`, binding `GOLD_RESEARCH_DB`.
