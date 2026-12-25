@@ -1131,3 +1131,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Await exact-head Collector Validation and Mini App Validation before accepting the changes as verified.
 - Next: build conservative TP/SL exit-slippage stress assumptions, fetch and validate fresh premiumIndex/funding coverage, then connect complete costs to validateManualEntryNetEdge() with a documented minimum net R:R. If any cost component is unavailable or stale, keep НЕ ВХОДИТЬ.
 - No production Worker deploy, Pages publish, D1 migration, secret change, FadeHost/main edit, Paper Engine activation, real orders or PR merge.
+
+- Follow-up refinement: classify missing price precision as CONTRACT_SPECS_INCOMPLETE (not CONTRACT_SPECS_STALE), and distinguish a missing spec row from stale specs. Exact-head tests for 91a315ac6f53aa3d7048a2a3f77560deb724122d are running; earlier full Collector Validation passed before this refinement.
