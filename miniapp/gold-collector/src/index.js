@@ -315,7 +315,7 @@ export default {
         const offset = Math.max(0, Math.min(100_000, Number(url.searchParams.get("offset")) || 0));
         const [result, totalRow] = await Promise.all([
           env.GOLD_RESEARCH_DB.prepare(
-            "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts ORDER BY created_at DESC, forecast_id DESC LIMIT ? OFFSET ?"
+            "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, outcome_status, outcome_at, outcome_price, outcome_candle_open_time, outcome_reason, payload_json FROM gold_forecasts ORDER BY created_at DESC, forecast_id DESC LIMIT ? OFFSET ?"
           ).bind(limit, offset).all(),
           env.GOLD_RESEARCH_DB.prepare("SELECT COUNT(*) AS total FROM gold_forecasts").first()
         ]);
