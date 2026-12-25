@@ -7,6 +7,8 @@ on:
     branches: [research/telegram-mini-app]
     paths:
       - ".github/workflows/gold-collector-d1-audit.yml"
+      - "miniapp/gold-collector/migrations/0007_order_book_depth_history.sql"
+      - "miniapp/gold-collector/src/index.js"
   workflow_dispatch:
 
 permissions:
@@ -250,3 +252,16 @@ jobs:
 
 
 # 2026-12-26: post-0006 and post-Worker-deploy read-only audit; verify outcome classifications and FK integrity only.
+
+# 2026-12-26: depth-history post-deploy observation; only SELECT statements.
+
+      - name: Inspect historical order-book depth capture (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS depth_snapshots, MIN(exchange_time) AS first_exchange_time, MAX(exchange_time) AS latest_exchange_time, MAX(captured_at) AS latest_capture_time, SUM(CASE WHEN response_received_at < request_started_at THEN 1 ELSE 0 END) AS invalid_request_order, COUNT(DISTINCT run_id) AS distinct_collection_runs FROM gold_depth_snapshots;"
+
+
