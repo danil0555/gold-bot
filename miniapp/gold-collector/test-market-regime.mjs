@@ -3,7 +3,7 @@ import { classifyGoldMarketRegime, GOLD_REGIME_MODEL_VERSION } from "./market-re
 
 const H1 = 60 * 60_000;
 const M15 = 15 * 60_000;
-const decisionAt = 1_900_000_000_000;
+const decisionAt = 1_899_997_200_000; // aligned to both H1 and M15 boundaries
 
 function trendRows(step, count, increment) {
   return Array.from({ length: count }, (_, i) => {
