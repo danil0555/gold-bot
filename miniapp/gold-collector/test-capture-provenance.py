@@ -12,6 +12,7 @@ for name in [
     "0003_contract_specs.sql",
     "0004_telegram_alerts.sql",
     "0005_capture_provenance.sql",
+    "0006_forecast_evaluation_lineage.sql",
 ]:
     db.executescript((MIGRATIONS / name).read_text())
 
@@ -93,4 +94,44 @@ except sqlite3.IntegrityError:
 else:
     raise AssertionError("non-100410 cooldown was accepted")
 
-print("GOLD provenance/cooldown schema tests passed: append-only lineage, contract as-of, FK fail-closed, idempotent migration, endpoint cooldown expiry and validation.")
+
+# Forecasts persist the wall-clock evaluation time, the scheduler run, and the
+# exact capture manifests used by their source rows. All lineage references are nullable
+# for legacy rows, but invalid non-null references must fail closed.
+db.execute("""INSERT INTO gold_candles
+(symbol, interval, open_time, open, high, low, close, volume, collected_at)
+VALUES (?, '5m', 300000, 4000, 4001, 3999, 4000.5, 10, 300100)""", (symbol,))
+m5_capture = run1 + ":candlesM5"
+db.execute("""INSERT INTO gold_capture_provenance
+(capture_id,run_id,dataset,source,endpoint,symbol,price_basis,captured_at,collector_version,row_count,first_event_at,last_event_at)
+VALUES (?,?,'candlesM5','bingx_public_rest','/klines',?,'LAST_PRICE',300100,'test-v1',1,300000,300000)""",
+(m5_capture, run1, symbol))
+db.execute("INSERT INTO gold_candle_capture_rows VALUES (?,?,'5m',300000)", (m5_capture, symbol))
+
+db.execute("""INSERT INTO gold_forecasts
+(forecast_id,created_at,evaluated_at,evaluation_run_id,expires_at,side,status,
+ entry_min,entry_max,take_profit,stop_loss,model_version,score,
+ source_m1_open_time,source_m1_capture_id,source_m5_open_time,source_m5_capture_id,
+ source_quote_observed_at,source_quote_capture_id,source_contract_capture_id,payload_json)
+VALUES ('forecast-lineage-test',300000,347500,? ,600000,'LONG','SIGNAL',
+ 4000,4001,4010,3990,'test-v1',0.5,60000,?,300000,?,101000,?,?, '{}')""",
+(run1, capture1, m5_capture, quote_capture, run1 + ":contractSpecs"))
+lineage = db.execute("""SELECT evaluated_at,evaluation_run_id,source_m1_capture_id,
+source_m5_capture_id,source_quote_capture_id,source_contract_capture_id
+FROM gold_forecasts WHERE forecast_id='forecast-lineage-test'""").fetchone()
+assert lineage == (347500, run1, capture1, m5_capture, quote_capture, run1 + ":contractSpecs"), lineage
+assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+try:
+    db.execute("""INSERT INTO gold_forecasts
+    (forecast_id,created_at,evaluated_at,evaluation_run_id,expires_at,side,status,
+     entry_min,entry_max,take_profit,stop_loss,model_version,payload_json)
+    VALUES ('invalid-lineage',1,2,'missing-run',3,'LONG','SIGNAL',1,1,2,0.5,'test','{}')""")
+except sqlite3.IntegrityError:
+    pass
+else:
+    raise AssertionError("forecast with missing evaluation run was accepted")
+
+# Re-applying 0006 is intentionally not idempotent because SQLite ADD COLUMN
+# cannot be safely repeated; only the original additive provenance migration is replayed above.
+
+print("GOLD provenance/cooldown/forecast-lineage schema tests passed: append-only lineage, as-of contract metadata, evaluation timestamp/run and source-capture FKs, fail-closed constraints, idempotent 0005 and cooldown validation.")
