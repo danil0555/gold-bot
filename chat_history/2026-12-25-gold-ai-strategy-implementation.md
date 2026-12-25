@@ -111,3 +111,7 @@ No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activati
 ### Final CI status correction
 
 Mini App validation [#51800873647](https://github.com/danil0555/gold-bot/actions/runs/51800873647) subsequently completed SUCCESS. Together with Collector validation #51800873606 and static preview #51800873616, all three validation checks for the provenance-gated resampling/readiness work are now SUCCESS. Static preview did not publish Pages; Worker deployment and Pages publication remained skipped.
+
+## ML feature/label design checkpoint
+
+Added `miniapp/gold-collector/GOLD_ML_FEATURE_SPEC.md`. It defines separate 15m scalping and 1h/4h/8h long-horizon tasks; point-in-time price/trend/momentum/volatility/volume/quote/cost feature groups; next-available quote entry/exit semantics; funding and cost completeness; model comparison order; and chronological walk-forward/purged validation. Training remains blocked until provenance-complete history and net-return labels are available. No production wiring.
