@@ -765,3 +765,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 - Follow-up review confirms forecast generation fails closed on stale candle boundaries and stale bid/ask (90-second freshness gates), so a 5-minute endpoint cooldown should not create fresh forecasts from stale data. Existing outbox delivery remains independent for messages already queued.
 - Added tests for independent forecast-cycle execution during collection cooldown and RFC HTTP-date Retry-After normalization. Latest Actions run is not yet visible; CI remains unverified.
+
+
+- CI regression fixed: ordinary non-100410 collection failures use the original single-statement D1 `run()`; only 100410 failure + cooldown uses atomic `batch()`. Fixed the cooldown-skip test double and isolated downstream callbacks.
+- Collector Validation #51778314906 SUCCESS on `9304ccf4537d6c8ccb923e74a7f76da97a5d8da9`; all source, schema and workflow safety stages passed. Static Preview #51778314956 SUCCESS (artifact only); Worker deploy and Pages publication skipped.
+- No remote D1 migration/write, Worker/Cron deploy or Pages publish. The later workflow-comment-only commit's exact-head validation run was queued; code/test tree already passed.
