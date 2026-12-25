@@ -28,3 +28,13 @@ const report = auditMovementCoverage(candlesM1, {
 });
 console.log(JSON.stringify(report, null, 2));
 ```
+
+
+## Historical replay CLI
+Run the exact detector and audit against a BingX history artifact after extracting `history.json`:
+
+```bash
+node research/replay-movement-coverage.mjs /path/to/history.json
+```
+
+The CLI reports detector-family counts, LONG/SHORT episode coverage and five-minute forward excursion diagnostics for compression candidates. It uses LAST_PRICE OHLC only; it is not executable PnL. The Collector CI syntax-checks this CLI but does not download or replay the historical artifact.
