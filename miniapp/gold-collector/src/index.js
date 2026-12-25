@@ -308,6 +308,28 @@ export default {
         return response({ error: "telegram_subscription_unavailable" }, 503);
       }
     }
+    if (url.pathname === "/api/entry-check") {
+      if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+      if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 4_000) return response({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw);
+      } catch { return response({ error: "invalid_json" }, 400); }
+      const forecastId = String(body?.forecastId || "").trim();
+      if (!forecastId || forecastId.length > 160) return response({ error: "invalid_forecast_id" }, 400);
+      try {
+        const forecast = await env.GOLD_RESEARCH_DB.prepare(
+          "SELECT forecast_id, created_at, expires_at, side, status, entry_min, entry_max, take_profit, stop_loss FROM gold_forecasts WHERE forecast_id = ? LIMIT 1"
+        ).bind(forecastId).first();
+        if (!forecast) return response({ ok: false, state: "NO_ENTRY", reason: "FORECAST_NOT_FOUND", retryable: false }, 404);
+        const result = await validateForecastForDelivery(env.GOLD_RESEARCH_DB, forecast, Date.now());
+        return response(result);
+      } catch {
+        return response({ ok: false, state: "NO_ENTRY", reason: "ENTRY_CHECK_UNAVAILABLE", retryable: true }, 503);
+      }
+    }
     if (url.pathname === "/api/forecasts") {
       if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
