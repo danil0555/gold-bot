@@ -1594,3 +1594,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ## Rejected-kline diagnostics hardening
 - Follow-up commit `cd18d9ec07d526b38a458628be6f0bf3ffe397b9` adds a bounded (max 50 records) diagnostic sample for rejected M1 kline updates, retaining only reason, receive time and previous/incoming candle OHLCV/openTime/final flag. No raw unbounded frames or secrets.
 - This is instrumentation only; it does not relax validation or change which candles are accepted. A new read-only capture and CI checks are queued/in progress on this commit. Inspect its artifact before deciding whether the remaining rejections are valid exchange revisions or a parser/tracker defect.
+
+
+## Kline tracker invariant tests added
+- Commit `31f7c6371c01f84998aaa8c2173aaedfa4e7da4f` adds regression cases asserting that a same-minute update with a lower high, higher low, decreasing cumulative volume, or changed open is rejected as `NON_MONOTONIC_ACTIVE_CANDLE`, and that a rejected update does not mutate tracker state.
+- These tests document the current integrity policy; they do not prove whether BingX's seven rejected live updates were valid revisions or stale/out-of-order frames. The new capture artifact remains necessary.
