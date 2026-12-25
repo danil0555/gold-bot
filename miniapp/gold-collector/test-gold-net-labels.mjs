@@ -68,7 +68,7 @@ assert.ok(noFunding.errors.includes("FUNDING_COVERAGE_INCOMPLETE"));
 // Missing exit quote, late entry, stale quote and inadequate top-book size all fail closed.
 assert.equal(buildGoldNetReturnLabel({...base,quotes:[entry]}).errors[0],"EXIT_QUOTE_MISSING");
 assert.equal(buildGoldNetReturnLabel({...base,quotes:[{...entry,capturedAt:evaluatedAt+100_000,observedAt:evaluatedAt+99_000},exit]}).errors[0],"ENTRY_QUOTE_TOO_LATE");
-assert.equal(buildGoldNetReturnLabel({...base,quotes:[{...entry,observedAt:entryAt-20_000},exit]}).errors[0],"EXIT_QUOTE_MISSING");
+assert.equal(buildGoldNetReturnLabel({...base,quotes:[{...entry,observedAt:entryAt-20_000}]}).errors[0],"ENTRY_QUOTE_MISSING");
 assert.equal(buildGoldNetReturnLabel({...base,targetNotionalUsd:1_000_000}).errors[0],"TOP_OF_BOOK_SIZE_BELOW_TARGET_NOTIONAL");
 
 // Historical contract specs must be available as-of the feature evaluation.
