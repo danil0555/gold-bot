@@ -1,0 +1,175 @@
+import { validateManualEntrySnapshot } from "../manual-entry-freshness.mjs";
+
+const SYMBOL = "NCCOGOLD2USD-USDT";
+const CONTRACTS_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts?symbol=" + SYMBOL;
+const SCHEDULE_URL = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule?symbol=" + SYMBOL;
+const SERVER_TIME_URL = "https://open-api.bingx.com/openApi/swap/v2/server/time";
+const BOOK_TICKER_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + SYMBOL;
+const DEPTH_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/depth?symbol=" + SYMBOL + "&limit=20";
+const MAX_QUOTE_AGE_MS = 2_000;
+const MAX_DEPTH_AGE_MS = 2_000;
+const MAX_SNAPSHOT_SKEW_MS = 1_500;
+const MAX_CLOCK_SKEW_MS = 15_000;
+const MAX_SERVER_TIME_RTT_MS = 2_000;
+
+async function readJson(fetcher, url) {
+  const response = await fetcher(url, {
+    method: "GET",
+    headers: { Accept: "application/json", "X-SOURCE-KEY": "BX-AI-SKILL" },
+    signal: AbortSignal.timeout(5_000)
+  });
+  const payload = await response.json();
+  if (!response.ok || String(payload?.code) !== "0") {
+    const error = new Error("bingx_public_read_failed");
+    error.retryable = response.status === 429 || response.status === 503 ||
+      String(payload?.code) === "100410";
+    error.code = payload?.code ?? response.status;
+    throw error;
+  }
+  return payload;
+}
+
+function resultFailure(reason, retryable = false, details = {}) {
+  return { ok: false, state: "NO_ENTRY", reason, retryable, ...details };
+}
+
+/**
+ * Read-only final quote/depth check immediately before a Telegram alert is sent.
+ * It never creates or submits an exchange order. The Mini App must revalidate
+ * again after Telegram delivery because transport/display delay is uncontrolled.
+ */
+export async function validateForecastForDelivery(db, forecastRow, now = Date.now(), fetcher = fetch) {
+  if (!db || !forecastRow || !Number.isFinite(now)) return resultFailure("INVALID_VALIDATION_INPUT");
+  if (forecastRow.status !== "SIGNAL") return resultFailure("FORECAST_NOT_SIGNAL");
+  const forecast = {
+    createdAt: Number(forecastRow.created_at),
+    expiresAt: Number(forecastRow.expires_at),
+    side: forecastRow.side,
+    entryMin: Number(forecastRow.entry_min),
+    entryMax: Number(forecastRow.entry_max),
+    takeProfit: Number(forecastRow.take_profit),
+    stopLoss: Number(forecastRow.stop_loss)
+  };
+  if (!Number.isFinite(forecast.expiresAt) || forecast.expiresAt <= now) {
+    return resultFailure("FORECAST_EXPIRED");
+  }
+
+  let specs;
+  try {
+    specs = await db.prepare(
+      "SELECT price_precision, collected_at FROM contract_specs WHERE symbol = ? LIMIT 1"
+    ).bind(SYMBOL).first();
+  } catch {
+    return resultFailure("CONTRACT_SPECS_UNAVAILABLE", true);
+  }
+  const specsAge = now - Number(specs?.collected_at);
+  const precision = Number(specs?.price_precision);
+  if (!Number.isFinite(specsAge) || specsAge < 0 || specsAge > 24 * 60 * 60 * 1000 ||
+      !Number.isInteger(precision) || precision < 0 || precision > 12) {
+    return resultFailure("CONTRACT_SPECS_STALE");
+  }
+
+  try {
+    const [schedulePayload, serverTimeBefore] = await Promise.all([
+      readJson(fetcher, SCHEDULE_URL),
+      (async () => {
+        const before = Date.now();
+        const payload = await readJson(fetcher, SERVER_TIME_URL);
+        const after = Date.now();
+        return {
+          serverTime: Number(payload?.data?.serverTime),
+          roundTripMs: after - before,
+          localMidpoint: (before + after) / 2
+        };
+      })()
+    ]);
+    const scheduleRows = Array.isArray(schedulePayload.data) ? schedulePayload.data : [];
+    const schedule = scheduleRows.find(row => row?.symbol === SYMBOL);
+    if (!schedule || schedule.marketStatus !== "open") {
+      return resultFailure("GOLD_MARKET_NOT_OPEN", false, {
+        marketStatus: schedule?.marketStatus ?? null
+      });
+    }
+    const offsetMs = serverTimeBefore.serverTime - serverTimeBefore.localMidpoint;
+    if (!Number.isFinite(offsetMs) || Math.abs(offsetMs) > MAX_CLOCK_SKEW_MS ||
+        !Number.isFinite(serverTimeBefore.roundTripMs) ||
+        serverTimeBefore.roundTripMs > MAX_SERVER_TIME_RTT_MS) {
+      return resultFailure("EXCHANGE_CLOCK_UNTRUSTED", true);
+    }
+
+    const bookPayload = await readJson(fetcher, BOOK_TICKER_URL);
+    const quoteReceivedAt = Date.now();
+    const book = bookPayload?.data?.book_ticker;
+    const bid = Number(book?.bid_price), ask = Number(book?.ask_price);
+    const bidQty = Number(book?.bid_qty), askQty = Number(book?.ask_qty);
+    const quoteServerTime = Number(book?.time);
+    if (![bid, ask, bidQty, askQty, quoteServerTime].every(Number.isFinite) ||
+        bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0 || quoteServerTime <= 0) {
+      return resultFailure("INVALID_BINGX_BOOK_TICKER", true);
+    }
+
+    // Respect BingX's per-IP 1 request/second limit for both top-of-book and depth.
+    await new Promise(resolve => setTimeout(resolve, 1_200));
+    const depthPayload = await readJson(fetcher, DEPTH_URL);
+    const depthReceivedAt = Date.now();
+    const depthData = depthPayload?.data;
+    const depthServerTime = Number(depthData?.T);
+    if (!Array.isArray(depthData?.bids) || !Array.isArray(depthData?.asks) ||
+        !depthData.bids.length || !depthData.asks.length || !Number.isFinite(depthServerTime) ||
+        depthServerTime <= 0) {
+      return resultFailure("INVALID_BINGX_DEPTH", true);
+    }
+
+    const quote = {
+      bid, ask,
+      observedAt: quoteServerTime - offsetMs,
+      receivedAt: quoteReceivedAt
+    };
+    const depth = {
+      bids: depthData.bids,
+      asks: depthData.asks,
+      observedAt: depthServerTime - offsetMs,
+      receivedAt: depthReceivedAt
+    };
+    const validatedAt = Date.now();
+    const check = validateManualEntrySnapshot(forecast, quote, depth, validatedAt, {
+      quote: {
+        maxQuoteAgeMs: MAX_QUOTE_AGE_MS,
+        maxClockDeltaMs: MAX_CLOCK_SKEW_MS,
+        maxSpread: 5 * (10 ** -precision)
+      },
+      depth: {
+        maxDepthAgeMs: MAX_DEPTH_AGE_MS,
+        maxSnapshotSkewMs: MAX_SNAPSHOT_SKEW_MS,
+        maxClockDeltaMs: MAX_CLOCK_SKEW_MS,
+        priceTolerance: 10 ** -(precision + 2)
+      }
+    });
+    if (!check.ok) return resultFailure(check.reason, false, {
+      quoteAgeMs: check.quoteAgeMs ?? null,
+      depthAgeMs: validatedAt - depthReceivedAt,
+      marketStatus: schedule.marketStatus
+    });
+
+    return {
+      ok: true,
+      state: "PRE_SEND_ENTRY_SNAPSHOT_VALIDATED",
+      forecastId: String(forecastRow.forecast_id),
+      side: forecast.side,
+      bid, ask,
+      spread: ask - bid,
+      executableEntry: check.executableEntry,
+      quoteAgeMs: check.quoteAgeMs,
+      depthAgeMs: validatedAt - depthReceivedAt,
+      snapshotSkewMs: check.depthSnapshot.snapshotSkewMs,
+      validatedAt,
+      expiresAt: forecast.expiresAt,
+      marketStatus: schedule.marketStatus,
+      warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
+    };
+  } catch (error) {
+    return resultFailure("BINGX_VALIDATION_UNAVAILABLE", error?.retryable === true, {
+      upstreamCode: error?.code ?? null
+    });
+  }
+}
