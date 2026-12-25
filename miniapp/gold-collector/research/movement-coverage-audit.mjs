@@ -55,14 +55,16 @@ export function auditMovementCoverage(candles,options={}){
       const crossingAt=Number(candles[crossingIndex].open_time)+MINUTE;
       const horizonEnd=Number(candles[i+horizonMinutes].open_time)+MINUTE;
       const candidates=bySide[side].filter(e=>e.detectedAt>=Number(anchor.open_time)+MINUTE&&e.detectedAt<=horizonEnd);
-      const early=candidates.filter(e=>e.detectedAt<=crossingAt);
+      const early=candidates.filter(e=>e.detectedAt<crossingAt);
+      const atCrossing=candidates.filter(e=>e.detectedAt===crossingAt);
       const late=candidates.filter(e=>e.detectedAt>crossingAt);
       const first=early.sort((a,b)=>a.detectedAt-b.detectedAt)[0]??null;
+      const simultaneous=atCrossing.sort((a,b)=>a.detectedAt-b.detectedAt)[0]??null;
       episodes.push({
         side,anchorAt:Number(anchor.open_time)+MINUTE,crossingAt,horizonEnd,
         thresholdBps,observedMaxFavorableBps:Math.max(0,(extreme/base-1)*10_000*(side==="LONG"?1:-1)),
-        classification:first?"DETECTED_BY_FIRST_CROSSING":late.length?"DETECTED_AFTER_MOVE":"MISSED",
-        firstCandidateAt:first?.detectedAt??late.sort((a,b)=>a.detectedAt-b.detectedAt)[0]?.detectedAt??null,
+        classification:first?"DETECTED_BEFORE_CROSSING":simultaneous?"DETECTION_AT_CROSSING_AMBIGUOUS":late.length?"DETECTED_AFTER_MOVE":"MISSED",
+        firstCandidateAt:first?.detectedAt??simultaneous?.detectedAt??late.sort((a,b)=>a.detectedAt-b.detectedAt)[0]?.detectedAt??null,
         candidateFamilies:[...new Set(candidates.map(e=>e.family))],
         candidateCount:candidates.length
       });
@@ -71,12 +73,13 @@ export function auditMovementCoverage(candles,options={}){
   }
   const summarize=side=>{
     const rows=episodes.filter(e=>e.side===side);
-    const early=rows.filter(e=>e.classification==="DETECTED_BY_FIRST_CROSSING").length;
+    const early=rows.filter(e=>e.classification==="DETECTED_BEFORE_CROSSING").length;
+    const atCrossing=rows.filter(e=>e.classification==="DETECTION_AT_CROSSING_AMBIGUOUS").length;
     const late=rows.filter(e=>e.classification==="DETECTED_AFTER_MOVE").length;
     const missed=rows.filter(e=>e.classification==="MISSED").length;
-    return {episodes:rows.length,detectedEarly:early,detectedLate:late,missed,
+    return {episodes:rows.length,detectedBeforeCrossing:early,atCrossingAmbiguous:atCrossing,detectedLate:late,missed,
       earlyRecall:rows.length?early/rows.length:null,
-      anyDetectionRate:rows.length?(early+late)/rows.length:null};
+      anyDetectionRate:rows.length?(early+atCrossing+late)/rows.length:null};
   };
   return {
     schemaVersion:1,method:"M1_LAST_PRICE_OHLC_FORWARD_EPISODE_COVERAGE_NOT_EXECUTABLE_PNL",
