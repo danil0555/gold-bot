@@ -67,6 +67,8 @@ const net = validateManualEntryNetEdge(snapshot, base, costs, depthNow, {
 });
 assert.equal(net.ok, true);
 assert.equal(net.state, "NET_EDGE_PASSED");
+assert.equal(validateManualEntryNetEdge(valid, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "INVALID_NET_EDGE_INPUT");
+assert.equal(validateManualEntryNetEdge(snapshot, base, costs, depthNow, { minNetRewardRiskRatio: 10 }).reason, "NET_EDGE_TOO_LOW");
 assert.ok(net.netReward < snapshot.rewardDistance, "fees, slippage and funding must reduce net reward");
 assert.ok(net.netRisk > snapshot.riskDistance, "round-trip costs must increase conservative stop risk");
 assert.equal(validateManualEntryNetEdge(snapshot, base, {}, depthNow,
