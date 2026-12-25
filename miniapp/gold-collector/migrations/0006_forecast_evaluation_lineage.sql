@@ -1,4 +1,5 @@
 -- Explicit wall-clock forecast evaluation and exact source capture lineage.
+-- Approved by the user for GOLD research D1 on 2026-12-26; this migration is intentionally one-shot.
 -- Research-branch proposal only; do not apply remotely without separate approval.
 ALTER TABLE gold_forecasts ADD COLUMN evaluated_at INTEGER;
 ALTER TABLE gold_forecasts ADD COLUMN evaluation_run_id TEXT REFERENCES collection_runs(run_id);
