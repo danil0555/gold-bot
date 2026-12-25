@@ -188,3 +188,11 @@ main{max-width:1320px;padding:clamp(14px,2.4vw,30px)}
  .gold-tab{padding:12px 3px;font-size:9px;letter-spacing:.25px}
 }
 @media(prefers-reduced-motion:reduce){.gold-tab-panel{animation:none}}
+
+
+.entry-check-button{display:block;margin-top:8px;padding:8px 10px;border:1px solid rgba(231,199,127,.5);border-radius:8px;background:linear-gradient(135deg,#2b2417,#171b21);color:#ffe2a0;font-size:9px;font-weight:900;letter-spacing:.45px;cursor:pointer}
+.entry-check-button:disabled{opacity:.55;cursor:not-allowed}
+.entry-check-result{display:block;max-width:320px;margin-top:7px;line-height:1.5;font-size:9px;color:var(--muted)}
+.entry-check-result.good{color:var(--green)}.entry-check-result.warn{color:var(--gold)}.entry-check-result.bad{color:var(--red)}
+.forecast-row>div:last-child{min-width:150px}
+@media(max-width:480px){.forecast-row{grid-template-columns:1fr}.forecast-row>div:last-child{min-width:0}.entry-check-result{max-width:none}}
