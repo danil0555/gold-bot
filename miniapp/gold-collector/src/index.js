@@ -1,6 +1,7 @@
 import { getPaperSnapshot } from "./paper-store.js";
 import { runPaperCycle, runForecastOnlyCycle } from "./paper-cycle.js";
 import { verifyTelegramInitData, subscribeTelegramUser, unsubscribeTelegramUser, deliverTelegramOutbox } from "./telegram-alerts.js";
+import { validateForecastForDelivery } from "./execution-freshness.js";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts";
@@ -432,7 +433,7 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
       }
     }
     try {
-      const delivery = await deliverTelegramOutbox(env.GOLD_RESEARCH_DB, env.GOLD_TELEGRAM_BOT_TOKEN, Date.now(), 20);
+      const delivery = await deliverTelegramOutbox(env.GOLD_RESEARCH_DB, env.GOLD_TELEGRAM_BOT_TOKEN, Date.now(), 20, undefined, (forecast, at) => validateForecastForDelivery(env.GOLD_RESEARCH_DB, forecast, at));
       if (delivery.attempted) console.log("gold_telegram_delivery", JSON.stringify(delivery));
     } catch (error) {
       console.error("gold_telegram_delivery_error", String(error?.message || "unknown").slice(0, 160));
