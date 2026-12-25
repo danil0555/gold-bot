@@ -153,3 +153,14 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Current snapshot later in the same audit: 2,657 collection runs (1,528 successes), 1,945 M1 candles, 419 M5 candles, 1,528 quotes, 139 forecasts (126 SIGNAL). Since the deployment boundary: 706 runs, 691 successes, 15 errors. The new isolated post-deployment error query is being added to distinguish these 15 from historical rate-limit failures; do not yet assign their cause.
 - Latest observed quote time was 1798191827089 and latest collection completion 1798191827272 (milliseconds Unix; around 09:43:47 UTC).
 - Assessment: remote parent-column/key compatibility is now supported by live DDL evidence; no obvious FK mismatch exists in the planned migration. This does not constitute a migration execution or prove all D1 migration-runner behavior. Migration 0005 remains gated for separate explicit approval.
+
+
+## Post-deployment failure attribution completed (2026-12-25, run #51765210017)
+
+- Follow-up read-only audit succeeded: https://github.com/danil0555/gold-bot/actions/runs/51765210017.
+- Filtered exactly to the current Worker deployment boundary (`started_at >= 1798149474000`): 708 collection cycles, 693 successes, 15 errors (97.88% success).
+- All 15 post-deployment failures have the same cause: `bingx_code_100410` (BingX rate limiting). Latest such error timestamp: 1798163148002. There are no post-deployment `contract_specs_seen` schema failures.
+- This confirms the previous 665 `contract_specs_seen` errors are historical and predate the current deployment; they are not recurring after the deployed schema fix. Current residual failures are upstream API rate limits.
+- Current data inventory in this run: 1,945 M1 candles, 419 M5 candles, 1,528 quote snapshots, 139 forecasts (126 SIGNAL). One enabled Telegram subscription and 120 outbox rows reported SENT by the query's second aggregate.
+- Every D1 SQL inspection in this run reports `changed_db=false` and `rows_written=0`; no remote mutation or deployment occurred.
+- Operational recommendation: retain the existing cooldown/backoff behavior; do not increase request frequency. This is a data-availability limitation, not evidence to loosen signal quality gates.
