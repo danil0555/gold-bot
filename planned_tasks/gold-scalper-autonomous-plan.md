@@ -1560,3 +1560,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Replay #51839030369 SUCCESS; artifact #17869248252 SHA-256 `f1f57258410d6be2a79f0a2a5adfdba55c38839030f2c2fef557f9aa8914c9da`.
 - Of exclusive first-family early detections, FAILED_BREAKOUT_REVERSAL accounts for 41.1% LONG / 38.8% SHORT; RANGE_BREAKOUT 27.6%/29.6%; IMPULSE_EXPANSION 25.6%/26.1%; PRE_BREAKOUT_COMPRESSION only 5.7%/5.5%. Co-first ties occur in ~10% of early episodes.
 - This is descriptive attribution, not prediction or profitability. Keep the four families; don't tune compression thresholds. Next: test failed-breakout/edge-rejection context and independent trade-flow acceleration on a longer time-aligned tape.
+
+
+## 2026-12-25 — Trade-flow tape analyzer / live public capture
+- Added pure past-only analyzer for 1m/3m/5m aggressor imbalance, signed delta, VWAP and price change at 15s anchors; future 1m/5m trade-price MFE/MAE are kept separate. Synthetic tests pass.
+- Added isolated 30m exact-GOLD WebSocket capture workflow; stores normalized trades, bookTicker, sampled depth, finalized M1 bars and time-aligned flow markouts in a 7-day artifact only.
+- Run #51839405454 is currently capturing after validation passed; second run #51839458988 queued behind it. No result claims until artifact inspection.
+- No account credentials, orders, DB writes, production deployment, Telegram or Paper Engine activation. One 30m sample is pipeline validation only, not evidence of prediction. Next: inspect tape quality, repeat across sessions, then evaluate on chronological blocks.
