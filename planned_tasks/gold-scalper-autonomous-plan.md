@@ -1574,3 +1574,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Timer-cleanup rerun #51839458988 cancelled; next capture #51839628054 pending after kline gap/rejected-update counters were added.
 - Latest head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17: API #51839633490 passed; static preview #51839633463 built with publish skipped; browser #51839628051 passed and #51839633354 running; Collector #51839633566 running.
 - Keep all stream data in 7-day Actions artifacts; no D1 persistence/deployment or production integration.
+
+
+## Trade-flow CI checkpoint
+- Collector #51839633566 SUCCESS on code head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17, including analyzer tests and capture syntax. API #51839633490 SUCCESS; static preview #51839633463 SUCCESS with publish skipped; browser #51839633354 in progress.
+- Capture #51839405454 still running, artifact absent; follow-up #51839628054 pending.
