@@ -52,3 +52,4 @@ jobs:
           retention-days: 7
 
 # Read-only checkpoint retriggered after provenance audit 51786083952.
+# Research readiness snapshot: this workflow only runs the SELECT-only exporter and uploads an immutable artifact.
