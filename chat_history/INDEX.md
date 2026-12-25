@@ -512,3 +512,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-25 — GOLD ML research implementation continued:** verified the existing offline H1/M15 regime classifier and its passing exact-commit CI; identified its 220 H1 + 120 M15 history requirement as a real data-readiness blocker. Added an offline point-in-time feature/label contract and tests to prevent feature look-ahead, pre-decision labels, ambiguous outcomes, missing costs and missing provenance from entering supervised training. No Worker/D1/Pages/Paper Engine/live-order/FadeHost/main changes. Full log: [GOLD AI strategy research implementation](2026-12-25-gold-ai-strategy-implementation.md).
+
+- GOLD ML dataset-contract CI checkpoint: Collector validation #51799426742 SUCCESS; static preview #51799426731 SUCCESS with publish skipped; Mini App validation #51799421042 was still running browser dependency installation at checkpoint. Worker deploy #51799426708 skipped by approval gate. Full log: [GOLD AI strategy research implementation](2026-12-25-gold-ai-strategy-implementation.md).
