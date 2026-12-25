@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { collect } from "./src/index.js";
+import { collect, runScheduledCycle } from "./src/index.js";
 
 const realFetch = globalThis.fetch;
 const now = Date.now();
@@ -60,4 +60,27 @@ try {
   console.log("GOLD collector provenance integration tests passed: shared run ID, four captures, repeated candle mappings, quote and contract history, LAST_PRICE basis.");
 } finally {
   globalThis.fetch = realFetch;
+}
+
+ 
+// Failed collection must be logged against the same run ID supplied to collect.
+{
+  const logged = [];
+  const errorDb = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
+    }
+  };
+  let seenRunId = null;
+  await runScheduledCycle({ GOLD_RESEARCH_DB: errorDb },
+    123456,
+    async (_env, _started, runId) => { seenRunId = runId; throw new Error("synthetic_collection_failure"); },
+    async () => { throw new Error("paper cycle should not run"); },
+    async () => {});
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].values[0], seenRunId);
+  assert.equal(logged[0].values[1], 123456);
+  assert.equal(logged[0].values[3], "error");
+  assert.equal(logged[0].values[6], "synthetic_collection_failure");
 }
