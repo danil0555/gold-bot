@@ -68,7 +68,7 @@ function renderForecastStream(){
       result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):f.status==="UNRESOLVED"?"DATA GAP · исключён":"ОЖИДАНИЕ";
       left.append(title,detail);
       right.append(result);
-      if(f.status==="SIGNAL"){
+      if(f.status==="SIGNAL"&&(!f.outcome_status||f.outcome_status==="PENDING")){
         const checkButton=document.createElement("button");
         checkButton.type="button";
         checkButton.className="entry-check-button";
