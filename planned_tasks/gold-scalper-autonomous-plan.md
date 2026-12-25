@@ -991,3 +991,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Warm-up requires 50 M1 / 50 M5 / 50 M15 / 60 H1 contiguous verified bars. Current history has only 139 verified M1 minutes, one H1 and eight M15 bars; at current cadence the H1 warm-up needs about 2.5 days more. Existing regime classifier still needs 220 H1 bars (~9 days).
 - Regression test `test-gold-ml-features.mjs` added to both Collector and Mini App validation. Collector validation on the feature prototype passed #51801625249; the follow-up corrected 74-feature count is in a new CI run. Mini App validation and static preview for the corrected count are pending/queued at this checkpoint.
 - No training, labels, inference artifact, Worker wiring, D1 writes, deployment or Pages publication.
+
+- Final validation status for the 74-feature prototype: Mini App #51801625224 SUCCESS, Collector #51801625249 SUCCESS, static preview #51801625264 SUCCESS. All three are exact-head checks on the corrected feature implementation; Pages publication and Worker deployment skipped.
