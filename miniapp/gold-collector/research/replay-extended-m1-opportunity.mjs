@@ -64,7 +64,17 @@ function emptyEpisodeSummary() {
   };
 }
 
-function summarizeEpisodes(candles, events, side) {
+const monthKey = timestamp => new Date(timestamp).toISOString().slice(0, 7);
+function ensureMonth(monthly, key) {
+  if (!monthly[key]) monthly[key] = {
+    observedBars: 0, rawEvents: 0, uniqueTimestampSideSet: new Set(),
+    eventsByFamily: {}, eventsBySide: { LONG: 0, SHORT: 0 },
+    coverage: { LONG: emptyEpisodeSummary(), SHORT: emptyEpisodeSummary() }
+  };
+  return monthly[key];
+}
+
+function summarizeEpisodes(candles, events, side, monthlyBuckets) {
   const summary = emptyEpisodeSummary();
   for (let i = 0; i <= candles.length - HORIZON - 1; i++) {
     if (i < (summary.nextAllowed ?? 0)) continue;
@@ -76,7 +86,6 @@ function summarizeEpisodes(candles, events, side) {
       if (moveBps >= THRESHOLD_BPS) { crossingIndex = j; break; }
     }
     if (crossingIndex < 0) continue;
-    summary.episodes++;
     const crossingAt = candles[crossingIndex].open_time + MINUTE;
     const from = candles[i].open_time + MINUTE;
     const through = candles[i + HORIZON].open_time + MINUTE;
@@ -89,16 +98,22 @@ function summarizeEpisodes(candles, events, side) {
       else { late = true; familyLate.add(event.family); }
     }
     const addFamilies = (target, values) => { for (const family of values) target[family] = (target[family] ?? 0) + 1; };
-    if (early) {
-      summary.detectedBeforeCrossing++;
-      addFamilies(summary.candidateFamiliesOnEarly, familyEarly);
-    } else if (at) {
-      summary.atCrossingAmbiguous++;
-      addFamilies(summary.candidateFamiliesAtCrossing, familyAt);
-    } else if (late) {
-      summary.detectedLate++;
-      addFamilies(summary.candidateFamiliesLate, familyLate);
-    } else summary.missed++;
+    const record = target => {
+      target.episodes++;
+      if (early) {
+        target.detectedBeforeCrossing++;
+        addFamilies(target.candidateFamiliesOnEarly, familyEarly);
+      } else if (at) {
+        target.atCrossingAmbiguous++;
+        addFamilies(target.candidateFamiliesAtCrossing, familyAt);
+      } else if (late) {
+        target.detectedLate++;
+        addFamilies(target.candidateFamiliesLate, familyLate);
+      } else target.missed++;
+    };
+    record(summary);
+    const month = monthlyBuckets?.[monthKey(candles[i].open_time)];
+    if (month) record(month.coverage[side]);
     summary.nextAllowed = crossingIndex + MERGE;
   }
   delete summary.nextAllowed;
@@ -182,11 +197,13 @@ export function replayExtendedHistory(artifact) {
   const episodeTotals = { LONG: emptyEpisodeSummary(), SHORT: emptyEpisodeSummary() };
   const familyCounts = {};
   const sideCounts = { LONG: 0, SHORT: 0 };
+  const monthlyBuckets = {};
   let uniqueTimeSide = 0;
   let observedBars = 0;
   const segmentStats = [];
   for (const candles of usable) {
     observedBars += candles.length;
+    for (const candle of candles) ensureMonth(monthlyBuckets, monthKey(candle.open_time)).observedBars++;
     const events = detectMovementCandidates(candles);
     eventGroups.push(events);
     for (const event of events) allEvents.push(event);
@@ -195,9 +212,14 @@ export function replayExtendedHistory(artifact) {
     for (const event of events) {
       familyCounts[event.family] = (familyCounts[event.family] ?? 0) + 1;
       sideCounts[event.side]++;
+      const month = ensureMonth(monthlyBuckets, monthKey(event.barOpenTime));
+      month.rawEvents++;
+      month.uniqueTimestampSideSet.add(event.detectedAt + ":" + event.side);
+      month.eventsByFamily[event.family] = (month.eventsByFamily[event.family] ?? 0) + 1;
+      month.eventsBySide[event.side]++;
     }
     for (const side of ["LONG", "SHORT"]) {
-      const current = summarizeEpisodes(candles, events.filter(e => e.side === side), side);
+      const current = summarizeEpisodes(candles, events.filter(e => e.side === side), side, monthlyBuckets);
       const total = episodeTotals[side];
       for (const key of ["episodes", "detectedBeforeCrossing", "atCrossingAmbiguous", "detectedLate", "missed"]) total[key] += current[key];
       for (const key of ["candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate"]) {
@@ -212,6 +234,23 @@ export function replayExtendedHistory(artifact) {
     x.anyDetectionRate = x.episodes ? (x.detectedBeforeCrossing + x.atCrossingAmbiguous + x.detectedLate) / x.episodes : null;
   }
   const compression = analyzeCompression(usable, eventGroups);
+  const monthlyBreakdown = Object.entries(monthlyBuckets).sort(([a], [b]) => a.localeCompare(b)).map(([monthKeyValue, bucket]) => {
+    const observedHours = bucket.observedBars / 60;
+    const coverage = {};
+    for (const side of ["LONG", "SHORT"]) {
+      const x = bucket.coverage[side];
+      x.earlyRecall = x.episodes ? x.detectedBeforeCrossing / x.episodes : null;
+      x.anyDetectionRate = x.episodes
+        ? (x.detectedBeforeCrossing + x.atCrossingAmbiguous + x.detectedLate) / x.episodes : null;
+      coverage[side] = { ...x, lowN: x.episodes < 30 };
+    }
+    return {
+      month: monthKeyValue, observedBars: bucket.observedBars, observedHours,
+      rawEvents: bucket.rawEvents, uniqueTimestampSideEvents: bucket.uniqueTimestampSideSet.size,
+      uniqueEventsPerObservedHour: observedHours ? bucket.uniqueTimestampSideSet.size / observedHours : null,
+      eventsByFamily: bucket.eventsByFamily, eventsBySide: bucket.eventsBySide, coverage
+    };
+  });
   const expectedIntervals = Math.floor((rows.at(-1).open_time - rows[0].open_time) / MINUTE) + 1;
   const missingIntervals = expectedIntervals - rows.length;
   const observedHours = observedBars / 60;
@@ -251,6 +290,7 @@ export function replayExtendedHistory(artifact) {
       eventsByFamily: familyCounts,
       eventsBySide: sideCounts
     },
+    monthlyBreakdown,
     coverage: {
       thresholdBps: THRESHOLD_BPS,
       horizonMinutes: HORIZON,
