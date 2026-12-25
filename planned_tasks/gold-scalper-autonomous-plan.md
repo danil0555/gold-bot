@@ -1105,3 +1105,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Fetch order now puts depth first and bookTicker last to maximize freshness of the executable quote. Controls are hidden for resolved forecasts and disabled for expired ones.
 - Collector CI #51809533390 SUCCESS on `936f249f2d1d5482217e69d5eb1246f0c5abc386`. Mini App mobile WebKit validation #51809533355 still in progress at checkpoint; unresolved-only UI guard committed as `dbe0dc857b21b21591c26a03410ac41efe338798`.
 - Accelerated target: testable quote-check MVP within this work session / a few hours after CI. Full entry decision including user notional, contract sizing, account-specific fees, exit slippage, funding and end-to-end notification latency is a separate follow-on, estimated 1–3 focused days depending on data/API constraints. No production deploy or migration without separate approval.
+
+
+## 2026-12-25 — manual-entry UI wiring audit and safety correction
+- Prior browser validation #51810082367 completed SUCCESS on its exact prior head, including Chromium and mobile WebKit. Static Preview #51810082287 build succeeded; publish remained skipped.
+- Audit found the check button was incorrectly attached to local browser shadow forecasts, which do not carry the authoritative D1 forecast ID; the server-backed forecast list lacked the button. Moved the control to unresolved server SIGNAL rows. Commit: `2b77f5c9d6aec8f0e6c1ef11f4da07c9ff306d82`.
+- A successful quote/depth snapshot is not a full entry decision. Until notional sizing, complete fee schedule, exit slippage and funding coverage are integrated, the UI now explicitly displays red `НЕ ВХОДИТЬ`, even when quote/depth validation succeeds. Commit: `99e5efd271c4b3c27034bbe971e1320a06de65fa`.
+- Exact-head CI for these two commits is still pending; prior green CI must not be attributed to them.
+- Next: add UI regression coverage; wire notional -> contract order quantity -> base-asset depth quantity; calculate depth VWAP, conservative entry/exit fees and slippage, funding coverage; apply the net-edge threshold and fail closed for incomplete costs.
+- No Worker deployment, Pages publication, D1 migration, subscription changes, Paper Engine, real orders, secrets or FadeHost/main changes.
