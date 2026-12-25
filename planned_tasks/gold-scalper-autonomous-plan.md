@@ -1036,3 +1036,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next: pure deterministic validation module + tests only; inspect deployed outbox schema before considering any migration. No production call-path changes, migration, Worker/Cron deploy, Pages publication, Telegram changes, Paper Engine activation or real orders.
 
 - [prototype only] Isolated `manual-entry-freshness.mjs` + tests added: 2-second quote receipt target, forecast expiry, exchange clock, spread, LONG Ask / SHORT Bid, entry zone and TP/SL geometry. Not wired into live path; exact-head CI not yet available. Next: test locally/CI, extend net-cost inputs, inspect deployed outbox schema, then design a fast market-data path and user-side revalidation. No deploy/migration/publication.
+
+## 2026-12-26 — fast feed research and stale-alert suppression
+- BingX USDT-M public `bookTicker` WebSocket is documented at `wss://open-api-swap.bingx.com/swap-market`; exact GOLD TradFi contract compatibility is not yet proven. Do not assume it works based on generic USDT-M docs.
+- Cloudflare Durable Objects support outgoing WebSockets but those do not hibernate; persistent feed can consume duration quota/cost. Do not deploy or select architecture until reconnect and free-tier cost are modelled.
+- Outbox delivery now marks expired forecast alerts DEAD and filters/checks `expires_at` at queue selection and claim, using existing schema (no migration). Regression tests added; exact-head CI not available.
+- Next: build a read-only exact-symbol WebSocket compatibility probe behind test/approval gates, or verify a public REST fallback; record event timestamp, receipt timestamp, heartbeat/reconnect and p50/p95/p99 freshness. Then implement backend final-quote validation and Mini App user-side revalidation. No runtime/deployment changes.
