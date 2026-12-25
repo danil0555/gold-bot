@@ -2,6 +2,7 @@ const cooldowns = new Map();
 const MAX_TRANSIENT_RETRIES = 2;
 const REQUEST_TIMEOUT_MS = 8_000;
 const RATE_LIMIT_COOLDOWN_MS = 300_000;
+const INSTANT_RATE_LIMIT_COOLDOWN_MS = 1_000;
 
 function endpointKey(url) {
   const parsed = new URL(url);
@@ -53,12 +54,27 @@ export async function fetchBingx(url, {
       try { body = await res.json(); } catch { /* malformed response is handled below */ }
       const code = body?.code == null ? null : Number(body.code);
       if (code === 100410) {
-        const retryAt = Math.max(
-          now() + RATE_LIMIT_COOLDOWN_MS,
-          parseRetryAt(body?.msg, now(), res.headers?.get?.("Retry-After"))
-        );
+        const unblockAt = parseRetryAt(body?.msg, now(), res.headers?.get?.("Retry-After"));
+        if (unblockAt > 0) {
+          // A server-supplied unblock time / Retry-After identifies the fixed
+          // endpoint block. Do not poll during it; persist the exact boundary.
+          const retryAt = Math.max(now(), unblockAt);
+          cooldowns.set(key, retryAt);
+          throw makeError("bingx_code_100410:blocked:retry_at=" + retryAt + ":" + key + ":" + String(body?.msg || "rate_limited"), {
+            code, status: res.status, retryAt
+          });
+        }
+        // Instant endpoint throttling has no unblock timestamp. Follow the
+        // documented bounded exponential backoff with jitter instead of
+        // imposing an unconditional five-minute ban.
+        if (attempt < MAX_TRANSIENT_RETRIES) {
+          const delay = Math.min(1_000, 250 * (2 ** attempt));
+          await sleep(Math.round(delay * (0.5 + random())));
+          continue;
+        }
+        const retryAt = now() + INSTANT_RATE_LIMIT_COOLDOWN_MS;
         cooldowns.set(key, retryAt);
-        throw makeError("bingx_code_100410:" + key + ":" + String(body?.msg || "rate_limited"), {
+        throw makeError("bingx_code_100410:instant:" + key + ":" + String(body?.msg || "rate_limited"), {
           code, status: res.status, retryAt
         });
       }
