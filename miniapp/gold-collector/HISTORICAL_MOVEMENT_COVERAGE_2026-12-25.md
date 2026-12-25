@@ -87,3 +87,8 @@ This section is a separate follow-up using the same immutable seven-day M1 artif
 - These are LAST_PRICE high/low excursions, not executable Bid/Ask returns. The non-hit share means the threshold was not reached within five minutes; it does not prove that the candidate never worked later. This same seven-day period is exploratory, not an untouched holdout. Do not tune the thresholds on it or claim profitable alerts.
 - Interpretation: this prototype adds a small amount of earlier coverage but creates many watch candidates that do not produce even a 10 bps same-direction excursion in five minutes. It must remain a research-only watch family, not a Telegram signal. Next work should investigate whether adding robust acceleration/volume or market-structure context improves precision on a separate untouched period without suppressing broad discovery.
 
+
+### Additional excursion and volume diagnostics for compression candidates
+- Five-minute maximum favorable excursion (LAST_PRICE): LONG median 1.21 bps / 75th percentile 2.89 bps; SHORT median 2.03 bps / 75th percentile 5.14 bps. Median adverse excursion was 0.85 bps LONG and 0.57 bps SHORT. These are candle extremes, not achievable fills.
+- Volume-ratio medians for the few candidates reaching 10 bps were 1.21 LONG (n=3) and 0.71 SHORT (n=5), versus 0.90 LONG and 1.10 SHORT among non-hits. The samples are tiny and do not support a reliable volume filter; do not infer that higher volume improves this setup.
+- The current compression rule is not ready to be promoted. Its modest recall improvement comes with weak five-minute excursion rates. Keep it as a research diagnostic and investigate better leading context on a separate period.
