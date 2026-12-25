@@ -104,3 +104,18 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Full Pages publication [#51791310556](https://github.com/danil0555/gold-bot/actions/runs/51791310556) SKIPPED by approval gate. Worker deployment [#51791310516](https://github.com/danil0555/gold-bot/actions/runs/51791310516) SKIPPED by approval gate. No production deployment has occurred for the polling/cache fix.
 - Source is validated and ready for an explicitly approved Pages publication. Worker redeploy is not required for this frontend-only fix.
 - Telegram subscription remains disabled in D1; no changes or test messages were sent.
+
+
+## Approved Pages-only publication — 2026-12-26
+
+- User explicitly approved publication of the validated GOLD Mini App frontend.
+- Before release, `.github/workflows/miniapp-pages.yml` was decoupled so push-triggered `[publish-approved-miniapp]` runs publish static Pages only. `deploy_worker` now requires a separate explicit workflow_dispatch approval; Pages no longer depends on the Worker job.
+- Release commit: `be3dbf5f7bc1bbea26674b4c6f0031ae1b0ca3f8` — `release(gold): publish approved static Mini App only [publish-approved-miniapp]`.
+- Pages workflow [#51791606101](https://github.com/danil0555/gold-bot/actions/runs/51791606101) SUCCESS. Jobs: `publish` SUCCESS; `deploy_worker` SKIPPED.
+- Static preview #51791606073 SUCCESS. Collector deploy #51791606138 SKIPPED.
+- Static artifact assembly and upload passed; deploy-pages step completed successfully.
+- Published Mini App: https://danil0555.github.io/gold-bot/gold/
+- No Worker deployment, D1 migration/write, Telegram subscription change, Telegram test message, FadeHost/main edit, Paper Engine activation, real exchange order, or PR merge.
+- Browser validation #51791310586 and static preview #51791310537 had already passed against the cache-busted source.
+- User action after release: fully close Telegram Mini App, then reopen it from the bot menu so Telegram WebView fetches the new JS asset key `gold-forecast-pagination-3`.
+- Telegram subscription remains disabled (`enabled=0`) per last read-only audit; it requires explicit user opt-in from the Mini App. Do not silently enable.
