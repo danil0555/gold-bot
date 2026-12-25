@@ -80,3 +80,15 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
 - The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
 - Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
+
+
+## 2026-12-25 continuation — deployed history UI audit and polling fix
+
+- Rechecked the published Pages artifact from run #51789299385: the static publication completed successfully; its checkout commit was `28fb6ac5947595b6550f32bd231881ac121b6eb5`. Publication included the GOLD server-history UI source from the approved research branch.
+- Rechecked read-only D1 audit #51789615517. D1 migrations report no pending work; forecast outcome distributions match the recorded post-rollout report; FK integrity check passed; all audit SQL had `changed_db=false` and `rows_written=0`.
+- Confirmed a UI defect in `miniapp/gold/gold.js`: the 30-second `setInterval(loadServerForecasts, 30000)` called the initial-load path, resetting offset to zero and replacing the displayed list. This could discard pages the user had loaded and make history appear to shrink.
+- Fixed on `research/telegram-mini-app` in commit `48d9fdf85bc76396419d3fbe42d4ea68a22bc17d`: periodic refresh now requests only one API row for fresh total/outcome aggregates and updates the summary without replacing loaded history or resetting pagination. Transient summary-refresh errors leave the visible history intact.
+- Updated `miniapp/gold-collector/README.md` in commit `1cd08f61b4e9ae62fa441028570d3453b20c432f`: migration 0006 is documented as applied; the one-shot SQL migration is marked historical/immutable; audit counts, pagination and Telegram disabled-subscription state are recorded.
+- Validation runs triggered by code commit: Mini App prototype validation #51791190701 and static preview #51791190735. At this checkpoint they were in progress; wait for final result before considering the UI fix validated.
+- Worker deploy #51791190673 and full Pages publication #51791190706 were skipped by their approval gates. No Worker deployment, Pages publication, D1 write/migration, Telegram subscription change, FadeHost/main edit, Paper Engine activation, real order or PR merge was performed.
+- Next: verify browser validation and static preview success; then review subscription timestamp and current UI state read-only. User must explicitly opt in to re-enable Telegram notifications.
