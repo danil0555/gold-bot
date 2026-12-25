@@ -1,0 +1,67 @@
+# GOLD SCALPER — Historical Replay and Pattern Discovery
+
+Status: research design; offline/read-only. No production wiring, no orders, no Paper Engine.
+
+## Objective
+Use the exact GOLD(XAU)-USDT contract history to reproduce the incumbent GOLD SCALPER decision process, compare challengers on identical point-in-time samples, and discover conditional patterns that may justify new C/D/E strategies. Optimize robust net expectancy with controlled drawdown, not raw win rate or signal count.
+
+## Data tiers — never mix them silently
+1. Exchange historical OHLCV (LAST_PRICE): useful for broad historical coverage, indicator research, regime labels and candle-based outcome screening. It is not historical bid/ask, depth, fills, or proof of executable entry.
+2. Collector point-in-time captures: use only candles with verified close-availability lineage; quotes/depth only at actual capture timestamps.
+3. Forecast/outcome ledger: existing labels are candle barrier touches, not fills or realized PnL. Ambiguous outcomes remain ambiguous.
+4. Mark-price and funding history: keep separate from last-price candles. Use mark price for funding/liquidation context and funding settlements; never substitute it for trade-price OHLCV.
+Every output carries source tier, symbol, interval, UTC coverage, gaps, schema version and exclusions.
+
+## Replay protocol
+- Only fully closed candles may form features.
+- Decision timestamp is the close boundary; entry is the next available point-in-time quote. Without historical quote, next candle open is an explicitly labelled OHLCV proxy, never an executable fill.
+- Use chronological train / validation / untouched test segments; never random shuffle.
+- Purge/embargo at least the maximum label horizon to prevent overlapping labels leaking across splits.
+- If TP and SL are both touched in one OHLC candle, classify as ambiguous or worst-case SL-first and report sensitivity bounds.
+- Track one-position-at-a-time portfolio separately from independent overlapping candidate diagnostics.
+- Model LONG and SHORT independently; do not assume symmetry.
+- Reproduce current incumbent baseline unchanged before challenger comparisons; protect with a configuration fingerprint.
+- Keep signal generation, freshness/delivery gate, and manual-entry gate as separate stages. Report attrition at each gate.
+- Historical Telegram transit latency is unknown; never claim historical signals would remain fresh at receipt.
+
+## Strategy families
+A. Incumbent baseline: exact current score and execution gates; frozen version.
+B. M5 trend + M1 impulse/relative-volume filter: current offline challenger, with parameter sensitivity.
+C. Volatility compression → expansion: low rolling ATR percentile / narrow range followed by range expansion and close confirmation; test continuation and false-break reversal separately.
+D. Breakout → retest → continuation: close beyond prior N-bar range, then retest with bounded normalized pullback and renewed directional close; confirm only after retest candle closes.
+E. Failed breakout / liquidity-sweep proxy: wick beyond prior range followed by close back inside and opposite impulse. OHLC candles only approximate sweeps; do not call this actual order-book liquidity.
+F. Trend pullback continuation: higher-timeframe directional alignment, pullback toward EMA/VWAP proxy, rejection candle and renewed impulse.
+G. Range mean reversion: only in independently labelled low-ADX/compressed regimes; fade extremes with confirmation and hard invalidation.
+H. Session/time-of-day conditional models: test only after coverage is verified; do not assume session boundaries imply predictable edge.
+I. ML ranking / meta-labeling: only after leakage-safe features/labels and sufficient baseline samples. Start with interpretable logistic or shallow-tree models; compare with simple rules. No neural-network promotion on small samples.
+
+## Pattern discovery, not curve fitting
+At each decision boundary compute point-in-time returns/momentum at multiple horizons; EMA gaps/slopes; RSI/MACD/ADX/DI; ATR and rolling range percentiles; candle body/wick geometry; relative volume; distance to prior highs/lows; multi-timeframe alignment; and session/time features. Spread, imbalance and microprice are included only where a contemporaneous quote capture exists.
+Create forward labels for multiple horizons (1/3/5/10/15/30 minutes): gross return, MFE, MAE, and first-touch TP/SL outcome. Costs are a separate layer and require evidence. Never use future high/low to create features.
+Explore conditional expectancy by regime, side, volatility bucket, trend alignment, relative volume, breakout/retest state and time-of-day. Correct for multiple testing; retain only hypotheses repeated across chronological folds and parameter neighborhoods. Prefer fewer stable effects over many narrow rules.
+
+## Metrics
+Per strategy and split: candidate count, eligible count, signal rate per hour, LONG/SHORT balance, gross/net expectancy (net only with complete costs), win rate, payoff ratio, profit factor, max drawdown, worst streak, holding-time distribution, MFE/MAE, ambiguity rate, turnover, exposure, confidence intervals, and effective sample size accounting for overlapping horizons. Always show coverage and sample count.
+Execution-cost scenarios: strict captured bid/ask + depth + contract specs + fee schedule + funding; partial quote-only coverage (gross/partial only, never net); OHLCV next-bar-open proxy (non-executable). Never invent slippage multipliers. Segment measured slippage by notional, spread, volatility and depth only when enough snapshots exist.
+
+## Promotion gates
+1. Exact baseline reproduction and no-look-ahead tests pass.
+2. Untouched chronological test improves net expectancy after fully covered costs.
+3. Drawdown and tail risk remain within explicit limits.
+4. Edge persists across folds and parameter neighborhoods.
+5. Adequate independent samples exist; account for overlapping horizons.
+6. Execution freshness and manual-entry validation are independently verified.
+7. Separate explicit user decision approves any production change.
+Until then all findings are research-only and Mini App continues to fail closed with НЕ ВХОДИТЬ when costs or freshness are incomplete.
+
+## Immediate implementation sequence
+1. Correctly parse BingX Kline object fields (time, open, high, low, close, volume); optional closeTime must not invalidate a row.
+2. Verify parsed closed-candle counts and UTC coverage from the probe artifact.
+3. Implement restart-safe serial history paging with conservative rate limits, retries/backoff, deduplication and gap report.
+4. Keep LAST_PRICE, mark-price, funding and capture-provenance datasets distinct.
+5. Build reproducible replay ledger and incumbent fingerprint check.
+6. Run strategy family screens, then regime/feature conditional analysis.
+7. Only then build ML meta-labeler if data sufficiency and leakage checks pass.
+
+## Safety boundary
+Offline research only. No real orders, no Paper Engine, no production deployment, no Telegram subscription changes, no secrets, and no main/FadeHost changes.
