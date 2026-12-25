@@ -229,16 +229,18 @@ export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId
   const [quote, candles, m5, specs] = await Promise.all([
     db.prepare(`SELECT q.*,
       (SELECT qcr.capture_id FROM gold_quote_capture_rows qcr
+       JOIN gold_capture_provenance cp ON cp.capture_id = qcr.capture_id
        WHERE qcr.symbol = q.symbol AND qcr.observed_at = q.observed_at
-       ORDER BY qcr.capture_id DESC LIMIT 1) AS source_quote_capture_id
+       ORDER BY cp.captured_at DESC, qcr.capture_id DESC LIMIT 1) AS source_quote_capture_id
       FROM gold_quotes q WHERE q.symbol = 'NCCOGOLD2USD-USDT'
       ORDER BY q.collected_at DESC LIMIT 1`).first(),
     latestRows(db, "1m", 180),
     latestRows(db, "5m", 60),
     db.prepare(`SELECT cs.*,
       (SELECT h.capture_id FROM gold_contract_specs_history h
+       JOIN gold_capture_provenance cp ON cp.capture_id = h.capture_id
        WHERE h.symbol = cs.symbol AND h.collected_at = cs.collected_at
-       ORDER BY h.capture_id DESC LIMIT 1) AS source_contract_capture_id
+       ORDER BY cp.captured_at DESC, h.capture_id DESC LIMIT 1) AS source_contract_capture_id
       FROM contract_specs cs WHERE cs.symbol = 'NCCOGOLD2USD-USDT' LIMIT 1`).first()
   ]);
   const slot = findLatestForecastBoundary(candles, now);
@@ -262,12 +264,14 @@ export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId
   const sourceM1OpenTime = Number(forecast.sourceM1OpenTime);
   const sourceM5OpenTime = Number(closedM5.at(-1).open_time);
   const [sourceM1Capture, sourceM5Capture] = await Promise.all([
-    db.prepare(`SELECT capture_id FROM gold_candle_capture_rows
-      WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '1m' AND open_time = ?
-      ORDER BY capture_id DESC LIMIT 1`).bind(sourceM1OpenTime).first(),
-    db.prepare(`SELECT capture_id FROM gold_candle_capture_rows
-      WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '5m' AND open_time = ?
-      ORDER BY capture_id DESC LIMIT 1`).bind(sourceM5OpenTime).first()
+    db.prepare(`SELECT ccr.capture_id FROM gold_candle_capture_rows ccr
+      JOIN gold_capture_provenance cp ON cp.capture_id = ccr.capture_id
+      WHERE ccr.symbol = 'NCCOGOLD2USD-USDT' AND ccr.interval = '1m' AND ccr.open_time = ?
+      ORDER BY cp.captured_at DESC, ccr.capture_id DESC LIMIT 1`).bind(sourceM1OpenTime).first(),
+    db.prepare(`SELECT ccr.capture_id FROM gold_candle_capture_rows ccr
+      JOIN gold_capture_provenance cp ON cp.capture_id = ccr.capture_id
+      WHERE ccr.symbol = 'NCCOGOLD2USD-USDT' AND ccr.interval = '5m' AND ccr.open_time = ?
+      ORDER BY cp.captured_at DESC, ccr.capture_id DESC LIMIT 1`).bind(sourceM5OpenTime).first()
   ]);
   const evaluatedAt = Date.now();
   await db.prepare(
