@@ -52,7 +52,7 @@ The 20 bps sample contains only 22 LONG and 27 SHORT episodes, so percentages ar
 5. Do not tighten discovery based on these results. Keep discovery high-recall; independently evaluate how many candidates can still be entered at fresh Ask (LONG) / Bid (SHORT) after fees, spread and slippage.
 
 ## Method caveat
-This first aggregate was calculated from the immutable artifact with a local implementation mirroring the research detector and coverage-audit rules. The latest exact-head GitHub Actions run must pass before treating the committed JavaScript audit implementation as CI-validated. The same-candle classification was corrected to ambiguous after recognizing that OHLC cannot order an intrabar threshold crossing relative to the candle close.
+This first aggregate was calculated from the immutable artifact with a local implementation mirroring the research detector and coverage-audit rules. Exact-head GitHub Actions validation on commit `be35dc20dbcdb1ab5f34d0fe706477d9976c39cf` passed: Collector Validation #51832549916, Mini App API #51832549912, Mini App prototype #51832550156, and static preview build #51832549920. The static preview publish step was skipped. This validates syntax and deterministic fixture tests, not the historical aggregate calculation: the reported 10,080-candle aggregate and sensitivity figures were computed with a local implementation mirroring the JavaScript rules. The same-candle classification is ambiguous because OHLC cannot order an intrabar threshold crossing relative to the candle close.
 
 ## Next
 - Confirm exact-head Collector Validation on the corrected same-candle ambiguity rule.
@@ -61,3 +61,7 @@ This first aggregate was calculated from the immutable artifact with a local imp
 - Obtain genuine point-in-time GOLD Bid/Ask/depth capture before making executable-entry or net-profit claims.
 
 No production deployment, D1 mutation, Telegram message/subscription change, Paper Engine activation, Strategy A change, FadeHost/main change or real exchange order occurred.
+
+
+## Exact-head validation update
+The corrected JavaScript coverage audit and its synthetic tests are now included in the exact-head Collector Validation run #51832549916 (SUCCESS). Mini App API #51832549912 and Mini App prototype #51832550156 also passed; static preview #51832549920 succeeded with publication skipped. The historical aggregates above remain independently mirrored calculations, not a result emitted by the CI fixture test.
