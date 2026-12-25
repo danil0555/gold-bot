@@ -195,3 +195,81 @@ Historical replay readiness remains constrained:
 - No guaranteed win rate or forced 10–15-minute alert schedule.
 - No real orders, no Paper Engine activation, no live risk/threshold changes.
 - No Worker deployment, D1 migration/write, Pages publication, secrets, FadeHost/main changes or PR merge as part of this research specification.
+
+
+## Additional AI / machine-learning research (2026-12-25)
+
+The following evidence expands the candidate set. It does not justify replacing the incumbent or deploying a neural model directly.
+
+### 1. Cost-aware ML forecasting: start with gradient boosting, not a large neural net
+
+Bysik & Ślepaczuk (2026), *Machine-Learning-Based Bitcoin Trading Under Transaction Costs: Evidence From Walk-Forward Forecasting*, compare XGBoost, LSTM and iTransformer on approximately 70,000 hourly BTC/USDT observations from 2018–2026 using 27 walk-forward folds. Naive sign-based trades fail after a 10 bps cost assumption. A forecast-magnitude filter tied to estimated costs restores profitability in selected configurations; XGBoost is descriptively stronger than neural alternatives, but bootstrap evidence does not establish formal dominance.
+- https://ssrn.com/abstract=6795938
+- Project implication: add an XGBoost/LightGBM-style tabular challenger using lagged, point-in-time features, and require a minimum predicted move exceeding estimated round-trip cost plus uncertainty margin. This is the highest-priority ML candidate because it is compact, fast and auditable.
+- Limitation: hourly BTC spot evidence does not establish 10–15-minute GOLD perpetual profitability.
+
+### 2. Deep Q-Network as a strategy selector, not a price oracle
+
+The 2025 paper *Applying reinforcement learning in Bitcoin trading to select technical strategies based on Deep Q-Network* describes a DQN agent choosing among predefined RSI, SMA crossover, Bollinger, momentum and VWAP-reversion strategies according to market state, rather than predicting the next price directly.
+- https://doi.org/10.1080/23322039.2025.2594873
+- Project implication: after the fixed candidate strategies have independent replay records, test a small meta-policy that selects among already validated strategies or abstains. Keep the action set interpretable: TREND_PULLBACK, BREAKOUT_RETEST, RANGE_MEAN_REVERSION, NO_TRADE.
+- Caution: the reported extraordinary NAV growth must be independently reproduced; do not use headline returns as an expected result or as evidence that RL is inherently superior. RL is not a first implementation step.
+
+### 3. CNN-LSTM and chart-image recognition
+
+Omole & Enke (2024), *Deep learning for Bitcoin price direction prediction: models and trading strategies empirically compared*, report a Boruta + CNN-LSTM setup with 82.44% direction accuracy using Bitcoin and on-chain data.
+- https://doi.org/10.1186/s40854-024-00643-1
+- Project implication: test CNN/LSTM only as a later benchmark on structured numerical windows; do not assume the reported accuracy transfers to minute-level GOLD futures.
+- The result is not directly comparable to our task because the source uses different features, horizon, asset, data treatment and backtest assumptions.
+
+Bøjstrup, Veliyev & Wulff (2026), *From Pixels to Signals: Hierarchical Vision Transformers for Return Prediction*, report image-based candlestick/volume pattern signals on US equities, with post-2019 holdout and diagnostics.
+- https://ssrn.com/abstract=6274640
+- Project implication: a chart-image model may be a research ablation, but it should not be the primary model. Rendered charts discard exact numeric precision, depend on image scaling/cropping and make leakage harder to audit. First compare equivalent raw OHLCV/feature tensors.
+
+### 4. Regime-aware probabilistic forecasting
+
+Oprea & Bâra (2026), *Regime-Aware Adaptive Forecasting Framework for Bitcoin Prices Using Probabilistic Generative Models*, combine probabilistic regime detection, econometric forecasts, neural forecasting and meta-learning.
+- https://doi.org/10.1007/s10614-026-11338-3
+- Project implication: extend our deterministic first-pass regime classifier with a probabilistic regime challenger (e.g. HMM or calibrated regime probabilities) only after the baseline labels and replay are validated. The useful output is a distribution over regimes and uncertainty, not a falsely precise point prediction.
+
+A 2026 benchmark of 16 time-series architectures on daily futures reports that generic Transformers and state-space models can underperform a simple AR(1) benchmark in risk-adjusted trading, while simpler recurrent hybrids are more robust to costs.
+- https://onlinelibrary.wiley.com/doi/10.1002/for.70233
+- Project implication: use simple baselines (logistic regression, ridge, gradient boosting, AR/naive) as mandatory comparators. Do not select architecture by forecasting RMSE or model size alone.
+
+### 5. Constrained LLM agent for hypothesis discovery
+
+Huang et al. (2026), *From Hypotheses to Factors: Constrained LLM Agents in Cryptocurrency Markets*, provide a particularly relevant design: the LLM proposes falsifiable factor hypotheses, maps them to a restricted point-in-time factor DSL, and reads an append-only experiment trace. A deterministic evaluator—not the LLM—controls time splits, costs, selection gates and out-of-sample tests. Their dataset is daily cross-sectional crypto data; their reported results do not directly transfer to intraday GOLD futures.
+- https://arxiv.org/abs/2604.26747
+- Project implication: add a research-only hypothesis generator that may propose features/conditions from an approved grammar. It must not edit the evaluator, labels, splits, cost assumptions or pass/fail gates. Record rejected hypotheses as well as winners.
+
+### 6. Order-book deep learning: data quality before model depth
+
+Wang (2025), *Exploring Microstructural Dynamics in Cryptocurrency Limit Order Books: Better Inputs Matter More Than Stacking Another Hidden Layer*, compares interpretable models, XGBoost and DeepLOB-like CNN/Conv1D+LSTM models on high-frequency BTC order-book snapshots. The abstract emphasizes that better preprocessing and features can let simpler models match or exceed deeper networks.
+- https://ssrn.com/abstract=5331939
+- Project implication: before DeepLOB, collect reliable time-stamped multi-level order-book updates with sequence numbers and synchronized trades. Our current sampled top-of-book quotes are insufficient for a defensible LOB neural model or queue/fill simulation.
+
+### AI candidate priority for this project
+
+1. **XGBoost/LightGBM cost-aware expected-return classifier/regressor** — first ML challenger; predict forward net edge or probability of exceeding cost, not raw next-candle sign.
+2. **Probabilistic regime model (HMM)** — second; compare with the current transparent H1/M15 rule-based classifier.
+3. **Constrained LLM factor/hypothesis discovery** — research assistant only; generates candidate DSL recipes for deterministic evaluation.
+4. **DQN meta-selector** — later, only after sufficient independent strategy replay outcomes; choose among fixed validated strategies or NO_TRADE.
+5. **CNN-LSTM / Transformer on numerical sequences** — optional benchmark after a sufficiently large clean dataset exists.
+6. **Vision Transformer on chart images** — low priority; compare only as an ablation against raw numeric inputs.
+7. **DeepLOB / order-book neural model** — blocked until true high-frequency L2/trade data and execution-quality capture exist.
+
+### Proposed ML target and safeguards
+
+For each candidate decision, train models to estimate:
+- expected net return over a fixed horizon under a declared execution scenario;
+- probability that favorable excursion exceeds round-trip cost plus a safety margin before adverse excursion reaches the stop;
+- uncertainty / prediction interval;
+- probability of each regime, if the model is a regime classifier.
+
+Use a three-way output: LONG / SHORT / NO_TRADE. A probability score is not a calibrated probability until reliability curves, Brier/log loss and calibration are evaluated on chronological holdouts. Optimize net expectancy and drawdown, not accuracy alone.
+
+Training labels must use only post-decision outcomes, but features must be available at decision time. Purge overlapping outcome windows, embargo fold boundaries, retain an untouched final holdout and report every attempted model family. Use simple baselines and ablations. Avoid selecting from thousands of uncorrected model/parameter combinations.
+
+### Resource and rollout decision
+
+Do not put a large neural network or LLM inference loop inside the one-minute Cloudflare Worker. Keep model research offline in CI/research jobs. A compact, pre-trained tabular model may be considered later for inference only after reproducibility, artifact versioning, CPU/memory/latency tests and explicit approval. The existing Worker/production strategy remains unchanged.
