@@ -7,7 +7,6 @@ on:
     paths:
       - miniapp/gold-collector/research/probe-bingx-historical.mjs
       - .github/workflows/gold-historical-api-probe.yml
-      - chat_history/2026-12-25-gold-accelerated-historical-screening.md
   workflow_dispatch:
 
 permissions:
