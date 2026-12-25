@@ -1,0 +1,42 @@
+name: GOLD extended M1 history probe (read-only)
+
+on:
+  push:
+    branches:
+      - research/gold-opportunity-discovery-20261225
+    paths:
+      - miniapp/gold-collector/research/probe-bingx-extended-m1.mjs
+      - .github/workflows/gold-extended-m1-history.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-extended-m1-history
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/gold-opportunity-discovery-20261225
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check read-only probe
+        run: node --check miniapp/gold-collector/research/probe-bingx-extended-m1.mjs
+      - name: Fetch up to 360 days of closed GOLD M1 candles
+        run: node miniapp/gold-collector/research/probe-bingx-extended-m1.mjs
+      - name: Upload immutable research artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-extended-m1-history
+          path: artifacts/gold-extended-m1-history/
+          if-no-files-found: error
+          retention-days: 7
