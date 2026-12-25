@@ -1070,3 +1070,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - A follow-up probe #51805405063 tests three sequential connections/resubscriptions (in progress at checkpoint). Do not choose permanent Cloudflare/DO hosting until reconnect behavior, active-session coverage and cost are measured.
 - Added a research-only second-stage net-edge gate requiring explicit fee, slippage, funding coverage and a versioned cost model. Collector validation #51805442275 SUCCESS on `cce2f52b9b79a7e1d5b3e5fbd21b1cb944127061`. Real fee/slippage/funding inputs are not yet integrated; no production wiring.
 - Next: inspect reconnect run; extend observation across active GOLD sessions; verify `bookTicker.data.T` semantics independently and compare with a single paced public REST bookTicker request if needed; then complete backend final quote validation, outbox send-time checks and Mini App user-side revalidation. No production deployment/migration/publication.
+
+
+## 2026-12-25 — reconnect, REST/depth cross-check and quantity-unit caution
+
+- Exact GOLD bookTicker stream survives three sequential connections; 117 valid updates, 9/9 Ping/Pong, no malformed/out-of-order timestamps. Receive interval p50/p95/p99 420/1,001/1,035 ms. A one-minute sample had unchanged top-of-book, but the subsequent REST bookTicker and depth snapshots were fresh and exactly matched WS.
+- BingX public contract data confirms active status, API open/close flags true, brokerState false, and base taker/maker rates 0.05%/0.02%; tradingSchedule reported open/REGULAR. The official broker-state definition says false is permitted, true is prohibited for broker users.
+- Added `estimateDepthExecution()` to compute VWAP and slippage from a depth snapshot without assuming quantity conversion. Do not compute a user's requested USDT notional into order quantity until the TradFi GOLD quantity/contract-size units are independently verified. Existing paper-cycle size multiplier is not sufficient proof by itself.
+- Collector #51806230211 SUCCESS; Mini App #51806230126 SUCCESS; static preview #51806230106 SUCCESS. New read-only probe now adds premiumIndex/funding context before the next implementation decision.
+- Next: inspect premiumIndex result and resolve GOLD quantity units; then implement final quote/depth validation at alert-send time and explicit user-side Mini App revalidation. Keep all production deployment/migrations/publication approval-gated.
