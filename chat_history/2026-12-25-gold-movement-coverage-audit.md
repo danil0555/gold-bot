@@ -138,3 +138,12 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Change commit cb3a9451d421df7d75dd36178814b8424bc55ce8. Exact-symbol probe rerun #51836838850 queued; Collector validation #51836841190 queued; static preview #51836841184 queued (publication status must be checked); Mini App prototype #51836838839 queued.
 - Next parser work must validate the raw trade/kline/bookTicker/depth structures explicitly, including numeric fields, timestamps, depth ordering and candle open/close semantics. Do not call messages schema-valid until that work passes.
 - Corrected 360d history run #51836199617 remains in progress; no artifact yet.
+
+
+## Offline GOLD WebSocket normalizer and regression tests — 2026-12-25
+- Added pure module miniapp/gold-collector/research/websocket-market-normalizer.mjs and test miniapp/gold-collector/test-websocket-market-normalizer.mjs. Synthetic tests passed locally in Node.
+- Normalizers cover exact symbol/channel routing, subscription acknowledgements, trade fields (trade IDs preserved as strings, not JS numbers), active 1m kline OHLCV and timestamp alignment, bookTicker bid/ask and quantities, depth20 snapshot sorting/crossed-book rejection, GZIP/plain frame decoding, bounded trade-ID deduplication, and kline finalization only after a later candle timestamp arrives. Gaps are explicitly counted; no interpolation.
+- Limited-depth payload ts is retained only as message-construction time; sourceBookTime is explicitly null. This follows BingX's channel-specific timestamp caveat. Kline stream has no close boolean; previous candle becomes final only after a later T/open-time update arrives. Official reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
+- Added the new module/test and probe syntax check to Collector CI in commit 85aaef678b3dde11e2ebbef64a35bace176624b5. Exact-head PR checks: Collector #51837018928 queued/in progress; API #51837018814 queued; browser #51837018857 in progress; static preview #51837018844 pending. No result claimed yet.
+- New raw-sample WebSocket probe #51836838850 is still in progress at checkpoint; artifact not yet available. The first 91.58s probe proves data-bearing frames but its earlier validPayloads label was not a full schema-validation result; use dataPayloads wording until raw sample parser validation completes.
+- Extended M1 run #51836199617 remains in progress; still no artifact. No 360d coverage claim.
