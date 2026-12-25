@@ -175,15 +175,45 @@ export function resolveDirectionalForecasts({ candles, now, storage }) {
   return { ok:true, rows:rows.slice(-MAX_ROWS), changed };
 }
 export function summarizeForecasts(rows) {
-  const resolved = rows.filter(x => x.status === "RESOLVED" && x.side !== "NEUTRAL");
-  const wins = resolved.filter(x => x.outcome > 0).length;
+  const directional = rows.filter(x => x.side === "LONG" || x.side === "SHORT");
+  const resolved = directional.filter(x => x.status === "RESOLVED");
+  const correct = resolved.filter(x => x.outcome > 0).length;
+  const incorrect = resolved.filter(x => x.outcome < 0).length;
+  const flat = resolved.filter(x => x.outcome === 0).length;
+  const decisive = correct + incorrect;
+  const bySide = side => {
+    const sample = resolved.filter(x => x.side === side);
+    const wins = sample.filter(x => x.outcome > 0).length;
+    const losses = sample.filter(x => x.outcome < 0).length;
+    const decided = wins + losses;
+    return {
+      total: directional.filter(x => x.side === side).length,
+      resolved: sample.length,
+      correct: wins,
+      incorrect: losses,
+      flat: sample.filter(x => x.outcome === 0).length,
+      sampleSize: decided,
+      hitRatePct: decided ? wins / decided * 100 : null,
+    };
+  };
   return {
     total: rows.length,
+    directional: directional.length,
+    neutral: rows.filter(x => x.side === "NEUTRAL").length,
     pending: rows.filter(x => x.status === "PENDING").length,
     unresolvedDataGaps: rows.filter(x => x.status === "UNRESOLVED" && x.outcomeReason === "DATA_GAP").length,
     resolved: resolved.length,
-    directional: rows.filter(x => x.side !== "NEUTRAL").length,
-    hitRatePct: resolved.length ? wins / resolved.length * 100 : null,
+    closedTotal: rows.filter(x => x.status === "RESOLVED").length,
+    correct,
+    incorrect,
+    flat,
+    accuracySampleSize: decisive,
+    hitRatePct: decisive ? correct / decisive * 100 : null,
+    long: bySide("LONG"),
+    short: bySide("SHORT"),
+    tpHits: resolved.filter(x => x.outcomeReason === "TP").length,
+    slHits: resolved.filter(x => x.outcomeReason === "SL").length,
+    horizonCloses: resolved.filter(x => x.outcomeReason === "HORIZON_CLOSE").length,
     localOnly: true,
   };
 }
