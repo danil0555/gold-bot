@@ -6,7 +6,7 @@ const finite = value => typeof value === "number" && Number.isFinite(value);
 function validM1(row) {
   return row && finite(row.open_time) && row.open_time % MINUTE === 0 &&
     finite(row.open) && finite(row.high) && finite(row.low) &&
-    finite(row.close) && finite(row.volume) && finite(row.collected_at) && row.collected_at >= row.open_time &&
+    finite(row.close) && finite(row.volume) && finite(row.collected_at) && row.collected_at >= row.open_time + MINUTE &&
     row.open > 0 && row.close > 0 &&
     row.high >= Math.max(row.open, row.close, row.low) &&
     row.low <= Math.min(row.open, row.close, row.high) &&
@@ -86,7 +86,7 @@ export function resampleClosedM1(input, intervalMinutes, decisionAt) {
       source_interval:"1m",
       source_rows:rows.length,
       source_first_open_time:rows[0].open_time,
-      source_last_open_time:rows.at(-1).open_time
+      source_last_open_time:rows.at(-1).open_time,\n      source_available_at:rows.reduce((max,x)=>Math.max(max,x.collected_at),0),\n      source_capture_ids:rows.map(x=>x.capture_id).filter(Boolean)
     });
   }
 
