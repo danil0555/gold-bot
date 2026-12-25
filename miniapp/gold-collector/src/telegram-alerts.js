@@ -4,6 +4,11 @@ const MAX_INIT_DATA_AGE_SECONDS = 10 * 60;
 const MAX_FUTURE_SKEW_SECONDS = 60;
 const MAX_ATTEMPTS = 8;
 
+function safePrice(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(2) : "n/a";
+}
+
 function bytesToHex(bytes) {
   return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
