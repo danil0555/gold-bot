@@ -1,0 +1,89 @@
+name: Apply GOLD forecast-lineage D1 migration (separate manual approval)
+
+on:
+  push:
+    branches: [research/telegram-mini-app]
+    paths:
+      - "miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql"
+      - "miniapp/gold-collector/wrangler.forecast-lineage-migration.toml"
+      - ".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_gold_forecast_lineage_migration:
+        description: "Apply migration 0006 to GOLD research D1 only; this does not deploy the Worker"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-scalper-research-d1-forecast-lineage-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_gold_forecast_lineage_migration == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-approved-gold-forecast-lineage]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: miniapp-worker-production
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: research/telegram-mini-app
+
+      - name: Validate migration and local schema tests
+        run: |
+          node miniapp/gold-collector/test-forecast-only-cycle.mjs
+          python3 miniapp/gold-collector/test-capture-provenance.py
+          grep -q "ADD COLUMN evaluated_at" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+          grep -q "ADD COLUMN evaluation_run_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+          grep -q "source_quote_capture_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+
+      - name: Require dedicated D1 credentials without printing them
+        env:
+          CF_D1_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_D1_TOKEN" || { echo "::error::Missing CLOUDFLARE_D1_API_TOKEN"; exit 1; }
+          test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+
+      - name: Verify base provenance schema before migration (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('gold_capture_provenance','gold_candle_capture_rows','gold_quote_capture_rows','gold_contract_specs_history')) = 4 AND NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check) THEN 'base_provenance_ready' ELSE json('base_provenance_missing_or_fk_violation') END AS status;"
+
+      - name: Show migration state before approval-gated apply
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 migrations list gold-scalper-research --remote --config wrangler.forecast-lineage-migration.toml
+
+      - name: Apply migration 0006 only (no Worker deployment)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 migrations apply gold-scalper-research --remote --config wrangler.forecast-lineage-migration.toml
+
+      - name: Verify forecast lineage columns and foreign keys (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT CASE WHEN (SELECT COUNT(*) FROM pragma_table_info('gold_forecasts') WHERE name IN ('evaluated_at','evaluation_run_id','source_m1_capture_id','source_m5_capture_id','source_quote_capture_id','source_contract_capture_id')) = 6 AND NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check) THEN 'forecast_lineage_schema_ready' ELSE json('forecast_lineage_schema_missing_or_fk_violation') END AS status;"
