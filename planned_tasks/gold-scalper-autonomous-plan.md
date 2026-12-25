@@ -1147,3 +1147,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Funding gate integration fixture was updated after CI caught the missing premiumIndex mock. Collector Validation #51819235699 and Static Preview #51819235768 passed on exact commit 276412796d6e0cf298d22a299000fc7c9ab708ea; Mini App browser validation remains pending.
 
 - VWAP refinement: require depth-derived average entry price to remain within the forecast entry band; recalculate gross TP/SL reward and risk at VWAP. Add rejection if deeper book consumption pushes VWAP outside the band or invalidates TP/SL geometry. Gross R/R is informational only, not a net-edge pass.
+
+- Hardened pure net-edge helper: recompute gross reward/risk from actual selected entry (VWAP supported), verify direction and TP/SL geometry, bind snapshot to forecast expiry, and reject stale quote/event timestamps. Added regression tests. Exact-head Collector/Mini App CI pending for commit f5ffb3ad4afbd6544d49e95c79c081f7abad3932.
