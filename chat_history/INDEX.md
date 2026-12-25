@@ -416,3 +416,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - 2026-12-25 post-deployment error attribution audit #51765210017 passed: 708 runs since deployment, 693 success / 15 errors; all 15 errors are BingX `100410` rate limits, with zero recurrence of the old `contract_specs_seen` schema failure. D1 reads remained at rows_written=0. See `2026-12-25-replay-readiness-audit.md`.
+
+
+- 2026-12-25 BingX official 100410 review: current API docs specify a per-endpoint fixed 300-second block and recommend honoring Retry-After/unblock time. Collector currently drops endpoint/message/header details; next safe research-branch improvement is bounded error diagnostics only, not retries or higher request frequency. Details in `2026-12-25-replay-readiness-audit.md`.
