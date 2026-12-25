@@ -241,7 +241,7 @@ async function loadServerForecasts(append=false){
     status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
     status.className="tag "+(serverForecastTotal?"good":"warn");
     if(count){
-      const summary=data.outcome_summary||{};
+      const summary=data.signal_outcome_summary||{};
       count.textContent="Загружено "+shown+" из "+serverForecastTotal+
         " · TP "+Number(summary.TP_HIT||0)+
         " · SL "+Number(summary.SL_HIT||0)+
