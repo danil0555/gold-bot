@@ -952,3 +952,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Key papers and caveats are appended to `miniapp/gold-collector/PROFITABILITY_FIRST_STRATEGY_RESEARCH.md`. Particularly relevant: 2026 walk-forward BTC study finds naive ML sign strategies fail at 10 bps but cost-aware filters restore selected configurations; XGBoost descriptively outperforms LSTM/iTransformer, without formal statistical dominance. A constrained LLM factor-discovery paper supports auditable DSL-based hypothesis generation.
 - No neural model is production-ready based on published headline metrics. No large model inference inside the minute Worker. Research/offline only.
 - Next: build deterministic feature/label dataset contract and compare logistic/ridge + XGBoost-style baseline against frozen incumbent; then HMM probabilities. Existing regime classifier remains transparent initial candidate and needs exact-head tests. No Worker/D1/Pages deployment or production change.
+
+
+## 2026-12-25 — ML research continuation
+
+- User decisions remain: short-signal frequency target 10–15 minutes during active conditions (never forced); primary selection by robust net profit after fees/spread/slippage/funding and controlled drawdown; long-horizon model and statistics separate.
+- Added offline `miniapp/gold-collector/ml-dataset-contract.mjs` and `test-ml-dataset-contract.mjs`. The contract separates logical decision boundary from actual evaluation time, enforces feature availability <= evaluation time, requires source provenance and cost-model version, and admits only resolved post-decision net LONG/SHORT labels with complete costs for supervised training.
+- New tests cover leakage, pre-decision labels, ambiguous outcomes, missing costs/provenance and invalid numeric features.
+- Existing rule-based regime classifier is at `miniapp/gold-collector/market-regime.mjs`; exact-head validation for its commits passed Mini App prototype and Collector validation. It is not a neural model and is not wired to production.
+- Data blocker: classifier requires 220 contiguous H1 + 120 contiguous M15 candles. Collector persists M1/M5 core candles; do not assume H1/M15 availability. Derive higher timeframes only from contiguous, provenance-valid lower-timeframe history; otherwise return UNCERTAIN.
+- Next: verify exact-head CI for the new ML contract; inspect data availability/coverage read-only; only then implement feature extraction and chronological dataset export. Compare Logistic Regression/Ridge first, then XGBoost/LightGBM challenger. HMM, constrained LLM factor discovery and CNN-LSTM remain later research tracks; DQN requires independent strategy outcomes; DeepLOB requires true synchronized L2/trade capture.
+- No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secret changes or PR merge.
