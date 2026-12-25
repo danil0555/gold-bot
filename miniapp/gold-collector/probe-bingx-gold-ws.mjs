@@ -298,6 +298,21 @@ async function readOnlyRestCrossCheck() {
       };
     } else { result.depthSummary = null; }
   } catch (error) { result.depthError = String(error).slice(0, 200); }
+
+  await new Promise(resolve => setTimeout(resolve, 1_200));
+  try {
+    result.premiumIndex = await fetchPublic("/openApi/swap/v2/quote/premiumIndex" + query);
+    const raw = result.premiumIndex.data;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : raw;
+    result.premiumIndexSummary = item ? {
+      symbol: item.symbol,
+      markPrice: Number(item.markPrice) || null,
+      indexPrice: Number(item.indexPrice) || null,
+      lastFundingRate: Number.isFinite(Number(item.lastFundingRate)) ? Number(item.lastFundingRate) : null,
+      nextFundingTime: Number(item.nextFundingTime) || null,
+      msToNextFunding: Number(item.nextFundingTime) > 0 ? Number(item.nextFundingTime) - Date.now() : null
+    } : null;
+  } catch (error) { result.premiumIndexError = String(error).slice(0, 200); }
   return result;
 }
 
