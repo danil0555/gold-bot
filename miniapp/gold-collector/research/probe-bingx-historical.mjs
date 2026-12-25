@@ -54,7 +54,7 @@ for (const interval of INTERVALS) {
     if (delta !== intervalMs) gaps.push({ from: closed[i - 1].openTime, to: closed[i].openTime, missingIntervals: Math.max(0, Math.round(delta / intervalMs) - 1) });
   }
   results[interval] = {
-    receivedRows: rows.length, validUniqueRows: valid.length, closedRows: closed.length,
+    receivedRows: rows.length, sampleRow: rows[0] ?? null, validUniqueRows: valid.length, closedRows: closed.length,
     oldestOpenTime: closed[0]?.openTime ?? null, newestOpenTime: closed.at(-1)?.openTime ?? null,
     gaps: gaps.slice(0, 50), candles: closed
   };
