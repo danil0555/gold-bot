@@ -108,3 +108,14 @@ Exact JavaScript output: 2,542 events; 139 compression candidates; LONG 91 early
 - Executed against artifact `17866185054` (SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`). Exact JS output: 10,080 candles; 2,542 events; 139 compression candidates; 387 10-bps/5m episodes; 178 early, 95 same-close ambiguous, 6 late, 108 missed. Compression MFE 5/10/20 bps: LONG 7/3/1 of 71, SHORT 18/5/2 of 68. Median MFE LONG 1.2079 bps, SHORT 2.0255 bps.
 - Corrected a stale comment in the audit source that still described `<=` timing; implementation and documentation use strict `<` for early, `===` ambiguous, `>` late.
 - Collector CI now syntax-checks the replay CLI. This does not execute the full historical artifact in CI; the local exact-JS replay was run separately.
+
+
+### Five-minute deduplication diagnostic
+A simple descriptive grouping was added to the replay CLI: consecutive same-side compression candidates separated by no more than five minutes are grouped; only the first candidate in each group is used for the cluster-first forward excursion. This is not a proposed live alert cooldown and was not optimized.
+
+| Direction | Raw candidates | 5m-separated clusters | First-candidate 10 bps hits | Median first-candidate MFE |
+|---|---:|---:|---:|---:|
+| LONG | 71 | 50 | 2/50 (4.0%) | 1.00 bps |
+| SHORT | 68 | 45 | 4/45 (8.9%) | 2.59 bps |
+
+This confirms that raw candidate counts overstate independent opportunities. Even after grouping, most clusters do not reach 10 bps in the indicated direction within five minutes. Treat the grouping as a reporting aid only; no alert or entry logic is connected.
