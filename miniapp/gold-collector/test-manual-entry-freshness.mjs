@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution, validateDepthSnapshot } from "./manual-entry-freshness.mjs";
+import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution, validateDepthSnapshot, validateManualEntrySnapshot } from "./manual-entry-freshness.mjs";
 
 const now = 1_000_000;
 const base = {
@@ -32,6 +32,29 @@ assert.equal(validateManualEntry({ ...base, stopLoss: 100.2 },
 assert.equal(validateManualEntry(base, quote, now, {}).reason, "INVALID_QUOTE");
 
 
+const depthNow = now + 500;
+const matchedDepth = {
+  receivedAt: depthNow - 100,
+  observedAt: depthNow - 200,
+  bids: [[100, 2], [99, 3]],
+  asks: [[101, 2], [102, 3]]
+};
+const matchedQuote = {
+  receivedAt: depthNow - 50,
+  observedAt: depthNow - 150,
+  bid: 100,
+  ask: 101
+};
+const snapshot = validateManualEntrySnapshot(base, matchedQuote, matchedDepth, depthNow, {
+  quote: { maxSpread: 2 }
+});
+assert.equal(snapshot.ok, true);
+assert.equal(snapshot.state, "ENTRY_SNAPSHOT_VALIDATED");
+assert.equal(snapshot.executionScope, "FRESH_QUOTE_AND_DEPTH_VALIDATED");
+assert.equal(validateManualEntrySnapshot(base, matchedQuote, {
+  ...matchedDepth, asks: [[101.1, 2]]
+}, depthNow, { quote: { maxSpread: 2 } }).reason, "DEPTH_QUOTE_MISMATCH");
+
 const costs = {
   entryFeeRate: 0.0005, exitFeeRate: 0.0005,
   entrySlippagePerUnit: 0.02, targetExitSlippagePerUnit: 0.02,
@@ -39,30 +62,29 @@ const costs = {
   fundingCoverage: "COMPLETE", capturedAt: now - 1_000,
   feeScheduleId: "fixture-fee-schedule", costModelVersion: "fixture-v1"
 };
-const net = validateManualEntryNetEdge(valid, base, costs, now, {
+const net = validateManualEntryNetEdge(snapshot, base, costs, depthNow, {
   minNetRewardRiskRatio: 0.1
 });
 assert.equal(net.ok, true);
 assert.equal(net.state, "NET_EDGE_PASSED");
-assert.ok(net.netReward < valid.rewardDistance, "fees, slippage and funding must reduce net reward");
-assert.ok(net.netRisk > valid.riskDistance, "round-trip costs must increase conservative stop risk");
-assert.equal(validateManualEntryNetEdge(valid, base, {}, now,
+assert.ok(net.netReward < snapshot.rewardDistance, "fees, slippage and funding must reduce net reward");
+assert.ok(net.netRisk > snapshot.riskDistance, "round-trip costs must increase conservative stop risk");
+assert.equal(validateManualEntryNetEdge(snapshot, base, {}, depthNow,
   { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
 assert.equal(validateManualEntryNetEdge(valid, base, {
   ...costs, capturedAt: now - 1_001
-}, now, { minNetRewardRiskRatio: 0.1, maxCostAgeMs: 1_000 }).reason, "COST_MODEL_STALE");
+}, depthNow, { minNetRewardRiskRatio: 0.1, maxCostAgeMs: 1_000 }).reason, "COST_MODEL_STALE");
 assert.equal(validateManualEntryNetEdge(valid, base, {
   ...costs, fundingCoverage: "NOT_APPLICABLE", fundingCostPerUnit: 0.01
-}, now, { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
+}, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
 assert.equal(validateManualEntryNetEdge(valid, base, {
   ...costs, entryFeeRate: 0.02, exitFeeRate: 0.02
-}, now, { minNetRewardRiskRatio: 0.1 }).reason, "NET_REWARD_NON_POSITIVE");
-assert.equal(validateManualEntryNetEdge(valid, base, costs, now, {}).reason,
+}, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "NET_REWARD_NON_POSITIVE");
+assert.equal(validateManualEntryNetEdge(snapshot, base, costs, depthNow, {}).reason,
   "INVALID_NET_EDGE_INPUT");
 
 
 
-const depthNow = now + 500;
 const longDepth = estimateDepthExecution({
   receivedAt: depthNow - 100,
   asks: [[100, 2], [101, 3]],
@@ -95,28 +117,9 @@ assert.equal(estimateDepthExecution({
 
 
 
-const matchedDepth = {
-  receivedAt: depthNow - 100,
-  observedAt: depthNow - 200,
-  bids: [[100, 2], [99, 3]],
-  asks: [[101, 2], [102, 3]]
-};
-const matchedQuote = {
-  receivedAt: depthNow - 50,
-  observedAt: depthNow - 150,
-  bid: 100,
-  ask: 101
-};
 assert.equal(validateDepthSnapshot(matchedDepth, matchedQuote, depthNow).ok, true);
-assert.equal(validateDepthSnapshot({
-  ...matchedDepth, bids: [[99.99, 2]]
-}, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
-assert.equal(validateDepthSnapshot({
-  ...matchedDepth, receivedAt: depthNow - 2_500
-}, matchedQuote, depthNow).reason, "DEPTH_STALE");
-assert.equal(validateDepthSnapshot({
-  ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100
-}, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason,
-  "DEPTH_QUOTE_TIME_SKEW");
+assert.equal(validateDepthSnapshot({ ...matchedDepth, bids: [[99.99, 2]] }, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
+assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_STALE");
+assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason, "DEPTH_QUOTE_TIME_SKEW");
 
 console.log("Manual-entry freshness tests passed.");
