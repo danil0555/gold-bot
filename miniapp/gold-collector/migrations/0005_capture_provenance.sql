@@ -75,3 +75,5 @@ CREATE TABLE IF NOT EXISTS gold_endpoint_cooldowns (
 );
 CREATE INDEX IF NOT EXISTS idx_gold_endpoint_cooldowns_blocked
   ON gold_endpoint_cooldowns(blocked_until);
+
+-- Approval marker only: SQL schema above is unchanged by this comment.
