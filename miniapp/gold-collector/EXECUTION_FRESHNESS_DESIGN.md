@@ -305,3 +305,11 @@ This is the first manual revalidation MVP, not yet a full net-edge calculator: u
 - The first funding test run exposed an unrelated integration-fixture gap: the existing Worker route test mocked trading schedule, server time, depth and bookTicker but not the newly required premiumIndex endpoint. The dedicated funding tests had passed; the Worker integration test correctly failed closed on the missing mocked response.
 - Added a realistic premiumIndex fixture with a fresh update timestamp and a next settlement outside the signal hold window.
 - Collector Validation #51819235699 passed on exact commit `276412796d6e0cf298d22a299000fc7c9ab708ea`; Static Preview #51819235768 passed. Mini App Validation #51819235674 was still running browser setup at the checkpoint.
+
+
+## 2026-12-26 — VWAP-aware entry-band and TP/SL geometry
+
+- The notional-aware manual check now recalculates gross reward and risk using depth-derived entry VWAP, not only the top-of-book Ask/Bid. Entry VWAP must itself remain inside the forecast entry band; otherwise it returns `VWAP_OUTSIDE_ENTRY_ZONE`. If VWAP breaks TP/SL geometry, it returns `INVALID_TP_SL_GEOMETRY_AFTER_VWAP`.
+- The UI displays gross R/R at VWAP as informational only and explicitly notes that it excludes fees and exit execution costs. This remains a hard `НЕ ВХОДИТЬ` state until complete net-cost coverage exists.
+- Added regression coverage where top-of-book remains inside the entry band but consuming deeper asks pushes VWAP outside the band; the check must reject it.
+- Collector Validation for test commit `d48058471f934e68357bb0fdca747112250f36f8` and Mini App Validation for UI commit `e3e2c256c575bb98ffa672a18ab6979d0e64b77c` were running at the checkpoint.
