@@ -41,5 +41,6 @@ assert.ok(earlyReport.coverage.long.detectedBeforeCrossing >= 1, "synthetic pre-
 assert.ok((earlyReport.coverage.long.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1,
   "first-family attribution should identify the compression watch");
 assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
+assert.ok((earlyReport.coverage.long.exclusiveFirstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
 assert.throws(() => replayExtendedHistory({ candles: [...a, { ...a[0] }] }), /duplicate_or_unsorted/);
 console.log("replay-extended-m1-opportunity: all tests passed");
