@@ -459,3 +459,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - Updated `miniapp/gold-collector/README.md` to reflect the actually deployed Worker, applied migrations 0001–0005, read-only forecast mode, persistent cooldown, provenance limitations and disabled Paper Engine. Static Preview #51786905991 SUCCESS; Worker deploy and Pages publication skipped. README commit `d1005297`.
+
+
+
+- **2026-12-25 — forecast evaluation lineage implementation (research branch only):** draft migration 0006 adds actual evaluation time, scheduler run ID and nullable exact M1/M5/quote/contract capture references. Exporter is backward-compatible with remote schema 0005; Worker deploy preflight blocks until 0006 exists. Dedicated migration workflow has default-false manual approval. No remote migration or deploy. CI rerun #51787559972 pending at log time. Full design and caveats: [replay readiness audit](2026-12-25-replay-readiness-audit.md), [design](../miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md).
