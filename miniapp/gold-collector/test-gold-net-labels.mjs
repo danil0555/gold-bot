@@ -21,17 +21,17 @@ const snapshot={
 };
 const entry={
   captureId:"entry-q",capturedAt:entryAt,observedAt:entryAt-1_000,
-  bid:100,ask:100.1,bidQty:2000,askQty:2000
+  bid:100,ask:100.1,bidQty:2000,askQty:2000,availableNotionalUsd:200_000
 };
 const exit={
   captureId:"exit-q",capturedAt:exitAt,observedAt:exitAt-1_000,
-  bid:101,ask:101.1,bidQty:2000,askQty:2000
+  bid:101,ask:101.1,bidQty:2000,askQty:2000,availableNotionalUsd:202_000
 };
 const base={
   snapshot,horizonMs,targetNotionalUsd:1_000,
   quotes:[entry,exit],
   contractSpecs:{captureId:"contract-capture",capturedAt:evaluatedAt-60_000,contractSize:1,takerFeeRate:0.0005},
-  slippageScenario:{id:"stress-1bps-per-side",slippageBpsPerSide:1},
+  slippageScenario:{id:"stress-1bps-per-side",slippageBpsPerSide:1,takerFeeRate:0.0005,feeSourceId:"contract-capture",feeSourceType:"PUBLIC_CONTRACT_DEFAULT",feeCapturedAt:evaluatedAt-60_000},
   fundingCoverage:{
     complete:true,sourceId:"funding-coverage-1",
     startAt:entryAt-1_000,endAt:exitAt+1_000,capturedAt:exitAt+2_000
@@ -73,7 +73,7 @@ assert.equal(buildGoldNetReturnLabel({...base,targetNotionalUsd:1_000_000}).erro
 
 // Historical contract specs must be available as-of the feature evaluation.
 assert.equal(buildGoldNetReturnLabel({...base,contractSpecs:{...base.contractSpecs,capturedAt:evaluatedAt-25*60*60_000}}).errors[0],"CONTRACT_SPECS_MISSING_STALE_OR_INVALID");
-assert.equal(buildGoldNetReturnLabel({...base,slippageScenario:null}).errors[0],"SLIPPAGE_SCENARIO_MISSING_OR_INVALID");
+assert.equal(buildGoldNetReturnLabel({...base,slippageScenario:null}).errors[0],"FEE_OR_SLIPPAGE_SCENARIO_MISSING_OR_INVALID");
 assert.equal(buildGoldNetReturnLabel({...base,fundingEvents:[{eventAt:entryAt+1,rate:0.0001,capturedAt:exitAt}]}).errors[0],"FUNDING_EVENT_PROVENANCE_INVALID");
 
 console.log("GOLD net-return label tests passed: executable-side quotes, fees, slippage, funding coverage and provenance.");
