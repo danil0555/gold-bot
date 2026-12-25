@@ -199,6 +199,24 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT o.created_at AS queued_at, o.sent_at, o.status AS delivery_status, o.forecast_id, f.created_at AS forecast_slot, f.side, f.status AS forecast_status, f.model_version FROM gold_telegram_outbox o LEFT JOIN gold_forecasts f ON f.forecast_id=o.forecast_id WHERE o.created_at >= (CAST(strftime('%s','now') AS INTEGER)-86400)*1000 ORDER BY o.created_at DESC LIMIT 50"
 
+      - name: Summarize persisted forecast outcomes by forecast class (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT status AS forecast_class, outcome_status, COUNT(*) AS forecasts, MIN(created_at) AS first_forecast_at, MAX(created_at) AS latest_forecast_at FROM gold_forecasts GROUP BY status, outcome_status ORDER BY status, outcome_status"
+
+      - name: Check latest forecast outcome resolver activity (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT forecast_id, status, outcome_status, outcome_at, outcome_reason, outcome_candle_open_time FROM gold_forecasts ORDER BY created_at DESC LIMIT 25"
+
       - name: Inspect Telegram subscription and delivery queue (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
