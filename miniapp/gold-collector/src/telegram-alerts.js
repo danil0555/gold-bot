@@ -71,21 +71,24 @@ export async function enqueueForecastAlert(db, forecast, now = Date.now()) {
   // OBSERVATION rows remain available in the Mini App/API but must not create Telegram noise.
   if (!db || !forecast || forecast.status !== "SIGNAL" ||
       !/^gold-\d+$/.test(String(forecast.id)) ||
-      !["LONG", "SHORT"].includes(forecast.side)) return 0;
+      !["LONG", "SHORT"].includes(forecast.side) ||
+      !Number.isFinite(Number(forecast.expiresAt)) || Number(forecast.expiresAt) <= now) return 0;
   const reference = safePrice(forecast.payload?.referencePrice);
   const signalStatus = forecast.status === "SIGNAL"
     ? "СИГНАЛ · исследовательские фильтры пройдены"
     : "НАБЛЮДЕНИЕ · вход заблокирован: " + String(forecast.statusReason || "условия допуска не выполнены");
   const text = [
     forecast.side === "LONG" ? "🟢 GOLD SCALPER · LONG" : "🔴 GOLD SCALPER · SHORT",
+    "⚠️ ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ · НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ",
     signalStatus,
+    "ID: " + String(forecast.id),
     "Контракт: NCCOGOLD2USD-USDT",
     "Ориентир: " + reference,
     "Входная зона: " + safePrice(forecast.entryMin) + " – " + safePrice(forecast.entryMax),
     "TP: " + safePrice(forecast.takeProfit) + " · SL: " + safePrice(forecast.stopLoss),
     "Горизонт: до " + new Date(Number(forecast.expiresAt)).toISOString(),
     "Модель: " + String(forecast.modelVersion || "unknown"),
-    "Исследовательский прогноз, не торговая рекомендация. Реальные ордера отключены."
+    "Цена и Bid/Ask не перепроверяются при доставке. Перед входом самостоятельно проверь актуальную котировку на бирже. Прогноз исследовательский; реальные ордера отключены."
   ].join("\n");
   const result = await db.prepare(
     "INSERT OR IGNORE INTO gold_telegram_outbox (outbox_id, forecast_id, telegram_user_id, chat_id, message_text, status, attempts, next_attempt_at, created_at) SELECT ?, ?, telegram_user_id, chat_id, ?, 'PENDING', 0, ?, ? FROM gold_telegram_subscriptions WHERE enabled = 1"
