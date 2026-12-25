@@ -166,3 +166,21 @@ User explicitly approved applying `0005_capture_provenance.sql`. Approval was ex
 - Mini App prototype validation #51783480365 was still in progress at time of this log update.
 
 Important: D1 schema is now migrated, but the deployed Worker still runs the previous code and does not yet write provenance/cooldown data. A Worker deployment is a separate production action and has NOT been authorized by this approval. Do not deploy until the user explicitly approves that separate step. Real orders and Paper Engine remain disabled.
+
+
+## Approved Worker deployment — 2026-12-25
+
+User explicitly approved deploying the GOLD Collector Worker after migration 0005 was applied and verified.
+
+- Initial deploy attempt #51783705282 failed before deployment because the Cron preflight used a regex instead of a literal string comparison. All collector tests had passed; no Worker deploy occurred in that attempt.
+- Corrected .github/workflows/gold-collector-deploy.yml to use fixed-string grep for the Cron expression.
+- Exact corrected validation run #51783773531 SUCCESS.
+- Approved deployment run #51783773514 SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51783773514
+- Preflight passed: code/schema config tests, dedicated Cloudflare credentials, remote provenance schema readiness, remote FK integrity.
+- Worker deployed as version ae7b64b3-9486-40f3-8d3a-694ea3910149.
+- Wrangler confirmed Cron schedule * * * * * (once per minute).
+- Health endpoint returned JSON identifying gold-scalper-shadow-collector, mode scheduled-read-only-forecast, paper_engine_enabled=false, telegram_delivery_configured=true.
+- Mini App prototype validation #51783480365 SUCCESS (Chromium, mobile WebKit, JS syntax, market-proxy smoke test, static assets/API/security checks). Static preview builds succeeded, but Pages publication remained skipped.
+- A new read-only post-deployment audit #51783907832 was queued to inspect provenance capture counts, historical contract snapshots, active cooldowns, and scheduled cycles after deployment. No result claimed yet.
+
+No Pages publication, FadeHost/main changes, real orders, or Paper Engine activation. Deployment changed only the isolated GOLD Collector Worker and its one-minute Cron.
