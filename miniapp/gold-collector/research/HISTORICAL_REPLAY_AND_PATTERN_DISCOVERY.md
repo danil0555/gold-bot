@@ -106,3 +106,24 @@ The separate one-position filter produced 1,465 A, 653 B, 2 C, 375 D, 78 E, 82 F
 
 ## Replay reporting audit — follow-up
 The replay metric previously named `maxDrawdownBps` was calculated over the chronological list of overlapping candidate outcomes. That is not portfolio drawdown and must not be interpreted as such. The runner now labels it `candidateSequenceDrawdownBps` to make its diagnostic-only meaning explicit. The one-position filter now also emits its own chronological train/validation/test summaries, so the non-overlapping candidate subset can be inspected separately. This still does not make it an execution simulator: entries remain next-M1-open proxies, and no spread/depth/funding/real fills are present. New runner commit: `c637c4e1384d6c56aee7a04d4f461645108d3744`; exact-head workflow result is pending verification.
+
+
+## Exact-head rerun and one-position split verification
+The metric-audit commit `c637c4e1384d6c56aee7a04d4f461645108d3744` passed the read-only historical workflow #51828216421 (SUCCESS), Mini App validation #51828216403 (SUCCESS), and Collector validation #51828216412 (SUCCESS). Production publish and Collector deploy jobs were skipped. Replay artifact #17864971584 (SHA-256 `85c995c88c8194610799c0bc7a7534edafbdc3ccdcc588e82a8bc05e92af3538`) was inspected directly. Its incumbent fingerprint still matches `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`.
+
+This rerun downloaded a slightly advanced rolling data window, so its counts/means differ slightly from artifact #17865127113; treat this exact-head artifact as the latest result, not as a like-for-like code-only comparison. It again contains M1 10,080 / M5 8,640 / M15 8,640 / H1 4,320 closed rows, with zero reported gaps.
+
+| Strategy | Candidates | Gross mean bps | PF | Test N | Test gross mean bps | One-position test N | One-position test mean bps | Mean after illustrative 10 bps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 1,726 | +0.0287 | 1.022 | 343 | -0.0196 | 290 | -0.1044 | -9.9713 |
+| B | 787 | +0.1441 | 1.115 | 155 | +0.0296 | 141 | +0.0187 | -9.8559 |
+| C | 2 | +0.2578 | 1.160 | 0 | n/a | 0 | n/a | -9.7422 |
+| D | 434 | +0.0707 | 1.052 | 85 | -0.1363 | 82 | -0.1366 | -9.9293 |
+| E | 62 | -0.3852 | 0.792 | 12 | +0.0880 | 12 | +0.0880 | -10.3852 |
+| F | 117 | +0.4786 | 1.350 | 21 | +0.2416 | 20 | +0.0616 | -9.5214 |
+| G | 676 | -0.1181 | 0.890 | 135 | -0.1639 | 121 | -0.1624 | -10.1181 |
+| H | 586 | +0.0181 | 1.013 | 116 | -0.0003 | 100 | -0.0737 | -9.9819 |
+
+The one-position-filtered test subset remains weak: B +0.0187 bps (141), F +0.0616 bps (20); A/D/G/H negative. These gross means are far below even the illustrative fee-only hurdle, before spread, slippage and funding. The F test slice in this run has only 21 candidates, all LONG; it does not demonstrate a repeatable both-direction edge. Exploratory full-sample side/session slices are descriptive only and overlap; they are not validated selection rules. No thresholds should be tuned from these slices.
+
+The report's drawdown field is now `candidateSequenceDrawdownBps`, explicitly not portfolio drawdown. No candidate family is promoted. The replay still uses next-M1-open proxies and lacks historical executable Bid/Ask, depth, fills, account fees and funding.
