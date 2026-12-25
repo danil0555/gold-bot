@@ -31,7 +31,7 @@ async function bingx(url) {
     if (String(body.code) !== "0") {
       const endpoint = new URL(url).pathname;
       const retryAfter = String(res.headers.get("Retry-After") || "").slice(0, 32);
-      const message = String(body.msg || "").replace(/[\\r\\n]+/g, " ").slice(0, 120);
+      const message = String(body.msg || "").replace(/[\r\n]+/g, " ").slice(0, 120);
       throw new Error([
         "bingx_code_" + String(body.code),
         "endpoint=" + endpoint,
