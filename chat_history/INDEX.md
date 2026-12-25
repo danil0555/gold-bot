@@ -493,3 +493,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-25 — GOLD Mini App completion continuation:** corrected stale README migration state; confirmed 180 persisted forecasts and pagination/outcome summaries; identified and fixed 30-second polling that reset loaded history pages. UI fix commit `48d9fdf85bc76396419d3fbe42d4ea68a22bc17d`; README commit `1cd08f61b4e9ae62fa441028570d3453b20c432f`. Browser validation #51791190701 and static preview #51791190735 were in progress at checkpoint; Worker/Pages production gates skipped. Full report: [forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
+
+- Follow-up: cache-bust GOLD Mini App JS for the pagination polling fix (`gold-forecast-pagination-3`), source commit `0e50f7529867f959d1a807186d50cc814462672e`; publication remains gated.
