@@ -811,3 +811,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Current inventory: 2,118 M1, 454 M5, 1,701 quote snapshots, 174 forecasts (155 SIGNAL). Counts alone are not performance evidence.
 - Next engineering task: perform a read-only export/analysis of post-deployment provenance to calculate contiguous M1/M5 coverage, quote age/gaps, capture-to-decision alignment, and historical contract-spec as-of coverage. Only then decide whether a bounded technical signal diagnostic is defensible. Keep all replay assumptions explicit; no financial profitability claim without robust fill/fee/slippage evidence.
 - Safety remains unchanged: no real orders, Paper Engine off, no threshold/cadence changes, no FadeHost/main changes, no secrets, no unapproved Worker/Pages deployment, no D1 writes or migrations.
+
+
+
+## Replay gate refined from export #51786572500 — 2026-12-25
+
+- Verified artifact contains 2,121 M1, 454 M5, 1,704 quote, 174 forecast, 88 provenance manifests and 22 historical contract-spec snapshots.
+- Latest 24h M1/M5 windows are fully continuous; latest 6h quote intervals are all <=90s. Wider quote history still has material gaps.
+- All 174 forecast quote references resolve, but their observations are 46.5–47.7s AFTER forecast creation; never backdate these into decision-time inputs.
+- Only 4/174 forecasts are within the current historical contract-spec window; explicit provenance mapping covers 4/174 M1, 5/174 M5 and 4/174 quote references. This is insufficient for a meaningful historical strategy replay.
+- Next: passively accumulate a materially longer contract-spec history and provenance horizon. Consider a research-branch-only enhancement to capture lineage that directly resolves each forecast source observation. Repeat read-only export and assess as-of coverage before replay.
+- No production setting changes, no cadence increase, no D1 writes, no Worker/Pages deploy, no Paper Engine or real orders.
