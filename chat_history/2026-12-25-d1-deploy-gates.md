@@ -151,3 +151,18 @@ https://github.com/danil0555/gold-bot/actions/runs/51779817304
 - Collector Validation #51779792601 SUCCESS and Static Preview #51779792608 SUCCESS (artifact only). D1 migration #51779792598 SKIPPED; Worker deploy #51779792574 SKIPPED; Pages publish #51779792615 SKIPPED.
 
 Readiness assessment: prerequisites for migration are confirmed at this snapshot. However, applying 0005 is still a production D1 schema mutation and is not authorized by this audit. Worker deploy remains a separate later action, after successful migration and separate approval.
+
+## D1 migration 0005 applied — 2026-12-25
+
+User explicitly approved applying `0005_capture_provenance.sql`. Approval was executed through the separate migration workflow only; no Worker deployment was included.
+
+- Trigger commit: `b5a4d080a2fe43e149205406bca6f9b9686eea2a` (comment-only approval marker in migration file; SQL definitions unchanged by marker).
+- Migration workflow #51783480274 SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51783480274
+- `0005_capture_provenance.sql` reported applied (`✅`); Wrangler executed 12 commands.
+- Post-migration read-only verification returned `provenance_schema_ready`: all five required tables exist (`gold_capture_provenance`, `gold_candle_capture_rows`, `gold_quote_capture_rows`, `gold_contract_specs_history`, `gold_endpoint_cooldowns`) and `PRAGMA foreign_key_check` returned no violations.
+- Collector Validation #51783480356 SUCCESS.
+- Static Preview build #51783480355 SUCCESS; publish job SKIPPED (artifact only).
+- Worker deployment #51783480289 SKIPPED; Pages publish #51783480292 SKIPPED.
+- Mini App prototype validation #51783480365 was still in progress at time of this log update.
+
+Important: D1 schema is now migrated, but the deployed Worker still runs the previous code and does not yet write provenance/cooldown data. A Worker deployment is a separate production action and has NOT been authorized by this approval. Do not deploy until the user explicitly approves that separate step. Real orders and Paper Engine remain disabled.
