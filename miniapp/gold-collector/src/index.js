@@ -21,12 +21,19 @@ function response(data, status = 200) {
     "Access-Control-Allow-Headers": "Accept, Content-Type"
   } });
 }
-async function bingx(url) {
+async function bingx(url, cooldowns = new Map()) {
+  const endpointPath = new URL(url).pathname;
+  const blockedUntil = Number(cooldowns.get(endpointPath) || 0);
+  if (blockedUntil > Date.now()) {
+    const remaining = Math.max(1, Math.ceil((blockedUntil - Date.now()) / 1000));
+    throw new Error("bingx_cooldown_active endpoint=" + endpointPath +
+      " blocked_until=" + blockedUntil + " remaining_seconds=" + remaining);
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
-    const endpoint = new URL(url).pathname;
+    const endpoint = endpointPath;
     const retryAfter = String(res.headers.get("Retry-After") || "").slice(0, 32);
     let body = null;
     try { body = await res.json(); } catch { /* retain status/header diagnostics for non-JSON errors */ }
@@ -161,18 +168,22 @@ function parseCandleWindow(data, interval, now) {
 async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID()) {
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
   const now = Date.now();
-  const contractData = await bingx(CONTRACTS + "?symbol=" + encodeURIComponent(SYMBOL));
+  const cooldownRows = await env.GOLD_RESEARCH_DB.prepare(
+    "SELECT endpoint, blocked_until FROM gold_endpoint_cooldowns WHERE blocked_until > ?"
+  ).bind(now).all();
+  const cooldowns = new Map((cooldownRows?.results ?? []).map(row => [row.endpoint, Number(row.blocked_until)]));
+  const contractData = await bingx(CONTRACTS + "?symbol=" + encodeURIComponent(SYMBOL), cooldowns);
   const contractCapturedAt = Date.now();
   const contracts = Array.isArray(contractData) ? contractData : [contractData];
   const contract = contracts.find(x => x && x.symbol === SYMBOL);
   if (!contract || Number(contract.status) !== 1) throw new Error("gold_contract_not_active");
   const contractSpecs = parseContractSpecs(contract, contractCapturedAt);
   if (!contractSpecs) throw new Error("invalid_contract_specs");
-  const scheduleData = await bingx(SCHEDULE + "?symbol=" + encodeURIComponent(SYMBOL));
+  const scheduleData = await bingx(SCHEDULE + "?symbol=" + encodeURIComponent(SYMBOL), cooldowns);
   const schedules = Array.isArray(scheduleData) ? scheduleData : [scheduleData];
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
-  const quotePayload = await bingx(QUOTE_ENDPOINT + "?symbol=" + encodeURIComponent(SYMBOL));
+  const quotePayload = await bingx(QUOTE_ENDPOINT + "?symbol=" + encodeURIComponent(SYMBOL), cooldowns);
   const quoteCollectedAt = Date.now();
   const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
   const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
@@ -181,7 +192,7 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
   const captures = [];
   for (const interval of intervals) {
     const limit = interval === "1m" ? 10 : 4;
-    const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit);
+    const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit, cooldowns);
     if (!Array.isArray(data) || data.length < 3) throw new Error("invalid_klines_payload_" + interval);
     const capturedAt = Date.now();
     const parsed = parseCandleWindow(data, interval, capturedAt);
@@ -317,6 +328,30 @@ export default {
   }
 };
 
+function parseBingxCooldown(error, now = Date.now()) {
+  const message = String(error?.message || error || "");
+  if (!/bingx_(?:code_100410|http_429)/.test(message) || !/100410/.test(message)) return null;
+  const endpoint = message.match(/endpoint=(\/[^\s]+)/)?.[1];
+  if (!endpoint) return null;
+  let delayMs = 300_000; // BingX documents a 300-second endpoint cooldown for 100410.
+  const retryAfter = message.match(/retry_after=([^\s]+)/)?.[1];
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 86_400) delayMs = seconds * 1000;
+    else {
+      const dateMs = Date.parse(retryAfter);
+      if (Number.isFinite(dateMs) && dateMs > now) delayMs = dateMs - now;
+    }
+  }
+  const absolute = message.match(/(?:retry after|until)\s+(\d{13})/i)?.[1];
+  if (absolute && Number(absolute) > now) delayMs = Number(absolute) - now;
+  const inSeconds = message.match(/\bin\s+(\d+)s\b/i)?.[1];
+  if (inSeconds) delayMs = Number(inSeconds) * 1000;
+  delayMs = Math.max(1_000, Math.min(86_400_000, delayMs));
+  return { endpoint, blockedUntil: now + delayMs, retryAfterSeconds: Math.ceil(delayMs / 1000),
+    message: message.replace(/[\r\n]+/g, " ").slice(0, 120) };
+}
+
 export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle, forecastCycleFn = runForecastOnlyCycle) {
   const runId = crypto.randomUUID();
   try {
@@ -324,9 +359,16 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
   } catch (error) {
     if (env.GOLD_RESEARCH_DB) {
       try {
-        await env.GOLD_RESEARCH_DB.prepare(
+        const errorText = String(error?.message || "unknown").slice(0, 200);
+        const statements = [env.GOLD_RESEARCH_DB.prepare(
           "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(runId, started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
+        ).bind(runId, started, Date.now(), "error", 0, 0, errorText)];
+        const cooldown = parseBingxCooldown(error);
+        if (cooldown) statements.push(env.GOLD_RESEARCH_DB.prepare(
+          "INSERT INTO gold_endpoint_cooldowns (endpoint, blocked_until, error_code, retry_after_seconds, message, updated_at) VALUES (?, ?, '100410', ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET blocked_until = MAX(gold_endpoint_cooldowns.blocked_until, excluded.blocked_until), error_code = excluded.error_code, retry_after_seconds = excluded.retry_after_seconds, message = excluded.message, updated_at = excluded.updated_at"
+        ).bind(cooldown.endpoint, cooldown.blockedUntil, cooldown.retryAfterSeconds,
+          cooldown.message, Date.now()));
+        await env.GOLD_RESEARCH_DB.batch(statements);
       } catch (logError) {
         console.error("gold_collection_error_log_failed", String(logError?.message || "unknown").slice(0, 200));
       }
@@ -358,4 +400,4 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
   }
 }
 
-export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, runPaperCycle, runForecastOnlyCycle };
+export { collect, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, parseBingxCooldown, runPaperCycle, runForecastOnlyCycle };
