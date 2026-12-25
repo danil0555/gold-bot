@@ -31,3 +31,11 @@ The scheduled catch path continues to insert an error collection_run with zero c
 
 ## Next
 Obtain Collector Validation on exact branch head `d47cf706...`. Only after exact-head success proceed with read-only data export diagnostics; migration 0003–0005, export token and Worker deployment remain approval-gated.
+
+
+## Final CI confirmation — 2026-12-25
+- Corrected two test-only issues found by CI: (1) legacy cooldown test expected the old return shape; (2) instant-throttle delay assertion did not account for injected random=0 jitter factor (0.5x). Also corrected a real regex escaping defect in the persisted timestamp parser, and added a regression for old persisted messages containing the server's `retry after <epoch-ms>` timestamp.
+- Final code/test SHA: `e360c582137c703916eb298ecaf0726aebcfaac2`.
+- Exact-head GOLD shadow collector validation [51828408905](https://github.com/danil0555/gold-bot/actions/runs/51828408905): SUCCESS, including collector source tests, D1 schema/paper-ledger validation and deployment safety assertions.
+- Exact-head Mini App validation [51828408964](https://github.com/danil0555/gold-bot/actions/runs/51828408964): still in progress at the time of this documentation update; not required to validate the collector retry implementation. Preview artifact [51828408929](https://github.com/danil0555/gold-bot/actions/runs/51828408929): status to be checked separately. Guarded deploy [51828408932](https://github.com/danil0555/gold-bot/actions/runs/51828408932): SKIPPED.
+- Collector CI proved the new unit/regression suite passes on the exact code/test SHA. It did not exercise a live BingX 100410 response or a deployed Worker/D1. No deployment/migration was done.
