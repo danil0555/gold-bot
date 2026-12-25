@@ -89,3 +89,12 @@ No later D1 export is available in the observed workflow list, and this preview 
 
 - Updated `miniapp/gold-collector/README.md` to identify latest confirmed Static Preview #51823474530 on head `df5447867bd20e2db66b2b3ce96c4720e9e576b0`: build/artifact upload SUCCESS, publish SKIPPED. Artifact #17862999217, 104,120 bytes, SHA-256 `248ec3ee5454c24734993c32ae46a6711622a71c2fc49cde1d97cdb0c03a8e27`.
 - This is a static build artifact only. It does not update production Pages or provide new D1 observations. The latest analyzed D1 export remains #51822232465.
+
+
+## Mobile WebKit validation retry — 2026-12-25
+
+- Mini App Validation #51823603155 initially failed only in its WebKit browser step with access-control errors for mocked Market Proxy requests; Chromium fixture run passed.
+- Reran only the failed GitHub Actions job (run attempt 2). The WebKit step completed SUCCESS and the overall workflow #51823603155 completed SUCCESS. No source changes were made to obtain this pass.
+- This confirms the isolated-fixture Chromium + mobile WebKit smoke suite passes on the tested commit. It does not independently prove every real iOS Telegram WebView/network condition; the earlier transient CORS failure remains noted as a test-run flake, not evidence of a production CORS defect.
+- No production Pages publish, Collector deploy, D1 mutation/export, Telegram message/subscription change, Paper Engine activation, real order, secret change, FadeHost/main edit or PR merge occurred.
+- The latest analyzed D1 export remains #51822232465; no new depth/provenance sample claim is made.
