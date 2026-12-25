@@ -57,7 +57,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
-          command: d1 migrations list gold-scalper-research --remote
+          command: d1 migrations list gold-scalper-research --remote --config wrangler.provenance-migration.toml
 
       - name: Apply pending research D1 migrations (no Worker deployment)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
@@ -66,7 +66,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
-          command: d1 migrations apply gold-scalper-research --remote
+          command: d1 migrations apply gold-scalper-research --remote --config wrangler.provenance-migration.toml
 
       - name: Verify provenance tables and foreign keys (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
@@ -75,4 +75,4 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
-          command: d1 execute gold-scalper-research --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('gold_capture_provenance','gold_candle_capture_rows','gold_quote_capture_rows','gold_contract_specs_history') ORDER BY name; SELECT * FROM pragma_foreign_key_check"
+          command: d1 execute gold-scalper-research --remote --command "SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('gold_capture_provenance','gold_candle_capture_rows','gold_quote_capture_rows','gold_contract_specs_history')) = 4 AND NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check) THEN 'provenance_schema_ready' ELSE json('provenance_schema_missing_or_fk_violation') END AS status;"
