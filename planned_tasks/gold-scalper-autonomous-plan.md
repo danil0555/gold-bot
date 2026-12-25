@@ -1327,3 +1327,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added research-only `research/movement-event-detector.mjs` with impulse expansion, range breakout and failed-breakout reversal events, past-only rolling baselines, strict M1 continuity validation and diagnostic-only volume. Added deterministic tests and Collector Validation workflow integration.
 - Exact GOLD public WebSocket support remains unverified. Do not claim one-minute sampling captures intraminute moves. Next: verify CI on the PR head, then run offline candidate/forward-markout evaluation on immutable GOLD data. A bounded read-only exact-symbol WS compatibility test is a separate data-quality task.
 - No Worker/Cron/Pages deployment, D1 write/migration, Telegram subscription/message, Paper Engine, production Strategy A or real order change. Strategy A remains frozen. Candidate detector is not wired to live signals and has no profitability claim.
+
+
+## 2026-12-25 — large-move coverage audit prototype
+- Previous PR #342 CI run #51832153960 (Collector), #51832153970 (Mini App API), #51832154020 (browser) all completed SUCCESS on the earlier detector-only head. Static preview build #51832153989 succeeded and publish was skipped.
+- Added `research/movement-coverage-audit.mjs`: evaluates fixed-horizon large M1 LAST_PRICE moves, labels same-side detector coverage as early / late / missed, merges overlapping same-direction episodes, and reports LONG/SHORT separately. Defaults are 10 bps / 5 minutes, explicitly research diagnostics only.
+- Added deterministic tests and included them in Collector Validation. The new head is `ca2684c202e8b697d103203f5b9f2f7db8e4f255`; exact-head CI result not yet returned at the time of this update. Do not describe the new audit test as passed until run conclusion is SUCCESS.
+- Important: OHLC coverage audit is not executable PnL. It cannot infer intrabar ordering, Bid/Ask, slippage, or fill availability. The 10 bps threshold is not a net-profit threshold.
+- Next: verify CI for this exact head; run coverage audit against the immutable GOLD M1 history artifact if accessible, and report data interval, row count, gaps, early/late/missed rates. Do not tune against holdout. No deployment, D1, Telegram, Paper Engine or order changes.
