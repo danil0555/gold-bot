@@ -42,3 +42,18 @@ Next safe step: confirm exact-head Collector Validation and inspect the resultin
 - Cloudflare Wrangler D1 command reference: https://developers.cloudflare.com/workers/wrangler/commands/d1/
 - Cloudflare Wrangler configuration reference (`migrations_dir` and `migrations_pattern`): https://developers.cloudflare.com/workers/wrangler/configuration/
 - Cloudflare D1 migration reference: https://developers.cloudflare.com/d1/reference/migrations/
+
+
+## Exact-head validation result
+
+Collector Validation run #51777328156 completed SUCCESS on commit `e8faae6dfdee0ec360d260925f6aa203f4fcadec`. Job `validate` (#160068397698) passed all steps, including source/schema tests and YAML/safety assertions for both split workflows.
+
+Safety-gate workflow observations:
+- D1 migration workflow #51777240526: SKIPPED (no approval marker/input).
+- Worker deployment workflow #51777328225 on validation commit: SKIPPED.
+- Pages publication workflow #51777328180: SKIPPED.
+- Read-only static preview build #51777328155: SUCCESS (artifact/build only; no Pages publication).
+- D1 migration workflow #51777301617 on the workflow/config follow-up commit: SKIPPED.
+- Worker deployment workflow #51777301606: SKIPPED.
+
+Thus the new workflow structure passed Collector CI while both production-changing gates remained closed. No migration or deployment was executed.
