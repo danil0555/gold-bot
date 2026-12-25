@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution } from "./manual-entry-freshness.mjs";
+import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution, validateDepthSnapshot } from "./manual-entry-freshness.mjs";
 
 const now = 1_000_000;
 const base = {
@@ -92,5 +92,31 @@ assert.equal(estimateDepthExecution({
 assert.equal(estimateDepthExecution({
   receivedAt: depthNow - 100, asks: [[101, 1], [100, 2]], bids: [[99, 3]]
 }, "LONG", 1, depthNow).reason, "DEPTH_UNSORTED");
+
+
+
+const matchedDepth = {
+  receivedAt: depthNow - 100,
+  observedAt: depthNow - 200,
+  bids: [[100, 2], [99, 3]],
+  asks: [[101, 2], [102, 3]]
+};
+const matchedQuote = {
+  receivedAt: depthNow - 50,
+  observedAt: depthNow - 150,
+  bid: 100,
+  ask: 101
+};
+assert.equal(validateDepthSnapshot(matchedDepth, matchedQuote, depthNow).ok, true);
+assert.equal(validateDepthSnapshot({
+  ...matchedDepth, bids: [[99.99, 2]]
+}, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
+assert.equal(validateDepthSnapshot({
+  ...matchedDepth, receivedAt: depthNow - 2_500
+}, matchedQuote, depthNow).reason, "DEPTH_STALE");
+assert.equal(validateDepthSnapshot({
+  ...matchedDepth, receivedAt: depthNow - 2_000
+}, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason,
+  "DEPTH_QUOTE_TIME_SKEW");
 
 console.log("Manual-entry freshness tests passed.");
