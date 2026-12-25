@@ -298,3 +298,10 @@ This is the first manual revalidation MVP, not yet a full net-edge calculator: u
 - Added regression fixtures for fresh funding, stale update time, LONG/SHORT payment direction, settlement within the hold window, and suppression of a pre-send alert.
 - Exact-head Collector Validation and Mini App Validation for commit `82f0073f87eb3d95af299d835e63997e597fedd0` are running; do not mark them passed until completed.
 - No production Worker deploy, Pages publish, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge.
+
+
+### Follow-up test-fixture correction and validation
+
+- The first funding test run exposed an unrelated integration-fixture gap: the existing Worker route test mocked trading schedule, server time, depth and bookTicker but not the newly required premiumIndex endpoint. The dedicated funding tests had passed; the Worker integration test correctly failed closed on the missing mocked response.
+- Added a realistic premiumIndex fixture with a fresh update timestamp and a next settlement outside the signal hold window.
+- Collector Validation #51819235699 passed on exact commit `276412796d6e0cf298d22a299000fc7c9ab708ea`; Static Preview #51819235768 passed. Mini App Validation #51819235674 was still running browser setup at the checkpoint.
