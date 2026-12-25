@@ -51,7 +51,9 @@ try {
   assert.deepEqual(manifests.map(x => x.values[2]).sort(),
     ["candlesM1", "candlesM5", "contractSpecs", "quotes"]);
   assert.ok(manifests.filter(x => x.values[2].startsWith("candles")).every(x => x.values[6] === "LAST_PRICE"));
-  assert.equal(statements.filter(x => /INSERT INTO gold_candle_capture_rows/.test(x.sql)).length, 2,\n    "only the newest closed candle per interval receives a provenance mapping");\n  assert.ok(manifests.filter(x => x.values[2].startsWith("candles")).every(x => x.values[9] === 1));
+  assert.equal(statements.filter(x => /INSERT INTO gold_candle_capture_rows/.test(x.sql)).length, 2,
+    "only the newest closed candle per interval receives a provenance mapping");
+  assert.ok(manifests.filter(x => x.values[2].startsWith("candles")).every(x => x.values[9] === 1));
   assert.equal(statements.filter(x => /INSERT INTO gold_quote_capture_rows/.test(x.sql)).length, 1);
   assert.equal(statements.filter(x => /INSERT INTO gold_contract_specs_history/.test(x.sql)).length, 1);
   assert.ok(statements.every(x => !/DELETE|UPDATE gold_telegram|trade\/order/i.test(x.sql)));
