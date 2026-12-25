@@ -260,13 +260,33 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       const depthExecution = estimateDepthExecution(depth, forecast.side,
         sizing.depthBaseAssetQuantity, validatedAt);
       if (!depthExecution.ok) return resultFailure(depthExecution.reason);
+      const entryVwap = depthExecution.averagePrice;
+      if (entryVwap < forecast.entryMin || entryVwap > forecast.entryMax) {
+        return resultFailure("VWAP_OUTSIDE_ENTRY_ZONE", false, {
+          estimatedEntryVwap: entryVwap,
+          entryMin: forecast.entryMin,
+          entryMax: forecast.entryMax
+        });
+      }
+      const vwapRewardDistance = forecast.side === "LONG"
+        ? forecast.takeProfit - entryVwap : entryVwap - forecast.takeProfit;
+      const vwapRiskDistance = forecast.side === "LONG"
+        ? entryVwap - forecast.stopLoss : forecast.stopLoss - entryVwap;
+      if (!(vwapRewardDistance > 0) || !(vwapRiskDistance > 0)) {
+        return resultFailure("INVALID_TP_SL_GEOMETRY_AFTER_VWAP", false, {
+          estimatedEntryVwap: entryVwap
+        });
+      }
       result.position = {
         requestedNotionalUsdt: sizing.requestedNotionalUsdt,
         actualNotionalUsdt: sizing.actualNotionalUsdt,
         contractQuantity: sizing.orderQuantity,
         depthBaseAssetQuantity: sizing.depthBaseAssetQuantity,
-        estimatedEntryVwap: depthExecution.averagePrice,
+        estimatedEntryVwap: entryVwap,
         entrySlippagePerUnit: depthExecution.slippagePerUnit,
+        grossRewardDistanceAtVwap: vwapRewardDistance,
+        grossRiskDistanceAtVwap: vwapRiskDistance,
+        grossRewardRiskAtVwap: vwapRewardDistance / vwapRiskDistance,
         worstVisibleEntryPrice: depthExecution.worstFillPrice,
         publicTakerFeeRate: specs.taker_fee_rate == null ? null : Number(specs.taker_fee_rate),
         fundingCoverage: fundingStatus,
