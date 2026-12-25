@@ -262,3 +262,17 @@ Exact-head Collector Validation #51808840888 SUCCESS on `055c5be0d6bafaea365a508
 - Replay and measure real Telegram send-to-open latency on iPhone/Telegram; server-side validation cannot control Telegram transit or exchange execution.
 - Re-audit Telegram subscription state before enabling delivery. The last known D1 audit showed zero enabled GOLD subscriptions; this was not changed in this work.
 - Only after Mini App tests and the end-to-end checks pass, request separate approval for Worker deployment and Pages publication.
+
+
+## 2026-12-25 — First Mini App manual revalidation flow
+
+A read-only endpoint and UI control are now implemented on the research branch:
+
+- `POST /api/entry-check` accepts only a forecast ID, fetches the forecast from D1 itself (the browser cannot supply or alter entry/TP/SL fields), and runs the same final exchange validator used by Telegram delivery.
+- Server-forecast rows show `ПРОВЕРИТЬ ВХОД` only for unresolved, unexpired SIGNAL forecasts. Expired forecasts are visibly disabled; resolved outcomes do not show an entry control.
+- The UI displays `НЕ ВХОДИТЬ` on failed checks, with localized reasons for expired forecasts, closed sessions, stale quote/depth, mismatched book, excessive spread, price outside the forecast entry band, unavailable BingX and other failures.
+- A passing response displays executable side (LONG Ask / SHORT Bid), Bid, Ask, spread and quote age. It explicitly says the snapshot is not a fill guarantee and price must be checked again at the exchange before submitting a manual order.
+- The validator fetch order was reversed: depth first, wait 1.2s for the public REST rate limit, then fetch bookTicker last. This keeps the executable Bid/Ask as fresh as possible at response time while still enforcing depth/quote time skew and freshness.
+- Added Worker route integration coverage with a mocked D1 forecast/contract spec and mocked BingX schedule, server time, depth and bookTicker. The Collector validation workflow #51809533390 passed on `936f249f2d1d5482217e69d5eb1246f0c5abc386`, including the new endpoint test. Mini App browser validation #51809533355 was still running mobile WebKit at the latest checkpoint; a follow-up UI guard commit `dbe0dc857b21b21591c26a03410ac41efe338798` limits the control to unresolved forecasts.
+
+This is the first manual revalidation MVP, not yet a full net-edge calculator: user-entered notional sizing, exact account fee schedule, exit-side slippage, funding horizon and post-notification latency calibration remain to be integrated. The server response cannot guarantee that Telegram transit or exchange execution will preserve the displayed price. No Worker deployment, D1 migration or production Pages publication was performed.
