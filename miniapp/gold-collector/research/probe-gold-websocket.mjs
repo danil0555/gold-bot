@@ -13,9 +13,9 @@ const CHANNELS = [
 ];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const stats = Object.fromEntries(CHANNELS.map(channel => [channel, {
-  channel, acknowledgements: 0, ackCodes: [], messages: 0, validPayloads: 0,
+  channel, acknowledgements: 0, ackCodes: [], messages: 0, dataPayloads: 0,
   errors: [], firstReceiveAt: null, lastReceiveAt: null, intervalsMs: [],
-  uniqueTopStates: 0, samples: []
+  uniqueTopStates: 0, samples: [], rawSamples: []
 }]));
 const unique = Object.fromEntries(CHANNELS.map(channel => [channel, new Set()]));
 let socketError = null, openedAt = null, closed = null;
@@ -43,7 +43,10 @@ function record(channel, payload, receivedAt) {
     s.errors.push(String(payload.msg || payload.message || payload.code));
   }
   if (d == null) return;
-  s.validPayloads++;
+  s.dataPayloads++;
+  if (s.rawSamples.length < 5) {
+    try { s.rawSamples.push(JSON.stringify(payload).slice(0, 4000)); } catch { /* diagnostic sample only */ }
+  }
   let signature = null;
   if (channel.endsWith("@trade")) {
     const rows = Array.isArray(d) ? d : [d];
