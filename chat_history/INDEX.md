@@ -405,3 +405,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - 2026-12-25 provenance implementation write-volume hardening: see `2026-12-25-replay-readiness-audit.md`; validation run #51753614949 pending at checkpoint. No remote migration/deploy.
 
 - Scheduled collector failure-path lineage test and validation success (run #51759349615): see `2026-12-25-replay-readiness-audit.md`. Remote D1 migration 0005 and Worker deploy remain unapplied.
+
+- Cloudflare D1 batch atomicity, limits, and write-accounting review: see `2026-12-25-replay-readiness-audit.md`; no remote migration or deploy.
