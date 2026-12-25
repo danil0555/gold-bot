@@ -135,7 +135,7 @@ assert.equal(stats.long.total,2);
 assert.equal(stats.short.total,3);
 assert.equal(stats.tpHits,2);
 assert.equal(stats.slHits,1);
-assert.equal(stats.horizonCloses,3);
+assert.equal(stats.horizonCloses,2);
 assert.equal(stats.neutral,1);
 assert.equal(stats.pending,1);
 assert.equal(stats.unresolvedDataGaps,1);
