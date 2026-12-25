@@ -124,6 +124,12 @@ test("queues Telegram alerts only for actionable SIGNAL forecasts", async () => 
   assert.equal(signal,1,"qualified signals should enqueue one notification per enabled subscriber");
   assert.equal(calls.length,1);
   assert.match(calls[0].sql,/FROM gold_telegram_subscriptions WHERE enabled = 1/);
+  assert.match(calls[0].args[2],/ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ/);
+  assert.match(calls[0].args[2],/НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ/);
+  assert.match(calls[0].args[2],/Цена и Bid\/Ask не перепроверяются при доставке/);
+  const expired=await enqueueForecastAlert(db,{...base,status:"SIGNAL",expiresAt:1800000000000},1800000000000);
+  assert.equal(expired,0,"expired forecasts must never enter the Telegram outbox");
+  assert.equal(calls.length,1,"expired forecast must not create another outbox row");
 });
 
 test("terminally expires queued alerts before selection and never claims an expired forecast", async () => {
