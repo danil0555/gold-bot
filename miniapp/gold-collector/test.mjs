@@ -83,7 +83,7 @@ const forecastDb = {
       sql, values: [],
       bind(...values) { this.values = values; return this; },
       async all() {
-        if (this.sql.includes("GROUP BY outcome_status")) return { results: [{ outcome_status:"TP_HIT", count:3 }, { outcome_status:"SL_HIT", count:2 }] };
+        if (this.sql.includes("GROUP BY status, outcome_status")) return { results: [{ status:"SIGNAL", outcome_status:"TP_HIT", count:3 }, { status:"SIGNAL", outcome_status:"SL_HIT", count:2 }, { status:"OBSERVATION", outcome_status:"PENDING", count:4 }] };
         return { results: forecastRows.slice(this.values[1], this.values[1] + this.values[0]) };
       },
       async first() { return { total: 5 }; }
@@ -102,7 +102,8 @@ assert.equal(forecastPayload.limit, 2);
 assert.equal(forecastPayload.items.length, 2);
 assert.equal(forecastPayload.has_more, true);
 assert.equal(forecastPayload.next_offset, 4);
-assert.deepEqual(forecastPayload.outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
+assert.deepEqual(forecastPayload.signal_outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
+assert.deepEqual(forecastPayload.observation_outcome_summary, { PENDING: 4 });
 
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 404, "paper API remains hidden while optional ledger is disabled");
