@@ -103,15 +103,23 @@ export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
   if (!db || typeof db.prepare !== "function") throw new TypeError("D1 binding is required for persisted rate-limit checks");
   const since = Math.max(1, now - 5 * 60_000);
   const recent = await db.prepare(
-    "SELECT completed_at FROM collection_runs WHERE status = 'error' AND completed_at >= ? AND error LIKE 'bingx_code_100410:%' ORDER BY completed_at DESC LIMIT 1"
+    "SELECT completed_at, error FROM collection_runs WHERE status = 'error' AND completed_at >= ? AND error LIKE 'bingx_code_100410:%' ORDER BY completed_at DESC LIMIT 1"
   ).bind(since).first();
   if (!recent) return { active: false, retryAt: null };
   const completedAt = Number(recent.completed_at);
   if (!Number.isSafeInteger(completedAt) || completedAt <= 0) {
     throw new TypeError("D1 returned an invalid persisted rate-limit timestamp");
   }
-  const retryAt = completedAt + 5 * 60_000;
-  return { active: retryAt > now, retryAt };
+  const errorText = String(recent.error || "");
+  // Instant 100410 is a short burst throttle, not the fixed temporary block.
+  if (errorText.startsWith("bingx_code_100410:instant:")) {
+    return { active: false, retryAt: null, kind: "instant" };
+  }
+  const explicit = errorText.match(/retry_at=(\\d{10,13})/);
+  const explicitAt = explicit ? Number(explicit[1]) : null;
+  const retryAt = Number.isSafeInteger(explicitAt) && explicitAt > 0
+    ? explicitAt : completedAt + 5 * 60_000; // legacy/unclassified events fail safe
+  return { active: retryAt > now, retryAt, kind: explicitAt ? "blocked" : "legacy" };
 }
 
 async function collect(env) {
