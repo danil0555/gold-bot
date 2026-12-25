@@ -111,3 +111,7 @@ Workflow #51829413201 (run 20) was queued/in progress; CI analyzer execution and
 
 ### Direction split from workflow #51829413201
 Strategy A's one-position LONG/SHORT test split is also asymmetric: LONG N=150, gross mean -0.1277 bps (train N448 -0.0276; validation N148 -0.0451; test N150 -0.1277); SHORT N=140, +0.3496 bps (train N424 +0.2681; validation N139 +0.0335; test N140 +0.3496). This is a more repeatable gross directional observation than the MTF-opposed bucket, but still tiny relative to costs and is only one instrument/window using next-M1-open proxies. It does not justify disabling LONG, enabling SHORT-only production, or changing A; validate on a genuinely new time window with executable Bid/Ask, full fees, slippage and funding first.
+
+
+### Interpretation guardrail: 180-day history is not a 180-day scalping backtest
+The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 90 days, H1 = 180 days. Strategy decisions/replay use intraday M1/M5/M15 data and therefore do NOT represent 180 continuous days of scalping opportunities. The 180-day H1 series supplies longer-term context only. Do not extrapolate replay means into a 180-day account PnL or assert the user would certainly profit/lose. Current evidence only says tested candidate strategies have not demonstrated positive net expectancy after realistic costs; execution costs and fills are not historically reconstructed.
