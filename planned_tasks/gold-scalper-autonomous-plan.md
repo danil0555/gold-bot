@@ -901,3 +901,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Cache-busted the GOLD Mini App JS asset URL (`gold-forecast-pagination-3`) in source commit `0e50f7529867f959d1a807186d50cc814462672e`; this is source-only until the separately gated Pages publication is approved.
 
 - Validation completed successfully: Mini App #51791310586 and static preview #51791310537. Chromium, mobile WebKit, frontend/Worker syntax/tests, live market-proxy smoke and security/static asset checks passed. The source fix is ready; publish remains approval-gated. No Worker deploy needed for frontend-only change.
+
+- Published the validated Mini App frontend only on 2026-12-26. Pages run #51791606101 SUCCESS; Worker job skipped. Release commit `be3dbf5f7bc1bbea26674b4c6f0031ae1b0ca3f8`. Live URL: https://danil0555.github.io/gold-bot/gold/. Next: user refreshes Telegram WebView by fully closing/reopening Mini App; verify pagination and summary refresh visually; investigate why subscription is disabled without re-enabling it. No Worker/D1/Telegram/production trading changes were made.
