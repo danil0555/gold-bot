@@ -32,6 +32,7 @@ jobs:
       - name: Validate collector source
         run: |
           node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
           node --check miniapp/gold-collector/src/paper-cycle.js
           node --check miniapp/gold-collector/src/telegram-alerts.js
