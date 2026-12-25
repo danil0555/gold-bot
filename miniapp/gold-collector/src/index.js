@@ -116,10 +116,17 @@ export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
     return { active: false, retryAt: null, kind: "instant" };
   }
   const explicit = errorText.match(/retry_at=(\d{10,13})/);
-  const explicitAt = explicit ? Number(explicit[1]) : null;
-  const retryAt = Number.isSafeInteger(explicitAt) && explicitAt > 0
-    ? explicitAt : completedAt + 5 * 60_000; // legacy/unclassified events fail safe
-  return { active: retryAt > now, retryAt, kind: explicitAt ? "blocked" : "legacy" };
+  const legacyMessage = errorText.match(/retry after\s+(\d{10,13})/i);
+  const timestampMatch = explicit || legacyMessage;
+  const rawTimestamp = timestampMatch ? Number(timestampMatch[1]) : null;
+  const parsedAt = Number.isSafeInteger(rawTimestamp) && rawTimestamp > 0
+    ? (rawTimestamp < 100_000_000_000 ? rawTimestamp * 1000 : rawTimestamp) : null;
+  const retryAt = parsedAt ?? completedAt + 5 * 60_000; // unclassified legacy events fail safe
+  return {
+    active: retryAt > now,
+    retryAt,
+    kind: explicit ? "blocked" : legacyMessage ? "legacy_timestamp" : "legacy"
+  };
 }
 
 async function collect(env) {
