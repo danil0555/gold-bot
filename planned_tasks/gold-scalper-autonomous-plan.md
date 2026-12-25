@@ -965,3 +965,17 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secret changes or PR merge.
 
 - Validation checkpoint: GOLD Collector validation #51799426742 SUCCESS, including the new dataset-contract regression; static preview #51799426731 SUCCESS with Pages publish skipped. Mini App validation #51799421042 still in progress at checkpoint. Worker deploy #51799426708 skipped by approval gate. Do not mark the full Mini App validation complete until its run concludes.
+
+
+## 2026-12-25 — provenance-gated model readiness
+
+- Fresh read-only D1 export #51800821143 / artifact 17853199828: 2,238 M1, 478 M5, 1,821 quotes, 198 forecasts, 2,950 collection runs, 556 capture headers, 278 candle mappings, 139 quote mappings and 139 historical contract snapshots.
+- Only 139 M1 rows have verified capture lineage; they form a continuous 139-minute sequence. 2,099 other M1 rows are excluded from ML because base `collected_at` is assigned at cycle start, not at actual post-close fetch completion. Use capture-header `captured_at` joined through `gold_candle_capture_rows`.
+- Readiness report: 1 complete H1 and 8 complete M15 candles; classifier requires 220 H1 / 120 M15; regime remains UNCERTAIN. No production wiring. Approx. nine days of uninterrupted verified M1 capture required for the existing H1 warm-up.
+- Export ordering was hardened: row-to-capture mappings are read before capture headers and base market rows last; latest audit found zero orphan M1 mappings.
+- Current 198 forecast labels: SIGNAL 43 TP / 51 SL / 61 ambiguous / 18 expired / 1 pending; OBSERVATION 8 TP / 8 SL / 7 ambiguous / 1 expired. 45.7% SIGNAL TP share among 94 clear barrier labels is not realized win rate or profitability.
+- 19/198 forecasts have the new complete evaluation/source capture lineage; do not infer lineage for older forecasts.
+- Implemented strict closed-M1 resampling into M5/M15/H1 with post-close receipt-time validation, provenance carry-through, gap/duplicate/invalid OHLC rejection and future-row exclusion. Added snapshot readiness audit that excludes unmapped rows.
+- CI: Collector validation #51800873606 SUCCESS, static preview #51800873616 SUCCESS; Mini App validation #51800873647 was still running at checkpoint. Worker deploy and Pages publication skipped by separate approval guards.
+- Next: keep collecting provenance; build point-in-time feature extractor; define 15m scalping and separate 1h/4h/8h net-return labels with costs/funding; compare incumbent/no-trade/Logistic/Ridge before boosted trees.
+- No D1 writes/migrations, Worker deployment, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
