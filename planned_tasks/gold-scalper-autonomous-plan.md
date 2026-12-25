@@ -761,3 +761,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Updated both migration and Worker deploy preflights to require the cooldown table.
 - CI for the latest implementation commits is not yet confirmed; do not describe as passed. No remote migration, Worker/Cron deploy, Pages publish or D1 write.
 - Next: obtain an exact-head Collector Validation run, inspect logs, then evaluate forecast freshness behavior during the cooldown before requesting separate approval for D1 migration and Worker deployment.
+
+
+- Follow-up review confirms forecast generation fails closed on stale candle boundaries and stale bid/ask (90-second freshness gates), so a 5-minute endpoint cooldown should not create fresh forecasts from stale data. Existing outbox delivery remains independent for messages already queued.
+- Added tests for independent forecast-cycle execution during collection cooldown and RFC HTTP-date Retry-After normalization. Latest Actions run is not yet visible; CI remains unverified.
