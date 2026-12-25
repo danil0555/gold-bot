@@ -198,8 +198,8 @@ jobs:
           assert "refs/heads/research/telegram-mini-app" in deploy
           assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
           assert "deploy_worker:" in deploy and "github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true" in deploy
-assert "publish:" in deploy and "needs: deploy_worker" not in deploy
-assert "github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')" in deploy
+          assert "publish:" in deploy and "needs: deploy_worker" not in deploy
+          assert "github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')" in deploy
           assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
           assert "Verify live GOLD contract and fresh 1m candles" in deploy
           assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
