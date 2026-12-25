@@ -422,3 +422,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - 2026-12-25 research-branch BingX 100410 diagnostics added: bounded endpoint path + response message + Retry-After persisted in existing error field; deterministic test added. Corrected validation run #51765603624 passed all three validation stages. No retry behavior/schedule/deployment change. See replay-readiness audit.
+
+- **2026-12-25 BingX HTTP 429 diagnostics hardened:** source now preserves endpoint, `Retry-After`, and bounded response message for both non-2xx HTTP responses and BingX JSON error codes; regression test covers HTTP 429. Collector validation [#51768394189](https://github.com/danil0555/gold-bot/actions/runs/51768394189) SUCCESS. Worker deploy and Pages publication were skipped by safety gates; no D1 migration/write or production change. Full details: [replay-readiness audit](2026-12-25-replay-readiness-audit.md). Commits: `413ea2d114bf8655fe539e1f262731a18f3a0427`, `4c8cfbecdf8801056af10f0fb7e5f0fbbed58753`.
