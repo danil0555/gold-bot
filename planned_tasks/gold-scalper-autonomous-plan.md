@@ -1027,3 +1027,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Earlier M5/volume challenger guard now preserves incumbent quote/spread/contract gates; it remains a research filter only. Its 0.80x median-volume threshold is not a validated volume-expansion edge.
 - Next: exact-head Collector Validation; then implement a deterministic chronological candidate-comparison harness with overlapping-label purge/embargo, fee/spread/slippage/funding scenarios, net expectancy, drawdown, turnover, sample size and data-coverage reports. Preserve untouched final holdout and keep 15m scalp vs 1h/4h/8h long-horizon labels separate.
 - No D1 writes/migrations, Worker/Cron deployment, Pages publication, Telegram subscription change, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
+
+
+## 2026-12-26 — Manual-entry signal freshness (design checkpoint)
+- User will manually execute trades after receiving Mini App/Telegram alerts; signal price and entry constraints must remain current at notification time.
+- Audit found one-minute Worker Cron, five-minute candidate generation, up-to-90-second forecast quote freshness allowance, static alert text, and outbox retries without expiry/current-quote revalidation.
+- Added `miniapp/gold-collector/EXECUTION_FRESHNESS_DESIGN.md` with two-stage FORECAST vs ENTRY_VALIDATED contract, <=2s validation target (not yet implemented), executable Ask/Bid side rules, spread/net-edge checks, expiry/cancellation, Mini App revalidation, fast-stream architecture and adversarial tests.
+- Next: pure deterministic validation module + tests only; inspect deployed outbox schema before considering any migration. No production call-path changes, migration, Worker/Cron deploy, Pages publication, Telegram changes, Paper Engine activation or real orders.
