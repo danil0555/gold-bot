@@ -1,4 +1,5 @@
 name: GOLD historical API probe and strategy replay (read-only)
+# Research workflow: serial public data fetch plus offline, non-executable OHLCV replay.
 
 on:
   push:
