@@ -1474,3 +1474,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Conclusion: exact GOLD symbol compatibility for trade, live 1m kline, bookTicker and 20-level depth is empirically demonstrated for this 91.58s test. It does NOT prove continuous availability, matching-engine freshness, reliable event ordering, or execution quality.
 - This materially changes the feasible architecture: a separately scoped read-only stream collector is now technically plausible. Still do not deploy it yet. First design bounded resource usage, persistence/retention, reconnect/backoff, ping/pong, GZIP, gap detection, Worker limits/costs, and failover. No production Worker/D1/Pages/Telegram or trading changes made.
 - Artifact: GitHub Actions run #51835907779, artifact #17868725425 (`gold-gold-websocket-probe`).
+
+
+## 2026-12-25 — GOLD WebSocket architecture / cost gate
+- Exact-symbol public WS compatibility is now demonstrated for a 91.58s sample: trade 236, 1m kline 213, bookTicker 158, depth20 180. Continuous reliability and freshness remain unproven.
+- Read the incumbent Collector implementation: one-minute Cron + REST snapshots is not a continuous intraminute feed.
+- Added miniapp/gold-collector/WEBSOCKET_COLLECTOR_DESIGN.md as a design-only artifact. It separates discovery observations from entry validation and defines parser tests, dedupe, gap detection, reconnects, bounded batch persistence, health states, staged measurement, and cost gates.
+- Cloudflare caveat: Durable Object outbound WebSockets do not hibernate; an active outbound connection prevents eviction for at most 15 minutes, while Cron invocations are limited to 15 minutes. Workers Free request/CPU limits and separate DO charges mean no cost can be assumed. Measure first; set a spending limit and budget before any deployment.
+- No continuous collector implementation or deployment. No D1 writes/migrations, Worker/DO/Cron/Pages changes, Telegram, Paper Engine, real trading, secrets or billing changes.
+- Next: (1) finish and inspect corrected 360d M1 artifact #51836199617; (2) verify browser CI on current PR head; (3) build offline parser fixtures for each WS channel, GZIP/Ping/Pong, duplicate/out-of-order messages, reconnects and partial/final klines; (4) repeat bounded probes across sessions; (5) only then cost a persistence prototype. Keep all work on the isolated branch and PR #342 Draft/unmerged.
