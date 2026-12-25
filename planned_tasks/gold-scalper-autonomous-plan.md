@@ -924,3 +924,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Retain the list; show total/closed, overall + LONG/SHORT Hit Rate, correct/incorrect/flat, TP/SL/horizon, neutral, pending and data-gap counts. Hit Rate denominator excludes flats, pending, neutral and gaps.
 - Same-candle TP+SL is conservatively classified SL-first because minute OHLC cannot determine intraminute order; clearly disclose this limitation.
 - Current source head: 4f3cca726e4bfcf390ccfde61ad2c4bd9a512656. Do not publish production Pages without explicit approval for this exact build.
+
+## 2026-12-25 Mini App navigation checkpoint
+- User confirmed local five-minute LONG/SHORT shadow statistics are visible, but the long single-page layout is inconvenient on mobile.
+- Implemented three sticky tabs on `research/telegram-mini-app`: РЫНОК, ПРОГНОЗЫ, СТАТИСТИКА. Server and browser-local forecast histories remain distinct; their summaries are separated from the lists.
+- Background market polling remains active across tab switches; chart redraws on return to Market.
+- Exact-head browser validation #51796847927 passed Chromium and mobile WebKit, JS syntax, existing tests, live read-only market proxy and static/security checks. Static preview #51796847917 passed; Pages publication was skipped.
+- No Worker deployment, D1 mutation/migration, Pages publication, Telegram subscription change, Paper Engine activation, real order or merge.
+- Next: request explicit approval to publish this tested tabbed UI version to GitHub Pages; use Pages-only path, not Worker deployment.
