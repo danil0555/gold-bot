@@ -62,3 +62,15 @@ After the initial audit note was committed, the outstanding runs completed:
 The README/index/plan changes after code checkpoint `a900e0c4` were documentation-only. No application or collector source code changed in those follow-up commits. These checks verify CI/build integrity, not current live D1 sample growth or production publication.
 
 The research branch head is `a4f516e4da0841edfef372f8ad2b92683adb87d6`. The last analyzed D1 export remains #51822232465; no later export was present in the latest observed Actions list. Therefore sample growth since that export is not yet measured.
+
+
+## Latest-head static preview artifact verification
+
+Static Preview #51823155082 completed SUCCESS on branch head `7ec5bf7cb24b71ff558b4b90b601f05d316a4811`.
+
+- Build job: SUCCESS; live contract/M1 freshness verification, static Mini App/GOLD assembly and Pages artifact upload all passed.
+- Artifact: `github-pages`, ID `17863121874`, size 103,399 bytes, SHA-256 `836efb620a8a56fb680f01a061d087944c829d42bc149b0f1be1b1c5b6f61c28`.
+- Separate `publish` job: SKIPPED. This artifact is a validation output only; it is not deployed to GitHub Pages and does not change the live Mini App.
+- The artifact expires 2026-12-26T17:38:46Z.
+
+No later D1 export is available in the observed workflow list, and this preview does not inspect D1 sample growth. The next data decision must be based on a later read-only export or audit, not this static artifact.
