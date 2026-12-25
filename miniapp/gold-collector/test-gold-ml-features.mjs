@@ -84,6 +84,18 @@ const lateRows=sourceRows(60*60);
 lateRows[60*60-1].collected_at=evaluatedAt+1;
 assert.equal(buildGoldMlFeatureSnapshot(makeInput(lateRows)).eligible,false);
 
+// A candle cannot claim source availability before its own interval has closed.
+const preCloseCapture=makeInput(sourceRows(60*60));
+const preCloseRow=preCloseCapture.candles.m1.at(-1);
+preCloseRow.source_capture_times[0].capturedAt=preCloseRow.open_time+minute-1;
+preCloseRow.source_available_at=preCloseRow.source_capture_times[0].capturedAt;
+assert.equal(buildGoldMlFeatureSnapshot(preCloseCapture).eligible,false);
+
+// Capture IDs and their receipt-time records must describe the same source set.
+const mismatchedCapture=makeInput(sourceRows(60*60));
+mismatchedCapture.candles.m1.at(-1).source_capture_ids[0]="different-capture";
+assert.equal(buildGoldMlFeatureSnapshot(mismatchedCapture).eligible,false);
+
 // A source capture timestamp that conflicts across derived timeframes is rejected.
 const conflict=makeInput(sourceRows(60*60));
 const last=conflict.candles.m1.at(-1);
