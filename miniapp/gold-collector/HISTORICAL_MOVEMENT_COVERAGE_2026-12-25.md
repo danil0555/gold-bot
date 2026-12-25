@@ -73,7 +73,7 @@ The historical aggregates in this report apply only to the original three event 
 
 ## Detector v2 follow-up: pre-breakout compression
 
-This section is a separate follow-up using the same immutable seven-day M1 artifact and the detector v2 source. The original three-family results above remain unchanged for comparison.
+This section is a separate follow-up using the same immutable seven-day M1 artifact and the exact committed detector v2 JavaScript modules. The original three-family results above remain unchanged for comparison.
 
 - Detector version: gold-m1-movement-events-v2.
 - PRE_BREAKOUT_COMPRESSION candidates: 139 total (71 LONG, 68 SHORT), or 0.83 candidates/hour.
@@ -88,7 +88,23 @@ This section is a separate follow-up using the same immutable seven-day M1 artif
 - Interpretation: this prototype adds a small amount of earlier coverage but creates many watch candidates that do not produce even a 10 bps same-direction excursion in five minutes. It must remain a research-only watch family, not a Telegram signal. Next work should investigate whether adding robust acceleration/volume or market-structure context improves precision on a separate untouched period without suppressing broad discovery.
 
 
+### Exact JavaScript replay and reproducibility
+The v2 aggregate was recalculated with the committed JavaScript detector and audit modules, not a Python mirror. The reusable CLI is `research/replay-movement-coverage.mjs`; it validates continuous M1 data through the imported detector/audit modules and emits event counts, LONG/SHORT episode coverage and five-minute compression-candidate excursions. Run it after extracting `history.json` from the immutable artifact:
+
+```bash
+node miniapp/gold-collector/research/replay-movement-coverage.mjs /path/to/history.json
+```
+
+Exact JavaScript output: 2,542 events; 139 compression candidates; LONG 91 early / 51 ambiguous / 4 late / 45 missed; SHORT 87 / 44 / 2 / 63. Candidate forward MFE: LONG median 1.2079 bps, p75 2.8943; SHORT median 2.0255 bps, p75 5.1356. The v1 original-three-family figures above remain from the earlier local mirror and are explicitly not retroactively described as exact JavaScript replay.
+
 ### Additional excursion and volume diagnostics for compression candidates
 - Five-minute maximum favorable excursion (LAST_PRICE): LONG median 1.21 bps / 75th percentile 2.89 bps; SHORT median 2.03 bps / 75th percentile 5.14 bps. Median adverse excursion was 0.85 bps LONG and 0.57 bps SHORT. These are candle extremes, not achievable fills.
 - Volume-ratio medians for the few candidates reaching 10 bps were 1.21 LONG (n=3) and 0.71 SHORT (n=5), versus 0.90 LONG and 1.10 SHORT among non-hits. The samples are tiny and do not support a reliable volume filter; do not infer that higher volume improves this setup.
 - The current compression rule is not ready to be promoted. Its modest recall improvement comes with weak five-minute excursion rates. Keep it as a research diagnostic and investigate better leading context on a separate period.
+
+
+## Reproducible replay tool update (2026-12-25)
+- Added `research/replay-movement-coverage.mjs`, a Node CLI that reads the immutable historical probe `history.json` and runs the committed detector and coverage-audit modules directly.
+- Executed against artifact `17866185054` (SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`). Exact JS output: 10,080 candles; 2,542 events; 139 compression candidates; 387 10-bps/5m episodes; 178 early, 95 same-close ambiguous, 6 late, 108 missed. Compression MFE 5/10/20 bps: LONG 7/3/1 of 71, SHORT 18/5/2 of 68. Median MFE LONG 1.2079 bps, SHORT 2.0255 bps.
+- Corrected a stale comment in the audit source that still described `<=` timing; implementation and documentation use strict `<` for early, `===` ambiguous, `>` late.
+- Collector CI now syntax-checks the replay CLI. This does not execute the full historical artifact in CI; the local exact-JS replay was run separately.
