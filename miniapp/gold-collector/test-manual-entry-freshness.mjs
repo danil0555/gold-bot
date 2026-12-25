@@ -12,6 +12,8 @@ const valid = validateManualEntry(base, quote, now, { maxSpread: 0.5 });
 assert.equal(valid.ok, true);
 assert.equal(valid.executableEntry, 100.2, "LONG must enter at Ask");
 assert.equal(valid.quoteAgeMs, 50);
+assert.equal(validateManualEntry(base, { ...quote, observedAt: now + 5 },
+  now, { maxSpread: 0.5 }).ok, true, "bounded exchange clock lead must be tolerated");
 
 assert.equal(validateManualEntry({ ...base, side: "SHORT", takeProfit: 96, stopLoss: 103 },
   quote, now, { maxSpread: 0.5 }).executableEntry, 100, "SHORT must enter at Bid");
@@ -53,6 +55,10 @@ const snapshot = validateManualEntrySnapshot(base, matchedQuote, matchedDepth, d
 assert.equal(snapshot.ok, true);
 assert.equal(snapshot.state, "ENTRY_SNAPSHOT_VALIDATED");
 assert.equal(snapshot.executionScope, "FRESH_QUOTE_AND_DEPTH_VALIDATED");
+assert.equal(validateManualEntrySnapshot(base, matchedQuote, {
+  ...matchedDepth, observedAt: depthNow + 5
+}, depthNow, { quote: { maxSpread: 2 } }).ok, true,
+  "bounded depth clock lead must be tolerated");
 assert.equal(validateManualEntrySnapshot(base, matchedQuote, {
   ...matchedDepth, asks: [[101.1, 2]]
 }, depthNow, { quote: { maxSpread: 2 } }).reason, "DEPTH_QUOTE_MISMATCH");
