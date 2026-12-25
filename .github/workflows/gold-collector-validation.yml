@@ -72,6 +72,9 @@ jobs:
           python3 miniapp/gold-collector/test-capture-provenance.py
           grep -q "CREATE TABLE IF NOT EXISTS gold_capture_provenance" miniapp/gold-collector/migrations/0005_capture_provenance.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_contract_specs_history" miniapp/gold-collector/migrations/0005_capture_provenance.sql
+          grep -q "CREATE TABLE IF NOT EXISTS gold_endpoint_cooldowns" miniapp/gold-collector/migrations/0005_capture_provenance.sql
+          grep -q "gold_endpoint_cooldowns" .github/workflows/gold-collector-deploy.yml
+          grep -q "gold_endpoint_cooldowns" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
