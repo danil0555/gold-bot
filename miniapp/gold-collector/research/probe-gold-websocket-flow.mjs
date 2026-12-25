@@ -23,6 +23,7 @@ const dedupe = new TradeDeduplicator(100_000);
 const trades = [], bookSnapshots = [], depthSnapshots = [], closedKlines = [];
 const klineTracker = new KlineCloseTracker(60_000);
 let tradeDuplicates = 0, tradeOutOfOrderArrivalCount = 0, previousTradeEventTime = null;
+let klineGapIntervals = 0, klineRejectedUpdates = 0;
 let lastDepthSampleAt = 0, lastBookUpdateId = null, tradeReceiveIndex = 0;
 let pingFrames = 0, pongSent = 0, socketError = null, openedAt = null, closed = null;
 let stopReason = "DURATION_REACHED";
@@ -99,8 +100,11 @@ const done = new Promise((resolve, reject) => {
         trades.push({ ...item, receiveIndex: tradeReceiveIndex++ });
       } else if (item.type === "kline_update") {
         const result = klineTracker.observe(item);
-        if (!result.accepted) invalid(channel, result.reason);
-        else if (result.finalized) closedKlines.push(result.finalized);
+        if (!result.accepted) { klineRejectedUpdates++; invalid(channel, result.reason); }
+        else {
+          klineGapIntervals += result.gapIntervals ?? 0;
+          if (result.finalized) closedKlines.push(result.finalized);
+        }
       } else if (item.type === "book_ticker") {
         if (item.updateId !== lastBookUpdateId && bookSnapshots.length < MAX_BOOK) {
           bookSnapshots.push(item);
@@ -159,7 +163,8 @@ const summary = {
     uniqueTrades: trades.length, duplicateTradeIds: tradeDuplicates,
     outOfOrderTradeArrivals: tradeOutOfOrderArrivalCount,
     bookTickerSnapshots: bookSnapshots.length, sampledDepthSnapshots: depthSnapshots.length,
-    finalizedM1Candles: closedKlines.length
+    finalizedM1Candles: closedKlines.length,
+    klineGapIntervals, klineRejectedUpdates
   },
   flowAnalysis: {
     rawTrades: flow.rawTrades, uniqueTrades: flow.uniqueTrades,
