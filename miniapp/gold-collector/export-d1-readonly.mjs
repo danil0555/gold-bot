@@ -74,7 +74,7 @@ async function tableExists(name) {
 
 await mkdir(outputDir, { recursive: true });
 const exported = [];
-// Keep the exporter compatible with the currently deployed 0001–0005 schema.
+// Keep the exporter compatible with the currently deployed 0001–0006 schema.
 // New lineage columns are selected only after the additive 0006 migration exists.
 const forecastLineageColumn = await query(
   "SELECT name FROM pragma_table_info('gold_forecasts') WHERE name = 'evaluated_at'"
@@ -87,7 +87,12 @@ if (forecastLineageColumn.length === 1) {
     source_quote_observed_at, source_quote_capture_id, source_contract_capture_id, outcome_status, outcome_at, outcome_price, outcome_candle_open_time, outcome_reason, outcome_capture_id, payload_json
     FROM gold_forecasts`;
 }
-for (const [name, select, orderBy] of datasets) {
+// Export lineage mappings before capture metadata, then market rows last.
+// D1 SELECT calls are not one transaction: this ordering prevents a newly committed
+// mapping from appearing without its base candle in the same export. A row inserted
+// after its mapping query is simply excluded from the verified point-in-time set.
+const marketDatasetNames = new Set(["candles_m1", "candles_m5", "quotes"]);
+for (const [name, select, orderBy] of datasets.filter(item => !marketDatasetNames.has(item[0]))) {
   const result = await exportPaged(name, select, orderBy);
   exported.push(result);
   process.stdout.write(`Exported ${name}: ${result.rowCount} rows\\n`);
@@ -98,6 +103,11 @@ for (const [name, table, select, orderBy] of optionalDatasets) {
     process.stdout.write(`Skipped ${name}: schema migration not applied\\n`);
     continue;
   }
+  const result = await exportPaged(name, select, orderBy);
+  exported.push(result);
+  process.stdout.write(`Exported ${name}: ${result.rowCount} rows\\n`);
+}
+for (const [name, select, orderBy] of datasets.filter(item => marketDatasetNames.has(item[0]))) {
   const result = await exportPaged(name, select, orderBy);
   exported.push(result);
   process.stdout.write(`Exported ${name}: ${result.rowCount} rows\\n`);
