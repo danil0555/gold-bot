@@ -101,3 +101,11 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 2. Review migration 0005 against Cloudflare D1 constraints and query/write limits; the migration remains a draft on the research branch.
 3. Review Worker diff for timing/atomicity and test coverage; require explicit separate approval before remote migration and deployment.
 4. After approved rollout, verify multiple successful captures by read-only export; only then consider a bounded technical replay. Historical rows before rollout remain unprovenanced.
+
+
+## 2026-12-25 provenance write-volume hardening
+- Official Cloudflare D1 pricing documentation confirms Workers Free allows 100,000 rows written/day and index maintenance adds write rows; exceeding daily limits blocks D1 queries until reset. See https://developers.cloudflare.com/d1/platform/pricing/.
+- Review found the initial provenance implementation wrote mapping rows for every overlapping M1/M5 candle returned on each minute, duplicating most recent history repeatedly. This was unnecessary for closed-candle replay and risked avoidable daily quota consumption.
+- Research-branch fix: preserve the complete validated candle windows in `gold_candles` for forecast calculations, but write provenance mappings only for the newest closed candle in each interval response. Manifest event range/row_count now describe those mapped lineage rows. Commits: `0f6be3b6e331fadd5a7941b7884a282a6f81afea`, `64c2322dad5ac837b376bcacd6a09aa535ac773f`, `093b1153c857accde50aad185cf4e8df0c20bab7`.
+- Collector validation run [51753614949](https://github.com/danil0555/gold-bot/actions/runs/51753614949) was queued at checkpoint for commit `093b1153c857accde50aad185cf4e8df0c20bab7`; inspect final result before considering the code validated.
+- No D1 remote migration, Worker/Cron deploy, Pages publish, or production setting change. Paper Engine and real orders remain disabled.
