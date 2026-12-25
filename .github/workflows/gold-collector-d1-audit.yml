@@ -229,3 +229,6 @@ jobs:
 # 2026-12-25: next post-deploy observation; verify capture lineage, cooldown state and collector continuity with SELECT-only queries.
 
 # 2026-12-26: read-only reconciliation of GOLD forecast rows against Telegram outbox; no D1 writes.
+
+
+# 2026-12-26: post-0006 and post-Worker-deploy read-only audit; verify outcome classifications and FK integrity only.
