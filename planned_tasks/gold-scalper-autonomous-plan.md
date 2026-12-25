@@ -774,3 +774,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 - Added explicit parsing for server message delays such as `retry after 420 seconds`; deterministic test confirms it overrides the default 300 seconds. Collector Validation #51778448917 SUCCESS on latest implementation head `feea48e5f4ce1bb795b714fd5feaee98b8122b13`. Static Preview #51778448902 SUCCESS (artifact only). Worker deploy and Pages publication skipped.
 - Current code is validated on the research branch only. D1 migration 0005 and Worker deployment still require separate fresh approval; no remote writes or deployment occurred.
+
+
+- Final read-only remote audit #51779817304 SUCCESS: migration 0005 remains the only pending migration; remote DDL/FK checks pass; target Worker and Telegram bot identity verified; 2,778 runs, 2,066 M1 candles, 443 M5, 1,649 quotes, 163 forecasts (146 SIGNAL). Since current deployment 827 runs: 812 success, 15 BingX 100410 errors. Telegram shows one enabled subscription and 140 SENT outbox rows (queue count, not receipt proof). All SQL read-only (0 rows written).
+- Migration 0005 is technically preflight-ready but NOT applied. Separate fresh approval remains required for D1 mutation; Worker deployment is a separate later approval.
