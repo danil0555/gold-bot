@@ -46,6 +46,7 @@ jobs:
           node miniapp/gold-collector/test-collector-provenance.mjs
           node miniapp/gold-collector/test-paper-cycle.mjs
           node miniapp/gold-collector/test-forecast-only-cycle.mjs
+          node miniapp/gold-collector/test-forecast-outcomes.mjs
           node miniapp/gold-collector/test/telegram-alerts.test.js
           node miniapp/gold-collector/test-paper-replay.mjs
           node miniapp/gold-collector/test-replay-data-quality.mjs
@@ -78,6 +79,9 @@ jobs:
           grep -q "ADD COLUMN evaluated_at" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
           grep -q "ADD COLUMN evaluation_run_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
           grep -q "source_quote_capture_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+          grep -q "outcome_status" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+          grep -q "TP_HIT" miniapp/gold-collector/forecast-outcomes.mjs
+          grep -q "AMBIGUOUS" miniapp/gold-collector/forecast-outcomes.mjs
           grep -q "gold_endpoint_cooldowns" .github/workflows/gold-collector-deploy.yml
           grep -q "gold_endpoint_cooldowns" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
@@ -91,6 +95,7 @@ jobs:
           grep -q "confirm_gold_forecast_lineage_migration == true" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
           grep -q "migrations_pattern = \"migrations/0006_forecast_evaluation_lineage.sql\"" miniapp/gold-collector/wrangler.forecast-lineage-migration.toml
           grep -q "forecast_lineage_schema_ready" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
+          grep -q "outcome_status" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
           ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
           ! grep -q "d1 migrations apply" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
