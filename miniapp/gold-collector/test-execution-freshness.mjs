@@ -50,7 +50,7 @@ function makeFetcher(options = {}) {
       payload = { code: 0, data: {
         T: time,
         bids: [[100, options.depthQty ?? 10], [99.99, 10]],
-        asks: [[options.depthAsk ?? 100.01, options.depthQty ?? 10], [100.02, 10]]
+        asks: [[options.depthAsk ?? 100.01, options.depthQty ?? 10], [100.02, options.depthSecondQty ?? 10]]
       } };
     } else {
       throw new Error("unexpected_url:" + url);
@@ -160,7 +160,7 @@ const incompletePrecision = await validateForecastForDelivery(
 );
 assert.equal(incompletePrecision.reason, "CONTRACT_SPECS_STALE");
 
-const shallowFetcher = makeFetcher({ depthQty: 0.00001 });
+const shallowFetcher = makeFetcher({ depthQty: 0.00001, depthSecondQty: 0.00001 });
 const shallow = await validateForecastForDelivery(
   makeDb(), forecast, now, shallowFetcher.fetcher, 100
 );
