@@ -237,3 +237,9 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Latest code head at checkpoint: `1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17`. Collector validation #51839633566 IN_PROGRESS; Mini App API #51839633490 SUCCESS; static preview build #51839633463 SUCCESS with publish skipped; Mini App browser #51839628051 SUCCESS and #51839633354 IN_PROGRESS. No Pages publish.
 - Kline stream accounting now includes finalized candle count, missing minute intervals, and rejected updates. Depth remains sampled every 2s and its channel timestamp is not source-book age.
 - PR #342 remains Draft/open/unmerged. No production deployment, D1 write/migration, Telegram, Paper Engine, real trading or account access.
+
+
+## Trade-flow code validation reconciliation — 2026-12-25
+- Collector validation #51839633566 completed SUCCESS on code head `1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17`; this includes the new past-only trade-flow tape analyzer test and probe syntax check.
+- Mini App read-only API #51839633490 SUCCESS. Static preview build #51839633463 SUCCESS; publish job SKIPPED. Mini App browser validation #51839633354 remained IN_PROGRESS at checkpoint.
+- 30-minute capture #51839405454 remains IN_PROGRESS with no artifact; #51839628054 remains PENDING. No tape analysis claim yet.
