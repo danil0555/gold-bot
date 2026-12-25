@@ -64,6 +64,8 @@ jobs:
           node miniapp/gold-collector/test-market-regime-readiness.mjs
           node --check miniapp/gold-collector/gold-ml-features.mjs
           node miniapp/gold-collector/test-gold-ml-features.mjs
+          node --check miniapp/gold-collector/gold-net-labels.mjs
+          node miniapp/gold-collector/test-gold-net-labels.mjs
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
