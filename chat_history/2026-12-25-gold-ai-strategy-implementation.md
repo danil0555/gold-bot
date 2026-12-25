@@ -213,3 +213,17 @@ Forecast cadence:
 Current interpretation:
 - Collection infrastructure is presently stable in the latest 12h snapshot, but verified provenance coverage is only a 139-minute continuous tail because capture-to-candle mappings were introduced recently and are intentionally sparse (one latest closed candle per cycle).
 - The next improvement should not be a new app or separate bot. It should improve the existing GOLD SCALPER's data lineage and shadow signal selection while preserving the deployed UI and current production model until a challenger is validated.
+
+## Funding and net-return label prototype
+
+Added:
+- miniapp/gold-collector/parse-funding-history.mjs
+- miniapp/gold-collector/test-funding-history.mjs
+- miniapp/gold-collector/gold-net-labels.mjs
+- miniapp/gold-collector/test-gold-net-labels.mjs
+
+BingX's public API reference documents GET /openApi/swap/v2/quote/fundingRate for settled funding history (fundingRate, fundingTime, markPrice) and premiumIndex for latest updated rate plus next funding timestamp. The latest updated rate is not a forecast for the next settlement. The parser records settled events but leaves coverage UNVERIFIED; it does not infer a complete interval from a successful API response.
+
+The net-label builder uses first quote captured after evaluation and first quote at/after the fixed horizon. LONG enters Ask/exits Bid; SHORT enters Bid/exits Ask. It applies explicit fee schedule, per-side slippage and signed settled funding. It requires verified availableNotionalUsd from a symbol-aware adapter rather than blindly multiplying raw quote quantities by contract size. The result is a top-of-book markout proxy, not a confirmed fill.
+
+Current D1 has no funding-history dataset. Therefore actual net-return labels remain ineligible until a funding capture path and coverage verification exist. Adding persistence requires separate approval for D1 migration and Worker deployment; none was performed. BingX API reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
