@@ -369,6 +369,8 @@ function formatGoldPrice(value){
   return Number.isFinite(n)?n.toFixed(2):"—";
 }
 async function checkEntryForecast(forecastId,button,status){
+  const checkRun=String((Number(status.dataset.checkRun)||0)+1);
+  status.dataset.checkRun=checkRun;
   button.disabled=true;
   button.textContent="ПРОВЕРЯЕМ…";
   status.className="entry-check-result warn";
@@ -394,6 +396,11 @@ async function checkEntryForecast(forecastId,button,status){
         " · котировка "+Math.round(data.quoteAgeMs)+" мс. Это не гарантия исполнения: перед нажатием ордера перепроверь цену на бирже.";
       button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
       button.disabled=false;
+      window.setTimeout(()=>{
+        if(status.dataset.checkRun!==checkRun)return;
+        status.className="entry-check-result warn";
+        status.textContent="ПРОВЕРКА УСТАРЕЛА · котировка больше не подтверждает вход. Нажми «ПОВТОРИТЬ ПРОВЕРКУ» непосредственно перед решением.";
+      },1000);
       return;
     }
     const reason=String(data.reason||data.error||"ENTRY_CHECK_UNAVAILABLE");
