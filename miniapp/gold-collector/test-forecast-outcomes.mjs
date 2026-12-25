@@ -10,9 +10,8 @@ let result=evaluateForecastOutcome(base,[
 assert.equal(result.status,"TP_HIT");
 assert.equal(result.outcomePrice,105);
 result=evaluateForecastOutcome(base,[
- candle(600000,102,103,100.5,101),
- candle(660000,101,102,96.8,98)
-],720000);
+ candle(600000,102,103,96.8,98)
+],660000);
 assert.equal(result.status,"AMBIGUOUS","entry and SL inside same candle cannot be sequenced");
 result=evaluateForecastOutcome(base,[
  candle(600000,102,103,101.2,102),
