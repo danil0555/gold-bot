@@ -1149,3 +1149,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - VWAP refinement: require depth-derived average entry price to remain within the forecast entry band; recalculate gross TP/SL reward and risk at VWAP. Add rejection if deeper book consumption pushes VWAP outside the band or invalidates TP/SL geometry. Gross R/R is informational only, not a net-edge pass.
 
 - Hardened pure net-edge helper: recompute gross reward/risk from actual selected entry (VWAP supported), verify direction and TP/SL geometry, bind snapshot to forecast expiry, and reject stale quote/event timestamps. Added regression tests. Exact-head Collector/Mini App CI pending for commit f5ffb3ad4afbd6544d49e95c79c081f7abad3932.
+
+
+## 2026-12-26 — historical depth data requirement
+
+- Audited current GOLD research schema: `gold_quotes` contains best Bid/Ask and top-level quantities only, not historical order-book levels. Therefore historical exit-side VWAP/slippage cannot currently be calibrated.
+- Added `miniapp/gold-collector/DEPTH_HISTORY_PROPOSAL.md`: append-only validated top-20 snapshots, exchange/capture timestamps, run lineage, point-in-time replay constraints, storage estimate and test checklist.
+- Design only. Do not create/apply a migration, add collector endpoint traffic, change Cron or deploy without separate explicit approval.
+- Continue using `НЕ ВХОДИТЬ` until exit-side slippage and full net costs are validated.
