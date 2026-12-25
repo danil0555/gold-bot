@@ -128,5 +128,5 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
   const bundle = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  process.stdout.write(JSON.stringify(assessGoldRegimeReadiness(bundle), null, 2) + "\\n");
+  process.stdout.write(JSON.stringify(assessGoldRegimeReadiness(bundle), null, 2) + "\n");
 }
