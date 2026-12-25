@@ -154,7 +154,7 @@ export async function deliverTelegramOutbox(db, token, now = Date.now(), limit =
       stop_loss: Number(row.stop_loss)
     };
     let validation = validationCache.get(String(row.forecast_id));
-    if (!validation) {
+    if (!validation || Date.now() - Number(validation.validatedAt) > 1_500) {
       try { validation = await validate(forecast, Date.now()); }
       catch { validation = { ok: false, retryable: true, reason: "VALIDATOR_ERROR" }; }
       validationCache.set(String(row.forecast_id), validation);
