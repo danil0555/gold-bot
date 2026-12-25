@@ -197,3 +197,5 @@ jobs:
 # 2026-12-25: post-provenance-deployment audit; only SELECT statements, no writes.
 
 # Read-only observation checkpoint after provenance deployment; no D1 mutations.
+
+# 2026-12-25: next post-deploy observation; verify capture lineage, cooldown state and collector continuity with SELECT-only queries.
