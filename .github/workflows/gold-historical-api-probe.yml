@@ -1,4 +1,4 @@
-name: GOLD historical API probe (read-only)
+name: GOLD historical API probe and strategy replay (read-only)
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - research/telegram-mini-app
     paths:
       - miniapp/gold-collector/research/probe-bingx-historical.mjs
+      - miniapp/gold-collector/research/replay-historical-strategies.mjs
       - .github/workflows/gold-historical-api-probe.yml
   workflow_dispatch:
 
@@ -17,9 +18,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  probe:
+  probe-and-replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout research branch
         uses: actions/checkout@v4
@@ -31,10 +32,19 @@ jobs:
           node-version: 22
       - name: Probe public BingX historical candles (bounded, serial, read-only)
         run: node miniapp/gold-collector/research/probe-bingx-historical.mjs
-      - name: Upload probe report
+      - name: Replay incumbent and challenger strategies
+        run: node miniapp/gold-collector/research/replay-historical-strategies.mjs artifacts/gold-historical-api-probe/history.json artifacts/gold-historical-replay
+      - name: Upload historical candle data
         uses: actions/upload-artifact@v4
         with:
           name: gold-bingx-historical-history
           path: artifacts/gold-historical-api-probe/history.json
           if-no-files-found: error
           retention-days: 7
+      - name: Upload exploratory strategy replay
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-historical-strategy-replay
+          path: artifacts/gold-historical-replay/
+          if-no-files-found: error
+          retention-days: 14
