@@ -225,3 +225,18 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Every D1 inspection query reported `rows_written=0` and `changed_db=false`. A preliminary npx package-install attempt emitted a cancellation message, but the runner's existing Wrangler 4.177.0 was available and all audit steps completed successfully; no impact on the audit result.
 - Decision: recent collection is stable over the latest 19-minute interval, but this is not yet a multi-day continuity guarantee or strategy-performance evidence. Continue passive data accumulation and use the next read-only checkpoint to quantify contiguous M1/M5 coverage and quote freshness. Do not increase request cadence, tune thresholds, run a profitability replay, or enable Paper Engine/real orders.
 - No migration, D1 mutation, Worker/Cron deployment, Pages publication, FadeHost/main change, secret change, or PR merge occurred in this checkpoint.
+
+
+
+
+### 2026-12-25 — provenance audit #51786083952 (read-only)
+
+- GitHub Actions run [#51786083952](https://github.com/danil0555/gold-bot/actions/runs/51786083952) completed SUCCESS. Worker health reports `scheduled-read-only-forecast`, `paper_engine_enabled=false`, Telegram delivery configured; Forecast API returned the expected symbol/schema. Telegram `getMe` identity matched `@ZolotoAnalitiiikBot`.
+- Since Worker version `ae7b64b3-9486-40f3-8d3a-694ea3910149`: 879 collection runs, 864 success and 15 errors. All 15 errors in that deployment window are BingX `100410`. The latest 19-cycle checkpoint was 19/19 successful.
+- Inventory: 2,830 collection runs; 2,118 M1 candles; 454 M5 candles; 1,701 quote snapshots; 174 forecasts (155 SIGNAL). These are collection/forecast counts, not strategy returns.
+- Provenance: 19 capture manifests and 19 mapped rows for each dataset (`candlesM1`, `candlesM5`, `quotes`, `contractSpecs`); 19 append-only historical contract-spec snapshots. Remote foreign-key check is clean.
+- Cooldown evidence: error history now contains `bingx_endpoint_cooldown` (34 records) and persisted-cooldown skips (multiple groups of five), showing the deployed cooldown path has been exercised during the deployment window. No cooldown is currently active. This confirms activation/skip behavior was recorded, not that every rate-limit scenario is solved.
+- Telegram state: one enabled subscription and 149 outbox rows; the aggregate field is not proof of end-user receipt. Do not infer receipt from queue state.
+- Every inspected D1 audit query reported `rows_written=0` and `changed_db=false`; FK check returned no violations. No D1 mutation was performed by this audit.
+- A non-fatal Wrangler setup probe emitted an `npx canceled due to missing packages` message; subsequent steps found existing Wrangler 4.177.0, all audit steps completed, and the overall run passed. No credential values were printed.
+- Decision: continue passive accumulation. Next read-only checkpoint should measure contiguous post-deploy M1/M5 spans, quote freshness/gaps and capture-to-decision timing; then export a bounded fixture and assess whether it supports a *technical signal diagnostic*. Do not claim profitability or execution replay until historical as-of contract metadata, quote timing, fees/slippage and fill assumptions are defensible. Keep cadence/thresholds unchanged; Paper Engine and real orders remain disabled. No Worker/Pages deploy, migration, FadeHost/main edit, secret change or PR merge in this checkpoint.
