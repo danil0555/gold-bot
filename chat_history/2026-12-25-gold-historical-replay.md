@@ -24,25 +24,14 @@ Strategies A-H: A incumbent EMA/ATR score; B M5 trend + M1 relative volume/ATR g
 - Illustrative 10 bps round-trip fee sensitivity only; no invented slippage, no full net costs.
 - Replay report records current `paper-cycle.js` SHA-256; production incumbent file is not changed.
 
-## Preliminary local results (before CI reproduction)
-| Strategy | N | Gross mean bps | PF | Mean less illustrative 10 bps |
-|---|---:|---:|---:|---:|
-| A | 1755 | +0.0385 | 1.031 | -9.9615 |
-| B | 797 | +0.1963 | 1.164 | -9.8037 |
-| C | 3 | +0.0780 | 1.081 | -9.9220 |
-| D | 440 | +0.0887 | 1.067 | -9.9113 |
-| E | 62 | -0.1647 | 0.908 | -10.1647 |
-| F | 116 | +0.4846 | 1.362 | -9.5154 |
-| G | 689 | -0.0319 | 0.969 | -10.0319 |
-| H | 586 | +0.0456 | 1.034 | -9.9544 |
-
-F train/validation gross means +0.7767/+0.4079 bps, but untouched test -0.2153 bps (23 candidates); fails robustness. No strategy clears fee sensitivity. These are exploratory OHLCV proxy diagnostics, not realized PnL or evidence of executable edge.
+## Replay parity correction
+The initial local result table was based on a simple rolling ATR average and did not match the incumbent's Wilder ATR smoothing. It is superseded and must not be used. The runner was corrected to use Wilder ATR recursion and the workflow is being rerun; report corrected metrics only after inspecting that artifact.
 
 ## Commits
 - `6b717337934eeac44b3bbe98f9d7e1105009ce84` — replay runner.
 - `00f1d664b64c0410d590081cd4a90d8f4e9e46ed` — workflow runs probe + replay.
 - `37c992d64903233f049f6754737cec0f58442724` — methodology updated.
-- Replay CI run: #51827634789, still running at time of this log.
+- Replay CI run #51827634789 succeeded on the first implementation. A follow-up correction changed ATR to match the incumbent's Wilder smoothing; corrected replay run #51827775128 is in progress.
 
 ## Next
 1. Verify workflow #51827634789 completes, inspect replay artifact and compare its metrics with local run.
