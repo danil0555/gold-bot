@@ -770,3 +770,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - CI regression fixed: ordinary non-100410 collection failures use the original single-statement D1 `run()`; only 100410 failure + cooldown uses atomic `batch()`. Fixed the cooldown-skip test double and isolated downstream callbacks.
 - Collector Validation #51778314906 SUCCESS on `9304ccf4537d6c8ccb923e74a7f76da97a5d8da9`; all source, schema and workflow safety stages passed. Static Preview #51778314956 SUCCESS (artifact only); Worker deploy and Pages publication skipped.
 - No remote D1 migration/write, Worker/Cron deploy or Pages publish. The later workflow-comment-only commit's exact-head validation run was queued; code/test tree already passed.
+
+
+- Added explicit parsing for server message delays such as `retry after 420 seconds`; deterministic test confirms it overrides the default 300 seconds. Collector Validation #51778448917 SUCCESS on latest implementation head `feea48e5f4ce1bb795b714fd5feaee98b8122b13`. Static Preview #51778448902 SUCCESS (artifact only). Worker deploy and Pages publication skipped.
+- Current code is validated on the research branch only. D1 migration 0005 and Worker deployment still require separate fresh approval; no remote writes or deployment occurred.
