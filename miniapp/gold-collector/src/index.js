@@ -375,15 +375,19 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
     if (env.GOLD_RESEARCH_DB) {
       try {
         const errorText = String(error?.message || "unknown").slice(0, 200);
-        const statements = [env.GOLD_RESEARCH_DB.prepare(
+        const failureStatement = env.GOLD_RESEARCH_DB.prepare(
           "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(runId, started, Date.now(), "error", 0, 0, errorText)];
+        ).bind(runId, started, Date.now(), "error", 0, 0, errorText);
         const cooldown = parseBingxCooldown(error);
-        if (cooldown) statements.push(env.GOLD_RESEARCH_DB.prepare(
-          "INSERT INTO gold_endpoint_cooldowns (endpoint, blocked_until, error_code, retry_after_seconds, message, updated_at) VALUES (?, ?, '100410', ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET blocked_until = MAX(gold_endpoint_cooldowns.blocked_until, excluded.blocked_until), error_code = excluded.error_code, retry_after_seconds = excluded.retry_after_seconds, message = excluded.message, updated_at = excluded.updated_at"
-        ).bind(cooldown.endpoint, cooldown.blockedUntil, cooldown.retryAfterSeconds,
-          cooldown.message, Date.now()));
-        await env.GOLD_RESEARCH_DB.batch(statements);
+        if (cooldown) {
+          const cooldownStatement = env.GOLD_RESEARCH_DB.prepare(
+            "INSERT INTO gold_endpoint_cooldowns (endpoint, blocked_until, error_code, retry_after_seconds, message, updated_at) VALUES (?, ?, '100410', ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET blocked_until = MAX(gold_endpoint_cooldowns.blocked_until, excluded.blocked_until), error_code = excluded.error_code, retry_after_seconds = excluded.retry_after_seconds, message = excluded.message, updated_at = excluded.updated_at"
+          ).bind(cooldown.endpoint, cooldown.blockedUntil, cooldown.retryAfterSeconds,
+            cooldown.message, Date.now());
+          await env.GOLD_RESEARCH_DB.batch([failureStatement, cooldownStatement]);
+        } else {
+          await failureStatement.run();
+        }
       } catch (logError) {
         console.error("gold_collection_error_log_failed", String(logError?.message || "unknown").slice(0, 200));
       }
