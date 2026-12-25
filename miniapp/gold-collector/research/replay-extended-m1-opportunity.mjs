@@ -62,6 +62,7 @@ function emptyEpisodeSummary() {
     detectedLate: 0, missed: 0, earlyRecall: null, anyDetectionRate: null,
     candidateFamiliesOnEarly: {}, candidateFamiliesAtCrossing: {}, candidateFamiliesLate: {},
     firstCandidateFamiliesOnEarly: {}, firstCandidateFamiliesAtCrossing: {}, firstCandidateFamiliesLate: {},
+    exclusiveFirstCandidateFamiliesOnEarly: {}, exclusiveFirstCandidateFamiliesAtCrossing: {}, exclusiveFirstCandidateFamiliesLate: {},
     coFirstFamilyTies: { early: 0, atCrossing: 0, late: 0 }
   };
 }
@@ -115,21 +116,27 @@ function summarizeEpisodes(candles, events, side, monthlyBuckets) {
     }
     const addFamilies = (target, values) => { for (const family of values) target[family] = (target[family] ?? 0) + 1; };
     const record = target => {
+      const addExclusive = (destination, values) => {
+        if (values.size === 1) addFamilies(destination, values);
+      };
       target.episodes++;
       if (early) {
         target.detectedBeforeCrossing++;
         addFamilies(target.candidateFamiliesOnEarly, familyEarly);
         addFamilies(target.firstCandidateFamiliesOnEarly, firstEarlyFamilies);
+        addExclusive(target.exclusiveFirstCandidateFamiliesOnEarly, firstEarlyFamilies);
         if (firstEarlyFamilies.size > 1) target.coFirstFamilyTies.early++;
       } else if (at) {
         target.atCrossingAmbiguous++;
         addFamilies(target.candidateFamiliesAtCrossing, familyAt);
         addFamilies(target.firstCandidateFamiliesAtCrossing, firstAtFamilies);
+        addExclusive(target.exclusiveFirstCandidateFamiliesAtCrossing, firstAtFamilies);
         if (firstAtFamilies.size > 1) target.coFirstFamilyTies.atCrossing++;
       } else if (late) {
         target.detectedLate++;
         addFamilies(target.candidateFamiliesLate, familyLate);
         addFamilies(target.firstCandidateFamiliesLate, firstLateFamilies);
+        addExclusive(target.exclusiveFirstCandidateFamiliesLate, firstLateFamilies);
         if (firstLateFamilies.size > 1) target.coFirstFamilyTies.late++;
       } else target.missed++;
     };
@@ -246,7 +253,8 @@ export function replayExtendedHistory(artifact) {
       for (const key of ["episodes", "detectedBeforeCrossing", "atCrossingAmbiguous", "detectedLate", "missed"]) total[key] += current[key];
       for (const key of [
         "candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate",
-        "firstCandidateFamiliesOnEarly", "firstCandidateFamiliesAtCrossing", "firstCandidateFamiliesLate"
+        "firstCandidateFamiliesOnEarly", "firstCandidateFamiliesAtCrossing", "firstCandidateFamiliesLate",
+        "exclusiveFirstCandidateFamiliesOnEarly", "exclusiveFirstCandidateFamiliesAtCrossing", "exclusiveFirstCandidateFamiliesLate"
       ]) {
         for (const [family, count] of Object.entries(current[key])) total[key][family] = (total[key][family] ?? 0) + count;
       }
