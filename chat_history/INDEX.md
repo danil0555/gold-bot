@@ -455,3 +455,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - Timestamp caveat refinement: forecast `created_at` is the five-minute slot boundary, not necessarily actual evaluation time. Quote receipt ~47.5s later is consistent with the forecast running after collection; it must not be backdated to the slot boundary. Full source review and replay handling rule are recorded in the replay audit.
+
+
+
+- Updated `miniapp/gold-collector/README.md` to reflect the actually deployed Worker, applied migrations 0001–0005, read-only forecast mode, persistent cooldown, provenance limitations and disabled Paper Engine. Static Preview #51786905991 SUCCESS; Worker deploy and Pages publication skipped. README commit `d1005297`.
