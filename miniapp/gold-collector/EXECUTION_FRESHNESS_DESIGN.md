@@ -285,3 +285,16 @@ This is the first manual revalidation MVP, not yet a full net-edge calculator: u
 - Added regression coverage for invalid notional (no upstream calls), successful quantity/VWAP calculation remaining NO_ENTRY, missing fee metadata, missing contract sizing metadata, missing price precision, and insufficient visible depth. The Mini App now explains incomplete contract metadata in Russian.
 - Exact-head Collector Validation and Mini App Validation must pass before these changes are treated as verified. This is still research-branch code: no Worker deploy, Pages publish, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge.
 - Remaining execution-safety blockers: exit-side slippage stress model, account-specific fee verification (or conservative explicitly labelled public fee fallback), fresh premiumIndex/funding coverage, net-edge policy integration, and latency/replay testing. Until all are covered, user-facing decision remains НЕ ВХОДИТЬ.
+
+
+## 2026-12-26 — live premiumIndex / funding-window gate (research branch)
+
+- The user-side and pre-send read-only validation now fetches BingX USDT-M `premiumIndex` for the exact contract `NCCOGOLD2USD-USDT`.
+- It validates symbol, mark price, latest published funding rate, next funding timestamp, funding interval (1/2/4/8 hours), update timestamp and a 60-second freshness bound. Freshness is rechecked at the final validation timestamp, not only when the response arrives.
+- The latest `lastFundingRate` is explicitly treated as the latest updated rate, not a guaranteed estimate of the next settlement. The API's `nextFundingTime` is treated as a settlement timestamp.
+- If settlement may occur before forecast expiry plus a five-minute safety buffer, the validation returns `FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW` and suppresses the pre-send alert as well as the manual-entry check. Missing, stale or malformed funding data fails closed.
+- The Mini App explains the block and displays the latest rate and time remaining while explicitly labelling that rate as non-predictive.
+- This is not a full funding-cost calculation: if the user holds beyond the defined signal horizon/buffer, a later settlement may still apply. The model therefore never treats this check as proof that funding is irrelevant. It remains `НЕ ВХОДИТЬ` until exit slippage and full cost coverage are validated.
+- Added regression fixtures for fresh funding, stale update time, LONG/SHORT payment direction, settlement within the hold window, and suppression of a pre-send alert.
+- Exact-head Collector Validation and Mini App Validation for commit `82f0073f87eb3d95af299d835e63997e597fedd0` are running; do not mark them passed until completed.
+- No production Worker deploy, Pages publish, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge.
