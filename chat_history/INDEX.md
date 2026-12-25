@@ -20,6 +20,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-25 — GOLD forecast timestamp provenance audit](2026-12-25-forecast-time-provenance.md): audited SELECT-only D1 export #51734605723; all 92 forecasts referenced valid M1/M5/quote rows but source quote timestamps were 46.505–47.705s later than stored created_at. PR #340 corrects evaluation timestamps while preserving slot-keyed IDs and explicit decisionBoundaryAt; exact-head collector/API/browser/static checks passed; Cloudflare Workers Builds failed, so PR #340 remains Draft/unmerged. Full history retains M1/M5 gaps and no capture-lineage or historical contract-spec dataset. See [task record](../planned_tasks/forecast-timestamp-provenance-2026-12-25.md).
+
+
 - [2026-12-24 — dedicated D1 migration token](2026-12-24-d1-token-separation.md): deploy workflow now separates D1 migration authority (`CLOUDFLARE_D1_API_TOKEN`) from the existing Worker deploy token; commit `07e5d2c6`. Awaiting the user's dedicated D1-only token and protected GitHub Environment secret; no migration or Worker/Cron deployment occurred.
 
 - [2026-12-24 — replay cost sensitivity and GOLD margin checkpoint](2026-12-23-gold-scalper-autonomous-development.md): PR #326 adds six deterministic cost scenarios; PR #327 records official GOLD-specific MMR update/formula while numeric current tiers remain unverified. Exact-head checks passed; post-merge browser run was still in progress at checkpoint.
