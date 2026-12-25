@@ -263,3 +263,14 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 ## Kline tracker invariant tests added
 - Commit `31f7c6371c01f84998aaa8c2173aaedfa4e7da4f` adds regression cases asserting that a same-minute update with a lower high, higher low, decreasing cumulative volume, or changed open is rejected as `NON_MONOTONIC_ACTIVE_CANDLE`, and that a rejected update does not mutate tracker state.
 - These tests document the current integrity policy; they do not prove whether BingX's seven rejected live updates were valid revisions or stale/out-of-order frames. The new capture artifact remains necessary.
+
+
+## Third exact-GOLD WebSocket flow capture — run #51846810924
+- Completed successfully at 2026-12-25T21:26:26Z; artifact #17874080210, ZIP 293,585 bytes, SHA-256 `dd7b803e20443b108e682e0354fc55b83b3aed8c0b927ce37c7bae378b55dbf4`. Artifact retained through 2027-01-01 per GitHub metadata.
+- Actual capture duration 1,802,161 ms (~30m); normal WebSocket close 1000, no socket error, 360 Ping/Pong pairs.
+- 9,123 unique trades; zero duplicate trade IDs and zero out-of-order trade arrivals. 3,199 bookTicker frames; 849 sampled depth snapshots; 30 finalized M1 candles; zero kline gaps.
+- Channels: trade 4,602 frames (receive interval p50/p95/p99 399/575/719ms); kline_1m 4,322 (406/546/630ms); bookTicker 3,199 (501/1,174/1,494ms); depth20@500ms 3,601 (500/501/504ms). These are client receive intervals, not matching-engine freshness.
+- Exactly one kline rejection, `NON_MONOTONIC_ACTIVE_CANDLE`: same openTime 1798233600000, same OHLC except close moved 3646.96 -> 3646.97, while cumulative volume decreased 375.6796 -> 375.678. The bounded diagnostic preserved both snapshots. This is consistent with a corrected/revised cumulative volume or stale/inconsistent update; the evidence does not establish which. No proof of a price/OHLC corruption. The tracker correctly failed closed under its monotonic-volume invariant.
+- This is fewer rejected updates than the previous capture's seven, but captures occurred at different times and market conditions; do not infer a code fix or stable rejection rate.
+- Flow analysis: 81 overlapping anchors at 15s spacing, only 30m duration. This capture's trade-price range was only ~0.0274 bps; median absolute forward 5m endpoint move was ~0.0274 bps. Correlations of 1m/3m/5m aggressor imbalance with signed forward MFE-minus-MAE were approximately -0.077/-0.203/-0.143 (81 overlapping samples). The market barely moved, so this is not a meaningful opportunity-recall or predictive-edge test and cannot be compared directly to earlier sessions' correlation values.
+- No thresholds changed, no feature promoted, no production/Telegram/D1/Pages deployment. LAST_PRICE only; no executable Bid/Ask/fill/cost evidence.
