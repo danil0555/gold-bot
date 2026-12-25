@@ -1554,3 +1554,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - 2026 monthly strict early recall 23.9–43.1%; missed share 37.6–55.9%. No month has a majority strictly early. Candidate rate broadly 9.69–12.96 unique events/hour. Q1 25.4% early / 50.1% missed; Q2 28.2% /52.5%; Q3 35.7% /44.3%; Q4 through Dec25 35.4% /41.5%.
 - Recent 7d 45.99% early remains unusually strong vs full-year and every complete 2026 month. No month-specific threshold tuning.
 - Next: first-family attribution for early detections, then longer time-aligned trade-flow capture to test leading value. No signal/entry/Telegram integration.
+
+
+## 2026-12-25 — First-family attribution completed
+- Replay #51839030369 SUCCESS; artifact #17869248252 SHA-256 `f1f57258410d6be2a79f0a2a5adfdba55c38839030f2c2fef557f9aa8914c9da`.
+- Of exclusive first-family early detections, FAILED_BREAKOUT_REVERSAL accounts for 41.1% LONG / 38.8% SHORT; RANGE_BREAKOUT 27.6%/29.6%; IMPULSE_EXPANSION 25.6%/26.1%; PRE_BREAKOUT_COMPRESSION only 5.7%/5.5%. Co-first ties occur in ~10% of early episodes.
+- This is descriptive attribution, not prediction or profitability. Keep the four families; don't tune compression thresholds. Next: test failed-breakout/edge-rejection context and independent trade-flow acceleration on a longer time-aligned tape.
