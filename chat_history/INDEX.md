@@ -497,3 +497,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Follow-up: cache-bust GOLD Mini App JS for the pagination polling fix (`gold-forecast-pagination-3`), source commit `0e50f7529867f959d1a807186d50cc814462672e`; publication remains gated.
 
 - Validation complete: Mini App validation #51791310586 and static preview #51791310537 passed on cache-busted source; Chromium, mobile WebKit, syntax, market proxy and security checks passed. Pages publish and Worker deploy remained skipped by approval gates. See [forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
+
+- **2026-12-26 — GOLD Mini App published (Pages-only):** user-approved run #51791606101 SUCCESS; static publish job succeeded, Worker deploy job skipped. Release commit `be3dbf5f7bc1bbea26674b4c6f0031ae1b0ca3f8`. Live URL: https://danil0555.github.io/gold-bot/gold/. Telegram subscription remains disabled pending explicit user opt-in. Full report: [forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
