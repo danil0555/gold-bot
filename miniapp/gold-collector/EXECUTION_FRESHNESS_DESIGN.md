@@ -231,3 +231,34 @@ The extended exact-symbol probe #51806994947 completed SUCCESS on commit `f4ac76
 - Collector validation #51807363270 SUCCESS on commit `b383de39b8f8fcee0f40e9612ef78e79b7449d21`. Mini App validation #51807363365 was still running at checkpoint. Worker deployment skipped by approval gate; no production Pages publication.
 
 Official BingX references: public market API skill (`bookTicker`, depth, premiumIndex, server time and tradingSchedule); TradFi guide (market hours, fees and 4–8h funding behavior).
+
+
+## 2026-12-25 — Telegram send-time freshness gate implemented (research branch)
+
+Added `src/execution-freshness.js` and wired it into the scheduled Telegram outbox path in `src/index.js`.
+
+Before each Telegram message is sent, the Worker now:
+1. Confirms the forecast is still a non-expired `SIGNAL` and reads the existing contract-spec row (no migration).
+2. Reads BingX Trading Schedule and requires `marketStatus=open` plus a current `REGULAR` session.
+3. Measures exchange server-clock offset and round-trip time.
+4. Fetches the exact GOLD public `bookTicker`, waits 1.2s to respect per-IP endpoint limits, then fetches depth.
+5. Corrects exchange timestamps into the Worker clock domain and requires quote and depth event age/receipt age <=2s, quote/depth receipt skew <=1.5s, matching best Bid/Ask, acceptable spread, and executable LONG Ask / SHORT Bid inside the forecast entry band.
+6. Sends only after the check passes. The message includes the Bid/Ask, spread and quote age and warns that Telegram transit can still make it stale; user-side revalidation remains mandatory.
+
+Fail-closed outbox behavior:
+- Permanent no-entry reasons (expired, market not in regular session, price outside entry band, stale/mismatched depth, wide spread, stale contract specs) mark the row DEAD and do not send.
+- Transient BingX transport/rate-limit failures mark RETRY; every retry re-runs the complete validation.
+- If the validator is not wired, the row is marked DEAD rather than silently sending an unchecked alert.
+- Successful validation is refreshed if a cached snapshot is older than 1.5s before another recipient is processed.
+
+Implementation commits include `bb9ffb63b81f8c7b5bdc2cf2a3fee417d0500377` (validator), `9618f6594b3fdc330c8386d3c9282abde0351861` (outbox gate), `73bb6c34884e0e1f47d0f11843ef8af8035df80d` (Worker wiring), `99d374231374524dacb736515f7b68eea33b61c4` (exchange event-time freshness), `08d5c6ae5358a55856b9f623f8201cce6418c595` (regular-session requirement), and `6ee3ea9c1e762f67e6c560bdf1befbe0e76eefe0` (transient retry handling). Regression tests cover quote/depth age, event-time staleness, market session, outbox suppression, retry, and fail-closed missing validator.
+
+Exact-head Collector Validation #51808840888 SUCCESS on `055c5be0d6bafaea365a5086eb93f8f06462868f`. Static read-only preview #51808840894 SUCCESS. Mini App prototype validation #51808840938 was still running browser dependency/browser checks at checkpoint. Worker deployment #51808840906 SKIPPED by approval gate; production Mini App publication #51808840990 SKIPPED. No D1 migration or production runtime change.
+
+### Still required before the feature is usable end-to-end
+
+- Add the user-side Mini App `ПРОВЕРИТЬ ВХОД` flow, linked to a forecast ID, with a notional/quantity input and the same fresh quote/depth/net-edge/funding checks at the moment the user is ready to enter.
+- Show explicit `НЕ ВХОДИТЬ` reasons and automatically expire the validation after the short freshness window.
+- Replay and measure real Telegram send-to-open latency on iPhone/Telegram; server-side validation cannot control Telegram transit or exchange execution.
+- Re-audit Telegram subscription state before enabling delivery. The last known D1 audit showed zero enabled GOLD subscriptions; this was not changed in this work.
+- Only after Mini App tests and the end-to-end checks pass, request separate approval for Worker deployment and Pages publication.
