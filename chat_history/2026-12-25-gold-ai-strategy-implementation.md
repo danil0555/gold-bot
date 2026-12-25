@@ -58,3 +58,10 @@ Exact-head workflow runs for the new dataset-contract commits were not yet visib
 ## Safety and scope
 
 No D1 reads or writes were performed in this continuation. No migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main changes, secret changes, Telegram subscription changes or PR merge. Paper Engine remains disabled and real trading remains disabled.
+
+## CI checkpoint
+
+- GOLD Collector validation [#51799426742](https://github.com/danil0555/gold-bot/actions/runs/51799426742) completed SUCCESS on the exact branch head after the new contract/test and workflow integration. The collector test step includes the new offline ML contract regression.
+- Static preview [#51799426731](https://github.com/danil0555/gold-bot/actions/runs/51799426731) completed SUCCESS: static artifact build and live read-only GOLD contract/fresh M1 checks passed; publish step was SKIPPED.
+- Mini App prototype validation [#51799421042](https://github.com/danil0555/gold-bot/actions/runs/51799421042) was still IN_PROGRESS while installing Chromium/WebKit. Its test job includes the new contract test. Final conclusion not yet claimed.
+- Worker deploy [#51799426708](https://github.com/danil0555/gold-bot/actions/runs/51799426708) was SKIPPED by its separate approval gate. Pages publication was SKIPPED. No production deployment.
