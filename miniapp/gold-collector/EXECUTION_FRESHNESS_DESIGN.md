@@ -194,3 +194,23 @@ Added `validateManualEntryNetEdge()` to `manual-entry-freshness.mjs` as a second
 Regression tests cover complete cost inputs, stale cost model, missing costs, inconsistent funding coverage, uneconomic negative net reward, and missing net-edge policy. Collector Validation #51805442275 SUCCESS on commit `cce2f52b9b79a7e1d5b3e5fbd21b1cb944127061`, including `Manual-entry freshness tests passed.` This remains research-only: no actual account-specific fee schedule or verified slippage/funding estimate has been connected, and the gate is not wired to Worker, Telegram or Mini App.
 
 No production Worker/DO/Pages wiring, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
+
+
+## 2026-12-25 — reconnect + REST/depth cross-check and depth VWAP helper
+
+The three-session read-only probe #51805910818 completed SUCCESS on commit `6d544ba259a0bddcfdc970ed1de35f2aab2625ba`.
+
+- Three separate WebSocket connections and three subscription acknowledgements succeeded.
+- 117 valid bookTicker messages, zero malformed messages, zero stream errors, 9/9 Ping/Pong responses, zero duplicate/out-of-order `data.T` timestamps.
+- This particular 60-second sample had no Bid/Ask changes (one unique top-of-book state); that is not by itself proof of a frozen feed because the independent REST checks immediately afterwards corroborated the same top price and showed fresh server timestamps.
+- Receive interval p50/p95/p99: 420 / 1,001 / 1,035 ms. Local receive minus `data.T` p50/p95/p99: 119 / 150 / 158 ms. Treat these as measurements from a GitHub runner, not an end-to-end phone/Telegram guarantee or proof of underlying matching-engine age.
+- Contract endpoint returned `status=1`, `apiStateOpen=true`, `apiStateClose=true`, `brokerState=false`; the official BingX broker notice defines `brokerState=false` as permitted (true means prohibited for broker users). Trading Schedule returned `marketStatus=open`, current session `REGULAR`.
+- Contract data returned `size=0.0001`, `takerFeeRate=0.0005` (0.05%), `makerFeeRate=0.0002` (0.02%), `tradeMinQuantity=0.0006`, `tradeMinUSDT=2`.
+- REST bookTicker returned Bid 3645.08 / Ask 3645.09, server timestamp age 190 ms at read, exactly matching the final WebSocket quote. REST depth snapshot age was 132 ms and top bid/ask prices matched bookTicker. This confirms a fresh, internally consistent REST snapshot at that instant.
+- The first REST parser missed the nested `data.book_ticker` response; corrected it in follow-up code. A later probe re-runs the parser and adds premiumIndex/funding context.
+
+### Depth execution estimate
+
+Added `estimateDepthExecution()` as a pure helper. It consumes an explicit requested quantity in the same unit as the order-book depth levels, computes market-order VWAP and slippage for LONG (asks) / SHORT (bids), and fails closed on stale, malformed, unsorted or insufficient depth. It intentionally does **not** convert a USDT notional into contract quantity: the exact TradFi GOLD quantity-unit conversion must be verified before that calculation is used. Tests cover both sides, stale depth, insufficient depth and ordering errors.
+
+Collector validation #51806230211 SUCCESS on commit `e7cfc33418a704013436a869d5a17e4105d51fa2`; Mini App validation #51806230126 SUCCESS; static preview #51806230106 SUCCESS. A newer probe/validation batch was queued after adding premiumIndex data capture. No production Worker deployment, D1 migration, Pages publication, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge.
