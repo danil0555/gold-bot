@@ -410,3 +410,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - 2026-12-25 remote D1 read-only baseline audit #51759706168 succeeded: only migration 0005 is pending; remote provenance tables are absent as expected; 650/665 collection cycles since deployment succeeded; all inspected queries report zero rows written. Full findings and limitations: `2026-12-25-replay-readiness-audit.md`. No remote migration or deploy.
+
+
+- 2026-12-25 remote D1 parent-key compatibility audit #51765025900 passed: live DDL parent PKs match 0005 references; existing `pragma_foreign_key_check` is empty; migration 0005 remains pending. Detailed evidence in `2026-12-25-replay-readiness-audit.md`. A separate post-deploy failure-attribution query is being added. No remote writes/deploys.
