@@ -81,7 +81,7 @@ function renderForecastStream(){
           checkStatus.classList.add("bad");
         }else{
           checkButton.textContent="ПРОВЕРИТЬ ВХОД";
-          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,row,checkButton,checkStatus));
+          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,checkButton,checkStatus));
         }
         right.append(checkButton,checkStatus);
       }
@@ -368,17 +368,20 @@ function formatGoldPrice(value){
   const n=Number(value);
   return Number.isFinite(n)?n.toFixed(2):"—";
 }
-async function checkEntryForecast(forecastId,row,button,status){
+async function checkEntryForecast(forecastId,button,status){
   button.disabled=true;
   button.textContent="ПРОВЕРЯЕМ…";
   status.className="entry-check-result warn";
   status.textContent="Запрашиваем свежие Bid/Ask и стакан BingX. Это займёт несколько секунд.";
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),9000);
   try{
     const response=await fetch(PAPER_API+"/api/entry-check",{
       method:"POST",
       headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({forecastId}),
-      cache:"no-store"
+      cache:"no-store",
+      signal:controller.signal
     });
     const data=await response.json().catch(()=>({}));
     if(!response.ok&&!data.reason)throw new Error(data.error||"HTTP_"+response.status);
@@ -401,9 +404,11 @@ async function checkEntryForecast(forecastId,row,button,status){
     button.disabled=!data.retryable;
   }catch(error){
     status.className="entry-check-result bad";
-    status.textContent="НЕ ВХОДИТЬ · Проверка недоступна: "+error.message;
+    status.textContent="НЕ ВХОДИТЬ · Проверка недоступна: "+(error.name==="AbortError"?"истекло время ожидания.":error.message);
     button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
     button.disabled=false;
+  }finally{
+    clearTimeout(timeout);
   }
 }
 async function loadServerForecasts(append=false){
