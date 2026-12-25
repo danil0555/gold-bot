@@ -244,9 +244,13 @@ export function replayExtendedHistory(artifact) {
       const current = summarizeEpisodes(candles, events.filter(e => e.side === side), side, monthlyBuckets);
       const total = episodeTotals[side];
       for (const key of ["episodes", "detectedBeforeCrossing", "atCrossingAmbiguous", "detectedLate", "missed"]) total[key] += current[key];
-      for (const key of ["candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate"]) {
+      for (const key of [
+        "candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate",
+        "firstCandidateFamiliesOnEarly", "firstCandidateFamiliesAtCrossing", "firstCandidateFamiliesLate"
+      ]) {
         for (const [family, count] of Object.entries(current[key])) total[key][family] = (total[key][family] ?? 0) + count;
       }
+      for (const key of ["early", "atCrossing", "late"]) total.coFirstFamilyTies[key] += current.coFirstFamilyTies[key];
     }
     segmentStats.push({ candles: candles.length, oldestOpenTime: candles[0].open_time, newestOpenTime: candles.at(-1).open_time });
   }
