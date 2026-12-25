@@ -737,3 +737,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Source review: five sequential public requests per successful cycle, once per minute each; no retries. Current published contracts endpoint limit is 1/10s IP, so current single-collector cadence is below that quota in isolation.
 - Official materials use both rate-limit and invalid-request language for 100410. Existing historic errors lack endpoint/msg/header and cannot distinguish shared IP traffic, endpoint-specific quotas, or invalid-request triggers.
 - Do not change Cron, add retries/cooldown persistence, or reduce required datasets until diagnostics identify the exact endpoint and response message. Research-only; no D1 or production action.
+
+
+## 2026-12-25 — separate provenance migration and Worker rollout
+
+- Split the previously coupled workflow into two independent approval gates: D1 migration only, and Worker deployment only.
+- The migration-only Wrangler config discovers exactly `migrations/0005_capture_provenance.sql`; it cannot sweep future migration files into this rollout.
+- Worker deployment no longer runs migrations. It first fails closed unless all four provenance tables exist and remote foreign-key integrity is clean.
+- Exact-head Collector Validation must be checked before calling this CI-passed. No migration, Worker/Cron deploy, Pages publish, or D1 write has occurred.
+- The current `research/telegram-mini-app` collector still has no persistent 100410 cooldown; endpoint-aware error diagnostics are present. Do not infer the old cooldown implementation from a different historical branch. Do not add retries or alter Cron without endpoint-specific evidence.
+- Next: verify CI for the exact branch head; then leave both production gates closed pending separate explicit approval.
