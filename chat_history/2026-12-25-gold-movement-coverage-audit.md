@@ -169,3 +169,11 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Mini App read-only API #51837290408 SUCCESS on the same head. Static preview build #51837290484 SUCCESS; publish job SKIPPED. No Pages publish.
 - Mini App browser validation #51837290397 remained IN_PROGRESS at checkpoint; a newer docs-head browser run #51837395854 also started and was IN_PROGRESS.
 - Extended M1 run #51836199617 remains IN_PROGRESS with no artifact. The long scan's result and actual data coverage remain unknown.
+
+
+## Research-only trade-flow feature extractor — 2026-12-25
+- Added research-only miniapp/gold-collector/research/trade-flow-features.mjs and deterministic test-trade-flow-features.mjs. It calculates event-time rolling-window buy/sell aggressor quantity, signed delta, imbalance, VWAP, first/last price change, trade count, out-of-order count and duplicate IDs.
+- Uses BingX trade field m: buyerIsMaker. When m=true the buyer is maker, so the aggressing/taker side is SELL; when false, aggressor is BUY. No tuned thresholds, predictions, alerts, entry rules or production integration.
+- Windows are end-time bounded and exclude the start boundary; future trades are excluded. Duplicate IDs are removed, and malformed normalized trades fail closed. Local synthetic tests passed.
+- Collector CI now syntax-checks and tests this feature in commit 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65. Exact-head Collector #51837555066 and browser #51837555070 queued at checkpoint.
+- This is a feature calculator only, not evidence that aggressor imbalance predicts moves. It needs continuous timestamped trade history and independent chronological evaluation before any ranking use.
