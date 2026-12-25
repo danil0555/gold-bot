@@ -115,16 +115,23 @@ async function sendTelegram(token, chatId, message) {
 }
 export async function deliverTelegramOutbox(db, token, now = Date.now(), limit = 20, send = sendTelegram) {
   if (!db || !token) return { attempted: 0, sent: 0, deferred: true };
+
+  // Forecast expiry is authoritative: a delayed/retried push must never outlive
+  // the forecast it refers to. This cleanup uses the existing schema.
+  await db.prepare(
+    "UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'forecast_expired' WHERE status IN ('PENDING', 'RETRY', 'SENDING') AND EXISTS (SELECT 1 FROM gold_forecasts f WHERE f.forecast_id = gold_telegram_outbox.forecast_id AND f.expires_at <= ?)"
+  ).bind(now).run();
+
   const rows = await db.prepare(
-    "SELECT outbox_id, telegram_user_id, chat_id, message_text, attempts FROM gold_telegram_outbox WHERE status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? ORDER BY created_at LIMIT ?"
-  ).bind(now, Math.max(1, Math.min(50, Number(limit) || 20))).all();
+    "SELECT o.outbox_id, o.telegram_user_id, o.chat_id, o.message_text, o.attempts FROM gold_telegram_outbox o JOIN gold_forecasts f ON f.forecast_id = o.forecast_id WHERE o.status IN ('PENDING', 'RETRY', 'SENDING') AND o.next_attempt_at <= ? AND f.expires_at > ? ORDER BY o.created_at LIMIT ?"
+  ).bind(now, now, Math.max(1, Math.min(50, Number(limit) || 20))).all();
   let sent = 0, attempted = 0;
   for (const row of rows?.results ?? []) {
     attempted++;
     const attempts = Number(row.attempts) + 1;
     const claim = await db.prepare(
-      "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? AND EXISTS (SELECT 1 FROM gold_telegram_subscriptions s WHERE s.telegram_user_id = gold_telegram_outbox.telegram_user_id AND s.enabled = 1)"
-    ).bind(attempts, now + 60_000, row.outbox_id, now).run();
+      "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? AND EXISTS (SELECT 1 FROM gold_telegram_subscriptions s WHERE s.telegram_user_id = gold_telegram_outbox.telegram_user_id AND s.enabled = 1) AND EXISTS (SELECT 1 FROM gold_forecasts f WHERE f.forecast_id = gold_telegram_outbox.forecast_id AND f.expires_at > ?)"
+    ).bind(attempts, now + 60_000, row.outbox_id, now, now).run();
     if (!Number(claim?.meta?.changes ?? 0)) continue;
     try {
       await send(token, row.chat_id, row.message_text);
