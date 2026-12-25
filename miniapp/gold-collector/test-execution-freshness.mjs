@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { validateForecastForDelivery } from "./src/execution-freshness.js";
+
+const now = Date.now();
+const forecast = {
+  forecast_id: "gold-" + now,
+  status: "SIGNAL",
+  created_at: now - 1_000,
+  expires_at: now + 30_000,
+  side: "LONG",
+  entry_min: 99,
+  entry_max: 101,
+  take_profit: 104,
+  stop_loss: 97
+};
+
+function makeDb(specs = { price_precision: 2, collected_at: now - 1_000 }) {
+  return {
+    prepare() {
+      return {
+        bind() {
+          return { first: async () => specs };
+        }
+      };
+    }
+  };
+}
+
+function makeFetcher(options = {}) {
+  const calls = [];
+  const fetcher = async url => {
+    calls.push(String(url));
+    let payload;
+    if (String(url).includes("tradingSchedule")) {
+      payload = { code: 0, data: [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: options.marketStatus ?? "open" }] };
+    } else if (String(url).includes("/server/time")) {
+      payload = { code: 0, data: { serverTime: Date.now() } };
+    } else if (String(url).includes("bookTicker")) {
+      const time = Date.now() - (options.quoteEventAgeMs ?? 100);
+      payload = { code: 0, data: { book_ticker: {
+        symbol: "NCCOGOLD2USD-USDT", bid_price: 100, ask_price: 100.01,
+        bid_qty: 10, ask_qty: 10, time
+      } } };
+    } else if (String(url).includes("/depth")) {
+      const time = Date.now() - (options.depthEventAgeMs ?? 100);
+      payload = { code: 0, data: {
+        T: time,
+        bids: [[100, 10], [99.99, 10]],
+        asks: [[options.depthAsk ?? 100.01, 10], [100.02, 10]]
+      } };
+    } else {
+      throw new Error("unexpected_url:" + url);
+    }
+    return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  return { fetcher, calls };
+}
+
+const normal = makeFetcher();
+const valid = await validateForecastForDelivery(makeDb(), forecast, now, normal.fetcher);
+assert.equal(valid.ok, true);
+assert.equal(valid.state, "PRE_SEND_ENTRY_SNAPSHOT_VALIDATED");
+assert.equal(valid.executableEntry, 100.01);
+assert.ok(valid.quoteAgeMs <= 2_000);
+assert.ok(valid.depthAgeMs <= 2_000);
+assert.equal(valid.marketStatus, "open");
+assert.equal(normal.calls.length, 4);
+
+const expired = await validateForecastForDelivery(makeDb(), {
+  ...forecast, expires_at: now - 1
+}, now, normal.fetcher);
+assert.equal(expired.reason, "FORECAST_EXPIRED");
+
+const closedFetcher = makeFetcher({ marketStatus: "close" });
+const closed = await validateForecastForDelivery(makeDb(), forecast, now, closedFetcher.fetcher);
+assert.equal(closed.reason, "GOLD_MARKET_NOT_OPEN");
+assert.equal(closedFetcher.calls.length, 2, "do not request an entry quote while market is closed");
+
+const staleQuoteFetcher = makeFetcher({ quoteEventAgeMs: 5_000 });
+const staleQuote = await validateForecastForDelivery(makeDb(), forecast, now, staleQuoteFetcher.fetcher);
+assert.equal(staleQuote.reason, "QUOTE_EVENT_STALE");
+
+const staleDepthFetcher = makeFetcher({ depthEventAgeMs: 5_000 });
+const staleDepth = await validateForecastForDelivery(makeDb(), forecast, now, staleDepthFetcher.fetcher);
+assert.equal(staleDepth.reason, "DEPTH_EVENT_STALE");
+
+const mismatchFetcher = makeFetcher({ depthAsk: 100.02 });
+const mismatch = await validateForecastForDelivery(makeDb(), forecast, now, mismatchFetcher.fetcher);
+assert.equal(mismatch.reason, "DEPTH_QUOTE_MISMATCH");
+
+const limitedFetcher = async () => new Response(JSON.stringify({ code: 100410, msg: "rate limited" }), {
+  status: 200, headers: { "Content-Type": "application/json" }
+});
+const limited = await validateForecastForDelivery(makeDb(), forecast, now, limitedFetcher);
+assert.equal(limited.reason, "BINGX_VALIDATION_UNAVAILABLE");
+assert.equal(limited.retryable, true);
+
+const staleSpecs = await validateForecastForDelivery(makeDb({
+  price_precision: 2, collected_at: now - 25 * 60 * 60 * 1000
+}), forecast, now, normal.fetcher);
+assert.equal(staleSpecs.reason, "CONTRACT_SPECS_STALE");
+
+console.log("Execution freshness tests passed.");
