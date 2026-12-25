@@ -1462,3 +1462,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Inspect run #51835907779's artifact for per-channel subscription ack vs actual data events. A channel counts as supported only if valid payloads arrive for the exact GOLD symbol; a success ack alone is insufficient.
 - Inspect #51836199617 after the scalar-cursor fix. Verify candle count, oldest/newest timestamps, requested horizon, empty-session pages, duplicates and gaps. If the endpoint returns less than 360 days, distinguish symbol listing age from API lookback cap.
 - Keep all results research-only. Do not start a long-lived socket collector or change production Worker/D1/Pages/Telegram.
+
+
+- Failure diagnosis for #51835837469 is now confirmed from the completed job log: after 3m20s and many daily windows, Node threw `RangeError: Maximum call stack size exceeded` at `Math.max(...byTime.keys())`. This was the exact large-array spread issue, not an API lookback limit or BingX rejection. The scalar-cursor fix is committed in `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; corrected run #51836199617 is now in progress. No artifact from it yet.
