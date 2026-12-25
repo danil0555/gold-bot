@@ -27,3 +27,17 @@ The audit uses LAST_PRICE M1 OHLC. It can classify only candle-resolution moveme
 4. Only then add forward executable-side quote markouts if historical point-in-time quotes support them. If not, state the limitation rather than synthesizing fills.
 
 No production, Pages, Worker/Cron, D1, Telegram, Paper Engine, FadeHost, Strategy A or real order changes.
+
+
+## Historical data run (same session)
+Downloaded the actual immutable BingX historical artifact `gold-bingx-historical-history` (ID 17866185054; SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`). It contains 10,080 closed M1 LAST_PRICE candles, exactly 7 days, 0 gaps, 0 invalid rows; no historical Bid/Ask/depth/fills.
+
+A local implementation mirroring the research detector produced 2,403 raw candidates over 168h (14.3/hour), 1,993 unique timestamp+side pairs. Families: impulse 1,025; range breakout 794; failed-breakout reversal 584. These are overlapping research events, not trade alerts.
+
+For 10 bps within 5 minutes (387 de-duplicated directional episodes): LONG 191, with 89 early (46.6%), 53 same-minute ambiguous (27.7%), 4 late (2.1%), 45 missed (23.6%); SHORT 196, with 84 early (42.9%), 45 ambiguous (23.0%), 2 late (1.0%), 65 missed (33.2%). Same-minute events are ambiguous, not early, because OHLC cannot establish intrabar ordering. This correction was applied to the JavaScript audit and its test.
+
+Threshold sensitivity at 5m: 5 bps — LONG 28.5% early / 23.4% ambiguous / 40.9% missed; SHORT 22.5% / 20.8% / 50.1%. 20 bps — LONG 54.5% / 31.8% / 13.6%; SHORT 66.7% / 18.5% / 14.8%, but only 22 LONG and 27 SHORT episodes. No threshold selection/promotion.
+
+Interpretation: this first detector is reactive and still misses 28.4% of 10 bps / 5m episodes overall; 25.3% remain ambiguous. It does not anticipate impulse onset. The next research family is pre-breakout compression/acceleration. No executable profit claim is supported by this LAST_PRICE artifact.
+
+Latest code commit when this note was added: `e661bda9064d155392909329f85c1f558a5d53df`; Collector Validation #51832747541 was still in progress at note time. Mini App API #51832747618 succeeded. Preview build #51832747542 succeeded; publish skipped.
