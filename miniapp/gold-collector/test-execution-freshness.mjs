@@ -84,6 +84,13 @@ const expired = await validateForecastForDelivery(makeDb(), {
 }, now, normal.fetcher);
 assert.equal(expired.reason, "FORECAST_EXPIRED");
 
+const futureFundingFetcher = makeFetcher({ fundingAgeMs: -5_000 });
+const futureFunding = await validateForecastForDelivery(
+  makeDb(), forecast, now, futureFundingFetcher.fetcher
+);
+assert.equal(futureFunding.reason, "FUNDING_DATA_STALE",
+  "funding timestamps materially ahead of the measured clock window must fail closed");
+
 const closedFetcher = makeFetcher({ marketStatus: "close" });
 const closed = await validateForecastForDelivery(makeDb(), forecast, now, closedFetcher.fetcher);
 assert.equal(closed.reason, "GOLD_MARKET_NOT_OPEN");
