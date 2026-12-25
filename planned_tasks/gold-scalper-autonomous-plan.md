@@ -1393,3 +1393,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Original v1 aggregate in this report remains a local mirror; v2 now has exact committed JavaScript replay. The replay CLI is syntax-checked in Collector CI, but CI does not download the archive.
 - Fixed stale audit comment describing <= as early; strict `<`/`===`/`>` semantics are now documented in code.
 - No model/threshold promotion. Keep compression family research-only due weak five-minute excursion quality. Need independent new historical period before evaluating improvements.
+
+- Five-minute grouping diagnostic (same-side candidate gap <=5m, first candidate used): 95 clusters total (50 LONG, 45 SHORT) from 139 raw candidates; first-candidate forward 10 bps hits were 2/50 LONG and 4/45 SHORT. This demonstrates raw counts overstate distinct setups; grouping is reporting-only, not a live cooldown rule.
