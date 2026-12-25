@@ -1530,3 +1530,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Collector #51837555066 SUCCESS on feature-code head 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65; trade-flow tests included.
 - Current PR/docs head 5b62a1d419aef2b1982b42d9824edff7a8900eaa: Collector #51837594598 in progress; API #51837594655 queued; preview #51837594626 pending; browser #51837594637 in progress. Browser is still installing Chromium/WebKit.
 - 360d history #51836199617 still in progress, no artifact. Do not claim coverage.
+
+
+## 2026-12-25 — 360-day M1 history verified; segmented replay next
+- Corrected BingX exact-GOLD M1 acquisition #51836199617 SUCCESS; artifact #17868128907, 9.4 MB compressed, SHA-256 `77e9edffa503933c1ae899707e97fccb403514e6bfe0285d11440673d7fafac9`.
+- Coverage: 487,734 valid closed M1 LAST_PRICE candles across the 360-day lookback (2025-12-30 19:26 UTC to 2026-12-25 19:25 UTC), 0 invalid, 9 empty daily pages, 51 gaps / 30,666 missing minutes, 94.08% of the full first-to-last minute grid. Not uninterrupted 360-day history. 52 segments; 50 usable segments >=30 candles; two 2-candle fragments ignored. Longest continuous segment: 424,581 bars from 2026-03-05 23:05 UTC to 2026-12-25 19:25 UTC.
+- No interpolation or gap bridging. No historical Bid/Ask/depth/trades/fills/costs/funding; no executable PnL claim.
+- Added segmented replay CLI/test and wired a conditional replay job into Collector PR validation to download immutable artifact #17868128907, split at gaps, replay movement candidates, measure LONG/SHORT early/ambiguous/late/missed coverage and compression MFE/clusters, and upload summary artifact. Current PR head `6999642faad9fb258793b1b01b0944e8614e5722`; checks pending/in progress.
+- Next: verify replay job completes; inspect its summary; compare 360d coverage with the prior 7d results without changing detector thresholds; then evaluate order-flow features only when longer time-aligned trade samples exist. Keep PR #342 Draft/unmerged and no production changes.
