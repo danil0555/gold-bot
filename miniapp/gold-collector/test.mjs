@@ -47,6 +47,21 @@ assert.deepEqual(
 );
 assert.ok(cooldownSql[0].includes("error LIKE 'bingx_code_100410:%'"));
 assert.ok(cooldownSql[0].includes("SELECT completed_at, error"), "persisted cooldown reads the classified error text");
+const legacyTimestampDb = {
+  prepare() {
+    return { bind() { return { async first() {
+      return {
+        completed_at: 1_799_999_850_000,
+        error: "bingx_code_100410:https://open-api.bingx.com/openApi/swap/v2/quote/klines: Rate limit exceeded. Please retry after 1800000179000 (in 179s)."
+      };
+    } }; } };
+  }
+};
+assert.deepEqual(
+  await getPersistedRateLimitCooldown(legacyTimestampDb, 1_800_000_000_000),
+  { active: true, retryAt: 1_800_000_179_000, kind: "legacy_timestamp" },
+  "older persisted 100410 rows with a server timestamp retain their original unblock boundary"
+);
 const instantPersistedDb = {
   prepare() {
     return { bind() { return { async first() {
