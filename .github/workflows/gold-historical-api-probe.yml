@@ -20,7 +20,7 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout research branch
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Upload probe report
         uses: actions/upload-artifact@v4
         with:
-          name: gold-bingx-historical-api-probe
-          path: artifacts/gold-historical-api-probe/probe.json
+          name: gold-bingx-historical-history
+          path: artifacts/gold-historical-api-probe/history.json
           if-no-files-found: error
           retention-days: 7
