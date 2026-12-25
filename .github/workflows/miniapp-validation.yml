@@ -56,6 +56,8 @@ jobs:
           node miniapp/gold-collector/test.mjs
           node miniapp/gold-collector/test-strategy-challenger.mjs
           node miniapp/gold-collector/test-market-regime.mjs
+          node --check miniapp/gold-collector/ml-dataset-contract.mjs
+          node miniapp/gold-collector/test-ml-dataset-contract.mjs
           node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
