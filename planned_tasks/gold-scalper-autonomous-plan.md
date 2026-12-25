@@ -983,3 +983,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Final validation status: Mini App prototype validation #51800873647 SUCCESS; Collector validation #51800873606 SUCCESS; static preview #51800873616 SUCCESS. The earlier in-progress checkpoint is closed. No Worker deployment or Pages publication.
 
 - Added `miniapp/gold-collector/GOLD_ML_FEATURE_SPEC.md`: separates 15m scalping labels from 1h/4h/8h long-horizon labels; specifies point-in-time price/trend/momentum/volatility/volume/quote/cost features, next-available quote entry/exit semantics, funding completeness, baselines, walk-forward/purged validation and offline-only training. Training remains blocked until provenance-complete history and cost/quote labels accumulate.
+
+
+## Offline ML feature builder
+
+- Implemented `miniapp/gold-collector/gold-ml-features.mjs`: 74 point-in-time numeric features across M1/M5/M15/H1, fresh Bid/Ask spread and top-of-book imbalance, and cross-timeframe alignment. Strict GOLD symbol, 5-minute decision boundary, source capture references, per-feature availability and <=15s quote freshness.
+- Warm-up requires 50 M1 / 50 M5 / 50 M15 / 60 H1 contiguous verified bars. Current history has only 139 verified M1 minutes, one H1 and eight M15 bars; at current cadence the H1 warm-up needs about 2.5 days more. Existing regime classifier still needs 220 H1 bars (~9 days).
+- Regression test `test-gold-ml-features.mjs` added to both Collector and Mini App validation. Collector validation on the feature prototype passed #51801625249; the follow-up corrected 74-feature count is in a new CI run. Mini App validation and static preview for the corrected count are pending/queued at this checkpoint.
+- No training, labels, inference artifact, Worker wiring, D1 writes, deployment or Pages publication.
