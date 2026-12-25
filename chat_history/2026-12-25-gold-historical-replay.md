@@ -78,3 +78,14 @@ The rolling history shifted counts/means slightly, so this latest artifact super
 
 ## Direction-specific validation refinement
 Added chronological 60/20/20 + embargo summaries separately for LONG and SHORT candidate streams, including after the one-position filter. This is intended to reveal direction asymmetry without pooling it away. Research only; do not tune thresholds against test. Commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; CI pending.
+
+
+## Direction-specific chronological split verification — 2026-12-25
+
+Commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6` passed historical workflow #51828643372, Mini App validation #51828643506 and Collector validation #51828643394. Production publish and Collector deploy were skipped; static preview was cancelled. Artifact #17865001939 (`gold-historical-strategy-replay`, 451,290 bytes; SHA-256 `b7dd79d0a7179797a888046a4128a518a8c8a99c888f0439a569e1c34260de9e`) was inspected. Incumbent source fingerprint remains `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`. Coverage remains M1 10,080 / M5 8,640 / M15 8,640 / H1 4,320 closed candles, zero reported gaps.
+
+One-position-filtered test: A N=292 mean -0.1146 bps PF 0.871; B N=122 -0.0014 PF 0.998; C N=0; D N=78 -0.2475 PF 0.741; E N=12 -0.1848 PF 0.702; F N=18 +0.0719 PF 1.143; G N=114 -0.0737 PF 0.812; H N=99 +0.0285 PF 1.053.
+
+One-position LONG/SHORT test means: A LONG 150/-0.3146, SHORT 142/+0.0870 bps; B LONG 61/+0.0073, SHORT 61/-0.0158; D LONG 41/-0.0691, SHORT 37/-0.5243; E LONG 7/-0.0725, SHORT 5/+0.6148; F LONG 8/+0.1951, SHORT 9/-0.3647; G LONG 50/+0.2280, SHORT 62/+0.0758; H LONG 42/-0.0103, SHORT 54/-0.3426. C has no test sample. Tiny directional slices are descriptive only and not a basis for filters. No strategy clears costs; no strategy/threshold promotion.
+
+Limitations unchanged: historical LAST_PRICE OHLCV, next-M1-open proxy, no historical executable Bid/Ask, depth, account-specific fees, exit slippage or funding. No production publish, Worker deployment, D1 mutation, Telegram change, Paper Engine activation or real orders.
