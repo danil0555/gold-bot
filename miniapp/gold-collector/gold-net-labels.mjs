@@ -1,5 +1,5 @@
 // Offline-only quote-markout labels for GOLD ML research.
-// Labels use captured Bid/Ask, contract fees, explicit slippage and complete funding coverage.
+// Labels use captured Bid/Ask, explicit fee/slippage scenarios and complete funding coverage.
 // They are execution proxies, not proof of fills. No live exchange or order APIs.
 import { validateGoldOutcomeLabel } from "./ml-dataset-contract.mjs";
 
@@ -9,12 +9,9 @@ const BPS = 10_000;
 
 function validQuote(q,maxQuoteAgeMs) {
   return q && nonBlank(q.captureId) &&
-    [q.bid,q.ask,q.bidQty,q.askQty,q.observedAt,q.capturedAt].every(finite) &&
-    q.bid>0 && q.ask>=q.bid && q.bidQty>0 && q.askQty>0 &&
+    [q.bid,q.ask,q.bidQty,q.askQty,q.availableNotionalUsd,q.observedAt,q.capturedAt].every(finite) &&
+    q.bid>0 && q.ask>=q.bid && q.bidQty>0 && q.askQty>0 && q.availableNotionalUsd>0 &&
     q.capturedAt>=q.observedAt && q.capturedAt-q.observedAt<=maxQuoteAgeMs;
-}
-function quoteNotional(q,contractSize) {
-  return Math.min(q.bidQty,q.askQty)*contractSize*((q.bid+q.ask)/2);
 }
 function reject(...errors) {
   return {eligibleForTraining:false,errors};
@@ -23,6 +20,7 @@ function reject(...errors) {
 /**
  * Build a fixed-horizon net-return label using first captured quotes after evaluation.
  * Positive funding rate means LONG pays and SHORT receives at settlement.
+ * availableNotionalUsd must be computed by a symbol-aware adapter from documented quantity units.
  */
 export function buildGoldNetReturnLabel(input) {
   const snapshot=input?.snapshot;
@@ -34,14 +32,15 @@ export function buildGoldNetReturnLabel(input) {
   if(!finite(targetNotionalUsd)||targetNotionalUsd<=0)return reject("INVALID_TARGET_NOTIONAL");
 
   const specs=input.contractSpecs;
-  if(!specs||!nonBlank(specs.captureId)||![specs.capturedAt,specs.contractSize,specs.takerFeeRate].every(finite)||
-     specs.capturedAt>snapshot.evaluatedAt||snapshot.evaluatedAt-specs.capturedAt>24*60*60_000||
-     specs.contractSize<=0||specs.takerFeeRate<0)
+  if(!specs||!nonBlank(specs.captureId)||!finite(specs.capturedAt)||
+     specs.capturedAt>snapshot.evaluatedAt||snapshot.evaluatedAt-specs.capturedAt>24*60*60_000)
     return reject("CONTRACT_SPECS_MISSING_STALE_OR_INVALID");
 
   const scenario=input.slippageScenario;
-  if(!scenario||!nonBlank(scenario.id)||!finite(scenario.slippageBpsPerSide)||scenario.slippageBpsPerSide<0)
-    return reject("SLIPPAGE_SCENARIO_MISSING_OR_INVALID");
+  if(!scenario||!nonBlank(scenario.id)||!finite(scenario.slippageBpsPerSide)||scenario.slippageBpsPerSide<0||
+     !finite(scenario.takerFeeRate)||scenario.takerFeeRate<0||!nonBlank(scenario.feeSourceId)||
+     !nonBlank(scenario.feeSourceType)||!finite(scenario.feeCapturedAt)||scenario.feeCapturedAt>snapshot.evaluatedAt)
+    return reject("FEE_OR_SLIPPAGE_SCENARIO_MISSING_OR_INVALID");
 
   const maxQuoteAgeMs=Number.isInteger(input.maxQuoteAgeMs)?input.maxQuoteAgeMs:15_000;
   const maxEntryDelayMs=Number.isInteger(input.maxEntryDelayMs)?input.maxEntryDelayMs:90_000;
@@ -59,8 +58,7 @@ export function buildGoldNetReturnLabel(input) {
   if(!exit)return reject("EXIT_QUOTE_MISSING");
   if(exit.capturedAt-targetExitAt>maxExitDelayMs)return reject("EXIT_QUOTE_TOO_LATE");
 
-  if(quoteNotional(entry,specs.contractSize)<targetNotionalUsd||
-     quoteNotional(exit,specs.contractSize)<targetNotionalUsd)
+  if(entry.availableNotionalUsd<targetNotionalUsd||exit.availableNotionalUsd<targetNotionalUsd)
     return reject("TOP_OF_BOOK_SIZE_BELOW_TARGET_NOTIONAL");
 
   const funding=input.fundingCoverage;
@@ -84,8 +82,8 @@ export function buildGoldNetReturnLabel(input) {
   const exitShort=exit.ask*(1+slip);
   const grossLongBps=(exitLong/entryLong-1)*BPS;
   const grossShortBps=(1-exitShort/entryShort)*BPS;
-  const feeLongBps=specs.takerFeeRate*BPS*(1+exitLong/entryLong);
-  const feeShortBps=specs.takerFeeRate*BPS*(1+exitShort/entryShort);
+  const feeLongBps=scenario.takerFeeRate*BPS*(1+exitLong/entryLong);
+  const feeShortBps=scenario.takerFeeRate*BPS*(1+exitShort/entryShort);
   const fundingLongBps=fundingEvents.reduce((sum,event)=>sum+event.rate*BPS,0);
   const fundingShortBps=-fundingLongBps;
   const netLongBps=grossLongBps-feeLongBps-fundingLongBps;
@@ -95,6 +93,7 @@ export function buildGoldNetReturnLabel(input) {
     {sourceId:entry.captureId,sourceType:"QUOTE_ENTRY",receivedAt:entry.capturedAt},
     {sourceId:exit.captureId,sourceType:"QUOTE_EXIT",receivedAt:exit.capturedAt},
     {sourceId:specs.captureId,sourceType:"CONTRACT_SPECS",receivedAt:specs.capturedAt},
+    {sourceId:scenario.feeSourceId,sourceType:"FEE_SCHEDULE",receivedAt:scenario.feeCapturedAt},
     {sourceId:funding.sourceId,sourceType:"FUNDING_COVERAGE",receivedAt:funding.capturedAt},
     ...fundingEvents.map(event=>({sourceId:event.captureId,sourceType:"FUNDING_EVENT",receivedAt:event.capturedAt}))
   ];
@@ -107,6 +106,8 @@ export function buildGoldNetReturnLabel(input) {
     feeLongBps,feeShortBps,
     fundingLongBps,fundingShortBps,
     slippageBpsPerSide:scenario.slippageBpsPerSide,
+    takerFeeRate:scenario.takerFeeRate,
+    feeSourceType:scenario.feeSourceType,
     entryCapturedAt:entry.capturedAt,
     exitCapturedAt:exit.capturedAt,
     entryQuoteCaptureId:entry.captureId,
@@ -126,8 +127,9 @@ export function buildGoldNetReturnLabel(input) {
     executionModel:"TOP_OF_BOOK_MARKOUT_PROXY",
     warnings:[
       "This is a captured-quote markout proxy, not a confirmed exchange fill.",
-      "Top-of-book size is checked against target notional but queue position and market impact are not reconstructed.",
-      "The label is eligible only under the supplied complete funding-coverage and slippage scenario."
+      "Top-of-book notional must be supplied by a symbol-aware adapter; raw bid/ask quantity is not blindly multiplied by contract size.",
+      "Fee rate is an explicit as-of scenario input and may differ from a user's account-specific commission schedule.",
+      "Queue position and market impact are not reconstructed."
     ]
   };
 }
