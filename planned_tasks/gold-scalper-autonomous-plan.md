@@ -1002,3 +1002,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Latest exact-head checks: Collector #51801625249 SUCCESS (including ML contract, resampler, readiness, feature tests); Mini App #51801625224 SUCCESS (Chromium/WebKit/live proxy/security); static preview #51801625264 SUCCESS. Worker and Pages publication skipped.
 - Immediate engineering priority: review D1 capture-mapping cadence/retention and find a safe, low-write way to build enough point-in-time history. No D1 migration or Worker changes without separate approval. Continue offline model baselines only after sufficient provenance and labels.
 - Real orders remain disabled; Paper Engine remains disabled; no FadeHost/main, secrets, Telegram subscription or production deployment changes.
+
+- Corrected current-health interpretation from export #51800835871: all 720 cycles in the latest 12h succeeded; 665 missing-column errors are historical and ended Dec 24 08:29Z; last error overall was BingX 100410 at Dec 25 01:45Z. Full 24h: 1,252/1,441 success, 189 failures mainly rate limit/cooldown.
+- Forecast cadence currently median 5 minutes (198 rows across 17h; 174 SIGNAL), more frequent than desired target. Do not force a 10–15m timer; introduce only validated edge/regime filters in a shadow challenger and measure qualified cadence.
