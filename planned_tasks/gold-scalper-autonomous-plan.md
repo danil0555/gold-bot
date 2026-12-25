@@ -1524,3 +1524,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - BingX m=true means buyer is maker, therefore seller is aggressor; m=false means buyer aggressor. No thresholds, model, alerts or entry logic were added.
 - Synthetic tests pass locally. Collector CI includes the feature tests (commit 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65); exact-head Collector #51837555066 and browser #51837555070 queued.
 - Next: use a longer verified stream capture to test whether order-flow features precede large moves, with chronological holdout and false-watch/coverage metrics. Until then this is not a signal.
+
+
+## Latest trade-flow validation checkpoint — 2026-12-25
+- Collector #51837555066 SUCCESS on feature-code head 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65; trade-flow tests included.
+- Current PR/docs head 5b62a1d419aef2b1982b42d9824edff7a8900eaa: Collector #51837594598 in progress; API #51837594655 queued; preview #51837594626 pending; browser #51837594637 in progress. Browser is still installing Chromium/WebKit.
+- 360d history #51836199617 still in progress, no artifact. Do not claim coverage.
