@@ -1079,3 +1079,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Added `estimateDepthExecution()` to compute VWAP and slippage from a depth snapshot without assuming quantity conversion. Do not compute a user's requested USDT notional into order quantity until the TradFi GOLD quantity/contract-size units are independently verified. Existing paper-cycle size multiplier is not sufficient proof by itself.
 - Collector #51806230211 SUCCESS; Mini App #51806230126 SUCCESS; static preview #51806230106 SUCCESS. New read-only probe now adds premiumIndex/funding context before the next implementation decision.
 - Next: inspect premiumIndex result and resolve GOLD quantity units; then implement final quote/depth validation at alert-send time and explicit user-side Mini App revalidation. Keep all production deployment/migrations/publication approval-gated.
+
+
+## 2026-12-25 — funding and depth-quantity conversion verified
+
+- Exact GOLD WebSocket probe #51806994947 SUCCESS: 3/3 sessions and subscriptions, 109 valid quotes, 9/9 Ping/Pong, p50/p95/p99 receive interval 404/909/1,069ms. Server clock offset +7ms; REST bookTicker/depth ages clock-adjusted ~289ms/~128ms and exact best-price match to WS.
+- `premiumIndex` sample: +0.005% last funding, next settlement ~31.5 minutes away, 4-hour interval. Positive funding means LONG pays SHORT; funding can continue during TradFi market closures.
+- Ticker quoteVolume/(volume×lastPrice) ≈0.9989. Depth quantities are base-asset quantities; contract size converts contract order units into base-asset quantity. Added `calculateManualOrderSizing()` so notional→contract quantity→depth quantity conversion is explicit and tested; never multiply depth levels by contract size.
+- Added combined `validateManualEntrySnapshot()` requiring quote + matching fresh depth; net-edge gate now rejects quote-only input. Collector CI #51807363270 SUCCESS; Mini App validation #51807363365 still running at checkpoint.
+- Next: finish Mini App validation; implement Worker send-time quote/depth/market-status gate and user-side Mini App revalidation UI, with signal expiry and explicit NO_ENTRY states. Keep production deploy/migration/publication approval-gated.
