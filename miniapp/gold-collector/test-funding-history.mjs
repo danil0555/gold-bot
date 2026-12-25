@@ -31,6 +31,16 @@ const fullPage=parseBingXFundingHistory({
 });
 assert.equal(fullPage.mayBeTruncated,true);
 assert.equal(fullPage.coverageComplete,false);
+const duplicate=parseBingXFundingHistory({
+  payload:{code:0,msg:"",data:[
+    {symbol:"NCCOGOLD2USD-USDT",fundingRate:"0.0001",fundingTime:start+10,markPrice:"2500"},
+    {symbol:"NCCOGOLD2USD-USDT",fundingRate:"0.0002",fundingTime:start+10,markPrice:"2501"}
+  ]},
+  symbol:"NCCOGOLD2USD-USDT",receivedAt:start+100,captureId:"f-duplicate",
+  requestedStartAt:start,requestedEndAt:start+100,limit:100
+});
+assert.equal(duplicate.valid,false);
+assert.ok(duplicate.errors.some(x=>x.startsWith("FUNDING_ROW_DUPLICATE")));
 
 // Invalid symbol, future settlement, out-of-range event, duplicate time and bad mark price fail closed.
 const invalid=parseBingXFundingHistory({
