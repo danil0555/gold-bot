@@ -107,6 +107,8 @@ jobs:
           echo "::error::Collector health endpoint did not respond successfully"
           exit 1
 
+# User explicitly approved migration 0006 and this isolated Worker deployment on 2026-12-26.
+# Deploy remains research-only; Paper Engine and real exchange orders stay disabled.
 # Historical approval covered the previously deployed Worker version after migration 0005 only.
 # The current research-branch code additionally requires migration 0006 and a fresh separate deploy approval.
 # No current deployment is authorized by this historical marker.
