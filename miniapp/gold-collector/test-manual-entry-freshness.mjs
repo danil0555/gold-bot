@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution, validateDepthSnapshot, validateManualEntrySnapshot } from "./manual-entry-freshness.mjs";
+import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution, validateDepthSnapshot, validateManualEntrySnapshot, calculateManualOrderSizing } from "./manual-entry-freshness.mjs";
 
 const now = 1_000_000;
 const base = {
@@ -123,5 +123,19 @@ assert.equal(validateDepthSnapshot(matchedDepth, matchedQuote, depthNow).ok, tru
 assert.equal(validateDepthSnapshot({ ...matchedDepth, bids: [[99.99, 2]] }, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_STALE");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason, "DEPTH_QUOTE_TIME_SKEW");
+
+
+
+const sizing = calculateManualOrderSizing(10, 3645.82, 0.0001, 4, 0.0006, 2);
+assert.equal(sizing.ok, true);
+assert.ok(Math.abs(sizing.depthBaseAssetQuantity - sizing.orderQuantity * 0.0001) < 1e-12);
+assert.ok(sizing.actualNotionalUsdt <= 10);
+assert.ok(sizing.actualNotionalUsdt >= 2);
+assert.equal(calculateManualOrderSizing(1, 3645.82, 0.0001, 4, 0.0006, 2).reason,
+  "POSITION_BELOW_MIN_NOTIONAL");
+assert.equal(calculateManualOrderSizing(10, 3645.82, 0.0001, 4, 100, 2).reason,
+  "POSITION_BELOW_MIN_QUANTITY");
+assert.equal(calculateManualOrderSizing(10, 3645.82, 0.0001, 14, 0.0006, 2).reason,
+  "INVALID_ORDER_SIZING_INPUT");
 
 console.log("Manual-entry freshness tests passed.");
