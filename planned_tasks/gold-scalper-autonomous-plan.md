@@ -1489,3 +1489,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Code review found that the first probe's validPayloads counter only meant data != null; it did not fully validate per-channel schemas. Corrected to dataPayloads and added bounded raw JSON samples (first five per channel, capped at 4KB each) in commit cb3a9451d421df7d75dd36178814b8424bc55ce8.
 - New exact-symbol probe run #51836838850 queued; Collector #51836841190 queued; static preview #51836841184 queued; browser #51836838839 queued. No results claimed yet.
 - Next: use captured actual payload samples to implement/test a pure normalizer for trade, kline, bookTicker and depth, including timestamp semantics, numeric validity, depth ordering, dedupe and final-vs-forming candles. Until then, report prior counts as actual data-bearing messages, not fully schema-validated messages.
+
+
+## 2026-12-25 — Offline WebSocket parser/test layer
+- Implemented research-only pure normalizers for GOLD trade, 1m kline, bookTicker and depth20 snapshots, plus GZIP/plain decoding, subscription-ack distinction, bounded trade-ID dedupe and kline-close tracking. Tests cover malformed fields, large string trade IDs, crossed/unsorted books, compression, out-of-order candles and missing intervals.
+- Synthetic Node tests passed locally. Collector CI now syntax-checks the probe/normalizer and runs the normalizer tests (commit 85aaef678b3dde11e2ebbef64a35bace176624b5); exact-head CI still running/queued at checkpoint.
+- BingX docs confirm kline payload T is the candle period open time; no isClosed flag exists, so finalize prior candle only when a later T arrives. Limited-depth ts is only server message-construction time, not source-book time. Preserve these as separate timestamp semantics.
+- Raw payload sample rerun #51836838850 remains in progress; validate parser against its artifact before calling real exchange payloads schema-valid. Extended M1 #51836199617 also still in progress.
