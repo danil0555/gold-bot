@@ -539,3 +539,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Validation update: Collector #51802393131 SUCCESS; log confirms GOLD ML feature, net-return label and BingX funding parser tests passed. Mini App validation #51802393145 was still installing browser dependencies at checkpoint. No D1/Worker/Pages production change.
 
 - Final validation: Mini App prototype validation #51802393145 SUCCESS (Collector #51802393131 SUCCESS). Research tests passed; no production deployment or publication.
+
+
+- **2026-12-26 — GOLD signal-freshness provenance fix:** CI exposed that the ML feature builder incorrectly compared every M1 capture receipt to the close of its derived M5/M15/H1 candle. Updated the resampler to retain each source M1 open time and validated receipt timing against that original M1 close; added regression tests. Final head `27a325fd9fcb829f45f6e11547337339f4e492ec`: Collector validation #51804692991 SUCCESS; static preview build #51804692955 SUCCESS; Mini App validation #51804693047 still running at checkpoint. Worker deploy and Pages publication skipped by approval gates. Full details: [execution freshness design](../miniapp/gold-collector/EXECUTION_FRESHNESS_DESIGN.md).
