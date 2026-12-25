@@ -60,3 +60,7 @@ Additional diagnostics: compression-candidate five-minute MFE median was 1.21 bp
 ## Final code-validation reconciliation
 - Detector v2 code is unchanged from `a176b0353db9a4f32942a9783fab7651d4cc8558`; exact-code Collector #51833540828 SUCCESS and browser #51833540778 SUCCESS. Follow-up head `a25a346d4f114ed46271471d00226130bb7c9fdc` also passed Collector #51833559965, API #51833559988, browser #51833560040 and static preview #51833559959 (publish skipped).
 - Later documentation-only heads triggered fresh CI. At this checkpoint, latest head `ca94d22dc2577adf61e39c1dc0ce61c29d288aad` has Collector #51833990186 queued, API #51833990287 queued, browser #51833990183 in progress, static preview #51833990171 pending. Do not claim latest docs-head suite complete until these finish; code changes themselves already passed the exact-code checks above.
+
+
+## Exact JavaScript replay and reproducibility
+Added `research/replay-movement-coverage.mjs` and ran it on the immutable seven-day history artifact. Exact v2 output: 2,542 events, 139 compression candidates, 387 episodes; 178 early / 95 ambiguous / 6 late / 108 missed. Five-minute MFE counts: LONG 7/71 >=5 bps, 3/71 >=10, 1/71 >=20; SHORT 18/68, 5/68, 2/68. Median MFE 1.2079 bps LONG / 2.0255 bps SHORT. These are LAST_PRICE candle excursions, not executable returns. v1 initial aggregate remains a local mirror. Fixed stale audit comment on strict timing semantics; Collector CI now syntax-checks replay CLI.
