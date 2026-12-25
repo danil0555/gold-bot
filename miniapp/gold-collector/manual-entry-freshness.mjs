@@ -27,8 +27,7 @@ export function validateManualEntry(forecast, quote, now = Date.now(), options =
   const maxClockDeltaMs = options.maxClockDeltaMs ?? 15_000;
   if (quoteAgeMs < 0) return reject("QUOTE_RECEIPT_FROM_FUTURE");
   if (quoteAgeMs > maxQuoteAgeMs) return reject("QUOTE_STALE");
-  if (quote.receivedAt < quote.observedAt ||
-      quote.receivedAt - quote.observedAt > maxClockDeltaMs) {
+  if (Math.abs(quote.receivedAt - quote.observedAt) > maxClockDeltaMs) {
     return reject("EXCHANGE_CLOCK_SKEW");
   }
   if (quoteEventAgeMs < -maxClockDeltaMs) return reject("QUOTE_EVENT_FROM_FUTURE");
@@ -251,7 +250,7 @@ export function validateDepthSnapshot(depth, quote, now = Date.now(), options = 
   const depthEventAgeMs = now - depth.observedAt;
   if (depthAgeMs < 0) return reject("DEPTH_FROM_FUTURE");
   if (depthAgeMs > maxDepthAgeMs) return reject("DEPTH_STALE");
-  if (depth.receivedAt < depth.observedAt || depth.receivedAt - depth.observedAt > maxClockDeltaMs) {
+  if (Math.abs(depth.receivedAt - depth.observedAt) > maxClockDeltaMs) {
     return reject("DEPTH_CLOCK_SKEW");
   }
   if (depthEventAgeMs < -maxClockDeltaMs) return reject("DEPTH_EVENT_FROM_FUTURE");
