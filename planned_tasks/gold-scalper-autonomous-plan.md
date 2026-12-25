@@ -1610,3 +1610,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - This is fewer rejected updates than the previous capture's seven, but captures occurred at different times and market conditions; do not infer a code fix or stable rejection rate.
 - Flow analysis: 81 overlapping anchors at 15s spacing, only 30m duration. This capture's trade-price range was only ~0.0274 bps; median absolute forward 5m endpoint move was ~0.0274 bps. Correlations of 1m/3m/5m aggressor imbalance with signed forward MFE-minus-MAE were approximately -0.077/-0.203/-0.143 (81 overlapping samples). The market barely moved, so this is not a meaningful opportunity-recall or predictive-edge test and cannot be compared directly to earlier sessions' correlation values.
 - No thresholds changed, no feature promoted, no production/Telegram/D1/Pages deployment. LAST_PRICE only; no executable Bid/Ask/fill/cost evidence.
+
+## Validation after third-capture documentation
+- Latest PR head `e7dc2fd1d3b98a77706b5939108f412bbc141512`; all three required validation workflow runs completed successfully: #51850611862, #51850611888, #51850611899.
+- PR #342 remains Draft and unmerged, base `research/telegram-mini-app`.
+- No schedule was added: current probe workflow remains push-triggered only, with a fixed 30-minute capture. Automatic recurring captures are deliberately not enabled until runner-minute budget and sampling cadence are agreed from actual account limits.
