@@ -885,3 +885,15 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
 - The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
 - Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
+
+
+## 2026-12-25 current Mini App completion checkpoint
+
+- GOLD-only server forecast history is persisted in D1 and exposed by `GET /api/forecasts` with offset pagination and separate SIGNAL/OBSERVATION outcome summaries. The Mini App displays loaded/total counts and a load-more control.
+- The one-minute Collector cycle resolves conservative closed-M1 LAST_PRICE OHLC outcomes. Do not equate TP/SL barrier touches with exchange fills or realized PnL.
+- D1 migrations 0001–0006 are applied; the latest read-only audit found no pending migrations and clean FK integrity. Migration 0006 must remain immutable and must not be rerun.
+- Latest audited distribution: SIGNAL 38 TP_HIT, 46 SL_HIT, 57 AMBIGUOUS, 16 EXPIRED, 1 PENDING; OBSERVATION 8 TP_HIT, 6 SL_HIT, 7 AMBIGUOUS, 1 EXPIRED. This is a small, uncalibrated sample, not a profitability claim.
+- One Telegram subscription currently has enabled=0. Do not silently re-enable; user opt-in is required. 150 historical outbox messages were SENT.
+- Fixed periodic UI refresh resetting loaded pagination in commit `48d9fdf85bc76396419d3fbe42d4ea68a22bc17d`; it now refreshes only aggregate totals without replacing the loaded list. Await Mini App browser validation #51791190701 and static preview #51791190735.
+- README status corrected in commit `1cd08f61b4e9ae62fa441028570d3453b20c432f`.
+- Scope remains: finish GOLD Mini App only. No Paper Engine, real exchange orders, FadeHost/main changes, new D1 migrations, Worker deploy, Pages publication or Telegram subscription changes without separate explicit approval.
