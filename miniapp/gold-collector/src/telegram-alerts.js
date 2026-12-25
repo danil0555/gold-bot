@@ -88,7 +88,7 @@ export async function enqueueForecastAlert(db, forecast, now = Date.now()) {
     "TP: " + safePrice(forecast.takeProfit) + " · SL: " + safePrice(forecast.stopLoss),
     "Горизонт: до " + new Date(Number(forecast.expiresAt)).toISOString(),
     "Модель: " + String(forecast.modelVersion || "unknown"),
-    "Цена и Bid/Ask не перепроверяются при доставке. Перед входом самостоятельно проверь актуальную котировку на бирже. Прогноз исследовательский; реальные ордера отключены."
+    "Bid/Ask перепроверяются непосредственно перед отправкой, но цена может измениться при доставке. Перед входом повторно проверь актуальную котировку в Mini App. Прогноз исследовательский; реальные ордера отключены."
   ].join("\n");
   const result = await db.prepare(
     "INSERT OR IGNORE INTO gold_telegram_outbox (outbox_id, forecast_id, telegram_user_id, chat_id, message_text, status, attempts, next_attempt_at, created_at) SELECT ?, ?, telegram_user_id, chat_id, ?, 'PENDING', 0, ?, ? FROM gold_telegram_subscriptions WHERE enabled = 1"
@@ -116,7 +116,7 @@ async function sendTelegram(token, chatId, message) {
     return true;
   } finally { clearTimeout(timeout); }
 }
-export async function deliverTelegramOutbox(db, token, now = Date.now(), limit = 20, send = sendTelegram) {
+export async function deliverTelegramOutbox(db, token, now = Date.now(), limit = 20, send = sendTelegram, validate = null) {
   if (!db || !token) return { attempted: 0, sent: 0, deferred: true };
 
   // Forecast expiry is authoritative: a delayed/retried push must never outlive
@@ -126,9 +126,10 @@ export async function deliverTelegramOutbox(db, token, now = Date.now(), limit =
   ).bind(now).run();
 
   const rows = await db.prepare(
-    "SELECT o.outbox_id, o.telegram_user_id, o.chat_id, o.message_text, o.attempts FROM gold_telegram_outbox o JOIN gold_forecasts f ON f.forecast_id = o.forecast_id WHERE o.status IN ('PENDING', 'RETRY', 'SENDING') AND o.next_attempt_at <= ? AND f.expires_at > ? ORDER BY o.created_at LIMIT ?"
+    "SELECT o.outbox_id, o.forecast_id, o.telegram_user_id, o.chat_id, o.message_text, o.attempts, f.created_at AS forecast_created_at, f.expires_at AS forecast_expires_at, f.side AS forecast_side, f.status AS forecast_status, f.entry_min, f.entry_max, f.take_profit, f.stop_loss FROM gold_telegram_outbox o JOIN gold_forecasts f ON f.forecast_id = o.forecast_id WHERE o.status IN ('PENDING', 'RETRY', 'SENDING') AND o.next_attempt_at <= ? AND f.expires_at > ? ORDER BY o.created_at LIMIT ?"
   ).bind(now, now, Math.max(1, Math.min(50, Number(limit) || 20))).all();
   let sent = 0, attempted = 0;
+  const validationCache = new Map();
   for (const row of rows?.results ?? []) {
     attempted++;
     const attempts = Number(row.attempts) + 1;
@@ -136,8 +137,54 @@ export async function deliverTelegramOutbox(db, token, now = Date.now(), limit =
       "UPDATE gold_telegram_outbox SET status = 'SENDING', attempts = ?, next_attempt_at = ? WHERE outbox_id = ? AND status IN ('PENDING', 'RETRY', 'SENDING') AND next_attempt_at <= ? AND EXISTS (SELECT 1 FROM gold_telegram_subscriptions s WHERE s.telegram_user_id = gold_telegram_outbox.telegram_user_id AND s.enabled = 1) AND EXISTS (SELECT 1 FROM gold_forecasts f WHERE f.forecast_id = gold_telegram_outbox.forecast_id AND f.expires_at > ?)"
     ).bind(attempts, now + 60_000, row.outbox_id, now, now).run();
     if (!Number(claim?.meta?.changes ?? 0)) continue;
+    if (typeof validate !== "function") {
+      await db.prepare("UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'entry_validation_unavailable' WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
+        .bind(row.outbox_id, attempts).run();
+      continue;
+    }
+    const forecast = {
+      forecast_id: row.forecast_id,
+      created_at: Number(row.forecast_created_at),
+      expires_at: Number(row.forecast_expires_at),
+      side: row.forecast_side,
+      status: row.forecast_status,
+      entry_min: Number(row.entry_min),
+      entry_max: Number(row.entry_max),
+      take_profit: Number(row.take_profit),
+      stop_loss: Number(row.stop_loss)
+    };
+    let validation = validationCache.get(String(row.forecast_id));
+    if (!validation) {
+      try { validation = await validate(forecast, Date.now()); }
+      catch { validation = { ok: false, retryable: true, reason: "VALIDATOR_ERROR" }; }
+      validationCache.set(String(row.forecast_id), validation);
+    }
+    if (!validation?.ok) {
+      const retryable = validation?.retryable === true && attempts < MAX_ATTEMPTS;
+      const status = retryable ? "RETRY" : "DEAD";
+      const delay = retryable ? 5_000 : 0;
+      const reason = String(validation?.reason || "ENTRY_VALIDATION_FAILED").slice(0, 100);
+      await db.prepare("UPDATE gold_telegram_outbox SET status = ?, next_attempt_at = ?, last_error = ? WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
+        .bind(status, Date.now() + delay, "entry_validation_" + reason, row.outbox_id, attempts).run();
+      continue;
+    }
+    const validationAge = Date.now() - Number(validation.validatedAt);
+    if (!Number.isFinite(validationAge) || validationAge < 0 || validationAge > 2_000 ||
+        !Number.isFinite(Number(validation.expiresAt)) || Number(validation.expiresAt) <= Date.now()) {
+      await db.prepare("UPDATE gold_telegram_outbox SET status = 'DEAD', last_error = 'entry_validation_expired_before_send' WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
+        .bind(row.outbox_id, attempts).run();
+      continue;
+    }
+    const checkedMessage = [
+      row.message_text,
+      "Проверка перед отправкой: Bid " + safePrice(validation.bid) +
+        " · Ask " + safePrice(validation.ask) +
+        " · спред " + safePrice(validation.spread) +
+        " · возраст котировки " + Math.round(validation.quoteAgeMs) + " мс.",
+      "⚠️ При доставке цена может измениться. Перед входом повторно проверь сигнал в Mini App."
+    ].join("\n\n");
     try {
-      await send(token, row.chat_id, row.message_text);
+      await send(token, row.chat_id, checkedMessage);
       await db.prepare("UPDATE gold_telegram_outbox SET status = 'SENT', sent_at = ?, last_error = NULL WHERE outbox_id = ? AND status = 'SENDING' AND attempts = ?")
         .bind(now, row.outbox_id, attempts).run();
       sent++;
