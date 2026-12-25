@@ -1,0 +1,31 @@
+name: GOLD exact-symbol BingX WebSocket compatibility probe
+
+on:
+  push:
+    branches: [research/telegram-mini-app]
+    paths:
+      - "miniapp/gold-collector/probe-bingx-gold-ws.mjs"
+      - ".github/workflows/gold-bingx-ws-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-gold-stream-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Syntax check probe
+        run: node --check miniapp/gold-collector/probe-bingx-gold-ws.mjs
+      - name: Subscribe to public GOLD bookTicker (read-only, 45 seconds)
+        env:
+          PROBE_DURATION_MS: "45000"
+        run: node miniapp/gold-collector/probe-bingx-gold-ws.mjs
