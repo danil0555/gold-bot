@@ -130,11 +130,15 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
         nextFundingTime <= 0 || ![1, 2, 4, 8].includes(fundingIntervalHours) || markPrice <= 0) {
       return resultFailure("FUNDING_DATA_INVALID", true);
     }
-    const fundingAgeMs = fundingReceivedAt - (fundingUpdateTime - offsetMs);
-    if (fundingAgeMs < 0 || fundingAgeMs > MAX_FUNDING_DATA_AGE_MS ||
+    const fundingAgeRawMs = fundingReceivedAt - (fundingUpdateTime - offsetMs);
+    // Exchange/local clock mapping is bounded by the measured server-time RTT.
+    // A sub-RTT negative age is normal timestamp quantization, not proof of future data.
+    if (fundingAgeRawMs < -Math.max(250, serverTimeBefore.roundTripMs) ||
+        fundingAgeRawMs > MAX_FUNDING_DATA_AGE_MS ||
         nextFundingTime <= serverTimeBefore.serverTime) {
-      return resultFailure("FUNDING_DATA_STALE", true, { fundingAgeMs });
+      return resultFailure("FUNDING_DATA_STALE", true, { fundingAgeMs: fundingAgeRawMs });
     }
+    const fundingAgeMs = Math.max(0, fundingAgeRawMs);
     const fundingCoverageUntil = forecast.expiresAt + FUNDING_HOLD_BUFFER_MS;
     const fundingSettlementWithinWindow = nextFundingTime - offsetMs <= fundingCoverageUntil;
     const fundingStatus = fundingSettlementWithinWindow
