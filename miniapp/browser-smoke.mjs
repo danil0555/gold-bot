@@ -210,9 +210,14 @@ try{
     if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
     await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:5000});
     if((await page.locator("#quote-bid").textContent())==="—"||(await page.locator("#quote-ask").textContent())==="—")throw new Error("GOLD executable Bid/Ask fixture did not render");
+    await page.locator('.gold-tab[data-tab="forecasts"]').click();
     const forecastStatus=await page.locator("#forecast-status").textContent();
     if(!forecastStatus)throw new Error("GOLD five-minute forecast panel did not initialize");
-    if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible");
+    if(!(await page.locator("#forecast-history").isVisible()))throw new Error("GOLD forecast history panel is not visible on Forecasts tab");
+    await page.locator('.gold-tab[data-tab="stats"]').click();
+    if(!(await page.locator(".forecast-summary").isVisible()))throw new Error("GOLD local directional statistics are not visible on Statistics tab");
+    if(!(await page.locator("#server-forecast-count").isVisible()))throw new Error("GOLD server outcome summary is not visible on Statistics tab");
+    await page.locator('.gold-tab[data-tab="forecasts"]').click();
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
