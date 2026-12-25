@@ -36,8 +36,8 @@ jobs:
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             const x = JSON.parse(readFileSync("artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json", "utf8"));
-            const required = ["candles_m1","candles_m5","quotes","forecasts","collection_runs","contract_specs_latest"];
-            if (x.format !== "gold-d1-readonly-export-v1" || required.some(k => !Array.isArray(x.datasets?.[k]?.rows))) process.exit(1);
+            const required = ["candles_m1","candles_m5","quotes","forecasts","collection_runs","contract_specs_latest","capture_provenance","candle_capture_rows","quote_capture_rows","contract_specs_history"];
+            if (x.format !== "gold-d1-readonly-export-v1" || required.some(k => !Array.isArray(x.datasets?.[k]?.rows) || typeof x.datasets?.[k]?.available !== "boolean")) process.exit(1);
             if (x.datasets.candles_m1.rows.some(r => r.interval !== "1m") || x.datasets.candles_m5.rows.some(r => r.interval !== "5m")) process.exit(1);
             if (Object.hasOwn(x.datasets, "telegram_subscriptions") || Object.hasOwn(x.datasets, "telegram_outbox")) process.exit(1);
             console.log("Export structure verified; Telegram identity/subscription tables excluded.");
