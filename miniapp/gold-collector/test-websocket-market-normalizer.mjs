@@ -33,6 +33,10 @@ assert.equal(normalizeKlinePayload({ ...kline, data: [{ ...kline.data[0], h: '36
 
 const book = { code: 0, dataType: `${symbol}@bookTicker`, data: { s: symbol, b: '3646.69', B: '229.8702', a: '3646.70', A: '93.1929', T: receivedAt } };
 assert.equal(normalizeBookTickerPayload(book, receivedAt, symbol).ask, 3646.7);
+const observedBookEvent = normalizeBookTickerPayload(observedBook, receivedAt, symbol);
+assert.equal(observedBookEvent.updateId, '883321877');
+assert.equal(observedBookEvent.eventTimeE, 1_798_227_078_591);
+assert.equal(observedBookEvent.eventTime, 1_798_227_078_616);
 assert.equal(normalizeBookTickerPayload({ ...book, data: { ...book.data, a: '3646.60' } }, receivedAt, symbol), null);
 
 const depth = { code: 0, dataType: `${symbol}@depth20@500ms`, ts: receivedAt, data: { bids: [['3646.69','229.8702'],['3646.68','0.0203']], asks: [['3646.70','93.1929'],['3646.71','53.5572']] } };
