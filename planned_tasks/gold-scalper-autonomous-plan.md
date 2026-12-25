@@ -698,3 +698,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Since Worker deployment boundary: 650/665 collection runs succeeded; 15 failed. Overall remote inventory: 1,904 M1, 411 M5, 1,487 quote snapshots, 131 forecasts (119 SIGNAL). Do not attribute the 15 post-deploy failures to historical BingX 100410 without a dedicated filtered query.
 - All inspected D1 reads reported rows_written=0 / changed_db=false. No remote mutation or deployment.
 - Next: extend read-only audit to verify exact live column definitions and FK targets against migration 0005, then local re-run; keep migration/deploy gated for explicit approval.
+
+
+### Remote D1 key compatibility verified (2026-12-25)
+- Audit #51765025900 confirms live DDL parent PKs match migration 0005 references (`collection_runs.run_id`, composite `gold_candles`, composite `gold_quotes`); remote existing FK check returns no violations. `contract_specs` contains expected source columns.
+- Migration 0005 remains pending and unexecuted. No D1 writes/deployment. Read-only inspection rows_written=0.
+- Current sample since deployment: 691/706 successful cycles, 15 errors. Next diagnostic isolates those 15 errors by error string before any rollout decision.
