@@ -111,4 +111,34 @@ const duplicateSlot={...validRow,id:"duplicate-slot"};
 const duplicateStore=new Map([["gold-scalper.forecasts.v1",JSON.stringify([validRow,duplicateSlot])]]);
 assert.equal(resolveDirectionalForecasts({candles:history,now:slot+1000,storage:{getItem:key=>duplicateStore.get(key),setItem(){throw new Error("must not write");}}}).reason,"INVALID_FORECAST_HISTORY");
 
+const statsSample = [
+  {side:"LONG",status:"RESOLVED",outcome:1,outcomeReason:"TP"},
+  {side:"LONG",status:"RESOLVED",outcome:-1,outcomeReason:"SL"},
+  {side:"SHORT",status:"RESOLVED",outcome:1,outcomeReason:"TP"},
+  {side:"SHORT",status:"RESOLVED",outcome:-1,outcomeReason:"HORIZON_CLOSE"},
+  {side:"SHORT",status:"RESOLVED",outcome:0,outcomeReason:"HORIZON_CLOSE"},
+  {side:"LONG",status:"PENDING",outcome:null,outcomeReason:null},
+  {side:"SHORT",status:"UNRESOLVED",outcome:null,outcomeReason:"DATA_GAP"},
+  {side:"NEUTRAL",status:"RESOLVED",outcome:0,outcomeReason:"HORIZON_CLOSE"},
+];
+const stats = summarizeForecasts(statsSample);
+assert.equal(stats.total,8);
+assert.equal(stats.closedTotal,6);
+assert.equal(stats.correct,2);
+assert.equal(stats.incorrect,2);
+assert.equal(stats.flat,1);
+assert.equal(stats.accuracySampleSize,4);
+assert.equal(stats.hitRatePct,50);
+assert.equal(stats.long.hitRatePct,50);
+assert.equal(stats.short.hitRatePct,50);
+assert.equal(stats.long.total,2);
+assert.equal(stats.short.total,3);
+assert.equal(stats.tpHits,2);
+assert.equal(stats.slHits,1);
+assert.equal(stats.horizonCloses,3);
+assert.equal(stats.neutral,1);
+assert.equal(stats.pending,1);
+assert.equal(stats.unresolvedDataGaps,1);
+assert.equal(summarizeForecasts([{side:"LONG",status:"RESOLVED",outcome:0,outcomeReason:"HORIZON_CLOSE"}]).hitRatePct,null,"flat-only outcomes must not create a false 0% hit rate");
+
 console.log("GOLD forecast stream tests passed: UTC 5m slots, closed-candle-only model, early TP/SL close time, grace period, idempotency, data gaps, local persistence and fail-closed history integrity.");
