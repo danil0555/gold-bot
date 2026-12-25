@@ -87,7 +87,8 @@ export function resampleClosedM1(input, intervalMinutes, decisionAt) {
       source_rows:rows.length,
       source_first_open_time:rows[0].open_time,
       source_last_open_time:rows.at(-1).open_time,
-      source_available_at:rows.reduce((max,x)=>Math.max(max,x.collected_at),0),\n      source_capture_ids:rows.map(x=>x.capture_id).filter(Boolean)
+      source_available_at:rows.reduce((max,x)=>Math.max(max,x.collected_at),0),
+      source_capture_ids:rows.map(x=>x.capture_id).filter(Boolean)
     });
   }
 
