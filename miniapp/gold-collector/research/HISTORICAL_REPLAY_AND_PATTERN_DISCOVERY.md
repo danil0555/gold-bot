@@ -65,3 +65,38 @@ Until then all findings are research-only and Mini App continues to fail closed 
 
 ## Safety boundary
 Offline research only. No real orders, no Paper Engine, no production deployment, no Telegram subscription changes, no secrets, and no main/FadeHost changes.
+
+## First reproducible replay implementation (2026-12-25)
+
+The offline runner is `replay-historical-strategies.mjs`. It consumes the historical probe's `history.json` and emits a complete candidate ledger plus JSON/Markdown summaries. The workflow now runs it immediately after the bounded public-data download and stores a separate replay artifact.
+
+- Strategy A reproduces the incumbent M1 EMA9/EMA21 momentum + EMA50 trend + 30-bar breakout score (0.55/0.30/0.15), score gate 0.30, ATR14 TP 1.25x, SL 0.80x and score-derived 5/7/10/15m horizon. The live `paper-cycle.js` file is not modified; its SHA-256 is recorded in the replay report.
+- B: M5 EMA alignment + M1 relative-volume >=0.80 + ATR/close <=0.0040.
+- C: low recent-range percentile followed by range expansion.
+- D: M15-aligned EMA21 pullback/rejection proxy.
+- E: failed-breakout wick/close reversal proxy (not actual order-book liquidity).
+- F: M15 + H1 trend alignment and M1 EMA21 pullback/rejection.
+- G: RSI extreme mean-reversion proxy.
+- H: M15 + H1 trend-alignment filter.
+- Decisions occur on five-minute boundaries using only fully closed candles. Entry is the next M1 open and is explicitly non-executable. Outcomes use fixed ATR barriers; same-candle TP+SL is marked ambiguous and conservatively counted SL-first.
+- Outputs include overlapping candidate diagnostics, a separate one-position-at-a-time filter, LONG/SHORT splits, and chronological 60/20/20 train/validation/test segments with 15-minute embargo.
+- The illustrative 10 bps round-trip fee sensitivity is not account-specific and excludes spread, exit slippage and funding. It is not net-PnL evidence.
+
+### Preliminary local run on the verified 2026-12-25 history artifact
+
+These figures are exploratory diagnostics from a local run of the same runner logic against the verified 31,680-candle dataset; the GitHub Actions artifact run is the reproducibility check. Do not treat them as promoted strategy results.
+
+| Strategy | Candidates | Mean gross bps | Profit factor | Mean after illustrative 10 bps |
+|---|---:|---:|---:|---:|
+| A | 1,755 | +0.0385 | 1.031 | -9.9615 |
+| B | 797 | +0.1963 | 1.164 | -9.8037 |
+| C | 3 | +0.0780 | 1.081 | -9.9220 |
+| D | 440 | +0.0887 | 1.067 | -9.9113 |
+| E | 62 | -0.1647 | 0.908 | -10.1647 |
+| F | 116 | +0.4846 | 1.362 | -9.5154 |
+| G | 689 | -0.0319 | 0.969 | -10.0319 |
+| H | 586 | +0.0456 | 1.034 | -9.9544 |
+
+Strategy F's gross mean was positive in train (+0.7767 bps) and validation (+0.4079 bps), but negative in the untouched test segment (-0.2153 bps; 23 candidates). This is insufficient and fails the current robustness gate. No candidate family clears the illustrative fee hurdle. Candidate signals overlap; one-position filtering is not a fill simulator. The next M1 open proxy and OHLC barrier outcomes cannot establish actual executable returns.
+
+**Decision:** no strategy threshold, weight, production signal, Paper Engine, Worker, D1, Telegram, Pages or FadeHost setting is changed. Continue with reproducibility verification, inspect split stability and add measured execution-cost coverage before any promotion.
