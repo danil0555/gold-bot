@@ -656,3 +656,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Read-only D1 audit #21 passed on `research/telegram-mini-app` (run [51733363968](https://github.com/danil0555/gold-bot/actions/runs/51733363968)); 446/461 post-deploy collection cycles succeeded. Market inventory: 1,700 M1, 370 M5, 1,283 quote snapshots, 90 forecasts (83 SIGNAL). No strategy performance conclusions are supported.
 - Added a SELECT-only paginated D1 export utility and dedicated workflow; excludes Telegram subscription/outbox identifiers and records current provenance limitations. Export run #2 [51733957219](https://github.com/danil0555/gold-bot/actions/runs/51733957219) was queued at checkpoint; inspect artifact before analysis.
 - Next: artifact integrity + data-gap/coverage diagnostics; then implement and test append-only capture provenance and historical contract-spec design on the research branch. No remote migration or Worker deployment without separate explicit approval.
+
+
+## 2026-12-25 export workflow validation correction
+- Exporter query path has been exercised against live D1: six datasets returned 1,704 M1, 371 M5, 1,287 quote, 91 forecast, 2,416 collection-run and one latest contract-spec row. These counts are from the export attempt and are not yet a preserved artifact.
+- Fixed two exporter defects (SELECT guard escaping; JSON output newline). Run #3 [51734043834](https://github.com/danil0555/gold-bot/actions/runs/51734043834) is the current verification. Do not start replay analysis until the artifact is successfully uploaded and inspected.
