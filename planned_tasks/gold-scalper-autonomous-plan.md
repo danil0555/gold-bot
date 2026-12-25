@@ -479,3 +479,11 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Added `[vars] GOLD_PAPER_ENGINE_ENABLED = "false"` to `miniapp/gold-collector/wrangler.toml`, so a Worker deployment explicitly pins the experimental engine off rather than relying only on an absent dashboard variable.
 - Collector CI now asserts both the exact-string runtime gate and the checked-in false deployment default. Commits: `3999d609eaae00c9448db29d163d5f7d393f3e1b` (Wrangler config), `b9f582e1d56b9a9352e8ed655a0dbcfdeb3406c7` (CI), `e4c38061bbc50fac9adcdeda30560c4303d3bc1e1` (README).
 - This remains source-only; no Worker deployment or remote variable change.
+
+
+## Final CI confirmation — 2026-12-25
+- Corrected two test-only issues found by CI: (1) legacy cooldown test expected the old return shape; (2) instant-throttle delay assertion did not account for injected random=0 jitter factor (0.5x). Also corrected a real regex escaping defect in the persisted timestamp parser, and added a regression for old persisted messages containing the server's `retry after <epoch-ms>` timestamp.
+- Final code/test SHA: `e360c582137c703916eb298ecaf0726aebcfaac2`.
+- Exact-head GOLD shadow collector validation [51828408905](https://github.com/danil0555/gold-bot/actions/runs/51828408905): SUCCESS, including collector source tests, D1 schema/paper-ledger validation and deployment safety assertions.
+- Exact-head Mini App validation [51828408964](https://github.com/danil0555/gold-bot/actions/runs/51828408964): still in progress at the time of this documentation update; not required to validate the collector retry implementation. Preview artifact [51828408929](https://github.com/danil0555/gold-bot/actions/runs/51828408929): status to be checked separately. Guarded deploy [51828408932](https://github.com/danil0555/gold-bot/actions/runs/51828408932): SKIPPED.
+- Collector CI proved the new unit/regression suite passes on the exact code/test SHA. It did not exercise a live BingX 100410 response or a deployed Worker/D1. No deployment/migration was done.
