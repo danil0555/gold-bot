@@ -13,7 +13,7 @@ function rows(count, first=start) {
       low:close-0.2,
       close,
       volume:10+i,
-      collected_at:first+(i+1)*minute+500
+      collected_at:first+(i+1)*minute
     };
   });
 }
