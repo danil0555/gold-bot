@@ -1292,3 +1292,13 @@ The historical replay work below supersedes older pending notes in this plan whe
 - Directional splits expose asymmetry (e.g. A LONG -0.3146 vs SHORT +0.0870 bps; F LONG +0.1951 vs SHORT -0.3647, with only 8/9 observations). These are small exploratory test slices, not validated trading rules.
 - Next: keep collecting point-in-time executable Bid/Ask, depth and funding/fee evidence; improve replay to model executable entry/exit prices and cost coverage before any promotion. No tuning on test slices.
 - Strategy A unchanged; real orders disabled; Paper Engine disabled; no production deployment, Pages publish, D1 mutation, Telegram changes or PR merge.
+
+
+## Regime/session diagnostic milestone — 2026-12-25
+- [x] Add deterministic read-only regime analyzer `miniapp/gold-collector/research/analyze-replay-regimes.mjs` (commit `714dcfc95b3adb029dc982f9dd621516b0a3d1d9`).
+- [x] Wire analyzer into historical replay workflow (commit `3f4405f15935879d3afa7d84593a0e6a583b8e1a`); CI run #51829413201 was in progress at checkpoint.
+- [x] Local reproduction on artifact #17865001939 matched one-position split counts. Quartile cutoffs are derived from train only; validation/test use frozen cutoffs.
+- [ ] Verify CI run #51829413201 and inspect its new regime-analysis JSON/Markdown artifact.
+- [ ] Treat A's both-M15/H1-opposed SHORT bucket (gross +0.1265/+0.1062/+0.2507 bps train/validation/test; test N=74) as a hypothesis only; test on a new untouched time window and then with measured execution costs. Do not change Strategy A.
+- [ ] Continue point-in-time Bid/Ask/depth/funding capture and build executable-price replay before any profitability conclusion.
+- Hard boundary: no production publish, Worker deploy, D1 mutation, Telegram changes, Paper Engine or real orders; no PR merge.
