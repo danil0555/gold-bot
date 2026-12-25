@@ -106,6 +106,6 @@ jobs:
           echo "::error::Collector health endpoint did not respond successfully"
           exit 1
 
-# Deployment was explicitly approved by the user after D1 migration 0005 verification.
-
-# Re-run approved deployment after correcting the literal Cron preflight check.
+# Historical approval covered the previously deployed Worker version after migration 0005 only.
+# The current research-branch code additionally requires migration 0006 and a fresh separate deploy approval.
+# No current deployment is authorized by this historical marker.
