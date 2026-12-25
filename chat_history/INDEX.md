@@ -35,6 +35,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-25 — seven-day GOLD movement coverage results](../miniapp/gold-collector/HISTORICAL_MOVEMENT_COVERAGE_2026-12-25.md): 10,080 M1 candles, 2,403 raw candidate events; 10 bps/5m audit: 44.7% early, 25.3% same-minute ambiguous, 1.6% late, 28.4% missed. LAST_PRICE only; no executable PnL claim.
+
 - [2026-12-25 — GOLD movement coverage audit](2026-12-25-gold-movement-coverage-audit.md): added offline early/late/missed large-M1-move coverage audit with LONG/SHORT split; exact-head CI still pending at note time; no deployment.
 
 - [2026-12-25 — GOLD opportunity discovery vs entry validation](2026-12-25-gold-opportunity-discovery.md): verified five-minute forecast cadence and one-per-minute quote/depth snapshots; added research-only M1 impulse, range-breakout and failed-breakout detector with no-lookahead tests and CI integration. Not wired to alerts; no deployment or trading activation.
