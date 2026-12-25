@@ -194,3 +194,22 @@ Branch `research/telegram-mini-app`, head `feeaf174e8a7b6ca2cbeaff227d3f832f9652
 - Keep ML features, regime classification and model training offline/shadow-only until real capture lineage, chronological labels and execution-cost scenarios are adequate.
 - First model baselines: frozen incumbent vs Logistic Regression/Ridge; only then XGBoost/LightGBM and HMM challengers. Keep long-horizon model/metrics separate.
 - Keep real orders disabled and Paper Engine disabled. No FadeHost/main, secrets, Telegram subscription, D1 schema, Worker or Pages changes.
+
+## Follow-up analysis of collection errors and signal cadence
+
+The 1,129 historical error rows were time-bucketed to distinguish stale incidents from current health:
+- The 665 `contract_runs has no column named contract_specs_seen` errors occurred only from 2026-12-23 20:19:46Z through 2026-12-24 08:29:46Z.
+- The 5 `no such table: contract_specs` errors occurred only from 2026-12-23 14:21Z through 14:25Z.
+- The last error of any kind in this export was BingX `100410` at 2026-12-25 01:45:47Z.
+- The latest 12h window ending at export time contained 720/720 successful collection runs; latest 6h 361/361 successful; latest 2h 121/121; latest 1h 61/61. Thus the schema errors are historical and not present in the latest 12h snapshot. Do not describe the old schema failure as a current ongoing outage.
+- Over the full 24h window, 1,252/1,441 cycles succeeded and 189 failed, predominantly due to BingX 100410/rate limiting and persisted cooldowns.
+
+Forecast cadence:
+- 198 server forecasts span 2026-12-24 21:30Z to 2026-12-25 14:35Z.
+- 189 adjacent intervals were 5 minutes and 8 were 10 minutes; median cadence 5 minutes.
+- 174 were SIGNAL and 24 OBSERVATION. This is materially more frequent than the user's desired average 10–15 minutes. Do not add a forced 10/15-minute timer. Future shadow challenger should reduce low-edge/duplicate signals through net-edge and regime filters, then report actual average qualified cadence.
+- Among SIGNAL outcomes: LONG 30 TP / 33 SL / 42 ambiguous / 9 expired; SHORT 13 TP / 18 SL / 19 ambiguous / 9 expired. These are OHLC barrier classifications, not fills. Small samples and ambiguous cases prevent profitability conclusions.
+
+Current interpretation:
+- Collection infrastructure is presently stable in the latest 12h snapshot, but verified provenance coverage is only a 139-minute continuous tail because capture-to-candle mappings were introduced recently and are intentionally sparse (one latest closed candle per cycle).
+- The next improvement should not be a new app or separate bot. It should improve the existing GOLD SCALPER's data lineage and shadow signal selection while preserving the deployed UI and current production model until a challenger is validated.
