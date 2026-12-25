@@ -73,10 +73,10 @@ const health = await worker.fetch(new Request("https://collector.example/health"
 assert.equal(health.status, 200);
 assert.equal((await health.json()).mode, "scheduled-read-only-forecast");
 
-const forecastRows = [
-  { forecast_id: "gold-3", created_at: 300, side: "SHORT", status: "SIGNAL", payload_json: "{}" },
-  { forecast_id: "gold-2", created_at: 200, side: "LONG", status: "SIGNAL", payload_json: "{}" }
-];
+const forecastRows = Array.from({ length: 5 }, (_, i) => ({
+  forecast_id: "gold-" + (5 - i), created_at: 500 - i * 100,
+  side: i % 2 ? "SHORT" : "LONG", status: "SIGNAL", payload_json: "{}"
+}));
 const forecastDb = {
   prepare(sql) {
     return {
