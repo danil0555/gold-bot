@@ -1,7 +1,7 @@
 // Research-only M1 movement detector. Not imported by the Worker or Telegram path.
 // It discovers price-action events; it does not authorize entries or estimate PnL.
 
-export const MOVEMENT_DETECTOR_VERSION = "gold-m1-movement-events-v1";
+export const MOVEMENT_DETECTOR_VERSION = "gold-m1-movement-events-v2";
 
 export const DEFAULT_MOVEMENT_THRESHOLDS = Object.freeze({
   baselineLookback: 20,
@@ -11,7 +11,9 @@ export const DEFAULT_MOVEMENT_THRESHOLDS = Object.freeze({
   impulseCloseLocation: 0.75,
   breakoutBodyFraction: 0.45,
   breakoutCloseLocation: 0.70,
-  failedWickFraction: 0.45
+  failedWickFraction: 0.45,
+  compressionRatio: 0.65,
+  boundaryProximity: 0.20
 });
 
 function median(values) {
@@ -53,7 +55,7 @@ function trueRange(current, previous) {
 }
 
 /**
- * Detect closed-M1 impulse, range-breakout and failed-breakout events.
+ * Detect closed-M1 pre-breakout compression, impulse, range-breakout and failed-breakout events.
  * All baselines use bars strictly before the event bar (no look-ahead).
  * Missing/zero volume is diagnostic only and never hides a price event.
  */
@@ -94,6 +96,15 @@ export function detectMovementCandidates(candles, overrides = {}) {
     const priorHigh = Math.max(...priorRange.map(candle => candle.high));
     const priorLow = Math.min(...priorRange.map(candle => candle.low));
     const priorVolumes = baseline.map(candle => candle.volume).filter(value => value > 0);
+    const recent = rows.slice(index - 5, index);
+    const recentRanges = recent.slice(1).map((candle, offset) => trueRange(candle, recent[offset]));
+    const recentTypicalRange = median(recentRanges.filter(value => value > 0));
+    const compressionRatio = Number.isFinite(recentTypicalRange) ? recentTypicalRange / typicalRange : null;
+    const channelWidth = priorHigh - priorLow;
+    const upperBoundaryDistance = channelWidth > 0 ? (priorHigh - current.close) / channelWidth : null;
+    const lowerBoundaryDistance = channelWidth > 0 ? (current.close - priorLow) / channelWidth : null;
+    const drift = current.close - rows[index - 3].close;
+    const priorDrift = rows[index - 3].close - rows[index - 5].close;
     const typicalVolume = median(priorVolumes);
     const volumeRatio = Number.isFinite(typicalVolume) && typicalVolume > 0
       ? current.volume / typicalVolume : null;
@@ -108,12 +119,33 @@ export function detectMovementCandidates(candles, overrides = {}) {
       closeLocation,
       volumeRatio,
       volumeEvidence: volumeRatio == null ? "UNAVAILABLE" : "OBSERVED_DIAGNOSTIC_ONLY",
+      compressionRatio,
+      upperBoundaryDistance,
+      lowerBoundaryDistance,
       detectorVersion: MOVEMENT_DETECTOR_VERSION
     };
-    const add = (family, side, reason) => events.push({
+    const add = (family, side, reason, extra = {}) => events.push({
       eventId: [current.open_time, family, side].join(":"),
-      family, side, reason, ...common
+      family, side, reason, ...common, ...extra
     });
+
+    // Pre-breakout watch: a compressed five-bar range is pressing toward a prior
+    // channel edge with directional drift. This is a watch candidate, not a breakout
+    // prediction; the future move is never consulted.
+    if (Number.isFinite(compressionRatio) && compressionRatio <= config.compressionRatio &&
+        channelWidth > 0) {
+      if (upperBoundaryDistance >= 0 && upperBoundaryDistance <= config.boundaryProximity &&
+          drift > 0 && priorDrift >= 0) {
+        add("PRE_BREAKOUT_COMPRESSION", "LONG", "COMPRESSED_RANGE_PRESSING_UPPER_BOUNDARY", {
+          compressionRatio, boundaryDistanceRatio: upperBoundaryDistance
+        });
+      } else if (lowerBoundaryDistance >= 0 && lowerBoundaryDistance <= config.boundaryProximity &&
+          drift < 0 && priorDrift <= 0) {
+        add("PRE_BREAKOUT_COMPRESSION", "SHORT", "COMPRESSED_RANGE_PRESSING_LOWER_BOUNDARY", {
+          compressionRatio, boundaryDistanceRatio: lowerBoundaryDistance
+        });
+      }
+    }
 
     if (expansionRatio >= config.expansionRatio &&
         bodyFraction >= config.impulseBodyFraction) {
