@@ -872,3 +872,16 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Then verify public Mini App from a fresh Telegram launch, including load-more and outcome labels. User-side visual confirmation is helpful but not required for backend audit.
 - Main bot's multi-symbol signal history remains separate from GOLD Collector history and is not merged by this rollout.
 - Safety unchanged: real orders disabled; Paper Engine disabled; no FadeHost/main edits, secrets changes, or PR merge. No strategy threshold or request-cadence changes.
+
+
+## Post-rollout read-only audit — 2026-12-26
+
+- Audit [#51789615517](https://github.com/danil0555/gold-bot/actions/runs/51789615517) SUCCESS. All audit SQL was SELECT-only (`changed_db=false`, `rows_written=0`); remote FK integrity check passed. Worker health and `/api/forecasts?limit=5` smoke checks passed.
+- Deployed Collector Worker version: `2f96052f-543b-4269-a62b-23faad022a9e`; mode `scheduled-read-only-forecast`; Cron remains every minute; health reports `paper_engine_enabled=false` and `telegram_delivery_configured=true`.
+- Outcome distribution at audit time, split by class:
+  - SIGNAL: 38 `TP_HIT`, 46 `SL_HIT`, 57 `AMBIGUOUS`, 16 `EXPIRED`, 1 `PENDING` (158 total).
+  - OBSERVATION: 8 `TP_HIT`, 6 `SL_HIT`, 7 `AMBIGUOUS`, 1 `EXPIRED` (22 total).
+- For SIGNAL only, TP/(TP+SL) = 38/84 = 45.2% among the 84 unambiguous TP/SL barrier classifications. This is not a realized win rate: OHLC barrier touches do not prove order fills, and the 57 ambiguous + 16 expired + 1 pending are not included in that ratio. No fee/slippage/funding-adjusted PnL is claimed.
+- Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
+- The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
+- Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
