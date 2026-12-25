@@ -240,7 +240,7 @@ async function loadServerForecasts(append=false){
     status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
     status.className="tag "+(serverForecastTotal?"good":"warn");
     if(count)count.textContent="Загружено "+shown+" из "+serverForecastTotal+" серверных прогнозов. Нажми «ЗАГРУЗИТЬ ЕЩЁ», чтобы открыть следующую страницу.";
-    if(more){more.hidden!==Boolean(data.has_more);more.hidden=!data.has_more;}
+    if(more)more.hidden=!data.has_more;
   }catch(error){
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
     status.className="tag warn";
