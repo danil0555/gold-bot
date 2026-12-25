@@ -119,3 +119,12 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Browser validation #51791310586 and static preview #51791310537 had already passed against the cache-busted source.
 - User action after release: fully close Telegram Mini App, then reopen it from the bot menu so Telegram WebView fetches the new JS asset key `gold-forecast-pagination-3`.
 - Telegram subscription remains disabled (`enabled=0`) per last read-only audit; it requires explicit user opt-in from the Mini App. Do not silently enable.
+
+
+### Validation follow-up — directional statistics
+
+- Initial validation attempts exposed two incorrect expected values in the new test fixture (the side totals correctly include pending and DATA_GAP rows). The assertions were corrected; no production calculation change was needed.
+- Cache keys were bumped in commit f6472c3767f9d5ece2ae4bc28731c5af1667ec6d: CSS gold-shadow-stats-8 and JS gold-directional-stats-4.
+- Static preview #51792586737 (run 631) SUCCESS, publish step SKIPPED. It built the cache-busted UI; no Pages publication occurred.
+- Latest validation #51792762047 (run 1936) is in progress at this checkpoint. The prior #51792586822 failure was due to fixture expected totals, now corrected in commit dfb1f17e90b3b8ede9111ca2f03d17bb7200ace1.
+- Worker deployment #51792762114 SKIPPED by approval guard. No Worker, D1, Telegram subscription, Paper Engine, real-order, FadeHost/main or Pages production changes.
