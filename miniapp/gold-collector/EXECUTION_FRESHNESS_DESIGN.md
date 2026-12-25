@@ -103,3 +103,28 @@ Added `manual-entry-freshness.mjs` and `test-manual-entry-freshness.mjs` on the 
 The function is intentionally not wired into the Worker, Telegram outbox, or Mini App. It does not account for fees, slippage, funding, actual fills, nor end-to-end notification transit. Exact-head GitHub Actions lookup for test commit `f789692a2789e982b586e2545398d9e954df443b` returned no workflow runs; tests are therefore not claimed green. No deployment or production change.
 
 Collector Validation workflow now syntax-checks the new module and executes `test-manual-entry-freshness.mjs` (workflow edit commit `966c9f2fb9eeb55da8ea86e7c22304caab4ae81b`). Exact-head workflow lookup returned no runs for that commit; CI remains unverified.
+
+## 2026-12-26 market-stream and outbox hardening checkpoint
+
+### Market-data research
+
+- BingX USDT-M public market WebSocket documentation identifies `wss://open-api-swap.bingx.com/swap-market` and the `{symbol}@bookTicker` channel; the API skill reference reports best bid/ask pushes around every 300 ms. The stream is public and does not require account credentials.
+- The target contract is a non-crypto/TradFi GOLD perpetual (`NCCOGOLD2USD-USDT`). Public BingX materials list it among perpetual copy-trading pairs and document separate TradFi trading schedules, but the reviewed material does **not** explicitly confirm that this exact contract is available on the public USDT-M WebSocket `bookTicker` channel. Treat support as unverified until a controlled read-only subscription receives valid GOLD messages and survives reconnects.
+- Do not use the Spot WebSocket endpoint for this USDT-M perpetual contract.
+- Cloudflare recommends Durable Objects for long-lived WebSocket lifecycle management. However, its WebSocket Hibernation API is for accepted inbound client sockets; outgoing WebSockets do not hibernate and can keep the object active / incur duration charges. On Workers Free, Durable Objects have daily request and duration quotas. A permanently connected feed therefore needs an explicit reconnect, billing and quota design before adoption.
+- Current design decision: do not add a Durable Object, change plan, or deploy a streaming service yet. First prove exact-symbol compatibility and measure end-to-end event freshness. If unsupported, evaluate an approved external feed or short-lived read-only REST fallback with strict throttling; never poll aggressively into BingX rate limits.
+
+### Outbox expiry hardening (research branch only)
+
+- Updated `deliverTelegramOutbox()` to mark PENDING/RETRY/SENDING alerts DEAD when their linked forecast has expired.
+- Queue selection now joins `gold_forecasts` and selects only rows whose `expires_at > now`.
+- The atomic claim repeats the expiry condition, so an expired alert cannot be claimed for a retry even if it passed an earlier queue read.
+- No D1 migration is required: this uses the existing `gold_forecasts.expires_at` column.
+- Added regression assertions for expiry cleanup, expiry-aware selection and expiry-aware claim in `test/telegram-alerts.test.js`.
+- This prevents late retries after forecast expiry. It does **not** yet guarantee a fresh quote at send time, cancel a Telegram send already in flight, or ensure the user receives the message before expiry. Those require the fast feed and user-side revalidation path.
+
+### Verification status
+
+- Implementation commits: outbox change `53cff0aa0b89c9a221022f5349750ccd5626e0db`; regression tests `3610bd6f74b0f318ff0e50b1fb7e495dc081d585`.
+- Exact-head GitHub Actions lookup for the test commit returned no runs. Tests are not claimed green.
+- No Worker deployment, D1 migration, Pages publication, subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
