@@ -361,7 +361,9 @@ function parseBingxCooldown(error, now = Date.now()) {
   const absolute = message.match(/(?:retry after|until)\s+(\d{13})/i)?.[1];
   if (absolute && Number(absolute) > now) delayMs = Number(absolute) - now;
   const inSeconds = message.match(/\bin\s+(\d+)s\b/i)?.[1];
+  const retryAfterSecondsInMessage = message.match(/retry after\s+(\d+)\s*(?:seconds?|s)\b/i)?.[1];
   if (inSeconds) delayMs = Number(inSeconds) * 1000;
+  else if (retryAfterSecondsInMessage) delayMs = Number(retryAfterSecondsInMessage) * 1000;
   delayMs = Math.max(1_000, Math.min(86_400_000, delayMs));
   return { endpoint, blockedUntil: now + delayMs, retryAfterSeconds: Math.ceil(delayMs / 1000),
     message: message.replace(/[\r\n]+/g, " ").slice(0, 120) };
