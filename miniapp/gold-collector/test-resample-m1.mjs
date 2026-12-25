@@ -44,6 +44,13 @@ assert.equal(late.candles.length,3);
 assert.equal(late.quality.incompleteBuckets.length,1);
 assert.equal(late.quality.futureRowsExcluded,1);
 
+// A candle with a pre-close receipt timestamp is not trusted as a final candle.
+const earlyReceipt=source.map((x,i)=>i===14?{...x,collected_at:x.open_time+minute-1}:x);
+const early=resampleClosedM1(earlyReceipt,15,start+60*minute);
+assert.equal(early.candles.length,3);
+assert.deepEqual(early.quality.invalidRows,[source[14].open_time]);
+assert.equal(early.quality.complete,false);
+
 // A missing minute invalidates the entire containing aggregate candle.
 const missing=source.filter((_,i)=>i!==7);
 const gap=resampleClosedM1(missing,15,start+60*minute);
