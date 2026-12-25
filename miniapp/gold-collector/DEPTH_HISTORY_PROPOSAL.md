@@ -1,6 +1,6 @@
 # GOLD SCALPER — append-only order-book depth history proposal
 
-Status: design record; implementation deployed to the isolated research Collector on 2026-12-26. Migration 0007 was applied and verified; Worker deploy workflow #51821031001 succeeded. The proposal's illustrative schema was implemented as `migrations/0007_order_book_depth_history.sql`.
+Status: implemented and deployed to the isolated research Collector on 2026-12-26. Migration 0007 was applied and verified; Worker deploy workflow #51821031001 succeeded. The implemented schema is `migrations/0007_order_book_depth_history.sql`.
 Date: 2026-12-26
 Contract: `NCCOGOLD2USD-USDT`
 
@@ -26,7 +26,9 @@ Do not infer depth or future exit fills from candles or top-of-book quantities.
 - Store the raw validated top-20 arrays unchanged as JSON, plus a content hash. Never backfill old depth from current book state.
 - If the depth endpoint is rate-limited or invalid, record a failed capture status in the collection run; do not synthesize a snapshot.
 
-## Proposed table (illustrative SQL only; not an applied migration)
+## Implemented table schema
+
+The authoritative schema is the applied migration `migrations/0007_order_book_depth_history.sql`; the SQL sketch below is retained as a design reference, not as the deployed source of truth.
 
 ```sql
 CREATE TABLE IF NOT EXISTS gold_depth_snapshots (
@@ -52,7 +54,7 @@ CREATE INDEX IF NOT EXISTS idx_gold_depth_capture_time
   ON gold_depth_snapshots(captured_at DESC);
 ```
 
-The schema is a proposal. Before implementation, confirm D1 JSON function support and agree whether to store raw arrays or normalized level rows. A single JSON row per snapshot minimizes row count; normalized rows simplify SQL aggregation but multiply row volume by up to 40.
+The implementation stores one JSON row per snapshot, minimizing row count; normalized per-level rows were not introduced.
 
 ## Cadence and storage estimate
 
@@ -97,3 +99,8 @@ This does not prove execution: visible depth can disappear, queue position is un
 The approved implementation now exists on `research/telegram-mini-app`: migration 0007, collector-side capture and validation, read-only export, and a dedicated deployment gate. Migration #51820942565 and Worker deploy #51821031001 both succeeded. The first read-only export after deployment contained one depth snapshot; this is only proof that the pipeline has started, not a statistically useful history. No backfill was performed.
 
 Exit-side slippage remains uncalibrated until enough forward-collected snapshots support a strictly point-in-time, walk-forward study. All notional-aware manual checks remain `НЕ ВХОДИТЬ`.
+
+
+## Follow-up audit — 2026-12-26
+
+The first export after deployment contained one snapshot only. A later export was not obtained during the follow-up audit, so the current accumulated sample size and capture continuity remain unverified. Do not claim calibrated slippage or sufficient sample until a new read-only export establishes counts, time span, freshness and gaps. See `chat_history/2026-12-26-gold-depth-followup-audit.md`.
