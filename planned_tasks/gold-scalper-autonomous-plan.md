@@ -730,3 +730,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Mocked HTTP 429 regression test and full Collector Validation #51768394189 passed.
 - No retry, request-rate, Cron, D1, or production deployment changes. Migration 0005 remains unapplied; Worker deployment and Pages publication remain gated.
 - Next: collect endpoint-specific evidence from future scheduled runs before considering a narrowly scoped cooldown/cache. Never retry during the server-provided cooldown or increase request pressure.
+
+
+
+### BingX rate-limit cadence review (2026-12-25)
+- Source review: five sequential public requests per successful cycle, once per minute each; no retries. Current published contracts endpoint limit is 1/10s IP, so current single-collector cadence is below that quota in isolation.
+- Official materials use both rate-limit and invalid-request language for 100410. Existing historic errors lack endpoint/msg/header and cannot distinguish shared IP traffic, endpoint-specific quotas, or invalid-request triggers.
+- Do not change Cron, add retries/cooldown persistence, or reduce required datasets until diagnostics identify the exact endpoint and response message. Research-only; no D1 or production action.
