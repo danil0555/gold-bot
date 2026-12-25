@@ -1408,3 +1408,17 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - In the >2 bps aligned-momentum bin: LONG 1,850 windows, 10 bps MFE 14.2% (first70 14.7%, last30 13.1%), MAE >=5 bps 40.8%, median MFE 3.81 / MAE 4.09 bps. SHORT 1,879 windows, MFE10 11.8% (first70 13.1%, last30 7.9%), MAE>=5 37.5%, median MFE 3.91 / MAE 3.53 bps. Unconditional MFE10 baselines: LONG 6.85%, SHORT 6.97%.
 - Interpretation: a possible ranking-context feature, not a reliable signal; most windows do not reach 10 bps, adverse excursion is frequent, and SHORT weakens in the final 30%. MFE/MAE ordering is unknown from OHLC. No alert, filter or entry logic changed.
 - Collector CI syntax-checks the script; exact Node replay was run locally against the immutable artifact. No production deployment.
+
+
+## 2026-12-25 — opportunity feature interaction audit
+- Added `research/analyze-opportunity-interactions.mjs`; exact CLI syntax check and replay succeeded locally against immutable artifact #17866185054 (10,080 closed M1 LAST_PRICE candles; 10,054 eligible anchors per side).
+- Combined signed 3m momentum >2 bps with prior-15-bar channel-edge proximity (<=20% of channel width): LONG N=524, MFE10=15.84%, MAE5=39.50%; SHORT N=585, MFE10=11.28%, MAE5=38.12%. Momentum-only groups: LONG N=1,848, MFE10=14.23%, MAE5=40.80%; SHORT N=1,871, MFE10=11.81%, MAE5=37.41%.
+- Compression+momentum+edge intersection is too sparse and not consistently better: LONG N=23, MFE10=8.70%, MAE5=30.43%; SHORT N=45, MFE10=11.11%, MAE5=44.44%. SHORT edge+momentum MFE10 weakens from 13.02% in first70 (N=453) to 5.30% in last30 (N=132).
+- No feature combination promoted. The modest LONG edge-context difference is exploratory and same-period; overlapping five-minute windows, LAST_PRICE-only MFE/MAE, no Bid/Ask/costs/fill data. First70/last30 is not independent OOS. No signal/filter/entry changes.
+- Collector validation now syntax-checks the new CLI. Current PR #342 head checks are to be re-verified after this commit; no publish/deploy.
+
+## Next opportunity-discovery research
+1. Obtain a genuinely new M1 period before drawing conclusions; do not keep mining the same seven days for thresholds.
+2. Investigate whether a public, permitted higher-frequency GOLD market-data source can be recorded without production/D1/deployment changes; current one-minute sampling cannot see intraminute paths.
+3. Keep discovery candidate metrics (early/missed/false-watch) separate from executable entry checks and net expectancy.
+4. Do not integrate any candidate feature into Telegram, Mini App signals or Paper Engine until independent-period validation and cost-aware evidence justify it.
