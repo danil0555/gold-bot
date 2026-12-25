@@ -1224,3 +1224,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Mobile validation checkpoint: Mini App Validation #51823603155 completed SUCCESS on rerun attempt 2 (Chromium passed initially; the isolated-fixture mobile WebKit step passed on retry after a transient access-control failure). No source fix or production publication was required. Keep real-device Telegram WebView validation distinct from this CI result. Latest analyzed D1 export remains #51822232465; continue natural collection and wait for a materially larger read-only sample.
+
+
+- Latest CI checkpoint on `3b6ff9f3`: Mini App Validation #51824199831, Collector Validation #51824199742 and Static Preview #51824199743 all SUCCESS. Chromium/WebKit and live read-only proxy smoke test passed. Preview artifact is not a Pages production deployment; deploy/publish jobs were skipped.
+- Next technical gate: integrate net-edge policy only after defensible exit-side slippage, account/public fee treatment and funding coverage are available; currently helper remains unwired and `/api/entry-check` returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED` for notional checks.
+- Latest analyzed D1 export remains #51822232465 (10 depth snapshots). Wait for materially larger naturally collected history before another read-only export; do not increase request frequency. Actual Telegram iOS WebView verification remains separate from CI.
