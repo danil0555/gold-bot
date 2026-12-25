@@ -28,7 +28,17 @@ async function bingx(url) {
     const res = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
     if (!res.ok) throw new Error("bingx_http_" + res.status);
     const body = await res.json();
-    if (String(body.code) !== "0") throw new Error("bingx_code_" + String(body.code));
+    if (String(body.code) !== "0") {
+      const endpoint = new URL(url).pathname;
+      const retryAfter = String(res.headers.get("Retry-After") || "").slice(0, 32);
+      const message = String(body.msg || "").replace(/[\\r\\n]+/g, " ").slice(0, 120);
+      throw new Error([
+        "bingx_code_" + String(body.code),
+        "endpoint=" + endpoint,
+        retryAfter ? "retry_after=" + retryAfter : "",
+        message ? "msg=" + message : ""
+      ].filter(Boolean).join(" "));
+    }
     return body.data;
   } finally { clearTimeout(timeout); }
 }
