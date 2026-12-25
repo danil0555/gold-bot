@@ -43,7 +43,7 @@ const input=makeInput(sourceRows(60*60));
 const built=buildGoldMlFeatureSnapshot(input);
 assert.equal(built.eligible,true);
 assert.equal(built.modelVersion,GOLD_ML_FEATURE_VERSION);
-assert.equal(built.featureCount,70);
+assert.equal(built.featureCount,74);
 assert.equal(validateGoldFeatureSnapshot(built.snapshot).eligible,true);
 assert.ok(built.snapshot.featureValues.m1_rsi14>=0&&built.snapshot.featureValues.m1_rsi14<=100);
 assert.ok(built.snapshot.featureValues.quote_spread_bps>0);
