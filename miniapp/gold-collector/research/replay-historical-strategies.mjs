@@ -10,7 +10,7 @@ const [m1,m5,m15,h1] = [data["1m"],data["5m"],data["15m"],data["1h"]];
 const strategies = ["A","B","C","D","E","F","G","H"];
 const trades = Object.fromEntries(strategies.map(s => [s,[]]));
 const ema = (a,n) => { if(a.length<n)return null; let x=a.slice(0,n).reduce((p,c)=>p+c,0)/n,k=2/(n+1); for(let i=n;i<a.length;i++)x=a[i]*k+x*(1-k); return x; };
-const atr = (a,n=14) => { if(a.length<n+1)return null; const r=a.slice(1).map((c,i)=>Math.max(c.high-c.low,Math.abs(c.high-a[i].close),Math.abs(c.low-a[i].close))); return r.slice(-n).reduce((p,c)=>p+c,0)/n; };
+const atr = (a,n=14) => { if(a.length<n+1)return null; const r=a.slice(1).map((c,i)=>Math.max(c.high-c.low,Math.abs(c.high-a[i].close),Math.abs(c.low-a[i].close))); let value=r.slice(0,n).reduce((p,c)=>p+c,0)/n; for(let i=n;i<r.length;i++)value=(value*(n-1)+r[i])/n; return value; };
 const median = a => { if(!a.length)return null; const b=[...a].sort((x,y)=>x-y),m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; };
 const percentile = (a,x) => a.length?a.filter(v=>v<=x).length/a.length:null;
 const rsi = a => { if(a.length<15)return null; let u=0,d=0; for(let i=a.length-14;i<a.length;i++){const z=a[i]-a[i-1];if(z>0)u+=z;else d-=z;}return d===0?100:100-100/(1+u/d); };
