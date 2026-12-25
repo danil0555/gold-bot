@@ -89,3 +89,12 @@ At the checkpoint, the GitHub workflow-run lookup did not return a run for the l
 - The separate migration and Worker deployment gates remain approval-gated.
 - No D1 writes, migration apply, Worker/Cron deploy, Pages publication or Telegram test message occurred.
 - Paper Engine and real exchange orders remain disabled.
+
+
+### Additional review after the first implementation
+
+- Confirmed `runForecastOnlyCycle` only produces a forecast at a recent closed-candle boundary; `findLatestForecastBoundary` rejects old candle boundaries (90-second maximum), and `buildPaperForecast` independently requires a fresh quote (90-second receipt age) and recent contract metadata. Therefore during a multi-minute cooldown, retained stale market data should fail closed rather than produce a new signal. Existing Telegram outbox delivery still runs independently for already queued messages.
+- Added a deterministic integration test asserting the forecast cycle remains independent when collection is skipped by an active cooldown; no new cooldown is written/extended by the skip.
+- Normalized RFC HTTP-date `Retry-After` headers to relative seconds before persisting, in addition to numeric headers and server message timestamps. Added a test for HTTP-date handling.
+- Latest source/test commits: `d955f37677ce0faaa36af522c779223daaf116ab` and `b599152229d2f07b17a9b5bee7fce5bfb99a423d`.
+- A workflow-run lookup for the latest branch commits still returned no associated run. CI status remains unverified; do not treat these tests as passed until a visible exact-head Actions run confirms them.
