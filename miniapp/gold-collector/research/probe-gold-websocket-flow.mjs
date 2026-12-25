@@ -54,7 +54,10 @@ const closeSocket = reason => {
 };
 let connectTimeout = null, durationTimer = null, captureTimeout = null;
 const done = new Promise((resolve, reject) => {
-  connectTimeout = setTimeout(() => reject(new Error("GOLD WebSocket connection timeout")), 20_000);
+  connectTimeout = setTimeout(() => {
+    try { ws.close(1000, "connection timeout"); } catch {}
+    reject(new Error("GOLD WebSocket connection timeout"));
+  }, 20_000);
   ws.onopen = async () => {
     clearTimeout(connectTimeout);
     openedAt = Date.now();
@@ -120,18 +123,20 @@ const done = new Promise((resolve, reject) => {
     resolve();
   };
 });
+let guardTimer = null;
+const guardPromise = new Promise((_, reject) => {
+  guardTimer = setTimeout(() => reject(new Error("GOLD WebSocket capture timeout")), DURATION_MS + 35_000);
+});
 captureTimeout = setTimeout(() => {
   try { ws.close(1000, "capture timeout"); } catch {}
 }, DURATION_MS + 30_000);
 try {
-  await Promise.race([done, new Promise((_, reject) => {
-    const guard = setTimeout(() => reject(new Error("GOLD WebSocket capture timeout")), DURATION_MS + 35_000);
-    done.finally(() => clearTimeout(guard));
-  })]);
+  await Promise.race([done, guardPromise]);
 } finally {
   clearTimeout(connectTimeout);
   clearTimeout(durationTimer);
   clearTimeout(captureTimeout);
+  clearTimeout(guardTimer);
 }
 const flow = analyzeTradeFlowTape(trades);
 const channelSummary = {};
