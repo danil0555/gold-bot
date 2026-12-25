@@ -164,3 +164,13 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Current data inventory in this run: 1,945 M1 candles, 419 M5 candles, 1,528 quote snapshots, 139 forecasts (126 SIGNAL). One enabled Telegram subscription and 120 outbox rows reported SENT by the query's second aggregate.
 - Every D1 SQL inspection in this run reports `changed_db=false` and `rows_written=0`; no remote mutation or deployment occurred.
 - Operational recommendation: retain the existing cooldown/backoff behavior; do not increase request frequency. This is a data-availability limitation, not evidence to loosen signal quality gates.
+
+
+## BingX 100410 official semantics review (2026-12-25)
+
+- Checked current official BingX API documentation: https://developers.bingx.com/ and BingX API error reference https://github.com/BingX-API/api-ai-skills/blob/main/skills/references/error-codes.md.
+- Current API docs describe `100410` as a request-rate-limit error that applies to a specific endpoint, with a fixed 300-second temporary block; they document `Retry-After` and an unblock timestamp/countdown in the response message. Retries during cooldown do not extend the timer (per current docs).
+- BingX's Russian FAQ has broader wording about too many invalid requests and recommends reducing/pausing requests and fixing invalid requests. Since the collector currently records only `bingx_code_100410`, without endpoint, response message or Retry-After, the precise triggering endpoint and server-provided cooldown cannot be reconstructed from current stored failures.
+- Source review confirms `bingx()` currently throws only `bingx_code_<code>` and discards the response `msg` and response headers. Therefore do not infer which endpoint is throttled or invent a fixed local backoff based solely on aggregate counts.
+- Safe next improvement, on research branch only: preserve endpoint path, BingX response message and Retry-After in bounded error diagnostics (no automatic retry, no increase in request rate), with tests for 100410 handling. Only after observing endpoint-specific evidence should any per-endpoint scheduling/caching changes be considered.
+- No source change, D1 write, migration, Worker/Cron deploy or Pages publish was made as part of this documentation review.
