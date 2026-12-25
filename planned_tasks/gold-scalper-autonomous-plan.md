@@ -668,3 +668,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Overall history includes a 710-minute M1 gap and 620-minute M5 gap. Post-deploy data is stronger: 466/466 M1 and 93/93 M5 candles continuous over ~7h45m; 451 quotes with 15 >90s gaps (max ~120.4s). Post-deploy collection errors are BingX 100410 only.
 - 91 forecasts: 84 SIGNAL, 7 OBSERVATION; all source candle/quote references resolve. Forecast quote snapshots occur ~47s after forecast boundaries and must not be backdated.
 - Latest contract specs postdate all forecasts; historical contract-spec as-of remains unresolved. Therefore no financial execution replay or profitability claim yet. Next: improve append-only capture provenance and historical contract-spec support on research branch only; require separate approval before remote migration/deployment.
+
+
+## 2026-12-25 append-only provenance implementation
+- Added migration draft 0005, run-scoped capture manifests, candle/quote observation mapping and append-only historical contract specs. Worker code uses one run ID per cycle and records capture receipt time, source endpoint, collector version and LAST_PRICE basis.
+- SQLite schema tests and mocked collector/D1 integration tests passed in Collector Validation run [51734679254](https://github.com/danil0555/gold-bot/actions/runs/51734679254). Read-only exporter now includes lineage datasets when available and marks them unavailable before migration; export run [51734605723](https://github.com/danil0555/gold-bot/actions/runs/51734605723) passed.
+- All changes remain on research branch. Migration 0005 is not applied remotely and Worker/Cron not deployed. No backfill of old rows.
+- Next: review latest preflight [51734687636](https://github.com/danil0555/gold-bot/actions/runs/51734687636), review migration/query/write limits, then seek separate explicit approval before remote migration/deploy. Preserve Paper Engine and real orders disabled.
