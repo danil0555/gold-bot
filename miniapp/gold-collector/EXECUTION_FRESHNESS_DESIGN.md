@@ -149,3 +149,22 @@ The exact-head Collector Validation run exposed a defect in the stricter provena
 - GOLD shadow collector validation run #51804692991 completed SUCCESS on that exact head. Static preview build #51804692955 completed SUCCESS. Mini App prototype validation #51804693047 was still running browser dependency / browser checks at the time of this note.
 - Worker deploy and Telegram Mini App publication were skipped by approval gates; static preview is a non-production validation artifact only.
 - No D1 migration, Worker/Cron deploy, Pages publication, subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
+
+
+## 2026-12-25 — exact-symbol public WebSocket probe
+
+Added a short-lived, read-only BingX USDT-M WebSocket probe for the exact existing GOLD contract `NCCOGOLD2USD-USDT`:
+
+- Script: `miniapp/gold-collector/probe-bingx-gold-ws.mjs`.
+- Workflow: `.github/workflows/gold-bingx-ws-probe.yml`.
+- The workflow connects to the documented public USDT-M endpoint, subscribes only to `NCCOGOLD2USD-USDT@bookTicker`, handles GZIP frames and Ping/Pong, records acknowledgement/errors, valid Bid/Ask observations, quote-change count, receive intervals and p50/p95/p99 receive-to-receive intervals. It runs for 45 seconds and does not use credentials or private endpoints.
+- Probe run #51805140354 was started from commit `0cb1c3555b931d8ea116bcef3c74112cd96526bd`; it remained in progress at the time of this log. No compatibility claim until the completed run and output are inspected.
+- Collector validation #51805136555 passed on probe-script commit `0edf15ff2bf8223c29d91a9aed90575be501abc4`; Mini App validation #51805136519 was still running at checkpoint.
+
+### Important timestamp caveat from BingX docs
+
+The current BingX API reference documents `bookTicker` fields `data.T`, `data.b`, `data.B`, `data.a`, `data.A`; however, the same reference explicitly warns that the `ts` field on limited-depth messages is only the server message-construction time, not the matching-engine or source-book update time. Thus local receipt age and server-message age must not be presented as guaranteed source-book age. The probe measures delivery/receipt behavior, not the true upstream age of the book. Before an actionable gate is approved, timestamp semantics for the exact `bookTicker` channel must be verified, and the system must combine it with local receipt TTL, sequence/change behavior, quote sanity, and a final independent check where available. Do not equate 300ms documented push cadence with a 300ms end-to-end execution guarantee.
+
+Official references reviewed: BingX API AI Skills `swap-ws-market` and its `api-reference.md` (bookTicker subscription/payload and timestamp notes).
+
+No production Worker/DO/Pages wiring, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
