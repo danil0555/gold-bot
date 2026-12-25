@@ -238,7 +238,10 @@ async function readOnlyRestCrossCheck() {
     result.contractSummary = item ? {
       symbol: item.symbol, status: item.status,
       apiStateOpen: item.apiStateOpen, apiStateClose: item.apiStateClose,
-      brokerState: item.brokerState, contractType: item.contractType
+      brokerState: item.brokerState, contractType: item.contractType,
+      size: item.size, feeRate: item.feeRate,
+      makerFeeRate: item.makerFeeRate, takerFeeRate: item.takerFeeRate,
+      tradeMinQuantity: item.tradeMinQuantity, tradeMinUSDT: item.tradeMinUSDT
     } : null;
   } catch (error) { result.contractError = String(error).slice(0, 200); }
 
@@ -265,9 +268,9 @@ async function readOnlyRestCrossCheck() {
   try {
     result.bookTicker = await fetchPublic("/openApi/swap/v2/quote/bookTicker" + query);
     const raw = result.bookTicker.data;
-    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : raw;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : (raw?.book_ticker ?? raw);
     if (item) {
-      const bid = Number(item.bidPrice), ask = Number(item.askPrice), time = Number(item.time);
+      const bid = Number(item.bidPrice ?? item.bid_price), ask = Number(item.askPrice ?? item.ask_price), time = Number(item.time);
       result.bookTickerSummary = {
         symbol: item.symbol, bid, ask,
         time: Number.isFinite(time) ? time : null,
@@ -281,6 +284,20 @@ async function readOnlyRestCrossCheck() {
       }
     } else { result.bookTickerSummary = null; }
   } catch (error) { result.bookTickerError = String(error).slice(0, 200); }
+
+  await new Promise(resolve => setTimeout(resolve, 1_200));
+  try {
+    result.depth = await fetchPublic("/openApi/swap/v2/quote/depth" + query + "&limit=20");
+    const raw = result.depth.data;
+    if (raw && Array.isArray(raw.bids) && Array.isArray(raw.asks)) {
+      result.depthSummary = {
+        timestamp: Number(raw.T) || null,
+        ageAtReadMs: Number(raw.T) > 0 ? Date.now() - Number(raw.T) : null,
+        topBids: raw.bids.slice(0, 5),
+        topAsks: raw.asks.slice(0, 5)
+      };
+    } else { result.depthSummary = null; }
+  } catch (error) { result.depthError = String(error).slice(0, 200); }
   return result;
 }
 
