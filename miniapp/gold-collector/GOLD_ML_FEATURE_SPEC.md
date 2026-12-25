@@ -132,3 +132,18 @@ Implemented in `gold-ml-features.mjs` as `buildGoldMlFeatureSnapshot()`:
 Regression test: `test-gold-ml-features.mjs` covers feature-vector shape, schema validation, future-candle invariance, missing data, stale quotes, late captures, cross-timeframe capture conflicts, symbol isolation and 5-minute boundary alignment.
 
 Current verified history is still far below this warm-up: 139 provenance-verified M1 minutes, 1 complete H1 bar and 8 M15 bars. At the present one-per-minute capture cadence, the H1 60-bar feature warm-up needs roughly another 2.5 days of uninterrupted verified data. The separate regime classifier still requires 220 H1 bars (~9 days). No model training or production wiring is allowed before sufficient data and labels exist.
+
+## Funding data and cost-aware label prototype
+
+BingX's public Swap Market API documents:
+- GET /openApi/swap/v2/quote/fundingRate for historical settled funding records (fundingRate, fundingTime, markPrice), with symbol, optional startTime/endTime, and limit up to 1000.
+- GET /openApi/swap/v2/quote/premiumIndex for the latest updated lastFundingRate, nextFundingTime and fundingIntervalHours. The latest rate is not a forecast of the next settlement rate. See the [BingX Swap Market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md).
+
+Implemented offline:
+- parse-funding-history.mjs parses settled funding events and preserves settlement time, rate, mark price and capture timestamp. It always reports coverage as UNVERIFIED; a successful page is not assumed to prove a complete interval.
+- gold-net-labels.mjs builds fixed-horizon LONG/SHORT net-return markout labels from the first captured quote after evaluation and the first quote at/after the horizon. LONG enters Ask/exits Bid; SHORT enters Bid/exits Ask.
+- It subtracts explicit taker-fee and per-side slippage scenarios and applies funding paid/received according to the signed settled rate.
+- It requires entry/exit quote provenance, an as-of contract snapshot, an as-of fee schedule, complete funding-coverage evidence and symbol-aware availableNotionalUsd. It does not blindly multiply raw bid/ask quantity by contract size because quote quantity units must be interpreted for the specific contract.
+- Labels are marked TOP_OF_BOOK_MARKOUT_PROXY, not confirmed fills. Queue position, full depth impact and actual execution are not reconstructed.
+
+Current GOLD D1 schema has no settled funding-history dataset and the current quote/candle collector does not persist this endpoint. Therefore no real historical net-return labels can yet be generated; the label builder must fail closed until funding history and coverage are captured. Adding a funding table/capture path would require a separately approved D1 migration and Worker deployment. Neither was performed.
