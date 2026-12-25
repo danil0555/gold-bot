@@ -401,7 +401,7 @@ export async function runScheduledCycle(env, started = Date.now(), collectFn = c
   // trade execution. The paper engine remains opt-in and disabled by default.
   if (env.GOLD_RESEARCH_DB) {
     try {
-      await forecastCycleFn(env.GOLD_RESEARCH_DB, Date.now());
+      await forecastCycleFn(env.GOLD_RESEARCH_DB, Date.now(), runId);
     } catch (error) {
       console.error("gold_forecast_cycle_error", String(error?.message || "unknown").slice(0, 200));
     }
