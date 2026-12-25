@@ -75,6 +75,21 @@ const net = validateManualEntryNetEdge(snapshot, base, costs, depthNow, {
 });
 assert.equal(net.ok, true);
 assert.equal(net.state, "NET_EDGE_PASSED");
+assert.equal(validateManualEntryNetEdge({
+  ...snapshot, rewardDistance: snapshot.rewardDistance + 1
+}, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "ENTRY_GEOMETRY_MISMATCH", "caller-supplied reward distance must match forecast geometry");
+assert.equal(validateManualEntryNetEdge({
+  ...snapshot, side: "SHORT"
+}, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "COST_INPUTS_INCOMPLETE", "quote side must match forecast side");
+assert.equal(validateManualEntryNetEdge({
+  ...snapshot, entryPrice: 102
+}, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "COST_INPUTS_INCOMPLETE", "VWAP entry must remain inside the approved band");
+assert.equal(validateManualEntryNetEdge(snapshot, { ...base, expiresAt: depthNow },
+  costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "COST_INPUTS_INCOMPLETE", "expired forecasts cannot pass net edge");
 assert.equal(validateManualEntryNetEdge(valid, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "INVALID_NET_EDGE_INPUT");
 assert.equal(validateManualEntryNetEdge(snapshot, base, costs, depthNow, { minNetRewardRiskRatio: 10 }).reason, "NET_EDGE_TOO_LOW");
 assert.ok(net.netReward < snapshot.rewardDistance, "fees, slippage and funding must reduce net reward");
