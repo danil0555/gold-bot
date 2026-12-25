@@ -751,3 +751,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Latest PR head `e7dc2fd1d3b98a77706b5939108f412bbc141512`; all three required validation workflow runs completed successfully: #51850611862, #51850611888, #51850611899.
 - PR #342 remains Draft and unmerged, base `research/telegram-mini-app`.
 - No schedule was added: current probe workflow remains push-triggered only, with a fixed 30-minute capture. Automatic recurring captures are deliberately not enabled until runner-minute budget and sampling cadence are agreed from actual account limits.
+
+
+- **2026-12-26 — PR #342 exact-head CI green; recurring-capture trigger constraint verified:** head `251ee8e5a443e20c8663443d5e937b3c13402f19`; API #51856967415, static preview build #51856967431 (publish skipped), browser #51856967411, Collector #51856967472 all SUCCESS. Repo is public, so standard GitHub-hosted runners are free/unlimited; however GitHub requires schedule/workflow_dispatch files on default branch and scheduled runs execute there. Current GOLD WS probe exists only on isolated research branch; main remains out of scope. No schedule enabled, no production deployment or trading changes. Details in `chat_history/2026-12-25-gold-movement-coverage-audit.md` and `planned_tasks/gold-scalper-autonomous-plan.md`.
