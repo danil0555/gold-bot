@@ -136,6 +136,12 @@ globalThis.fetch = async url => {
       sessions: [{ type: "REGULAR", startTime: t - 60_000, endTime: t + 60_000 }] }] };
   } else if (value.includes("/server/time")) {
     payload = { code: 0, data: { serverTime: Date.now() } };
+  } else if (value.includes("premiumIndex")) {
+    payload = { code: 0, data: {
+      symbol: "NCCOGOLD2USD-USDT", markPrice: "4000", indexPrice: "4000",
+      lastFundingRate: "0.00005", nextFundingTime: Date.now() + 60 * 60_000,
+      fundingIntervalHours: 4, updateTime: Date.now()
+    } };
   } else if (value.includes("bookTicker")) {
     payload = { code: 0, data: { book_ticker: {
       symbol: "NCCOGOLD2USD-USDT", bid_price: 4000, ask_price: 4000.01,
