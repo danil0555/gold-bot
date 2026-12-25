@@ -96,3 +96,5 @@ jobs:
       - name: Publish approved artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+
+# Pages-only publication explicitly approved by the user on 2026-12-26 for the validated local LONG/SHORT shadow statistics build.
