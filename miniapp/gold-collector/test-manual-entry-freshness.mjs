@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { validateManualEntry } from "./manual-entry-freshness.mjs";
+
+const now = 1_000_000;
+const base = {
+  createdAt: now - 1_000, expiresAt: now + 30_000,
+  entryMin: 99, entryMax: 101, takeProfit: 104, stopLoss: 97,
+  side: "LONG"
+};
+const quote = { bid: 100, ask: 100.2, observedAt: now - 100, receivedAt: now - 50 };
+const valid = validateManualEntry(base, quote, now, { maxSpread: 0.5 });
+assert.equal(valid.ok, true);
+assert.equal(valid.executableEntry, 100.2, "LONG must enter at Ask");
+assert.equal(valid.quoteAgeMs, 50);
+
+assert.equal(validateManualEntry({ ...base, side: "SHORT", takeProfit: 96, stopLoss: 103 },
+  quote, now, { maxSpread: 0.5 }).executableEntry, 100, "SHORT must enter at Bid");
+assert.equal(validateManualEntry(base, { ...quote, receivedAt: now - 2_001 },
+  now, { maxSpread: 0.5 }).reason, "QUOTE_STALE");
+assert.equal(validateManualEntry(base, { ...quote, receivedAt: now + 1 },
+  now, { maxSpread: 0.5 }).reason, "QUOTE_RECEIPT_FROM_FUTURE");
+assert.equal(validateManualEntry(base, quote, base.expiresAt,
+  { maxSpread: 0.5 }).reason, "FORECAST_EXPIRED");
+assert.equal(validateManualEntry(base, { ...quote, ask: 101.1 },
+  now, { maxSpread: 2 }).reason, "PRICE_OUTSIDE_ENTRY_ZONE");
+assert.equal(validateManualEntry(base, { ...quote, ask: 100.8 },
+  now, { maxSpread: 0.5 }).reason, "SPREAD_TOO_WIDE");
+assert.equal(validateManualEntry(base, { ...quote, observedAt: now - 20_000 },
+  now, { maxSpread: 0.5 }).reason, "EXCHANGE_CLOCK_SKEW");
+assert.equal(validateManualEntry({ ...base, stopLoss: 100.2 },
+  quote, now, { maxSpread: 0.5 }).reason, "INVALID_TP_SL_GEOMETRY");
+assert.equal(validateManualEntry(base, quote, now, {}).reason, "INVALID_QUOTE");
+console.log("Manual-entry freshness tests passed.");
