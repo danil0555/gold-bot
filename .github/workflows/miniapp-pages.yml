@@ -1,4 +1,5 @@
 name: Publish Telegram Mini App and GOLD SCALPER (manual approval only)
+# User explicitly approved this isolated Mini App publication on 2026-12-26.
 
 on:
   push:
