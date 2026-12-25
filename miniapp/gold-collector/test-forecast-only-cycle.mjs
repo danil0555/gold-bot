@@ -16,6 +16,7 @@ const specs={symbol:"NCCOGOLD2USD-USDT",contract_size:1,quantity_precision:3,pri
   maker_fee_rate:0.0002,taker_fee_rate:0.0005,min_quantity:0.001,min_notional_usdt:5,collected_at:slot};
 const sqlSeen=[];
 const saved=new Set();
+let insertedForecast=null;
 const db={
   prepare(sql){
     sqlSeen.push(sql);
@@ -35,7 +36,11 @@ const db={
         return {results:[]};
       },
       async run(){
-        if(sql.includes("INSERT OR IGNORE INTO gold_forecasts"))saved.add(args[0]);
+        if(sql.includes("INSERT OR IGNORE INTO gold_forecasts")){
+          saved.add(args[0]);
+          insertedForecast={id:args[0],createdAt:args[1],expiresAt:args[2],
+            sourceQuoteObservedAt:args[14],payload:JSON.parse(args[15])};
+        }
         return {meta:{changes:0}};
       }
     });
@@ -47,6 +52,13 @@ assert.equal(result.forecastAction,"SIGNAL");
 assert.equal(result.forecastId,"gold-"+slot);
 assert.equal(result.alertQueued,0,"no Telegram recipients means no queued message");
 assert.ok(saved.has("gold-"+slot),"forecast must be stored server-side");
+assert.equal(insertedForecast.createdAt,now,"created_at must be the actual evaluation time, not the earlier candle boundary");
+assert.ok(insertedForecast.sourceQuoteObservedAt <= now + 15_000,
+  "source quote exchange time must be within the documented exchange-clock tolerance of evaluation");
+assert.equal(insertedForecast.payload.decisionBoundaryAt,slot,
+  "the closed-candle boundary must remain separately traceable");
+assert.equal(insertedForecast.expiresAt,now + insertedForecast.payload.horizonMinutes*60_000,
+  "forecast lifetime must start at actual evaluation time");
 assert.ok(!sqlSeen.some(sql=>/paper_accounts|paper_trades|paper_forecasts/.test(sql)),
   "forecast-only cycle must not read or write virtual ledger tables");
 const duplicate=await runForecastOnlyCycle(db,now);
