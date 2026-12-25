@@ -229,3 +229,11 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Workflow #51839405454 run 1 is IN_PROGRESS at checkpoint; validation step (syntax + analyzer test) passed; 30-minute market capture is running. Run #51839458988 (timer-cleanup revision) is queued behind the first capture due non-cancelling concurrency. Do not claim capture results until artifacts are uploaded and inspected.
 - Script timer cleanup hardening is in commits `139b3fb67ed8f2961c66a9bc5b43365259d3d358` and `172dbca3d3de7db1a950c5a773d01e8b086c010c`; Collector CI includes analyzer test and probe syntax check in `d798f9f3b231899918f43d029c67ba720b723f60`.
 - Analysis guardrails: 15s anchors overlap and are not independent; feature cutoff is at/before anchor; forward markouts use subsequent LAST_PRICE trades only, not executable fills. A single 30m sample cannot establish predictive power; require multiple sessions and chronological evaluation.
+
+
+## Trade-flow capture queue reconciliation — 2026-12-25
+- First 30-minute capture #51839405454 remains IN_PROGRESS in its 30-minute public WebSocket collection step; its validation step passed. No tape artifact yet.
+- Timer-cleanup revision run #51839458988 was CANCELLED before capture. A newer run #51839628054 is PENDING after adding explicit kline gap/rejected-update counters. It will be the next bounded capture once GitHub Actions starts it.
+- Latest code head at checkpoint: `1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17`. Collector validation #51839633566 IN_PROGRESS; Mini App API #51839633490 SUCCESS; static preview build #51839633463 SUCCESS with publish skipped; Mini App browser #51839628051 SUCCESS and #51839633354 IN_PROGRESS. No Pages publish.
+- Kline stream accounting now includes finalized candle count, missing minute intervals, and rejected updates. Depth remains sampled every 2s and its channel timestamp is not source-book age.
+- PR #342 remains Draft/open/unmerged. No production deployment, D1 write/migration, Telegram, Paper Engine, real trading or account access.
