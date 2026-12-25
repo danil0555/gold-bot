@@ -238,3 +238,28 @@ try {
   assert.equal(writes.length, 1, "cooldown skip logs only the collection failure; it does not extend cooldown");
   assert.match(writes[0].sql, /INSERT INTO collection_runs/);
 }
+
+
+// RFC 7231 HTTP-date Retry-After is normalized to a relative delay before persistence.
+{
+  const originalFetch = globalThis.fetch;
+  const written = [];
+  const retryDate = new Date(Date.now() + 300_000).toUTCString();
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    code: 100410, msg: "Request rate limit exceeded."
+  }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": retryDate } });
+  const db = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async all() { return { results: [] }; } };
+    },
+    async batch(items) { written.push(...items); return []; }
+  };
+  try {
+    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123461);
+    const cooldown = written.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
+    assert.ok(cooldown);
+    assert.ok(cooldown.values[2] >= 295 && cooldown.values[2] <= 305,
+      "HTTP-date Retry-After should be normalized to approximately 300 seconds");
+  } finally { globalThis.fetch = originalFetch; }
+}
