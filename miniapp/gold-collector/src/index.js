@@ -34,7 +34,16 @@ async function bingx(url, cooldowns = new Map()) {
   try {
     const res = await fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal });
     const endpoint = endpointPath;
-    const retryAfter = String(res.headers.get("Retry-After") || "").slice(0, 32);
+    const retryAfterHeader = String(res.headers.get("Retry-After") || "").trim();
+    const retryAfterNumeric = Number(retryAfterHeader);
+    const retryAfterDate = retryAfterHeader && !Number.isFinite(retryAfterNumeric) ? Date.parse(retryAfterHeader) : NaN;
+    const retryAfter = retryAfterHeader
+      ? (Number.isFinite(retryAfterNumeric) && retryAfterNumeric >= 0
+          ? String(retryAfterNumeric)
+          : Number.isFinite(retryAfterDate)
+            ? String(Math.max(0, Math.ceil((retryAfterDate - Date.now()) / 1000)))
+            : retryAfterHeader.replace(/\s+/g, "_").slice(0, 32))
+      : "";
     let body = null;
     try { body = await res.json(); } catch { /* retain status/header diagnostics for non-JSON errors */ }
     const message = String(body?.msg || "").replace(/[\r\n]+/g, " ").slice(0, 120);
