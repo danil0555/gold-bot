@@ -232,6 +232,13 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       },
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
+    if (fundingSettlementWithinWindow) {
+      return resultFailure("FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW", false, {
+        funding: result.funding,
+        forecastId: result.forecastId,
+        expiresAt: result.expiresAt
+      });
+    }
     if (notionalUsdt !== null) {
       const requiredSpecFields = [
         specs?.contract_size, specs?.quantity_precision,
@@ -269,9 +276,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       };
       result.ok = false;
       result.state = "NO_ENTRY";
-      result.reason = fundingSettlementWithinWindow
-        ? "FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW"
-        : "NET_COSTS_NOT_FULLY_COVERED";
+      result.reason = "NET_COSTS_NOT_FULLY_COVERED";
     }
     return result;
   } catch (error) {
