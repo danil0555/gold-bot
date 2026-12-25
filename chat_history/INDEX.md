@@ -606,3 +606,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Continued read-only freshness-path review: Static Preview #51823321923 SUCCESS (publish SKIPPED); Worker + Mini App path preserves fail-closed `NO_ENTRY` when full exit-cost/funding coverage is unavailable. No code/deploy/data/trading changes. Details in [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
 
 - Collector README checkpoint refreshed to latest verified Static Preview #51823474530 (build success, publish skipped; artifact #17862999217). No new D1 export or production publish. See [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
+
+- **Mobile WebKit retry:** Mini App Validation #51823603155 passed on rerun attempt 2 after the first isolated-fixture WebKit step had a transient access-control failure; Chromium had passed on the first attempt. No source change was needed. Treat this as a passing isolated-fixture browser suite, not a blanket guarantee for every real Telegram iOS network condition. No publish/deploy or data/trading changes. Details in [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
