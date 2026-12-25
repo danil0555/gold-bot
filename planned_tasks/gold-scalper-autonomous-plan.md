@@ -1133,3 +1133,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No production Worker deploy, Pages publish, D1 migration, secret change, FadeHost/main edit, Paper Engine activation, real orders or PR merge.
 
 - Follow-up refinement: classify missing price precision as CONTRACT_SPECS_INCOMPLETE (not CONTRACT_SPECS_STALE), and distinguish a missing spec row from stale specs. Exact-head tests for 91a315ac6f53aa3d7048a2a3f77560deb724122d are running; earlier full Collector Validation passed before this refinement.
+
+
+## 2026-12-26 — funding-window gate
+
+- Fetch fresh BingX premiumIndex in the existing manual-entry and pre-send validation path. Validate `updateTime`, symbol, mark price, latest funding rate, `nextFundingTime`, and `fundingIntervalHours`.
+- Block pre-send alerts and manual entry if settlement may occur before forecast expiry plus a 5-minute buffer. Never present `lastFundingRate` as a guaranteed next-settlement rate.
+- Mini App now displays the latest rate and countdown with a non-predictive warning.
+- Exact-head Collector and Mini App Validation are running on commit 82f0073f87eb3d95af299d835e63997e597fedd0.
+- Remaining: calibrated exit-slippage stress scenarios, account-fee treatment, net-edge integration using VWAP-adjusted entry, latency/replay evidence. Keep `НЕ ВХОДИТЬ` until complete.
+- No Worker deployment, Pages publication, migration, Paper Engine, real orders, secrets, FadeHost/main or merge.
