@@ -319,12 +319,16 @@ export default {
       } catch { return response({ error: "invalid_json" }, 400); }
       const forecastId = String(body?.forecastId || "").trim();
       if (!forecastId || forecastId.length > 160) return response({ error: "invalid_forecast_id" }, 400);
+      const notionalUsdt = body?.notionalUsdt == null ? null : Number(body.notionalUsdt);
+      if (notionalUsdt !== null && (!Number.isFinite(notionalUsdt) || notionalUsdt < 2 || notionalUsdt > 5_000)) {
+        return response({ ok: false, state: "NO_ENTRY", reason: "INVALID_POSITION_NOTIONAL", retryable: false }, 400);
+      }
       try {
         const forecast = await env.GOLD_RESEARCH_DB.prepare(
           "SELECT forecast_id, created_at, expires_at, side, status, entry_min, entry_max, take_profit, stop_loss FROM gold_forecasts WHERE forecast_id = ? LIMIT 1"
         ).bind(forecastId).first();
         if (!forecast) return response({ ok: false, state: "NO_ENTRY", reason: "FORECAST_NOT_FOUND", retryable: false }, 404);
-        const result = await validateForecastForDelivery(env.GOLD_RESEARCH_DB, forecast, Date.now());
+        const result = await validateForecastForDelivery(env.GOLD_RESEARCH_DB, forecast, Date.now(), fetch, notionalUsdt);
         return response(result);
       } catch {
         return response({ ok: false, state: "NO_ENTRY", reason: "ENTRY_CHECK_UNAVAILABLE", retryable: true }, 503);
