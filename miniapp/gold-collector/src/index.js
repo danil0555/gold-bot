@@ -173,7 +173,10 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
       lastEventAt: parsed[parsed.length - 1].open_time });
   }
   const rows = captures.flatMap(x => x.rows);
-  const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
+  const statements = [env.GOLD_RESEARCH_DB.prepare(
+    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(runId, startedAt, Date.now(), "success", rows.length, 1)];
+  statements.push(...rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
   if (contractSpecs) {
@@ -214,9 +217,6 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
         row.price_precision, row.maker_fee_rate, row.taker_fee_rate, row.min_quantity, row.min_notional_usdt));
     }
   }
-  statements.push(env.GOLD_RESEARCH_DB.prepare(
-    "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(runId, startedAt, Date.now(), "success", rows.length, 1));
   await env.GOLD_RESEARCH_DB.batch(statements);
   return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: 1, capture_count: allCaptures.length, collected_at: new Date(now).toISOString() };
 }
