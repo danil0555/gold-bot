@@ -1053,3 +1053,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Final head 27a325fd9fcb829f45f6e11547337339f4e492ec; Collector validation #51804692991 SUCCESS and static preview build #51804692955 SUCCESS. Mini App validation #51804693047 was still running at checkpoint.
 - Next: confirm Mini App validation; then resume the read-only exact-symbol BingX GOLD public WebSocket compatibility investigation and design the final quote validation / user-side revalidation contract. No production wiring yet.
 - No D1 migration, Worker/Cron deployment, Pages publication, Telegram subscription change, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
+
+
+## 2026-12-25 — exact-symbol GOLD WebSocket compatibility probe
+
+- Added a 45-second read-only BingX USDT-M `NCCOGOLD2USD-USDT@bookTicker` probe and dedicated Actions workflow. It reports subscription acknowledgement, valid quotes, Bid/Ask changes, Ping/Pong, receive intervals and percentiles. No credentials or private trading endpoints.
+- Probe run #51805140354 was still in progress at checkpoint. Inspect the completed log before claiming the exact contract supports the channel.
+- Critical caveat: BingX documents `bookTicker` event fields but warns that the limited-depth `ts` timestamp is server message-construction time, not the underlying book's age. A 300ms push interval is not a guarantee of 300ms source freshness or fillability. Validate timestamp semantics for bookTicker separately and retain strict local receipt TTL plus independent final validation.
+- Next: inspect probe output; if subscribed but no quotes, distinguish closed session from unsupported channel using contract/trading schedule and one paced public REST cross-check. If quotes arrive, run repeated observations across active sessions and reconnect tests before architecture selection. Then implement fee/slippage/funding-aware net-edge gate and Mini App user-side revalidation. No production wiring or deployment.
+- No D1 migration, Worker/Cron deployment, Pages publication, Telegram subscription change, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
