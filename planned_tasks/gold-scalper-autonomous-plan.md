@@ -1547,3 +1547,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Compared with the recent 7d sample (45.99% early, 27.91% missed, 11.86 unique events/hour), full-year early recall is materially worse while candidate frequency is similar. The recent week is not representative; current detector misses nearly half of full-year 10bps/5m episodes.
 - Compression candidates: 7,147 total; only ~10% reach 10bps MFE in next five minutes; median MFE ~1.9–2.0bps. Keep WATCH-only.
 - Next: monthly stability and family attribution; then collect a longer aligned trade-flow sample to test whether aggressor-flow features lead moves. Do not loosen execution checks or treat candidates as trade alerts. No strategy promotion, production change or Telegram integration.
+
+
+## 2026-12-25 — Monthly stability result
+- Added `miniapp/gold-collector/MONTHLY_MOVEMENT_COVERAGE_2026-12-25.md`; replay #51838537166 SUCCESS, artifact #17868918862 SHA-256 `cb517799ff06c92a8810d546820cdd4b7a93496cfc37ef3ca89444dfa42480e2`.
+- 2026 monthly strict early recall 23.9–43.1%; missed share 37.6–55.9%. No month has a majority strictly early. Candidate rate broadly 9.69–12.96 unique events/hour. Q1 25.4% early / 50.1% missed; Q2 28.2% /52.5%; Q3 35.7% /44.3%; Q4 through Dec25 35.4% /41.5%.
+- Recent 7d 45.99% early remains unusually strong vs full-year and every complete 2026 month. No month-specific threshold tuning.
+- Next: first-family attribution for early detections, then longer time-aligned trade-flow capture to test leading value. No signal/entry/Telegram integration.
