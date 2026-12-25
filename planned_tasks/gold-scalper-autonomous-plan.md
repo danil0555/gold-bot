@@ -897,3 +897,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Fixed periodic UI refresh resetting loaded pagination in commit `48d9fdf85bc76396419d3fbe42d4ea68a22bc17d`; it now refreshes only aggregate totals without replacing the loaded list. Await Mini App browser validation #51791190701 and static preview #51791190735.
 - README status corrected in commit `1cd08f61b4e9ae62fa441028570d3453b20c432f`.
 - Scope remains: finish GOLD Mini App only. No Paper Engine, real exchange orders, FadeHost/main changes, new D1 migrations, Worker deploy, Pages publication or Telegram subscription changes without separate explicit approval.
+
+- Cache-busted the GOLD Mini App JS asset URL (`gold-forecast-pagination-3`) in source commit `0e50f7529867f959d1a807186d50cc814462672e`; this is source-only until the separately gated Pages publication is approved.
