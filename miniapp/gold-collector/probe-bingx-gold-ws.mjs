@@ -61,6 +61,7 @@ async function runSession(index) {
       dataMessages: 0,
       validQuotes: 0,
       malformedQuotes: 0,
+      lastReceiveAt: null,
       bidAskChanges: 0,
       pings: 0,
       pongsSent: 0,
@@ -164,6 +165,8 @@ async function runSession(index) {
 
       session.validQuotes += 1;
       aggregate.validQuotes += 1;
+      if (session.lastReceiveAt !== null) session.receiveIntervalsMs.push(receivedAt - session.lastReceiveAt);
+      session.lastReceiveAt = receivedAt;
       const top = bid + "/" + ask;
       uniqueTop.add(top);
       if (lastTop !== null && lastTop !== top) {
