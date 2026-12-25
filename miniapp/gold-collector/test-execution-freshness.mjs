@@ -14,7 +14,11 @@ const forecast = {
   stop_loss: 97
 };
 
-function makeDb(specs = { price_precision: 2, collected_at: now - 1_000 }) {
+function makeDb(specs = {
+  price_precision: 2, contract_size: 0.0001, quantity_precision: 0,
+  min_quantity: 0.0006, min_notional_usdt: 2, taker_fee_rate: 0.0005,
+  collected_at: now - 1_000
+}) {
   return {
     prepare() {
       return {
@@ -45,8 +49,8 @@ function makeFetcher(options = {}) {
       const time = Date.now() - (options.depthEventAgeMs ?? 100);
       payload = { code: 0, data: {
         T: time,
-        bids: [[100, 10], [99.99, 10]],
-        asks: [[options.depthAsk ?? 100.01, 10], [100.02, 10]]
+        bids: [[100, options.depthQty ?? 10], [99.99, 10]],
+        asks: [[options.depthAsk ?? 100.01, options.depthQty ?? 10], [100.02, 10]]
       } };
     } else {
       throw new Error("unexpected_url:" + url);
@@ -105,3 +109,61 @@ const staleSpecs = await validateForecastForDelivery(makeDb({
 assert.equal(staleSpecs.reason, "CONTRACT_SPECS_STALE");
 
 console.log("Execution freshness tests passed.");
+
+
+const invalidNotionalFetcher = makeFetcher();
+const invalidNotional = await validateForecastForDelivery(
+  makeDb(), forecast, now, invalidNotionalFetcher.fetcher, 1
+);
+assert.equal(invalidNotional.reason, "INVALID_POSITION_NOTIONAL");
+assert.equal(invalidNotionalFetcher.calls.length, 0, "reject invalid notional before any upstream requests");
+
+const sizedFetcher = makeFetcher();
+const sized = await validateForecastForDelivery(
+  makeDb(), forecast, now, sizedFetcher.fetcher, 100
+);
+assert.equal(sized.ok, false, "sizing must never authorize an entry");
+assert.equal(sized.state, "NO_ENTRY");
+assert.equal(sized.reason, "NET_COSTS_NOT_FULLY_COVERED");
+assert.equal(sized.position.publicTakerFeeRate, 0.0005);
+assert.ok(sized.position.contractQuantity > 0);
+assert.ok(sized.position.depthBaseAssetQuantity > 0);
+assert.ok(sized.position.estimatedEntryVwap >= 100.01);
+assert.equal(sized.position.decision, "NO_ENTRY");
+
+const missingFeeFetcher = makeFetcher();
+const missingFee = await validateForecastForDelivery(
+  makeDb({ price_precision: 2, contract_size: 0.0001, quantity_precision: 0,
+    min_quantity: 0.0006, min_notional_usdt: 2, taker_fee_rate: null,
+    collected_at: now - 1_000 }),
+  forecast, now, missingFeeFetcher.fetcher, 100
+);
+assert.equal(missingFee.reason, "NET_COSTS_NOT_FULLY_COVERED");
+assert.equal(missingFee.position.publicTakerFeeRate, null,
+  "a missing public fee must not be misreported as a zero fee");
+
+const incompleteSpecsFetcher = makeFetcher();
+const incompleteSpecs = await validateForecastForDelivery(
+  makeDb({ price_precision: 2, contract_size: null, quantity_precision: 0,
+    min_quantity: 0.0006, min_notional_usdt: 2, taker_fee_rate: 0.0005,
+    collected_at: now - 1_000 }),
+  forecast, now, incompleteSpecsFetcher.fetcher, 100
+);
+assert.equal(incompleteSpecs.reason, "CONTRACT_SPECS_INCOMPLETE");
+
+const incompletePrecisionFetcher = makeFetcher();
+const incompletePrecision = await validateForecastForDelivery(
+  makeDb({ price_precision: null, contract_size: 0.0001, quantity_precision: 0,
+    min_quantity: 0.0006, min_notional_usdt: 2, taker_fee_rate: 0.0005,
+    collected_at: now - 1_000 }),
+  forecast, now, incompletePrecisionFetcher.fetcher, 100
+);
+assert.equal(incompletePrecision.reason, "CONTRACT_SPECS_STALE");
+
+const shallowFetcher = makeFetcher({ depthQty: 0.00001 });
+const shallow = await validateForecastForDelivery(
+  makeDb(), forecast, now, shallowFetcher.fetcher, 100
+);
+assert.equal(shallow.reason, "INSUFFICIENT_BOOK_DEPTH");
+
+console.log("Execution freshness sizing regressions passed.");
