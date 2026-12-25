@@ -135,6 +135,7 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
     sourceQuoteObservedAt: quote ? Number(quote.observed_at) : null,
     payload: {
       referencePrice: price, atr: atrValue, momentum, trend, breakout,
+      decisionBoundaryAt: slot,
       horizonMinutes, executionMode: "BID_ASK_SNAPSHOT",
       quoteSampling: "ONE_SNAPSHOT_PER_MINUTE",
       note: "Research heuristic; not OOS-validated. One-minute snapshots cannot reconstruct intraminute fills."
