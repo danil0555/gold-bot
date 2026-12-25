@@ -691,3 +691,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 ### D1 API constraints review (2026-12-25)
 - Official Cloudflare docs confirm `db.batch()` atomic rollback and current per-statement/Worker invocation limits. Estimated collection batch is ~30 statements and is comfortably below documented binding capacity.
 - Remaining pre-rollout gates: read-only audit of live D1 schema/migration history and explicit rollout approval; after approved rollout, measure actual D1 row/index write consumption and ensure quota headroom. No migration or deployment performed in this stage.
+
+
+### Remote D1 baseline audit (2026-12-25)
+- Read-only audit #51759706168 passed. Remote migration list shows only `0005_capture_provenance.sql` pending; four provenance tables are absent as expected. Existing parent tables and Worker/Telegram health checks are present and pass.
+- Since Worker deployment boundary: 650/665 collection runs succeeded; 15 failed. Overall remote inventory: 1,904 M1, 411 M5, 1,487 quote snapshots, 131 forecasts (119 SIGNAL). Do not attribute the 15 post-deploy failures to historical BingX 100410 without a dedicated filtered query.
+- All inspected D1 reads reported rows_written=0 / changed_db=false. No remote mutation or deployment.
+- Next: extend read-only audit to verify exact live column definitions and FK targets against migration 0005, then local re-run; keep migration/deploy gated for explicit approval.
