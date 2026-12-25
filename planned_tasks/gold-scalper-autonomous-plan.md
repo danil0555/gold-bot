@@ -643,3 +643,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Consequence: do not fabricate provenance or copy current contract metadata backward. A multi-day replay using the current fixture contract would not be historically defensible. Existing quote snapshots are sampled top-of-book, not tick/fill evidence.
 - Safe work completed: read-only code/schema audit and corrected export/replay documentation only. No D1 query/write, migration, Worker/Cron deploy, Pages publish, FadeHost/main change, secret change, Paper Engine activation, real order, or PR merge was performed in this audit.
 - Next: prepare a proposed append-only contract-spec history + capture-provenance design and a read-only export artifact workflow. Any D1 migration or Worker deployment remains blocked pending separate explicit approval. In the meantime, only run read-only inventory, coverage and forecast-frequency diagnostics; do not claim historical profitability.
+
+
+## 2026-12-25 — Replay provenance design proposal prepared
+
+- Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` (proposal only; no migration applied). It specifies append-only capture provenance, exact candle/quote-to-capture mapping, contract-spec history, replay fixture v2 and validation gates.
+- Design explicitly accounts for `INSERT OR IGNORE` semantics: base candle `collected_at` is not a record of every later capture, so mapping rows are needed for every observation.
+- No D1 migration, Worker change/deploy, replay run, or production setting change was made. Obtain separate explicit approval before applying the proposed schema or deploying collector changes.
