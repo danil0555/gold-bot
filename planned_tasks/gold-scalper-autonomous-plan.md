@@ -800,3 +800,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 ### 2026-12-25 — provenance checkpoint follow-up
 - Read-only audit #51786083952 passed. Since Worker v `ae7b64b3-9486-40f3-8d3a-694ea3910149`: 879 cycles, 864 success / 15 BingX 100410 errors; latest 19 cycles 19/19 successful. Four datasets have 19 captures each; 19 historical contract-spec snapshots; FK check clean; no active cooldown at audit time. All D1 audit queries read-only.
 - Next: passively accumulate data, then quantify uninterrupted M1/M5 intervals and quote freshness from a read-only export/audit before considering a bounded technical replay. Do not treat 19 recent successful cycles as proof of strategy performance. Keep request cadence, thresholds, Paper Engine and real-trading state unchanged.
+
+
+
+## Latest verified checkpoint — 2026-12-25 audit #51786083952
+
+- Read-only audit passed. Worker v `ae7b64b3-9486-40f3-8d3a-694ea3910149`: 879 cycles since deployment, 864 success / 15 BingX 100410 errors; latest 19 cycles all succeeded.
+- Provenance is accumulating: 19 capture manifests/mappings for each of M1, M5, quotes and contract specs; 19 historical contract-spec snapshots. FK integrity clean.
+- Cooldown behavior has now appeared in the persisted error history (`bingx_endpoint_cooldown` and persisted-cooldown skips); no cooldown currently active. Do not increase request cadence or add retries.
+- Current inventory: 2,118 M1, 454 M5, 1,701 quote snapshots, 174 forecasts (155 SIGNAL). Counts alone are not performance evidence.
+- Next engineering task: perform a read-only export/analysis of post-deployment provenance to calculate contiguous M1/M5 coverage, quote age/gaps, capture-to-decision alignment, and historical contract-spec as-of coverage. Only then decide whether a bounded technical signal diagnostic is defensible. Keep all replay assumptions explicit; no financial profitability claim without robust fill/fee/slippage evidence.
+- Safety remains unchanged: no real orders, Paper Engine off, no threshold/cadence changes, no FadeHost/main changes, no secrets, no unapproved Worker/Pages deployment, no D1 writes or migrations.
