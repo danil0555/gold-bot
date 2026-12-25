@@ -716,3 +716,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Official current API docs describe 100410 as an endpoint-specific fixed 300-second temporary rate-limit block; honor Retry-After and unblock timestamp/message. Do not retry more frequently during cooldown.
 - Current collector error path drops response message and Retry-After and records only `bingx_code_100410`; endpoint attribution is unavailable in existing rows.
 - Next isolated code task: add bounded diagnostics (endpoint + response msg + Retry-After) and deterministic tests. Do not add retries, raise request frequency, or change live scheduling until endpoint-specific evidence is collected. No deployment without separate authorization.
+
+
+### BingX 100410 diagnostics (research branch only)
+- Collector error path now retains endpoint path, bounded BingX response message and Retry-After in the existing <=200-character error field. Added mocked 100410 test.
+- Corrected validation run #51765603624 passed collector tests, migration/schema checks and deploy safety-gate checks.
+- Diagnostic-only: no retries, no Cron changes, no live deployment. Use future endpoint-specific evidence before considering caching or per-endpoint scheduling.
