@@ -213,3 +213,15 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Forecast API returned five rows. Recent examples include both SIGNAL and LOW_CONVICTION OBSERVATION; these are model classifications, not execution results or profitability evidence. Telegram table showed one enabled subscription and 146 SENT outbox records; SENT is not proof of user receipt.
 - A separate Mini App static-preview build had one transient market-proxy HTTP 503; the immediate subsequent preview succeeded. Pages publication remained skipped. No FadeHost/main changes, no real orders, no Paper Engine activation, no secrets changes, and no new Pages publish.
 - Next: passively accumulate provenance and contract snapshots; inspect the next read-only checkpoint for exact endpoint diagnostics and natural cooldown behavior. Preserve one-minute cadence; no retries, threshold changes, migration reruns, or deployments without separate approval.
+
+
+## Provenance checkpoint — read-only audit #51786083952 (2026-12-25 12:37 UTC)
+
+- GitHub Actions audit [#51786083952](https://github.com/danil0555/gold-bot/actions/runs/51786083952) completed SUCCESS. Worker health and forecast API passed; mode remains `scheduled-read-only-forecast`, `paper_engine_enabled=false`, Telegram delivery configured. Configured Telegram token identity matched `@ZolotoAnalitiiikBot`.
+- D1 inventory: 2,830 collection runs (1,701 successful overall), 2,118 M1 candles, 454 M5 candles, 1,701 quote snapshots. Since current Worker deployment boundary: 879 runs, 864 success and 15 errors; the filtered post-deploy error aggregate identifies BingX `100410` only. The latest 19 cycles were 19/19 successful.
+- Provenance: 19 captures and 19 mapped rows for each dataset (`candlesM1`, `candlesM5`, `quotes`, `contractSpecs`); 19 append-only historical contract-spec snapshots. Remote foreign-key check returned no violations.
+- No active endpoint cooldown was present at audit time. This is only a point-in-time active-cooldown check; it does not prove that the cooldown path was or was not activated during earlier expired intervals.
+- Telegram state: one enabled subscription and 149 outbox rows counted as SENT. SENT is delivery-provider acknowledgement/state, not proof the user read or received a notification on-device.
+- Every D1 inspection query reported `rows_written=0` and `changed_db=false`. A preliminary npx package-install attempt emitted a cancellation message, but the runner's existing Wrangler 4.177.0 was available and all audit steps completed successfully; no impact on the audit result.
+- Decision: recent collection is stable over the latest 19-minute interval, but this is not yet a multi-day continuity guarantee or strategy-performance evidence. Continue passive data accumulation and use the next read-only checkpoint to quantify contiguous M1/M5 coverage and quote freshness. Do not increase request cadence, tune thresholds, run a profitability replay, or enable Paper Engine/real orders.
+- No migration, D1 mutation, Worker/Cron deployment, Pages publication, FadeHost/main change, secret change, or PR merge occurred in this checkpoint.
