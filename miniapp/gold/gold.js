@@ -337,6 +337,8 @@ const ENTRY_CHECK_REASONS={
   FUNDING_DATA_INVALID:"Биржа вернула некорректные данные funding. НЕ ВХОДИТЬ.",
   FUNDING_DATA_STALE:"Данные funding устарели. НЕ ВХОДИТЬ.",
   FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW:"Возможна выплата funding до конца контрольного окна. Следующая ставка заранее неизвестна. НЕ ВХОДИТЬ.",
+  VWAP_OUTSIDE_ENTRY_ZONE:"Расчётная средняя цена исполнения по стакану вышла за допустимую зону входа. НЕ ВХОДИТЬ.",
+  INVALID_TP_SL_GEOMETRY_AFTER_VWAP:"После учёта средней цены исполнения TP/SL больше не образуют корректную сделку. НЕ ВХОДИТЬ.",
   GOLD_MARKET_NOT_OPEN:"Регулярная торговая сессия закрыта. НЕ ВХОДИТЬ.",
   EXCHANGE_CLOCK_UNTRUSTED:"Не удалось проверить часы биржи. НЕ ВХОДИТЬ.",
   QUOTE_STALE:"Котировка устарела. НЕ ВХОДИТЬ.",
@@ -412,6 +414,8 @@ async function checkEntryForecast(forecastId,notionalInput,button,status){
       ?" · позиция "+Number(position.actualNotionalUsdt).toFixed(2)+" USDT · контрактов "+position.contractQuantity+
         " · VWAP "+formatGoldPrice(position.estimatedEntryVwap)+
         " · входное проскальзывание "+formatGoldPrice(position.entrySlippagePerUnit)+
+        " · валовый R/R по VWAP "+Number(position.grossRewardRiskAtVwap).toFixed(2)+
+        " (без комиссий и выхода)"+
         " · публичная taker-комиссия "+(Number.isFinite(position.publicTakerFeeRate)?(position.publicTakerFeeRate*100).toFixed(3)+"%":"НЕТ ДАННЫХ")+
         " · выходное проскальзывание/funding не покрыты."
       :"";
