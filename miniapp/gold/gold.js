@@ -351,20 +351,28 @@ function formatGoldPrice(value){
   const n=Number(value);
   return Number.isFinite(n)?n.toFixed(2):"—";
 }
-async function checkEntryForecast(forecastId,button,status){
+async function checkEntryForecast(forecastId,notionalInput,button,status){
   const checkRun=String((Number(status.dataset.checkRun)||0)+1);
   status.dataset.checkRun=checkRun;
   button.disabled=true;
   button.textContent="ПРОВЕРЯЕМ…";
   status.className="entry-check-result warn";
   status.textContent="Запрашиваем свежие Bid/Ask и стакан BingX. Это займёт несколько секунд.";
+  const notionalUsdt=Number(notionalInput?.value);
+  if(!Number.isFinite(notionalUsdt)||notionalUsdt<2||notionalUsdt>5000){
+    status.className="entry-check-result bad";
+    status.textContent="НЕ ВХОДИТЬ · укажи сумму позиции от 2 до 5 000 USDT.";
+    button.disabled=false;
+    button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+    return;
+  }
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),9000);
+  const timeout=setTimeout(()=>controller.abort(),12000);
   try{
     const response=await fetch(PAPER_API+"/api/entry-check",{
       method:"POST",
       headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({forecastId}),
+      body:JSON.stringify({forecastId,notionalUsdt}),
       cache:"no-store",
       signal:controller.signal
     });
@@ -389,7 +397,15 @@ async function checkEntryForecast(forecastId,button,status){
     }
     const reason=String(data.reason||data.error||"ENTRY_CHECK_UNAVAILABLE");
     status.className="entry-check-result bad";
-    status.textContent=(ENTRY_CHECK_REASONS[reason]||("НЕ ВХОДИТЬ · "+reason))+
+    const position=data.position;
+    const estimate=position
+      ?" · позиция "+Number(position.actualNotionalUsdt).toFixed(2)+" USDT · контрактов "+position.contractQuantity+
+        " · VWAP "+formatGoldPrice(position.estimatedEntryVwap)+
+        " · входное проскальзывание "+formatGoldPrice(position.entrySlippagePerUnit)+
+        " · публичная taker-комиссия "+(Number.isFinite(position.publicTakerFeeRate)?(position.publicTakerFeeRate*100).toFixed(3)+"%":"НЕТ ДАННЫХ")+
+        " · выходное проскальзывание/funding не покрыты."
+      :"";
+    status.textContent=(ENTRY_CHECK_REASONS[reason]||("НЕ ВХОДИТЬ · "+reason))+estimate+
       (data.retryable?" Можно повторить проверку, когда источник восстановится.":"");
     button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
     button.disabled=!data.retryable;
@@ -435,6 +451,15 @@ async function loadServerForecasts(append=false){
         const checkButton=document.createElement("button");
         checkButton.type="button";
         checkButton.className="entry-check-button";
+        const notionalInput=document.createElement("input");
+        notionalInput.type="number";
+        notionalInput.min="2";
+        notionalInput.max="5000";
+        notionalInput.step="0.01";
+        notionalInput.inputMode="decimal";
+        notionalInput.placeholder="Сумма позиции, USDT";
+        notionalInput.setAttribute("aria-label","Сумма позиции в USDT");
+        notionalInput.className="entry-notional-input";
         const checkStatus=document.createElement("small");
         checkStatus.className="entry-check-result";
         if(Number(f.expires_at)<=Date.now()){
@@ -444,9 +469,9 @@ async function loadServerForecasts(append=false){
           checkStatus.classList.add("bad");
         }else{
           checkButton.textContent="ПРОВЕРИТЬ ВХОД";
-          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,checkButton,checkStatus));
+          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,notionalInput,checkButton,checkStatus));
         }
-        right.append(checkButton,checkStatus);
+        right.append(notionalInput,checkButton,checkStatus);
       }
       row.append(left,right);history.append(row);
     }
