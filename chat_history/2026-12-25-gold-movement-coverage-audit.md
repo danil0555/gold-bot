@@ -279,3 +279,11 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Latest PR head `e7dc2fd1d3b98a77706b5939108f412bbc141512`; all three required validation workflow runs completed successfully: #51850611862, #51850611888, #51850611899.
 - PR #342 remains Draft and unmerged, base `research/telegram-mini-app`.
 - No schedule was added: current probe workflow remains push-triggered only, with a fixed 30-minute capture. Automatic recurring captures are deliberately not enabled until runner-minute budget and sampling cadence are agreed from actual account limits.
+
+
+## 2026-12-26 — Latest exact-head CI and recurring capture feasibility
+- PR #342 head `251ee8e5a443e20c8663443d5e937b3c13402f19`: all four PR workflows SUCCESS — API #51856967415, static preview build #51856967431 (publish skipped), browser prototype #51856967411, Collector #51856967472.
+- Repo visibility verified PUBLIC. GitHub Actions docs say standard hosted runners are free/unlimited for public repositories; this corrects the earlier assumption that runner-minute budget is the main blocker.
+- More important constraint: GitHub `schedule` and `workflow_dispatch` triggers require the workflow file on the default branch, and scheduled runs execute from that branch. Current default is `main`; capture workflow lives only on isolated research branch. We did not modify main or deploy anything.
+- Current capture workflow remains push-triggered only, fixed 30m. No recurring captures are active. A default-branch scheduler wrapper would require separate approval because main is explicitly out of scope; otherwise design an isolated dispatch route first.
+- PR remains Draft/open/unmerged. No Pages publish, Worker deployment, D1 write/migration, Telegram send/subscription change, Paper Engine activation or real orders.
