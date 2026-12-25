@@ -1,6 +1,6 @@
-# GOLD SCALPER replay provenance and historical contract metadata — proposal only
+# GOLD SCALPER replay provenance, historical contract metadata and forecast evaluation lineage
 
-Status: implemented on the research branch and under CI validation. Migration 0005 is a local repository file only; it has NOT been applied to remote D1 and Worker code has NOT been deployed.
+Status (2026-12-25): migration 0005 and its collector capture code are applied/deployed on the isolated GOLD research Worker. Migration 0006 and forecast evaluation/source-capture references are a research-branch-only draft; they have NOT been applied to remote D1 and the Worker has NOT been deployed with this newer forecast code. Separate manual migration and deployment gates remain in place.
 
 ## Why this is needed
 
@@ -18,7 +18,7 @@ A trustworthy historical replay needs to know which collector version and endpoi
 6. Fail closed if lineage is missing or conflicting. Never synthesize provenance in the replay fixture.
 7. Do not activate Paper Engine or real trading.
 
-## Proposed append-only tables (SQL sketch; NOT applied)
+## Implemented append-only capture tables (migration 0005; applied remotely 2026-12-25)
 
 ```sql
 CREATE TABLE IF NOT EXISTS gold_capture_provenance (
@@ -73,9 +73,9 @@ CREATE TABLE IF NOT EXISTS gold_contract_specs_history (
 );
 ```
 
-The exact migration must be reviewed against D1 SQLite foreign-key behavior and Wrangler migration ordering before approval. Existing tables remain the current read path until a separately reviewed cutover; the history tables are additive.
+Migration 0005 is additive and has been applied remotely after explicit approval. It preserves the existing base tables and adds capture manifests, mapping tables, historical contract snapshots and persistent endpoint cooldown state.
 
-## Collector changes required
+## Collector capture implementation (migration 0005)
 
 - Generate one `run_id` at the start of each scheduled cycle and reuse it for success/failure logging and all capture records.
 - Assign an immutable capture ID per dataset, e.g. `<run_id>:candlesM1`, `<run_id>:candlesM5`, `<run_id>:quotes`, `<run_id>:contractSpecs`.
@@ -133,3 +133,18 @@ Before deployment approval:
 2. Confirm D1 foreign-key constraints and batch statement limits against the actual remote D1 configuration.
 3. Validate run-level failure handling and ensure failed batches do not leave partial capture manifests.
 4. After a separately approved rollout, verify multiple consecutive Cron captures via read-only audit before using any new data in replay.
+
+
+## Forecast evaluation lineage draft — migration 0006 (not applied)
+
+The 2026-12-25 export showed that `gold_forecasts.created_at` is the logical five-minute slot boundary, not the wall-clock evaluation time. The selected quote is received later in the same scheduled cycle. To make this distinction auditable, the research branch now contains:
+
+- `evaluated_at`: wall-clock timestamp captured immediately before the forecast row is persisted;
+- `evaluation_run_id`: the scheduler's collection-run ID, passed from `runScheduledCycle` into the forecast cycle;
+- `source_m1_capture_id`, `source_m5_capture_id`, `source_quote_capture_id`, `source_contract_capture_id`: nullable foreign keys to the exact capture manifests resolved from the source-row mapping tables/history;
+- exporter compatibility: new forecast columns are selected only when the `evaluated_at` column exists, so the existing remote 0001–0005 schema can still be exported read-only;
+- tests cover persisted wall-clock evaluation time, run ID propagation, exact source capture references, SQLite foreign-key enforcement and schema migration.
+
+Migration file: `migrations/0006_forecast_evaluation_lineage.sql`. It is additive but not idempotent under repeated raw SQL execution (SQLite `ALTER TABLE ADD COLUMN`); apply only through Wrangler migration tracking after checking remote state. A separate workflow and Wrangler config are gated by `confirm_gold_forecast_lineage_migration=true` or the explicit commit marker `[apply-approved-gold-forecast-lineage]`. Neither has been approved or run. The Worker deployment preflight now requires all six columns and a clean FK check, so the new Worker code cannot be deployed against the current 0005 schema by mistake.
+
+Legacy forecasts remain NULL in the new fields; no retroactive values are fabricated. The exporter retains the old schema query until migration 0006 is present. No migration, D1 write, Worker deployment or Pages publication occurred during this implementation.
