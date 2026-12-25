@@ -681,3 +681,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Keep full validated M1/M5 windows in the candle base table, but map only the newest closed candle per interval per capture to reduce redundant D1 lineage writes.
 - Verify Collector Validation run #51753614949. Before any remote migration/deploy, estimate actual D1 `rows_written` from live telemetry after an explicitly approved rollout and confirm safe margin under the Free daily allowance.
 - Do not apply migration 0005 or deploy Worker until separately approved; do not activate Paper Engine or real orders.
+
+
+### Scheduled collector failure-path test (2026-12-25)
+- `runScheduledCycle` now has a deterministic test proving the error row uses the same run ID as the failed collect attempt.
+- Collector Validation #51759349615 passed. Keep migration 0005 and Worker deployment gated; next perform an independent review of D1 write volume, retention strategy, and migration execution safety before requesting rollout approval.
