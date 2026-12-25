@@ -66,7 +66,8 @@ const optionalDatasets = [
   ["candle_capture_rows", "gold_candle_capture_rows", "SELECT capture_id, symbol, interval, open_time FROM gold_candle_capture_rows", "symbol ASC, interval ASC, open_time ASC, capture_id ASC"],
   ["quote_capture_rows", "gold_quote_capture_rows", "SELECT capture_id, symbol, observed_at FROM gold_quote_capture_rows", "symbol ASC, observed_at ASC, capture_id ASC"],
   ["capture_provenance", "gold_capture_provenance", "SELECT capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at FROM gold_capture_provenance", "captured_at ASC, capture_id ASC"],
-  ["contract_specs_history", "gold_contract_specs_history", "SELECT capture_id, symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM gold_contract_specs_history", "symbol ASC, collected_at ASC, capture_id ASC"]
+  ["contract_specs_history", "gold_contract_specs_history", "SELECT capture_id, symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM gold_contract_specs_history", "symbol ASC, collected_at ASC, capture_id ASC"],
+  ["depth_snapshots", "gold_depth_snapshots", "SELECT snapshot_id, run_id, symbol, endpoint, exchange_time, captured_at, request_started_at, response_received_at, level_count, bids_json, asks_json, payload_sha256, collector_version FROM gold_depth_snapshots", "captured_at ASC, snapshot_id ASC"]
 ];
 
 async function tableExists(name) {
@@ -76,7 +77,7 @@ async function tableExists(name) {
 
 await mkdir(outputDir, { recursive: true });
 const exported = [];
-// Keep the exporter compatible with the currently deployed 0001–0006 schema.
+// Keep the exporter compatible with additive schemas: optional datasets are detected before querying.
 // New lineage columns are selected only after the additive 0006 migration exists.
 const forecastLineageColumn = await query(
   "SELECT name FROM pragma_table_info('gold_forecasts') WHERE name = 'evaluated_at'"
@@ -122,7 +123,7 @@ const bundle = {
   databaseId,
   symbolScope: "NCCOGOLD2USD-USDT",
   priceBasis: "gold_candles are LAST_PRICE K-lines; no mark-price candles are included",
-  provenance: "Capture-lineage datasets are included when their additive schema exists; forecast evaluation/source lineage and outcome columns are exported only when migration 0006 is present. Unavailable datasets are explicitly marked unavailable and never inferred.",
+  provenance: "Capture-lineage datasets are included when their additive schema exists; forecast evaluation/source lineage and outcome columns are exported only when migration 0006 is present; order-book depth snapshots are exported only when migration 0007 is present. Unavailable datasets are explicitly marked unavailable and never inferred.",
   contractSpecs: "contract_specs_latest is the compatibility snapshot; contract_specs_history is the historical source when the additive schema exists. Never treat latest metadata as historical.",
   exclusions: ["gold_telegram_subscriptions", "gold_telegram_outbox"],
   datasets: Object.fromEntries(exported.map(x => [x.name, { available: x.available, rowCount: x.rowCount, rows: x.rows }]))
