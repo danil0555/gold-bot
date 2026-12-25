@@ -128,3 +128,10 @@ Collector Validation workflow now syntax-checks the new module and executes `tes
 - Implementation commits: outbox change `53cff0aa0b89c9a221022f5349750ccd5626e0db`; regression tests `3610bd6f74b0f318ff0e50b1fb7e495dc081d585`.
 - Exact-head GitHub Actions lookup for the test commit returned no runs. Tests are not claimed green.
 - No Worker deployment, D1 migration, Pages publication, subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
+
+### Additional fail-closed notification behavior
+
+- `enqueueForecastAlert()` now refuses to enqueue a forecast whose `expiresAt` is missing/invalid or already elapsed.
+- The Telegram message now explicitly labels itself `ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ · НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ`, includes the forecast ID, and says that Bid/Ask is not revalidated at delivery time.
+- Regression tests assert both the warning text and expired-forecast enqueue rejection.
+- Latest implementation/test commits: `41fbd04331d1d99ce85531026c776d03172f2cd8` and `811b57532f9c36b07b506838c4b581407ae9ab75`. Exact-head Collector Validation lookup still returns no workflow run; do not claim CI success.
