@@ -163,6 +163,11 @@ try {
   assert.ok(parsed.message.length <= 120);
   assert.equal(parseBingxCooldown(new Error("bingx_code_100410 missing_endpoint"), now), null);
   assert.equal(parseBingxCooldown(new Error("bingx_code_100500 endpoint=/x"), now), null);
+  const messageDelay = parseBingxCooldown(new Error(
+    "bingx_code_100410 endpoint=/openApi/swap/v2/quote/contracts msg=Please retry after 420 seconds."
+  ), now);
+  assert.equal(messageDelay.retryAfterSeconds, 420,
+    "explicit server retry delay must override the default 300-second fallback");
 }
 
 // An active cooldown is checked before any outbound BingX request.
