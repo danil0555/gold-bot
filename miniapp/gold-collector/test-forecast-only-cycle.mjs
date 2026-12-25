@@ -59,6 +59,10 @@ assert.equal(insertedForecastArgs[18],"run-m1:candlesM1");
 assert.equal(insertedForecastArgs[19],"run-m5:candlesM5");
 assert.equal(insertedForecastArgs[20],"run-q:quotes");
 assert.equal(insertedForecastArgs[21],"run-c:contractSpecs");
+const lineageLookups=sqlSeen.filter(sql=>sql.includes("gold_capture_provenance cp"));
+assert.equal(lineageLookups.length,4,"M1, M5, quote and contract lineage must all join capture manifests");
+assert.ok(lineageLookups.every(sql=>sql.includes("ORDER BY cp.captured_at DESC")),
+  "when a source row has multiple captures, choose the latest capture by receipt time, not random UUID order");
 assert.ok(!sqlSeen.some(sql=>/paper_accounts|paper_trades|paper_forecasts/.test(sql)),
   "forecast-only cycle must not read or write virtual ledger tables");
 const duplicate=await runForecastOnlyCycle(db,now);
