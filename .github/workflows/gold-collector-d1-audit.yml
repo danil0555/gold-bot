@@ -195,3 +195,5 @@ jobs:
 # 2026-12-25: isolate error causes strictly after current Worker deployment boundary.
 
 # 2026-12-25: post-provenance-deployment audit; only SELECT statements, no writes.
+
+# Read-only observation checkpoint after provenance deployment; no D1 mutations.
