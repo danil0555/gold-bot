@@ -419,3 +419,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - 2026-12-25 BingX official 100410 review: current API docs specify a per-endpoint fixed 300-second block and recommend honoring Retry-After/unblock time. Collector currently drops endpoint/message/header details; next safe research-branch improvement is bounded error diagnostics only, not retries or higher request frequency. Details in `2026-12-25-replay-readiness-audit.md`.
+
+
+- 2026-12-25 research-branch BingX 100410 diagnostics added: bounded endpoint path + response message + Retry-After persisted in existing error field; deterministic test added. Corrected validation run #51765603624 passed all three validation stages. No retry behavior/schedule/deployment change. See replay-readiness audit.
