@@ -243,3 +243,12 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Collector validation #51839633566 completed SUCCESS on code head `1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17`; this includes the new past-only trade-flow tape analyzer test and probe syntax check.
 - Mini App read-only API #51839633490 SUCCESS. Static preview build #51839633463 SUCCESS; publish job SKIPPED. Mini App browser validation #51839633354 remained IN_PROGRESS at checkpoint.
 - 30-minute capture #51839405454 remains IN_PROGRESS with no artifact; #51839628054 remains PENDING. No tape analysis claim yet.
+
+
+## Two GOLD trade-flow captures inspected — 2026-12-25
+- Both 30-minute public exact-symbol captures completed successfully: #51839405454 / artifact #17869419852 and #51839628054 / artifact #17872416934. Artifact hashes and detailed metrics are in `miniapp/gold-collector/TRADE_FLOW_CAPTURE_AUDIT_2026-12-25.md`.
+- Each session had ~9.2k unique trades, 0 duplicate IDs, 0 out-of-order arrivals, 30 finalized M1 candles, 81 flow anchors, 360 Ping/Pong pairs and no socket errors. All four public channels returned data.
+- First capture's old kline tracker rejected 144 active-candle updates. Revised capture explicitly counted kline gaps/rejections: 0 gaps, 7 rejected updates. Reduction is encouraging but root cause of remaining rejects is unproven; next capture must retain bounded metadata for rejected updates rather than silently dropping them.
+- Exploratory correlation of past 5m aggressor imbalance with subsequent 5m LAST_PRICE endpoint return was +0.341 and +0.376 in the two captures; 1m/3m results were inconsistent. Each N=81 with 15s anchors and heavily overlapping forward windows, so samples are dependent and not evidence of predictive edge. Sign agreement was only 34/81 and 29/81.
+- These sessions were quiet: trade-price range ~0.99bps and 3.59bps; median absolute 5m endpoint return ~0.082bps and 0.027bps. No meaningful test of large-move recall; no Bid/Ask/fills/costs.
+- Decision: flow remains research-only. Add bounded diagnostics for rejected klines, capture more diverse sessions, use non-overlapping/block-aware evaluation and chronological holdout, then test incremental early recall against price-only baseline. No signal/entry/Telegram/Paper Engine/production changes.
