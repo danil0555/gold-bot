@@ -212,3 +212,12 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Weighted quarters: Q1 25.4% early / 50.1% missed; Q2 28.2% / 52.5%; Q3 35.7% / 44.3%; Q4 through Dec 25 35.4% / 41.5%. December 2026 is partial; December 2025 is a small partial fragment and not comparable.
 - This confirms material regime dependence. It does not justify monthly thresholds or tuning on the same history. The recent 7-day strict early rate (45.99%) is above every full 2026 monthly rate and should not be treated as typical.
 - Next: attribute each early episode to the first detected candidate family (not just family presence); then test order-flow imbalance/acceleration on a longer time-aligned GOLD trade tape. The current short WebSocket probes do not establish predictive power.
+
+
+## First-candidate family attribution (full 360-day replay)
+- Replay #51839030369 SUCCESS; artifact #17869248252, SHA-256 `f1f57258410d6be2a79f0a2a5adfdba55c38839030f2c2fef557f9aa8914c9da`. The replay now identifies the earliest strictly pre-crossing candidate timestamp and separates single-family first detections from co-first ties.
+- LONG: 5,749 early episodes; 580 (10.1%) had multiple families at the same first timestamp. Among 5,169 episodes with one exclusive first family: FAILED_BREAKOUT_REVERSAL 2,125 (41.1%); RANGE_BREAKOUT 1,427 (27.6%); IMPULSE_EXPANSION 1,321 (25.6%); PRE_BREAKOUT_COMPRESSION 296 (5.7%).
+- SHORT: 5,493 early episodes; 584 (10.6%) co-first ties. Among 4,909 exclusive first-family episodes: FAILED_BREAKOUT_REVERSAL 1,905 (38.8%); RANGE_BREAKOUT 1,453 (29.6%); IMPULSE_EXPANSION 1,279 (26.1%); PRE_BREAKOUT_COMPRESSION 272 (5.5%).
+- Across both directions, failed-breakout reversal is the most frequent exclusive first family (~40%); compression contributes only ~5.6% of exclusive early detections. This does not prove that the family predicts future movement or is profitable; these are in-sample descriptive attributions under the fixed detector and episode definition.
+- Synthetic fixture verifies that a pre-breakout compression watch can be attributed as the unique first family before a later 10bps crossing. Full 360d replay and fixture both pass.
+- Research implication: keep all four families visible for coverage, but do not spend the next iteration simply increasing compression candidates. Prioritize testing additional leading context around failed-breakout/edge rejection and independent trade-flow acceleration. No threshold tuning or production integration.
