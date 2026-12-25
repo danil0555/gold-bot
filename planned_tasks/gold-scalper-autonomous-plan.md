@@ -1239,3 +1239,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Added bounded, serial, read-only BingX historical API probe: `miniapp/gold-collector/research/probe-bingx-historical.mjs`, workflow `.github/workflows/gold-historical-api-probe.yml`. It checks the exact GOLD contract and up to 1,000 newest closed candles per M1/M5/M15/H1; artifact expected from GitHub Actions. Exact-symbol API availability remains unverified until run/artifact inspection. Replay outcome counts remain preliminary until reproduced by a committed runner.
+
+- Первый публичный BingX probe подтвердил активный контракт и 999 возвращённых строк на каждом интервале M1/M5/M15/H1. Первоначальный parser был ошибочным (требовал необязательное closeTime); исправлен, но новый artifact ещё не получен. Не планировать длительный исторический replay до проверки parsed rows, закрытых свечей и диапазона дат. См. chat_history/2026-12-25-gold-accelerated-historical-screening.md.
