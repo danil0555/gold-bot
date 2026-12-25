@@ -1181,3 +1181,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exporter and audit now include depth history. The design proposal is marked implemented.
 - Next: accumulate a meaningful sample; build point-in-time, walk-forward TP/SL exit VWAP/slippage estimates by notional/spread/volatility. Keep manual entry as `НЕ ВХОДИТЬ` until all net costs are covered.
 - No Pages publish, Telegram send/subscription change, Paper Engine activation, real exchange orders, FadeHost/main edits, secrets changes or PR merge.
+
+
+## 2026-12-26 — post-deployment follow-up audit
+
+- Reconciled the depth-history implementation record: migration 0007 is applied and verified; isolated Worker deploy #51821031001 succeeded. The earlier plan entry saying deployment had not occurred is superseded by this checkpoint.
+- Research branch head at audit start: `b73a3d8857400b578eb71688abe05ee37953ba76`. Static preview #51821336230 passed on that head; Mini App validation #51821284814 and Collector validation #51821284780 passed on the preceding implementation head, with only documentation changes afterward. Deploy and Pages publication workflows remained skipped.
+- The last D1 export (#51821143989, 2026-12-25T17:22:03.505Z) contained one depth snapshot. No newer export was obtained in this follow-up, so accumulated sample size and capture continuity are explicitly unverified.
+- Next: obtain a fresh read-only D1 export after forward collection; quantify depth snapshot count/time span/freshness/gaps/errors; then run point-in-time walk-forward TP/SL exit-side VWAP/slippage research. No arbitrary slippage multiplier and no model promotion from a tiny sample.
+- All manual entry decisions remain `НЕ ВХОДИТЬ`. REAL_TRADING and Paper Engine remain disabled. No new deploy, migration, Pages publish, Telegram send, secrets change, FadeHost/main edit or PR merge was performed.
