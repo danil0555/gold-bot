@@ -50,6 +50,14 @@ assert.ok(built.snapshot.featureValues.quote_spread_bps>0);
 assert.ok(built.snapshot.sourceRefs.length>=60*60);
 assert.ok(Object.values(built.snapshot.featureAvailableAt).every(x=>x<=evaluatedAt));
 
+// The GOLD model cannot accidentally train on another instrument or an unaligned slot.
+const wrongSymbol=makeInput(sourceRows(60*60));
+wrongSymbol.symbol="BTC-USDT";
+assert.equal(buildGoldMlFeatureSnapshot(wrongSymbol).reason,"SYMBOL_MISMATCH");
+const unaligned=makeInput(sourceRows(60*60));
+unaligned.decisionAt+=1;
+assert.equal(buildGoldMlFeatureSnapshot(unaligned).reason,"DECISION_BOUNDARY_NOT_5M_ALIGNED");
+
 // A forming/future candle cannot change the earlier feature vector.
 const withFuture=makeInput([...sourceRows(60*60),{
   ...sourceRows(1,start+60*60*minute)[0],
