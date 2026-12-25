@@ -1017,3 +1017,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Validation checkpoint: Collector #51802393131 SUCCESS, including 74-feature extraction, cost-aware quote markout labels and BingX settled funding parser tests. Mini App validation #51802393145 still in browser dependency setup at checkpoint. Funding capture itself remains absent; do not generate net labels until D1/Worker funding capture is separately approved and deployed.
 
 - Final validation update: Mini App prototype validation #51802393145 SUCCESS; Collector validation #51802393131 SUCCESS. New feature/label/funding parser tests pass. No D1 migration, Worker deployment or Pages publication.
+
+
+## 2026-12-25 — ML provenance contract hardening
+
+- Review found that the offline feature builder trusted the caller to provide post-close source receipt timestamps and internally consistent capture ID arrays. Hardened the module boundary: every source receipt must be at/after the source candle close and at/before actual evaluation; capture ID arrays must match their receipt-time records; source availability must remain the maximum receipt timestamp.
+- Added adversarial tests for pre-close source capture and mismatched capture IDs. Commits: `9693f20bc77adf3baa290467303479ab293094f8`, `6f89e27138c9a723e3523f1d6aa7fdc3c6928d2e`.
+- Exact-head Collector Validation is not yet available; previous feature-builder CI does not validate these new changes. Do not mark the new tests green until an exact-head run completes.
+- Earlier M5/volume challenger guard now preserves incumbent quote/spread/contract gates; it remains a research filter only. Its 0.80x median-volume threshold is not a validated volume-expansion edge.
+- Next: exact-head Collector Validation; then implement a deterministic chronological candidate-comparison harness with overlapping-label purge/embargo, fee/spread/slippage/funding scenarios, net expectancy, drawdown, turnover, sample size and data-coverage reports. Preserve untouched final holdout and keep 15m scalp vs 1h/4h/8h long-horizon labels separate.
+- No D1 writes/migrations, Worker/Cron deployment, Pages publication, Telegram subscription change, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
