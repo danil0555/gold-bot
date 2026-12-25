@@ -1097,3 +1097,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exact-head Collector Validation #51808840888 SUCCESS (`055c5be0d6bafaea365a5086eb93f8f06462868f`); static preview #51808840894 SUCCESS; Mini App validation #51808840938 still running. Worker deploy and production Pages publication skipped by approval gates; no D1 migration.
 - Remaining: user-side Mini App `ПРОВЕРИТЬ ВХОД` UI and API, notional/contract sizing, depth VWAP and fee/funding net edge, end-to-end iPhone/Telegram latency replay, and Telegram subscription re-audit. Last known D1 audit had zero enabled GOLD subscriptions; no subscription was enabled.
 - ETA estimate: 3–5 working days for the first integrated testable manual-entry flow; roughly 7–12 working days for a stable, replay-tested release, assuming no new API/UI blockers. Production rollout still requires separate explicit approval.
+
+
+## 2026-12-25 — Accelerated manual-entry MVP
+
+- Added `POST /api/entry-check` and a per-forecast `ПРОВЕРИТЬ ВХОД` control in the existing GOLD Mini App. The Worker loads the immutable forecast row from D1, revalidates the live regular session, contract-spec freshness, exchange clock, fresh depth and final executable bookTicker, and returns explicit no-entry reasons. The UI shows LONG Ask / SHORT Bid, spread and quote age only on a successful snapshot and warns that this is not a fill guarantee.
+- Fetch order now puts depth first and bookTicker last to maximize freshness of the executable quote. Controls are hidden for resolved forecasts and disabled for expired ones.
+- Collector CI #51809533390 SUCCESS on `936f249f2d1d5482217e69d5eb1246f0c5abc386`. Mini App mobile WebKit validation #51809533355 still in progress at checkpoint; unresolved-only UI guard committed as `dbe0dc857b21b21591c26a03410ac41efe338798`.
+- Accelerated target: testable quote-check MVP within this work session / a few hours after CI. Full entry decision including user notional, contract sizing, account-specific fees, exit slippage, funding and end-to-end notification latency is a separate follow-on, estimated 1–3 focused days depending on data/API constraints. No production deploy or migration without separate approval.
