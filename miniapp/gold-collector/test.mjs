@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, parseMarkPriceCandle, parseMarkPriceWindow } from "./src/index.js";
+import { default as worker, parseCandle, parseQuote, parseContractSpecs, parseCandleWindow, parseMarkPriceCandle, parseMarkPriceWindow, parseDepthSnapshot } from "./src/index.js";
 import { unsubscribeTelegramUser, deliverTelegramOutbox } from "./src/telegram-alerts.js";
 const now = Date.now();
 const minute = Math.floor(now / 60_000) * 60_000 - 60_000;
@@ -21,6 +21,21 @@ assert.deepEqual(parseQuote(bingxQuote, now), {
 assert.equal(parseQuote({ ...quote, askPrice: "3999" }, now), null);
 assert.equal(parseQuote({ ...quote, time: now - 20_000 }, now), null);
 assert.equal(parseQuote({ ...quote, time: now + 10_000 }, now), null);
+
+const validDepth = { T: now, bids: [[4000, 5], [3999.9, 7]], asks: [[4000.1, 6], [4000.2, 8]] };
+assert.equal(parseDepthSnapshot(validDepth, now, now - 20, now).levelCount, 2);
+assert.equal(parseDepthSnapshot({ ...validDepth, bids: [[3999.9, 7], [4000, 5]] }, now, now - 20, now), null,
+  "unsorted bids must be rejected");
+assert.equal(parseDepthSnapshot({ ...validDepth, asks: [[4000.2, 8], [4000.1, 6]] }, now, now - 20, now), null,
+  "unsorted asks must be rejected");
+assert.equal(parseDepthSnapshot({ ...validDepth, asks: [[3999.9, 8], [4000.1, 6]] }, now, now - 20, now), null,
+  "crossed books must be rejected");
+assert.equal(parseDepthSnapshot({ ...validDepth, T: now - 20_000 }, now, now - 20, now), null,
+  "stale depth snapshots must be rejected");
+assert.equal(parseDepthSnapshot(validDepth, now, now + 1, now), null,
+  "non-monotonic request/response timestamps must be rejected");
+assert.equal(parseDepthSnapshot({ ...validDepth, bids: [[4000, 0]] }, now, now - 20, now), null,
+  "zero quantity must be rejected");
 const contractSpecs = parseContractSpecs({
   symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
   quantityPrecision: 4, pricePrecision: 2,
