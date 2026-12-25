@@ -68,23 +68,6 @@ function renderForecastStream(){
       result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):f.status==="UNRESOLVED"?"DATA GAP · исключён":"ОЖИДАНИЕ";
       left.append(title,detail);
       right.append(result);
-      if(f.status==="SIGNAL"&&(!f.outcome_status||f.outcome_status==="PENDING")){
-        const checkButton=document.createElement("button");
-        checkButton.type="button";
-        checkButton.className="entry-check-button";
-        const checkStatus=document.createElement("small");
-        checkStatus.className="entry-check-result";
-        if(Number(f.expires_at)<=Date.now()){
-          checkButton.textContent="СИГНАЛ УСТАРЕЛ";
-          checkButton.disabled=true;
-          checkStatus.textContent="НЕ ВХОДИТЬ · срок прогноза истёк.";
-          checkStatus.classList.add("bad");
-        }else{
-          checkButton.textContent="ПРОВЕРИТЬ ВХОД";
-          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,checkButton,checkStatus));
-        }
-        right.append(checkButton,checkStatus);
-      }
       row.append(left,right);history.append(row);
     }
     if(!rows.length)history.textContent="История прогнозов появится после первой пятиминутной границы.";
@@ -445,7 +428,26 @@ async function loadServerForecasts(append=false){
       const outcomeLabels={PENDING:"ОЖИДАНИЕ ИСХОДА",TP_HIT:"TP · ЦЕЛЬ ДОСТИГНУТА",SL_HIT:"SL · СТОП ДОСТИГНУТ",NOT_TRIGGERED:"ВХОД НЕ СРАБОТАЛ",EXPIRED:"СРОК ИСТЁК",AMBIGUOUS:"НЕОДНОЗНАЧНО · ИСКЛЮЧЕНО",DATA_GAP:"НЕТ ПОЛНЫХ ДАННЫХ"};
       result.textContent=(f.status==="SIGNAL"?"СИГНАЛ":"НАБЛЮДЕНИЕ")+" · "+String(outcomeLabels[f.outcome_status]||"ИСХОД НЕ ЗАПИСАН");
       result.className=f.status==="SIGNAL"?"good":"warn";
-      left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
+      left.append(title,detail);
+      right.append(result);
+      if(f.status==="SIGNAL"&&(!f.outcome_status||f.outcome_status==="PENDING")){
+        const checkButton=document.createElement("button");
+        checkButton.type="button";
+        checkButton.className="entry-check-button";
+        const checkStatus=document.createElement("small");
+        checkStatus.className="entry-check-result";
+        if(Number(f.expires_at)<=Date.now()){
+          checkButton.textContent="СИГНАЛ УСТАРЕЛ";
+          checkButton.disabled=true;
+          checkStatus.textContent="НЕ ВХОДИТЬ · срок прогноза истёк.";
+          checkStatus.classList.add("bad");
+        }else{
+          checkButton.textContent="ПРОВЕРИТЬ ВХОД";
+          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,checkButton,checkStatus));
+        }
+        right.append(checkButton,checkStatus);
+      }
+      row.append(left,right);history.append(row);
     }
     serverForecastOffset=Number(data.next_offset??(serverForecastOffset+data.items.length));
     if(!data.items.length&&serverForecastOffset===0)history.textContent="Сервер ещё не записал ни одного прогноза.";
