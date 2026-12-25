@@ -12,6 +12,7 @@ const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
 const COLLECTOR_VERSION = "gold-collector-provenance-v1";
 const QUOTE_ENDPOINT = "https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker";
+const DEPTH_ENDPOINT = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
 
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -90,6 +91,35 @@ function parseQuote(row, now) {
   if (time <= 0 || time > now + 5000 || now - time > MAX_QUOTE_AGE_MS) return null;
   if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
   return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
+}
+function parseDepthSnapshot(data, now, requestStartedAt, responseReceivedAt) {
+  const exchangeTime = Number(data?.T);
+  const normalize = (levels, side) => {
+    if (!Array.isArray(levels) || !levels.length || levels.length > 20) return null;
+    const parsed = [];
+    for (const level of levels) {
+      if (!Array.isArray(level) || level.length < 2) return null;
+      const price = Number(level[0]), quantity = Number(level[1]);
+      if (!Number.isFinite(price) || !Number.isFinite(quantity) || price <= 0 || quantity <= 0) return null;
+      parsed.push([price, quantity]);
+    }
+    for (let i = 1; i < parsed.length; i++) {
+      if (side === "bids" ? parsed[i - 1][0] < parsed[i][0] : parsed[i - 1][0] > parsed[i][0]) return null;
+    }
+    return parsed;
+  };
+  const bids = normalize(data?.bids, "bids"), asks = normalize(data?.asks, "asks");
+  if (!bids || !asks || !Number.isSafeInteger(exchangeTime) || exchangeTime <= 0 ||
+      exchangeTime > now + 5_000 || now - exchangeTime > MAX_QUOTE_AGE_MS ||
+      bids[0][0] >= asks[0][0] || !Number.isSafeInteger(requestStartedAt) ||
+      !Number.isSafeInteger(responseReceivedAt) || responseReceivedAt < requestStartedAt) return null;
+  return { exchangeTime, capturedAt: responseReceivedAt, requestStartedAt, responseReceivedAt,
+    levelCount: Math.min(bids.length, asks.length), bids, asks };
+}
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 function parseContractSpecs(contract, collectedAt) {
   if (!contract || contract.symbol !== SYMBOL) return null;
@@ -204,6 +234,14 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
   const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
   const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
   if (!quote) throw new Error("invalid_or_stale_book_ticker");
+  const depthRequestStartedAt = Date.now();
+  const depthData = await bingx(DEPTH_ENDPOINT + "?symbol=" + encodeURIComponent(SYMBOL) + "&limit=20", cooldowns);
+  const depthResponseReceivedAt = Date.now();
+  const depth = parseDepthSnapshot(depthData, depthResponseReceivedAt, depthRequestStartedAt, depthResponseReceivedAt);
+  if (!depth) throw new Error("invalid_or_stale_order_book_depth");
+  const bidsJson = JSON.stringify(depth.bids);
+  const asksJson = JSON.stringify(depth.asks);
+  const depthPayloadHash = await sha256Hex(bidsJson + "\\n" + asksJson);
   const intervals = ["1m", "5m"];
   const captures = [];
   for (const interval of intervals) {
@@ -240,6 +278,11 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
+  statements.push(env.GOLD_RESEARCH_DB.prepare(
+    "INSERT OR IGNORE INTO gold_depth_snapshots (snapshot_id, run_id, symbol, endpoint, exchange_time, captured_at, request_started_at, response_received_at, level_count, bids_json, asks_json, payload_sha256, collector_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(runId + ":depth", runId, SYMBOL, DEPTH_ENDPOINT, depth.exchangeTime, depth.capturedAt,
+    depth.requestStartedAt, depth.responseReceivedAt, depth.levelCount, bidsJson, asksJson,
+    depthPayloadHash, COLLECTOR_VERSION));
 
   const quoteCapture = { dataset: "quotes", endpoint: QUOTE_ENDPOINT, capturedAt: quoteCollectedAt,
     rows: [quote], firstEventAt: quote.observed_at, lastEventAt: quote.observed_at };
@@ -269,7 +312,7 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
     }
   }
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: 1, capture_count: allCaptures.length, collected_at: new Date(now).toISOString() };
+  return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, depth_snapshots_seen: 1, contract_specs_seen: 1, capture_count: allCaptures.length, collected_at: new Date(now).toISOString() };
 }
 
 export default {
