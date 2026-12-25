@@ -74,3 +74,7 @@ Latest exact-head metrics (rolling data window advanced slightly from prior arti
 | H | 586 | +0.0181 | 1.013 | 116 | -0.0003 | 100 | -0.0737 | -9.9819 |
 
 The rolling history shifted counts/means slightly, so this latest artifact supersedes prior table for current state. One-position test means are tiny: B +0.0187 bps and F +0.0616 bps; neither is close to cost coverage. F test sample is 20 one-position trades, all LONG. No promotion.
+
+
+## Direction-specific validation refinement
+Added chronological 60/20/20 + embargo summaries separately for LONG and SHORT candidate streams, including after the one-position filter. This is intended to reveal direction asymmetry without pooling it away. Research only; do not tune thresholds against test. Commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; CI pending.
