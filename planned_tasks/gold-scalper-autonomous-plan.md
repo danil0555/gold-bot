@@ -1,9 +1,14 @@
 # GOLD SCALPER — implementation plan
 
-Updated: 2026-12-23
+Updated: 2026-12-25 (operating reset)
 Repository: danil0555/gold-bot
-Working branch: feature/gold-scalper-integrated (PR #291 to research/telegram-mini-app)
-Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini App shadow product only.
+Working branch: research/telegram-mini-app (historical implementation branches are documented below)
+Scope: isolated GOLD SCALPER research, read-only data audit and Mini App design; production actions remain separately approval-gated.
+
+
+## 2026-12-25 user-goal and operating reset
+
+See chat_history/2026-12-25-gold-scalper-user-work-rules.md. The current priority is evidence of positive net expectancy after realistic execution costs, not feature count or signal volume. The user is not a developer and expects the assistant to critically evaluate the project, explain simply in Russian, avoid manual terminal/code tasks, and maintain the history/index after substantial sessions. Do not equate the old PR #291 / feature/gold-scalper-integrated checkpoint with the current working branch. Current verified PRs and blockers are recorded in the session history. No production, D1, Worker/Cron, Pages, Paper Engine or real-order action is authorized by this documentation update.
 
 ## Hard boundaries
 - Do not modify main.py, main, FadeHost runtime, production DB/schema, Strategy A/B, live risk or live-trading settings.
