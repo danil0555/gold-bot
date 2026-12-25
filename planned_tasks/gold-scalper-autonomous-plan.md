@@ -860,3 +860,15 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Implemented research-only pagination/total count and explicit load-more for server forecast history; removed hidden 230px cap from server list. Added conservative TP/SL outcome evaluator, resolver and outcome summary split by SIGNAL vs OBSERVATION. Migration 0006 draft now includes evaluation lineage and outcome fields (12 columns total). Worker evaluator/resolver tests passed #51788608160; latest summary API validation #51788651231 pending. Do not deploy before separate migration 0006 and Worker approval. No real orders/Paper Engine.
+
+
+## Forecast history/outcome rollout — 2026-12-26
+
+- User explicitly approved rollout. Migration 0006 applied and verified in D1 workflow #51789126101 SUCCESS; 12 evaluation-lineage/outcome columns exist and FK integrity is clean.
+- Isolated GOLD Collector Worker deployed successfully in #51789218175; schema preflight and FK check passed; health endpoint passed; one-minute Cron retained.
+- Read-only market proxy and static Mini App/GOLD pages published successfully in #51789299385. Live GOLD contract and fresh M1 candle smoke checks passed.
+- Browser validation #51789126110, Collector validation #51789218132 and static preview #51789218200 all SUCCESS.
+- Next: complete post-rollout read-only D1 audit, inspect distribution of PENDING/TP_HIT/SL_HIT/NOT_TRIGGERED/EXPIRED/AMBIGUOUS/DATA_GAP by SIGNAL vs OBSERVATION, verify resolver is progressing and API summary matches persisted rows. Do not equate TP_HIT with fill or realized profit; no fee-aware PnL without defensible historical execution inputs.
+- Then verify public Mini App from a fresh Telegram launch, including load-more and outcome labels. User-side visual confirmation is helpful but not required for backend audit.
+- Main bot's multi-symbol signal history remains separate from GOLD Collector history and is not merged by this rollout.
+- Safety unchanged: real orders disabled; Paper Engine disabled; no FadeHost/main edits, secrets changes, or PR merge. No strategy threshold or request-cadence changes.
