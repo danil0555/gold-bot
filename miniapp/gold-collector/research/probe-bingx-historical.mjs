@@ -74,7 +74,7 @@ const results = {};
 for (const [interval, days] of Object.entries(TARGET_DAYS)) {
   const step = INTERVAL_MS[interval];
   const cutoff = startedAt - days * 86_400_000;
-  let cursorEndTime = startedAt - 1;
+  let cursorStartTime = Math.floor(cutoff / step) * step;
   let pages = 0;
   let rawCount = 0;
   let invalidCount = 0;
@@ -86,7 +86,7 @@ for (const [interval, days] of Object.entries(TARGET_DAYS)) {
   while (pages < MAX_PAGES_PER_INTERVAL) {
     await sleep(MIN_REQUEST_GAP_MS);
     const raw = await get("/openApi/swap/v3/quote/klines", {
-      symbol: SYMBOL, interval, endTime: cursorEndTime, limit: PAGE_LIMIT, timeZone: 0
+      symbol: SYMBOL, interval, startTime: cursorStartTime, endTime: startedAt - 1, limit: PAGE_LIMIT, timeZone: 0
     });
     pages++;
     rawCount += raw.length;
@@ -125,7 +125,7 @@ for (const [interval, days] of Object.entries(TARGET_DAYS)) {
     cursorEndTime = nextCursor;
   }
 
-  const candles = [...byTime.values()].sort((a, b) => a.openTime - b.openTime);
+  const candles = [...byTime.values()].sort((a, b) => a.openTime - b.openTime);\n  reachedCutoff = candles.length > 0 && candles[0].openTime <= cutoff + step;\n  if (!reachedCutoff && stoppedReason === "PAGE_LIMIT_REACHED") stoppedReason = "PAGE_LIMIT_REACHED_BEFORE_TARGET";
   const gaps = [];
   for (let i = 1; i < candles.length; i++) {
     const delta = candles[i].openTime - candles[i - 1].openTime;
