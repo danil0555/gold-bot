@@ -155,3 +155,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Important observed payload detail: trade frames contain string trade IDs and can batch multiple trades; kline T is the minute candle's open timestamp; bookTicker contains both E and T timestamp fields plus update ID u; depth20 is a full limited-depth snapshot with top-level ts and 20 bid/ask levels in this sample.
 - Parser/fixture test changes are in commit 74375ac357c624c127a940554a5d987b282280fa. Exact-head CI checks have started: Collector validation #51837141392 in progress; other exact-head API/browser/preview jobs queued or in progress. No CI success claimed yet.
 - Corrected 360d history run #51836199617 remains in progress with no artifact. No history coverage conclusion.
+
+
+## Final parser detail and exact-head CI checkpoint — 2026-12-25
+- BookTicker normalizer now preserves update ID u as a string and retains E and T as separate timestamp fields instead of collapsing their semantics. Added regression assertions from actual GOLD frame artifact #17868841242. Local synthetic + actual-frame parser tests pass.
+- Latest code head before this documentation update: cf8cf12891ee0ee45ebd357a51551dc0150c267f. API validation #51837290408 SUCCESS; static preview build #51837290484 SUCCESS with publish job SKIPPED; Collector validation #51837290499 IN_PROGRESS; Mini App browser #51837290397 IN_PROGRESS. No production Pages publish.
+- Corrected 360d history run #51836199617 remains IN_PROGRESS with no artifact. The run is bounded by a 45m timeout and serially requests 1,440 M1 rows/page with 1.2s pacing; actual coverage is unknown until artifact upload and inspection.
+- No production Worker/DO/D1/Cron/Pages/Telegram/Paper Engine/FadeHost/main/Strategy A or real-order changes. PR #342 stays Draft/unmerged.
