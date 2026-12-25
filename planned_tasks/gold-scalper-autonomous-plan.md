@@ -1449,3 +1449,16 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Fixed the M1 downloader to advance across empty pages, count them, and stop only after the requested latest window is reached or the bounded 400-page ceiling is exhausted. Second run #51835837469 is executing the corrected scan; artifact must be inspected before stating actual coverage.
 - Added exact-symbol public WebSocket probe `research/probe-gold-websocket.mjs` for `NCCOGOLD2USD-USDT`: trade, active 1m kline, bookTicker and 20-level depth at 500ms; GZIP/Ping-Pong handling; separate subscription acknowledgements from actual data updates; per-channel message counts, timestamps, intervals, and unique top-of-book/depth states. 90-second read-only test, no credentials/orders/deploy/persistence. Workflow #51835907779 was pending at checkpoint.
 - Current PR #342 head after probe changes: `59c92c6be94027be9aafa8a196aeaecccddc0ffd`. Collector/API/browser CI is not yet fully reconciled on this head; no production publish/deploy.
+
+
+## Long-history probe hardening checkpoint
+- During review of the 360d pagination loop, identified a scale bug: `Math.max(...byTime.keys())` could exceed the JavaScript argument limit once many pages had been accumulated. Replaced it with a scalar `previousNewest` cursor, preserving constant-time page-overlap checks. Also moved history artifact serialization after latest-age/reached-latest metadata is populated.
+- Fix commit: `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; exact-head history probe rerun #51836199617 queued at checkpoint. Earlier corrected-but-pre-hardening run #51835837469 still in progress; don't treat it as final evidence.
+- Exact-symbol WebSocket probe #51835907779 still in progress after subscription and syntax steps passed. Its output artifact is not yet available; no conclusion on symbol support.
+- Latest PR head is `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`, Draft/open/unmerged. Latest baseline validation on prior head `f72a6d3f3ff7c5866687becb39e0abe0cc76276b`: Collector, API, Chromium/mobile WebKit and static preview build passed; static publish skipped. New head-specific validations are queued.
+
+
+## Immediate next checks
+- Inspect run #51835907779's artifact for per-channel subscription ack vs actual data events. A channel counts as supported only if valid payloads arrive for the exact GOLD symbol; a success ack alone is insufficient.
+- Inspect #51836199617 after the scalar-cursor fix. Verify candle count, oldest/newest timestamps, requested horizon, empty-session pages, duplicates and gaps. If the endpoint returns less than 360 days, distinguish symbol listing age from API lookback cap.
+- Keep all results research-only. Do not start a long-lived socket collector or change production Worker/D1/Pages/Telegram.
