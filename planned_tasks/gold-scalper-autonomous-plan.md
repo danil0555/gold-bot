@@ -1005,3 +1005,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 - Corrected current-health interpretation from export #51800835871: all 720 cycles in the latest 12h succeeded; 665 missing-column errors are historical and ended Dec 24 08:29Z; last error overall was BingX 100410 at Dec 25 01:45Z. Full 24h: 1,252/1,441 success, 189 failures mainly rate limit/cooldown.
 - Forecast cadence currently median 5 minutes (198 rows across 17h; 174 SIGNAL), more frequent than desired target. Do not force a 10–15m timer; introduce only validated edge/regime filters in a shadow challenger and measure qualified cadence.
+
+## Cost-aware label and funding history
+
+- Added offline parse-funding-history.mjs for BingX settled funding fields and gold-net-labels.mjs for quote-markout net LONG/SHORT outcomes.
+- Label builder requires first captured quote after evaluation, first quote at/after horizon, executable-side Bid/Ask, explicit as-of fee schedule, per-side slippage, verified available notional, contract metadata and complete funding coverage. Funding is signed: positive settlement rate means longs pay and shorts receive.
+- Labels are TOP_OF_BOOK_MARKOUT_PROXY, not actual fills; no queue-position or market-impact reconstruction.
+- BingX public endpoint /openApi/swap/v2/quote/fundingRate returns settled rates/time/mark price; premiumIndex provides latest updated rate and next settlement timestamp, not a forecasted next rate. Parser always marks coverage UNVERIFIED.
+- Current D1 has no funding history capture, so real net-return labels remain blocked. Adding funding persistence requires a separately approved D1 migration and Worker deployment. No such changes performed.
