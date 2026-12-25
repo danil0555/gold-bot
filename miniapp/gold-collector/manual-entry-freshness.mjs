@@ -23,12 +23,16 @@ export function validateManualEntry(forecast, quote, now = Date.now(), options =
       !Number.isFinite(maxSpread) || maxSpread < 0) return reject("INVALID_QUOTE");
 
   const quoteAgeMs = now - quote.receivedAt;
+  const quoteEventAgeMs = now - quote.observedAt;
+  const maxClockDeltaMs = options.maxClockDeltaMs ?? 15_000;
   if (quoteAgeMs < 0) return reject("QUOTE_RECEIPT_FROM_FUTURE");
   if (quoteAgeMs > maxQuoteAgeMs) return reject("QUOTE_STALE");
-  if (quote.receivedAt < quote.observedAt) return reject("INVALID_EXCHANGE_CLOCK");
-  if (quote.receivedAt - quote.observedAt > (options.maxClockDeltaMs ?? 15_000)) {
+  if (quote.receivedAt < quote.observedAt ||
+      quote.receivedAt - quote.observedAt > maxClockDeltaMs) {
     return reject("EXCHANGE_CLOCK_SKEW");
   }
+  if (quoteEventAgeMs < -maxClockDeltaMs) return reject("QUOTE_EVENT_FROM_FUTURE");
+  if (quoteEventAgeMs > maxQuoteAgeMs) return reject("QUOTE_EVENT_STALE");
 
   const spread = quote.ask - quote.bid;
   if (spread > maxSpread) return reject("SPREAD_TOO_WIDE");
@@ -56,6 +60,7 @@ export function validateManualEntry(forecast, quote, now = Date.now(), options =
     ask: quote.ask,
     spread,
     quoteAgeMs,
+    quoteEventAgeMs,
     observedAt: quote.observedAt,
     receivedAt: quote.receivedAt,
     expiresAt: forecast.expiresAt,
@@ -243,11 +248,14 @@ export function validateDepthSnapshot(depth, quote, now = Date.now(), options = 
   }
 
   const depthAgeMs = now - depth.receivedAt;
+  const depthEventAgeMs = now - depth.observedAt;
   if (depthAgeMs < 0) return reject("DEPTH_FROM_FUTURE");
   if (depthAgeMs > maxDepthAgeMs) return reject("DEPTH_STALE");
   if (depth.receivedAt < depth.observedAt || depth.receivedAt - depth.observedAt > maxClockDeltaMs) {
     return reject("DEPTH_CLOCK_SKEW");
   }
+  if (depthEventAgeMs < -maxClockDeltaMs) return reject("DEPTH_EVENT_FROM_FUTURE");
+  if (depthEventAgeMs > maxDepthAgeMs) return reject("DEPTH_EVENT_STALE");
   const snapshotSkewMs = Math.abs(depth.receivedAt - quote.receivedAt);
   if (snapshotSkewMs > maxSnapshotSkewMs) return reject("DEPTH_QUOTE_TIME_SKEW");
 
@@ -264,6 +272,7 @@ export function validateDepthSnapshot(depth, quote, now = Date.now(), options = 
     bestBid,
     bestAsk,
     depthAgeMs,
+    depthEventAgeMs,
     snapshotSkewMs,
     executionScope: "FRESH_REST_DEPTH_MATCHED_TO_BOOK_TICKER"
   };
