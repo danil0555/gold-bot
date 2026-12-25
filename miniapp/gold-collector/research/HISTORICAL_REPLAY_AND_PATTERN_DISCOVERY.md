@@ -131,3 +131,38 @@ The report's drawdown field is now `candidateSequenceDrawdownBps`, explicitly no
 
 ## Next validation refinement
 The replay runner now also emits chronological train/validation/test splits separately for LONG and SHORT candidates, both in the overlapping diagnostic stream and after the one-position filter. This prevents a pooled directional mean from hiding a one-sided or unstable result. It remains descriptive research; split-specific slices must not be used to tune against the test period. Code commit: `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; CI verification pending.
+
+
+## Direction-specific replay verification — workflow #51828643372
+
+Commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6` passed the read-only historical probe/replay, Mini App validation #51828643506 and Collector validation #51828643394. Production Pages publish and Collector deployment were skipped; static preview was cancelled. Replay artifact #17865001939 (`gold-historical-strategy-replay`, 451,290 bytes; SHA-256 `b7dd79d0a7179797a888046a4128a518a8c8a99c888f0439a569e1c34260de9e`) was inspected. Incumbent fingerprint remains `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`. Historical coverage remains M1 10,080 / M5 8,640 / M15 8,640 / H1 4,320 closed candles, zero reported gaps.
+
+The rolling window advanced, so this artifact supersedes earlier replay tables. One-position-filtered chronological test results:
+
+| Strategy | Test N | Gross mean bps | PF |
+|---|---:|---:|---:|
+| A | 292 | -0.1146 | 0.871 |
+| B | 122 | -0.0014 | 0.998 |
+| C | 0 | n/a | n/a |
+| D | 78 | -0.2475 | 0.741 |
+| E | 12 | -0.1848 | 0.702 |
+| F | 18 | +0.0719 | 1.143 |
+| G | 114 | -0.0737 | 0.812 |
+| H | 99 | +0.0285 | 1.053 |
+
+One-position LONG/SHORT test splits:
+
+| Strategy | LONG N / mean bps | SHORT N / mean bps |
+|---|---:|---:|
+| A | 150 / -0.3146 | 142 / +0.0870 |
+| B | 61 / +0.0073 | 61 / -0.0158 |
+| C | no test sample | no test sample |
+| D | 41 / -0.0691 | 37 / -0.5243 |
+| E | 7 / -0.0725 | 5 / +0.6148 |
+| F | 8 / +0.1951 | 9 / -0.3647 |
+| G | 50 / +0.2280 | 62 / +0.0758 |
+| H | 42 / -0.0103 | 54 / -0.3426 |
+
+The direction split exposes asymmetry but does not establish a tradable filter: small samples, multiple comparisons, and no executable historical prices. For example, A LONG is weak in this test, but A SHORT's +0.087 bps is still far below even the illustrative 10 bps round-trip fee sensitivity. F's 18 one-position test candidates are too few and split across directions with opposite signs. B is effectively flat. No A-H candidate clears costs; no threshold or production strategy is changed.
+
+The replay uses LAST_PRICE OHLCV and next-M1-open proxies, not executable fills. Historical Bid/Ask, depth, actual account fees, exit slippage and funding remain absent. Strategy A source fingerprint is unchanged. No deployment, publication, Paper Engine, real orders, Telegram or D1 changes.
