@@ -1114,3 +1114,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exact-head CI for these two commits is still pending; prior green CI must not be attributed to them.
 - Next: add UI regression coverage; wire notional -> contract order quantity -> base-asset depth quantity; calculate depth VWAP, conservative entry/exit fees and slippage, funding coverage; apply the net-edge threshold and fail closed for incomplete costs.
 - No Worker deployment, Pages publication, D1 migration, subscription changes, Paper Engine, real orders, secrets or FadeHost/main changes.
+
+
+## 2026-12-25 — notional sizing and entry VWAP estimate
+- Added optional user notional (2–5,000 USDT) to `/api/entry-check`; uses current D1 contract spec to calculate rounded contract quantity and corresponding base-asset depth quantity. Estimates entry VWAP and visible-book slippage using matched depth. Public taker fee is shown as informational only.
+- Mini App server-backed forecast cards accept position notional and show sizing/entry estimate. Any such check deliberately returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED`; no false green signal while exit slippage, account fee schedule and funding are missing.
+- Collector Validation #51817986047 SUCCESS; Mini App Validation #51817986046 SUCCESS. Static Preview #51817972186 SUCCESS. Production Worker and Pages deploys skipped by separate approval guards.
+- Next: add exact-branch regression tests, conservative TP/SL exit-cost policy, premiumIndex funding coverage, then connect complete inputs to `validateManualEntryNetEdge()`. No production deployment, D1 migration, Telegram subscription change, Paper Engine or real orders.
