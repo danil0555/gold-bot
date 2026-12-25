@@ -1,5 +1,6 @@
 name: GOLD shadow collector validation
 # Regression suite includes the persisted endpoint-specific BingX 100410 cooldown and separate D1/Worker approval gates.
+# Keep the cooldown regression checks in the normal Collector CI preflight.
 
 on:
   push:
