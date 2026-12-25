@@ -98,3 +98,13 @@ No later D1 export is available in the observed workflow list, and this preview 
 - This confirms the isolated-fixture Chromium + mobile WebKit smoke suite passes on the tested commit. It does not independently prove every real iOS Telegram WebView/network condition; the earlier transient CORS failure remains noted as a test-run flake, not evidence of a production CORS defect.
 - No production Pages publish, Collector deploy, D1 mutation/export, Telegram message/subscription change, Paper Engine activation, real order, secret change, FadeHost/main edit or PR merge occurred.
 - The latest analyzed D1 export remains #51822232465; no new depth/provenance sample claim is made.
+
+
+## Latest complete CI checkpoint — 2026-12-25
+
+- Mini App Validation #51824199831 completed SUCCESS on `3b6ff9f314dd6ccb6fdb8b4381df0f91d92822fb`. All steps passed: Chromium isolated fixtures, mobile WebKit isolated fixtures, frontend/Worker syntax, live smoke test of deployed read-only Market Proxy, static assets/API contract/security boundaries.
+- GOLD Collector Validation #51824199742 completed SUCCESS on the same head.
+- Static Preview #51824199743 completed SUCCESS; artifact #17863163206 (`github-pages`, 104,122 bytes). Build/artifact only: Pages publish job SKIPPED. Collector deploy and production Mini App publish workflows also SKIPPED.
+- This confirms CI test coverage, not an actual Telegram iOS WebView session. Latest analyzed D1 export remains #51822232465 with 10 depth snapshots; no new export or sample growth is claimed.
+- Code review confirms `validateManualEntryNetEdge()` remains a research-only pure helper and is not wired into `/api/entry-check`. When notional is supplied, the API still deliberately returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED`; exit slippage/funding cost coverage is incomplete. Do not enable entries or fabricate missing cost inputs.
+- No production publication/deploy, D1 mutation/export, Telegram message/subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge occurred.
