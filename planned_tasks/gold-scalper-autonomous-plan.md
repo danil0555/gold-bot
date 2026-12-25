@@ -847,3 +847,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Forecast lineage code/migration draft at `3702521d5773b861b2bbf502eec7cc129c91a27b` passed exact-head Collector Validation #51787664355. Forecast-only tests verify evaluated_at, evaluation_run_id, exact M1/M5/quote/contract capture IDs and latest-capture selection by receipt timestamp. SQLite FK/migration tests and YAML/gate checks passed. Migration 0006 remains unapplied; Worker deploy #51787664451 and Pages publication #51787664356 skipped. No production changes.
+
+
+## Telegram / Mini App forecast reconciliation — 2026-12-26
+
+- Read-only audit #51787955936: last 24h D1 has 177 GOLD forecasts (156 SIGNAL, 21 OBSERVATION), 150 Telegram outbox rows all SENT; all 150 join to 150 unique persisted forecasts; no missing forecast FK. No data loss detected inside GOLD Collector path for audited window.
+- Main bot personal signal history (`/api/v1/me/signals/history`) and GOLD Worker forecast history (`/api/forecasts`) are separate sources. Determine which notification source the user refers to before claiming all overnight bot signals are accounted for.
+- Research-branch pagination change: API limit/offset/total/has_more; UI shows loaded/total and explicit load-more; server history no longer constrained by local 230px scroll. Tests added. Not deployed.
+- Priority next: design and implement server-side TP/SL outcome evaluation independent of Paper Engine. Use closed M1 LAST_PRICE OHLC only; distinguish TP_HIT, SL_HIT, NOT_TRIGGERED, EXPIRED, AMBIGUOUS and DATA_GAP. If both TP/SL touched in one candle, mark AMBIGUOUS, do not invent intrabar order. Historical fees/contract specs only when as-of data exists. Require separate additive migration and deployment approvals.
+- No migration, D1 write, Worker/Cron deploy, Pages publication, FadeHost/main change, Paper Engine activation, or real order.
