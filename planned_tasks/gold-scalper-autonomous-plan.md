@@ -661,3 +661,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 ## 2026-12-25 export workflow validation correction
 - Exporter query path has been exercised against live D1: six datasets returned 1,704 M1, 371 M5, 1,287 quote, 91 forecast, 2,416 collection-run and one latest contract-spec row. These counts are from the export attempt and are not yet a preserved artifact.
 - Fixed two exporter defects (SELECT guard escaping; JSON output newline). Run #3 [51734043834](https://github.com/danil0555/gold-bot/actions/runs/51734043834) is the current verification. Do not start replay analysis until the artifact is successfully uploaded and inspected.
+
+
+## 2026-12-25 verified D1 export and coverage result
+- Export artifact run #3 passed: [51734043834](https://github.com/danil0555/gold-bot/actions/runs/51734043834), artifact ID 17828206713. Export contains 1,705 M1, 371 M5, 1,288 quotes, 91 forecasts and 2,417 collection runs; no Telegram identity/outbox tables.
+- Overall history includes a 710-minute M1 gap and 620-minute M5 gap. Post-deploy data is stronger: 466/466 M1 and 93/93 M5 candles continuous over ~7h45m; 451 quotes with 15 >90s gaps (max ~120.4s). Post-deploy collection errors are BingX 100410 only.
+- 91 forecasts: 84 SIGNAL, 7 OBSERVATION; all source candle/quote references resolve. Forecast quote snapshots occur ~47s after forecast boundaries and must not be backdated.
+- Latest contract specs postdate all forecasts; historical contract-spec as-of remains unresolved. Therefore no financial execution replay or profitability claim yet. Next: improve append-only capture provenance and historical contract-spec support on research branch only; require separate approval before remote migration/deployment.
