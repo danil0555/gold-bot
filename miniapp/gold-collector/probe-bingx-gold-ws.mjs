@@ -218,6 +218,72 @@ async function runSession(index) {
   });
 }
 
+async function fetchPublic(path) {
+  const response = await fetch("https://open-api.bingx.com" + path, {
+    method: "GET",
+    headers: { "X-SOURCE-KEY": "BX-AI-SKILL" },
+    signal: AbortSignal.timeout(10_000)
+  });
+  const body = await response.json();
+  return { httpStatus: response.status, ...body };
+}
+
+async function readOnlyRestCrossCheck() {
+  const result = {};
+  const query = "?symbol=" + encodeURIComponent(SYMBOL);
+  try {
+    result.contract = await fetchPublic("/openApi/swap/v2/quote/contracts" + query);
+    const raw = result.contract.data;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : raw;
+    result.contractSummary = item ? {
+      symbol: item.symbol, status: item.status,
+      apiStateOpen: item.apiStateOpen, apiStateClose: item.apiStateClose,
+      brokerState: item.brokerState, contractType: item.contractType
+    } : null;
+  } catch (error) { result.contractError = String(error).slice(0, 200); }
+
+  await new Promise(resolve => setTimeout(resolve, 1_200));
+  try {
+    result.tradingSchedule = await fetchPublic("/openApi/swap/v1/quote/tradingSchedule" + query);
+    const raw = result.tradingSchedule.data;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : null;
+    if (item) {
+      const now = Date.now();
+      const sessions = Array.isArray(item.sessions) ? item.sessions : [];
+      const current = sessions.find(x => x.startTime <= now && now < x.endTime);
+      const nextRegular = sessions.find(x => x.type === "REGULAR" && x.startTime > now);
+      result.tradingScheduleSummary = {
+        symbol: item.symbol, marketStatus: item.marketStatus, timeZone: item.timeZone,
+        sessionCount: sessions.length, currentSessionType: current?.type ?? null,
+        nextRegularStartTime: nextRegular?.startTime ?? null,
+        nextRegularEndTime: nextRegular?.endTime ?? null
+      };
+    } else { result.tradingScheduleSummary = null; }
+  } catch (error) { result.tradingScheduleError = String(error).slice(0, 200); }
+
+  await new Promise(resolve => setTimeout(resolve, 1_200));
+  try {
+    result.bookTicker = await fetchPublic("/openApi/swap/v2/quote/bookTicker" + query);
+    const raw = result.bookTicker.data;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : raw;
+    if (item) {
+      const bid = Number(item.bidPrice), ask = Number(item.askPrice), time = Number(item.time);
+      result.bookTickerSummary = {
+        symbol: item.symbol, bid, ask,
+        time: Number.isFinite(time) ? time : null,
+        ageAtReadMs: Number.isFinite(time) ? Date.now() - time : null
+      };
+      if (aggregate.lastQuote && Number.isFinite(bid) && Number.isFinite(ask)) {
+        result.wsRestPriceDifference = {
+          bidAbs: Math.abs(aggregate.lastQuote.bid - bid),
+          askAbs: Math.abs(aggregate.lastQuote.ask - ask)
+        };
+      }
+    } else { result.bookTickerSummary = null; }
+  } catch (error) { result.bookTickerError = String(error).slice(0, 200); }
+  return result;
+}
+
 for (let index = 1; index <= SESSION_COUNT; index += 1) {
   const session = await runSession(index);
   aggregate.sessions.push(session);
@@ -226,8 +292,11 @@ for (let index = 1; index <= SESSION_COUNT; index += 1) {
   if (index < SESSION_COUNT) await new Promise(resolve => setTimeout(resolve, RECONNECT_DELAY_MS));
 }
 
+const restCrossCheck = await readOnlyRestCrossCheck();
+
 const output = {
   ...aggregate,
+  restCrossCheck,
   uniqueTopOfBookStates: uniqueTop.size,
   p50ReceiveIntervalMs: percentile(aggregate.receiveIntervalsMs, 0.50),
   p95ReceiveIntervalMs: percentile(aggregate.receiveIntervalsMs, 0.95),
