@@ -1395,3 +1395,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - No model/threshold promotion. Keep compression family research-only due weak five-minute excursion quality. Need independent new historical period before evaluating improvements.
 
 - Five-minute grouping diagnostic (same-side candidate gap <=5m, first candidate used): 95 clusters total (50 LONG, 45 SHORT) from 139 raw candidates; first-candidate forward 10 bps hits were 2/50 LONG and 4/45 SHORT. This demonstrates raw counts overstate distinct setups; grouping is reporting-only, not a live cooldown rule.
+
+
+## Final replay-CLI validation checkpoint
+- Replay CLI + five-minute compression cluster reporting code commit `7270b61b64a5a5c6fac194ce05711aafb1cdcb22` passed Collector Validation #51834538082, Mini App API #51834538074, Mini App prototype #51834538111 and static preview build #51834538162. The static preview publish step was skipped; the browser workflow's live market-proxy smoke step was skipped. No production deployment.
+- The CLI was also executed locally against immutable history artifact #17866185054. It reports 139 raw compression candidates / 95 descriptive same-side clusters (50 LONG, 45 SHORT). Using only the first candidate in each 5m cluster, 2/50 LONG and 4/45 SHORT reached 10 bps in the next 5m. This is poor forward excursion quality and is not an entry or alert policy.
+- PR #342 latest documentation head `7657da90f9cea00ca94105744352d99b8b31c743`, Draft/open/unmerged. The code head above passed CI; latest subsequent commits only updated report/plan/session/index and PR description.
