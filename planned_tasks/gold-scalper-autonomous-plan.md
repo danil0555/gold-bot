@@ -1044,3 +1044,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next: build a read-only exact-symbol WebSocket compatibility probe behind test/approval gates, or verify a public REST fallback; record event timestamp, receipt timestamp, heartbeat/reconnect and p50/p95/p99 freshness. Then implement backend final-quote validation and Mini App user-side revalidation. No runtime/deployment changes.
 
 - [research branch only] Telegram alert enqueue now rejects already-expired forecasts; delivery marks expired queued rows DEAD, filters forecast expiry at selection and repeats the expiry condition at claim. Messages explicitly say `ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ · НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ` because current delivery still lacks a final fresh Bid/Ask validation. Tests added, exact-head CI not available. No deploy/migration/publication.
+
+
+## 2026-12-26 — provenance aggregation correction
+
+- Fixed a false rejection in gold-ml-features.mjs: capture receipts are checked against the close of their original M1 source candle, not the later close of the derived M5/M15/H1 aggregate.
+- resample-m1.mjs now carries sourceOpenTime for each source capture; adversarial tests cover inconsistent source timing.
+- Final head 27a325fd9fcb829f45f6e11547337339f4e492ec; Collector validation #51804692991 SUCCESS and static preview build #51804692955 SUCCESS. Mini App validation #51804693047 was still running at checkpoint.
+- Next: confirm Mini App validation; then resume the read-only exact-symbol BingX GOLD public WebSocket compatibility investigation and design the final quote validation / user-side revalidation contract. No production wiring yet.
+- No D1 migration, Worker/Cron deployment, Pages publication, Telegram subscription change, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
