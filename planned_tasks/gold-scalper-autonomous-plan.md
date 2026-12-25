@@ -1567,3 +1567,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added isolated 30m exact-GOLD WebSocket capture workflow; stores normalized trades, bookTicker, sampled depth, finalized M1 bars and time-aligned flow markouts in a 7-day artifact only.
 - Run #51839405454 is currently capturing after validation passed; second run #51839458988 queued behind it. No result claims until artifact inspection.
 - No account credentials, orders, DB writes, production deployment, Telegram or Paper Engine activation. One 30m sample is pipeline validation only, not evidence of prediction. Next: inspect tape quality, repeat across sessions, then evaluate on chronological blocks.
+
+
+## 2026-12-25 — Trade-flow capture queue status
+- 30m public capture #51839405454 still running; validation passed; no artifact yet.
+- Timer-cleanup rerun #51839458988 cancelled; next capture #51839628054 pending after kline gap/rejected-update counters were added.
+- Latest head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17: API #51839633490 passed; static preview #51839633463 built with publish skipped; browser #51839628051 passed and #51839633354 running; Collector #51839633566 running.
+- Keep all stream data in 7-day Actions artifacts; no D1 persistence/deployment or production integration.
