@@ -214,6 +214,106 @@ assert.ok(!legacyStatements.some(statement => statement.sql?.includes("UPDATE co
 assert.ok(legacyStatements.some(statement => statement.sql?.includes("INSERT OR IGNORE INTO gold_quotes")),
   "legacy scheduled collection still persists the quote snapshot");
 
+// A 100410 during the second K-line request must produce an error-run only:
+// no quote endpoint request and no candle/quote persistence from the partial cycle.
+resetBingxCooldownsForTests();
+const rateLimitedRunStatements = [];
+const rateLimitedDb = {
+  prepare(sql) {
+    return {
+      sql,
+      bind(...args) {
+        return {
+          sql, args,
+          async first() { return null; },
+          async run() { rateLimitedRunStatements.push({ sql, args }); return { success: true }; }
+        };
+      },
+      async first() {
+        if (sql.includes("FROM collection_runs WHERE status = 'error'")) return null;
+        throw new Error("unexpected rate-limited D1 first query: " + sql);
+      },
+      async all() {
+        if (sql === "PRAGMA table_info(collection_runs)") return { results: [
+          { name: "run_id" }, { name: "started_at" }, { name: "completed_at" },
+          { name: "status" }, { name: "candles_seen" }, { name: "quotes_seen" }, { name: "error" }
+        ] };
+        throw new Error("unexpected rate-limited D1 all query: " + sql);
+      },
+      async run() { rateLimitedRunStatements.push({ sql, args: [] }); return { success: true }; }
+    };
+  },
+  async batch(statements) {
+    rateLimitedRunStatements.push(...statements);
+    return statements.map(() => ({ success: true, meta: { changes: 1 } }));
+  }
+};
+let rateLimitedKlineCalls = 0;
+let rateLimitedQuoteCalls = 0;
+const rateLimitOriginalFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const parsedUrl = new URL(String(url));
+  if (parsedUrl.pathname.endsWith("/quote/contracts")) {
+    return new Response(JSON.stringify({ code: 0, data: [{
+      symbol: "NCCOGOLD2USD-USDT", status: 1, size: "1",
+      quantityPrecision: 4, pricePrecision: 2, makerFeeRate: "0.0002",
+      takerFeeRate: "0.0005", tradeMinQuantity: "0.0001", tradeMinUSDT: "2"
+    }] }), { status: 200 });
+  }
+  if (parsedUrl.pathname.endsWith("/quote/tradingSchedule")) {
+    return new Response(JSON.stringify({ code: 0, data: [
+      { symbol: "NCCOGOLD2USD-USDT", marketStatus: "open" }
+    ] }), { status: 200 });
+  }
+  if (parsedUrl.pathname.endsWith("/quote/klines")) {
+    rateLimitedKlineCalls++;
+    if (parsedUrl.searchParams.get("interval") === "5m") {
+      return new Response(JSON.stringify({ code: 100410, msg: "Too many requests, please retry later" }), { status: 200 });
+    }
+    const step = 60_000, count = 30;
+    const lastClosed = Math.floor(Date.now() / step) * step - step;
+    const data = Array.from({ length: count }, (_, index) => {
+      const time = lastClosed - (count - index - 1) * step;
+      return { time, open: "4000", high: "4010", low: "3990", close: "4005", volume: "12" };
+    });
+    return new Response(JSON.stringify({ code: 0, data }), { status: 200 });
+  }
+  if (parsedUrl.pathname.endsWith("/quote/bookTicker")) {
+    rateLimitedQuoteCalls++;
+    return new Response(JSON.stringify({ code: 0, data: {
+      symbol: "NCCOGOLD2USD-USDT", time: Date.now(),
+      bidPrice: "4000", askPrice: "4000.5", bidQty: "2", askQty: "3"
+    } }), { status: 200 });
+  }
+  throw new Error("unexpected rate-limited mock URL: " + parsedUrl.href);
+};
+let rateLimitedScheduledPromise;
+try {
+  await worker.scheduled({}, {
+    GOLD_RESEARCH_DB: rateLimitedDb, GOLD_PAPER_ENGINE_ENABLED: "false"
+  }, { waitUntil(promise) { rateLimitedScheduledPromise = promise; } });
+  await rateLimitedScheduledPromise;
+} finally {
+  globalThis.fetch = rateLimitOriginalFetch;
+  resetBingxCooldownsForTests();
+}
+const failedCollectionRun = rateLimitedRunStatements.find(statement =>
+  statement.sql?.startsWith("INSERT INTO collection_runs")
+);
+assert.ok(failedCollectionRun, "100410 must persist an error collection run");
+assert.equal(failedCollectionRun.args[3], "error");
+assert.equal(failedCollectionRun.args[4], 0, "failed partial cycle records zero candles");
+assert.equal(failedCollectionRun.args[5], 0, "failed partial cycle records zero quotes");
+assert.ok(String(failedCollectionRun.args[6]).startsWith("bingx_code_100410:instant:"));
+assert.equal(rateLimitedKlineCalls, 4, "M1 succeeds, M5 100410 is retried at most twice");
+assert.equal(rateLimitedQuoteCalls, 0, "collector must not fetch a quote after the K-line failure");
+assert.equal(rateLimitedRunStatements.some(statement =>
+  statement.sql?.includes("INSERT OR IGNORE INTO gold_quotes")), false,
+  "no false quote row may be written for a failed collection cycle");
+assert.equal(rateLimitedRunStatements.some(statement =>
+  statement.sql?.includes("INSERT OR IGNORE INTO gold_candles")), false,
+  "no partial candle rows may be committed for a failed collection cycle");
+
 const health = await worker.fetch(new Request("https://collector.example/health", {
   headers: { Origin: "https://danil0555.github.io" }
 }));
