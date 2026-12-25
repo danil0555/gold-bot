@@ -1,0 +1,133 @@
+// Offline-only quote-markout labels for GOLD ML research.
+// Labels use captured Bid/Ask, contract fees, explicit slippage and complete funding coverage.
+// They are execution proxies, not proof of fills. No live exchange or order APIs.
+import { validateGoldOutcomeLabel } from "./ml-dataset-contract.mjs";
+
+const finite = value => typeof value === "number" && Number.isFinite(value);
+const nonBlank = value => typeof value === "string" && value.trim().length > 0;
+const BPS = 10_000;
+
+function validQuote(q,maxQuoteAgeMs) {
+  return q && nonBlank(q.captureId) &&
+    [q.bid,q.ask,q.bidQty,q.askQty,q.observedAt,q.capturedAt].every(finite) &&
+    q.bid>0 && q.ask>=q.bid && q.bidQty>0 && q.askQty>0 &&
+    q.capturedAt>=q.observedAt && q.capturedAt-q.observedAt<=maxQuoteAgeMs;
+}
+function quoteNotional(q,contractSize) {
+  return Math.min(q.bidQty,q.askQty)*contractSize*((q.bid+q.ask)/2);
+}
+function reject(...errors) {
+  return {eligibleForTraining:false,errors};
+}
+
+/**
+ * Build a fixed-horizon net-return label using first captured quotes after evaluation.
+ * Positive funding rate means LONG pays and SHORT receives at settlement.
+ */
+export function buildGoldNetReturnLabel(input) {
+  const snapshot=input?.snapshot;
+  if(!snapshot||!finite(snapshot.evaluatedAt)||!finite(snapshot.decisionAt))
+    return reject("FEATURE_SNAPSHOT_MISSING_OR_INVALID");
+  const horizonMs=Number(input.horizonMs);
+  if(!Number.isInteger(horizonMs)||horizonMs<=0)return reject("INVALID_HORIZON");
+  const targetNotionalUsd=Number(input.targetNotionalUsd);
+  if(!finite(targetNotionalUsd)||targetNotionalUsd<=0)return reject("INVALID_TARGET_NOTIONAL");
+
+  const specs=input.contractSpecs;
+  if(!specs||!nonBlank(specs.captureId)||![specs.capturedAt,specs.contractSize,specs.takerFeeRate].every(finite)||
+     specs.capturedAt>snapshot.evaluatedAt||snapshot.evaluatedAt-specs.capturedAt>24*60*60_000||
+     specs.contractSize<=0||specs.takerFeeRate<0)
+    return reject("CONTRACT_SPECS_MISSING_STALE_OR_INVALID");
+
+  const scenario=input.slippageScenario;
+  if(!scenario||!nonBlank(scenario.id)||!finite(scenario.slippageBpsPerSide)||scenario.slippageBpsPerSide<0)
+    return reject("SLIPPAGE_SCENARIO_MISSING_OR_INVALID");
+
+  const maxQuoteAgeMs=Number.isInteger(input.maxQuoteAgeMs)?input.maxQuoteAgeMs:15_000;
+  const maxEntryDelayMs=Number.isInteger(input.maxEntryDelayMs)?input.maxEntryDelayMs:90_000;
+  const maxExitDelayMs=Number.isInteger(input.maxExitDelayMs)?input.maxExitDelayMs:90_000;
+  if(maxQuoteAgeMs<=0||maxEntryDelayMs<=0||maxExitDelayMs<=0)return reject("INVALID_QUOTE_TIMING_LIMITS");
+
+  const quotes=(Array.isArray(input.quotes)?input.quotes:[])
+    .filter(q=>validQuote(q,maxQuoteAgeMs))
+    .sort((a,b)=>a.capturedAt-b.capturedAt);
+  const entry=quotes.find(q=>q.capturedAt>snapshot.evaluatedAt);
+  if(!entry)return reject("ENTRY_QUOTE_MISSING");
+  if(entry.capturedAt-snapshot.evaluatedAt>maxEntryDelayMs)return reject("ENTRY_QUOTE_TOO_LATE");
+  const targetExitAt=entry.capturedAt+horizonMs;
+  const exit=quotes.find(q=>q.capturedAt>=targetExitAt);
+  if(!exit)return reject("EXIT_QUOTE_MISSING");
+  if(exit.capturedAt-targetExitAt>maxExitDelayMs)return reject("EXIT_QUOTE_TOO_LATE");
+
+  if(quoteNotional(entry,specs.contractSize)<targetNotionalUsd||
+     quoteNotional(exit,specs.contractSize)<targetNotionalUsd)
+    return reject("TOP_OF_BOOK_SIZE_BELOW_TARGET_NOTIONAL");
+
+  const funding=input.fundingCoverage;
+  if(!funding||funding.complete!==true||!nonBlank(funding.sourceId)||
+     !finite(funding.startAt)||!finite(funding.endAt)||!finite(funding.capturedAt)||
+     funding.startAt>entry.capturedAt||funding.endAt<exit.capturedAt||
+     funding.capturedAt<exit.capturedAt||!Array.isArray(input.fundingEvents))
+    return reject("FUNDING_COVERAGE_INCOMPLETE");
+
+  const fundingEvents=input.fundingEvents.filter(event=>
+    finite(event?.eventAt)&&event.eventAt>=entry.capturedAt&&event.eventAt<=exit.capturedAt);
+  for(const event of fundingEvents){
+    if(!nonBlank(event.captureId)||!finite(event.rate)||!finite(event.capturedAt)||event.capturedAt<event.eventAt)
+      return reject("FUNDING_EVENT_PROVENANCE_INVALID");
+  }
+
+  const slip=scenario.slippageBpsPerSide/BPS;
+  const entryLong=entry.ask*(1+slip);
+  const exitLong=exit.bid*(1-slip);
+  const entryShort=entry.bid*(1-slip);
+  const exitShort=exit.ask*(1+slip);
+  const grossLongBps=(exitLong/entryLong-1)*BPS;
+  const grossShortBps=(1-exitShort/entryShort)*BPS;
+  const feeLongBps=specs.takerFeeRate*BPS*(1+exitLong/entryLong);
+  const feeShortBps=specs.takerFeeRate*BPS*(1+exitShort/entryShort);
+  const fundingLongBps=fundingEvents.reduce((sum,event)=>sum+event.rate*BPS,0);
+  const fundingShortBps=-fundingLongBps;
+  const netLongBps=grossLongBps-feeLongBps-fundingLongBps;
+  const netShortBps=grossShortBps-feeShortBps-fundingShortBps;
+
+  const sourceRefs=[
+    {sourceId:entry.captureId,sourceType:"QUOTE_ENTRY",receivedAt:entry.capturedAt},
+    {sourceId:exit.captureId,sourceType:"QUOTE_EXIT",receivedAt:exit.capturedAt},
+    {sourceId:specs.captureId,sourceType:"CONTRACT_SPECS",receivedAt:specs.capturedAt},
+    {sourceId:funding.sourceId,sourceType:"FUNDING_COVERAGE",receivedAt:funding.capturedAt},
+    ...fundingEvents.map(event=>({sourceId:event.captureId,sourceType:"FUNDING_EVENT",receivedAt:event.capturedAt}))
+  ];
+  const outcome={
+    status:"RESOLVED",
+    windowStartAt:snapshot.evaluatedAt,
+    windowEndAt:exit.capturedAt,
+    netLongBps,netShortBps,
+    grossLongBps,grossShortBps,
+    feeLongBps,feeShortBps,
+    fundingLongBps,fundingShortBps,
+    slippageBpsPerSide:scenario.slippageBpsPerSide,
+    entryCapturedAt:entry.capturedAt,
+    exitCapturedAt:exit.capturedAt,
+    entryQuoteCaptureId:entry.captureId,
+    exitQuoteCaptureId:exit.captureId,
+    costsComplete:true,
+    executionScenarioId:scenario.id,
+    outcomeSchemaVersion:"gold-net-outcome-v1",
+    sourceRefs
+  };
+  const validation=validateGoldOutcomeLabel(snapshot,outcome);
+  if(!validation.eligibleForTraining)return {eligibleForTraining:false,errors:validation.errors};
+  return {
+    eligibleForTraining:true,
+    errors:[],
+    target:validation.target,
+    outcome,
+    executionModel:"TOP_OF_BOOK_MARKOUT_PROXY",
+    warnings:[
+      "This is a captured-quote markout proxy, not a confirmed exchange fill.",
+      "Top-of-book size is checked against target notional but queue position and market impact are not reconstructed.",
+      "The label is eligible only under the supplied complete funding-coverage and slippage scenario."
+    ]
+  };
+}
