@@ -1,8 +1,9 @@
 # GOLD SCALPER — implementation plan
 
-Updated: 2026-12-23
+Updated: 2026-12-25
 Repository: danil0555/gold-bot
-Working branch: feature/gold-scalper-integrated (PR #291 to research/telegram-mini-app)
+Current research base: research/telegram-mini-app
+Current isolated opportunity-discovery branch: research/gold-opportunity-discovery-20261225 (not merged/deployed)
 Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini App shadow product only.
 
 ## Hard boundaries
@@ -1317,3 +1318,12 @@ Strategy A's one-position LONG/SHORT test split is also asymmetric: LONG N=150, 
 
 ### Interpretation guardrail: 180-day history is not a 180-day scalping backtest
 The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 90 days, H1 = 180 days. Strategy decisions/replay use intraday M1/M5/M15 data and therefore do NOT represent 180 continuous days of scalping opportunities. The 180-day H1 series supplies longer-term context only. Do not extrapolate replay means into a 180-day account PnL or assert the user would certainly profit/lose. Current evidence only says tested candidate strategies have not demonstrated positive net expectancy after realistic costs; execution costs and fills are not historically reconstructed.
+
+
+## 2026-12-25 — high-recall opportunity discovery (new priority)
+- User explicitly raised a product risk: overly strict entry gates can reduce signal count while the bot still misses major GOLD moves. Do not solve this by simply loosening the execution gate or lowering thresholds blindly.
+- Separate the pipeline into (1) high-recall market-event discovery and (2) precision/execution permission. Discovery must record candidate events even when stale quotes, spread, depth, contract size, or net-cost checks later reject entry. Track candidate count, entry-approved count, rejection reasons, and missed large moves independently.
+- Verified incumbent limitations on `research/telegram-mini-app`: Worker Cron is one minute; successful collection stores one Bid/Ask and one depth snapshot per minute; forecast creation is limited to five-minute boundaries and closed M1/M5 candles; directional score is M1 EMA9/21 momentum + price/EMA50 + 30-bar breakout. There is no independent impulse/range-expansion/failed-breakout detector in that path.
+- Added research-only `research/movement-event-detector.mjs` with impulse expansion, range breakout and failed-breakout reversal events, past-only rolling baselines, strict M1 continuity validation and diagnostic-only volume. Added deterministic tests and Collector Validation workflow integration.
+- Exact GOLD public WebSocket support remains unverified. Do not claim one-minute sampling captures intraminute moves. Next: verify CI on the PR head, then run offline candidate/forward-markout evaluation on immutable GOLD data. A bounded read-only exact-symbol WS compatibility test is a separate data-quality task.
+- No Worker/Cron/Pages deployment, D1 write/migration, Telegram subscription/message, Paper Engine, production Strategy A or real order change. Strategy A remains frozen. Candidate detector is not wired to live signals and has no profitability claim.
