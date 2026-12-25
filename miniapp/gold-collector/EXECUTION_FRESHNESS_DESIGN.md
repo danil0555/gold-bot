@@ -349,3 +349,8 @@ Current persisted `gold_quotes` stores only top-of-book Bid/Ask and quantities; 
 - The worker deploy workflow now requires the depth table alongside the existing provenance/forecast-lineage schema.
 - The Collector change must not be deployed until migration 0007 is successfully applied and verified. Until then the deployed Collector remains on its prior schema-compatible version.
 - Even after capture begins, the first snapshots only start a new history; there is no backfill. Exit-side slippage calibration needs adequate forward-collected data and walk-forward validation. All manual-entry checks remain `НЕ ВХОДИТЬ` until full net costs are covered.
+
+
+## 2026-12-26 — depth-history deployment status correction
+
+The earlier sections labelled depth-history capture as pending are superseded by the completed rollout recorded in `DEPTH_HISTORY_PROPOSAL.md`: migration 0007 was applied and verified, and the isolated Collector Worker deployment #51821031001 succeeded. The first export contained one depth snapshot. The follow-up audit did not obtain a newer export, so current sample size and continuity remain unverified. This does not change the execution decision: manual checks remain hard `НЕ ВХОДИТЬ` until exit-side slippage and all round-trip costs are adequately validated. No Pages production publication, Paper Engine activation or real trading is implied.
