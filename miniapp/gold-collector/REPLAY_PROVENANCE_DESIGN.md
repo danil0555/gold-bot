@@ -1,6 +1,6 @@
 # GOLD SCALPER replay provenance and historical contract metadata — proposal only
 
-Status: design proposal. Nothing in this document has been applied to D1 or deployed to the Worker.
+Status: implemented on the research branch and under CI validation. Migration 0005 is a local repository file only; it has NOT been applied to remote D1 and Worker code has NOT been deployed.
 
 ## Why this is needed
 
@@ -115,3 +115,21 @@ The exact migration must be reviewed against D1 SQLite foreign-key behavior and 
 - No FadeHost/main bot changes.
 - No Telegram alert-policy changes.
 - No Pages publication.
+
+
+## Research-branch implementation checkpoint — 2026-12-25
+
+Implemented in the isolated branch:
+
+- `migrations/0005_capture_provenance.sql`: append-only capture manifest, candle and quote observation mappings, and historical contract-spec snapshots. Composite foreign keys require every mapping to point to a real base row; every capture requires a recorded collection run.
+- `src/index.js`: each scheduled cycle now allocates one run ID and passes it through the success/error path. Successful market-data writes insert the run row first in the same D1 batch, then base rows, latest compatibility contract row, capture manifests, row mappings, and immutable contract snapshots. Candle provenance explicitly records `LAST_PRICE`; no mark-price claim is made.
+- `test-capture-provenance.py`: SQLite tests cover repeated observations of an existing deduplicated candle, quote mapping, as-of contract fee selection, foreign-key fail-closed behavior, and idempotent re-execution of the additive migration.
+- Collector CI and the manual deployment preflight now include the provenance schema test.
+
+Important: the change is not yet a production data source. Existing historical rows have no backfilled capture lineage or historical contract snapshots. Only captures made after a separately approved migration + Worker deployment can populate the new tables. No historical backfill is permitted from approximate timestamps or the latest contract snapshot.
+
+Before deployment approval:
+1. Review the exact migration and worker diff.
+2. Confirm D1 foreign-key constraints and batch statement limits against the actual remote D1 configuration.
+3. Validate run-level failure handling and ensure failed batches do not leave partial capture manifests.
+4. After a separately approved rollout, verify multiple consecutive Cron captures via read-only audit before using any new data in replay.
