@@ -829,3 +829,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 - Forecast `created_at` stores the logical five-minute boundary. The actual forecast calculation runs after the collection cycle and can legitimately use the quote received ~47.5s later. Do not call this look-ahead without considering actual evaluation time; equally, do not backdate the quote to the slot boundary.
 - Future replay needs explicit `evaluated_at` and a run/capture association, or a deterministic unambiguous join to the collection run. Keep ambiguous associations unresolved.
+
+
+
+- Documentation maintenance: refreshed `miniapp/gold-collector/README.md` to remove stale pre-deployment statements and document current Worker/D1/forecast/provenance safety state. Static Preview #51786905991 passed; deploy and Pages publish were skipped. Commit `d1005297`.
