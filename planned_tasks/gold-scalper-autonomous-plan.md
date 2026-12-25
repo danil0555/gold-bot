@@ -783,3 +783,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Approved Worker deployment completed: run #51783773514 SUCCESS; version ae7b64b3-9486-40f3-8d3a-694ea3910149; Cron remains every minute; health JSON reports paper_engine_enabled=false and Telegram delivery configured. Collector validation and Mini App prototype validation passed. Static Pages publication skipped. Follow up with read-only audit #51783907832 to verify new provenance capture records and scheduled cycles. No real trading/Paper Engine.
+
+
+- Post-deployment read-only audit #51783907832 SUCCESS. First scheduled cycle after Worker v ae7b64b3-9486-40f3-8d3a-694ea3910149 succeeded (1/1). Provenance now live: one capture/mapping each for M1, M5, quotes, contractSpecs; historical contract snapshot row=1. No active cooldown rows; cooldown logic remains unexercised by a new production 100410. Health and forecast API passed; Paper Engine false. All audit SQL read-only, zero rows written. Continue passive observation; do not increase BingX request cadence.
