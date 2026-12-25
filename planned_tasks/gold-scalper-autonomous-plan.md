@@ -942,3 +942,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Current incumbent remains frozen as baseline. Existing M5/relative-volume challenger remains offline-only and unvalidated. No score threshold/weights changed.
 - Next implementation: deterministic offline regime/feature module and candidate evaluator tests, then an event-driven replay harness with conservative fee/spread/slippage/funding scenarios. Require complete historical as-of metadata/provenance; unresolved periods remain excluded.
 - No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secrets or PR merge.
+
+
+## AI/ML strategy research extension — 2026-12-25
+
+- Reviewed research on cost-aware XGBoost/LSTM/iTransformer, DQN strategy selection, CNN-LSTM direction models, probabilistic regime-aware forecasting, constrained LLM factor discovery, chart-image ViT and DeepLOB/order-book learning.
+- Priority order: (1) cost-aware XGBoost/LightGBM challenger on point-in-time numerical features; (2) HMM probabilistic regime challenger; (3) constrained LLM hypothesis generator over a fixed factor DSL with deterministic evaluator; (4) DQN meta-selector only after sufficient independent candidate outcomes; (5) CNN-LSTM/Transformer numerical-sequence benchmark; (6) chart-image ViT ablation; (7) DeepLOB only after genuine synchronized L2/trade capture.
+- ML target should be expected net edge / probability of clearing round-trip costs and stop risk, plus uncertainty; output LONG/SHORT/NO_TRADE. Calibrate probabilities chronologically; accuracy alone is not objective.
+- Key papers and caveats are appended to `miniapp/gold-collector/PROFITABILITY_FIRST_STRATEGY_RESEARCH.md`. Particularly relevant: 2026 walk-forward BTC study finds naive ML sign strategies fail at 10 bps but cost-aware filters restore selected configurations; XGBoost descriptively outperforms LSTM/iTransformer, without formal statistical dominance. A constrained LLM factor-discovery paper supports auditable DSL-based hypothesis generation.
+- No neural model is production-ready based on published headline metrics. No large model inference inside the minute Worker. Research/offline only.
+- Next: build deterministic feature/label dataset contract and compare logistic/ridge + XGBoost-style baseline against frozen incumbent; then HMM probabilities. Existing regime classifier remains transparent initial candidate and needs exact-head tests. No Worker/D1/Pages deployment or production change.
