@@ -70,6 +70,10 @@ export function evaluateM5VolumeChallenger(input, overrides = {}) {
 
   const incumbent = buildPaperForecast(m1, slot, input.quote, input.contractSpecs, slot + 30_000);
   if (!incumbent) return { eligible: false, reason: "NO_INCUMBENT_DIRECTION" };
+  // A research filter may narrow executable incumbent forecasts, never bypass their safety gates.
+  if (!incumbent.tradeAllowed) {
+    return { eligible: false, reason: incumbent.noTradeReason ?? "INCUMBENT_EXECUTION_GATE", incumbent };
+  }
   const conviction = Math.abs(Number(incumbent.score));
   if (conviction < params.minConviction) {
     return { eligible: false, reason: "LOW_CONVICTION", incumbent };
