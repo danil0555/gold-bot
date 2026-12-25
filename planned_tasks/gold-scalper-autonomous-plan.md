@@ -1273,3 +1273,10 @@ The historical replay work below supersedes older pending notes in this plan whe
 - Latest replay audit commit `c637c4e1384d6c56aee7a04d4f461645108d3744` renames the overlapping-candidate drawdown diagnostic to `candidateSequenceDrawdownBps` and adds chronological splits for the one-position-filtered candidate stream. Exact-head CI still needs verification.
 - Next: verify the exact-head historical replay workflow; then add independent session/regime/pattern diagnostics without tuning on test. Prioritize a truthful non-overlapping evaluation and measured Bid/Ask/depth/funding cost evidence. ML remains blocked until point-in-time labels and execution costs are sufficient.
 - Hard boundaries remain: Strategy A unchanged; no real orders; Paper Engine disabled; no FadeHost/main, secrets, production Pages, Telegram delivery/subscriptions, D1 mutation or Worker deployment without separate explicit approval; do not merge PR.
+
+
+## Exact-head replay audit completed
+- [x] Replay reporting fix verified: commit `c637c4e1384d6c56aee7a04d4f461645108d3744`; workflow #51828216421 SUCCESS; artifact #17864971584 inspected. Mini App validation #51828216403 and Collector validation #51828216412 also SUCCESS. Publish/deploy jobs skipped.
+- [x] Overlapping sequence drawdown is labelled `candidateSequenceDrawdownBps`, not portfolio drawdown; one-position filter now has its own chronological splits.
+- Latest one-position test means remain negligible: A -0.1044 bps (N=290), B +0.0187 (N=141), D -0.1366 (N=82), E +0.0880 (N=12), F +0.0616 (N=20, all LONG), G -0.1624 (N=121), H -0.0737 (N=100); C has no test sample. All below the illustrative fee-only 10 bps hurdle, before spread/slippage/funding.
+- Next research: build descriptive regime/session/volatility stratification with minimum sample reporting and strict train/validation/test isolation; do not convert exploratory full-sample slices into filters. Continue capturing real Bid/Ask/depth/funding data; no ML training or strategy promotion yet.
