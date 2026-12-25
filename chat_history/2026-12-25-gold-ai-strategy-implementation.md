@@ -115,3 +115,21 @@ Mini App validation [#51800873647](https://github.com/danil0555/gold-bot/actions
 ## ML feature/label design checkpoint
 
 Added `miniapp/gold-collector/GOLD_ML_FEATURE_SPEC.md`. It defines separate 15m scalping and 1h/4h/8h long-horizon tasks; point-in-time price/trend/momentum/volatility/volume/quote/cost feature groups; next-available quote entry/exit semantics; funding and cost completeness; model comparison order; and chronological walk-forward/purged validation. Training remains blocked until provenance-complete history and net-return labels are available. No production wiring.
+
+
+## Offline ML feature extractor prototype
+
+Added:
+- `miniapp/gold-collector/gold-ml-features.mjs`
+- `miniapp/gold-collector/test-gold-ml-features.mjs`
+
+The feature builder emits 74 numeric values: 17 features each for M1/M5/M15/H1 (returns, EMA distances/spreads/slopes, RSI, ADX/DI spread, ATR%, relative volume and candle anatomy), three quote features (spread bps, top-of-book imbalance, mid-price distance from M1 close) and three cross-timeframe trend-alignment features.
+
+Strict gates:
+- GOLD symbol only and 5-minute-aligned logical decision boundary.
+- 50 contiguous M1, 50 M5, 50 M15 and 60 H1 candles.
+- Every candle fully closed by `decisionAt`; all source capture times no later than actual `evaluatedAt`.
+- Quote must be valid and no older than 15 seconds at evaluation.
+- Snapshot carries per-feature availability and unique source capture references and must pass the existing ML dataset contract.
+
+The initial Collector CI caught a test expectation mismatch (expected 70 features; implementation correctly emitted 74). Test expectation was corrected in commit `feeaf174e8a7b6ca2cbeaff227d3f832f9652b95`. Collector validation #51801625249 passed for the implementation before the strict symbol/boundary follow-up; the corrected follow-up run was still in progress at the time of this log. No ML training, label generation, Worker wiring, D1 writes, deployments, Pages publication or live trading.
