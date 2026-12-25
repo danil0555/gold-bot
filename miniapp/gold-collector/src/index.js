@@ -168,9 +168,15 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
     const capturedAt = Date.now();
     const parsed = parseCandleWindow(data, interval, capturedAt);
     if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
+    // Keep the full validated window in gold_candles for forecasting, but attach
+    // provenance only to the newest closed candle in this response. Older rows
+    // overlap heavily between one-minute Cron runs; recording them repeatedly
+    // would consume the D1 Free daily write allowance without adding new bars.
+    const provenanceRows = parsed.slice(-1);
     captures.push({ dataset: interval === "1m" ? "candlesM1" : "candlesM5",
-      endpoint: KLINES, capturedAt, rows: parsed, firstEventAt: parsed[0].open_time,
-      lastEventAt: parsed[parsed.length - 1].open_time });
+      endpoint: KLINES, capturedAt, rows: parsed, provenanceRows,
+      firstEventAt: provenanceRows[0].open_time,
+      lastEventAt: provenanceRows[provenanceRows.length - 1].open_time });
   }
   const rows = captures.flatMap(x => x.rows);
   const statements = [env.GOLD_RESEARCH_DB.prepare(
@@ -201,9 +207,9 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
       "INSERT INTO gold_capture_provenance (capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(captureId, runId, capture.dataset, "bingx_public_rest", capture.endpoint, SYMBOL,
       capture.dataset.startsWith("candles") ? "LAST_PRICE" : null, capture.capturedAt,
-      COLLECTOR_VERSION, capture.rows.length, capture.firstEventAt, capture.lastEventAt));
+      COLLECTOR_VERSION, (capture.provenanceRows ?? capture.rows).length, capture.firstEventAt, capture.lastEventAt));
     if (capture.dataset === "candlesM1" || capture.dataset === "candlesM5") {
-      for (const candle of capture.rows) statements.push(env.GOLD_RESEARCH_DB.prepare(
+      for (const candle of (capture.provenanceRows ?? capture.rows)) statements.push(env.GOLD_RESEARCH_DB.prepare(
         "INSERT INTO gold_candle_capture_rows (capture_id, symbol, interval, open_time) VALUES (?, ?, ?, ?)"
       ).bind(captureId, candle.symbol, candle.interval, candle.open_time));
     } else if (capture.dataset === "quotes") {
