@@ -80,5 +80,5 @@ const bundle = {
   datasets: Object.fromEntries(exported.map(x => [x.name, { rowCount: x.rowCount, rows: x.rows }]))
 };
 const destination = join(outputDir, "gold-d1-readonly-export.json");
-await writeFile(destination, JSON.stringify(bundle, null, 2) + "\\n", { flag: "wx" });
+await writeFile(destination, JSON.stringify(bundle, null, 2) + "\n", { flag: "wx" });
 process.stdout.write(`Read-only export complete: ${destination}\\n`);
