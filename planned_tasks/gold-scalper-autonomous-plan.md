@@ -993,3 +993,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No training, labels, inference artifact, Worker wiring, D1 writes, deployment or Pages publication.
 
 - Final validation status for the 74-feature prototype: Mini App #51801625224 SUCCESS, Collector #51801625249 SUCCESS, static preview #51801625264 SUCCESS. All three are exact-head checks on the corrected feature implementation; Pages publication and Worker deployment skipped.
+
+## Current existing Mini App audit (2026-12-25)
+
+- User confirmed scope: continue only the existing GOLD SCALPER in `miniapp/gold/` and its current Collector in `miniapp/gold-collector/`; do not create a separate project.
+- Existing three tabs and market/server forecast/local shadow history separation were inspected. Market UI uses public proxy for `NCCOGOLD2USD-USDT`; local five-minute stats are browser-local, while server forecasts come from Worker `/api/forecasts`.
+- Latest read-only export #51800835871: 2,238 M1, 478 M5, 1,821 quote snapshots, 556 capture manifests, 278 candle mappings, 139 quote mappings, 139 historical contract specs, 198 forecasts, 2,950 collection runs. Only 139 M1 rows had verified capture mapping and formed a continuous 139-minute tail. Regime readiness correctly returned UNCERTAIN; no historical rows may be silently treated as provenance-verified.
+- Latest exact-head checks: Collector #51801625249 SUCCESS (including ML contract, resampler, readiness, feature tests); Mini App #51801625224 SUCCESS (Chromium/WebKit/live proxy/security); static preview #51801625264 SUCCESS. Worker and Pages publication skipped.
+- Immediate engineering priority: review D1 capture-mapping cadence/retention and find a safe, low-write way to build enough point-in-time history. No D1 migration or Worker changes without separate approval. Continue offline model baselines only after sufficient provenance and labels.
+- Real orders remain disabled; Paper Engine remains disabled; no FadeHost/main, secrets, Telegram subscription or production deployment changes.
