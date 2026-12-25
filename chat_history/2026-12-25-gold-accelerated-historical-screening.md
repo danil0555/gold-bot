@@ -1,0 +1,48 @@
+# GOLD SCALPER accelerated historical screening — 2026-12-25
+
+## Purpose
+Reduce calendar waiting by using existing candle history and a multi-fidelity research funnel. Offline/read-only; no production signal logic changes.
+
+## Source
+- Read-only D1 export workflow #51822232465, artifact #17862857836; exported 2026-12-25T17:31:05.479Z.
+- 2,412 M1 LAST_PRICE candles, 513 M5 candles, 1,995 quote snapshots, 10 depth snapshots.
+- M1 span 2026-12-23 13:29Z to 2026-12-25 17:29Z, with one 42,600,000 ms gap (11h50m). Replay splits at this gap.
+- Only 313 M1 rows have verified capture mappings. Historical candles cannot be retroactively assigned point-in-time provenance.
+
+## Exploratory baseline replay
+Deterministic offline replay of incumbent score construction: EMA9/EMA21 momentum 0.55, price-vs-EMA50 trend 0.30, 30-bar breakout 0.15; Wilder ATR14; decisions only at 5-minute boundaries after a closed M1 candle; score threshold 0.30; next M1 open as hypothetical entry; entry constrained to +/-0.10 ATR around reference close; TP 1.25 ATR; SL 0.80 ATR; 5/7/10/15-minute horizon selection. Same-candle TP+SL classified SL-first and flagged ambiguous; expiry uses last available close. This is simplified exploratory replay, not an exact reproduction of all live execution gates.
+
+Results:
+- 398 candidate entries passed the simplified price-band check.
+- 140 TP, 213 SL (15 of those also touched TP in the same candle and were conservatively classified SL-first), 45 horizon expiries.
+- Mean gross result +0.064 bps per candidate; 40.95% positive outcomes.
+- At illustrative public taker fee 0.05% per side (10 bps round trip, before spread/slippage/funding), mean becomes -9.936 bps per candidate.
+- Candidates overlap in time; this is not a one-position-at-a-time portfolio backtest, and outcomes are not fills. Fee is a sensitivity illustration, not user-account-specific confirmation.
+- Conclusion: no demonstrated net edge on this short sample. Do not promote or tune live thresholds from it.
+
+## Acceleration method discovered
+BingX public Swap API reference documents:
+- /openApi/swap/v3/quote/klines: M1 up to 360 days (max 1,440/request), M5 up to 30 days, M15 up to 90 days, H1 up to 730 days. Exclude the currently forming candle.
+- /openApi/swap/v1/market/markPriceKlines: corresponding mark-price history, to be analyzed separately from LAST_PRICE.
+- /openApi/swap/v2/quote/fundingRate: historical settled funding rates.
+References: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/SKILL.md
+
+Official docs do not prove historical availability for this exact contract. Must test symbol-specific response before assuming history exists. Although docs state high public rate limits, this project previously received 100410 cooldowns: serial bounded requests with conservative backoff only; no bursts or polling increase.
+
+## Faster research funnel
+1. Confirm exact contract remains listed and historical endpoints return non-empty rows for NCCOGOLD2USD-USDT.
+2. Download M1/M5/M15/H1 in bounded chunks; deduplicate by candle open time; exclude open/current bars; validate OHLCV and continuity. Keep LAST_PRICE and MARK_PRICE separate.
+3. Run coarse parameter/feature screening over available history with chronological train/validation/test blocks; no random split. Expand only stable candidates.
+4. Multi-fidelity: OHLC screening -> fee sensitivity -> strict quote/depth point-in-time replay for finalists. Candles cannot prove historical spread, queue position, slippage or fills.
+5. Include historical funding only when a position crosses settlement; do not infer from current rates.
+6. Keep untouched OOS window; purge/embargo overlapping horizons; retain ambiguous barriers as ambiguous.
+7. Preserve Strategy A unchanged (verify_strategy_a_unchanged()); challengers remain research-only.
+
+## Status / safety
+- Exact-contract historical endpoint availability has NOT yet been tested directly; documentation is verified, symbol-specific history remains pending.
+- No source code, Worker, D1, Pages, Telegram, secrets, FadeHost/main, Paper Engine, real orders, or PR merge changed.
+- No new market data inserted; existing one-minute Collector Cron unchanged.
+- Manual-entry state remains НЕ ВХОДИТЬ; full exit-side slippage/funding cost integration is not proven.
+
+## Next
+Implement a bounded restart-safe historical downloader and offline replay harness under miniapp/gold-collector/ only after verifying endpoint responses. Then run coarse chronological screen and report only stable OOS results with explicit cost sensitivity.
