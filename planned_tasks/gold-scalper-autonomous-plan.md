@@ -1248,3 +1248,15 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Проверка расширения истории: endTime-only paging вернул перекрывающиеся окна и был отклонён. Реализован forward paging по startTime с ограничением endTime и fail-closed проверками перекрытий/курсора. Исправлен синтаксический дефект в генерации скрипта. Дождаться Actions run #51826698581 (run 11); только после проверки artifact запускать replay.
 
 - Последний artifact #17864048193 подтвердил только 999 свечей/интервал и `reachedCutoff=false`; workflow success не равен достижению целевого периода. Исправлена пагинация: каждая страница ограничивается окном `cursor .. cursor + interval×limit`, далее курсор продвигается. Исправлены syntax и short-page остановка. Дождаться run #51826971397 и проверить target coverage/gaps перед историческим replay.
+
+
+## Historical replay checkpoint — 2026-12-25
+- [x] Download verified public BingX LAST_PRICE OHLCV: M1 7d (10,080), M5 30d (8,640), M15 90d (8,640), H1 180d (4,320), no gaps in each returned interval.
+- [x] Add offline A-H historical replay runner with next-M1-open non-executable entry proxy, ATR TP/SL labels, conservative ambiguous handling, candidate ledger, one-position filter, chronological 60/20/20 splits and 15-minute embargo.
+- [ ] Verify replay CI artifact against local deterministic output (run #51827634789).
+- [ ] Add independent pattern/regime/session analysis without test-set parameter tuning.
+- [ ] Expand verified point-in-time quote/depth capture; current 10 depth snapshots are far too few to calibrate slippage.
+- [ ] Keep measured fees, spread, exit slippage and funding separate; do not infer net profitability from OHLCV.
+- [ ] Do not promote challengers until robust untouched OOS and full cost coverage; Strategy A unchanged.
+
+Current preliminary finding: no A-H candidate shows a positive mean after illustrative 10 bps round-trip fee sensitivity; F's gross test segment is negative. Research only; no production, Worker, D1, Telegram, Pages, Paper Engine or real-order changes.
