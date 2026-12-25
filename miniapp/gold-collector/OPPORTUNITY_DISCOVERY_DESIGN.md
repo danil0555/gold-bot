@@ -84,3 +84,7 @@ The existing GOLD Worker capture is approximately one REST snapshot per minute a
 - Initial thresholds are fixed research defaults (compression ratio <=0.65; boundary distance <=20% of channel width). They are not optimized or promoted.
 - Synthetic LONG fixture added. Exact-head CI is required before claiming implementation validation.
 - Evaluate the family on the same untouched historical artifact and the same frozen episode audit. Report early coverage and false-positive/watch frequency separately. Do not compare raw event count as though it were trade quality.
+
+
+## Exploratory signed-momentum context (2026-12-25)
+A separate descriptive audit `LEADING_CONTEXT_AUDIT_2026-12-25.md` evaluated signed three-minute momentum against next-five-M1 LAST_PRICE MFE/MAE. The >2 bps aligned-momentum bin had a higher 10 bps favorable-excursion rate than the unconditional baseline (LONG 14.2% vs 6.85%; SHORT 11.8% vs 6.97%), but the rate weakened in the final 30% (especially SHORT 7.9%). The same windows also showed 5 bps adverse excursion in roughly 34–44% of cases; MFE/MAE order is unknown. This is a ranking-context research feature only, not a threshold, alert, or entry filter. Do not suppress other discovery families with it.
