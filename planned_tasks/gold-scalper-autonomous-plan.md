@@ -747,3 +747,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exact-head Collector Validation must be checked before calling this CI-passed. No migration, Worker/Cron deploy, Pages publish, or D1 write has occurred.
 - The current `research/telegram-mini-app` collector still has no persistent 100410 cooldown; endpoint-aware error diagnostics are present. Do not infer the old cooldown implementation from a different historical branch. Do not add retries or alter Cron without endpoint-specific evidence.
 - Next: verify CI for the exact branch head; then leave both production gates closed pending separate explicit approval.
+
+
+- Exact-head Collector Validation #51777328156 passed on `e8faae6dfdee0ec360d260925f6aa203f4fcadec`; all validation steps succeeded. Migration workflow #51777240526 and Worker deploy #51777328225 were skipped by their approval gates. Read-only static preview #51777328155 succeeded; Pages publication was skipped.
