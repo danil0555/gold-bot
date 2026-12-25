@@ -52,9 +52,11 @@ export function normalizeBookTickerPayload(payload, receivedAt, expectedSymbol =
   if (!baseMessage(payload, expectedSymbol, 'bookTicker')) return null;
   const row = Array.isArray(payload.data) ? payload.data[0] : payload.data;
   const eventTime = safeTimestamp(row?.T);
+  const eventTimeE = row?.E == null ? null : safeTimestamp(row.E);
+  const updateId = row?.u == null ? null : String(row.u);
   const bid = positive(row?.b), bidQty = positive(row?.B), ask = positive(row?.a), askQty = positive(row?.A);
   if (row?.s !== expectedSymbol || !eventTime || bid === null || bidQty === null || ask === null || askQty === null || ask < bid) return null;
-  return { type: 'book_ticker', symbol: expectedSymbol, eventTime, bid, bidQty, ask, askQty, receivedAt };
+  return { type: 'book_ticker', symbol: expectedSymbol, eventTime, eventTimeE, updateId, bid, bidQty, ask, askQty, receivedAt };
 }
 
 function normalizeLevels(levels, side) {
