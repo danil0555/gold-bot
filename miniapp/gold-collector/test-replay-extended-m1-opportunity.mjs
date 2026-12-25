@@ -26,5 +26,20 @@ assert.equal(report.monthlyBreakdown[0].coverage.LONG.episodes, 0);
 assert.equal(report.monthlyBreakdown[0].coverage.LONG.lowN, true);
 assert.equal(report.preBreakoutCompression.LONG.detectedCandidates, 0);
 assert.equal(report.preBreakoutCompression.SHORT.detectedCandidates, 0);
+
+const earlyMove = candles(1_800_000_000_000, 50);
+for (let i = 20; i <= 24; i++) {
+  const close = 100.01 + (i - 20) * 0.01125;
+  earlyMove[i] = { ...earlyMove[i], open: close - 0.002, high: close + 0.005, low: close - 0.005, close };
+}
+earlyMove[25] = { ...earlyMove[25], open: 100.06, high: 100.08, low: 100.05, close: 100.07 };
+earlyMove[26] = { ...earlyMove[26], open: 100.07, high: 100.22, low: 100.07, close: 100.18 };
+const earlyReport = replayExtendedHistory({
+  symbol: "NCCOGOLD2USD-USDT", candlePriceType: "LAST_PRICE", candles: earlyMove
+});
+assert.ok(earlyReport.coverage.long.detectedBeforeCrossing >= 1, "synthetic pre-breakout candidate should precede the 10bps crossing");
+assert.ok((earlyReport.coverage.long.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1,
+  "first-family attribution should identify the compression watch");
+assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
 assert.throws(() => replayExtendedHistory({ candles: [...a, { ...a[0] }] }), /duplicate_or_unsorted/);
 console.log("replay-extended-m1-opportunity: all tests passed");
