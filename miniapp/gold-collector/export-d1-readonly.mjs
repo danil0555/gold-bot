@@ -54,7 +54,7 @@ const datasets = [
   ["candles_m1", "SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE interval = '1m'", "symbol ASC, open_time ASC"],
   ["candles_m5", "SELECT symbol, interval, open_time, open, high, low, close, volume, collected_at FROM gold_candles WHERE interval = '5m'", "symbol ASC, open_time ASC"],
   ["quotes", "SELECT symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at FROM gold_quotes", "symbol ASC, observed_at ASC"],
-  ["forecasts", "SELECT forecast_id, created_at, expires_at, side, status, status_reason, score, model_version, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts", "created_at ASC, forecast_id ASC"],
+  ["forecasts", "SELECT forecast_id, created_at, evaluated_at, evaluation_run_id, expires_at, side, status, status_reason, score, model_version, source_m1_open_time, source_m1_capture_id, source_m5_open_time, source_m5_capture_id, source_quote_observed_at, source_quote_capture_id, source_contract_capture_id, payload_json FROM gold_forecasts", "created_at ASC, forecast_id ASC"],
   ["collection_runs", "SELECT run_id, started_at, completed_at, status, candles_seen, quotes_seen, error FROM collection_runs", "started_at ASC, run_id ASC"],
   ["contract_specs_latest", "SELECT symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at FROM contract_specs", "symbol ASC"]
 ];
