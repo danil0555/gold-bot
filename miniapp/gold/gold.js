@@ -21,11 +21,24 @@ function renderForecastStream(){
     const rows=(created.rows||resolved.rows||[]).slice().sort((a,b)=>b.createdAt-a.createdAt);
     chartForecast=rows.find(f=>f.status==="PENDING"&&f.side!=="NEUTRAL"&&Number(f.expiresAt)>Date.now()&&[f.referencePrice,f.takeProfit,f.stopLoss].every(Number.isFinite))||null;
     const stats=summarizeForecasts(rows);
+    const pct=value=>value===null?"—":value.toFixed(1)+"%";
     $("#forecast-total").textContent=String(stats.total);
-    $("#forecast-resolved").textContent=String(stats.resolved);
+    $("#forecast-resolved").textContent=String(stats.closedTotal);
     $("#forecast-pending").textContent=String(stats.pending);
     $("#forecast-gaps").textContent=String(stats.unresolvedDataGaps);
-    $("#forecast-hit-rate").textContent=stats.hitRatePct===null?"—":stats.hitRatePct.toFixed(1)+"%";
+    $("#forecast-hit-rate").textContent=pct(stats.hitRatePct);
+    $("#forecast-hit-sample").textContent=stats.accuracySampleSize+" исходов в расчёте";
+    $("#forecast-long-rate").textContent=pct(stats.long.hitRatePct);
+    $("#forecast-long-count").textContent=stats.long.correct+" верно / "+stats.long.incorrect+" неверно · "+stats.long.total+" всего";
+    $("#forecast-short-rate").textContent=pct(stats.short.hitRatePct);
+    $("#forecast-short-count").textContent=stats.short.correct+" верно / "+stats.short.incorrect+" неверно · "+stats.short.total+" всего";
+    $("#forecast-correct").textContent=String(stats.correct);
+    $("#forecast-incorrect").textContent=String(stats.incorrect);
+    $("#forecast-flat").textContent=String(stats.flat);
+    $("#forecast-tp").textContent=String(stats.tpHits);
+    $("#forecast-sl").textContent=String(stats.slHits);
+    $("#forecast-horizon").textContent=String(stats.horizonCloses);
+    $("#forecast-neutral").textContent=String(stats.neutral);
     status.textContent=interval==="1m"?"ЛОКАЛЬНЫЙ SHADOW":"ВЫБЕРИ 1М";
     status.className="tag "+(interval==="1m"?"good":"warn");
     if(created.ok&&created.forecast){
