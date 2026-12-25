@@ -90,6 +90,14 @@ assert.equal(validateManualEntryNetEdge({
 assert.equal(validateManualEntryNetEdge(snapshot, { ...base, expiresAt: depthNow },
   costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
   "COST_INPUTS_INCOMPLETE", "expired forecasts cannot pass net edge");
+assert.equal(validateManualEntryNetEdge({
+  ...snapshot, receivedAt: depthNow - 2_500
+}, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "COST_INPUTS_INCOMPLETE", "stale quote snapshots cannot pass net edge");
+assert.equal(validateManualEntryNetEdge(snapshot, {
+  ...base, expiresAt: base.expiresAt + 1_000
+}, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason,
+  "COST_INPUTS_INCOMPLETE", "snapshot must remain bound to the exact forecast expiry");
 assert.equal(validateManualEntryNetEdge(valid, base, costs, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "INVALID_NET_EDGE_INPUT");
 assert.equal(validateManualEntryNetEdge(snapshot, base, costs, depthNow, { minNetRewardRiskRatio: 10 }).reason, "NET_EDGE_TOO_LOW");
 assert.ok(net.netReward < snapshot.rewardDistance, "fees, slippage and funding must reduce net reward");
