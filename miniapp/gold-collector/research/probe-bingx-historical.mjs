@@ -40,7 +40,7 @@ for (const interval of INTERVALS) {
       high: Number(row.high), low: Number(row.low), close: Number(row.close),
       volume: Number(row.volume), closeTime: Number(row.closeTime)
     };
-  }).filter(row => Object.values(row).every(Number.isFinite))
+  }).filter(row => [row.openTime, row.open, row.high, row.low, row.close, row.volume].every(Number.isFinite))
     .filter(row => row.openTime > 0 && row.openTime < now)
     .sort((a, b) => a.openTime - b.openTime);
   const unique = normalized.filter((row, i) => i === 0 || row.openTime !== normalized[i - 1].openTime);
@@ -54,7 +54,7 @@ for (const interval of INTERVALS) {
     if (delta !== intervalMs) gaps.push({ from: closed[i - 1].openTime, to: closed[i].openTime, missingIntervals: Math.max(0, Math.round(delta / intervalMs) - 1) });
   }
   results[interval] = {
-    receivedRows: rows.length, sampleRow: rows[0] ?? null, validUniqueRows: valid.length, closedRows: closed.length,
+    receivedRows: rows.length, sampleRow: rows[0] ?? null, sampleNormalized: normalized[0] ?? null, validUniqueRows: valid.length, closedRows: closed.length,
     oldestOpenTime: closed[0]?.openTime ?? null, newestOpenTime: closed.at(-1)?.openTime ?? null,
     gaps: gaps.slice(0, 50), candles: closed
   };
