@@ -171,6 +171,34 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT forecast_id, created_at, side, status, COALESCE(status_reason, 'NONE') AS status_reason, ROUND(score, 4) AS score, model_version FROM gold_forecasts ORDER BY created_at DESC LIMIT 12"
 
+
+      - name: Reconcile GOLD forecasts with Telegram outbox over the last 24 hours (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT 'forecasts_24h' AS dataset, COUNT(*) AS rows, SUM(CASE WHEN status='SIGNAL' THEN 1 ELSE 0 END) AS signal_rows, SUM(CASE WHEN status='OBSERVATION' THEN 1 ELSE 0 END) AS observation_rows, MIN(created_at) AS first_created_at, MAX(created_at) AS latest_created_at FROM gold_forecasts WHERE created_at >= (CAST(strftime('%s','now') AS INTEGER)-86400)*1000 UNION ALL SELECT 'telegram_outbox_24h', COUNT(*), SUM(CASE WHEN o.status='SENT' THEN 1 ELSE 0 END), SUM(CASE WHEN o.status='PENDING' THEN 1 ELSE 0 END), MIN(o.created_at), MAX(o.created_at) FROM gold_telegram_outbox o WHERE o.created_at >= (CAST(strftime('%s','now') AS INTEGER)-86400)*1000"
+
+      - name: Compare sent Telegram alerts to persisted GOLD forecasts (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT o.status, COUNT(*) AS outbox_rows, COUNT(DISTINCT o.forecast_id) AS unique_forecasts, SUM(CASE WHEN f.forecast_id IS NULL THEN 1 ELSE 0 END) AS missing_forecast_fk, MIN(o.created_at) AS first_outbox_at, MAX(o.created_at) AS latest_outbox_at FROM gold_telegram_outbox o LEFT JOIN gold_forecasts f ON f.forecast_id=o.forecast_id WHERE o.created_at >= (CAST(strftime('%s','now') AS INTEGER)-86400)*1000 GROUP BY o.status ORDER BY o.status"
+
+      - name: Inspect recent GOLD forecast and delivery timeline without message contents (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT o.created_at AS queued_at, o.sent_at, o.status AS delivery_status, o.forecast_id, f.created_at AS forecast_slot, f.side, f.status AS forecast_status, f.model_version FROM gold_telegram_outbox o LEFT JOIN gold_forecasts f ON f.forecast_id=o.forecast_id WHERE o.created_at >= (CAST(strftime('%s','now') AS INTEGER)-86400)*1000 ORDER BY o.created_at DESC LIMIT 50"
+
       - name: Inspect Telegram subscription and delivery queue (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
@@ -199,3 +227,5 @@ jobs:
 # Read-only observation checkpoint after provenance deployment; no D1 mutations.
 
 # 2026-12-25: next post-deploy observation; verify capture lineage, cooldown state and collector continuity with SELECT-only queries.
+
+# 2026-12-26: read-only reconciliation of GOLD forecast rows against Telegram outbox; no D1 writes.
