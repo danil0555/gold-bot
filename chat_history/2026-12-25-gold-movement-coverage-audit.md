@@ -252,3 +252,9 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Exploratory correlation of past 5m aggressor imbalance with subsequent 5m LAST_PRICE endpoint return was +0.341 and +0.376 in the two captures; 1m/3m results were inconsistent. Each N=81 with 15s anchors and heavily overlapping forward windows, so samples are dependent and not evidence of predictive edge. Sign agreement was only 34/81 and 29/81.
 - These sessions were quiet: trade-price range ~0.99bps and 3.59bps; median absolute 5m endpoint return ~0.082bps and 0.027bps. No meaningful test of large-move recall; no Bid/Ask/fills/costs.
 - Decision: flow remains research-only. Add bounded diagnostics for rejected klines, capture more diverse sessions, use non-overlapping/block-aware evaluation and chronological holdout, then test incremental early recall against price-only baseline. No signal/entry/Telegram/Paper Engine/production changes.
+
+
+
+## Rejected-kline diagnostics hardening
+- Follow-up commit `cd18d9ec07d526b38a458628be6f0bf3ffe397b9` adds a bounded (max 50 records) diagnostic sample for rejected M1 kline updates, retaining only reason, receive time and previous/incoming candle OHLCV/openTime/final flag. No raw unbounded frames or secrets.
+- This is instrumentation only; it does not relax validation or change which candles are accepted. A new read-only capture and CI checks are queued/in progress on this commit. Inspect its artifact before deciding whether the remaining rejections are valid exchange revisions or a parser/tracker defect.
