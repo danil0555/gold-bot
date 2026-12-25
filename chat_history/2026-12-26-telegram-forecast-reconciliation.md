@@ -94,3 +94,13 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Next: verify browser validation and static preview success; then review subscription timestamp and current UI state read-only. User must explicitly opt in to re-enable Telegram notifications.
 
 - Follow-up cache safety: GOLD Mini App script URL version bumped to `gold-forecast-pagination-3` in commit `0e50f7529867f959d1a807186d50cc814462672e`, so the next approved Pages publication requests the corrected JS rather than reusing the prior Telegram WebView cache key.
+
+
+## Validation complete — 2026-12-25
+
+- Mini App prototype validation [#51791310586](https://github.com/danil0555/gold-bot/actions/runs/51791310586) SUCCESS on source commit `0e50f7529867f959d1a807186d50cc814462672e`.
+- Passed Chromium browser smoke, mobile WebKit browser smoke, JavaScript syntax and deterministic Worker/frontend test suite, live market-proxy smoke, and static assets/API/security-boundary validation.
+- Static preview build [#51791310537](https://github.com/danil0555/gold-bot/actions/runs/51791310537) SUCCESS; live GOLD contract and fresh M1 data checks passed; static artifact assembled and uploaded. Its publish job was SKIPPED by design.
+- Full Pages publication [#51791310556](https://github.com/danil0555/gold-bot/actions/runs/51791310556) SKIPPED by approval gate. Worker deployment [#51791310516](https://github.com/danil0555/gold-bot/actions/runs/51791310516) SKIPPED by approval gate. No production deployment has occurred for the polling/cache fix.
+- Source is validated and ready for an explicitly approved Pages publication. Worker redeploy is not required for this frontend-only fix.
+- Telegram subscription remains disabled in D1; no changes or test messages were sent.
