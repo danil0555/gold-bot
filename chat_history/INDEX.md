@@ -467,3 +467,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - Forecast evaluation/source lineage implementation at `3702521d` passed exact-head Collector Validation #51787664355. Tests cover evaluated_at, scheduler run ID, four exact capture links, latest-capture ordering, SQLite FK/migration and workflow gates. Migration 0006 remains unapplied; Worker deployment and Pages publication skipped. Details: [replay readiness audit](2026-12-25-replay-readiness-audit.md).
+
+
+- **2026-12-26 — Telegram vs Mini App forecast reconciliation:** read-only D1 audit #51787955936 found 177 forecasts / 156 SIGNAL / 21 OBSERVATION in 24h; 150 Telegram outbox rows all SENT and all 150 linked to existing forecast IDs (zero orphans). UI has a 20-row fetch and 230px scroll container; explicit pagination/count added on research branch, not deployed. Server history has no TP/SL outcome statistics yet. Main bot personal signals and GOLD Worker forecasts are separate data sources. Full report: [telegram forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
