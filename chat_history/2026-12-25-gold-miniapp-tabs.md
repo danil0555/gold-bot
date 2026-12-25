@@ -36,3 +36,11 @@ No Pages publication, Worker deployment, D1 write/migration, Telegram subscripti
 
 ## Next step
 Ask the user whether to publish the tested tabbed Mini App to GitHub Pages. After approval, use the Pages-only approval marker path; do not trigger Worker deployment.
+
+## Approved publication — completed
+- User explicitly approved Pages publication after the tabbed UI validation passed.
+- Approval commit: `20b1a36eeba0913d2fd8b5b3abcbe97bbb2743c7`, message `deploy(miniapp): publish approved tabbed GOLD UI [publish-approved-miniapp]`.
+- GitHub Pages publication workflow [#51797186944](https://github.com/danil0555/gold-bot/actions/runs/51797186944) — SUCCESS. The `publish` job completed successfully, including static frontend/GOLD assembly, artifact upload and `actions/deploy-pages`.
+- `deploy_worker` job — SKIPPED by design. This was Pages-only; no Worker source was deployed.
+- User should fully close Telegram Mini App and reopen it from `@ZolotoAnalitiiikBot` menu to refresh assets, then check РЫНОК / ПРОГНОЗЫ / СТАТИСТИКА tabs.
+- No D1 writes/migrations, subscription changes, Paper Engine activation, real orders, FadeHost/main edits, secret changes or PR merge.
