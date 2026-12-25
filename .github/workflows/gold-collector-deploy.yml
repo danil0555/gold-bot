@@ -39,6 +39,7 @@ jobs:
           node --check miniapp/gold-collector/src/paper-cycle.js
           node --check miniapp/gold-collector/src/telegram-alerts.js
           node miniapp/gold-collector/test.mjs
+          node miniapp/gold-collector/test-collector-provenance.mjs
           node miniapp/gold-collector/test-strategy-challenger.mjs
           python3 miniapp/gold-collector/test-capture-provenance.py
           node miniapp/gold-collector/test-paper-cycle.mjs
