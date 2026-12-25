@@ -199,3 +199,12 @@ const shortFunding = await validateForecastForDelivery(
 assert.equal(shortFunding.funding.sidePaymentDirection, "SHORT_PAYS_LONG");
 
 console.log("Funding freshness and settlement-window regressions passed.");
+
+
+const fundingSoonAlertFetcher = makeFetcher({ fundingInMs: 2 * 60_000 });
+const fundingSoonAlert = await validateForecastForDelivery(
+  makeDb(), forecast, now, fundingSoonAlertFetcher.fetcher
+);
+assert.equal(fundingSoonAlert.reason, "FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW",
+  "pre-send alerts must also be suppressed when settlement can occur in the defined hold window");
+assert.equal(fundingSoonAlert.state, "NO_ENTRY");
