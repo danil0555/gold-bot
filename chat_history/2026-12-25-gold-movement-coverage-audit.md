@@ -109,3 +109,6 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Fix commit: `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; exact-head history probe rerun #51836199617 queued at checkpoint. Earlier corrected-but-pre-hardening run #51835837469 still in progress; don't treat it as final evidence.
 - Exact-symbol WebSocket probe #51835907779 still in progress after subscription and syntax steps passed. Its output artifact is not yet available; no conclusion on symbol support.
 - Latest PR head is `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`, Draft/open/unmerged. Latest baseline validation on prior head `f72a6d3f3ff7c5866687becb39e0abe0cc76276b`: Collector, API, Chromium/mobile WebKit and static preview build passed; static publish skipped. New head-specific validations are queued.
+
+
+- Failure diagnosis for #51835837469 is now confirmed from the completed job log: after 3m20s and many daily windows, Node threw `RangeError: Maximum call stack size exceeded` at `Math.max(...byTime.keys())`. This was the exact large-array spread issue, not an API lookback limit or BingX rejection. The scalar-cursor fix is committed in `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; corrected run #51836199617 is now in progress. No artifact from it yet.
