@@ -219,3 +219,52 @@ export function estimateDepthExecution(book, side, orderQuantity, now = Date.now
     executionScope: "DEPTH_VWAP_ESTIMATE_NOT_FILL_GUARANTEE"
   };
 }
+
+
+/**
+ * Require a fresh REST depth snapshot to agree with the separately captured
+ * bookTicker top of book before using depth for market-impact estimation.
+ */
+export function validateDepthSnapshot(depth, quote, now = Date.now(), options = {}) {
+  const reject = reason => ({ ok: false, state: "NO_ENTRY", reason });
+  const maxDepthAgeMs = options.maxDepthAgeMs ?? 2_000;
+  const maxSnapshotSkewMs = options.maxSnapshotSkewMs ?? 1_500;
+  const maxClockDeltaMs = options.maxClockDeltaMs ?? 15_000;
+  const priceTolerance = options.priceTolerance ?? 1e-8;
+
+  if (!depth || !quote || !Number.isFinite(now) ||
+      ![depth.receivedAt, depth.observedAt, quote.receivedAt, quote.observedAt,
+        quote.bid, quote.ask].every(Number.isFinite) ||
+      !Array.isArray(depth.bids) || !Array.isArray(depth.asks) ||
+      depth.bids.length === 0 || depth.asks.length === 0 ||
+      ![maxDepthAgeMs, maxSnapshotSkewMs, maxClockDeltaMs, priceTolerance].every(Number.isFinite) ||
+      maxDepthAgeMs < 0 || maxSnapshotSkewMs < 0 || maxClockDeltaMs < 0 || priceTolerance < 0) {
+    return reject("INVALID_DEPTH_SNAPSHOT");
+  }
+
+  const depthAgeMs = now - depth.receivedAt;
+  if (depthAgeMs < 0) return reject("DEPTH_FROM_FUTURE");
+  if (depthAgeMs > maxDepthAgeMs) return reject("DEPTH_STALE");
+  if (depth.receivedAt < depth.observedAt || depth.receivedAt - depth.observedAt > maxClockDeltaMs) {
+    return reject("DEPTH_CLOCK_SKEW");
+  }
+  const snapshotSkewMs = Math.abs(depth.receivedAt - quote.receivedAt);
+  if (snapshotSkewMs > maxSnapshotSkewMs) return reject("DEPTH_QUOTE_TIME_SKEW");
+
+  const bestBid = Number(depth.bids[0]?.[0]);
+  const bestAsk = Number(depth.asks[0]?.[0]);
+  if (!Number.isFinite(bestBid) || !Number.isFinite(bestAsk) ||
+      Math.abs(bestBid - quote.bid) > priceTolerance ||
+      Math.abs(bestAsk - quote.ask) > priceTolerance) {
+    return reject("DEPTH_QUOTE_MISMATCH");
+  }
+  return {
+    ok: true,
+    state: "DEPTH_QUOTE_MATCHED",
+    bestBid,
+    bestAsk,
+    depthAgeMs,
+    snapshotSkewMs,
+    executionScope: "FRESH_REST_DEPTH_MATCHED_TO_BOOK_TICKER"
+  };
+}
