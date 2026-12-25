@@ -105,7 +105,7 @@ try {
     async batch(items) { logged.push(...items.map(x => ({ sql: x.sql, values: x.values }))); return []; }
   };
   try {
-    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123457);
+    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123457, undefined, async () => {}, async () => {});
     assert.equal(logged.length, 2, "failure and cooldown must be committed together");
     const error = logged.find(x => /INSERT INTO collection_runs/.test(x.sql)).values[6];
     const cooldown = logged.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
@@ -137,7 +137,7 @@ try {
     async batch(items) { logged.push(...items.map(x => ({ sql: x.sql, values: x.values }))); return []; }
   };
   try {
-    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123458);
+    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123458, undefined, async () => {}, async () => {});
     assert.equal(logged.length, 2, "failure and cooldown must be committed together");
     const error = logged.find(x => /INSERT INTO collection_runs/.test(x.sql)).values[6];
     assert.match(error, /bingx_http_429/);
@@ -203,7 +203,7 @@ try {
   };
   try {
     const before = Date.now();
-    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123459);
+    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123459, undefined, async () => {}, async () => {});
     const cooldown = written.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
     assert.ok(cooldown, "100410 must persist endpoint cooldown state");
     assert.equal(cooldown.values[0], "/openApi/swap/v2/quote/contracts");
@@ -256,7 +256,7 @@ try {
     async batch(items) { written.push(...items); return []; }
   };
   try {
-    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123461);
+    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123461, undefined, async () => {}, async () => {});
     const cooldown = written.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
     assert.ok(cooldown);
     assert.ok(cooldown.values[2] >= 295 && cooldown.values[2] <= 305,
