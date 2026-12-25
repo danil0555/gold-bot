@@ -285,3 +285,43 @@ Do not put a large neural network or LLM inference loop inside the one-minute Cl
 - Added tests for point-in-time feature availability, pre-decision label-window rejection, ambiguous outcome exclusion, missing-cost/provenance rejection and non-finite features.
 - Important implementation blocker: `market-regime.mjs` requires 220 contiguous closed H1 and 120 contiguous closed M15 bars. The current GOLD Collector's persisted core history is M1/M5; do not assume the required H1/M15 history exists. It may be derived only from a sufficiently long, contiguous, provenance-valid lower-timeframe series; otherwise regime output must remain UNCERTAIN.
 - The ML dataset contract and regime classifier are offline research components only. No Worker/D1/Pages/Paper Engine/real-order/FadeHost/main changes.
+
+
+## 2026-12-25 — measured D1 readiness and point-in-time correction
+
+Fresh SELECT-only export [#51800821143](https://github.com/danil0555/gold-bot/actions/runs/51800821143), artifact `17853199828`, was evaluated with the new offline H1/M15 readiness audit.
+
+### What the live research database actually contains
+
+- 2,238 M1 candles, 478 M5 candles, 1,821 Bid/Ask snapshots, 198 forecasts and 2,950 collection runs.
+- 556 capture headers, 278 candle mappings, 139 quote mappings and 139 historical contract snapshots.
+- Only 139 M1 rows have an explicit capture-row mapping plus a matching capture header. They form a continuous 139-minute sequence from 12:17 to 14:35 UTC; median capture time is ~47.9 seconds after the candle close.
+- The other 2,099 M1 base rows are not eligible for point-in-time ML training. Their base `collected_at` is assigned from the start of the collection cycle, while the actual candle fetch/validation happens later. The correct availability time is `gold_capture_provenance.captured_at`, joined through `gold_candle_capture_rows`.
+- After changing the exporter query order (mappings first, capture headers second, market rows last), the audit found zero invalid/orphan M1 mappings.
+
+### H1/M15 readiness
+
+Only verified M1 rows are used for aggregation:
+- H1: one complete candle; required 220.
+- M15: eight complete candles; required 120.
+- Classifier result: `UNCERTAIN`, `H1_HISTORY_INCOMPLETE_OR_GAPPED`.
+- `tradingEligible=false`. No production wiring.
+
+At one verified M1 capture per minute, the 220-H1 warm-up needs roughly nine days of uninterrupted additional history. The 120-M15 warm-up needs roughly another 27–28 hours. These are readiness estimates, not signal promises. Do not weaken the classifier's warm-up just to produce labels.
+
+### Existing outcome labels are not profitability evidence
+
+The 198 forecast rows currently contain:
+- SIGNAL: 43 TP_HIT, 51 SL_HIT, 61 AMBIGUOUS, 18 EXPIRED, 1 PENDING.
+- OBSERVATION: 8 TP_HIT, 8 SL_HIT, 7 AMBIGUOUS, 1 EXPIRED.
+
+SIGNAL TP share among unambiguous TP/SL barrier classifications is 43/94 = 45.7%. It is not a realized win rate or net PnL. It excludes ambiguous/expired/pending outcomes and does not prove executable fills or deduct costs. Only 19/198 forecasts currently have the complete new evaluation/source capture lineage fields; older forecasts must not be retroactively assigned guessed evaluation times.
+
+### Next model-development sequence
+
+1. Keep the incumbent and Strategy A frozen as controls.
+2. Continue provenance-complete M1/quote/contract capture until the required history exists.
+3. Build point-in-time feature snapshots from closed candles and captured quotes, with per-feature availability timestamps.
+4. Define separate 15-minute scalping labels and 1h/4h/8h long-horizon labels. Labels require next-available executable-side quotes, explicit fee/slippage scenarios and funding evidence when applicable.
+5. Establish no-trade, incumbent, Logistic Regression and Ridge baselines before XGBoost/LightGBM. Compare only on chronological walk-forward splits.
+6. Keep HMM/ML regime selection, CNN-LSTM, DQN and LLM hypothesis discovery as later challengers; none may alter production thresholds until independent out-of-sample net expectancy is demonstrated.
