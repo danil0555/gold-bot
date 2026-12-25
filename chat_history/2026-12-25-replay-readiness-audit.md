@@ -82,3 +82,22 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - The only contract-spec row was collected at 2026-12-25 05:43:47 UTC, after the forecast sample. It cannot establish historical contract metadata as-of prior decisions. The active collector still does not persist mark-price candles or row-level capture lineage.
 - Decision: the recent post-deploy candle segment is continuous enough for further *technical signal diagnostics*, but it is only about 7h45m and does not resolve historical contract metadata, execution fills, mark-price/liquidation evidence, or full capture provenance. Do not run or label this as a financial execution replay or profitability test. Challenger's incumbent forecast path also needs valid as-of contract metadata; do not inject the latest snapshot backward.
 - Export run #1 failed on the SELECT guard; run #2 fetched rows but failed JSON newline validation; run #3 passed after both fixes. These are engineering fixes, not D1 data mutations.
+
+
+## Append-only provenance implementation — research branch only — 2026-12-25
+
+- Added additive migration draft `miniapp/gold-collector/migrations/0005_capture_provenance.sql` (commit `6e014d48780c3a66116305d5effa79f45ad5a15c`). It creates capture manifests, per-capture candle/quote row mappings, and append-only contract-spec history. Composite foreign keys make orphan mappings fail closed.
+- Updated `src/index.js` (commits `e3abfada`, `a60356bb`, `d95928ba`) to create one run ID per scheduled cycle, reuse it for success/error rows, insert the run parent before provenance children in the same D1 batch, record source endpoint and receipt time per dataset, map every returned closed candle/quote including rows already present in deduplicated base tables, and append every valid contract-spec snapshot. Candle source is explicitly `LAST_PRICE`.
+- Added `test-capture-provenance.py`: SQLite migration, repeated observation mapping, historical contract as-of selection, FK fail-closed and idempotent additive migration. Passed in Collector Validation run [51734679254](https://github.com/danil0555/gold-bot/actions/runs/51734679254).
+- Added `test-collector-provenance.mjs`: mocked BingX/D1 integration checks one shared run ID, four capture manifests, 14 candle mappings, quote mapping, contract history and LAST_PRICE labeling. Passed in the same validation run.
+- Updated `gold-collector-validation.yml` and manual deploy preflight to run the new tests; no approval gate was changed. Latest preflight/validation run [51734687636](https://github.com/danil0555/gold-bot/actions/runs/51734687636) was still running at checkpoint.
+- Updated `export-d1-readonly.mjs` to export the four lineage/history datasets when present and mark them explicitly unavailable before migration. Export run [51734605723](https://github.com/danil0555/gold-bot/actions/runs/51734605723) succeeded; all four optional datasets were correctly marked unavailable because migration 0005 has not been applied.
+- Collector CI on commit `b547659f` passed (run [51734612585](https://github.com/danil0555/gold-bot/actions/runs/51734612585)); read-only export on commit `2f9b3c79` passed. Worker deployment and Pages publish were skipped by their existing gates.
+- **No remote D1 migration was applied. No Worker/Cron deployment, Pages publication, Paper Engine activation, real orders, secret changes, FadeHost/main changes or PR merge.** Existing history was not backfilled. The new tables only become populated after a separately approved migration and Worker deployment.
+
+## Next review gates
+
+1. Inspect latest Collector Validation / manual deploy preflight result [51734687636](https://github.com/danil0555/gold-bot/actions/runs/51734687636).
+2. Review migration 0005 against Cloudflare D1 constraints and query/write limits; the migration remains a draft on the research branch.
+3. Review Worker diff for timing/atomicity and test coverage; require explicit separate approval before remote migration and deployment.
+4. After approved rollout, verify multiple successful captures by read-only export; only then consider a bounded technical replay. Historical rows before rollout remain unprovenanced.
