@@ -705,3 +705,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - **2026-12-25 — CI reconciliation:** Collector #51837290499 and Mini App API #51837290408 passed on code head cf8cf128; static preview #51837290484 built successfully with publish skipped. Browser #51837290397 and docs-head browser #51837395854 still running. Extended M1 #51836199617 still in progress, no artifact.
 
 - **2026-12-25 — Trade-flow discovery prototype:** added research-only rolling-window aggressor-flow features (signed volume delta, imbalance, VWAP, price change, duplicates/order diagnostics) and tests. BingX buyer-maker flag is inverted to infer taker aggressor correctly. Local tests pass; Collector #51837555066 and browser #51837555070 queued. No signal/entry/production integration.
+
+- **2026-12-25 — Trade-flow tests passed in Collector CI:** #51837555066 SUCCESS on feature-code head 1c9ffa7. Latest docs head 5b62a1d has Collector #51837594598 in progress, API #51837594655 queued, preview #51837594626 pending, browser #51837594637 in progress. Extended M1 #51836199617 still in progress.
