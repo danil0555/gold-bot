@@ -1283,3 +1283,12 @@ The historical replay work below supersedes older pending notes in this plan whe
 
 
 - [x] Add LONG/SHORT-specific chronological splits to both overlapping candidate diagnostics and one-position-filtered replay output (commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`). Await exact-head CI before relying on output. This is analysis-only; no direction-specific threshold tuning or production changes.
+
+
+## Direction-specific replay CI verified — 2026-12-25
+- [x] Direction-specific chronological splits verified in workflow #51828643372 on commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; artifact #17865001939, SHA-256 `b7dd79d0a7179797a888046a4128a518a8c8a99c888f0439a569e1c34260de9e`.
+- [x] Mini App validation #51828643506 and Collector validation #51828643394 SUCCESS. Production publish and Collector deploy skipped; static preview cancelled.
+- Latest one-position test means (gross bps): A -0.1146 (N292), B -0.0014 (N122), C no test, D -0.2475 (N78), E -0.1848 (N12), F +0.0719 (N18), G -0.0737 (N114), H +0.0285 (N99). None is close to illustrative 10 bps round-trip fees, before spread/slippage/funding.
+- Directional splits expose asymmetry (e.g. A LONG -0.3146 vs SHORT +0.0870 bps; F LONG +0.1951 vs SHORT -0.3647, with only 8/9 observations). These are small exploratory test slices, not validated trading rules.
+- Next: keep collecting point-in-time executable Bid/Ask, depth and funding/fee evidence; improve replay to model executable entry/exit prices and cost coverage before any promotion. No tuning on test slices.
+- Strategy A unchanged; real orders disabled; Paper Engine disabled; no production deployment, Pages publish, D1 mutation, Telegram changes or PR merge.
