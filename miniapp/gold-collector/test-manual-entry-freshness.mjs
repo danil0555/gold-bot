@@ -115,7 +115,7 @@ assert.equal(validateDepthSnapshot({
   ...matchedDepth, receivedAt: depthNow - 2_500
 }, matchedQuote, depthNow).reason, "DEPTH_STALE");
 assert.equal(validateDepthSnapshot({
-  ...matchedDepth, receivedAt: depthNow - 2_000
+  ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100
 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason,
   "DEPTH_QUOTE_TIME_SKEW");
 
