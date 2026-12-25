@@ -224,13 +224,22 @@ async function latestRows(db, interval, limit) {
   return (result?.results ?? []).reverse();
 }
 
-export async function runForecastOnlyCycle(db, now = Date.now()) {
+export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId = null) {
   if (!db) throw new TypeError("D1 binding is required");
   const [quote, candles, m5, specs] = await Promise.all([
-    db.prepare("SELECT * FROM gold_quotes WHERE symbol = 'NCCOGOLD2USD-USDT' ORDER BY collected_at DESC LIMIT 1").first(),
+    db.prepare(`SELECT q.*,
+      (SELECT qcr.capture_id FROM gold_quote_capture_rows qcr
+       WHERE qcr.symbol = q.symbol AND qcr.observed_at = q.observed_at
+       ORDER BY qcr.capture_id DESC LIMIT 1) AS source_quote_capture_id
+      FROM gold_quotes q WHERE q.symbol = 'NCCOGOLD2USD-USDT'
+      ORDER BY q.collected_at DESC LIMIT 1`).first(),
     latestRows(db, "1m", 180),
     latestRows(db, "5m", 60),
-    db.prepare("SELECT * FROM contract_specs WHERE symbol = 'NCCOGOLD2USD-USDT' LIMIT 1").first()
+    db.prepare(`SELECT cs.*,
+      (SELECT h.capture_id FROM gold_contract_specs_history h
+       WHERE h.symbol = cs.symbol AND h.collected_at = cs.collected_at
+       ORDER BY h.capture_id DESC LIMIT 1) AS source_contract_capture_id
+      FROM contract_specs cs WHERE cs.symbol = 'NCCOGOLD2USD-USDT' LIMIT 1`).first()
   ]);
   const slot = findLatestForecastBoundary(candles, now);
   if (!slot) return { ok: true, forecastAction: "NOT_BOUNDARY", alertQueued: 0 };
@@ -250,12 +259,30 @@ export async function runForecastOnlyCycle(db, now = Date.now()) {
   if (!forecast) return { ok: true, forecastAction: "NO_DIRECTIONAL_FORECAST", alertQueued: 0 };
   const status = forecast.tradeAllowed ? "SIGNAL" : "OBSERVATION";
   const statusReason = forecast.tradeAllowed ? null : forecast.noTradeReason;
+  const sourceM1OpenTime = Number(forecast.sourceM1OpenTime);
+  const sourceM5OpenTime = Number(closedM5.at(-1).open_time);
+  const [sourceM1Capture, sourceM5Capture] = await Promise.all([
+    db.prepare(`SELECT capture_id FROM gold_candle_capture_rows
+      WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '1m' AND open_time = ?
+      ORDER BY capture_id DESC LIMIT 1`).bind(sourceM1OpenTime).first(),
+    db.prepare(`SELECT capture_id FROM gold_candle_capture_rows
+      WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '5m' AND open_time = ?
+      ORDER BY capture_id DESC LIMIT 1`).bind(sourceM5OpenTime).first()
+  ]);
   await db.prepare(
-    "INSERT OR IGNORE INTO gold_forecasts (forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    `INSERT OR IGNORE INTO gold_forecasts
+      (forecast_id, created_at, expires_at, side, status, status_reason,
+       entry_min, entry_max, take_profit, stop_loss, model_version, score,
+       source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json,
+       evaluated_at, evaluation_run_id, source_m1_capture_id, source_m5_capture_id,
+       source_quote_capture_id, source_contract_capture_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, forecast.createdAt, forecast.expiresAt, forecast.side, status, statusReason,
     forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
-    forecast.modelVersion, forecast.score, forecast.sourceM1OpenTime, Number(closedM5.at(-1).open_time),
-    forecast.sourceQuoteObservedAt, JSON.stringify(forecast.payload)).run();
+    forecast.modelVersion, forecast.score, sourceM1OpenTime, sourceM5OpenTime,
+    forecast.sourceQuoteObservedAt, JSON.stringify(forecast.payload),
+    now, evaluationRunId, sourceM1Capture?.capture_id ?? null, sourceM5Capture?.capture_id ?? null,
+    quote?.source_quote_capture_id ?? null, specs?.source_contract_capture_id ?? null).run();
   const alertQueued = await enqueueForecastAlert(db, {
     ...forecast, id, status, statusReason
   }, now);
