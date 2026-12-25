@@ -37,6 +37,13 @@ assert.equal(beforeClose.candles.length,3);
 assert.equal(beforeClose.quality.futureRowsExcluded,2);
 assert.deepEqual(beforeClose.candles,source.length?resampleClosedM1(source,15,start+60*minute-1).candles:[]);
 
+// A candle received after the decision time is excluded even if its interval has closed.
+const lateReceipt=source.map((x,i)=>i===14?{...x,collected_at:start+60*minute+1}:x);
+const late=resampleClosedM1(lateReceipt,15,start+60*minute);
+assert.equal(late.candles.length,3);
+assert.equal(late.quality.incompleteBuckets.length,1);
+assert.equal(late.quality.futureRowsExcluded,1);
+
 // A missing minute invalidates the entire containing aggregate candle.
 const missing=source.filter((_,i)=>i!==7);
 const gap=resampleClosedM1(missing,15,start+60*minute);
