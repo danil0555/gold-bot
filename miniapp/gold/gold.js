@@ -204,16 +204,21 @@ function describeServerForecastReason(reason) {
   const key=String(reason||"");
   return SERVER_FORECAST_REASONS[key]||"условия допуска не выполнены";
 }
-async function loadServerForecasts(){
+let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false;
+async function loadServerForecasts(append=false){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
-  if(!status||!history)return;
+  const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
+  if(!status||!history||serverForecastBusy)return;
   if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
+  if(!append)serverForecastOffset=0;
+  serverForecastBusy=true;
+  if(more)more.disabled=true;
   try{
-    const response=await fetch(PAPER_API+"/api/forecasts?limit=20",{headers:{Accept:"application/json"},cache:"no-store"});
+    const response=await fetch(PAPER_API+"/api/forecasts?limit=20&offset="+serverForecastOffset,{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||data.error)throw new Error(data.error||"HTTP_"+response.status);
-    if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items))throw new Error("INVALID_SERVER_FORECAST_RESPONSE");
-    history.replaceChildren();
+    if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new Error("INVALID_SERVER_FORECAST_RESPONSE");
+    if(!append)history.replaceChildren();
     for(const f of data.items){
       const row=document.createElement("div");row.className="forecast-row";
       const left=document.createElement("div"),right=document.createElement("div");
@@ -228,15 +233,25 @@ async function loadServerForecasts(){
       result.className=f.status==="SIGNAL"?"good":"warn";
       left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
     }
-    if(!data.items.length)history.textContent="Сервер ещё не записал ни одного прогноза.";
-    status.textContent="СЕРВЕР · "+data.items.length;
-    status.className="tag "+(data.items.length?"good":"warn");
+    serverForecastOffset=Number(data.next_offset??(serverForecastOffset+data.items.length));
+    serverForecastTotal=Number(data.total);
+    const shown=history.querySelectorAll(".forecast-row").length;
+    if(!shown)history.textContent="Сервер ещё не записал ни одного прогноза.";
+    status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
+    status.className="tag "+(serverForecastTotal?"good":"warn");
+    if(count)count.textContent="Загружено "+shown+" из "+serverForecastTotal+" серверных прогнозов. Нажми «ЗАГРУЗИТЬ ЕЩЁ», чтобы открыть следующую страницу.";
+    if(more){more.hidden!==Boolean(data.has_more);more.hidden=!data.has_more;}
   }catch(error){
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
     status.className="tag warn";
-    history.textContent="Серверная история пока недоступна: "+error.message;
+    if(!append)history.textContent="Серверная история пока недоступна: "+error.message;
+    if(count)count.textContent="Ошибка загрузки серверной истории: "+error.message;
+  }finally{
+    serverForecastBusy=false;
+    if(more)more.disabled=false;
   }
 }
+$("#server-forecast-load-more")?.addEventListener("click",()=>loadServerForecasts(true));
 async function setupTelegramAlerts(){
   const subscribe=$("#telegram-alert-subscribe"),unsubscribe=$("#telegram-alert-unsubscribe"),status=$("#telegram-alert-status");
   if(!subscribe||!unsubscribe||!status)return;
