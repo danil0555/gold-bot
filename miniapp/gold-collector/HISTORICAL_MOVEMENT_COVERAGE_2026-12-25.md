@@ -1,0 +1,63 @@
+# GOLD M1 movement coverage — first historical diagnostic
+
+Generated: 2026-12-25
+Symbol: `NCCOGOLD2USD-USDT` (GOLD(XAU)-USDT)
+Source artifact: GitHub Actions run `51829413201`, artifact `gold-bingx-historical-history`, artifact ID `17866185054`
+Artifact SHA-256: `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`
+
+## Data actually available
+- M1: 10,080 closed LAST_PRICE OHLCV candles, exactly 7 days, 0 gaps, 0 invalid rows.
+- Period: 2026-12-18 18:29 UTC through 2026-12-25 18:29 UTC.
+- Endpoint: BingX `/openApi/swap/v3/quote/klines`.
+- This artifact has no historical Bid/Ask, depth, fills, or point-in-time execution costs. It is not a tick tape. It cannot prove a trade was enterable or profitable.
+
+## Detector output (default frozen thresholds)
+The pure M1 detector was reproduced against all 10,080 candles using the branch's default thresholds. It emitted 2,403 raw candidate events across 168 hours (14.3 events/hour), of which 1,993 unique timestamp+side combinations remained after collapsing multiple event families on the same candle and side (11.9/hour). These are research candidates, not Telegram alerts or trades.
+
+| Event family | LONG | SHORT | Total |
+|---|---:|---:|---:|
+| Impulse expansion | 553 | 472 | 1,025 |
+| Range breakout | 418 | 376 | 794 |
+| Failed-breakout reversal | 319 | 265 | 584 |
+| **Total** | **1,290** | **1,113** | **2,403** |
+
+## Large-move coverage
+Definition: from each eligible M1 close, inspect the next 5 closed M1 candles. A large-move episode is recorded when the future LAST_PRICE high (LONG) or low (SHORT) first moves at least the threshold from the anchor close. Same-direction overlapping episodes are merged with a 5-minute cooldown. A detector event counts as early only when its detection timestamp is strictly before the first crossing timestamp. Same-minute timestamps are **ambiguous**, because OHLC cannot reveal whether the move happened before the candle close or after it.
+
+### 10 bps within 5 minutes — diagnostic default
+
+| Direction | Episodes | Detected before crossing | Same-minute ambiguous | Detected late | Missed |
+|---|---:|---:|---:|---:|---:|
+| LONG | 191 | 89 (46.6%) | 53 (27.7%) | 4 (2.1%) | 45 (23.6%) |
+| SHORT | 196 | 84 (42.9%) | 45 (23.0%) | 2 (1.0%) | 65 (33.2%) |
+| **Total** | **387** | **173 (44.7%)** | **98 (25.3%)** | **6 (1.6%)** | **110 (28.4%)** |
+
+Interpretation: this first detector notices some moves before the candle-resolution threshold crossing, but it does not yet anticipate most of them with certainty. Nearly one quarter of episodes are time-ambiguous and roughly 28% are missed. SHORT coverage is weaker than LONG in this sample. This is a useful diagnostic, not proof of edge.
+
+### Threshold sensitivity (5-minute horizon)
+
+| Threshold | LONG episodes: early / ambiguous / missed | SHORT episodes: early / ambiguous / missed |
+|---|---|---|
+| 5 bps | 28.5% / 23.4% / 40.9% | 22.5% / 20.8% / 50.1% |
+| 10 bps | 46.6% / 27.7% / 23.6% | 42.9% / 23.0% / 33.2% |
+| 20 bps | 54.5% / 31.8% / 13.6% | 66.7% / 18.5% / 14.8% |
+
+The 20 bps sample contains only 22 LONG and 27 SHORT episodes, so percentages are unstable. Threshold sensitivity is descriptive; no threshold was selected or optimized on a holdout.
+
+## What this tells us
+1. The concern about missing opportunities is real: the current five-minute forecast path is not a broad event scanner. The M1 candidate detector produces many candidate events, but it still misses a material share of subsequent moves.
+2. The detector is reactive to a just-closed M1 candle. It does not yet predict an impulse before the first expansion candle. A separate pre-breakout compression/acceleration family is needed and must be measured against the same frozen audit.
+3. The 14.3 raw candidates/hour are not 14.3 trade alerts/hour. They overlap, sometimes represent multiple labels for one candle, and have not passed execution-cost checks.
+4. A 10/20 bps LAST_PRICE excursion is not net profit. We have no point-in-time quote/fill proof in this artifact.
+5. Do not tighten discovery based on these results. Keep discovery high-recall; independently evaluate how many candidates can still be entered at fresh Ask (LONG) / Bid (SHORT) after fees, spread and slippage.
+
+## Method caveat
+This first aggregate was calculated from the immutable artifact with a local implementation mirroring the research detector and coverage-audit rules. The latest exact-head GitHub Actions run must pass before treating the committed JavaScript audit implementation as CI-validated. The same-candle classification was corrected to ambiguous after recognizing that OHLC cannot order an intrabar threshold crossing relative to the candle close.
+
+## Next
+- Confirm exact-head Collector Validation on the corrected same-candle ambiguity rule.
+- Add a pre-breakout compression/acceleration candidate family without altering existing families.
+- Re-run the exact same fixed coverage protocol on the same seven-day artifact, then on a separate untouched period when available.
+- Obtain genuine point-in-time GOLD Bid/Ask/depth capture before making executable-entry or net-profit claims.
+
+No production deployment, D1 mutation, Telegram message/subscription change, Paper Engine activation, Strategy A change, FadeHost/main change or real exchange order occurred.
