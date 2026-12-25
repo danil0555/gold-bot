@@ -1229,3 +1229,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Latest CI checkpoint on `3b6ff9f3`: Mini App Validation #51824199831, Collector Validation #51824199742 and Static Preview #51824199743 all SUCCESS. Chromium/WebKit and live read-only proxy smoke test passed. Preview artifact is not a Pages production deployment; deploy/publish jobs were skipped.
 - Next technical gate: integrate net-edge policy only after defensible exit-side slippage, account/public fee treatment and funding coverage are available; currently helper remains unwired and `/api/entry-check` returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED` for notional checks.
 - Latest analyzed D1 export remains #51822232465 (10 depth snapshots). Wait for materially larger naturally collected history before another read-only export; do not increase request frequency. Actual Telegram iOS WebView verification remains separate from CI.
+
+
+## Ускоренный исторический replay — 2026-12-25
+- Использовать официальный BingX Swap Klines API (M1 до 360d, M5 до 30d, M15 до 90d, H1 до 730d), Mark Price Klines и исторические funding rates; сначала проверить доступность точного контракта NCCOGOLD2USD-USDT. См. `chat_history/2026-12-25-gold-accelerated-historical-screening.md`.
+- Уже выполнен упрощённый exploratory replay текущих 2,412 M1 свечей: 398 кандидатов, 140 TP, 213 SL (15 ambiguous, SL-first), 45 expiry; gross mean +0.064 б.п., при 10 б.п. round-trip fee sensitivity −9.936 б.п. Кандидаты перекрываются, это не fills и не portfolio OOS backtest.
+- Следующий быстрый путь: bounded historical download -> continuity/closed-bar validation -> coarse chronological parameter screen -> untouched OOS -> cost sensitivity -> strict point-in-time quote/depth validation только финалистов. Никаких random splits, look-ahead, backfill provenance или повышения polling.
+- Не менять Strategy A и production thresholds. Не деплоить, не публиковать Pages, не включать Paper Engine/real orders. Manual entry remains `НЕ ВХОДИТЬ`.
