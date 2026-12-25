@@ -2,17 +2,17 @@ import { gunzipSync } from "node:zlib";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CHANNEL = `${SYMBOL}@bookTicker`;
-const DURATION_MS = Number(process.env.PROBE_DURATION_MS ?? 45_000);
 const WS_URL = "wss://open-api-swap.bingx.com/swap-market";
-
-if (!Number.isFinite(DURATION_MS) || DURATION_MS < 10_000 || DURATION_MS > 120_000) {
-  throw new Error("PROBE_DURATION_MS must be between 10000 and 120000");
-}
+const SESSION_COUNT = 3;
+const SESSION_DURATION_MS = 20_000;
+const RECONNECT_DELAY_MS = 1_500;
 
 function decodeFrame(data) {
   if (typeof data === "string") return data;
   if (data instanceof ArrayBuffer) return gunzipSync(Buffer.from(data)).toString("utf8");
-  if (ArrayBuffer.isView(data)) return gunzipSync(Buffer.from(data.buffer, data.byteOffset, data.byteLength)).toString("utf8");
+  if (ArrayBuffer.isView(data)) {
+    return gunzipSync(Buffer.from(data.buffer, data.byteOffset, data.byteLength)).toString("utf8");
+  }
   throw new Error("Unsupported WebSocket frame type");
 }
 
@@ -22,145 +22,217 @@ function percentile(values, p) {
   return sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
 }
 
-const stats = {
+const aggregate = {
   symbol: SYMBOL,
   channel: CHANNEL,
-  durationMs: DURATION_MS,
-  connected: false,
-  subscribed: false,
-  acknowledgements: [],
-  errors: [],
+  sessionCount: SESSION_COUNT,
+  sessionDurationMs: SESSION_DURATION_MS,
+  connectedSessions: 0,
+  acknowledgedSessions: 0,
   pings: 0,
-  pongSent: 0,
-  messages: 0,
+  pongsSent: 0,
+  dataMessages: 0,
   validQuotes: 0,
   malformedQuotes: 0,
   bidAskChanges: 0,
-  lastBid: null,
-  lastAsk: null,
-  serverTimestampFields: [],
+  unchangedTopOfBookUpdates: 0,
+  duplicateEventTimestamps: 0,
+  outOfOrderEventTimestamps: 0,
+  errors: [],
   receiveIntervalsMs: [],
-  receiveMinusServerMs: [],
+  receiveMinusEventMs: [],
+  eventTimestampFields: [],
   firstQuote: null,
   lastQuote: null,
-  close: null
+  sessions: []
 };
 
 const uniqueTop = new Set();
-let lastReceive = null;
-let settled = false;
-let timer;
+let lastEventTimestamp = null;
+let lastTop = null;
 
-const ws = new WebSocket(WS_URL);
-ws.binaryType = "arraybuffer";
+async function runSession(index) {
+  return new Promise(resolve => {
+    const session = {
+      index,
+      connected: false,
+      subscribed: false,
+      acknowledgements: 0,
+      dataMessages: 0,
+      validQuotes: 0,
+      malformedQuotes: 0,
+      bidAskChanges: 0,
+      pings: 0,
+      pongsSent: 0,
+      errors: [],
+      receiveIntervalsMs: [],
+      receiveMinusEventMs: [],
+      close: null,
+      firstQuote: null,
+      lastQuote: null
+    };
 
-const finish = (code, reason) => {
-  if (settled) return;
-  settled = true;
-  clearTimeout(timer);
-  stats.close = reason;
-  const output = {
-    ...stats,
-    p50ReceiveIntervalMs: percentile(stats.receiveIntervalsMs, 0.50),
-    p95ReceiveIntervalMs: percentile(stats.receiveIntervalsMs, 0.95),
-    p99ReceiveIntervalMs: percentile(stats.receiveIntervalsMs, 0.99),
-    p50ReceiveMinusServerMs: percentile(stats.receiveMinusServerMs, 0.50),
-    p95ReceiveMinusServerMs: percentile(stats.receiveMinusServerMs, 0.95),
-    p99ReceiveMinusServerMs: percentile(stats.receiveMinusServerMs, 0.99),
-    uniqueTopOfBookStates: uniqueTop.size
-  };
-  console.log("BINGX_GOLD_WS_PROBE_RESULT=" + JSON.stringify(output));
-  try { ws.close(); } catch {}
-  process.exitCode = code;
-};
+    let ws;
+    let settled = false;
+    let timer;
+    let closeWait;
 
-ws.addEventListener("open", () => {
-  stats.connected = true;
-  ws.send(JSON.stringify({
-    id: "gold-readonly-probe",
-    reqType: "sub",
-    dataType: CHANNEL
-  }));
-});
+    const settle = reason => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      session.close = reason;
+      if (!ws || ws.readyState === WebSocket.CLOSED) {
+        resolve(session);
+        return;
+      }
+      try { ws.close(1000, "read-only probe session complete"); } catch {}
+      closeWait = setTimeout(() => resolve(session), 1_500);
+    };
 
-ws.addEventListener("message", async event => {
-  const receivedAt = Date.now();
-  let decoded;
-  try {
-    const raw = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
-    decoded = decodeFrame(raw).trim();
-  } catch (error) {
-    stats.errors.push("FRAME_DECODE:" + String(error).slice(0, 160));
-    return;
-  }
-
-  if (decoded === "Ping") {
-    stats.pings += 1;
-    ws.send("Pong");
-    stats.pongSent += 1;
-    return;
-  }
-
-  let message;
-  try { message = JSON.parse(decoded); }
-  catch {
-    stats.errors.push("NON_JSON_FRAME:" + decoded.slice(0, 100));
-    return;
-  }
-
-  stats.messages += 1;
-  if (message.id === "gold-readonly-probe" || message.code !== undefined) {
-    stats.acknowledgements.push({
-      code: message.code ?? null,
-      msg: message.msg ?? null,
-      dataType: message.dataType ?? null
-    });
-    if (message.code === 0 && (message.id === "gold-readonly-probe" || message.dataType === CHANNEL)) stats.subscribed = true;
-    if (message.code !== undefined && message.code !== 0) {
-      stats.errors.push("SUBSCRIPTION_REJECTED:" + String(message.code) + ":" + String(message.msg ?? ""));
+    try {
+      ws = new WebSocket(WS_URL);
+      ws.binaryType = "arraybuffer";
+    } catch (error) {
+      session.errors.push("CONNECT_CREATE:" + String(error).slice(0, 160));
+      settle("CONNECT_FAILED");
+      return;
     }
-  }
 
-  if (message.dataType !== CHANNEL) return;
-  const d = message.data ?? message;
-  const bid = Number(d.b ?? d.bidPrice);
-  const ask = Number(d.a ?? d.askPrice);
-  const eventTime = Number(d.T ?? d.E ?? message.ts);
-  if (!(Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask >= bid)) {
-    stats.malformedQuotes += 1;
-    return;
-  }
+    ws.addEventListener("open", () => {
+      session.connected = true;
+      aggregate.connectedSessions += 1;
+      ws.send(JSON.stringify({
+        id: `gold-readonly-probe-${index}`,
+        reqType: "sub",
+        dataType: CHANNEL
+      }));
+    });
 
-  stats.validQuotes += 1;
-  if (lastReceive !== null) stats.receiveIntervalsMs.push(receivedAt - lastReceive);
-  lastReceive = receivedAt;
-  receiveTimes.push(receivedAt);
-  const state = bid + "/" + ask;
-  uniqueTop.add(state);
-  if (stats.lastBid !== bid || stats.lastAsk !== ask) stats.bidAskChanges += 1;
-  stats.lastBid = bid;
-  stats.lastAsk = ask;
+    ws.addEventListener("message", event => {
+      const receivedAt = Date.now();
+      let decoded;
+      try { decoded = decodeFrame(event.data).trim(); }
+      catch (error) {
+        session.errors.push("FRAME_DECODE:" + String(error).slice(0, 160));
+        return;
+      }
 
-  if (Number.isFinite(eventTime) && eventTime > 0) {
-    stats.serverTimestampFields.push(d.T !== undefined ? "data.T" : d.E !== undefined ? "data.E" : "message.ts");
-    stats.receiveMinusServerMs.push(receivedAt - eventTime);
-  }
+      if (decoded === "Ping") {
+        session.pings += 1;
+        aggregate.pings += 1;
+        ws.send("Pong");
+        session.pongsSent += 1;
+        aggregate.pongsSent += 1;
+        return;
+      }
 
-  const quote = { bid, ask, eventTime: Number.isFinite(eventTime) ? eventTime : null, receivedAt };
-  if (!stats.firstQuote) stats.firstQuote = quote;
-  stats.lastQuote = quote;
-});
+      let message;
+      try { message = JSON.parse(decoded); }
+      catch {
+        session.errors.push("NON_JSON_FRAME:" + decoded.slice(0, 100));
+        return;
+      }
 
-ws.addEventListener("error", () => stats.errors.push("WEBSOCKET_ERROR"));
-ws.addEventListener("close", event => {
-  stats.close = { code: event.code, reason: event.reason };
-  if (!settled) finish(stats.subscribed ? 0 : 1, "SOCKET_CLOSED");
-});
+      if (message.id === `gold-readonly-probe-${index}`) {
+        session.acknowledgements += 1;
+        if (message.code === 0) {
+          session.subscribed = true;
+          if (session.acknowledgements === 1) aggregate.acknowledgedSessions += 1;
+        } else {
+          session.errors.push("SUBSCRIPTION_REJECTED:" + String(message.code) + ":" + String(message.msg ?? ""));
+        }
+      }
 
-timer = setTimeout(() => {
-  const enough = stats.connected && stats.subscribed;
-  const hasData = stats.validQuotes > 0;
-  finish(enough ? 0 : 1, hasData ? "PROBE_WINDOW_COMPLETE" : enough ? "SUBSCRIBED_BUT_NO_QUOTES_IN_WINDOW" : "NO_SUBSCRIPTION_ACK");
-}, DURATION_MS);
+      if (message.dataType !== CHANNEL) return;
+      session.dataMessages += 1;
+      aggregate.dataMessages += 1;
+      if (message.code !== undefined && message.code !== 0) {
+        session.errors.push("STREAM_ERROR:" + String(message.code) + ":" + String(message.msg ?? ""));
+        return;
+      }
 
-process.on("SIGTERM", () => finish(1, "SIGTERM"));
+      const d = message.data ?? message;
+      const bid = Number(d.b ?? d.bidPrice);
+      const ask = Number(d.a ?? d.askPrice);
+      const eventTime = Number(d.T ?? d.E);
+      if (!(Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask >= bid)) {
+        session.malformedQuotes += 1;
+        aggregate.malformedQuotes += 1;
+        return;
+      }
+
+      session.validQuotes += 1;
+      aggregate.validQuotes += 1;
+      const top = bid + "/" + ask;
+      uniqueTop.add(top);
+      if (lastTop !== null && lastTop !== top) {
+        session.bidAskChanges += 1;
+        aggregate.bidAskChanges += 1;
+      } else if (lastTop === top) {
+        aggregate.unchangedTopOfBookUpdates += 1;
+      }
+      lastTop = top;
+
+      if (Number.isFinite(eventTime) && eventTime > 0) {
+        aggregate.eventTimestampFields.push(d.T !== undefined ? "data.T" : "data.E");
+        if (lastEventTimestamp !== null) {
+          if (eventTime === lastEventTimestamp) aggregate.duplicateEventTimestamps += 1;
+          if (eventTime < lastEventTimestamp) aggregate.outOfOrderEventTimestamps += 1;
+        }
+        lastEventTimestamp = Math.max(lastEventTimestamp ?? eventTime, eventTime);
+        const delta = receivedAt - eventTime;
+        session.receiveMinusEventMs.push(delta);
+        aggregate.receiveMinusEventMs.push(delta);
+      }
+
+      const quote = {
+        bid, ask,
+        eventTime: Number.isFinite(eventTime) ? eventTime : null,
+        receivedAt
+      };
+      if (!session.firstQuote) session.firstQuote = quote;
+      session.lastQuote = quote;
+      if (!aggregate.firstQuote) aggregate.firstQuote = { ...quote, session: index };
+      aggregate.lastQuote = { ...quote, session: index };
+    });
+
+    ws.addEventListener("error", () => {
+      session.errors.push("WEBSOCKET_ERROR");
+    });
+
+    ws.addEventListener("close", event => {
+      clearTimeout(timer);
+      clearTimeout(closeWait);
+      if (!settled) {
+        settled = true;
+        session.close = { code: event.code, reason: event.reason || "REMOTE_CLOSE" };
+      }
+      resolve(session);
+    });
+
+    timer = setTimeout(() => settle("SESSION_WINDOW_COMPLETE"), SESSION_DURATION_MS);
+  });
+}
+
+for (let index = 1; index <= SESSION_COUNT; index += 1) {
+  const session = await runSession(index);
+  aggregate.sessions.push(session);
+  aggregate.errors.push(...session.errors.map(error => `session-${index}:${error}`));
+  aggregate.receiveIntervalsMs.push(...session.receiveIntervalsMs);
+  if (index < SESSION_COUNT) await new Promise(resolve => setTimeout(resolve, RECONNECT_DELAY_MS));
+}
+
+const output = {
+  ...aggregate,
+  uniqueTopOfBookStates: uniqueTop.size,
+  p50ReceiveIntervalMs: percentile(aggregate.receiveIntervalsMs, 0.50),
+  p95ReceiveIntervalMs: percentile(aggregate.receiveIntervalsMs, 0.95),
+  p99ReceiveIntervalMs: percentile(aggregate.receiveIntervalsMs, 0.99),
+  p50ReceiveMinusEventMs: percentile(aggregate.receiveMinusEventMs, 0.50),
+  p95ReceiveMinusEventMs: percentile(aggregate.receiveMinusEventMs, 0.95),
+  p99ReceiveMinusEventMs: percentile(aggregate.receiveMinusEventMs, 0.99),
+  timestampSemanticsNote: "Receive-minus-data.T is a measured timestamp delta, not proof of source order-book age."
+};
+console.log("BINGX_GOLD_WS_PROBE_RESULT=" + JSON.stringify(output));
+if (aggregate.acknowledgedSessions !== SESSION_COUNT) process.exitCode = 1;
