@@ -49,8 +49,8 @@ assert.ok(net.netRisk > valid.riskDistance, "round-trip costs must increase cons
 assert.equal(validateManualEntryNetEdge(valid, base, {}, now,
   { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
 assert.equal(validateManualEntryNetEdge(valid, base, {
-  ...costs, capturedAt: now - 25 * 60 * 60 * 1000
-}, now, { minNetRewardRiskRatio: 0.1 }).reason, "COST_MODEL_STALE");
+  ...costs, capturedAt: now - 1_001
+}, now, { minNetRewardRiskRatio: 0.1, maxCostAgeMs: 1_000 }).reason, "COST_MODEL_STALE");
 assert.equal(validateManualEntryNetEdge(valid, base, {
   ...costs, fundingCoverage: "NOT_APPLICABLE", fundingCostPerUnit: 0.01
 }, now, { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
