@@ -169,9 +169,15 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
   const now = Date.now();
   const cooldownRows = await env.GOLD_RESEARCH_DB.prepare(
-    "SELECT endpoint, blocked_until FROM gold_endpoint_cooldowns WHERE blocked_until > ?"
+    "SELECT endpoint, blocked_until FROM gold_endpoint_cooldowns WHERE blocked_until > ? ORDER BY blocked_until DESC"
   ).bind(now).all();
   const cooldowns = new Map((cooldownRows?.results ?? []).map(row => [row.endpoint, Number(row.blocked_until)]));
+  if (cooldowns.size) {
+    const [endpoint, blockedUntil] = cooldowns.entries().next().value;
+    const remaining = Math.max(1, Math.ceil((blockedUntil - now) / 1000));
+    throw new Error("bingx_cooldown_active endpoint=" + endpoint +
+      " blocked_until=" + blockedUntil + " remaining_seconds=" + remaining);
+  }
   const contractData = await bingx(CONTRACTS + "?symbol=" + encodeURIComponent(SYMBOL), cooldowns);
   const contractCapturedAt = Date.now();
   const contracts = Array.isArray(contractData) ? contractData : [contractData];
