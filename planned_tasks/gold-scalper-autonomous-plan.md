@@ -1380,3 +1380,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 failed/not deployed. No Worker deployment, D1 mutation, Telegram change, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
 
 - Additional diagnostics: compression-candidate five-minute MFE median was 1.21 bps LONG and 2.03 bps SHORT; 75th percentile 2.89 / 5.14 bps. Volume-ratio medians did not separate the few 10 bps hits from non-hits reliably (hit samples n=3 LONG, n=5 SHORT). No volume filter or threshold promotion is justified.
+
+
+## Final code-validation reconciliation
+- Detector v2 code is unchanged from `a176b0353db9a4f32942a9783fab7651d4cc8558`; exact-code Collector #51833540828 SUCCESS and browser #51833540778 SUCCESS. Follow-up head `a25a346d4f114ed46271471d00226130bb7c9fdc` also passed Collector #51833559965, API #51833559988, browser #51833560040 and static preview #51833559959 (publish skipped).
+- Later documentation-only heads triggered fresh CI. At this checkpoint, latest head `ca94d22dc2577adf61e39c1dc0ce61c29d288aad` has Collector #51833990186 queued, API #51833990287 queued, browser #51833990183 in progress, static preview #51833990171 pending. Do not claim latest docs-head suite complete until these finish; code changes themselves already passed the exact-code checks above.
