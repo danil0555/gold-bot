@@ -6,7 +6,7 @@ const finite = value => typeof value === "number" && Number.isFinite(value);
 function validM1(row) {
   return row && finite(row.open_time) && row.open_time % MINUTE === 0 &&
     finite(row.open) && finite(row.high) && finite(row.low) &&
-    finite(row.close) && finite(row.volume) &&
+    finite(row.close) && finite(row.volume) && finite(row.collected_at) && row.collected_at >= row.open_time &&
     row.open > 0 && row.close > 0 &&
     row.high >= Math.max(row.open, row.close, row.low) &&
     row.low <= Math.min(row.open, row.close, row.high) &&
@@ -29,7 +29,7 @@ export function resampleClosedM1(input, intervalMinutes, decisionAt) {
   if (!Array.isArray(input)) throw new TypeError("M1 rows must be an array");
 
   const sorted = [...input].filter(row => finite(row?.open_time) &&
-    Number(row.open_time) + MINUTE <= decisionAt)
+    Number(row.open_time) + MINUTE <= decisionAt && finite(row.collected_at) && Number(row.collected_at) <= decisionAt)
     .sort((a,b) => a.open_time - b.open_time);
   const seen = new Set();
   const invalidRows = [];
@@ -109,7 +109,7 @@ export function resampleClosedM1(input, intervalMinutes, decisionAt) {
       invalidRows,
       duplicateOpenTimes:duplicates,
       gaps,
-      futureRowsExcluded:input.filter(row=>finite(row?.open_time)&&row.open_time+MINUTE>decisionAt).length,
+      futureRowsExcluded:input.filter(row=>finite(row?.open_time)&&(row.open_time+MINUTE>decisionAt||!finite(row.collected_at)||row.collected_at>decisionAt)).length,
       complete:incompleteBuckets.length===0&&invalidRows.length===0&&duplicates.length===0&&gaps.length===0
     }
   };
