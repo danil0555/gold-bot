@@ -49,6 +49,7 @@ const cutoff = Math.floor((startedAt - TARGET_DAYS * 86_400_000) / STEP_MS) * ST
 let cursor = cutoff, pages = 0, rawCount = 0, invalidCount = 0;
 let stoppedReason = "PAGE_LIMIT_REACHED", emptyPages = 0;
 const byTime = new Map(), pageSummaries = [];
+let previousNewest = null;
 
 while (pages < MAX_PAGES) {
   await sleep(MIN_REQUEST_GAP_MS);
@@ -77,10 +78,10 @@ while (pages < MAX_PAGES) {
   }
   const pageOldest = valid[0].openTime, pageNewest = valid.at(-1).openTime;
   if (pageNewest > pageEnd || pageOldest < cursor) throw new Error("Response escaped requested page window.");
-  const previousNewest = byTime.size ? Math.max(...byTime.keys()) : null;
   if (previousNewest !== null && pageOldest <= previousNewest) throw new Error("startTime pagination overlapped or did not advance.");
   pageSummaries.push({ page: pages, rawRows: raw.length, validClosedRows: valid.length, oldestOpenTime: pageOldest, newestOpenTime: pageNewest });
   for (const row of valid) byTime.set(row.openTime, row);
+  previousNewest = pageNewest;
   if (pageEnd >= startedAt - STEP_MS) { stoppedReason = "LATEST_REQUEST_WINDOW_REACHED"; break; }
   const next = pageEnd + 1;
   if (next <= cursor || next <= pageNewest) throw new Error("startTime cursor failed to advance.");
@@ -106,11 +107,11 @@ const report = {
   limitations: "Historical LAST_PRICE OHLCV only; not historical Bid/Ask, order book, fills, fees, slippage, funding or point-in-time capture provenance. No executable PnL claim."
 };
 await mkdir(OUT, { recursive: true });
-await writeFile(OUT + "/history.json", JSON.stringify(report) + "\n", { flag: "w" });
 const latestAgeDays = report.newestOpenTime == null ? null : Number(((startedAt - report.newestOpenTime) / 86_400_000).toFixed(3));
 const reachedLatest = latestAgeDays !== null && latestAgeDays <= 7;
 report.latestAgeDays = latestAgeDays;
 report.reachedLatest = reachedLatest;
+await writeFile(OUT + "/history.json", JSON.stringify(report) + "\n", { flag: "w" });
 const summary = { symbol: SYMBOL, targetDays: TARGET_DAYS, reachedCutoff, reachedLatest, latestAgeDays, stoppedReason, pages, emptyPages, rawRows: rawCount, invalidRows: invalidCount, validClosedCandles: candles.length, oldestOpenTime: report.oldestOpenTime, newestOpenTime: report.newestOpenTime, gapCount: gaps.length };
 await writeFile(OUT + "/summary.json", JSON.stringify(summary, null, 2) + "\n", { flag: "w" });
 process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
