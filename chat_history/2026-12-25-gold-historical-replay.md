@@ -56,3 +56,21 @@ F has the best gross mean in this screen, but only 16 untouched-test candidates;
 
 ## Replay metric audit follow-up
 A reporting ambiguity was corrected in the runner: `maxDrawdownBps` had been computed across overlapping candidate outcomes, so it was not a portfolio drawdown. It is now named `candidateSequenceDrawdownBps`. The one-position-filtered candidates now also include separate chronological train/validation/test metrics. This is still only an OHLCV next-M1-open proxy, not a fill or portfolio simulator. Code commit: `c637c4e1384d6c56aee7a04d4f461645108d3744`. Exact-head workflow verification is pending.
+
+
+## Exact-head rerun after reporting audit
+Commit `c637c4e1384d6c56aee7a04d4f461645108d3744` passed historical replay workflow #51828216421, Mini App validation #51828216403 and Collector validation #51828216412. Production publish and Collector deploy were skipped. Replay artifact #17864971584, SHA-256 `85c995c88c8194610799c0bc7a7534edafbdc3ccdcc588e82a8bc05e92af3538`, was inspected. Incumbent fingerprint unchanged.
+
+Latest exact-head metrics (rolling data window advanced slightly from prior artifact):
+| Strategy | N | Gross mean bps | PF | Test N | Test mean bps | One-position test N | One-position test mean bps | Mean less illustrative 10 bps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | 1726 | +0.0287 | 1.022 | 343 | -0.0196 | 290 | -0.1044 | -9.9713 |
+| B | 787 | +0.1441 | 1.115 | 155 | +0.0296 | 141 | +0.0187 | -9.8559 |
+| C | 2 | +0.2578 | 1.160 | 0 | n/a | 0 | n/a | -9.7422 |
+| D | 434 | +0.0707 | 1.052 | 85 | -0.1363 | 82 | -0.1366 | -9.9293 |
+| E | 62 | -0.3852 | 0.792 | 12 | +0.0880 | 12 | +0.0880 | -10.3852 |
+| F | 117 | +0.4786 | 1.350 | 21 | +0.2416 | 20 | +0.0616 | -9.5214 |
+| G | 676 | -0.1181 | 0.890 | 135 | -0.1639 | 121 | -0.1624 | -10.1181 |
+| H | 586 | +0.0181 | 1.013 | 116 | -0.0003 | 100 | -0.0737 | -9.9819 |
+
+The rolling history shifted counts/means slightly, so this latest artifact supersedes prior table for current state. One-position test means are tiny: B +0.0187 bps and F +0.0616 bps; neither is close to cost coverage. F test sample is 20 one-position trades, all LONG. No promotion.
