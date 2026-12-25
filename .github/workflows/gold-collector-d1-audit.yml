@@ -1,5 +1,6 @@
 name: GOLD collector remote D1 audit (read-only)
 # Read-only D1 diagnostic using the dedicated D1 credential; never applies migrations or deploys a Worker.
+# Recheck the pending provenance/cooldown schema before any separately approved migration.
 
 on:
   push:
