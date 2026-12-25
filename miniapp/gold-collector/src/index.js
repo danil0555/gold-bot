@@ -115,7 +115,7 @@ export async function getPersistedRateLimitCooldown(db, now = Date.now()) {
   if (errorText.startsWith("bingx_code_100410:instant:")) {
     return { active: false, retryAt: null, kind: "instant" };
   }
-  const explicit = errorText.match(/retry_at=(\\d{10,13})/);
+  const explicit = errorText.match(/retry_at=(\d{10,13})/);
   const explicitAt = explicit ? Number(explicit[1]) : null;
   const retryAt = Number.isSafeInteger(explicitAt) && explicitAt > 0
     ? explicitAt : completedAt + 5 * 60_000; // legacy/unclassified events fail safe
