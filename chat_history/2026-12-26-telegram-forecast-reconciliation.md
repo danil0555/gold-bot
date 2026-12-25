@@ -67,3 +67,16 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Outcome labels are conservative closed-M1 LAST_PRICE OHLC barrier classifications, not exchange fills or realized PnL. Ambiguous intrabar sequences and data gaps are excluded. SIGNAL aggregates remain separate from OBSERVATION.
 - A post-rollout read-only D1 audit has been triggered to verify outcome counts, current collection and FK integrity. Until that audit completes, do not claim a particular number of evaluated TP/SL outcomes or profitability.
 - The public Mini App is now published at https://danil0555.github.io/gold-bot/gold/. Reload it fully in Telegram to fetch the new assets. The forecast list should expose pagination and outcome labels; initial summary may still show many PENDING while the one-minute collector resolves eligible forecasts.
+
+
+## Post-rollout read-only audit — 2026-12-26
+
+- Audit [#51789615517](https://github.com/danil0555/gold-bot/actions/runs/51789615517) SUCCESS. All audit SQL was SELECT-only (`changed_db=false`, `rows_written=0`); remote FK integrity check passed. Worker health and `/api/forecasts?limit=5` smoke checks passed.
+- Deployed Collector Worker version: `2f96052f-543b-4269-a62b-23faad022a9e`; mode `scheduled-read-only-forecast`; Cron remains every minute; health reports `paper_engine_enabled=false` and `telegram_delivery_configured=true`.
+- Outcome distribution at audit time, split by class:
+  - SIGNAL: 38 `TP_HIT`, 46 `SL_HIT`, 57 `AMBIGUOUS`, 16 `EXPIRED`, 1 `PENDING` (158 total).
+  - OBSERVATION: 8 `TP_HIT`, 6 `SL_HIT`, 7 `AMBIGUOUS`, 1 `EXPIRED` (22 total).
+- For SIGNAL only, TP/(TP+SL) = 38/84 = 45.2% among the 84 unambiguous TP/SL barrier classifications. This is not a realized win rate: OHLC barrier touches do not prove order fills, and the 57 ambiguous + 16 expired + 1 pending are not included in that ratio. No fee/slippage/funding-adjusted PnL is claimed.
+- Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
+- The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
+- Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
