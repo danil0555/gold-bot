@@ -1,5 +1,5 @@
 name: Publish Telegram Mini App and GOLD SCALPER (manual approval only)
-# User explicitly approved this isolated Mini App publication on 2026-12-26.
+# User explicitly approved Pages-only publication on 2026-12-26; do not deploy the market proxy Worker in this push-triggered path.
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   deploy_worker:
-    if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
+    if: github.ref == 'refs/heads/research/telegram-mini-app' && github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -62,7 +62,6 @@ jobs:
           node -e 'const x=require("/tmp/gold-klines.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || !Array.isArray(x.items) || x.items.length<55) { console.error("Live GOLD 1m candles are missing or insufficient"); process.exit(1); } console.log("Live GOLD 1m candles verified: "+x.items.length);'
 
   publish:
-    needs: deploy_worker
     if: github.ref == 'refs/heads/research/telegram-mini-app' && ((github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')))
     runs-on: ubuntu-latest
     permissions:
