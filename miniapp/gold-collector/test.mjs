@@ -80,9 +80,12 @@ const forecastRows = Array.from({ length: 5 }, (_, i) => ({
 const forecastDb = {
   prepare(sql) {
     return {
-      values: [],
+      sql, values: [],
       bind(...values) { this.values = values; return this; },
-      async all() { return { results: forecastRows.slice(this.values[1], this.values[1] + this.values[0]) }; },
+      async all() {
+        if (this.sql.includes("GROUP BY outcome_status")) return { results: [{ outcome_status:"TP_HIT", count:3 }, { outcome_status:"SL_HIT", count:2 }] };
+        return { results: forecastRows.slice(this.values[1], this.values[1] + this.values[0]) };
+      },
       async first() { return { total: 5 }; }
     };
   }
@@ -99,6 +102,7 @@ assert.equal(forecastPayload.limit, 2);
 assert.equal(forecastPayload.items.length, 2);
 assert.equal(forecastPayload.has_more, true);
 assert.equal(forecastPayload.next_offset, 4);
+assert.deepEqual(forecastPayload.outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
 
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 404, "paper API remains hidden while optional ledger is disabled");
