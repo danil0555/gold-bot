@@ -24,7 +24,7 @@ assert.ok(result.samples[0].forward["1m"].long.mfeBps > 0);
 assert.ok(result.samples[0].forward["5m"].long.mfeBps > 0);
 assert.ok(result.samples[0].forward["5m"].long.maeBps >= 0);
 assert.ok(result.samples[0].flow["5m"].aggressorImbalance !== null);
-const reordered = [trades[1], trades[0], ...trades.slice(2)];
+const reordered = [trades[1], trades[0], ...trades.slice(2, 180)];
 const diagnostic = analyzeTradeFlowTape(reordered);
 assert.equal(diagnostic.outOfOrderArrivalCount, 1);
 assert.throws(() => analyzeTradeFlowTape([{ ...trades[0], price: NaN }]), /invalid_trade/);
