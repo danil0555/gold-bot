@@ -135,3 +135,17 @@ Collector Validation workflow now syntax-checks the new module and executes `tes
 - The Telegram message now explicitly labels itself `ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ · НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ`, includes the forecast ID, and says that Bid/Ask is not revalidated at delivery time.
 - Regression tests assert both the warning text and expired-forecast enqueue rejection.
 - Latest implementation/test commits: `41fbd04331d1d99ce85531026c776d03172f2cd8` and `811b57532f9c36b07b506838c4b581407ae9ab75`. Exact-head Collector Validation lookup still returns no workflow run; do not claim CI success.
+
+
+## 2026-12-26 provenance aggregation correction and validation
+
+The exact-head Collector Validation run exposed a defect in the stricter provenance guard: it compared every M1 source receipt timestamp to the derived aggregate candle close (M5/M15/H1), incorrectly rejecting valid earlier M1 captures that belong to that aggregate. The correct invariant is per-source: each original M1 capture must be received at/after its own M1 close and by evaluation time.
+
+- resample-m1.mjs now preserves sourceOpenTime for each capture receipt in derived candles.
+- gold-ml-features.mjs independently checks that each receipt is at/after sourceOpenTime + 1 minute, that source open time is minute-aligned, and that receipt is not after evaluation.
+- Added regression coverage for aggregated source metadata and an inconsistent source-open timestamp.
+- An intermediate syntax typo was caught by CI and corrected before the latest run; do not use the intermediate commits as a validated head.
+- Final implementation head at this checkpoint: 27a325fd9fcb829f45f6e11547337339f4e492ec.
+- GOLD shadow collector validation run #51804692991 completed SUCCESS on that exact head. Static preview build #51804692955 completed SUCCESS. Mini App prototype validation #51804693047 was still running browser dependency / browser checks at the time of this note.
+- Worker deploy and Telegram Mini App publication were skipped by approval gates; static preview is a non-production validation artifact only.
+- No D1 migration, Worker/Cron deploy, Pages publication, subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
