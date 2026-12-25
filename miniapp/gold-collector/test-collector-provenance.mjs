@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { collect } from "./src/index.js";
+
+const realFetch = globalThis.fetch;
+const now = Date.now();
+const symbol = "NCCOGOLD2USD-USDT";
+const makeCandles = (intervalMs, count) => {
+  const lastClosedOpen = Math.floor(now / intervalMs) * intervalMs - intervalMs;
+  return Array.from({ length: count }, (_, i) => {
+    const time = lastClosedOpen - (count - 1 - i) * intervalMs;
+    const close = 4000 + i * 0.1;
+    return { time, open: close - 0.05, high: close + 0.1, low: close - 0.1, close, volume: 10 + i };
+  });
+};
+const responses = [
+  { match: "/quote/contracts", data: [{ symbol, status: 1, size: "1", quantityPrecision: 3,
+    pricePrecision: 2, makerFeeRate: "0.0002", takerFeeRate: "0.0005",
+    tradeMinQuantity: "0.001", tradeMinUSDT: "2" }] },
+  { match: "/quote/tradingSchedule", data: [{ symbol, marketStatus: "open" }] },
+  { match: "/quote/bookTicker", data: { book_ticker: { symbol, time: now,
+    bid_price: "4000", ask_price: "4000.1", bid_qty: "5", ask_qty: "6" } } },
+  { match: "interval=1m", data: makeCandles(60_000, 10) },
+  { match: "interval=5m", data: makeCandles(300_000, 4) }
+];
+globalThis.fetch = async url => {
+  const entry = responses.find(x => String(url).includes(x.match));
+  assert.ok(entry, "unexpected BingX endpoint: " + url);
+  return new Response(JSON.stringify({ code: "0", data: entry.data }), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+};
+
+const statements = [];
+const db = {
+  prepare(sql) {
+    return { sql, values: [], bind(...values) { this.values = values; return this; } };
+  },
+  async batch(items) { statements.push(...items); return []; }
+};
+try {
+  const result = await collect({ GOLD_RESEARCH_DB: db }, now - 1000, "fixed-capture-run");
+  assert.equal(result.status, "success");
+  assert.equal(result.run_id, "fixed-capture-run");
+  assert.equal(result.capture_count, 4);
+  const run = statements.find(x => /INSERT INTO collection_runs/.test(x.sql));
+  assert.equal(run.values[0], "fixed-capture-run");
+  assert.match(statements[0].sql, /INSERT INTO collection_runs/,
+    "run row must be inserted before rows with foreign-key references");
+  const manifests = statements.filter(x => /INSERT INTO gold_capture_provenance/.test(x.sql));
+  assert.equal(manifests.length, 4);
+  assert.deepEqual(manifests.map(x => x.values[2]).sort(),
+    ["candlesM1", "candlesM5", "contractSpecs", "quotes"]);
+  assert.ok(manifests.filter(x => x.values[2].startsWith("candles")).every(x => x.values[6] === "LAST_PRICE"));
+  assert.equal(statements.filter(x => /INSERT INTO gold_candle_capture_rows/.test(x.sql)).length, 14);
+  assert.equal(statements.filter(x => /INSERT INTO gold_quote_capture_rows/.test(x.sql)).length, 1);
+  assert.equal(statements.filter(x => /INSERT INTO gold_contract_specs_history/.test(x.sql)).length, 1);
+  assert.ok(statements.every(x => !/DELETE|UPDATE gold_telegram|trade\/order/i.test(x.sql)));
+  console.log("GOLD collector provenance integration tests passed: shared run ID, four captures, repeated candle mappings, quote and contract history, LAST_PRICE basis.");
+} finally {
+  globalThis.fetch = realFetch;
+}
