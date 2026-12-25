@@ -1,0 +1,117 @@
+# GOLD SCALPER replay provenance and historical contract metadata — proposal only
+
+Status: design proposal. Nothing in this document has been applied to D1 or deployed to the Worker.
+
+## Why this is needed
+
+The current collector stores market rows without a capture/run relationship. `gold_candles.collected_at` is set only when a new primary-key row is inserted; later Cron cycles use `INSERT OR IGNORE`, so it is not a complete record of every capture that observed that candle. Quotes are keyed by exchange `observed_at`. The current `contract_specs` table is overwritten by symbol and retains only the latest snapshot.
+
+A trustworthy historical replay needs to know which collector version and endpoint observed each market row, and which contract metadata was known at each decision boundary. Inferring those facts from nearby timestamps or today's metadata would introduce survivorship/look-ahead assumptions.
+
+## Design goals
+
+1. Preserve existing production tables and endpoints; add append-only research lineage.
+2. Keep the one-minute collector read-only with respect to the exchange: public market-data GETs only, no order endpoints.
+3. Link every observed candle/quote row to the capture that returned it, including rows already present in the deduplicated base tables.
+4. Retain every contract metadata snapshot instead of only the latest.
+5. Keep source, endpoint, collector version, capture ID, event-time range and receipt time explicit.
+6. Fail closed if lineage is missing or conflicting. Never synthesize provenance in the replay fixture.
+7. Do not activate Paper Engine or real trading.
+
+## Proposed append-only tables (SQL sketch; NOT applied)
+
+```sql
+CREATE TABLE IF NOT EXISTS gold_capture_provenance (
+  capture_id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES collection_runs(run_id),
+  dataset TEXT NOT NULL CHECK (dataset IN ('candlesM1','candlesM5','quotes','contractSpecs')),
+  source TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  price_basis TEXT CHECK (price_basis IS NULL OR price_basis IN ('LAST_PRICE','MARK_PRICE')),
+  captured_at INTEGER NOT NULL,
+  collector_version TEXT NOT NULL,
+  row_count INTEGER NOT NULL CHECK (row_count >= 0),
+  first_event_at INTEGER,
+  last_event_at INTEGER,
+  UNIQUE (run_id, dataset)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gold_capture_dataset_time
+  ON gold_capture_provenance(dataset, captured_at);
+
+CREATE TABLE IF NOT EXISTS gold_candle_capture_rows (
+  capture_id TEXT NOT NULL REFERENCES gold_capture_provenance(capture_id),
+  symbol TEXT NOT NULL,
+  interval TEXT NOT NULL CHECK (interval IN ('1m','5m')),
+  open_time INTEGER NOT NULL,
+  PRIMARY KEY (capture_id, symbol, interval, open_time),
+  FOREIGN KEY (symbol, interval, open_time)
+    REFERENCES gold_candles(symbol, interval, open_time)
+);
+
+CREATE TABLE IF NOT EXISTS gold_quote_capture_rows (
+  capture_id TEXT NOT NULL REFERENCES gold_capture_provenance(capture_id),
+  symbol TEXT NOT NULL,
+  observed_at INTEGER NOT NULL,
+  PRIMARY KEY (capture_id, symbol, observed_at),
+  FOREIGN KEY (symbol, observed_at)
+    REFERENCES gold_quotes(symbol, observed_at)
+);
+
+CREATE TABLE IF NOT EXISTS gold_contract_specs_history (
+  symbol TEXT NOT NULL,
+  collected_at INTEGER NOT NULL,
+  contract_size REAL NOT NULL CHECK (contract_size > 0),
+  quantity_precision INTEGER NOT NULL CHECK (quantity_precision BETWEEN 0 AND 12),
+  price_precision INTEGER NOT NULL CHECK (price_precision BETWEEN 0 AND 12),
+  maker_fee_rate REAL,
+  taker_fee_rate REAL,
+  min_quantity REAL NOT NULL CHECK (min_quantity > 0),
+  min_notional_usdt REAL NOT NULL CHECK (min_notional_usdt > 0),
+  PRIMARY KEY (symbol, collected_at)
+);
+```
+
+The exact migration must be reviewed against D1 SQLite foreign-key behavior and Wrangler migration ordering before approval. Existing tables remain the current read path until a separately reviewed cutover; the history tables are additive.
+
+## Collector changes required
+
+- Generate one `run_id` at the start of each scheduled cycle and reuse it for success/failure logging and all capture records.
+- Assign an immutable capture ID per dataset, e.g. `<run_id>:candlesM1`, `<run_id>:candlesM5`, `<run_id>:quotes`, `<run_id>:contractSpecs`.
+- Record exact source/endpoint constants and a source-controlled collector version. Do not put credentials or signed URLs in provenance.
+- Record `captured_at` after the corresponding response is received; retain exchange `open_time` / `observed_at` separately from receipt time.
+- For each candle/quote row returned in a capture, insert a mapping row even if the deduplicated base row already existed. This is the essential fix for `INSERT OR IGNORE` lineage loss.
+- Append every valid contract response to `gold_contract_specs_history`; continue updating `contract_specs` only as the latest-value compatibility table.
+- Mark persisted K-lines as `LAST_PRICE`. Do not label them `MARK_PRICE`; active collection does not currently persist mark-price candles.
+- Batch writes atomically where practical; if a capture fails, record a failed run and do not leave provenance claiming a complete dataset when its row mappings were not committed.
+
+## Replay fixture v2
+
+- Replace the single `contractSpecs` snapshot with chronological `contractSpecsHistory` entries.
+- At each forecast boundary, select the latest metadata snapshot with `collected_at <= boundary`; if none exists, skip and count the boundary as unresolved.
+- Resolve candle/quote provenance through capture mapping tables. If a replay window spans multiple collector versions/endpoints, report the split and either segment the replay or mark the fixture conflicted.
+- Require explicit `LAST_PRICE` basis for the current signal/entry/exit replay. State clearly that this does not model mark-price liquidation.
+- Keep exchange event time and collector receipt time distinct. Never backfill a missing timestamp or quote.
+- Report capture coverage, duplicate observations, gaps, stale quotes, contract-spec age at each decision, unresolved entries/exits, and all fee/slippage scenarios.
+- Preserve the one-active-position rule and conservative SL-first handling for same-candle TP/SL ambiguity.
+
+## Validation before any migration/deploy
+
+1. Unit-test capture mapping for both newly inserted and already-existing candles.
+2. Test duplicate Cron invocation and idempotent capture IDs.
+3. Test a contract-spec change mid-history and prove replay selects only metadata available at each boundary.
+4. Test mixed collector versions and missing capture mappings fail closed.
+5. Test a missing quote or data gap remains unresolved rather than receiving a synthetic fill.
+6. Run existing Mini App and Collector validation suites.
+7. Review migration SQL and D1 write volume/retention. The mapping tables grow with repeated observations and need a bounded retention/export policy.
+8. Obtain separate explicit user approval before applying any D1 migration or deploying Worker changes.
+
+## Non-goals
+
+- No real exchange orders.
+- No Paper Engine activation.
+- No production threshold/weight tuning.
+- No FadeHost/main bot changes.
+- No Telegram alert-policy changes.
+- No Pages publication.
