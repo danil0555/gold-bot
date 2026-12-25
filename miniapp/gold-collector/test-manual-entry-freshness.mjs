@@ -125,7 +125,7 @@ assert.equal(validateDepthSnapshot(matchedDepth, matchedQuote, depthNow).ok, tru
 assert.equal(validateDepthSnapshot({ ...matchedDepth, bids: [[99.99, 2]] }, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_STALE");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, observedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_EVENT_STALE");
-assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason, "DEPTH_QUOTE_TIME_SKEW");
+assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_000 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason, "DEPTH_QUOTE_TIME_SKEW");
 
 
 
