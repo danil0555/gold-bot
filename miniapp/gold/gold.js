@@ -192,6 +192,85 @@ async function enterFullscreen(){const card=$("#chart-card");fullscreen=true;car
 async function leaveFullscreen(){const card=$("#chart-card");fullscreen=false;card.classList.remove("fullscreen-active");$("#exit-fullscreen").hidden=true;try{if(document.fullscreenElement)await document.exitFullscreen();}catch(_){}try{screen.orientation?.unlock?.();}catch(_){}draw();}
 $("#fullscreen").addEventListener("click",enterFullscreen);$("#exit-fullscreen").addEventListener("click",leaveFullscreen);document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreen){$("#chart-card").classList.remove("fullscreen-active");fullscreen=false;$("#exit-fullscreen").hidden=true;}draw();});window.addEventListener("resize",draw);window.addEventListener("orientationchange",()=>setTimeout(draw,180));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreen)leaveFullscreen();});
 
+function setupGoldTabs(){
+  const main=document.querySelector("main");
+  if(!main||main.dataset.tabsReady==="true")return;
+  const byId=id=>document.getElementById(id);
+  const marketNodes=[
+    main.querySelector(".market-head"),byId("quality"),byId("chart-card"),
+    main.querySelector(".quote-card"),...main.querySelectorAll(".grid"),
+    byId("paper-status")?.closest(".paper-ledger-card"),
+    main.querySelector(".disclaimer")
+  ].filter(Boolean);
+  const serverCard=byId("server-forecast-history")?.closest(".forecast-card");
+  const localCard=byId("forecast-history")?.closest(".forecast-card");
+  if(!serverCard||!localCard||!marketNodes.length)return;
+
+  const nav=document.createElement("nav");
+  nav.className="gold-tabs";
+  nav.setAttribute("aria-label","Разделы GOLD SCALPER");
+  nav.setAttribute("role","tablist");
+  const panels={};
+  for(const [key,label] of [["market","РЫНОК"],["forecasts","ПРОГНОЗЫ"],["stats","СТАТИСТИКА"]]){
+    const panel=document.createElement("section");
+    panel.className="gold-tab-panel";
+    panel.dataset.panel=key;
+    panel.id="gold-panel-"+key;
+    panel.setAttribute("role","tabpanel");
+    panels[key]=panel;
+    const button=document.createElement("button");
+    button.type="button";button.className="gold-tab";
+    button.textContent=label;button.dataset.tab=key;
+    button.setAttribute("role","tab");button.setAttribute("aria-controls",panel.id);
+    button.setAttribute("aria-selected",key==="market"?"true":"false");
+    button.tabIndex=key==="market"?0:-1;
+    nav.append(button);
+  }
+
+  const statsCard=document.createElement("section");
+  statsCard.className="card forecast-card";
+  const statsTitle=document.createElement("div");
+  statsTitle.className="card-title";
+  const statsLabel=document.createElement("small");
+  statsLabel.textContent="ТОЧНОСТЬ ЛОКАЛЬНЫХ SHADOW-ПРОГНОЗОВ";
+  statsTitle.append(statsLabel);statsCard.append(statsTitle);
+  const localSummary=localCard.querySelector(".forecast-summary");
+  const localNotes=localCard.querySelectorAll(".forecast-note");
+  if(localSummary)statsCard.append(localSummary);
+  if(localNotes[0])statsCard.append(localNotes[0]);
+
+  const serverSummary=byId("server-forecast-count");
+  if(serverSummary){
+    const serverStats=document.createElement("section");
+    serverStats.className="card forecast-card";
+    const title=document.createElement("div");title.className="card-title";
+    const label=document.createElement("small");label.textContent="ИСХОДЫ СЕРВЕРНЫХ GOLD-ПРОГНОЗОВ";
+    title.append(label);serverStats.append(title,serverSummary);
+    panels.stats.append(statsCard,serverStats);
+  }else panels.stats.append(statsCard);
+
+  marketNodes.forEach(node=>panels.market.append(node));
+  panels.forecasts.append(serverCard,localCard);
+  nav.addEventListener("click",event=>{
+    const button=event.target.closest("[data-tab]");
+    if(!button)return;
+    const selected=button.dataset.tab;
+    for(const tab of nav.querySelectorAll("[data-tab]")){
+      const active=tab===button;
+      tab.classList.toggle("active",active);
+      tab.setAttribute("aria-selected",active?"true":"false");
+      tab.tabIndex=active?0:-1;
+    }
+    for(const [key,panel] of Object.entries(panels))panel.hidden=key!==selected;
+    if(selected==="market")requestAnimationFrame(()=>draw());
+  });
+  const first=nav.querySelector('[data-tab="market"]');
+  first.classList.add("active");
+  main.prepend(nav);
+  main.append(panels.market,panels.forecasts,panels.stats);
+  for(const [key,panel] of Object.entries(panels))panel.hidden=key!=="market";
+  main.dataset.tabsReady="true";
+}
 function loadPaperLedger(){
   const status=$("#paper-status"),active=$("#paper-active"),history=$("#paper-history");
   if(!status||!active||!history)return;
@@ -323,5 +402,6 @@ async function setupTelegramAlerts(){
   });
 }
 async function loadContract(){try{const data=await get("/api/v1/gold/contract");if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);}catch(e){contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Торговые данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
+setupGoldTabs();
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
 setupTelegramAlerts();loadServerForecasts();setInterval(refreshServerForecastSummary,30000);loadContract();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
