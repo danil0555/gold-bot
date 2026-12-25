@@ -13,6 +13,7 @@ for name in [
     "0004_telegram_alerts.sql",
     "0005_capture_provenance.sql",
     "0006_forecast_evaluation_lineage.sql",
+    "0007_order_book_depth_history.sql",
 ]:
     db.executescript((MIGRATIONS / name).read_text())
 
@@ -143,3 +144,26 @@ else:
 # cannot be safely repeated; only the original additive provenance migration is replayed above.
 
 print("GOLD provenance/cooldown/forecast-lineage schema tests passed: append-only lineage, as-of contract metadata, evaluation timestamp/run, source-capture FKs, pending outcome defaults and constrained terminal states, fail-closed constraints, idempotent 0005 and cooldown validation.")
+
+# Depth history is append-only, tied to the exact collector run, and retains
+# exchange event time separately from local request/response timestamps.
+depth_run = "run-depth-1"
+db.execute("INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen) VALUES (?,1,2,'success',0,1)", (depth_run,))
+bids = "[[4000,5],[3999.9,7]]"
+asks = "[[4000.1,6],[4000.2,8]]"
+db.execute("""INSERT INTO gold_depth_snapshots
+(snapshot_id,run_id,symbol,endpoint,exchange_time,captured_at,request_started_at,response_received_at,level_count,bids_json,asks_json,payload_sha256,collector_version)
+VALUES (?, ?, ?, '/openApi/swap/v2/quote/depth', 1000, 1010, 1005, 1010, 2, ?, ?, ?, 'test-v1')""",
+("depth-1", depth_run, symbol, bids, asks, "a" * 64))
+snapshot = db.execute("SELECT exchange_time,captured_at,level_count,bids_json,asks_json FROM gold_depth_snapshots WHERE snapshot_id='depth-1'").fetchone()
+assert snapshot == (1000, 1010, 2, bids, asks), snapshot
+assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+try:
+    db.execute("""INSERT INTO gold_depth_snapshots
+    (snapshot_id,run_id,symbol,endpoint,exchange_time,captured_at,request_started_at,response_received_at,level_count,bids_json,asks_json,payload_sha256,collector_version)
+    VALUES ('bad-depth', ?, ?, '/depth', 1000, 1000, 1001, 1000, 2, ?, ?, ?, 'test-v1')""",
+    (depth_run, symbol, bids, asks, "b" * 64))
+except sqlite3.IntegrityError:
+    pass
+else:
+    raise AssertionError("non-monotonic request/response timestamps were accepted")
