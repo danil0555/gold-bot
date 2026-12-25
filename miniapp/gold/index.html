@@ -107,12 +107,22 @@
   <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>ПЯТИМИНУТНЫЕ LONG / SHORT SHADOW-СИГНАЛЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
     <div class="forecast-summary">
-      <div><small>ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
+      <div><small>ВСЕГО ПРОГНОЗОВ</small><b id="forecast-total">0</b></div>
       <div><small>ЗАКРЫТО</small><b id="forecast-resolved">0</b></div>
-      <div><small>НАПРАВЛЕНИЕ HIT RATE</small><b id="forecast-hit-rate">—</b></div>
+      <div><small>ОБЩИЙ HIT RATE</small><b id="forecast-hit-rate">—</b><small id="forecast-hit-sample">0 исходов в расчёте</small></div>
+      <div><small>LONG HIT RATE</small><b id="forecast-long-rate">—</b><small id="forecast-long-count">—</small></div>
+      <div><small>SHORT HIT RATE</small><b id="forecast-short-rate">—</b><small id="forecast-short-count">—</small></div>
+      <div><small>ВЕРНЫЕ НАПРАВЛЕНИЯ</small><b id="forecast-correct">0</b></div>
+      <div><small>НЕВЕРНЫЕ НАПРАВЛЕНИЯ</small><b id="forecast-incorrect">0</b></div>
+      <div><small>БЕЗ ИЗМЕНЕНИЯ</small><b id="forecast-flat">0</b></div>
+      <div><small>ДОСТИГНУТ TP</small><b id="forecast-tp">0</b></div>
+      <div><small>ДОСТИГНУТ SL</small><b id="forecast-sl">0</b></div>
+      <div><small>ЗАКРЫТИЯ ПО ГОРИЗОНТУ</small><b id="forecast-horizon">0</b></div>
+      <div><small>NEUTRAL</small><b id="forecast-neutral">0</b></div>
       <div><small>ОЖИДАЕТ</small><b id="forecast-pending">0</b></div>
       <div><small>ПРОПУСКИ ДАННЫХ</small><b id="forecast-gaps">0</b></div>
     </div>
+    <p class="forecast-note">Hit Rate = верные направления ÷ (верные + неверные). Равные исходы, ожидающие прогнозы и пропуски данных не входят в знаменатель. LONG и SHORT считаются отдельно. TP/SL — касание ценового уровня по закрытым минутным OHLC, а не подтверждение исполнения сделки; прогнозы локальные и доступны только в этом браузере.</p>
     <div class="forecast-current" id="forecast-current">Ожидаем первые 55 закрытых минутных свечей.</div>
     <div class="telegram-alert-controls">
       <button type="button" id="telegram-alert-subscribe" disabled>ВКЛЮЧИТЬ TELEGRAM-УВЕДОМЛЕНИЯ</button>
