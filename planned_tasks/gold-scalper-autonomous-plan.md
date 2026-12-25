@@ -710,3 +710,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Read-only audit #51765210017 isolated the 15/708 post-deploy failures: all 15 are BingX `100410` rate limits; none are the old missing `contract_specs_seen` schema issue. Success rate 97.88%.
 - Keep current cooldown/backoff and do not increase API request pressure or relax forecast quality gates. Treat failed cycles as missing data.
 - No D1 writes, migration, or deployment. Migration 0005 still awaits explicit rollout authorization.
+
+
+### BingX 100410 diagnostic follow-up
+- Official current API docs describe 100410 as an endpoint-specific fixed 300-second temporary rate-limit block; honor Retry-After and unblock timestamp/message. Do not retry more frequently during cooldown.
+- Current collector error path drops response message and Retry-After and records only `bingx_code_100410`; endpoint attribution is unavailable in existing rows.
+- Next isolated code task: add bounded diagnostics (endpoint + response msg + Retry-After) and deterministic tests. Do not add retries, raise request frequency, or change live scheduling until endpoint-specific evidence is collected. No deployment without separate authorization.
