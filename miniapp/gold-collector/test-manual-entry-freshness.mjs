@@ -71,13 +71,13 @@ assert.ok(net.netReward < snapshot.rewardDistance, "fees, slippage and funding m
 assert.ok(net.netRisk > snapshot.riskDistance, "round-trip costs must increase conservative stop risk");
 assert.equal(validateManualEntryNetEdge(snapshot, base, {}, depthNow,
   { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
-assert.equal(validateManualEntryNetEdge(valid, base, {
+assert.equal(validateManualEntryNetEdge(snapshot, base, {
   ...costs, capturedAt: now - 1_001
 }, depthNow, { minNetRewardRiskRatio: 0.1, maxCostAgeMs: 1_000 }).reason, "COST_MODEL_STALE");
-assert.equal(validateManualEntryNetEdge(valid, base, {
+assert.equal(validateManualEntryNetEdge(snapshot, base, {
   ...costs, fundingCoverage: "NOT_APPLICABLE", fundingCostPerUnit: 0.01
 }, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
-assert.equal(validateManualEntryNetEdge(valid, base, {
+assert.equal(validateManualEntryNetEdge(snapshot, base, {
   ...costs, entryFeeRate: 0.02, exitFeeRate: 0.02
 }, depthNow, { minNetRewardRiskRatio: 0.1 }).reason, "NET_REWARD_NON_POSITIVE");
 assert.equal(validateManualEntryNetEdge(snapshot, base, costs, depthNow, {}).reason,
