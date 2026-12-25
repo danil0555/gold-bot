@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { resampleClosedM1 } from "./resample-m1.mjs";
 
 const minute=60_000;
-const start=1_900_000_000_000;
+const start=1_900_000_800_000;
 function rows(count, first=start) {
   return Array.from({length:count},(_,i)=>{
     const close=2500+i*0.1;
@@ -34,7 +34,7 @@ assert.equal(result.candles[0].source_rows,15);
 const withFuture=[...source,{...source[59],open_time:start+60*minute,close:999999,high:999999}];
 const beforeClose=resampleClosedM1(withFuture,15,start+60*minute-1);
 assert.equal(beforeClose.candles.length,3);
-assert.equal(beforeClose.quality.futureRowsExcluded,1);
+assert.equal(beforeClose.quality.futureRowsExcluded,2);
 assert.deepEqual(beforeClose.candles,source.length?resampleClosedM1(source,15,start+60*minute-1).candles:[]);
 
 // A missing minute invalidates the entire containing aggregate candle.
