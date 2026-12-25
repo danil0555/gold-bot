@@ -91,6 +91,13 @@ preCloseRow.source_capture_times[0].capturedAt=preCloseRow.open_time+minute-1;
 preCloseRow.source_available_at=preCloseRow.source_capture_times[0].capturedAt;
 assert.equal(buildGoldMlFeatureSnapshot(preCloseCapture).eligible,false);
 
+// Resampled M5/M15/H1 candles retain each original M1 source open time.
+assert.ok(input.candles.m5.at(-1).source_capture_times.every(x=>Number.isFinite(x.sourceOpenTime)));
+const wrongSourceClose=makeInput(sourceRows(60*60));
+const wrongSourceRow=wrongSourceClose.candles.m1.at(-1);
+wrongSourceRow.source_capture_times[0].sourceOpenTime=wrongSourceRow.open_time+minute;
+assert.equal(buildGoldMlFeatureSnapshot(wrongSourceClose).eligible,false);
+
 // Capture IDs and their receipt-time records must describe the same source set.
 const mismatchedCapture=makeInput(sourceRows(60*60));
 mismatchedCapture.candles.m1.at(-1).source_capture_ids[0]="different-capture";
