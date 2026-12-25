@@ -95,7 +95,10 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
       (side === "SHORT" && !(takeProfit < entryMin && stopLoss > entryMax))) return null;
   const strength = Math.abs(score);
   const horizonMinutes = strength >= 0.65 ? 5 : strength >= 0.50 ? 7 : strength >= 0.40 ? 10 : 15;
-  const expiresAt = slot + horizonMinutes * 60_000;
+  // The slot is the market-data decision boundary, not the time the forecast is evaluated.
+  // Persist the actual evaluation time so post-boundary quote snapshots are never
+  // timestamped as if they were available at the candle boundary.
+  const expiresAt = now + horizonMinutes * 60_000;
   const quotePrecision = contractSpecs ? Number(contractSpecs.price_precision) : NaN;
   const maxSpread = Number.isInteger(quotePrecision) && quotePrecision >= 0 && quotePrecision <= 12
     ? 5 * (10 ** -quotePrecision) : 0;
@@ -123,7 +126,7 @@ export function buildPaperForecast(candles, slot, quote, contractSpecs, now = sl
 
   return {
     id: "gold-" + slot,
-    side, createdAt: slot, expiresAt,
+    side, createdAt: now, expiresAt,
     entryMin, entryMax, takeProfit, stopLoss,
     tradeAllowed, noTradeReason, modelVersion: PAPER_MODEL_VERSION,
     score,
