@@ -1422,3 +1422,17 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 2. Investigate whether a public, permitted higher-frequency GOLD market-data source can be recorded without production/D1/deployment changes; current one-minute sampling cannot see intraminute paths.
 3. Keep discovery candidate metrics (early/missed/false-watch) separate from executable entry checks and net expectancy.
 4. Do not integrate any candidate feature into Telegram, Mini App signals or Paper Engine until independent-period validation and cost-aware evidence justify it.
+
+
+## Next: extended GOLD M1 history acquisition
+- A research-only 360-day M1 probe has been added on the isolated opportunity-discovery branch. Await the workflow artifact and inspect actual coverage before assuming the endpoint supports the entire lookback for this TradFi symbol.
+- If the symbol returns adequate history, validate continuity, session gaps, duplicate candles, listing start and market-closure periods; then reserve a chronological untouched period for discovery validation. Do not tune against the entire downloaded set.
+- In parallel, plan a minimal public WebSocket compatibility probe for GOLD trades, 1m kline and bookTicker; treat subscription ack, live data, timestamps, disconnect/reconnect, and heartbeat as separate checks. No persistent service/deployment until resource and cost design is approved.
+
+
+## BingX higher-frequency / extended-history feasibility (2026-12-25)
+- Reviewed BingX-API's published USDT-M WebSocket market-data reference. It documents public no-auth streams for trades, K-lines, last price, best bid/ask and depth on `wss://open-api-swap.bingx.com/swap-market`; K-lines update while the active candle is trading, and trade stream provides individual trade records. The limited-depth channel's `ts` is only message-construction time and does not prove source-book age. Sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/SKILL.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
+- The same published swap-market reference lists 1m historical K-lines with up to 1,440 rows per request and a 360-day lookback. This is materially more than the previously downloaded seven days. It does NOT prove that this specific TradFi GOLD contract returns all 360 days; the exact contract must be probed and coverage/gaps measured. BingX's public TradFi material confirms commodity perpetual markets including Gold, but does not establish exact WS channel compatibility for `NCCOGOLD2USD-USDT`: https://bingx.com/en/support/articles/15673690243055/.
+- Added isolated read-only probe `research/probe-bingx-extended-m1.mjs`: exact active contract check, serial 1.2s pacing, 1,440 1m rows/page, bounded 400-page ceiling, retries, closed-candle validation, duplicate/gap accounting, and LAST_PRICE-only caveats. Added workflow `.github/workflows/gold-extended-m1-history.yml`, scoped to the isolated research branch and artifact upload only; no replay, D1 write, Worker deploy, Pages publish, or Telegram action.
+- This workflow is expected to run on the next branch push because it watches its own file and probe path. At documentation time, result not yet verified; do not claim 360d history was retrieved until its artifact is inspected.
+- If 360d M1 is available, this yields a materially stronger chronological research set. It still cannot reconstruct historical Bid/Ask, depth, fees, funding or fills; it will not alone validate net profitability.
