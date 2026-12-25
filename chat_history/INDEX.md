@@ -407,3 +407,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Scheduled collector failure-path lineage test and validation success (run #51759349615): see `2026-12-25-replay-readiness-audit.md`. Remote D1 migration 0005 and Worker deploy remain unapplied.
 
 - Cloudflare D1 batch atomicity, limits, and write-accounting review: see `2026-12-25-replay-readiness-audit.md`; no remote migration or deploy.
+
+
+- 2026-12-25 remote D1 read-only baseline audit #51759706168 succeeded: only migration 0005 is pending; remote provenance tables are absent as expected; 650/665 collection cycles since deployment succeeded; all inspected queries report zero rows written. Full findings and limitations: `2026-12-25-replay-readiness-audit.md`. No remote migration or deploy.
