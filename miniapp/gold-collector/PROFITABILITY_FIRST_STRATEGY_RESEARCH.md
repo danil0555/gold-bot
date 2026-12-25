@@ -273,3 +273,15 @@ Training labels must use only post-decision outcomes, but features must be avail
 ### Resource and rollout decision
 
 Do not put a large neural network or LLM inference loop inside the one-minute Cloudflare Worker. Keep model research offline in CI/research jobs. A compact, pre-trained tabular model may be considered later for inference only after reproducibility, artifact versioning, CPU/memory/latency tests and explicit approval. The existing Worker/production strategy remains unchanged.
+
+
+## 2026-12-25 — point-in-time ML dataset contract prototype
+
+- Added `ml-dataset-contract.mjs` as an offline-only validator for immutable feature snapshots and post-decision outcome labels.
+- A feature snapshot must carry schema/version identifiers, symbol, logical decision time, actual evaluation time, finite numeric features, per-feature availability timestamps, source capture references/receipt times, complete data-quality status and cost-model version.
+- Any feature that became available after actual evaluation time is rejected as look-ahead. Logical slot boundary and actual evaluation time remain separate; this is required because the scheduler may evaluate after the nominal five-minute slot boundary.
+- Training labels are post-decision only and require resolved outcomes, complete costs, an explicit execution-scenario ID and an outcome-schema version. Ambiguous, data-gap, incomplete-cost or missing-provenance rows remain research diagnostics but are ineligible for supervised training.
+- The initial target stores both `netLongBps` and `netShortBps`; a deterministic downstream selector maps them to LONG / SHORT / NO_TRADE. This is a dataset contract, not a PnL engine and not an ML model.
+- Added tests for point-in-time feature availability, pre-decision label-window rejection, ambiguous outcome exclusion, missing-cost/provenance rejection and non-finite features.
+- Important implementation blocker: `market-regime.mjs` requires 220 contiguous closed H1 and 120 contiguous closed M15 bars. The current GOLD Collector's persisted core history is M1/M5; do not assume the required H1/M15 history exists. It may be derived only from a sufficiently long, contiguous, provenance-valid lower-timeframe series; otherwise regime output must remain UNCERTAIN.
+- The ML dataset contract and regime classifier are offline research components only. No Worker/D1/Pages/Paper Engine/real-order/FadeHost/main changes.
