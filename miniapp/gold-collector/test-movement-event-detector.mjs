@@ -24,6 +24,29 @@ assert.ok(rejectionEvents.some(event => event.family === "FAILED_BREAKOUT_REVERS
 assert.ok(rejectionEvents.every(event => event.volumeRatio === null || Number.isFinite(event.volumeRatio)));
 assert.ok(rejectionEvents.every(event => event.volumeEvidence === "UNAVAILABLE" || event.volumeEvidence === "OBSERVED_DIAGNOSTIC_ONLY"));
 
+
+const compressed = Array.from({ length: 40 }, (_, index) => {
+  if (index < 35) return {
+    open_time: 1_800_000_000_000 + index * 60_000,
+    open: 100, high: 100.4, low: 99.6, close: 100, volume: 100
+  };
+  const step = index - 34;
+  const close = 100.18 + step * 0.035;
+  return {
+    open_time: 1_800_000_000_000 + index * 60_000,
+    open: close - 0.015, high: close + 0.025, low: close - 0.025,
+    close, volume: 80
+  };
+});
+const preBreakout = detectMovementCandidates(compressed);
+assert.ok(preBreakout.some(event =>
+  event.family === "PRE_BREAKOUT_COMPRESSION" && event.side === "LONG" &&
+  event.compressionRatio <= 0.65 && event.boundaryDistanceRatio <= 0.20
+), "compressed price pressing toward the upper range should create a LONG watch candidate");
+assert.ok(!preBreakout.some(event =>
+  event.family === "PRE_BREAKOUT_COMPRESSION" && event.side === "SHORT"
+));
+
 const future = [...impulse, ...Array.from({ length: 3 }, (_, index) => ({
   open_time: impulse.at(-1).open_time + (index + 1) * 60_000,
   open: 102.1, high: 102.2, low: 101.9, close: 102.0, volume: 90
