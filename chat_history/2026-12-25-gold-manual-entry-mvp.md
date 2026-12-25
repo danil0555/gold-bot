@@ -19,6 +19,7 @@ The user challenged the prior 7–12 working-day estimate and requested accelera
    - localizes common stale quote, stale depth, market closed, spread and price-outside-entry reasons;
    - on success shows LONG Ask / SHORT Bid, Bid, Ask, spread and quote age;
    - warns that Telegram/UI transit and exchange execution can still change price.
+   - successful UI check is automatically invalidated after one second; user must refresh immediately before making an entry decision.
 3. Added responsive button/result styling in `miniapp/gold/gold.css`.
 4. Reordered final quote collection in `execution-freshness.js`:
    - fetch depth first;
