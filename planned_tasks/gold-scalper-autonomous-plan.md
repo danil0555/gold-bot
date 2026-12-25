@@ -1385,3 +1385,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ## Final code-validation reconciliation
 - Detector v2 code is unchanged from `a176b0353db9a4f32942a9783fab7651d4cc8558`; exact-code Collector #51833540828 SUCCESS and browser #51833540778 SUCCESS. Follow-up head `a25a346d4f114ed46271471d00226130bb7c9fdc` also passed Collector #51833559965, API #51833559988, browser #51833560040 and static preview #51833559959 (publish skipped).
 - Later documentation-only heads triggered fresh CI. At this checkpoint, latest head `ca94d22dc2577adf61e39c1dc0ce61c29d288aad` has Collector #51833990186 queued, API #51833990287 queued, browser #51833990183 in progress, static preview #51833990171 pending. Do not claim latest docs-head suite complete until these finish; code changes themselves already passed the exact-code checks above.
+
+
+## 2026-12-25 — reproducible exact-JavaScript movement replay
+- Added `research/replay-movement-coverage.mjs` and executed the committed detector/audit modules against immutable artifact #17866185054 (10,080 M1 LAST_PRICE candles, 7d).
+- Exact JS v2 output: 2,542 total events; 139 PRE_BREAKOUT_COMPRESSION candidates; 387 10-bps/5m episodes; 178 early / 95 ambiguous / 6 late / 108 missed. Candidate next-5m excursion counts: LONG 7/71 >=5 bps, 3/71 >=10, 1/71 >=20; SHORT 18/68, 5/68, 2/68. Median MFE LONG 1.2079 bps / SHORT 2.0255 bps. Not executable returns.
+- Original v1 aggregate in this report remains a local mirror; v2 now has exact committed JavaScript replay. The replay CLI is syntax-checked in Collector CI, but CI does not download the archive.
+- Fixed stale audit comment describing <= as early; strict `<`/`===`/`>` semantics are now documented in code.
+- No model/threshold promotion. Keep compression family research-only due weak five-minute excursion quality. Need independent new historical period before evaluating improvements.
