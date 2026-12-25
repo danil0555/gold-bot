@@ -682,3 +682,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - Failure diagnosis for #51835837469 is now confirmed from the completed job log: after 3m20s and many daily windows, Node threw `RangeError: Maximum call stack size exceeded` at `Math.max(...byTime.keys())`. This was the exact large-array spread issue, not an API lookback limit or BingX rejection. The scalar-cursor fix is committed in `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; corrected run #51836199617 is now in progress. No artifact from it yet.
+
+
+## Exact GOLD WebSocket compatibility result — 2026-12-25
+- Workflow #51835907779 completed SUCCESS; artifact #17868725425 inspected from its immutable ZIP. Exact symbol `NCCOGOLD2USD-USDT`, public endpoint `wss://open-api-swap.bingx.com/swap-market`, duration 91.58s, clean close 1000, no socket errors.
+- Actual valid payloads (not just subscription acknowledgements): `@trade` 236/236; `@kline_1m` 213/213; `@bookTicker` 158/158; `@depth20@500ms` 180/180. All four exact-symbol channels emitted real payloads.
+- Client receive intervals: trade p50 400ms/p95 555ms/p99 715ms; kline p50 410ms/p95 584ms/p99 750ms; bookTicker p50 493ms/p95 1192ms/p99 1599ms; depth p50 500ms/p95 503ms/p99 510ms. These are receive intervals in one short sample, not exchange execution latency or SLA.
+- Conclusion: exact GOLD symbol compatibility for trade, live 1m kline, bookTicker and 20-level depth is empirically demonstrated for this 91.58s test. It does NOT prove continuous availability, matching-engine freshness, reliable event ordering, or execution quality.
+- This materially changes the feasible architecture: a separately scoped read-only stream collector is now technically plausible. Still do not deploy it yet. First design bounded resource usage, persistence/retention, reconnect/backoff, ping/pong, GZIP, gap detection, Worker limits/costs, and failover. No production Worker/D1/Pages/Telegram or trading changes made.
+- Artifact: GitHub Actions run #51835907779, artifact #17868725425 (`gold-gold-websocket-probe`).
