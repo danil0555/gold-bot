@@ -54,14 +54,16 @@ for (const [interval, days] of Object.entries(TARGET_DAYS)) {
   const byTime = new Map(), pageSummaries = [];
   while (pages < MAX_PAGES_PER_INTERVAL) {
     await sleep(MIN_REQUEST_GAP_MS);
-    const pageEnd = Math.min(startedAt - 1, cursor + step * PAGE_LIMIT - 1);\n    const raw = await get("/openApi/swap/v3/quote/klines", { symbol: SYMBOL, interval, startTime: cursor, endTime: pageEnd, limit: PAGE_LIMIT, timeZone: 0 });
+    const pageEnd = Math.min(startedAt - 1, cursor + step * PAGE_LIMIT - 1);
+    const raw = await get("/openApi/swap/v3/quote/klines", { symbol: SYMBOL, interval, startTime: cursor, endTime: pageEnd, limit: PAGE_LIMIT, timeZone: 0 });
     pages++; rawCount += raw.length;
     if (!raw.length) { stoppedReason = "NO_MORE_ROWS"; break; }
     const normalized = raw.map(normalize);
     invalidCount += normalized.filter(x => !x).length;
     const valid = normalized.filter(Boolean).filter(x => x.openTime >= cursor && x.openTime <= pageEnd && x.openTime + step <= startedAt).sort((a,b) => a.openTime - b.openTime);
     if (!valid.length) { stoppedReason = "NO_VALID_CLOSED_ROWS_IN_WINDOW"; break; }
-    const pageOldest = valid[0].openTime, pageNewest = valid.at(-1).openTime;\n    if (pageNewest > pageEnd || pageOldest < cursor) throw new Error(interval + " response escaped the requested page window.");
+    const pageOldest = valid[0].openTime, pageNewest = valid.at(-1).openTime;
+    if (pageNewest > pageEnd || pageOldest < cursor) throw new Error(interval + " response escaped the requested page window.");
     const previousNewest = byTime.size ? Math.max(...byTime.keys()) : null;
     if (previousNewest !== null && pageOldest <= previousNewest) throw new Error(interval + " startTime pagination overlapped or did not advance.");
     pageSummaries.push({ page: pages, rawRows: raw.length, validClosedRows: valid.length, oldestOpenTime: pageOldest, newestOpenTime: pageNewest });
