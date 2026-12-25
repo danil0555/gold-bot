@@ -92,7 +92,7 @@ function parseQuote(row, now) {
   if (bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0) return null;
   return { symbol: SYMBOL, observed_at: Math.trunc(time), bid, ask, bid_qty: bidQty, ask_qty: askQty };
 }
-function parseDepthSnapshot(data, now, requestStartedAt, responseReceivedAt) {
+export function parseDepthSnapshot(data, now, requestStartedAt, responseReceivedAt) {
   const exchangeTime = Number(data?.T);
   const normalize = (levels, side) => {
     if (!Array.isArray(levels) || !levels.length || levels.length > 20) return null;
