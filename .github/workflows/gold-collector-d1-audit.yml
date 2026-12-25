@@ -117,6 +117,33 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_deploy, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798149474000"
 
+      - name: Inspect provenance captures and endpoint cooldowns (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT dataset, COUNT(*) AS captures, SUM(row_count) AS mapped_rows, MAX(captured_at) AS latest_capture_at FROM gold_capture_provenance GROUP BY dataset ORDER BY dataset;"
+
+      - name: Inspect historical contract snapshots and active cooldowns (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT 'contract_specs_history' AS source, COUNT(*) AS rows, MAX(collected_at) AS latest_at FROM gold_contract_specs_history UNION ALL SELECT 'endpoint_cooldowns' AS source, COUNT(*) AS rows, MAX(updated_at) AS latest_at FROM gold_endpoint_cooldowns WHERE blocked_until > (CAST(strftime('%s','now') AS INTEGER) * 1000);"
+
+      - name: Verify scheduled collection after provenance deployment (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_deploy, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798201088000"
+
       - name: Summarize collector failure reasons (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
@@ -166,3 +193,5 @@ jobs:
 # 2026-12-25: add read-only parent DDL/composite-key and FK integrity inspection for pending 0005.
 
 # 2026-12-25: isolate error causes strictly after current Worker deployment boundary.
+
+# 2026-12-25: post-provenance-deployment audit; only SELECT statements, no writes.
