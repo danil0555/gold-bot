@@ -177,3 +177,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Windows are end-time bounded and exclude the start boundary; future trades are excluded. Duplicate IDs are removed, and malformed normalized trades fail closed. Local synthetic tests passed.
 - Collector CI now syntax-checks and tests this feature in commit 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65. Exact-head Collector #51837555066 and browser #51837555070 queued at checkpoint.
 - This is a feature calculator only, not evidence that aggressor imbalance predicts moves. It needs continuous timestamped trade history and independent chronological evaluation before any ranking use.
+
+
+## Trade-flow CI result and latest queue — 2026-12-25
+- Collector validation #51837555066 completed SUCCESS on feature-code head 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65; this run included syntax checks and the new trade-flow feature tests.
+- Latest PR/docs head at checkpoint: 5b62a1d419aef2b1982b42d9824edff7a8900eaa. Exact-head Collector #51837594598 IN_PROGRESS; Mini App API #51837594655 QUEUED; static preview #51837594626 PENDING; browser #51837594637 IN_PROGRESS. No production publish/deploy.
+- Browser runs #51837555070 (feature-code head) and #51837594637 (latest docs head) were still installing Chromium/WebKit at checkpoint.
+- Extended M1 #51836199617 remains IN_PROGRESS with no artifact; actual oldest/newest coverage and gaps unknown.
