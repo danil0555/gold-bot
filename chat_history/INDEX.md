@@ -470,3 +470,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-26 — Telegram vs Mini App forecast reconciliation:** read-only D1 audit #51787955936 found 177 forecasts / 156 SIGNAL / 21 OBSERVATION in 24h; 150 Telegram outbox rows all SENT and all 150 linked to existing forecast IDs (zero orphans). UI has a 20-row fetch and 230px scroll container; explicit pagination/count added on research branch, not deployed. Server history has no TP/SL outcome statistics yet. Main bot personal signals and GOLD Worker forecasts are separate data sources. Full report: [telegram forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
+
+
+
+- Follow-up to 2026-12-26 reconciliation: research-branch server history now has pagination/total count, and draft migration 0006 + Worker resolver record conservative TP/SL outcome classifications from closed M1 OHLC. SIGNAL outcomes are aggregated separately from OBSERVATION. Tests for evaluator/resolver passed in #51788608160; latest summary API validation #51788651231 pending. No migration or deployment. Details: [reconciliation report](2026-12-26-telegram-forecast-reconciliation.md).
