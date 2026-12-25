@@ -4,7 +4,7 @@
 
 ## Текущее подтверждённое состояние
 
-Последний CI checkpoint: branch head `d4c3058b42105c7aa4686c66ba52670e68c8f340`; Mini App Validation #51823603155 — SUCCESS (Chromium + mobile WebKit; WebKit retry прошёл), GOLD Collector Validation #51823603153 — SUCCESS, Static Preview #51824037126 — SUCCESS (проверка контракта/M1 freshness, сборка Mini App/GOLD и upload artifact). Pages publish и Collector deploy пропущены защитными gates. Артефакт #17863811484 (`github-pages`), 104,120 bytes; publish job — SKIPPED. Это не production Pages publication и не новый D1 export.
+Последний CI checkpoint: branch head `3b6ff9f314dd6ccb6fdb8b4381df0f91d92822fb`; Mini App Validation #51824199831 — SUCCESS (Chromium + mobile WebKit, syntax, live read-only proxy smoke test, static/API/security checks), GOLD Collector Validation #51824199742 — SUCCESS, Static Preview #51824199743 — SUCCESS (build and artifact upload). Pages publish and Collector deploy were skipped by safety gates. Artifact #17863163206 (`github-pages`), 104,122 bytes; publish job SKIPPED. Это не production Pages publication и не новый D1 export.
 
 
 - Worker: `gold-scalper-shadow-collector`.
