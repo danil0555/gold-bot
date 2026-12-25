@@ -35,3 +35,8 @@ Do not run the historical replay as a profitability test against the current dat
 ## Safety
 
 No D1 reads or writes were executed by this audit. No migrations, Worker/Cron deploys, Pages publication, FadeHost/main changes, secret changes, Paper Engine activation, real exchange orders or PR merge occurred. `GOLD_PAPER_ENGINE_ENABLED=false` and real trading remains disabled.
+
+
+## Provenance design proposal
+
+Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0035a93e33852685dbf2b64d981dd4a`. The proposal defines append-only contract-spec history and capture lineage mapping tables, collector changes, replay fixture v2, and validation requirements. This is documentation only; no migration or Worker deployment was performed.
