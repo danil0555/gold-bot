@@ -24,14 +24,27 @@ Strategies A-H: A incumbent EMA/ATR score; B M5 trend + M1 relative volume/ATR g
 - Illustrative 10 bps round-trip fee sensitivity only; no invented slippage, no full net costs.
 - Replay report records current `paper-cycle.js` SHA-256; production incumbent file is not changed.
 
-## Replay parity correction
-The initial local result table was based on a simple rolling ATR average and did not match the incumbent's Wilder ATR smoothing. It is superseded and must not be used. The runner was corrected to use Wilder ATR recursion and the workflow is being rerun; report corrected metrics only after inspecting that artifact.
+## Corrected Wilder ATR replay result
+The initial local result table used simple rolling ATR and was superseded. The runner was corrected to match the incumbent's Wilder ATR recursion. Corrected GitHub Actions run #51827775128 completed SUCCESS and uploaded replay artifact #17865127113 (446,652 bytes). Incumbent source SHA-256 recorded in report: `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`.
+
+| Strategy | N | Gross mean bps | PF | Test N | Test gross mean bps | Mean after illustrative 10 bps |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 1727 | -0.0242 | 0.981 | 343 | +0.0484 | -10.0242 |
+| B | 705 | +0.0783 | 1.060 | 140 | +0.2384 | -9.9217 |
+| C | 2 | +1.3292 | 2.195 | 0 | n/a | -8.6708 |
+| D | 404 | -0.1035 | 0.928 | 80 | -0.0395 | -10.1035 |
+| E | 78 | +0.0224 | 1.014 | 15 | -0.5877 | -9.9776 |
+| F | 85 | +0.4859 | 1.379 | 16 | +0.2119 | -9.5141 |
+| G | 655 | -0.0045 | 0.995 | 129 | -0.0431 | -10.0045 |
+| H | 571 | +0.0965 | 1.072 | 114 | -0.0309 | -9.9035 |
+
+F has the best gross mean in this screen, but only 16 untouched-test candidates; C has two total candidates and no test candidates. All A-H mean results remain negative under the illustrative 10 bps round-trip fee sensitivity. No executable net PnL can be inferred because historical Bid/Ask, depth, account fee tier, exit slippage and funding are missing. This does not justify promoting any strategy.
 
 ## Commits
 - `6b717337934eeac44b3bbe98f9d7e1105009ce84` — replay runner.
 - `00f1d664b64c0410d590081cd4a90d8f4e9e46ed` — workflow runs probe + replay.
 - `37c992d64903233f049f6754737cec0f58442724` — methodology updated.
-- Replay CI run #51827634789 succeeded on the first implementation. A follow-up correction changed ATR to match the incumbent's Wilder smoothing; corrected replay run #51827775128 is in progress.
+- Replay CI run #51827634789 succeeded on the first implementation; corrected Wilder ATR replay #51827775128 succeeded and produced artifact #17865127113.
 
 ## Next
 1. Verify workflow #51827634789 completes, inspect replay artifact and compare its metrics with local run.
