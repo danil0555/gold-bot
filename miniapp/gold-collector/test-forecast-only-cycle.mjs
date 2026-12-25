@@ -16,14 +16,17 @@ const specs={symbol:"NCCOGOLD2USD-USDT",contract_size:1,quantity_precision:3,pri
   maker_fee_rate:0.0002,taker_fee_rate:0.0005,min_quantity:0.001,min_notional_usdt:5,collected_at:slot};
 const sqlSeen=[];
 const saved=new Set();
+let insertedForecastArgs=null;
 const db={
   prepare(sql){
     sqlSeen.push(sql);
     const statement=(args=[])=>({
       bind(...values){return statement(values);},
       async first(){
-        if(sql.includes("FROM gold_quotes"))return quote;
-        if(sql.includes("FROM contract_specs"))return specs;
+        if(sql.includes("FROM gold_quotes"))return {...quote,source_quote_capture_id:"run-q:quotes"};
+        if(sql.includes("FROM contract_specs"))return {...specs,source_contract_capture_id:"run-c:contractSpecs"};
+        if(sql.includes("FROM gold_candle_capture_rows") && sql.includes("interval = '1m'"))return {capture_id:"run-m1:candlesM1"};
+        if(sql.includes("FROM gold_candle_capture_rows") && sql.includes("interval = '5m'"))return {capture_id:"run-m5:candlesM5"};
         if(sql.includes("FROM gold_forecasts"))return saved.has(args[0])?{forecast_id:args[0]}:null;
         return null;
       },
@@ -35,18 +38,27 @@ const db={
         return {results:[]};
       },
       async run(){
-        if(sql.includes("INSERT OR IGNORE INTO gold_forecasts"))saved.add(args[0]);
+        if(sql.includes("INSERT OR IGNORE INTO gold_forecasts")){saved.add(args[0]);insertedForecastArgs=args;}
         return {meta:{changes:0}};
       }
     });
     return statement();
   }
 }
-const result=await runForecastOnlyCycle(db,now);
+const result=await runForecastOnlyCycle(db,now,"evaluation-run-1");
 assert.equal(result.forecastAction,"SIGNAL");
 assert.equal(result.forecastId,"gold-"+slot);
 assert.equal(result.alertQueued,0,"no Telegram recipients means no queued message");
 assert.ok(saved.has("gold-"+slot),"forecast must be stored server-side");
+assert.ok(insertedForecastArgs, "forecast insert must be captured");
+assert.ok(Number.isSafeInteger(insertedForecastArgs[16]) && insertedForecastArgs[16] > 0,
+  "forecast insert must persist wall-clock evaluated_at");
+assert.equal(insertedForecastArgs[17],"evaluation-run-1",
+  "forecast insert must persist the scheduler collection run ID");
+assert.equal(insertedForecastArgs[18],"run-m1:candlesM1");
+assert.equal(insertedForecastArgs[19],"run-m5:candlesM5");
+assert.equal(insertedForecastArgs[20],"run-q:quotes");
+assert.equal(insertedForecastArgs[21],"run-c:contractSpecs");
 assert.ok(!sqlSeen.some(sql=>/paper_accounts|paper_trades|paper_forecasts/.test(sql)),
   "forecast-only cycle must not read or write virtual ledger tables");
 const duplicate=await runForecastOnlyCycle(db,now);
