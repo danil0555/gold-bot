@@ -649,3 +649,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ### Interpretation guardrail: 180-day history is not a 180-day scalping backtest
 The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 90 days, H1 = 180 days. Strategy decisions/replay use intraday M1/M5/M15 data and therefore do NOT represent 180 continuous days of scalping opportunities. The 180-day H1 series supplies longer-term context only. Do not extrapolate replay means into a 180-day account PnL or assert the user would certainly profit/lose. Current evidence only says tested candidate strategies have not demonstrated positive net expectancy after realistic costs; execution costs and fills are not historically reconstructed.
+
+
+## Final replay-CLI validation checkpoint
+- Replay CLI + five-minute compression cluster reporting code commit `7270b61b64a5a5c6fac194ce05711aafb1cdcb22` passed Collector Validation #51834538082, Mini App API #51834538074, Mini App prototype #51834538111 and static preview build #51834538162. The static preview publish step was skipped; the browser workflow's live market-proxy smoke step was skipped. No production deployment.
+- The CLI was also executed locally against immutable history artifact #17866185054. It reports 139 raw compression candidates / 95 descriptive same-side clusters (50 LONG, 45 SHORT). Using only the first candidate in each 5m cluster, 2/50 LONG and 4/45 SHORT reached 10 bps in the next 5m. This is poor forward excursion quality and is not an entry or alert policy.
+- PR #342 latest documentation head `7657da90f9cea00ca94105744352d99b8b31c743`, Draft/open/unmerged. The code head above passed CI; latest subsequent commits only updated report/plan/session/index and PR description.
