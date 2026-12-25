@@ -42,3 +42,14 @@ Need establish whether user's overnight Telegram notifications came from the GOL
 
 ## Safety
 No migration 0006/0007 applied; no D1 writes, Worker/Cron deployment, Pages publication, FadeHost/main edits, secrets changes, Paper Engine activation, real orders, or PR merge.
+
+
+## Follow-up implementation — research branch only
+
+- Server forecast API now supports `limit` / `offset`, returns total count and page metadata. UI displays loaded/total counts, explicit load-more button, and the server history is no longer constrained by the local 230px scroll panel.
+- Added `forecast-outcomes.mjs`: deterministic classification using fully closed M1 LAST_PRICE OHLC candles only. It tracks entry-zone touch before TP/SL, and terminal states TP_HIT, SL_HIT, NOT_TRIGGERED, EXPIRED, AMBIGUOUS and DATA_GAP. Missing candle intervals and intrabar ambiguity fail closed.
+- Added pending-outcome columns and index to draft migration 0006, plus Worker resolver `resolvePendingForecastOutcomes` called by the forecast cycle. The resolver persists terminal results and links the outcome candle to a capture manifest when available.
+- API aggregate stats separate SIGNAL from OBSERVATION, so Telegram-eligible signals are not mixed with non-alert observations. UI displays TP, SL, untriggered, pending and excluded ambiguous/data-gap counts. TP_HIT is a price-barrier classification, not proof of fill or realized profit; no fee-aware PnL is claimed.
+- Worker test run #51788608160 SUCCESS at code head `7958bcfbc5ed96f214305c80eb1ce7a7645dd8de`, including evaluator and persisted outcome resolution tests. Later aggregate API summary changes are being validated in #51788651231 (pending at this log update).
+- Migration 0006 now includes 12 forecast columns (evaluation timestamp/run, four source capture references, six outcome fields). Remote D1 remains on 0005; migration and Worker deploy gates remain separate and unapproved. Pages publication also skipped.
+- No D1 writes, migration, Worker/Cron deploy, Pages publication, FadeHost/main edits, Paper Engine activation, real orders or PR merge.
