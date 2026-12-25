@@ -227,3 +227,7 @@ BingX's public API reference documents GET /openApi/swap/v2/quote/fundingRate fo
 The net-label builder uses first quote captured after evaluation and first quote at/after the fixed horizon. LONG enters Ask/exits Bid; SHORT enters Bid/exits Ask. It applies explicit fee schedule, per-side slippage and signed settled funding. It requires verified availableNotionalUsd from a symbol-aware adapter rather than blindly multiplying raw quote quantities by contract size. The result is a top-of-book markout proxy, not a confirmed fill.
 
 Current D1 has no funding-history dataset. Therefore actual net-return labels remain ineligible until a funding capture path and coverage verification exist. Adding persistence requires separate approval for D1 migration and Worker deployment; none was performed. BingX API reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+### Final cost-aware label/parser CI checkpoint
+
+GOLD Collector validation [#51802393131](https://github.com/danil0555/gold-bot/actions/runs/51802393131) completed SUCCESS and its log confirms the point-in-time feature tests, quote-based net-return label tests and BingX funding-history parser tests all passed. Mini App prototype validation [#51802393145](https://github.com/danil0555/gold-bot/actions/runs/51802393145) was still installing Chromium/WebKit at the checkpoint. No D1 funding table, migration, Worker deploy, Pages publication or production wiring was performed.
