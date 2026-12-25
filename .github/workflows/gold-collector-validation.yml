@@ -20,7 +20,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   validate:
@@ -140,40 +139,3 @@ jobs:
           grep -q "provenance_schema_ready" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -qiE "REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET" .github/workflows/gold-collector-deploy.yml
-
-  replay-extended-history:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/gold-opportunity-discovery-20261225'
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout isolated research branch
-        uses: actions/checkout@v4
-        with:
-          ref: research/gold-opportunity-discovery-20261225
-          persist-credentials: false
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Download immutable 360-day GOLD M1 history artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: gold-extended-m1-history
-          repository: danil0555/gold-bot
-          run-id: "51836199617"
-          github-token: ${{ github.token }}
-          path: artifacts/input
-      - name: Validate segmented replay
-        run: |
-          node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
-          node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
-      - name: Replay immutable 360-day history without crossing gaps
-        run: node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/input/history.json
-      - name: Upload immutable opportunity coverage report
-        uses: actions/upload-artifact@v4
-        with:
-          name: gold-extended-m1-opportunity-replay
-          path: artifacts/gold-extended-m1-replay/summary.json
-          if-no-files-found: error
-          retention-days: 7
