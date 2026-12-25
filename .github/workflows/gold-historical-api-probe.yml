@@ -8,6 +8,7 @@ on:
     paths:
       - miniapp/gold-collector/research/probe-bingx-historical.mjs
       - miniapp/gold-collector/research/replay-historical-strategies.mjs
+      - miniapp/gold-collector/research/analyze-replay-regimes.mjs
       - .github/workflows/gold-historical-api-probe.yml
   workflow_dispatch:
 
@@ -35,6 +36,8 @@ jobs:
         run: node miniapp/gold-collector/research/probe-bingx-historical.mjs
       - name: Replay incumbent and challenger strategies
         run: node miniapp/gold-collector/research/replay-historical-strategies.mjs artifacts/gold-historical-api-probe/history.json artifacts/gold-historical-replay
+      - name: Analyze regimes and sessions (descriptive, train-cutoffs only)
+        run: node miniapp/gold-collector/research/analyze-replay-regimes.mjs artifacts/gold-historical-replay/replay-report.json artifacts/gold-historical-replay/regime-analysis
       - name: Upload historical candle data
         uses: actions/upload-artifact@v4
         with:
