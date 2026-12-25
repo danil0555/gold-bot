@@ -72,6 +72,34 @@ assert.equal(parseMarkPriceWindow([markRows[0], {...markRows[1], high:"3999"}], 
 const health = await worker.fetch(new Request("https://collector.example/health"));
 assert.equal(health.status, 200);
 assert.equal((await health.json()).mode, "scheduled-read-only-forecast");
+
+const forecastRows = [
+  { forecast_id: "gold-3", created_at: 300, side: "SHORT", status: "SIGNAL", payload_json: "{}" },
+  { forecast_id: "gold-2", created_at: 200, side: "LONG", status: "SIGNAL", payload_json: "{}" }
+];
+const forecastDb = {
+  prepare(sql) {
+    return {
+      values: [],
+      bind(...values) { this.values = values; return this; },
+      async all() { return { results: forecastRows.slice(this.values[1], this.values[1] + this.values[0]) }; },
+      async first() { return { total: 5 }; }
+    };
+  }
+};
+const forecastResponse = await worker.fetch(
+  new Request("https://collector.example/api/forecasts?limit=2&offset=2"),
+  { GOLD_RESEARCH_DB: forecastDb }
+);
+assert.equal(forecastResponse.status, 200);
+const forecastPayload = await forecastResponse.json();
+assert.equal(forecastPayload.total, 5);
+assert.equal(forecastPayload.offset, 2);
+assert.equal(forecastPayload.limit, 2);
+assert.equal(forecastPayload.items.length, 2);
+assert.equal(forecastPayload.has_more, true);
+assert.equal(forecastPayload.next_offset, 4);
+
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 404, "paper API remains hidden while optional ledger is disabled");
 const preflight = await worker.fetch(new Request("https://collector.example/api/paper/state", { method: "OPTIONS" }));
@@ -106,4 +134,4 @@ const deliveryDb = {
 assert.deepEqual(await deliverTelegramOutbox(deliveryDb, "not-used", now), { attempted: 1, sent: 0, deferred: false });
 assert.match(claimSql, /EXISTS \(SELECT 1 FROM gold_telegram_subscriptions/);
 assert.match(claimSql, /s.enabled = 1/, "delivery claim must re-check opt-in state");
-console.log("GOLD collector tests passed: candle validation, Telegram opt-out queue cancellation, enabled-subscription delivery guard, health route and 404.");
+console.log("GOLD collector tests passed: candle validation, Telegram opt-out queue cancellation, enabled-subscription delivery guard, health route, paginated forecast history and 404.");
