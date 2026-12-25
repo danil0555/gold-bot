@@ -35,10 +35,12 @@ function record(channel, payload, receivedAt) {
   s.firstReceiveAt ??= receivedAt;
   s.lastReceiveAt = receivedAt;
   const d = payload?.data;
-  if (payload?.code !== undefined) {
+  if (payload?.code !== undefined && d == null) {
     s.acknowledgements++;
     s.ackCodes.push(payload.code);
     if (Number(payload.code) !== 0) s.errors.push(String(payload.msg || payload.message || payload.code));
+  } else if (payload?.code !== undefined && Number(payload.code) !== 0) {
+    s.errors.push(String(payload.msg || payload.message || payload.code));
   }
   if (d == null) return;
   s.validPayloads++;
