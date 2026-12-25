@@ -71,7 +71,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: miniapp/gold-collector
-          command: d1 execute gold-scalper-research --remote --command "SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('gold_capture_provenance','gold_candle_capture_rows','gold_quote_capture_rows','gold_contract_specs_history')) = 4 THEN 'provenance_schema_ready' ELSE 'missing_provenance_schema' END AS status;"
+          command: d1 execute gold-scalper-research --remote --command "SELECT CASE WHEN (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('gold_capture_provenance','gold_candle_capture_rows','gold_quote_capture_rows','gold_contract_specs_history')) = 4 AND NOT EXISTS (SELECT 1 FROM pragma_foreign_key_check) THEN 'provenance_schema_ready' ELSE json('provenance_schema_missing_or_fk_violation') END AS status;"
 
       - name: Verify remote foreign-key integrity (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
