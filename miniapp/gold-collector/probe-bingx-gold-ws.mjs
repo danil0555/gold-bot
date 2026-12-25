@@ -313,6 +313,28 @@ async function readOnlyRestCrossCheck() {
       msToNextFunding: Number(item.nextFundingTime) > 0 ? Number(item.nextFundingTime) - Date.now() : null
     } : null;
   } catch (error) { result.premiumIndexError = String(error).slice(0, 200); }
+
+  try {
+    const localBefore = Date.now();
+    result.serverTime = await fetchPublic("/openApi/swap/v2/server/time");
+    const localAfter = Date.now();
+    const serverTime = Number(result.serverTime.data?.serverTime);
+    if (Number.isFinite(serverTime)) {
+      result.serverClockSummary = {
+        serverTime,
+        roundTripMs: localAfter - localBefore,
+        offsetFromLocalMidpointMs: serverTime - ((localBefore + localAfter) / 2)
+      };
+      if (result.bookTickerSummary?.ageAtReadMs != null) {
+        result.bookTickerSummary.clockAdjustedAgeMs =
+          result.bookTickerSummary.ageAtReadMs + result.serverClockSummary.offsetFromLocalMidpointMs;
+      }
+      if (result.depthSummary?.ageAtReadMs != null) {
+        result.depthSummary.clockAdjustedAgeMs =
+          result.depthSummary.ageAtReadMs + result.serverClockSummary.offsetFromLocalMidpointMs;
+      }
+    }
+  } catch (error) { result.serverTimeError = String(error).slice(0, 200); }
   return result;
 }
 
