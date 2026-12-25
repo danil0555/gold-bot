@@ -333,6 +333,7 @@ const ENTRY_CHECK_REASONS={
   FORECAST_EXPIRED:"Сигнал устарел. НЕ ВХОДИТЬ.",
   CONTRACT_SPECS_UNAVAILABLE:"Нет спецификации контракта. НЕ ВХОДИТЬ.",
   CONTRACT_SPECS_STALE:"Спецификация контракта устарела. НЕ ВХОДИТЬ.",
+  CONTRACT_SPECS_INCOMPLETE:"Не хватает обязательных параметров контракта. НЕ ВХОДИТЬ.",
   GOLD_MARKET_NOT_OPEN:"Регулярная торговая сессия закрыта. НЕ ВХОДИТЬ.",
   EXCHANGE_CLOCK_UNTRUSTED:"Не удалось проверить часы биржи. НЕ ВХОДИТЬ.",
   QUOTE_STALE:"Котировка устарела. НЕ ВХОДИТЬ.",
