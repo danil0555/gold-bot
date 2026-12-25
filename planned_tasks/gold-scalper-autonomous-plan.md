@@ -780,3 +780,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Migration 0005 is technically preflight-ready but NOT applied. Separate fresh approval remains required for D1 mutation; Worker deployment is a separate later approval.
 
 - D1 migration 0005 was applied successfully after explicit user approval via workflow #51783480274. Post-migration verification: all five provenance/cooldown tables present and FK check clean (`provenance_schema_ready`). Collector Validation #51783480356 passed; static preview artifact built, publication skipped. Worker deployment and Pages publication were skipped. Current Worker code is therefore still old; a separate explicit approval is required before deploying the Worker with provenance capture and persistent 100410 cooldown logic.
+
+
+- Approved Worker deployment completed: run #51783773514 SUCCESS; version ae7b64b3-9486-40f3-8d3a-694ea3910149; Cron remains every minute; health JSON reports paper_engine_enabled=false and Telegram delivery configured. Collector validation and Mini App prototype validation passed. Static Pages publication skipped. Follow up with read-only audit #51783907832 to verify new provenance capture records and scheduled cycles. No real trading/Paper Engine.
