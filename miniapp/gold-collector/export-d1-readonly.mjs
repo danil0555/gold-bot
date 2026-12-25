@@ -1,4 +1,5 @@
 // Read-only export of public GOLD research data from Cloudflare D1.
+// This snapshot is intended for offline H1/M15 regime-readiness and ML provenance audits.
 // This script issues SELECT statements only. It deliberately excludes Telegram
 // subscription and outbox tables, which contain user identifiers.
 import { mkdir, writeFile } from "node:fs/promises";
