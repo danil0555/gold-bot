@@ -62,3 +62,4 @@ jobs:
 
 # Read-only checkpoint retriggered after provenance audit 51786083952.
 # Research readiness snapshot: this workflow only runs the SELECT-only exporter and uploads an immutable artifact.
+# Re-run after provenance-gated resampler fix; no D1 statements beyond SELECT are used.
