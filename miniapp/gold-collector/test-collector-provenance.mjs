@@ -19,6 +19,7 @@ const responses = [
   { match: "/quote/tradingSchedule", data: [{ symbol, marketStatus: "open" }] },
   { match: "/quote/bookTicker", data: { book_ticker: { symbol, time: now,
     bid_price: "4000", ask_price: "4000.1", bid_qty: "5", ask_qty: "6" } } },
+  { match: "/quote/depth", data: { T: now, bids: [[4000, 5], [3999.9, 7]], asks: [[4000.1, 6], [4000.2, 8]] } },
   { match: "interval=1m", data: makeCandles(60_000, 10) },
   { match: "interval=5m", data: makeCandles(300_000, 4) }
 ];
@@ -42,6 +43,7 @@ try {
   assert.equal(result.status, "success");
   assert.equal(result.run_id, "fixed-capture-run");
   assert.equal(result.capture_count, 4);
+  assert.equal(result.depth_snapshots_seen, 1);
   const run = statements.find(x => /INSERT INTO collection_runs/.test(x.sql));
   assert.equal(run.values[0], "fixed-capture-run");
   assert.match(statements[0].sql, /INSERT INTO collection_runs/,
@@ -56,8 +58,17 @@ try {
   assert.ok(manifests.filter(x => x.values[2].startsWith("candles")).every(x => x.values[9] === 1));
   assert.equal(statements.filter(x => /INSERT INTO gold_quote_capture_rows/.test(x.sql)).length, 1);
   assert.equal(statements.filter(x => /INSERT INTO gold_contract_specs_history/.test(x.sql)).length, 1);
+  const depthInsert = statements.find(x => /INSERT OR IGNORE INTO gold_depth_snapshots/.test(x.sql));
+  assert.ok(depthInsert, "one append-only depth snapshot is persisted per collector cycle");
+  assert.equal(depthInsert.values[0], "fixed-capture-run:depth");
+  assert.equal(depthInsert.values[1], "fixed-capture-run");
+  assert.equal(depthInsert.values[8], 2);
+  assert.deepEqual(JSON.parse(depthInsert.values[9]), [[4000, 5], [3999.9, 7]]);
+  assert.deepEqual(JSON.parse(depthInsert.values[10]), [[4000.1, 6], [4000.2, 8]]);
+  assert.match(depthInsert.values[11], /^[a-f0-9]{64}$/);
+  assert.equal(depthInsert.values[12], "gold-collector-provenance-v1");
   assert.ok(statements.every(x => !/DELETE|UPDATE gold_telegram|trade\/order/i.test(x.sql)));
-  console.log("GOLD collector provenance integration tests passed: shared run ID, four captures, repeated candle mappings, quote and contract history, LAST_PRICE basis.");
+  console.log("GOLD collector provenance integration tests passed: shared run ID, four captures, depth history, repeated candle mappings, quote and contract history, LAST_PRICE basis.");
 } finally {
   globalThis.fetch = realFetch;
 }
