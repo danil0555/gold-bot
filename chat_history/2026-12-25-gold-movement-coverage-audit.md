@@ -41,3 +41,7 @@ Threshold sensitivity at 5m: 5 bps — LONG 28.5% early / 23.4% ambiguous / 40.9
 Interpretation: this first detector is reactive and still misses 28.4% of 10 bps / 5m episodes overall; 25.3% remain ambiguous. It does not anticipate impulse onset. The next research family is pre-breakout compression/acceleration. No executable profit claim is supported by this LAST_PRICE artifact.
 
 Latest code commit when this note was added: `e661bda9064d155392909329f85c1f558a5d53df`; Collector Validation #51832747541 was still in progress at note time. Mini App API #51832747618 succeeded. Preview build #51832747542 succeeded; publish skipped.
+
+
+## Exact-head validation confirmed
+The corrected audit implementation is validated on commit `be35dc20dbcdb1ab5f34d0fe706477d9976c39cf`: Collector Validation #51832549916 SUCCESS; Mini App API #51832549912 SUCCESS; Mini App prototype #51832550156 SUCCESS; static preview #51832549920 SUCCESS (publish skipped). This confirms code/test integration, not that CI recalculated the historical artifact. Historical aggregate figures remain a local mirror of the JavaScript rules. PR #342 remains Draft and unmerged.
