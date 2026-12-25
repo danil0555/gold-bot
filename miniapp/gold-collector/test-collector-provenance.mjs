@@ -104,7 +104,7 @@ try {
     assert.equal(logged.length, 1);
     const error = logged[0].values[6];
     assert.match(error, /bingx_code_100410/);
-    assert.match(error, /endpoint=\\/openApi\\/swap\\/v2\\/quote\\/contracts/);
+    assert.ok(error.includes("endpoint=/openApi/swap/v2/quote/contracts"));
     assert.match(error, /retry_after=300/);
     assert.match(error, /in 300s/);
     assert.ok(error.length <= 200, "persisted error diagnostics remain bounded");
