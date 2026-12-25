@@ -213,3 +213,28 @@ try {
     assert.equal(written.filter(x => /INSERT INTO collection_runs/.test(x.sql)).length, 1);
   } finally { globalThis.fetch = originalFetch; }
 }
+
+
+// A cooldown skip still reaches the independent forecast cycle; its own freshness
+// gates decide whether any new forecast/alert can be produced from retained data.
+{
+  const writes = [];
+  let forecastCalls = 0;
+  const db = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async all() { return { results: [] }; } };
+    },
+    async batch(items) { writes.push(...items); return []; }
+  };
+  await runScheduledCycle(
+    { GOLD_RESEARCH_DB: db },
+    123460,
+    async () => { throw new Error("bingx_cooldown_active endpoint=/openApi/swap/v2/quote/contracts blocked_until=123999"); },
+    async () => { throw new Error("paper engine must remain disabled"); },
+    async () => { forecastCalls++; return { forecastAction: "NOT_BOUNDARY" }; }
+  );
+  assert.equal(forecastCalls, 1, "forecast cycle remains independent from market collection");
+  assert.equal(writes.length, 1, "cooldown skip logs only the collection failure; it does not extend cooldown");
+  assert.match(writes[0].sql, /INSERT INTO collection_runs/);
+}
