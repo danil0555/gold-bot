@@ -137,3 +137,60 @@ The initial Collector CI caught a test expectation mismatch (expected 70 feature
 ### Final ML feature prototype validation
 
 The corrected 74-feature implementation (including GOLD-only and 5-minute boundary guards) passed all checks: Mini App prototype validation [#51801625224](https://github.com/danil0555/gold-bot/actions/runs/51801625224) SUCCESS, GOLD Collector validation [#51801625249](https://github.com/danil0555/gold-bot/actions/runs/51801625249) SUCCESS, and static preview [#51801625264](https://github.com/danil0555/gold-bot/actions/runs/51801625264) SUCCESS. The static preview did not publish Pages. Worker deploy and Pages publication remained skipped by their approval gates.
+
+## 2026-12-25 — current GOLD Mini App / Collector inspection
+
+User clarified scope: continue the existing GOLD SCALPER inside `miniapp/gold/` and its existing Cloudflare/D1 backend under `miniapp/gold-collector/`; do not create a separate product/repository. All research components remain inside that existing module.
+
+### Current UI and runtime wiring inspected
+
+- `miniapp/gold/index.html` and `miniapp/gold/gold.js` contain the existing three-tab interface: РЫНОК / ПРОГНОЗЫ / СТАТИСТИКА.
+- The market screen uses the existing public market proxy for the fixed BingX contract `NCCOGOLD2USD-USDT`; it checks contract identity, loads K-lines, quote and depth, and displays a rule-based analysis. Client polling intervals in current code: candles 15s, depth 5s, quote 2s; the server Collector Cron remains one minute.
+- Local five-minute shadow forecasts are stored in browser localStorage and are not the same dataset as server Worker forecasts.
+- Server history is loaded separately from `GET /api/forecasts` with pagination and server-side outcome aggregates. Telegram opt-in is handled through Telegram WebApp initData.
+- UI text correctly states that probabilities are not calibrated and no live trading is active. Paper ledger panel intentionally displays the engine disabled.
+- The Mini App's local shadow analysis is not the same as a fully validated AI forecast model; do not present its local accuracy as server-wide or realized trading performance.
+
+### Latest read-only D1 export inspected
+
+Workflow [#51800835871](https://github.com/danil0555/gold-bot/actions/runs/51800835871) SUCCESS; artifact `gold-d1-readonly-export`, SHA-256 `05d423524dfac87e095c6e276513ab67e54acaae429bf308b3027f361aaafa0a`, exported at `2026-12-25T14:37:34.416Z`. The artifact was downloaded and parsed locally; no D1 writes occurred.
+
+Rows in export:
+- M1 candles: 2,238
+- M5 candles: 478
+- quote snapshots: 1,821
+- capture provenance manifests: 556
+- candle-capture mappings: 278 (139 M1 + 139 M5)
+- quote-capture mappings: 139
+- historical contract-spec snapshots: 139
+- forecasts: 198
+- collection runs: 2,950
+
+Strict provenance readiness for regime history:
+- Only 139 of 2,238 persisted M1 rows had a verifiable candle-to-capture mapping in this snapshot.
+- Those 139 mapped M1 rows form a continuous tail of 139 minutes, from 12:17Z to 14:35Z.
+- The 2,099 unmapped candle rows were deliberately excluded, even though base candle rows existed.
+- Resampling produced only 1 complete H1 candle and 8 complete M15 candles; H1 classifier needs 220 contiguous bars, M15 needs 120. Regime result was correctly `UNCERTAIN`, research-ineligible and trading-ineligible.
+- This is a provenance-coverage limitation, not evidence that the underlying price series has no historical bars. Do not silently use unmapped candles as if their capture lineage were proven.
+- Contract specs history uses `collected_at` (not `captured_at`) in the export schema; historical as-of joins must use the actual field and must not backfill the latest contract metadata into old forecasts.
+
+Forecast outcome snapshot:
+- SIGNAL: 174; OBSERVATION: 24.
+- SIGNAL outcomes: 43 TP_HIT, 51 SL_HIT, 61 AMBIGUOUS, 18 EXPIRED, 1 PENDING.
+- 43/(43+51) = 45.7% among only 94 unambiguous TP/SL barrier classifications. This is not realized win rate or net profitability; OHLC barrier touches do not prove fills and the ratio omits ambiguous/expired cases and execution costs.
+
+### Validation at current branch head
+
+Branch `research/telegram-mini-app`, head `feeaf174e8a7b6ca2cbeaff227d3f832f9652b95`.
+- GOLD shadow collector validation [#51801625249](https://github.com/danil0555/gold-bot/actions/runs/51801625249) SUCCESS. Its logs explicitly show passing tests for collector, provenance, outcomes, ML dataset contract, M1 resampling, regime readiness, ML features, historical replay and replay data quality.
+- Mini App prototype validation [#51801625224](https://github.com/danil0555/gold-bot/actions/runs/51801625224) SUCCESS, including Chromium, mobile WebKit, JS syntax, live read-only market proxy smoke and static/API/security checks.
+- Static preview [#51801625264](https://github.com/danil0555/gold-bot/actions/runs/51801625264) SUCCESS.
+- Worker deployment [#51801625203](https://github.com/danil0555/gold-bot/actions/runs/51801625203] SKIPPED by separate approval gate; Pages publication [#51801625216](https://github.com/danil0555/gold-bot/actions/runs/51801625216) SKIPPED. No deployment.
+
+### Next implementation focus
+
+- Keep improving the existing Mini App and existing Collector, not a separate project.
+- Investigate whether current one-row-per-cycle capture mappings are sufficient for the intended training sample and whether a future additive provenance strategy can safely increase mapping coverage without excessive D1 writes. Do not change D1 schema or Worker until explicitly approved.
+- Keep ML features, regime classification and model training offline/shadow-only until real capture lineage, chronological labels and execution-cost scenarios are adequate.
+- First model baselines: frozen incumbent vs Logistic Regression/Ridge; only then XGBoost/LightGBM and HMM challengers. Keep long-horizon model/metrics separate.
+- Keep real orders disabled and Paper Engine disabled. No FadeHost/main, secrets, Telegram subscription, D1 schema, Worker or Pages changes.
