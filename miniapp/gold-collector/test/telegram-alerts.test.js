@@ -64,10 +64,14 @@ function fakeOutboxDb(rows, claimChanges = 1) {
 }
 test("marks a delivered Telegram outbox item as SENT", async () => {
   const now=1_800_000_000_000;
-  const db=fakeOutboxDb([{outbox_id:"out-1",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0}]);
+  const db=fakeOutboxDb([{outbox_id:"out-1",forecast_id:"gold-1800000000000",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",entry_min:99,entry_max:101,take_profit:104,stop_loss:97}]);
   const result=await deliverTelegramOutbox(db,"test-token",now,20,async(token,chat,message)=>{
-    assert.equal(token,"test-token");assert.equal(chat,"123");assert.equal(message,"GOLD LONG");
-  });
+    assert.equal(token,"test-token");assert.equal(chat,"123");
+    assert.match(message,/GOLD LONG/);assert.match(message,/Bid 100.00/);assert.match(message,/Ask 100.01/);
+  },async forecast => ({
+    ok: true, bid: 100, ask: 100.01, spread: 0.01,
+    quoteAgeMs: 100, validatedAt: Date.now(), expiresAt: forecast.expires_at
+  }));
   assert.deepEqual(result,{attempted:1,sent:1,deferred:false});
   assert.match(db.updates[0].sql,/forecast_expired/);
   assert.match(db.updates[1].sql,/SET status = 'SENDING'/);
@@ -82,8 +86,11 @@ test("marks a delivered Telegram outbox item as SENT", async () => {
 });
 test("retries Telegram rate limits using retry_after", async () => {
   const now=1_800_000_000_000;
-  const db=fakeOutboxDb([{outbox_id:"out-2",telegram_user_id:"123",chat_id:"123",message_text:"GOLD SHORT",attempts:0}]);
-  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{const error=new Error("rate_limited");error.retryAfter=3;throw error;});
+  const db=fakeOutboxDb([{outbox_id:"out-2",forecast_id:"gold-1800000000001",telegram_user_id:"123",chat_id:"123",message_text:"GOLD SHORT",attempts:0,forecast_created_at:1_799_999_000_000,forecast_expires_at:1_800_000_030_000,forecast_side:"SHORT",forecast_status:"SIGNAL",entry_min:99,entry_max:101,take_profit:96,stop_loss:103}]);
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{const error=new Error("rate_limited");error.retryAfter=3;throw error;},async forecast => ({
+    ok: true, bid: 100, ask: 100.01, spread: 0.01,
+    quoteAgeMs: 100, validatedAt: Date.now(), expiresAt: forecast.expires_at
+  }));
   assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
   assert.match(db.updates[1].sql,/SET status = 'SENDING'/);
   assert.equal(db.updates[2].args[0],"RETRY");
@@ -91,10 +98,13 @@ test("retries Telegram rate limits using retry_after", async () => {
 });
 test("marks permanent chat failures DEAD and disables only that subscription", async () => {
   const now=1_800_000_000_000;
-  const db=fakeOutboxDb([{outbox_id:"out-3",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0}]);
+  const db=fakeOutboxDb([{outbox_id:"out-3",forecast_id:"gold-1800000000002",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",entry_min:99,entry_max:101,take_profit:104,stop_loss:97}]);
   const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{
     const error=new Error("telegram_send_failed");error.permanent=true;error.disableSubscription=true;throw error;
-  });
+  },async forecast => ({
+    ok: true, bid: 100, ask: 100.01, spread: 0.01,
+    quoteAgeMs: 100, validatedAt: Date.now(), expiresAt: forecast.expires_at
+  }));
   assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
   assert.match(db.updates[1].sql,/SET status = 'SENDING'/);
   assert.equal(db.updates[2].args[0],"DEAD");
@@ -102,9 +112,12 @@ test("marks permanent chat failures DEAD and disables only that subscription", a
 });
 test("does not send an outbox item claimed by another Worker invocation", async () => {
   const now=1_800_000_000_000;
-  const db=fakeOutboxDb([{outbox_id:"out-4",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0}],0);
+  const db=fakeOutboxDb([{outbox_id:"out-4",forecast_id:"gold-1800000000003",telegram_user_id:"123",chat_id:"123",message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",entry_min:99,entry_max:101,take_profit:104,stop_loss:97}],0);
   let sends=0;
-  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;});
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;},async forecast => ({
+    ok: true, bid: 100, ask: 100.01, spread: 0.01,
+    quoteAgeMs: 100, validatedAt: Date.now(), expiresAt: forecast.expires_at
+  }));
   assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
   assert.equal(sends,0);
   assert.match(db.updates[1].sql,/f.expires_at > \?/);
@@ -126,7 +139,7 @@ test("queues Telegram alerts only for actionable SIGNAL forecasts", async () => 
   assert.match(calls[0].sql,/FROM gold_telegram_subscriptions WHERE enabled = 1/);
   assert.match(calls[0].args[2],/ПРЕДВАРИТЕЛЬНЫЙ СИГНАЛ/);
   assert.match(calls[0].args[2],/НЕ ВХОДИТЬ БЕЗ ПОВТОРНОЙ ПРОВЕРКИ/);
-  assert.match(calls[0].args[2],/Цена и Bid\/Ask не перепроверяются при доставке/);
+  assert.match(calls[0].args[2],/Bid\/Ask перепроверяются непосредственно перед отправкой/);
   const expired=await enqueueForecastAlert(db,{...base,status:"SIGNAL",expiresAt:1800000000000},1800000000000);
   assert.equal(expired,0,"expired forecasts must never enter the Telegram outbox");
   assert.equal(calls.length,1,"expired forecast must not create another outbox row");
