@@ -1,4 +1,5 @@
 -- Append-only, point-in-time GOLD order-book snapshots for execution-cost research.
+-- User authorized applying this isolated research D1 migration on 2026-12-26.
 -- One top-20 snapshot per collector cycle; no historical backfill.
 CREATE TABLE IF NOT EXISTS gold_depth_snapshots (
   snapshot_id TEXT PRIMARY KEY,
