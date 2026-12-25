@@ -40,3 +40,24 @@ No D1 reads or writes were executed by this audit. No migrations, Worker/Cron de
 ## Provenance design proposal
 
 Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0035a93e33852685dbf2b64d981dd4a`. The proposal defines append-only contract-spec history and capture lineage mapping tables, collector changes, replay fixture v2, and validation requirements. This is documentation only; no migration or Worker deployment was performed.
+
+
+## Follow-up — D1 audit #21 and read-only export workflow
+
+- Read-only D1 audit run #21 succeeded: [51733363968](https://github.com/danil0555/gold-bot/actions/runs/51733363968), commit `7e782b66d1d0eac236c8b11407c1b602c92aa0b3`.
+- Verified: D1 reports no migrations to apply; Worker API token active and target Worker visible; deployed collector health reports `scheduled-read-only-forecast`, `paper_engine_enabled=false`, Telegram delivery configured; forecast API reachable; Telegram bot identity matches `@ZolotoAnalitiiikBot`.
+- D1 inventory at audit time: 2,412 collection runs (1,283 successful); 1,700 M1 candles; 370 M5 candles; 1,283 quote snapshots; 90 forecasts (83 SIGNAL). Post-deploy window: 461 runs, 446 successful, 15 failed.
+- Error distribution: 665 legacy `contract_specs_seen` schema failures (latest before the post-deploy window); 103 detailed BingX `100410` K-line rate limits; 53 additional `100410` records; cooldown failures and 11 stale/invalid book-ticker failures. Do not treat this as a strategy-quality or profitability measure.
+- Telegram audit: one enabled subscription; 77 outbox rows, all counted as sent by the audit aggregate. No user identifiers exported.
+- Static preview build run #368 succeeded and uploaded a `github-pages` artifact; its `publish` job was skipped. No Pages publication occurred.
+- Added `miniapp/gold-collector/export-d1-readonly.mjs` and `.github/workflows/gold-collector-d1-export.yml` to create a paginated, SELECT-only research artifact. Telegram subscription/outbox tables are excluded. Export labels last-price candles and latest-only contract metadata as limitations; it does not invent provenance.
+- Initial export run #1 failed because the SELECT-only guard was over-escaped. Corrected the guard in commit `7efdacbfd1dd48e9c807a50d7b13a5e2f9cae49d`. Export run #2 is queued at checkpoint: [51733957219](https://github.com/danil0555/gold-bot/actions/runs/51733957219). Do not treat export as complete until this run succeeds and its artifact is inspected.
+- Collector validation and static build passed on the first exporter commit. Mini App browser validation was still running at checkpoint. Worker deploy and Pages publish jobs were skipped on both commits.
+- No D1 writes, migrations, Worker/Cron deployment, Pages publication, Paper Engine activation, real orders, secret changes, main/FadeHost changes or PR merge.
+
+## Next steps
+
+1. Confirm export run #2 succeeds; inspect artifact row counts and JSON shape, then run offline coverage/gap diagnostics.
+2. Keep the replay explicitly PARTIAL/UNVERIFIED where source/capture provenance or historical contract specs are absent.
+3. Build/validate additive provenance and contract-spec-history changes on the research branch only. Any remote D1 migration or Worker deployment still requires separate explicit approval.
+4. Only after trustworthy chronological data exists, compare incumbent with `gold-m5-volume-challenger-v1` using out-of-sample windows and fee/slippage stress. Do not tune production thresholds or claim profitability from the current sample.
