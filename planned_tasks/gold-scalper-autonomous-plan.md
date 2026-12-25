@@ -1298,7 +1298,14 @@ The historical replay work below supersedes older pending notes in this plan whe
 - [x] Add deterministic read-only regime analyzer `miniapp/gold-collector/research/analyze-replay-regimes.mjs` (commit `714dcfc95b3adb029dc982f9dd621516b0a3d1d9`).
 - [x] Wire analyzer into historical replay workflow (commit `3f4405f15935879d3afa7d84593a0e6a583b8e1a`); CI run #51829413201 was in progress at checkpoint.
 - [x] Local reproduction on artifact #17865001939 matched one-position split counts. Quartile cutoffs are derived from train only; validation/test use frozen cutoffs.
-- [ ] Verify CI run #51829413201 and inspect its new regime-analysis JSON/Markdown artifact.
+- [x] Verify CI run #51829413201 SUCCESS and inspect replay/regime-analysis artifact #17865826041 (SHA-256 `a0e8cb25e586e1efcc40ad88eef08acde47314daf1b3ced2ecf1f93d45a2118f`).
 - [ ] Treat A's both-M15/H1-opposed SHORT bucket (gross +0.1265/+0.1062/+0.2507 bps train/validation/test; test N=74) as a hypothesis only; test on a new untouched time window and then with measured execution costs. Do not change Strategy A.
 - [ ] Continue point-in-time Bid/Ask/depth/funding capture and build executable-price replay before any profitability conclusion.
 - Hard boundary: no production publish, Worker deploy, D1 mutation, Telegram changes, Paper Engine or real orders; no PR merge.
+
+
+## Regime/session CI verification complete — 2026-12-25
+- Workflow #51829413201 SUCCESS on `3f4405f15935879d3afa7d84593a0e6a583b8e1a`; artifact #17865826041 inspected. M1/M5/M15/H1 coverage 10,080/8,640/8,640/4,320, zero reported gaps. Incumbent source fingerprint unchanged.
+- Latest one-position test remains gross-only and non-executable: A +0.1066 bps (N290), F +0.4108 (N18), D +0.0434 (N82); B/E/G/H negative; C no test. None covers illustrative 10 bps fees, much less spread/slippage/funding.
+- A's both-M15/H1-opposed test bucket +0.4308 bps (N66) was negative in validation (-0.2476, N106); reject as unstable, do not invert/filter Strategy A.
+- Next: build stronger point-in-time executable-price/cost replay from captured quote/depth/funding evidence; continue natural collection. No ML training/promotion until sufficient leakage-safe, execution-aware data. No production publish/deploy, D1/Telegram/Paper Engine/real-order changes; no PR merge.
