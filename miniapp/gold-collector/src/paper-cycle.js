@@ -1,4 +1,5 @@
 import { enqueueForecastAlert } from "./telegram-alerts.js";
+import { evaluateForecastOutcome, isTerminalForecastOutcome } from "../forecast-outcomes.mjs";
 // Server-side five-minute GOLD shadow cycle. Public market data only; no exchange orders.
 import {
   getPaperSnapshot,
@@ -224,6 +225,33 @@ async function latestRows(db, interval, limit) {
   return (result?.results ?? []).reverse();
 }
 
+export async function resolvePendingForecastOutcomes(db, now = Date.now()) {
+  const pending = await db.prepare(
+    "SELECT forecast_id, created_at, expires_at, side, status, entry_min, entry_max, take_profit, stop_loss FROM gold_forecasts WHERE outcome_status = 'PENDING' ORDER BY created_at ASC LIMIT 100"
+  ).all();
+  let resolved = 0, stillPending = 0;
+  for (const forecast of pending?.results ?? []) {
+    const candles = await db.prepare(
+      "SELECT open_time, open, high, low, close FROM gold_candles WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '1m' AND open_time >= ? AND open_time < ? AND open_time + 60000 <= ? ORDER BY open_time ASC"
+    ).bind(Number(forecast.created_at), Number(forecast.expires_at), now).all();
+    const outcome = evaluateForecastOutcome(forecast, candles?.results ?? [], now);
+    if (!isTerminalForecastOutcome(outcome.status)) { stillPending++; continue; }
+    let captureId = null;
+    if (Number.isFinite(Number(outcome.candleOpenTime))) {
+      const capture = await db.prepare(
+        "SELECT ccr.capture_id FROM gold_candle_capture_rows ccr JOIN gold_capture_provenance cp ON cp.capture_id = ccr.capture_id WHERE ccr.symbol = 'NCCOGOLD2USD-USDT' AND ccr.interval = '1m' AND ccr.open_time = ? ORDER BY cp.captured_at DESC, ccr.capture_id DESC LIMIT 1"
+      ).bind(outcome.candleOpenTime).first();
+      captureId = capture?.capture_id ?? null;
+    }
+    await db.prepare(
+      "UPDATE gold_forecasts SET outcome_status = ?, outcome_at = ?, outcome_price = ?, outcome_candle_open_time = ?, outcome_reason = ?, outcome_capture_id = ? WHERE forecast_id = ? AND outcome_status = 'PENDING'"
+    ).bind(outcome.status, outcome.outcomeAt ?? now, outcome.outcomePrice ?? null,
+      outcome.candleOpenTime ?? null, outcome.reason ?? null, captureId, forecast.forecast_id).run();
+    resolved++;
+  }
+  return { resolved, stillPending };
+}
+
 export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId = null) {
   if (!db) throw new TypeError("D1 binding is required");
   const [quote, candles, m5, specs] = await Promise.all([
@@ -243,6 +271,7 @@ export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId
        ORDER BY cp.captured_at DESC, h.capture_id DESC LIMIT 1) AS source_contract_capture_id
       FROM contract_specs cs WHERE cs.symbol = 'NCCOGOLD2USD-USDT' LIMIT 1`).first()
   ]);
+  await resolvePendingForecastOutcomes(db, now);
   const slot = findLatestForecastBoundary(candles, now);
   if (!slot) return { ok: true, forecastAction: "NOT_BOUNDARY", alertQueued: 0 };
   const closedM1 = candles.filter(c => Number(c.open_time) + 60_000 <= slot);
