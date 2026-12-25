@@ -843,3 +843,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Separate migration workflow `.github/workflows/gold-collector-d1-migrate-forecast-lineage.yml` requires explicit `confirm_gold_forecast_lineage_migration=true` or commit marker `[apply-approved-gold-forecast-lineage]`. It has not been run. Worker deploy preflight now requires all six columns and FK integrity.
 - Tests added for evaluation timestamp, run propagation, exact capture references and FK behavior. Initial exact-head validation failed only because an expected status-label grep was stale; fixed. Rerun #51787559972 pending at log time.
 - **Do not deploy the new Worker code before migration 0006 is separately approved and verified.** No production changes are authorized by this implementation task. Paper Engine and real orders remain disabled.
+
+
+
+- Forecast lineage code/migration draft at `3702521d5773b861b2bbf502eec7cc129c91a27b` passed exact-head Collector Validation #51787664355. Forecast-only tests verify evaluated_at, evaluation_run_id, exact M1/M5/quote/contract capture IDs and latest-capture selection by receipt timestamp. SQLite FK/migration tests and YAML/gate checks passed. Migration 0006 remains unapplied; Worker deploy #51787664451 and Pages publication #51787664356 skipped. No production changes.
