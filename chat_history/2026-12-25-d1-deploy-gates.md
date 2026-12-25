@@ -184,3 +184,24 @@ User explicitly approved deploying the GOLD Collector Worker after migration 000
 - A new read-only post-deployment audit #51783907832 was queued to inspect provenance capture counts, historical contract snapshots, active cooldowns, and scheduled cycles after deployment. No result claimed yet.
 
 No Pages publication, FadeHost/main changes, real orders, or Paper Engine activation. Deployment changed only the isolated GOLD Collector Worker and its one-minute Cron.
+
+
+## Post-deployment verification — 2026-12-25
+
+Read-only audit #51783907832 SUCCESS: https://github.com/danil0555/gold-bot/actions/runs/51783907832
+
+- Worker health endpoint passed and reported mode scheduled-read-only-forecast, paper_engine_enabled=false, telegram_delivery_configured=true.
+- Forecast API passed and returned the expected symbol/schema (5 rows).
+- Telegram getMe identity still matched @ZolotoAnalitiiikBot.
+- Remote D1 migration list, schema inventory, parent DDL and FK checks passed.
+- First scheduled collection after deployment: 1 run, 1 success, 0 failures.
+- Provenance table shows exactly one capture and one mapped row for each of candlesM1, candlesM5, quotes, and contractSpecs. Each is a separate observed capture; the M1/M5 provenance mapping deliberately stores only the latest closed candle per cycle.
+- Historical contract snapshot table has 1 row.
+- No active endpoint cooldown rows at audit time. This is normal absent a new 100410 response; it does not mean cooldown handling was bypassed.
+- Collector freshness snapshot at audit time: 2,812 collection runs total (1,683 success), 2,100 M1 candles, 450 M5 candles, 1,683 quote snapshots, 170 forecasts (151 SIGNAL).
+- All D1 inspection queries in this audit were SELECT-only and reported changed_db=false / rows_written=0.
+- The previous 15 BingX 100410 failures remain the latest attributed historical failures before this deployment; no new post-deploy failures were observed in the first successful cycle.
+
+Operational conclusion: the new provenance capture path is live and has written the first four dataset manifests/mappings, including historical contract snapshot. Persistent cooldown code is deployed; it has not yet been exercised by a fresh 100410 after this deployment. Keep observing naturally; do not generate synthetic production errors or loosen request cadence. No profitability claim.
+
+The audit itself did not deploy or mutate anything. Worker deployment is complete; Pages publication remains skipped, and FadeHost/main, real orders, and Paper Engine were untouched.
