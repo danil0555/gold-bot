@@ -19,6 +19,16 @@ const events = detectMovementCandidates(candles);
 const audit = auditMovementCoverage(candles, { thresholdBps: 10, horizonMinutes: 5, mergeMinutes: 5 });
 const compression = events.filter(event => event.family === "PRE_BREAKOUT_COMPRESSION");
 const forward = { LONG: [], SHORT: [] };
+const clusters = { LONG: [], SHORT: [] };
+for (const side of ["LONG", "SHORT"]) {
+  const sorted = compression.filter(event => event.side === side).sort((a, b) => a.detectedAt - b.detectedAt);
+  for (const event of sorted) {
+    const sideClusters = clusters[side];
+    const last = sideClusters.at(-1);
+    if (!last || event.detectedAt - last.at(-1).detectedAt > 5 * 60_000) sideClusters.push([event]);
+    else last.push(event);
+  }
+}
 for (const event of compression) {
   const index = candles.findIndex(candle => candle.open_time + 60_000 === event.detectedAt);
   const future = candles.slice(index + 1, index + 6);
@@ -42,6 +52,18 @@ const excursionSummary = values => ({
   medianMfeBps: quantile(values, 0.5),
   p75MfeBps: quantile(values, 0.75)
 });
+const clusterSummary = side => {
+  const firstEvents = clusters[side].map(group => group[0]);
+  const excursions = firstEvents.map(event => {
+    const index = candles.findIndex(candle => candle.open_time + 60_000 === event.detectedAt);
+    const future = candles.slice(index + 1, index + 6);
+    if (index < 0 || future.length !== 5) return null;
+    return side === "LONG"
+      ? (Math.max(...future.map(candle => candle.high)) / event.priceClose - 1) * 10_000
+      : (1 - Math.min(...future.map(candle => candle.low)) / event.priceClose) * 10_000;
+  }).filter(Number.isFinite);
+  return { clusters: clusters[side].length, excursionFromFirstCandidate: excursionSummary(excursions) };
+};
 console.log(JSON.stringify({
   artifact: {
     symbol: artifact.symbol, candlePriceType: artifact.candlePriceType,
@@ -55,7 +77,8 @@ console.log(JSON.stringify({
   compressionCandidates: {
     total: compression.length,
     long: excursionSummary(forward.LONG),
-    short: excursionSummary(forward.SHORT)
+    short: excursionSummary(forward.SHORT),
+    fiveMinuteClusters: { long: clusterSummary("LONG"), short: clusterSummary("SHORT") }
   },
   limitations: [
     "LAST_PRICE OHLC only; not historical Bid/Ask, depth, fills, fees or executable PnL.",
