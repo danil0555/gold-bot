@@ -162,3 +162,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Latest code head before this documentation update: cf8cf12891ee0ee45ebd357a51551dc0150c267f. API validation #51837290408 SUCCESS; static preview build #51837290484 SUCCESS with publish job SKIPPED; Collector validation #51837290499 IN_PROGRESS; Mini App browser #51837290397 IN_PROGRESS. No production Pages publish.
 - Corrected 360d history run #51836199617 remains IN_PROGRESS with no artifact. The run is bounded by a 45m timeout and serially requests 1,440 M1 rows/page with 1.2s pacing; actual coverage is unknown until artifact upload and inspection.
 - No production Worker/DO/D1/Cron/Pages/Telegram/Paper Engine/FadeHost/main/Strategy A or real-order changes. PR #342 stays Draft/unmerged.
+
+
+## CI reconciliation after parser update — 2026-12-25
+- Collector validation #51837290499 completed SUCCESS on exact code head cf8cf12891ee0ee45ebd357a51551dc0150c267f, including the WebSocket normalizer tests and actual GOLD payload fixtures.
+- Mini App read-only API #51837290408 SUCCESS on the same head. Static preview build #51837290484 SUCCESS; publish job SKIPPED. No Pages publish.
+- Mini App browser validation #51837290397 remained IN_PROGRESS at checkpoint; a newer docs-head browser run #51837395854 also started and was IN_PROGRESS.
+- Extended M1 run #51836199617 remains IN_PROGRESS with no artifact. The long scan's result and actual data coverage remain unknown.
