@@ -1159,3 +1159,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Continue using `НЕ ВХОДИТЬ` until exit-side slippage and full net costs are validated.
 
 - Fixed funding timestamp clock-domain edge: tolerate only bounded sub-RTT negative age, reject materially future timestamps; added regression. Collector Validation #51820219433 passed on code head e3317e2ee7aab91e9b55e4fd432a56ad57741490; Mini App browser validation pending.
+
+
+## 2026-12-26 — order-book depth history implementation
+
+- Implemented branch-only D1 migration 0007 (`gold_depth_snapshots`), isolated migration Wrangler config and environment-gated workflow.
+- Collector requests up to 20 levels per side once per successful collection cycle and stores validated arrays, exchange event time, request/response timestamps, SHA-256 hash, run ID, endpoint and collector version.
+- Parser and integration/SQLite tests cover stale/future data, crossed/unsorted books, invalid levels, timestamp order, append-only linkage and foreign keys.
+- Worker deployment guard now requires the new table. No remote migration or Worker deployment has occurred; production Collector still runs its previous schema-compatible version.
+- Next: pass current CI; apply migration 0007; verify schema; deploy Worker; audit health and depth rows; accumulate observations for strictly walk-forward exit-side slippage research.
+- All entry checks remain `НЕ ВХОДИТЬ` until exit-side slippage and round-trip costs are adequately validated.
