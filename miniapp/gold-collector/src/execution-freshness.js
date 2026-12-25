@@ -85,9 +85,15 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
     ]);
     const scheduleRows = Array.isArray(schedulePayload.data) ? schedulePayload.data : [];
     const schedule = scheduleRows.find(row => row?.symbol === SYMBOL);
-    if (!schedule || schedule.marketStatus !== "open") {
+    const currentSession = Array.isArray(schedule?.sessions)
+      ? schedule.sessions.find(session =>
+          Number(session.startTime) <= serverTimeBefore.serverTime &&
+          serverTimeBefore.serverTime < Number(session.endTime))
+      : null;
+    if (!schedule || schedule.marketStatus !== "open" || currentSession?.type !== "REGULAR") {
       return resultFailure("GOLD_MARKET_NOT_OPEN", false, {
-        marketStatus: schedule?.marketStatus ?? null
+        marketStatus: schedule?.marketStatus ?? null,
+        sessionType: currentSession?.type ?? null
       });
     }
     const offsetMs = serverTimeBefore.serverTime - serverTimeBefore.localMidpoint;
@@ -165,6 +171,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       validatedAt,
       expiresAt: forecast.expiresAt,
       marketStatus: schedule.marketStatus,
+      sessionType: currentSession.type,
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
   } catch (error) {
