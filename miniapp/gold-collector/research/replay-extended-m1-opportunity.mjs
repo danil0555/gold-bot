@@ -129,12 +129,16 @@ function analyzeCompression(segments, eventGroups) {
   const result = {};
   for (const side of ["LONG", "SHORT"]) {
     const raw = [];
-    const clusters = [];
+    const clusterFirstMfe = [];
+    let detectedCandidates = 0;
+    let clusterCount = 0;
     for (let s = 0; s < segments.length; s++) {
       const candles = segments[s];
       const indexByTime = new Map(candles.map((c, i) => [c.open_time, i]));
       const events = eventGroups[s].filter(e => e.family === "PRE_BREAKOUT_COMPRESSION" && e.side === side)
         .sort((a, b) => a.detectedAt - b.detectedAt);
+      detectedCandidates += events.length;
+      const segmentItems = [];
       for (const event of events) {
         const index = indexByTime.get(event.barOpenTime);
         if (index == null || index + HORIZON >= candles.length) continue;
@@ -142,20 +146,28 @@ function analyzeCompression(segments, eventGroups) {
         const mfe = side === "LONG"
           ? (Math.max(...future.map(c => c.high)) / event.priceClose - 1) * 10_000
           : (1 - Math.min(...future.map(c => c.low)) / event.priceClose) * 10_000;
-        raw.push({ event, mfe });
+        const item = { event, mfe };
+        raw.push(item);
+        segmentItems.push(item);
       }
-      for (const item of raw.filter(x => segments[s].some(c => c.open_time === x.event.barOpenTime))) {
-        const last = clusters.at(-1);
-        if (!last || item.event.detectedAt - last.at(-1).event.detectedAt > HORIZON * MINUTE) clusters.push([item]);
-        else last.push(item);
+      // Never cluster across a data gap: each continuous segment starts a fresh grouping.
+      let currentCluster = [];
+      for (const item of segmentItems) {
+        const previous = currentCluster.at(-1);
+        if (!previous || item.event.detectedAt - previous.event.detectedAt > HORIZON * MINUTE) {
+          if (currentCluster.length) clusterFirstMfe.push(currentCluster[0].mfe);
+          currentCluster = [item];
+          clusterCount++;
+        } else currentCluster.push(item);
       }
+      if (currentCluster.length) clusterFirstMfe.push(currentCluster[0].mfe);
     }
-    const first = clusters.map(group => group[0].mfe);
     result[side] = {
-      rawCandidates: raw.length,
+      detectedCandidates,
+      candidatesWithCompleteForwardWindow: raw.length,
       rawForwardExcursion: excursionSummary(raw.map(x => x.mfe)),
-      fiveMinuteClusters: clusters.length,
-      clusterFirstForwardExcursion: excursionSummary(first)
+      fiveMinuteClusters: clusterCount,
+      clusterFirstForwardExcursion: excursionSummary(clusterFirstMfe)
     };
   }
   return result;
@@ -177,7 +189,7 @@ export function replayExtendedHistory(artifact) {
     observedBars += candles.length;
     const events = detectMovementCandidates(candles);
     eventGroups.push(events);
-    allEvents.push(...events);
+    for (const event of events) allEvents.push(event);
     const unique = new Set(events.map(e => e.detectedAt + ":" + e.side));
     uniqueTimeSide += unique.size;
     for (const event of events) {
