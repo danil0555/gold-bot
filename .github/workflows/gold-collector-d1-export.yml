@@ -43,11 +43,18 @@ jobs:
             console.log("Export structure verified; Telegram identity/subscription tables excluded.");
           '
 
+      - name: Derive H1/M15 candles and audit regime history readiness (offline)
+        run: |
+          set -euo pipefail
+          node miniapp/gold-collector/market-regime-readiness.mjs \
+            < artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json \
+            > artifacts/gold-d1-readonly-export/gold-market-regime-readiness.json
+          node -e 'const x=require("./artifacts/gold-d1-readonly-export/gold-market-regime-readiness.json"); console.log(JSON.stringify({mode:x.mode,sourceM1Rows:x.sourceM1Rows,h1Tail:x.resampled.h1.contiguousTail,m15Tail:x.resampled.m15.contiguousTail,regime:x.regime.label,eligible:x.regime.eligibleForResearch},null,2));'
       - name: Upload immutable read-only export artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gold-d1-readonly-export
-          path: artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json
+          path: |\n            artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json\n            artifacts/gold-d1-readonly-export/gold-market-regime-readiness.json
           if-no-files-found: error
           retention-days: 7
 
