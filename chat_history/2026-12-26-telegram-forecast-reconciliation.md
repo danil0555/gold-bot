@@ -128,3 +128,12 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Static preview #51792586737 (run 631) SUCCESS, publish step SKIPPED. It built the cache-busted UI; no Pages publication occurred.
 - Latest validation #51792762047 (run 1936) is in progress at this checkpoint. The prior #51792586822 failure was due to fixture expected totals, now corrected in commit dfb1f17e90b3b8ede9111ca2f03d17bb7200ace1.
 - Worker deployment #51792762114 SKIPPED by approval guard. No Worker, D1, Telegram subscription, Paper Engine, real-order, FadeHost/main or Pages production changes.
+
+
+### Final validation — local directional statistics
+
+- Mini App prototype validation #51793023132 (run 1938) completed SUCCESS: Chromium and mobile WebKit browser smoke tests, JavaScript syntax, live read-only market proxy smoke, static assets/API/security checks all passed.
+- Static Preview #51793023162 (run 637) completed SUCCESS: live GOLD contract and fresh M1 data verified; static artifact assembled and uploaded. The publish job was SKIPPED by the production approval guard.
+- Worker deployment #51793023185 (run 1325) was SKIPPED by its separate approval guard. No Worker deployment, D1 mutation/migration, Telegram subscription change, Pages production publication, Paper Engine activation, real order, FadeHost/main edit, secret change or PR merge.
+- The local statistics panel retains the forecast list and shows total/closed, overall/LONG/SHORT Hit Rate, correct/incorrect/flat, TP/SL/horizon counts, neutral, pending and data-gap counts. Hit Rate excludes flat, pending, neutral and data-gap records. Same-candle TP+SL uses conservative SL-first classification; OHLC does not reveal intraminute barrier order, so this is a conservative proxy, not a fill reconstruction.
+- Current branch head at this checkpoint: 4f3cca726e4bfcf390ccfde61ad2c4bd9a512656. Production Pages remains unchanged and needs explicit approval for this exact statistics build.
