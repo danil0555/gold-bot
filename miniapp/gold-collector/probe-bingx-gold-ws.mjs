@@ -335,6 +335,22 @@ async function readOnlyRestCrossCheck() {
       }
     }
   } catch (error) { result.serverTimeError = String(error).slice(0, 200); }
+
+  try {
+    result.ticker = await fetchPublic("/openApi/swap/v2/quote/ticker" + query);
+    const raw = result.ticker.data;
+    const item = Array.isArray(raw) ? raw.find(x => x.symbol === SYMBOL) : raw;
+    if (item) {
+      const volume = Number(item.volume), quoteVolume = Number(item.quoteVolume);
+      const lastPrice = Number(item.lastPrice);
+      result.tickerSummary = {
+        symbol: item.symbol, lastPrice,
+        volume, quoteVolume,
+        impliedQuotePerBaseUnit: Number.isFinite(volume * lastPrice) && volume > 0
+          ? quoteVolume / (volume * lastPrice) : null
+      };
+    } else { result.tickerSummary = null; }
+  } catch (error) { result.tickerError = String(error).slice(0, 200); }
   return result;
 }
 
