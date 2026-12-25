@@ -69,7 +69,6 @@ for (const [interval, days] of Object.entries(TARGET_DAYS)) {
     pageSummaries.push({ page: pages, rawRows: raw.length, validClosedRows: valid.length, oldestOpenTime: pageOldest, newestOpenTime: pageNewest });
     for (const row of valid) byTime.set(row.openTime, row);
     if (pageNewest + step >= startedAt - step) { stoppedReason = "LATEST_CLOSED_CANDLE_REACHED"; break; }
-    if (raw.length < 2) { stoppedReason = "HISTORY_EXHAUSTED_OR_SHORT_PAGE"; break; }
     const next = pageEnd + 1;
     if (next <= cursor || next <= pageNewest) throw new Error(interval + " startTime cursor failed to advance.");
     cursor = next;
