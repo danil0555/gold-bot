@@ -313,3 +313,8 @@ This is the first manual revalidation MVP, not yet a full net-edge calculator: u
 - The UI displays gross R/R at VWAP as informational only and explicitly notes that it excludes fees and exit execution costs. This remains a hard `НЕ ВХОДИТЬ` state until complete net-cost coverage exists.
 - Added regression coverage where top-of-book remains inside the entry band but consuming deeper asks pushes VWAP outside the band; the check must reject it.
 - Collector Validation for test commit `d48058471f934e68357bb0fdca747112250f36f8` and Mini App Validation for UI commit `e3e2c256c575bb98ffa672a18ab6979d0e64b77c` were running at the checkpoint.
+
+
+### Final backend validation checkpoint
+
+Collector Validation #51819390036 completed SUCCESS on commit `d48058471f934e68357bb0fdca747112250f36f8`. This includes the funding gate, worker integration fixture, VWAP entry-band check and its regression test. Mini App Validation #51819399597 was still installing browser dependencies at the latest status check; no UI validation success is claimed yet.
