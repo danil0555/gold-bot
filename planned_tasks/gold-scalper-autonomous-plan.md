@@ -704,3 +704,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Audit #51765025900 confirms live DDL parent PKs match migration 0005 references (`collection_runs.run_id`, composite `gold_candles`, composite `gold_quotes`); remote existing FK check returns no violations. `contract_specs` contains expected source columns.
 - Migration 0005 remains pending and unexecuted. No D1 writes/deployment. Read-only inspection rows_written=0.
 - Current sample since deployment: 691/706 successful cycles, 15 errors. Next diagnostic isolates those 15 errors by error string before any rollout decision.
+
+
+### Post-deployment collector failures classified (2026-12-25)
+- Read-only audit #51765210017 isolated the 15/708 post-deploy failures: all 15 are BingX `100410` rate limits; none are the old missing `contract_specs_seen` schema issue. Success rate 97.88%.
+- Keep current cooldown/backoff and do not increase API request pressure or relax forecast quality gates. Treat failed cycles as missing data.
+- No D1 writes, migration, or deployment. Migration 0005 still awaits explicit rollout authorization.
