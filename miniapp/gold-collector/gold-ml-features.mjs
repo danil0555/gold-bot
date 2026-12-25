@@ -5,6 +5,7 @@ import { GOLD_ML_DATASET_SCHEMA, validateGoldFeatureSnapshot } from "./ml-datase
 
 const MODEL_FEATURE_VERSION = "gold-ml-features-v1";
 const MINUTE = 60_000;
+const GOLD_SYMBOL = "NCCOGOLD2USD-USDT";
 const finite = value => typeof value === "number" && Number.isFinite(value);
 const nonBlank = value => typeof value === "string" && value.trim().length > 0;
 const median = values => {
@@ -147,6 +148,8 @@ export function buildGoldMlFeatureSnapshot(input) {
   const decisionAt=Number(input?.decisionAt),evaluatedAt=Number(input?.evaluatedAt);
   if(!nonBlank(input?.symbol)||!finite(decisionAt)||!finite(evaluatedAt)||decisionAt<=0||evaluatedAt<decisionAt)
     return {eligible:false,reason:"INVALID_SYMBOL_OR_DECISION_TIME"};
+  if(input.symbol!==GOLD_SYMBOL)return {eligible:false,reason:"SYMBOL_MISMATCH"};
+  if(decisionAt%(5*MINUTE)!==0)return {eligible:false,reason:"DECISION_BOUNDARY_NOT_5M_ALIGNED"};
   if(!nonBlank(input?.costModelVersion))return {eligible:false,reason:"COST_MODEL_VERSION_MISSING"};
   const specs=[
     ["m1",MINUTE,50],["m5",5*MINUTE,50],["m15",15*MINUTE,50],["h1",60*MINUTE,60]
