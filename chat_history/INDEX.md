@@ -447,3 +447,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-25 — GOLD provenance audit #51786083952:** SUCCESS, read-only. Since Worker v `ae7b64b3-9486-40f3-8d3a-694ea3910149`: 879 cycles (864 success / 15 BingX 100410 errors); latest 19/19 success. 19 captures per dataset and 19 historical contract snapshots; cooldown activation/skip records now visible, none currently active; FK check clean. Audit SQL reported zero writes. Full details and caveats: [replay readiness audit](2026-12-25-replay-readiness-audit.md). Next: quantify continuous M1/M5 and quote coverage before any bounded technical replay.
+
+
+
+- **2026-12-25 — D1 export coverage analysis #51786572500:** export artifact verified (SHA-256 recorded in replay audit). Latest 24h M1/M5 continuous; latest 6h quote gaps within 90s, but all 174 forecast quote references are ~47.2s after decision time. Only 4/174 forecasts have as-of contract-spec history and explicit M1/quote lineage (5/174 M5 lineage). Not enough for defensible replay; continue passive accumulation. Full counts, gap statistics and caveats: [replay readiness audit](2026-12-25-replay-readiness-audit.md).
