@@ -147,3 +147,11 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Added the new module/test and probe syntax check to Collector CI in commit 85aaef678b3dde11e2ebbef64a35bace176624b5. Exact-head PR checks: Collector #51837018928 queued/in progress; API #51837018814 queued; browser #51837018857 in progress; static preview #51837018844 pending. No result claimed yet.
 - New raw-sample WebSocket probe #51836838850 is still in progress at checkpoint; artifact not yet available. The first 91.58s probe proves data-bearing frames but its earlier validPayloads label was not a full schema-validation result; use dataPayloads wording until raw sample parser validation completes.
 - Extended M1 run #51836199617 remains in progress; still no artifact. No 360d coverage claim.
+
+
+## Second GOLD WebSocket probe and actual-frame parser validation — 2026-12-25
+- Rerun #51836838850 completed SUCCESS; artifact #17868841242 (SHA-256 d95e51af3464e13d758dc66c96c4ca4dbf8f75ad98bb924839c7ccf0e9bf4717). Exact symbol, 91.637s, no socket error, clean close 1000. Data-bearing messages: trade 238, kline 221, bookTicker 159, depth20 180. Counts are frames with non-null data, not a 100% channel-quality SLA.
+- Artifact now contains bounded raw JSON samples. All 20 captured raw samples (five/channel) were run through the committed normalizer logic locally and all passed, producing 26 normalized events because some trade frames contain multiple trade rows. Tests now include exact observed payload fixtures for all four channels, not only synthetic examples.
+- Important observed payload detail: trade frames contain string trade IDs and can batch multiple trades; kline T is the minute candle's open timestamp; bookTicker contains both E and T timestamp fields plus update ID u; depth20 is a full limited-depth snapshot with top-level ts and 20 bid/ask levels in this sample.
+- Parser/fixture test changes are in commit 74375ac357c624c127a940554a5d987b282280fa. Exact-head CI checks have started: Collector validation #51837141392 in progress; other exact-head API/browser/preview jobs queued or in progress. No CI success claimed yet.
+- Corrected 360d history run #51836199617 remains in progress with no artifact. No history coverage conclusion.
