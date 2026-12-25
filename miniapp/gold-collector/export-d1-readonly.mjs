@@ -47,7 +47,7 @@ async function exportPaged(name, select, orderBy) {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  return { name, rowCount: rows.length, rows };
+  return { name, available: true, rowCount: rows.length, rows };
 }
 
 const datasets = [
@@ -59,9 +59,31 @@ const datasets = [
   ["contract_specs_latest", "SELECT symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at FROM contract_specs", "symbol ASC"]
 ];
 
+const optionalDatasets = [
+  ["capture_provenance", "gold_capture_provenance", "SELECT capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at FROM gold_capture_provenance", "captured_at ASC, capture_id ASC"],
+  ["candle_capture_rows", "gold_candle_capture_rows", "SELECT capture_id, symbol, interval, open_time FROM gold_candle_capture_rows", "symbol ASC, interval ASC, open_time ASC, capture_id ASC"],
+  ["quote_capture_rows", "gold_quote_capture_rows", "SELECT capture_id, symbol, observed_at FROM gold_quote_capture_rows", "symbol ASC, observed_at ASC, capture_id ASC"],
+  ["contract_specs_history", "gold_contract_specs_history", "SELECT capture_id, symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM gold_contract_specs_history", "symbol ASC, collected_at ASC, capture_id ASC"]
+];
+
+async function tableExists(name) {
+  const rows = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '" + name.replace(/'/g, "''") + "'");
+  return rows.length === 1;
+}
+
 await mkdir(outputDir, { recursive: true });
 const exported = [];
 for (const [name, select, orderBy] of datasets) {
+  const result = await exportPaged(name, select, orderBy);
+  exported.push(result);
+  process.stdout.write(`Exported ${name}: ${result.rowCount} rows\\n`);
+}
+for (const [name, table, select, orderBy] of optionalDatasets) {
+  if (!await tableExists(table)) {
+    exported.push({ name, available: false, rowCount: 0, rows: [] });
+    process.stdout.write(`Skipped ${name}: schema migration not applied\\n`);
+    continue;
+  }
   const result = await exportPaged(name, select, orderBy);
   exported.push(result);
   process.stdout.write(`Exported ${name}: ${result.rowCount} rows\\n`);
@@ -74,8 +96,8 @@ const bundle = {
   databaseId,
   symbolScope: "NCCOGOLD2USD-USDT",
   priceBasis: "gold_candles are LAST_PRICE K-lines; no mark-price candles are included",
-  provenance: "Historical row-level capture provenance is absent in this schema; do not infer it.",
-  contractSpecs: "Only the latest-value contract_specs table is exported; it is not historical metadata.",
+  provenance: "Capture-lineage datasets are included when their additive schema exists; unavailable datasets are explicitly marked unavailable and never inferred.",
+  contractSpecs: "contract_specs_latest is the compatibility snapshot; contract_specs_history is the historical source when the additive schema exists. Never treat latest metadata as historical.");
   exclusions: ["gold_telegram_subscriptions", "gold_telegram_outbox"],
   datasets: Object.fromEntries(exported.map(x => [x.name, { rowCount: x.rowCount, rows: x.rows }]))
 };
