@@ -6,6 +6,9 @@ const SCHEDULE_URL = "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSc
 const SERVER_TIME_URL = "https://open-api.bingx.com/openApi/swap/v2/server/time";
 const BOOK_TICKER_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + SYMBOL;
 const DEPTH_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/depth?symbol=" + SYMBOL + "&limit=20";
+const PREMIUM_INDEX_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex?symbol=" + SYMBOL;
+const MAX_FUNDING_DATA_AGE_MS = 60_000;
+const FUNDING_HOLD_BUFFER_MS = 5 * 60_000;
 const MAX_QUOTE_AGE_MS = 2_000;
 const MAX_DEPTH_AGE_MS = 2_000;
 const MAX_SNAPSHOT_SKEW_MS = 1_500;
@@ -31,6 +34,10 @@ async function readJson(fetcher, url) {
 
 function resultFailure(reason, retryable = false, details = {}) {
   return { ok: false, state: "NO_ENTRY", reason, retryable, ...details };
+}
+
+function validatedHorizonEnd(forecastExpiry, bufferMs) {
+  return forecastExpiry + bufferMs;
 }
 
 /**
@@ -110,6 +117,33 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       return resultFailure("EXCHANGE_CLOCK_UNTRUSTED", true);
     }
 
+    // Funding data is informational for this check. BingX documents lastFundingRate
+    // as the latest updated rate, not a guaranteed estimate of the next settlement.
+    const fundingPayload = await readJson(fetcher, PREMIUM_INDEX_URL);
+    const fundingReceivedAt = Date.now();
+    const funding = fundingPayload?.data;
+    const fundingUpdateTime = Number(funding?.updateTime);
+    const fundingRate = Number(funding?.lastFundingRate);
+    const nextFundingTime = Number(funding?.nextFundingTime);
+    const fundingIntervalHours = Number(funding?.fundingIntervalHours);
+    const markPrice = Number(funding?.markPrice);
+    if (funding?.symbol !== SYMBOL ||
+        ![fundingUpdateTime, fundingRate, nextFundingTime, fundingIntervalHours, markPrice].every(Number.isFinite) ||
+        fundingUpdateTime <= 0 || fundingRate < -1 || fundingRate > 1 ||
+        nextFundingTime <= 0 || ![1, 2, 4, 8].includes(fundingIntervalHours) || markPrice <= 0) {
+      return resultFailure("FUNDING_DATA_INVALID", true);
+    }
+    const fundingAgeMs = fundingReceivedAt - (fundingUpdateTime - offsetMs);
+    if (fundingAgeMs < 0 || fundingAgeMs > MAX_FUNDING_DATA_AGE_MS) {
+      return resultFailure("FUNDING_DATA_STALE", true, { fundingAgeMs });
+    }
+    const plannedHorizonMs = Math.max(0, forecast.expiresAt - forecast.createdAt);
+    const fundingCoverageUntil = validatedHorizonEnd(forecast.expiresAt, FUNDING_HOLD_BUFFER_MS);
+    const fundingSettlementWithinWindow = nextFundingTime - offsetMs <= fundingCoverageUntil;
+    const fundingStatus = fundingSettlementWithinWindow
+      ? "SETTLEMENT_MAY_OCCUR_BEFORE_HORIZON_END"
+      : "NO_SETTLEMENT_WITHIN_SIGNAL_HORIZON_PLUS_BUFFER";
+
     // Read depth first, then the executable top-of-book last. This keeps the
     // LONG Ask / SHORT Bid snapshot as fresh as possible when the response arrives.
     const depthPayload = await readJson(fetcher, DEPTH_URL);
@@ -181,6 +215,20 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       expiresAt: forecast.expiresAt,
       marketStatus: schedule.marketStatus,
       sessionType: currentSession.type,
+      funding: {
+        markPrice,
+        latestFundingRate: fundingRate,
+        nextFundingTime: nextFundingTime - offsetMs,
+        fundingIntervalHours,
+        updateAgeMs: fundingAgeMs,
+        fundingStatus,
+        rateIsNotGuaranteedForNextSettlement: true,
+        sidePaymentDirection: fundingRate > 0
+          ? (forecast.side === "LONG" ? "LONG_PAYS_SHORT" : "SHORT_RECEIVES_FROM_LONG")
+          : fundingRate < 0
+            ? (forecast.side === "SHORT" ? "SHORT_PAYS_LONG" : "LONG_RECEIVES_FROM_SHORT")
+            : "ZERO_LATEST_RATE"
+      },
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
     if (notionalUsdt !== null) {
@@ -213,12 +261,16 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
         entrySlippagePerUnit: depthExecution.slippagePerUnit,
         worstVisibleEntryPrice: depthExecution.worstFillPrice,
         publicTakerFeeRate: specs.taker_fee_rate == null ? null : Number(specs.taker_fee_rate),
+        fundingCoverage: fundingStatus,
+        fundingCostPerUnit: null,
         costCoverage: "INCOMPLETE_EXIT_SLIPPAGE_AND_FUNDING",
         decision: "NO_ENTRY"
       };
       result.ok = false;
       result.state = "NO_ENTRY";
-      result.reason = "NET_COSTS_NOT_FULLY_COVERED";
+      result.reason = fundingSettlementWithinWindow
+        ? "FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW"
+        : "NET_COSTS_NOT_FULLY_COVERED";
     }
     return result;
   } catch (error) {
