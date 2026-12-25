@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateManualEntry, validateManualEntryNetEdge } from "./manual-entry-freshness.mjs";
+import { validateManualEntry, validateManualEntryNetEdge, estimateDepthExecution } from "./manual-entry-freshness.mjs";
 
 const now = 1_000_000;
 const base = {
@@ -59,5 +59,38 @@ assert.equal(validateManualEntryNetEdge(valid, base, {
 }, now, { minNetRewardRiskRatio: 0.1 }).reason, "NET_REWARD_NON_POSITIVE");
 assert.equal(validateManualEntryNetEdge(valid, base, costs, now, {}).reason,
   "INVALID_NET_EDGE_INPUT");
+
+
+
+const depthNow = now + 500;
+const longDepth = estimateDepthExecution({
+  receivedAt: depthNow - 100,
+  asks: [[100, 2], [101, 3]],
+  bids: [[99, 2], [98, 3]]
+}, "LONG", 3, depthNow);
+assert.equal(longDepth.ok, true);
+assert.equal(longDepth.bestPrice, 100);
+assert.equal(longDepth.worstFillPrice, 101);
+assert.ok(Math.abs(longDepth.averagePrice - (301 / 3)) < 1e-10);
+assert.ok(Math.abs(longDepth.slippagePerUnit - (1 / 3)) < 1e-10);
+
+const shortDepth = estimateDepthExecution({
+  receivedAt: depthNow - 100,
+  asks: [[101, 2], [102, 3]],
+  bids: [[100, 2], [99, 3]]
+}, "SHORT", 3, depthNow);
+assert.equal(shortDepth.ok, true);
+assert.ok(Math.abs(shortDepth.averagePrice - (299 / 3)) < 1e-10);
+assert.ok(Math.abs(shortDepth.slippagePerUnit - (1 / 3)) < 1e-10);
+
+assert.equal(estimateDepthExecution({
+  receivedAt: depthNow - 100, asks: [[100, 1]], bids: [[99, 1]]
+}, "LONG", 2, depthNow).reason, "INSUFFICIENT_BOOK_DEPTH");
+assert.equal(estimateDepthExecution({
+  receivedAt: depthNow - 2_500, asks: [[100, 3]], bids: [[99, 3]]
+}, "LONG", 1, depthNow).reason, "DEPTH_STALE");
+assert.equal(estimateDepthExecution({
+  receivedAt: depthNow - 100, asks: [[101, 1], [100, 2]], bids: [[99, 3]]
+}, "LONG", 1, depthNow).reason, "DEPTH_UNSORTED");
 
 console.log("Manual-entry freshness tests passed.");
