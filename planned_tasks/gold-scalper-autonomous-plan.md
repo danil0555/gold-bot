@@ -1517,3 +1517,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Collector #51837290499 SUCCESS on code head cf8cf12891ee0ee45ebd357a51551dc0150c267f; this includes normalizer syntax and tests with captured GOLD raw-frame fixtures.
 - Read-only API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped. Browser #51837290397 still in progress; docs-head browser #51837395854 also in progress.
 - Extended history #51836199617 still in progress; inspect artifact when available.
+
+
+## 2026-12-25 — Trade-flow discovery features (research only)
+- Added a pure rolling-window trade-flow calculator: buy/sell aggressor volume, signed delta, normalized imbalance, VWAP, short-horizon price change, counts, duplicates and out-of-order diagnostics.
+- BingX m=true means buyer is maker, therefore seller is aggressor; m=false means buyer aggressor. No thresholds, model, alerts or entry logic were added.
+- Synthetic tests pass locally. Collector CI includes the feature tests (commit 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65); exact-head Collector #51837555066 and browser #51837555070 queued.
+- Next: use a longer verified stream capture to test whether order-flow features precede large moves, with chronological holdout and false-watch/coverage metrics. Until then this is not a signal.
