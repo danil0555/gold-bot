@@ -13,14 +13,14 @@ const CHANNELS = [
   SYMBOL + "@trade", SYMBOL + "@kline_1m",
   SYMBOL + "@bookTicker", SYMBOL + "@depth20@500ms"
 ];
-const MAX_TRADES = 50_000, MAX_BOOK = 6_000, MAX_DEPTH = 1_200;
+const MAX_TRADES = 50_000, MAX_BOOK = 6_000, MAX_DEPTH = 1_200, MAX_KLINE_REJECTIONS = 50;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const stats = Object.fromEntries(CHANNELS.map(channel => [channel, {
   messages: 0, acknowledgements: 0, dataFrames: 0, invalidFrames: 0,
   invalidReasons: {}, firstReceiveAt: null, lastReceiveAt: null, intervalsMs: []
 }]));
 const dedupe = new TradeDeduplicator(100_000);
-const trades = [], bookSnapshots = [], depthSnapshots = [], closedKlines = [];
+const trades = [], bookSnapshots = [], depthSnapshots = [], closedKlines = [], rejectedKlineDiagnostics = [];
 const klineTracker = new KlineCloseTracker(60_000);
 let tradeDuplicates = 0, tradeOutOfOrderArrivalCount = 0, previousTradeEventTime = null;
 let klineGapIntervals = 0, klineRejectedUpdates = 0;
@@ -100,7 +100,26 @@ const done = new Promise((resolve, reject) => {
         trades.push({ ...item, receiveIndex: tradeReceiveIndex++ });
       } else if (item.type === "kline_update") {
         const result = klineTracker.observe(item);
-        if (!result.accepted) { klineRejectedUpdates++; invalid(channel, result.reason); }
+        if (!result.accepted) {
+          klineRejectedUpdates++;
+          invalid(channel, result.reason);
+          if (rejectedKlineDiagnostics.length < MAX_KLINE_REJECTIONS) {
+            const previous = klineTracker.current;
+            rejectedKlineDiagnostics.push({
+              reason: result.reason,
+              receivedAt: item.receivedAt,
+              previous: previous ? {
+                openTime: previous.openTime, open: previous.open, high: previous.high,
+                low: previous.low, close: previous.close, volume: previous.volume
+              } : null,
+              incoming: {
+                openTime: item.openTime, open: item.open, high: item.high,
+                low: item.low, close: item.close, volume: item.volume,
+                isFinal: item.isFinal
+              }
+            });
+          }
+        }
         else {
           klineGapIntervals += result.gapIntervals ?? 0;
           if (result.finalized) closedKlines.push(result.finalized);
@@ -164,7 +183,7 @@ const summary = {
     outOfOrderTradeArrivals: tradeOutOfOrderArrivalCount,
     bookTickerSnapshots: bookSnapshots.length, sampledDepthSnapshots: depthSnapshots.length,
     finalizedM1Candles: closedKlines.length,
-    klineGapIntervals, klineRejectedUpdates
+    klineGapIntervals, klineRejectedUpdates, klineRejectionDiagnostics: rejectedKlineDiagnostics.length
   },
   flowAnalysis: {
     rawTrades: flow.rawTrades, uniqueTrades: flow.uniqueTrades,
@@ -187,6 +206,6 @@ await mkdir("artifacts/gold-gold-ws-flow-probe", { recursive: true });
 await writeFile("artifacts/gold-gold-ws-flow-probe/summary.json", JSON.stringify(summary, null, 2) + "\n");
 await writeFile("artifacts/gold-gold-ws-flow-probe/market-tape.json", JSON.stringify({
   generatedAt, symbol: SYMBOL, trades, bookSnapshots, depthSnapshots, closedKlines,
-  flowSamples: flow.samples
+  rejectedKlineDiagnostics, flowSamples: flow.samples
 }) + "\n");
 process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
