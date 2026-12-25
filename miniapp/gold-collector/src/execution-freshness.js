@@ -53,6 +53,10 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
   if (!Number.isFinite(forecast.expiresAt) || forecast.expiresAt <= now) {
     return resultFailure("FORECAST_EXPIRED");
   }
+  if (notionalUsdt !== null &&
+      (!Number.isFinite(notionalUsdt) || notionalUsdt < 2 || notionalUsdt > 5_000)) {
+    return resultFailure("INVALID_POSITION_NOTIONAL");
+  }
 
   let specs;
   try {
@@ -65,7 +69,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
   const specsAge = now - Number(specs?.collected_at);
   const precision = Number(specs?.price_precision);
   if (!Number.isFinite(specsAge) || specsAge < 0 || specsAge > 24 * 60 * 60 * 1000 ||
-      !Number.isInteger(precision) || precision < 0 || precision > 12) {
+      specs?.price_precision == null || !Number.isInteger(precision) || precision < 0 || precision > 12) {
     return resultFailure("CONTRACT_SPECS_STALE");
   }
 
@@ -177,8 +181,17 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
     if (notionalUsdt !== null) {
-      if (!Number.isFinite(notionalUsdt) || notionalUsdt < 2 || notionalUsdt > 5_000) {
-        return resultFailure("INVALID_POSITION_NOTIONAL");
+      const requiredSpecFields = [
+        specs?.contract_size, specs?.quantity_precision,
+        specs?.min_quantity, specs?.min_notional_usdt
+      ];
+      if (requiredSpecFields.some(value => value === null || value === undefined || value === "")) {
+        return resultFailure("CONTRACT_SPECS_INCOMPLETE");
+      }
+      const rawTakerFee = specs?.taker_fee_rate;
+      if (rawTakerFee != null &&
+          (!Number.isFinite(Number(rawTakerFee)) || Number(rawTakerFee) < 0 || Number(rawTakerFee) > 1)) {
+        return resultFailure("CONTRACT_SPECS_INCOMPLETE");
       }
       const sizing = calculateManualOrderSizing(
         notionalUsdt, check.executableEntry, Number(specs.contract_size),
@@ -196,7 +209,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
         estimatedEntryVwap: depthExecution.averagePrice,
         entrySlippagePerUnit: depthExecution.slippagePerUnit,
         worstVisibleEntryPrice: depthExecution.worstFillPrice,
-        publicTakerFeeRate: Number.isFinite(Number(specs.taker_fee_rate)) ? Number(specs.taker_fee_rate) : null,
+        publicTakerFeeRate: specs.taker_fee_rate == null ? null : Number(specs.taker_fee_rate),
         costCoverage: "INCOMPLETE_EXIT_SLIPPAGE_AND_FUNDING",
         decision: "NO_ENTRY"
       };
