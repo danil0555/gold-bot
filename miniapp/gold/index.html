@@ -100,8 +100,9 @@
   </section>
   <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>СЕРВЕРНЫЕ GOLD-ПРОГНОЗЫ</small><span id="server-forecast-status" class="tag warn">ОЖИДАНИЕ СЕРВЕРА</span></div>
-    <div class="forecast-history" id="server-forecast-history"><p>Серверная история появится после активации отдельного Worker и D1.</p></div>
-    <p class="forecast-note">Эта история загружается с сервера и не зависит от того, была ли открыта Mini App в момент появления прогноза.</p>
+    <div class="forecast-history server-forecast-history" id="server-forecast-history"><p>Серверная история появится после активации отдельного Worker и D1.</p></div>
+    <button class="primary" id="server-forecast-load-more" type="button" hidden>ЗАГРУЗИТЬ ЕЩЁ</button>
+    <p class="forecast-note" id="server-forecast-count">Эта история загружается с сервера и не зависит от того, была ли открыта Mini App в момент появления прогноза.</p>
   </section>
   <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>ПЯТИМИНУТНЫЕ LONG / SHORT SHADOW-СИГНАЛЫ</small><span id="forecast-status" class="tag warn">ОЖИДАНИЕ 1М</span></div>
