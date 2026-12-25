@@ -83,7 +83,7 @@ if (forecastLineageColumn.length === 1) {
   forecastDataset[1] = `SELECT forecast_id, created_at, evaluated_at, evaluation_run_id, expires_at,
     side, status, status_reason, score, model_version,
     source_m1_open_time, source_m1_capture_id, source_m5_open_time, source_m5_capture_id,
-    source_quote_observed_at, source_quote_capture_id, source_contract_capture_id, payload_json
+    source_quote_observed_at, source_quote_capture_id, source_contract_capture_id, outcome_status, outcome_at, outcome_price, outcome_candle_open_time, outcome_reason, outcome_capture_id, payload_json
     FROM gold_forecasts`;
 }
 for (const [name, select, orderBy] of datasets) {
@@ -109,7 +109,7 @@ const bundle = {
   databaseId,
   symbolScope: "NCCOGOLD2USD-USDT",
   priceBasis: "gold_candles are LAST_PRICE K-lines; no mark-price candles are included",
-  provenance: "Capture-lineage datasets are included when their additive schema exists; forecast evaluation/source lineage columns are exported only when migration 0006 is present. Unavailable datasets are explicitly marked unavailable and never inferred.",
+  provenance: "Capture-lineage datasets are included when their additive schema exists; forecast evaluation/source lineage and outcome columns are exported only when migration 0006 is present. Unavailable datasets are explicitly marked unavailable and never inferred.",
   contractSpecs: "contract_specs_latest is the compatibility snapshot; contract_specs_history is the historical source when the additive schema exists. Never treat latest metadata as historical.",
   exclusions: ["gold_telegram_subscriptions", "gold_telegram_outbox"],
   datasets: Object.fromEntries(exported.map(x => [x.name, { available: x.available, rowCount: x.rowCount, rows: x.rows }]))
