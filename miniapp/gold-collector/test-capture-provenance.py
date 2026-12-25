@@ -73,4 +73,24 @@ else:
 db.executescript((MIGRATIONS / "0005_capture_provenance.sql").read_text())
 assert db.execute("SELECT COUNT(*) FROM gold_candle_capture_rows").fetchone()[0] == 2
 
-print("GOLD provenance schema tests passed: repeated observation lineage, quote mapping, historical contract as-of, FK fail-closed, idempotent additive migration.")
+
+# The collector's endpoint cooldown state is persistent, endpoint-specific and bounded.
+db.execute("""INSERT INTO gold_endpoint_cooldowns
+(endpoint, blocked_until, error_code, retry_after_seconds, message, updated_at)
+VALUES ('/openApi/swap/v2/quote/contracts', 500000, '100410', 300, 'rate limit', 200000)""")
+active = db.execute("""SELECT endpoint, blocked_until FROM gold_endpoint_cooldowns
+WHERE blocked_until > 300000""").fetchall()
+assert active == [('/openApi/swap/v2/quote/contracts', 500000)], active
+expired = db.execute("""SELECT endpoint FROM gold_endpoint_cooldowns
+WHERE blocked_until > 600000""").fetchall()
+assert expired == []
+try:
+    db.execute("""INSERT INTO gold_endpoint_cooldowns
+    (endpoint, blocked_until, error_code, retry_after_seconds, message, updated_at)
+    VALUES ('/bad', 900000, '100500', 300, 'invalid code', 300000)""")
+except sqlite3.IntegrityError:
+    pass
+else:
+    raise AssertionError("non-100410 cooldown was accepted")
+
+print("GOLD provenance/cooldown schema tests passed: append-only lineage, contract as-of, FK fail-closed, idempotent migration, endpoint cooldown expiry and validation.")
