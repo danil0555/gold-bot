@@ -371,18 +371,19 @@ async function checkEntryForecast(forecastId,button,status){
     const data=await response.json().catch(()=>({}));
     if(!response.ok&&!data.reason)throw new Error(data.error||"HTTP_"+response.status);
     if(data.ok===true){
-      status.className="entry-check-result warn";
-      status.textContent="СНИМОК ПРОВЕРЕН · "+(data.side==="LONG"?"LONG по Ask":"SHORT по Bid")+
+      status.className="entry-check-result bad";
+      status.textContent="НЕ ВХОДИТЬ · котировка и стакан проверены, но комиссии, проскальзывание и funding ещё не рассчитаны. Это НЕ допуск к сделке. "+
+        (data.side==="LONG"?"LONG по Ask":"SHORT по Bid")+
         " · Bid "+formatGoldPrice(data.bid)+" · Ask "+formatGoldPrice(data.ask)+
-        " · вход "+formatGoldPrice(data.executableEntry)+
+        " · расчётная цена "+formatGoldPrice(data.executableEntry)+
         " · спред "+formatGoldPrice(data.spread)+
-        " · котировка "+Math.round(data.quoteAgeMs)+" мс. Это не гарантия исполнения: перед нажатием ордера перепроверь цену на бирже.";
+        " · возраст котировки "+Math.round(data.quoteAgeMs)+" мс.";
       button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
       button.disabled=false;
       window.setTimeout(()=>{
         if(status.dataset.checkRun!==checkRun)return;
-        status.className="entry-check-result warn";
-        status.textContent="ПРОВЕРКА УСТАРЕЛА · котировка больше не подтверждает вход. Нажми «ПОВТОРИТЬ ПРОВЕРКУ» непосредственно перед решением.";
+        status.className="entry-check-result bad";
+        status.textContent="ПРОВЕРКА УСТАРЕЛА · снимок цены и стакана больше не актуален. НЕ ВХОДИТЬ.";
       },1000);
       return;
     }
