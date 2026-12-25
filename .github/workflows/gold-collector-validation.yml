@@ -10,6 +10,7 @@ on:
       - ".github/workflows/gold-collector-validation.yml"
       - ".github/workflows/gold-collector-deploy.yml"
       - ".github/workflows/gold-collector-d1-migrate.yml"
+      - ".github/workflows/gold-collector-d1-migrate-depth.yml"
   pull_request:
     paths:
       - "miniapp/gold-collector/**"
@@ -92,6 +93,9 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS gold_capture_provenance" miniapp/gold-collector/migrations/0005_capture_provenance.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_contract_specs_history" miniapp/gold-collector/migrations/0005_capture_provenance.sql
           grep -q "CREATE TABLE IF NOT EXISTS gold_endpoint_cooldowns" miniapp/gold-collector/migrations/0005_capture_provenance.sql
+          grep -q "CREATE TABLE IF NOT EXISTS gold_depth_snapshots" miniapp/gold-collector/migrations/0007_order_book_depth_history.sql
+          grep -q "migrations_pattern = \"migrations/0007_order_book_depth_history.sql\"" miniapp/gold-collector/wrangler.depth-history-migration.toml
+          grep -q "gold-collector-d1-migrate-depth.yml" .github/workflows/gold-collector-validation.yml
           grep -q "ADD COLUMN evaluated_at" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
           grep -q "ADD COLUMN evaluation_run_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
           grep -q "source_quote_capture_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
@@ -116,6 +120,9 @@ jobs:
           ! grep -q "d1 migrations apply" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_d1_migration == true" .github/workflows/gold-collector-d1-migrate.yml
+          grep -q "confirm_gold_depth_migration == true" .github/workflows/gold-collector-d1-migrate-depth.yml
+          grep -q "d1 migrations apply gold-scalper-research --remote --config wrangler.depth-history-migration.toml" .github/workflows/gold-collector-d1-migrate-depth.yml
+          ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate-depth.yml
           grep -q "d1 migrations apply gold-scalper-research --remote --config wrangler.provenance-migration.toml" .github/workflows/gold-collector-d1-migrate.yml
           grep -q "provenance_schema_ready" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate.yml
