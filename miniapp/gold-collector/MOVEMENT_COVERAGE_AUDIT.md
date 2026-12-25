@@ -38,3 +38,6 @@ node research/replay-movement-coverage.mjs /path/to/history.json
 ```
 
 The CLI reports detector-family counts, LONG/SHORT episode coverage and five-minute forward excursion diagnostics for compression candidates. It uses LAST_PRICE OHLC only; it is not executable PnL. The Collector CI syntax-checks this CLI but does not download or replay the historical artifact.
+
+
+The replay CLI also reports an optional five-minute descriptive cluster view: same-side compression events with gaps <=5m are grouped and the first event is used for forward MFE. This is only to show how raw candidate counts can duplicate one developing setup; it is not a live cooldown or alert policy.
