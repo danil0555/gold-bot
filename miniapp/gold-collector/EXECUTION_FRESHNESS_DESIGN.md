@@ -318,3 +318,13 @@ This is the first manual revalidation MVP, not yet a full net-edge calculator: u
 ### Final backend validation checkpoint
 
 Collector Validation #51819390036 completed SUCCESS on commit `d48058471f934e68357bb0fdca747112250f36f8`. This includes the funding gate, worker integration fixture, VWAP entry-band check and its regression test. Mini App Validation #51819399597 was still installing browser dependencies at the latest status check; no UI validation success is claimed yet.
+
+
+## 2026-12-26 — net-edge input consistency hardening
+
+- `validateManualEntryNetEdge()` now recomputes expected gross reward and risk from the forecast direction, TP/SL and selected entry price. It rejects if caller-provided reward/risk distances do not match (`ENTRY_GEOMETRY_MISMATCH`).
+- Optional `quoteCheck.entryPrice` supports a depth-VWAP-derived entry price; when supplied it must remain within the forecast entry band. The quote side must match forecast side.
+- Net-edge stage now rechecks quote receive/event timestamps, forecast expiry binding, forecast lifetime and clock skew. It rejects stale quote snapshots and a quote snapshot reused with a different forecast expiry.
+- This is still a pure helper and is not connected to the production/user-side endpoint. No cost model or exit slippage values are fabricated. No entry authorization is produced by the live endpoint.
+- Regression tests cover tampered reward distance, mismatched side, VWAP outside band, expired forecast, stale quote and forecast-expiry mismatch.
+- Exact-head Collector Validation #51819932127 was queued and Mini App Validation #51819932128 was running on commit `f5ffb3ad4afbd6544d49e95c79c081f7abad3932` at the checkpoint. Prior UI validation #51819399597 passed on the earlier UI commit; it does not cover these latest helper changes.
