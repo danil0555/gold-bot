@@ -1,6 +1,6 @@
 # GOLD SCALPER — append-only order-book depth history proposal
 
-Status: research design only. **Not a migration and not deployed.**
+Status: design record; implementation deployed to the isolated research Collector on 2026-12-26. Migration 0007 was applied and verified; Worker deploy workflow #51821031001 succeeded. The proposal's illustrative schema was implemented as `migrations/0007_order_book_depth_history.sql`.
 Date: 2026-12-26
 Contract: `NCCOGOLD2USD-USDT`
 
@@ -94,9 +94,6 @@ This does not prove execution: visible depth can disappear, queue position is un
 
 ## Approval boundary
 
-This document does not create a migration file under `migrations/`, change Worker code, call BingX, change Cron, write D1, or deploy anything. Implementation requires explicit separate approval for:
-1. the new D1 table migration;
-2. one additional public depth request per collection cycle;
-3. Worker deployment and any associated data-retention policy.
+The approved implementation now exists on `research/telegram-mini-app`: migration 0007, collector-side capture and validation, read-only export, and a dedicated deployment gate. Migration #51820942565 and Worker deploy #51821031001 both succeeded. The first read-only export after deployment contained one depth snapshot; this is only proof that the pipeline has started, not a statistically useful history. No backfill was performed.
 
-Until those approvals are granted, exit-side slippage remains uncalibrated and all notional-aware manual checks remain `НЕ ВХОДИТЬ`.
+Exit-side slippage remains uncalibrated until enough forward-collected snapshots support a strictly point-in-time, walk-forward study. All notional-aware manual checks remain `НЕ ВХОДИТЬ`.
