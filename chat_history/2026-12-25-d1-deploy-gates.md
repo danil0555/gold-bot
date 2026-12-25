@@ -98,3 +98,25 @@ At the checkpoint, the GitHub workflow-run lookup did not return a run for the l
 - Normalized RFC HTTP-date `Retry-After` headers to relative seconds before persisting, in addition to numeric headers and server message timestamps. Added a test for HTTP-date handling.
 - Latest source/test commits: `d955f37677ce0faaa36af522c779223daaf116ab` and `b599152229d2f07b17a9b5bee7fce5bfb99a423d`.
 - A workflow-run lookup for the latest branch commits still returned no associated run. CI status remains unverified; do not treat these tests as passed until a visible exact-head Actions run confirms them.
+
+
+## CI failure diagnosis and correction — 2026-12-25
+
+The first end-to-end cooldown CI runs exposed two test-contract issues, not a syntax or schema failure:
+
+1. `runScheduledCycle` initially used D1 `batch()` even for ordinary non-100410 collection errors. The pre-existing scheduler test correctly expected the legacy single-statement `run()` behavior. The implementation now uses `run()` for ordinary failures and uses one atomic D1 `batch()` only when it must persist both the collection failure and a 100410 cooldown.
+2. The cooldown-skip test double did not implement D1's `run()` method. Added it. Cooldown-specific tests now inject no-op downstream callbacks so logs are isolated and test output is deterministic.
+
+Evidence:
+- Failed run #51778218355 exposed the first regression; logs showed the old scheduler assertion mismatch.
+- Follow-up run #51778314906 completed SUCCESS on commit `9304ccf4537d6c8ccb923e74a7f76da97a5d8da9`. All three stages passed: Collector source and JS tests; migration/schema and optional paper-ledger tests; deployment workflow YAML/safety assertions.
+- Source correction: `ef7760ab4d27a4b733e08fe15cdc21bec0c965b1`.
+- Test-double correction: `9304ccf4537d6c8ccb923e74a7f76da97a5d8da9`.
+- The workflow file then received a comment-only retrigger commit `d1a68bd10fa7aa6975b36b8af7f5193093007255`; its new validation run #51778329102 was queued at the time of this note. The successful code/test run above covers the exact implementation tree; no source changes followed it.
+
+Other checks:
+- Static Preview #51778314956 SUCCESS (artifact/build only).
+- Worker deploy #51778315051 SKIPPED.
+- Pages publish #51778314916 SKIPPED.
+- On the comment-only head, Worker deploy #51778329037 and Pages publish #51778329038 also SKIPPED; static preview #51778329080 pending.
+- No D1 migration/write, Worker/Cron deploy, Pages publication, or Telegram test message occurred.
