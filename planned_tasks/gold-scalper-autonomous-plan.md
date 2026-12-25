@@ -1483,3 +1483,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Cloudflare caveat: Durable Object outbound WebSockets do not hibernate; an active outbound connection prevents eviction for at most 15 minutes, while Cron invocations are limited to 15 minutes. Workers Free request/CPU limits and separate DO charges mean no cost can be assumed. Measure first; set a spending limit and budget before any deployment.
 - No continuous collector implementation or deployment. No D1 writes/migrations, Worker/DO/Cron/Pages changes, Telegram, Paper Engine, real trading, secrets or billing changes.
 - Next: (1) finish and inspect corrected 360d M1 artifact #51836199617; (2) verify browser CI on current PR head; (3) build offline parser fixtures for each WS channel, GZIP/Ping/Pong, duplicate/out-of-order messages, reconnects and partial/final klines; (4) repeat bounded probes across sessions; (5) only then cost a persistence prototype. Keep all work on the isolated branch and PR #342 Draft/unmerged.
+
+
+## 2026-12-25 — WebSocket probe evidence hardening
+- Code review found that the first probe's validPayloads counter only meant data != null; it did not fully validate per-channel schemas. Corrected to dataPayloads and added bounded raw JSON samples (first five per channel, capped at 4KB each) in commit cb3a9451d421df7d75dd36178814b8424bc55ce8.
+- New exact-symbol probe run #51836838850 queued; Collector #51836841190 queued; static preview #51836841184 queued; browser #51836838839 queued. No results claimed yet.
+- Next: use captured actual payload samples to implement/test a pure normalizer for trade, kline, bookTicker and depth, including timestamp semantics, numeric validity, depth ordering, dedupe and final-vs-forming candles. Until then, report prior counts as actual data-bearing messages, not fully schema-validated messages.
