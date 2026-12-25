@@ -259,3 +259,13 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 ### Recommended next gate
 
 Accumulate another meaningful window of contract-spec history and per-capture lineage, then repeat a read-only export. Before a replay, improve the capture map so it can resolve each forecast's source M1/M5/quote observation (or document a safe deterministic join to run/capture manifests). Do not use the 22-snapshot sample as an adequate historical fee/precision timeline.
+
+
+
+
+### Timestamp interpretation correction — forecast slot vs evaluation time
+
+- Source review of `paper-cycle.js` and `index.js` clarifies that `gold_forecasts.created_at` is the logical five-minute candle boundary (`slot`), not the wall-clock time at which the forecast calculation actually executes. `runForecastOnlyCycle` selects the latest quote and then calls `buildPaperForecast(..., now)`; `runScheduledCycle` invokes that forecast cycle after the collector finishes. Therefore a quote observed/received about 47.5s after `created_at` is not automatically look-ahead: it may be the quote available to the actual evaluation that occurs after collection.
+- In this export, all 174 forecast quote references resolve exactly. Their quote receipt times are 47.072–48.198s after the logical slot boundary (mean 47.506s), and the nearest successful collection-run completion is in the same cycle. This supports a delayed evaluation interpretation, but does not provide an explicit per-forecast `evaluated_at` timestamp or a direct run_id FK.
+- Replay rule: do not backdate the quote to the five-minute slot boundary. Reconstruct the evaluation time from the associated collection run/quote receipt only when the association is unambiguous; otherwise mark it unresolved. The current schema should ideally persist an explicit forecast evaluation timestamp and collection run/capture reference in a future additive change.
+- This corrects the earlier shorthand that described all quote references as simply “after decision time”: the exact distinction is logical slot boundary versus actual evaluation time. It does not remove the separate limitation that only 4/174 historical forecasts currently fall within the available contract-spec snapshot horizon and only a small recent subset has explicit capture mappings.
