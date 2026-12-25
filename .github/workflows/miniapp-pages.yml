@@ -98,3 +98,5 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
 
 # Pages-only publication explicitly approved by the user on 2026-12-26 for the validated local LONG/SHORT shadow statistics build.
+
+# Pages-only publication explicitly approved by the user for the validated tabbed GOLD SCALPER Mini App; push path does not satisfy deploy_worker guard.
