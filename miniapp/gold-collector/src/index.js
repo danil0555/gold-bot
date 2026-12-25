@@ -40,7 +40,7 @@ async function bingx(url, cooldowns = new Map()) {
     const message = String(body?.msg || "").replace(/[\r\n]+/g, " ").slice(0, 120);
     if (!res.ok) {
       throw new Error([
-        "bingx_http_" + res.status,
+        "bingx_http_" + res.status + "_code_" + String(body?.code ?? "missing"),
         "endpoint=" + endpoint,
         retryAfter ? "retry_after=" + retryAfter : "",
         message ? "msg=" + message : ""
