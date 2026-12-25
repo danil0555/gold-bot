@@ -38,6 +38,7 @@ const outcome = {
     { sourceId: "entry-quote", sourceType: "QUOTE_ENTRY", receivedAt: evaluatedAt + 1_000 },
     { sourceId: "exit-quote", sourceType: "QUOTE_EXIT", receivedAt: evaluatedAt + 901_000 },
     { sourceId: "contract-snapshot", sourceType: "CONTRACT_SPECS", receivedAt: evaluatedAt - 60_000 },
+    { sourceId: "fee-schedule", sourceType: "FEE_SCHEDULE", receivedAt: evaluatedAt - 60_000 },
     { sourceId: "funding-coverage", sourceType: "FUNDING_COVERAGE", receivedAt: evaluatedAt + 901_000 }
   ]
 };
