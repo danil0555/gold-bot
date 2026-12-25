@@ -62,8 +62,8 @@ CREATE INDEX IF NOT EXISTS idx_gold_contract_specs_asof
   ON gold_contract_specs_history(symbol, collected_at DESC, capture_id);
 
 -- Persist endpoint-specific BingX 100410 cooldowns across Cron invocations.
--- This prevents repeated calls to a throttled endpoint while allowing unrelated
--- endpoints and downstream forecast/notification cycles to continue.
+-- Collection intentionally fails closed for the whole market snapshot while
+-- any cooldown is active; downstream forecast/notification cycles remain separate.
 CREATE TABLE IF NOT EXISTS gold_endpoint_cooldowns (
   endpoint TEXT PRIMARY KEY,
   blocked_until INTEGER NOT NULL,
