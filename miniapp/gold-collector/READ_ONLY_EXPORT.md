@@ -153,3 +153,62 @@ A safe next engineering step is to propose (not apply) a narrowly scoped append-
 - One sampled Bid/Ask observation per minute is not a tick stream or executable fill proof.
 - A clean synthetic fixture test proves deterministic code behavior only, not historical strategy performance.
 - Do not claim profitability from this dataset without a chronological out-of-sample evaluation and realistic cost/slippage sensitivity.
+
+
+## Current deployed schema and verified readiness snapshot (2026-12-25 14:37 UTC)
+
+This section supersedes the older schema/lineage description above. The deployed database has migrations **0001–0006**. The latest immutable export was produced by read-only workflow [#51800821143](https://github.com/danil0555/gold-bot/actions/runs/51800821143), artifact `17853199828`, SHA-256 `4c0a8822f89c4e878d4c2a200e93f8475ecafc85d218489eb5fdce92f3d2bbc4`. It includes both the raw export and `gold-market-regime-readiness.json`.
+
+### Current schema additions
+
+- `gold_capture_provenance`: capture ID, collection run ID, dataset, source, endpoint, symbol, price basis, actual capture/receipt timestamp, collector version and event range.
+- `gold_candle_capture_rows`: explicit mapping from capture ID to symbol, interval and candle open time.
+- `gold_quote_capture_rows`: explicit mapping from capture ID to quote observation time.
+- `gold_contract_specs_history`: timestamped historical contract snapshots.
+- Migration 0006 adds forecast evaluation time/run, source capture references and outcome lineage to `gold_forecasts`.
+
+**Important availability-time correction:** the base candle row's `collected_at` is bound to the collection cycle's initial timestamp. The collector fetches and validates the closed candle later in the cycle. Therefore `collected_at` alone is not a sufficiently precise point-in-time availability timestamp. For ML/replay eligibility, use `gold_candle_capture_rows` joined to `gold_capture_provenance.captured_at`, and require the capture time to be at or after the candle close and no later than the evaluation time. Rows without that mapping are excluded from training/readiness even if the base candle row exists.
+
+The exporter performs separate SELECT calls rather than a single transactional snapshot. Its current query order reads row-to-capture mappings before capture headers and base market rows last. This avoids orphan mapping rows caused by a collector cycle committing between export queries; new base rows without a mapping remain excluded by the readiness audit. The export is still not an atomic database snapshot.
+
+### Latest read-only inventory
+
+At export time:
+- M1 base candles: 2,238 rows.
+- M5 base candles: 478 rows.
+- Bid/Ask snapshots: 1,821 rows.
+- Forecasts: 198 rows (174 SIGNAL, 24 OBSERVATION).
+- Collection runs: 2,950.
+- Capture provenance headers: 556.
+- Candle capture mappings: 278.
+- Quote capture mappings: 139.
+- Historical contract snapshots: 139.
+- M1 capture mappings with valid header and base row: **139**, all consecutive from 2026-12-25 12:17 to 14:35 UTC. Their median capture time was about 47.9 seconds after the M1 candle close. The exporter/readiness audit found zero invalid mappings after the query-order correction.
+- The other 2,099 M1 base rows are not point-in-time eligible for ML because they lack a verified capture mapping.
+
+### Actual H1/M15 readiness
+
+The offline readiness report uses only M1 rows with verified capture mappings and actual post-close capture timestamps. It derived:
+- H1: 1 complete candle in the latest contiguous segment; the classifier requires 220.
+- M15: 8 complete candles in the latest contiguous segment; the classifier requires 120.
+- Regime result: `UNCERTAIN`, reason `H1_HISTORY_INCOMPLETE_OR_GAPPED`.
+- `tradingEligible=false`; no regime output is wired into the Worker or signal path.
+
+At one verified M1 capture per minute, the 220-H1 warm-up requires roughly nine days of uninterrupted capture from this point. M15 also needs substantially more verified history. This is a data-readiness estimate, not a promise of availability or a signal-frequency target. Do not lower the warm-up threshold merely to make the classifier return a label.
+
+### Forecast outcomes are not realized trading returns
+
+Current forecast labels:
+- SIGNAL: 43 TP_HIT, 51 SL_HIT, 61 AMBIGUOUS, 18 EXPIRED, 1 PENDING.
+- OBSERVATION: 8 TP_HIT, 8 SL_HIT, 7 AMBIGUOUS, 1 EXPIRED.
+
+The SIGNAL TP share among the 94 unambiguous TP/SL barrier classifications is 43/94 = 45.7%. This is **not** a realized win rate, not net profitability and not proof of fills. It excludes ambiguous/expired/pending outcomes and does not deduct trading costs. Only 19 of 198 forecasts currently have the complete new evaluation/source capture lineage fields; older forecasts must not be retroactively assigned guessed capture times.
+
+### Research eligibility rule
+
+For the first ML training dataset:
+1. Use only M1 candles with explicit capture-row mapping and capture header.
+2. Use `captured_at` as feature availability time, never base `collected_at` alone.
+3. Derive H1/M15 only from complete closed M1 buckets; preserve source capture IDs and maximum source availability time.
+4. Exclude incomplete buckets, gaps, ambiguous labels, incomplete cost inputs and missing source provenance from supervised training. Retain them in diagnostic counts.
+5. Keep all raw rows unchanged. No interpolation, backfill, inferred fills, synthetic mark prices or guessed contract metadata.
