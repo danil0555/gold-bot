@@ -157,3 +157,51 @@ test("terminally expires queued alerts before selection and never claims an expi
   assert.match(db.selects[0].sql,/f.expires_at > \?/);
   assert.equal(sends,0);
 });
+
+
+test("suppresses a Telegram alert when final quote validation rejects entry", async () => {
+  const now=1_800_000_000_000;
+  const row={outbox_id:"out-no-entry",forecast_id:"gold-no-entry",telegram_user_id:"123",chat_id:"123",
+    message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,
+    forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",
+    entry_min:99,entry_max:101,take_profit:104,stop_loss:97};
+  const db=fakeOutboxDb([row]);
+  let sends=0;
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;},
+    async()=>({ok:false,reason:"QUOTE_EVENT_STALE",retryable:false}));
+  assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
+  assert.equal(sends,0);
+  assert.equal(db.updates[2].args[0],"DEAD");
+  assert.match(db.updates[2].args[2],/entry_validation_QUOTE_EVENT_STALE/);
+});
+
+test("retries Telegram delivery when the final quote source is temporarily unavailable", async () => {
+  const now=1_800_000_000_000;
+  const row={outbox_id:"out-retry-check",forecast_id:"gold-retry-check",telegram_user_id:"123",chat_id:"123",
+    message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,
+    forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",
+    entry_min:99,entry_max:101,take_profit:104,stop_loss:97};
+  const db=fakeOutboxDb([row]);
+  let sends=0;
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;},
+    async()=>({ok:false,reason:"BINGX_VALIDATION_UNAVAILABLE",retryable:true}));
+  assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
+  assert.equal(sends,0);
+  assert.equal(db.updates[2].args[0],"RETRY");
+  assert.match(db.updates[2].args[2],/entry_validation_BINGX_VALIDATION_UNAVAILABLE/);
+});
+
+test("fails closed when the Telegram delivery validator is not wired", async () => {
+  const now=1_800_000_000_000;
+  const row={outbox_id:"out-no-validator",forecast_id:"gold-no-validator",telegram_user_id:"123",chat_id:"123",
+    message_text:"GOLD LONG",attempts:0,forecast_created_at:1_799_999_000_000,
+    forecast_expires_at:1_800_000_030_000,forecast_side:"LONG",forecast_status:"SIGNAL",
+    entry_min:99,entry_max:101,take_profit:104,stop_loss:97};
+  const db=fakeOutboxDb([row]);
+  let sends=0;
+  const result=await deliverTelegramOutbox(db,"test-token",now,20,async()=>{sends++;});
+  assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
+  assert.equal(sends,0);
+  assert.equal(db.updates[2].args[0],"DEAD");
+  assert.equal(db.updates[2].args[2],"entry_validation_unavailable");
+});
