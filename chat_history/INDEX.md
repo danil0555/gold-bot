@@ -533,3 +533,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - **2026-12-25 — GOLD cost-aware label prototype:** added offline BingX settled funding parser and quote-markout net-return label builder. Labels require captured Bid/Ask, fee schedule, slippage, verified top-of-book notional and complete funding coverage; parser never assumes coverage complete. Current D1 has no funding capture, so no real net labels yet. See GOLD_ML_FEATURE_SPEC.md.
 
 - Validation update: Collector #51802393131 SUCCESS; log confirms GOLD ML feature, net-return label and BingX funding parser tests passed. Mini App validation #51802393145 was still installing browser dependencies at checkpoint. No D1/Worker/Pages production change.
+
+- Final validation: Mini App prototype validation #51802393145 SUCCESS (Collector #51802393131 SUCCESS). Research tests passed; no production deployment or publication.
