@@ -437,3 +437,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-25 — D1 migration and Worker deployment gates](2026-12-25-d1-deploy-gates.md): migration 0005 applied with explicit approval; five new tables verified, FK check clean; Worker deployment remains separately gated and not deployed.
 
 - [2026-12-25 — D1 migration and Worker deployment gates](2026-12-25-d1-deploy-gates.md): D1 migration 0005 applied and verified; approved Worker deployment #51783773514 SUCCESS, version ae7b64b3-9486-40f3-8d3a-694ea3910149, one-minute Cron retained, health reports Paper Engine off; post-deploy read-only D1 audit queued.
+
+- Post-deployment read-only audit #51783907832 SUCCESS: first scheduled collection succeeded; provenance capture/mapping verified for M1, M5, quotes, contract specs; one historical contract snapshot; no active cooldowns; health and forecast API OK; no SQL writes.
