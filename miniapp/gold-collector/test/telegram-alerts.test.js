@@ -203,5 +203,6 @@ test("fails closed when the Telegram delivery validator is not wired", async () 
   assert.deepEqual(result,{attempted:1,sent:0,deferred:false});
   assert.equal(sends,0);
   assert.equal(db.updates[2].args[0],"DEAD");
-  assert.equal(db.updates[2].args[2],"entry_validation_unavailable");
+  assert.match(db.updates[2].sql,/entry_validation_unavailable/);
+  assert.equal(db.updates[2].args[0],"out-no-validator");
 });
