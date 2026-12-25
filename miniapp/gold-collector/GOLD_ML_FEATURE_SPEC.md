@@ -116,3 +116,19 @@ Latest export [#51800821143](https://github.com/danil0555/gold-bot/actions/runs/
 - Current barrier labels are not realized fills or net-PnL labels.
 
 Therefore model training and any strategy selection are blocked until sufficient provenance-complete history and cost/quote labels accumulate. Synthetic tests validate code invariants only; they do not establish predictive power.
+
+
+## Offline feature-extractor prototype
+
+Implemented in `gold-ml-features.mjs` as `buildGoldMlFeatureSnapshot()`:
+- 74 numeric features across M1/M5/M15/H1 plus quote spread, top-of-book imbalance, and cross-timeframe alignment.
+- Warm-up: 50 M1, 50 M5, 50 M15 and 60 H1 contiguous bars.
+- Strict GOLD symbol and 5-minute decision-boundary checks.
+- Requires a fresh quote captured no later than actual evaluation time (maximum age 15 seconds).
+- Requires provenance-carrying resampled candles; preserves capture references and per-feature availability timestamps.
+- Produces a snapshot validated by the point-in-time ML dataset contract.
+- It is an offline feature builder only. It does not train a model, calculate future labels, issue forecasts, or alter production behavior.
+
+Regression test: `test-gold-ml-features.mjs` covers feature-vector shape, schema validation, future-candle invariance, missing data, stale quotes, late captures, cross-timeframe capture conflicts, symbol isolation and 5-minute boundary alignment.
+
+Current verified history is still far below this warm-up: 139 provenance-verified M1 minutes, 1 complete H1 bar and 8 M15 bars. At the present one-per-minute capture cadence, the H1 60-bar feature warm-up needs roughly another 2.5 days of uninterrupted verified data. The separate regime classifier still requires 220 H1 bars (~9 days). No model training or production wiring is allowed before sufficient data and labels exist.
