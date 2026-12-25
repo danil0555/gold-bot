@@ -328,3 +328,8 @@ Collector Validation #51819390036 completed SUCCESS on commit `d48058471f934e683
 - This is still a pure helper and is not connected to the production/user-side endpoint. No cost model or exit slippage values are fabricated. No entry authorization is produced by the live endpoint.
 - Regression tests cover tampered reward distance, mismatched side, VWAP outside band, expired forecast, stale quote and forecast-expiry mismatch.
 - Exact-head Collector Validation #51819932127 was queued and Mini App Validation #51819932128 was running on commit `f5ffb3ad4afbd6544d49e95c79c081f7abad3932` at the checkpoint. Prior UI validation #51819399597 passed on the earlier UI commit; it does not cover these latest helper changes.
+
+
+### CI update
+
+Collector Validation #51819932127 passed for code commit `f5ffb3ad4afbd6544d49e95c79c081f7abad3932`. Mini App Validation #51819932128 remained in progress during browser dependency installation at the latest checkpoint. A docs-only follow-up head `0d72cf1bc0bb2cb276d3f4552eaa4d86cb6000d8` triggered a new Collector Validation #51819980596. No production deployment or publication was authorized or performed.
