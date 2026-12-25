@@ -46,7 +46,12 @@ const neutralCandles = Array.from({length: 80}, (_, i) => ({
 }));
 assert.equal(buildPaperForecast(neutralCandles, slot, quote, specs), null,
   "an exactly neutral composite score must not be persisted as a LONG forecast");
-assert.equal(forecast.createdAt, slot);
+assert.equal(forecast.createdAt, slot + 30_000,
+  "default evaluation timestamp must not be backdated to the candle boundary");
+assert.equal(forecast.payload.decisionBoundaryAt, slot,
+  "the forecast must retain its separate closed-candle decision boundary");
+assert.equal(forecast.expiresAt, forecast.createdAt + forecast.payload.horizonMinutes * 60_000,
+  "forecast expiry must start at actual evaluation time");
 assert.ok(forecast.takeProfit > forecast.entryMax);
 assert.ok(forecast.stopLoss < forecast.entryMin);
 for (const level of [forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss]) {
