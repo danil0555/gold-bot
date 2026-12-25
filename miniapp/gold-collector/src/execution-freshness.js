@@ -66,11 +66,14 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
   } catch {
     return resultFailure("CONTRACT_SPECS_UNAVAILABLE", true);
   }
-  const specsAge = now - Number(specs?.collected_at);
-  const precision = Number(specs?.price_precision);
-  if (!Number.isFinite(specsAge) || specsAge < 0 || specsAge > 24 * 60 * 60 * 1000 ||
-      specs?.price_precision == null || !Number.isInteger(precision) || precision < 0 || precision > 12) {
+  if (!specs) return resultFailure("CONTRACT_SPECS_UNAVAILABLE");
+  const specsAge = now - Number(specs.collected_at);
+  const precision = Number(specs.price_precision);
+  if (!Number.isFinite(specsAge) || specsAge < 0 || specsAge > 24 * 60 * 60 * 1000) {
     return resultFailure("CONTRACT_SPECS_STALE");
+  }
+  if (specs.price_precision == null || !Number.isInteger(precision) || precision < 0 || precision > 12) {
+    return resultFailure("CONTRACT_SPECS_INCOMPLETE");
   }
 
   try {
