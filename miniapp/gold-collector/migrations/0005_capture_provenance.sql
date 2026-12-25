@@ -60,3 +60,18 @@ CREATE TABLE IF NOT EXISTS gold_contract_specs_history (
 );
 CREATE INDEX IF NOT EXISTS idx_gold_contract_specs_asof
   ON gold_contract_specs_history(symbol, collected_at DESC, capture_id);
+
+-- Persist endpoint-specific BingX 100410 cooldowns across Cron invocations.
+-- This prevents repeated calls to a throttled endpoint while allowing unrelated
+-- endpoints and downstream forecast/notification cycles to continue.
+CREATE TABLE IF NOT EXISTS gold_endpoint_cooldowns (
+  endpoint TEXT PRIMARY KEY,
+  blocked_until INTEGER NOT NULL,
+  error_code TEXT NOT NULL CHECK (error_code = '100410'),
+  retry_after_seconds INTEGER NOT NULL CHECK (retry_after_seconds BETWEEN 1 AND 86400),
+  message TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CHECK (endpoint LIKE '/%')
+);
+CREATE INDEX IF NOT EXISTS idx_gold_endpoint_cooldowns_blocked
+  ON gold_endpoint_cooldowns(blocked_until);
