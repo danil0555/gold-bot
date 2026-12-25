@@ -225,6 +225,7 @@ try {
 {
   const writes = [];
   let forecastCalls = 0;
+  let evaluationRunId = null;
   const db = {
     prepare(sql) {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
@@ -238,9 +239,11 @@ try {
     123460,
     async () => { throw new Error("bingx_cooldown_active endpoint=/openApi/swap/v2/quote/contracts blocked_until=123999"); },
     async () => { throw new Error("paper engine must remain disabled"); },
-    async () => { forecastCalls++; return { forecastAction: "NOT_BOUNDARY" }; }
+    async (_db, _evaluatedAt, runId) => { forecastCalls++; evaluationRunId = runId; return { forecastAction: "NOT_BOUNDARY" }; }
   );
   assert.equal(forecastCalls, 1, "forecast cycle remains independent from market collection");
+  assert.match(evaluationRunId, /^[0-9a-f-]{36}$/i,
+    "the scheduler collection run ID must be passed to the forecast evaluation");
   assert.equal(writes.length, 1, "cooldown skip logs only the collection failure; it does not extend cooldown");
   assert.match(writes[0].sql, /INSERT INTO collection_runs/);
 }
