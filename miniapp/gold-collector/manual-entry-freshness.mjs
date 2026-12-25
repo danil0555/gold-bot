@@ -1,4 +1,4 @@
-// Pure manual-entry freshness gate. Research-only: not wired into Worker or Mini App.
+// Pure manual-entry freshness primitives shared by the read-only Worker and Mini App checks.
 export const DEFAULT_MAX_QUOTE_AGE_MS = 2_000;
 
 export function validateManualEntry(forecast, quote, now = Date.now(), options = {}) {
