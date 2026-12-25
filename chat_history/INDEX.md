@@ -35,6 +35,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-25 — GOLD movement coverage audit](2026-12-25-gold-movement-coverage-audit.md): added offline early/late/missed large-M1-move coverage audit with LONG/SHORT split; exact-head CI still pending at note time; no deployment.
+
 - [2026-12-25 — GOLD opportunity discovery vs entry validation](2026-12-25-gold-opportunity-discovery.md): verified five-minute forecast cadence and one-per-minute quote/depth snapshots; added research-only M1 impulse, range-breakout and failed-breakout detector with no-lookahead tests and CI integration. Not wired to alerts; no deployment or trading activation.
 
 - [2026-12-25 — GOLD forecast timestamp provenance audit](2026-12-25-forecast-time-provenance.md): audited SELECT-only D1 export #51734605723; all 92 forecasts referenced valid M1/M5/quote rows but source quote timestamps were 46.505–47.705s later than stored created_at. PR #340 corrects evaluation timestamps while preserving slot-keyed IDs and explicit decisionBoundaryAt; exact-head collector/API/browser/static checks passed; Cloudflare Workers Builds failed, so PR #340 remains Draft/unmerged. Full history retains M1/M5 gaps and no capture-lineage or historical contract-spec dataset. See [task record](../planned_tasks/forecast-timestamp-provenance-2026-12-25.md).
