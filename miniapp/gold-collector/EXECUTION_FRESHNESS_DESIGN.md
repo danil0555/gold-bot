@@ -333,3 +333,8 @@ Collector Validation #51819390036 completed SUCCESS on commit `d48058471f934e683
 ### CI update
 
 Collector Validation #51819932127 passed for code commit `f5ffb3ad4afbd6544d49e95c79c081f7abad3932`. Mini App Validation #51819932128 remained in progress during browser dependency installation at the latest checkpoint. A docs-only follow-up head `0d72cf1bc0bb2cb276d3f4552eaa4d86cb6000d8` triggered a new Collector Validation #51819980596. No production deployment or publication was authorized or performed.
+
+
+## Historical depth data gap
+
+Current persisted `gold_quotes` stores only top-of-book Bid/Ask and quantities; it does not preserve the levels behind the best prices. Consequently historical exit-side VWAP and slippage cannot be calibrated from current D1 history. A design-only proposal for append-only top-20 depth capture, with point-in-time replay safeguards and acceptance criteria, is documented in `DEPTH_HISTORY_PROPOSAL.md`. No migration or collector request was added; a separate approval is required before implementation.
