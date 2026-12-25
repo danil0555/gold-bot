@@ -1214,3 +1214,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Final CI reconciliation: Collector Validation #51822821099 and Mini App Validation #51822821156 both SUCCESS; Static Preview #51822869343 SUCCESS on docs head `a4f516e4` (build/artifact only; publish skipped). Worker deploy #51822869344 and Mini App production publish #51822869325 were SKIPPED. No application source changed in the docs-only follow-up commits. No later D1 export was found, so do not claim new sample growth. Continue existing one-minute collection and obtain a fresh read-only export after a materially longer interval. Detailed final status: `chat_history/2026-12-25-gold-lineage-followup-audit.md`.
+
+
+- Latest-head preview #51823155082: build and artifact upload SUCCESS; artifact #17863121874 (103,399 bytes, SHA-256 `836efb620a8a56fb680f01a061d087944c829d42bc149b0f1be1b1c5b6f61c28`). Publish job SKIPPED. This validates packaging only and does not change production Pages or provide new D1 depth/provenance observations. Latest analyzed export remains #51822232465.
