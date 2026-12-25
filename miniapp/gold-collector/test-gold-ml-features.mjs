@@ -79,7 +79,7 @@ assert.equal(buildGoldMlFeatureSnapshot(makeInput(lateRows)).eligible,false);
 // A source capture timestamp that conflicts across derived timeframes is rejected.
 const conflict=makeInput(sourceRows(60*60));
 const last=conflict.candles.m1.at(-1);
-last.source_capture_times[0].capturedAt-=1;
+last.source_capture_times[0].capturedAt-=1;\nlast.source_available_at=last.source_capture_times[0].capturedAt;
 assert.equal(buildGoldMlFeatureSnapshot(conflict).reason,"CONFLICTING_CAPTURE_RECEIPT_TIMES");
 
 console.log("GOLD ML feature tests passed: point-in-time multi-timeframe features, quote freshness, provenance and look-ahead rejection.");
