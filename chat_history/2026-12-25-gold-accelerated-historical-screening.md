@@ -50,3 +50,9 @@ Official docs do not prove historical availability for this exact contract. Must
 
 ## Next
 Implement a bounded restart-safe historical downloader and offline replay harness under miniapp/gold-collector/ only after verifying endpoint responses. Then run coarse chronological screen and report only stable OOS results with explicit cost sensitivity.
+
+## First API probe result and parser correction
+- Historical API probe workflow #51825838350 SUCCESS; artifact #17863158822. Exact contract was confirmed active: `NCCOGOLD2USD-USDT` / `GOLD(XAU)-USDT`.
+- BingX returned 999 rows for each of 1m/5m/15m/1h. The first parser reported zero valid rows because it incorrectly required an optional `closeTime` field even though the public Kline object schema can provide `time` instead. This is a probe parser defect, not evidence that the endpoint has no history.
+- Parser was corrected to accept `time`/`openTime` and `vol`/`volume`, and to treat `closeTime` as optional. Added a sample raw row to the report for schema verification. The corrected probe still needs a fresh Actions run and artifact inspection before row counts/date ranges can be trusted.
+- Official BingX API reference describes Kline data as candle objects with OHLCV and timestamp fields; see https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md. Third-party CCXT implementation also shows object response using `time` for ordinary klines and `openTime` for mark-price klines.
