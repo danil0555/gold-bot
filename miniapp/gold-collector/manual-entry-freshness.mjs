@@ -67,3 +67,78 @@ export function validateManualEntry(forecast, quote, now = Date.now(), options =
     executionScope: "FRESH_QUOTE_AND_ENTRY_GEOMETRY_ONLY"
   };
 }
+
+
+/**
+ * Second-stage, research-only net-edge gate.
+ * Costs are conservative per-unit price amounts plus fee rates; they must come
+ * from a versioned, current contract-specific cost model. This does not predict
+ * fills or turn a quote check into a guaranteed execution.
+ */
+export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Date.now(), options = {}) {
+  const reject = reason => ({ ok: false, state: "NO_ENTRY", reason });
+  const maxCostAgeMs = options.maxCostAgeMs ?? 24 * 60 * 60 * 1000;
+  const minNetRewardRiskRatio = options.minNetRewardRiskRatio;
+
+  if (!quoteCheck?.ok || quoteCheck.executionScope !== "FRESH_QUOTE_AND_ENTRY_GEOMETRY_ONLY" ||
+      !forecast || !costs || !Number.isFinite(now) ||
+      !Number.isFinite(minNetRewardRiskRatio) || minNetRewardRiskRatio <= 0 ||
+      !Number.isFinite(maxCostAgeMs) || maxCostAgeMs < 0) {
+    return reject("INVALID_NET_EDGE_INPUT");
+  }
+
+  const numeric = [
+    costs.entryFeeRate, costs.exitFeeRate,
+    costs.entrySlippagePerUnit, costs.targetExitSlippagePerUnit,
+    costs.stopExitSlippagePerUnit, costs.fundingCostPerUnit,
+    costs.capturedAt, forecast.takeProfit, forecast.stopLoss,
+    quoteCheck.executableEntry, quoteCheck.rewardDistance, quoteCheck.riskDistance
+  ];
+  if (!numeric.every(Number.isFinite) ||
+      numeric.some(x => x < 0) ||
+      costs.entryFeeRate > 1 || costs.exitFeeRate > 1 ||
+      !["COMPLETE", "NOT_APPLICABLE"].includes(costs.fundingCoverage) ||
+      (costs.fundingCoverage === "NOT_APPLICABLE" && costs.fundingCostPerUnit !== 0) ||
+      typeof costs.feeScheduleId !== "string" || !costs.feeScheduleId.trim() ||
+      typeof costs.costModelVersion !== "string" || !costs.costModelVersion.trim()) {
+    return reject("COST_INPUTS_INCOMPLETE");
+  }
+
+  if (costs.capturedAt > now) return reject("COST_MODEL_FROM_FUTURE");
+  if (now - costs.capturedAt > maxCostAgeMs) return reject("COST_MODEL_STALE");
+
+  const entryFee = quoteCheck.executableEntry * costs.entryFeeRate;
+  const targetExitFee = forecast.takeProfit * costs.exitFeeRate;
+  const stopExitFee = forecast.stopLoss * costs.exitFeeRate;
+
+  const targetCosts =
+    entryFee + targetExitFee +
+    costs.entrySlippagePerUnit + costs.targetExitSlippagePerUnit +
+    costs.fundingCostPerUnit;
+  const stopCosts =
+    entryFee + stopExitFee +
+    costs.entrySlippagePerUnit + costs.stopExitSlippagePerUnit +
+    costs.fundingCostPerUnit;
+
+  const netReward = quoteCheck.rewardDistance - targetCosts;
+  const netRisk = quoteCheck.riskDistance + stopCosts;
+  if (!(netReward > 0) || !(netRisk > 0)) return reject("NET_REWARD_NON_POSITIVE");
+
+  const netRewardRiskRatio = netReward / netRisk;
+  if (netRewardRiskRatio < minNetRewardRiskRatio) return reject("NET_EDGE_TOO_LOW");
+
+  return {
+    ok: true,
+    state: "NET_EDGE_PASSED",
+    netReward,
+    netRisk,
+    netRewardRiskRatio,
+    targetRoundTripCosts: targetCosts,
+    stopRoundTripCosts: stopCosts,
+    feeScheduleId: costs.feeScheduleId,
+    costModelVersion: costs.costModelVersion,
+    costModelCapturedAt: costs.capturedAt,
+    fundingCoverage: costs.fundingCoverage,
+    executionScope: "COST_ADJUSTED_ESTIMATE_NOT_FILL_GUARANTEE"
+  };
+}
