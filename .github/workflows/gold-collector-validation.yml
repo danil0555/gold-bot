@@ -43,6 +43,9 @@ jobs:
           node --check miniapp/gold-collector/research/replay-movement-coverage.mjs
           node --check miniapp/gold-collector/research/analyze-leading-context.mjs
           node --check miniapp/gold-collector/research/analyze-opportunity-interactions.mjs
+          node --check miniapp/gold-collector/research/probe-gold-websocket.mjs
+          node --check miniapp/gold-collector/research/websocket-market-normalizer.mjs
+          node miniapp/gold-collector/test-websocket-market-normalizer.mjs
           node miniapp/gold-collector/test-movement-coverage-audit.mjs
           node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
