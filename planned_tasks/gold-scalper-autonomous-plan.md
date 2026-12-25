@@ -1236,3 +1236,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Уже выполнен упрощённый exploratory replay текущих 2,412 M1 свечей: 398 кандидатов, 140 TP, 213 SL (15 ambiguous, SL-first), 45 expiry; gross mean +0.064 б.п., при 10 б.п. round-trip fee sensitivity −9.936 б.п. Кандидаты перекрываются, это не fills и не portfolio OOS backtest.
 - Следующий быстрый путь: bounded historical download -> continuity/closed-bar validation -> coarse chronological parameter screen -> untouched OOS -> cost sensitivity -> strict point-in-time quote/depth validation только финалистов. Никаких random splits, look-ahead, backfill provenance или повышения polling.
 - Не менять Strategy A и production thresholds. Не деплоить, не публиковать Pages, не включать Paper Engine/real orders. Manual entry remains `НЕ ВХОДИТЬ`.
+
+
+- Added bounded, serial, read-only BingX historical API probe: `miniapp/gold-collector/research/probe-bingx-historical.mjs`, workflow `.github/workflows/gold-historical-api-probe.yml`. It checks the exact GOLD contract and up to 1,000 newest closed candles per M1/M5/M15/H1; artifact expected from GitHub Actions. Exact-symbol API availability remains unverified until run/artifact inspection. Replay outcome counts remain preliminary until reproduced by a committed runner.
