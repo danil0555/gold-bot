@@ -286,3 +286,42 @@ export function validateManualEntrySnapshot(forecast, quote, depth, now = Date.n
     executionScope: "FRESH_QUOTE_AND_DEPTH_VALIDATED"
   };
 }
+
+
+/**
+ * Convert a USDT notional into BingX contract quantity and matching depth
+ * base-asset quantity. contractSize converts contract units to base-asset
+ * units; REST depth quantities are already base-asset quantities.
+ */
+export function calculateManualOrderSizing(notionalUsdt, price, contractSize,
+  quantityPrecision, minQuantity, minNotionalUsdt) {
+  const reject = reason => ({ ok: false, state: "NO_ENTRY", reason });
+  if (![notionalUsdt, price, contractSize, minQuantity, minNotionalUsdt].every(Number.isFinite) ||
+      notionalUsdt <= 0 || price <= 0 || contractSize <= 0 ||
+      !Number.isInteger(quantityPrecision) || quantityPrecision < 0 || quantityPrecision > 12 ||
+      minQuantity <= 0 || minNotionalUsdt <= 0) {
+    return reject("INVALID_ORDER_SIZING_INPUT");
+  }
+  const scale = 10 ** quantityPrecision;
+  const rawOrderQuantity = notionalUsdt / (price * contractSize);
+  const orderQuantity = Math.floor(rawOrderQuantity * scale + 1e-10) / scale;
+  if (!(orderQuantity > 0) || orderQuantity < minQuantity) {
+    return reject("POSITION_BELOW_MIN_QUANTITY");
+  }
+  const depthBaseAssetQuantity = orderQuantity * contractSize;
+  const actualNotionalUsdt = depthBaseAssetQuantity * price;
+  if (!(actualNotionalUsdt >= minNotionalUsdt)) {
+    return reject("POSITION_BELOW_MIN_NOTIONAL");
+  }
+  return {
+    ok: true,
+    state: "ORDER_SIZE_VALIDATED",
+    requestedNotionalUsdt: notionalUsdt,
+    orderQuantity,
+    depthBaseAssetQuantity,
+    actualNotionalUsdt,
+    contractSize,
+    quantityPrecision,
+    executionScope: "SIZING_ONLY_NOT_FILL_GUARANTEE"
+  };
+}
