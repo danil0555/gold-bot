@@ -7,11 +7,13 @@ on:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
       - ".github/workflows/gold-collector-deploy.yml"
+      - ".github/workflows/gold-collector-d1-migrate.yml"
   pull_request:
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
       - ".github/workflows/gold-collector-deploy.yml"
+      - ".github/workflows/gold-collector-d1-migrate.yml"
 
 permissions:
   contents: read
@@ -65,6 +67,7 @@ jobs:
           grep -q "CREATE TABLE IF NOT EXISTS gold_telegram_outbox" miniapp/gold-collector/migrations/0004_telegram_alerts.sql
           grep -q "GOLD_TELEGRAM_BOT_TOKEN" miniapp/gold-collector/src/index.js
           grep -q "GOLD_PAPER_ENGINE_ENABLED = \"false\"" miniapp/gold-collector/wrangler.toml
+          grep -q 'migrations_pattern = "migrations/0005_capture_provenance.sql"' miniapp/gold-collector/wrangler.provenance-migration.toml
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-capture-provenance.py
           grep -q "CREATE TABLE IF NOT EXISTS gold_capture_provenance" miniapp/gold-collector/migrations/0005_capture_provenance.sql
@@ -72,10 +75,15 @@ jobs:
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
-          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_collector_deploy == true" .github/workflows/gold-collector-deploy.yml
           grep -q "research/telegram-mini-app" .github/workflows/gold-collector-deploy.yml
-          grep -q "d1 migrations apply gold-scalper-research --remote" .github/workflows/gold-collector-deploy.yml
+          grep -q "provenance_schema_ready" .github/workflows/gold-collector-deploy.yml
+          ! grep -q "d1 migrations apply" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
+          grep -q "confirm_gold_d1_migration == true" .github/workflows/gold-collector-d1-migrate.yml
+          grep -q "d1 migrations apply gold-scalper-research --remote --config wrangler.provenance-migration.toml" .github/workflows/gold-collector-d1-migrate.yml
+          grep -q "provenance_schema_ready" .github/workflows/gold-collector-d1-migrate.yml
+          ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -qiE "REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET" .github/workflows/gold-collector-deploy.yml
