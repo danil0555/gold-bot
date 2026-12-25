@@ -53,3 +53,17 @@ No migration 0006/0007 applied; no D1 writes, Worker/Cron deployment, Pages publ
 - Worker test run #51788608160 SUCCESS at code head `7958bcfbc5ed96f214305c80eb1ce7a7645dd8de`, including evaluator and persisted outcome resolution tests. Later aggregate API summary changes are being validated in #51788651231 (pending at this log update).
 - Migration 0006 now includes 12 forecast columns (evaluation timestamp/run, four source capture references, six outcome fields). Remote D1 remains on 0005; migration and Worker deploy gates remain separate and unapproved. Pages publication also skipped.
 - No D1 writes, migration, Worker/Cron deploy, Pages publication, FadeHost/main edits, Paper Engine activation, real orders or PR merge.
+
+
+## Approved rollout — 2026-12-26
+
+User explicitly approved migration 0006, isolated GOLD Collector Worker deployment and Mini App publication.
+
+- Migration commit `8730e2d3f81125b8316e1c38120ced04fee41c3f`; D1 migration workflow [#51789126101](https://github.com/danil0555/gold-bot/actions/runs/51789126101) SUCCESS. The workflow validated local tests, confirmed dedicated D1 credentials, verified base provenance schema and pre-migration state, applied only migration 0006, then verified all 12 forecast lineage/outcome columns and clean foreign keys. Migration adds evaluation timestamp/run and source capture references plus conservative outcome fields. No historical contract data was fabricated.
+- GOLD Collector Worker deployment [#51789218175](https://github.com/danil0555/gold-bot/actions/runs/51789218175) SUCCESS. Local collector/evaluator tests, credentials, remote schema readiness and FK integrity passed before deployment; health endpoint passed after deployment. Cron remains once per minute. Deployment contains the resolver for pending forecast outcomes.
+- Market proxy + Pages publication [#51789299385](https://github.com/danil0555/gold-bot/actions/runs/51789299385) SUCCESS. Read-only market proxy deployment passed live GOLD contract and fresh M1 candle checks; static Mini App/GOLD files were assembled, uploaded and published.
+- Mini App browser validation [#51789126110](https://github.com/danil0555/gold-bot/actions/runs/51789126110) SUCCESS; Collector validation [#51789218132](https://github.com/danil0555/gold-bot/actions/runs/51789218132) SUCCESS; static preview [#51789218200](https://github.com/danil0555/gold-bot/actions/runs/51789218200) SUCCESS.
+- Safety: no FadeHost/main edits, no secrets changes, no Paper Engine activation, no real exchange orders, no PR merge. Paper Engine remains disabled; real orders remain disabled.
+- Outcome labels are conservative closed-M1 LAST_PRICE OHLC barrier classifications, not exchange fills or realized PnL. Ambiguous intrabar sequences and data gaps are excluded. SIGNAL aggregates remain separate from OBSERVATION.
+- A post-rollout read-only D1 audit has been triggered to verify outcome counts, current collection and FK integrity. Until that audit completes, do not claim a particular number of evaluated TP/SL outcomes or profitability.
+- The public Mini App is now published at https://danil0555.github.io/gold-bot/gold/. Reload it fully in Telegram to fetch the new assets. The forecast list should expose pagination and outcome labels; initial summary may still show many PENDING while the one-minute collector resolves eligible forecasts.
