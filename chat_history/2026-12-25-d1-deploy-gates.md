@@ -120,3 +120,16 @@ Other checks:
 - Pages publish #51778314916 SKIPPED.
 - On the comment-only head, Worker deploy #51778329037 and Pages publish #51778329038 also SKIPPED; static preview #51778329080 pending.
 - No D1 migration/write, Worker/Cron deploy, Pages publication, or Telegram test message occurred.
+
+
+## Final retry-delay parser check and latest CI — 2026-12-25
+
+- Extended the message parser to recognize explicit server text such as `retry after 420 seconds`, rather than silently falling back to 300 seconds when the header is absent.
+- Added deterministic assertion that a server-provided 420-second delay overrides the default.
+- Source commit: `23e53365d921813a370ccd7fe76a5387dffe684d`.
+- Test commit / exact latest implementation head: `feea48e5f4ce1bb795b714fd5feaee98b8122b13`.
+- Collector Validation #51778448917 SUCCESS on the exact latest implementation head; all three validation stages passed.
+- Static Preview #51778448902 SUCCESS (build artifact only).
+- Worker deployment #51778448907 SKIPPED.
+- Pages publication #51778448924 SKIPPED.
+- No remote D1 migration or data write; no Worker/Cron deploy; no Pages publish.
