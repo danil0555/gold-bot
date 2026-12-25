@@ -36,7 +36,6 @@ const stats = {
   validQuotes: 0,
   malformedQuotes: 0,
   bidAskChanges: 0,
-  distinctBidAsk: 0,
   lastBid: null,
   lastAsk: null,
   serverTimestampFields: [],
@@ -47,8 +46,6 @@ const stats = {
   close: null
 };
 
-const receiveTimes = [];
-const serverDeltas = [];
 const uniqueTop = new Set();
 let lastReceive = null;
 let settled = false;
@@ -118,7 +115,7 @@ ws.addEventListener("message", async event => {
       msg: message.msg ?? null,
       dataType: message.dataType ?? null
     });
-    if (message.code === 0 && message.dataType === CHANNEL) stats.subscribed = true;
+    if (message.code === 0 && (message.id === "gold-readonly-probe" || message.dataType === CHANNEL)) stats.subscribed = true;
     if (message.code !== undefined && message.code !== 0) {
       stats.errors.push("SUBSCRIPTION_REJECTED:" + String(message.code) + ":" + String(message.msg ?? ""));
     }
@@ -146,7 +143,6 @@ ws.addEventListener("message", async event => {
 
   if (Number.isFinite(eventTime) && eventTime > 0) {
     stats.serverTimestampFields.push(d.T !== undefined ? "data.T" : d.E !== undefined ? "data.E" : "message.ts");
-    serverDeltas.push(receivedAt - eventTime);
     stats.receiveMinusServerMs.push(receivedAt - eventTime);
   }
 
@@ -158,7 +154,7 @@ ws.addEventListener("message", async event => {
 ws.addEventListener("error", () => stats.errors.push("WEBSOCKET_ERROR"));
 ws.addEventListener("close", event => {
   stats.close = { code: event.code, reason: event.reason };
-  if (!settled) finish(stats.subscribed && stats.validQuotes > 0 ? 0 : 0, "SOCKET_CLOSED");
+  if (!settled) finish(stats.subscribed ? 0 : 1, "SOCKET_CLOSED");
 });
 
 timer = setTimeout(() => {
