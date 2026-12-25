@@ -13,12 +13,19 @@ const m5 = Array.from({length:60},(_,i)=>{
   return {open_time,open:close-0.1,high:close+0.2,low:close-0.2,close,volume:50};
 });
 const contractSpecs={contract_size:0.01,quantity_precision:3,price_precision:2,min_quantity:0.001,min_notional_usdt:1,taker_fee_rate:0.0005,collected_at:slot-1000};
-const quote={bid:4044.7,ask:4044.8,observed_at:slot+1000,collected_at:slot+1200};
+const quote={bid:4044.7,ask:4044.72,observed_at:slot+1000,collected_at:slot+1200};
 const input={slot,candlesM1:m1,candlesM5:m5,contractSpecs,quote};
 const result=evaluateM5VolumeChallenger(input);
 assert.equal(result.eligible,true);
 assert.equal(result.side,"LONG");
 assert.equal(result.modelVersion,"gold-m5-volume-challenger-v1");
+
+// The challenger must never bypass the incumbent quote/spread execution gate.
+const wideSpread={...input,quote:{...quote,ask:4044.9}};
+assert.equal(evaluateM5VolumeChallenger(wideSpread).eligible,false);
+assert.equal(evaluateM5VolumeChallenger(wideSpread).reason,"SPREAD_TOO_WIDE");
+assert.equal(evaluateM5VolumeChallenger({...input,quote:{...quote,collected_at:slot+120_000}}).eligible,false,
+  "stale quote must not become a challenger signal");
 
 // Future rows must not change a decision at the earlier slot.
 const futureM1=[...m1,{open_time:slot,open:9000,high:9999,low:8000,close:9500,volume:1e9}];
