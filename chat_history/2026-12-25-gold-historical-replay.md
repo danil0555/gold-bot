@@ -98,3 +98,12 @@ Added `miniapp/gold-collector/research/analyze-replay-regimes.mjs` in commit `71
 Local reproduction on artifact #17865001939 matched one-position split counts. Preliminary Strategy A observation: candidates where both M15 and H1 directions opposed the signal side had gross means +0.1265 train, +0.1062 validation and +0.2507 test bps (test N=74, all SHORT; 66 closed). This is only a frozen descriptive hypothesis, not a rule: the gross edge is far below the illustrative 10 bps fee sensitivity and excludes spread/slippage/funding. The both-aligned A bucket reversed from +0.2708 train to -0.6584 validation and -0.0700 test. No signal inversion/filter is adopted.
 
 Workflow #51829413201 (run 20) was queued/in progress; CI analyzer execution and artifact inspection pending. No production/deployment/trading/Telegram/Paper Engine/Strategy A changes.
+
+
+## 2026-12-25 — regime/session CI verified (run 20)
+
+- Workflow #51829413201 completed SUCCESS on commit `3f4405f15935879d3afa7d84593a0e6a583b8e1a`; historical download, A–H replay and regime analyzer all passed.
+- Replay artifact #17865826041, SHA-256 `a0e8cb25e586e1efcc40ad88eef08acde47314daf1b3ced2ecf1f93d45a2118f`; history artifact #17866185054, SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`. Coverage again M1 10,080 / M5 8,640 / M15 8,640 / H1 4,320 closed LAST_PRICE candles, zero reported gaps. Incumbent fingerprint unchanged: `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`.
+- Latest one-position test gross means: A +0.1066 bps (N290), B -0.1288 (N137), C no test, D +0.0434 (N82), E -0.3966 (N14), F +0.4108 (N18), G -0.1902 (N116), H -0.0328 (N101). All are far below illustrative 10 bps round-trip fee sensitivity; no spread/slippage/funding included.
+- Strategy A test regime split: M15+H1 both opposed N66, +0.4308 bps/PF 1.927; both aligned N90, -0.1194/PF 0.713; one aligned N134, +0.1050/PF 1.095. But both-opposed validation was -0.2476 bps (N106), so the apparent test effect is unstable and not a rule. Europe/US session buckets were mildly positive gross; multiple comparisons and costs prevent promotion.
+- No strategy promotion, no Strategy A changes, no production publish/deploy, D1 mutation, Telegram change, Paper Engine activation, real orders, FadeHost/main edit, secrets change or PR merge. Publish/deploy jobs skipped.
