@@ -42,6 +42,8 @@ jobs:
           node --check miniapp/gold-collector/src/telegram-alerts.js
           node --check miniapp/gold-collector/manual-entry-freshness.mjs
           node miniapp/gold-collector/test-manual-entry-freshness.mjs
+          node --check miniapp/gold-collector/src/execution-freshness.js
+          node miniapp/gold-collector/test-execution-freshness.mjs
           node --check miniapp/gold-collector/replay-paper-history.mjs
           node --check miniapp/gold-collector/replay-data-quality.mjs
           node miniapp/gold-collector/test.mjs
