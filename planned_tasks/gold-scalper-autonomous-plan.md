@@ -903,3 +903,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Validation completed successfully: Mini App #51791310586 and static preview #51791310537. Chromium, mobile WebKit, frontend/Worker syntax/tests, live market-proxy smoke and security/static asset checks passed. The source fix is ready; publish remains approval-gated. No Worker deploy needed for frontend-only change.
 
 - Published the validated Mini App frontend only on 2026-12-26. Pages run #51791606101 SUCCESS; Worker job skipped. Release commit `be3dbf5f7bc1bbea26674b4c6f0031ae1b0ca3f8`. Live URL: https://danil0555.github.io/gold-bot/gold/. Next: user refreshes Telegram WebView by fully closing/reopening Mini App; verify pagination and summary refresh visually; investigate why subscription is disabled without re-enabling it. No Worker/D1/Telegram/production trading changes were made.
+
+
+## Local shadow forecast accuracy breakdown — 2026-12-25
+
+- Retain the five-minute LONG/SHORT forecast rows; add summary above the list.
+- Hit Rate formula: correct / (correct + incorrect), split overall, LONG and SHORT. Flat outcomes, pending, neutral and DATA_GAP are excluded from denominator and shown separately.
+- Display TP hits, SL hits and horizon closes as separate counts. They are OHLC barrier/close classifications, not fills or realized PnL.
+- Implementation commits: 8ac4370e, 7e71af4d, 5a2579af, 51b033d0, 116cbf0f. Tests added; validation #51792404120 in progress, static preview #51792404090 queued.
+- This localStorage stream runs only while the Mini App is open and remains distinct from server-backed GOLD forecasts. Do not imply local counts represent all Collector forecasts.
+- No Pages publish without separate approval; no Worker/D1/Telegram/Paper Engine/live-order changes.
