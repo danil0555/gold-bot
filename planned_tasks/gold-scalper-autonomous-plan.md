@@ -932,3 +932,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exact-head browser validation #51796847927 passed Chromium and mobile WebKit, JS syntax, existing tests, live read-only market proxy and static/security checks. Static preview #51796847917 passed; Pages publication was skipped.
 - No Worker deployment, D1 mutation/migration, Pages publication, Telegram subscription change, Paper Engine activation, real order or merge.
 - Next: request explicit approval to publish this tested tabbed UI version to GitHub Pages; use Pages-only path, not Worker deployment.
+
+
+## 2026-12-25 — profitability-first strategy architecture
+
+- User decisions: target average qualified short signal every 10–15 minutes during active conditions (never forced); select models primarily by robust net profitability after costs and controlled drawdown; implement long-horizon signals as a separate model/statistics stream.
+- Added `miniapp/gold-collector/PROFITABILITY_FIRST_STRATEGY_RESEARCH.md` with literature synthesis, regime classification, short-horizon Trend Pullback / Breakout Retest / conditional Range Mean Reversion candidates, separate H4/H1 long-horizon design, realistic cost model and chronological walk-forward validation requirements.
+- Key evidence: intraday crypto exhibits both momentum and reversal depending on regime; gross Bitcoin intraday trend-following results are promising but not net-of-cost proof; 2026 perpetual-futures research reports weak/negative out-of-sample predictability after costs; order-book imbalance may be statistically predictive but sub-spread; data-snooping is a major false-discovery risk.
+- Current incumbent remains frozen as baseline. Existing M5/relative-volume challenger remains offline-only and unvalidated. No score threshold/weights changed.
+- Next implementation: deterministic offline regime/feature module and candidate evaluator tests, then an event-driven replay harness with conservative fee/spread/slippage/funding scenarios. Require complete historical as-of metadata/provenance; unresolved periods remain excluded.
+- No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secrets or PR merge.
