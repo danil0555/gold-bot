@@ -1143,3 +1143,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Exact-head Collector and Mini App Validation are running on commit 82f0073f87eb3d95af299d835e63997e597fedd0.
 - Remaining: calibrated exit-slippage stress scenarios, account-fee treatment, net-edge integration using VWAP-adjusted entry, latency/replay evidence. Keep `НЕ ВХОДИТЬ` until complete.
 - No Worker deployment, Pages publication, migration, Paper Engine, real orders, secrets, FadeHost/main or merge.
+
+- Funding gate integration fixture was updated after CI caught the missing premiumIndex mock. Collector Validation #51819235699 and Static Preview #51819235768 passed on exact commit 276412796d6e0cf298d22a299000fc7c9ab708ea; Mini App browser validation remains pending.
