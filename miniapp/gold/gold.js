@@ -66,7 +66,26 @@ function renderForecastStream(){
       title.textContent=(f.side==="LONG"?"LONG":f.side==="SHORT"?"SHORT":"NEUTRAL")+" · "+fmt(f.referencePrice);
       detail.textContent=new Date(f.createdAt).toLocaleString("ru-RU")+" · "+f.modelVersion+" · score "+Number(f.score).toFixed(2);
       result.textContent=f.status==="RESOLVED"?(f.outcomeReason+" · "+(f.outcome>0?"верно":f.outcome<0?"неверно":"без изменения")):f.status==="UNRESOLVED"?"DATA GAP · исключён":"ОЖИДАНИЕ";
-      left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
+      left.append(title,detail);
+      right.append(result);
+      if(f.status==="SIGNAL"){
+        const checkButton=document.createElement("button");
+        checkButton.type="button";
+        checkButton.className="entry-check-button";
+        const checkStatus=document.createElement("small");
+        checkStatus.className="entry-check-result";
+        if(Number(f.expires_at)<=Date.now()){
+          checkButton.textContent="СИГНАЛ УСТАРЕЛ";
+          checkButton.disabled=true;
+          checkStatus.textContent="НЕ ВХОДИТЬ · срок прогноза истёк.";
+          checkStatus.classList.add("bad");
+        }else{
+          checkButton.textContent="ПРОВЕРИТЬ ВХОД";
+          checkButton.addEventListener("click",()=>checkEntryForecast(f.forecast_id,row,checkButton,checkStatus));
+        }
+        right.append(checkButton,checkStatus);
+      }
+      row.append(left,right);history.append(row);
     }
     if(!rows.length)history.textContent="История прогнозов появится после первой пятиминутной границы.";
     if(!created.ok&&created.reason==="LOCAL_STORAGE_UNAVAILABLE")status.textContent="НЕТ ЛОКАЛЬНОГО ХРАНИЛИЩА";
@@ -325,6 +344,67 @@ async function refreshServerForecastSummary(){
     if(!response.ok||data.error||data.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Number(data.total)))return;
     renderServerForecastSummary(data);
   }catch(_){/* Keep the already-rendered history intact during transient refresh errors. */}
+}
+const ENTRY_CHECK_REASONS={
+  FORECAST_NOT_SIGNAL:"Это не торговый сигнал.",
+  FORECAST_EXPIRED:"Сигнал устарел. НЕ ВХОДИТЬ.",
+  CONTRACT_SPECS_UNAVAILABLE:"Нет спецификации контракта. НЕ ВХОДИТЬ.",
+  CONTRACT_SPECS_STALE:"Спецификация контракта устарела. НЕ ВХОДИТЬ.",
+  GOLD_MARKET_NOT_OPEN:"Регулярная торговая сессия закрыта. НЕ ВХОДИТЬ.",
+  EXCHANGE_CLOCK_UNTRUSTED:"Не удалось проверить часы биржи. НЕ ВХОДИТЬ.",
+  QUOTE_STALE:"Котировка устарела. НЕ ВХОДИТЬ.",
+  QUOTE_EVENT_STALE:"Событие котировки устарело. НЕ ВХОДИТЬ.",
+  DEPTH_STALE:"Стакан устарел. НЕ ВХОДИТЬ.",
+  DEPTH_EVENT_STALE:"Время обновления стакана устарело. НЕ ВХОДИТЬ.",
+  DEPTH_QUOTE_MISMATCH:"Котировка не совпадает со стаканом. НЕ ВХОДИТЬ.",
+  SPREAD_TOO_WIDE:"Слишком широкий спред. НЕ ВХОДИТЬ.",
+  PRICE_OUTSIDE_ENTRY_ZONE:"Цена ушла из зоны входа. НЕ ВХОДИТЬ.",
+  INVALID_TP_SL_GEOMETRY:"Некорректное соотношение TP/SL. НЕ ВХОДИТЬ.",
+  BINGX_VALIDATION_UNAVAILABLE:"Биржа временно не отвечает. НЕ ВХОДИТЬ.",
+  INVALID_BINGX_BOOK_TICKER:"Некорректная котировка биржи. НЕ ВХОДИТЬ.",
+  INVALID_BINGX_DEPTH:"Некорректный стакан биржи. НЕ ВХОДИТЬ."
+};
+function formatGoldPrice(value){
+  const n=Number(value);
+  return Number.isFinite(n)?n.toFixed(2):"—";
+}
+async function checkEntryForecast(forecastId,row,button,status){
+  button.disabled=true;
+  button.textContent="ПРОВЕРЯЕМ…";
+  status.className="entry-check-result warn";
+  status.textContent="Запрашиваем свежие Bid/Ask и стакан BingX. Это займёт несколько секунд.";
+  try{
+    const response=await fetch(PAPER_API+"/api/entry-check",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({forecastId}),
+      cache:"no-store"
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok&&!data.reason)throw new Error(data.error||"HTTP_"+response.status);
+    if(data.ok===true){
+      status.className="entry-check-result warn";
+      status.textContent="СНИМОК ПРОВЕРЕН · "+(data.side==="LONG"?"LONG по Ask":"SHORT по Bid")+
+        " · Bid "+formatGoldPrice(data.bid)+" · Ask "+formatGoldPrice(data.ask)+
+        " · вход "+formatGoldPrice(data.executableEntry)+
+        " · спред "+formatGoldPrice(data.spread)+
+        " · котировка "+Math.round(data.quoteAgeMs)+" мс. Это не гарантия исполнения: перед нажатием ордера перепроверь цену на бирже.";
+      button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+      button.disabled=false;
+      return;
+    }
+    const reason=String(data.reason||data.error||"ENTRY_CHECK_UNAVAILABLE");
+    status.className="entry-check-result bad";
+    status.textContent=(ENTRY_CHECK_REASONS[reason]||("НЕ ВХОДИТЬ · "+reason))+
+      (data.retryable?" Можно повторить проверку, когда источник восстановится.":"");
+    button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+    button.disabled=!data.retryable;
+  }catch(error){
+    status.className="entry-check-result bad";
+    status.textContent="НЕ ВХОДИТЬ · Проверка недоступна: "+error.message;
+    button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+    button.disabled=false;
+  }
 }
 async function loadServerForecasts(append=false){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
