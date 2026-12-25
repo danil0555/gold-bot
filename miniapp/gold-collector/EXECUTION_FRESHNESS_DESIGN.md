@@ -338,3 +338,14 @@ Collector Validation #51819932127 passed for code commit `f5ffb3ad4afbd6544d49e9
 ## Historical depth data gap
 
 Current persisted `gold_quotes` stores only top-of-book Bid/Ask and quantities; it does not preserve the levels behind the best prices. Consequently historical exit-side VWAP and slippage cannot be calibrated from current D1 history. A design-only proposal for append-only top-20 depth capture, with point-in-time replay safeguards and acceptance criteria, is documented in `DEPTH_HISTORY_PROPOSAL.md`. No migration or collector request was added; a separate approval is required before implementation.
+
+## Order-book depth history capture (2026-12-26; implementation pending schema gate)
+
+- Added collector-side validation and one snapshot write per successful collection cycle for BingX public depth (up to 20 levels per side).
+- Stored event timestamp, request start, response receipt/capture timestamp, bid/ask level arrays, SHA-256 payload hash, collector run ID, endpoint and collector version in proposed `gold_depth_snapshots`.
+- Parser rejects stale/future depth, crossed books, unsorted levels, non-finite/non-positive prices or quantities, malformed sides and non-monotonic request/response timestamps.
+- Integration and SQLite tests cover append-only run linkage and malformed/stale snapshots.
+- New migration is `migrations/0007_order_book_depth_history.sql`; config is `wrangler.depth-history-migration.toml`; a dedicated environment-gated workflow applies only this migration.
+- The worker deploy workflow now requires the depth table alongside the existing provenance/forecast-lineage schema.
+- The Collector change must not be deployed until migration 0007 is successfully applied and verified. Until then the deployed Collector remains on its prior schema-compatible version.
+- Even after capture begins, the first snapshots only start a new history; there is no backfill. Exit-side slippage calibration needs adequate forward-collected data and walk-forward validation. All manual-entry checks remain `НЕ ВХОДИТЬ` until full net costs are covered.
