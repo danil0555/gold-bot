@@ -24,7 +24,7 @@ function validate(rows){
  * Large-move episode audit. At each eligible closed M1 close, inspect the next
  * horizon bars and locate the first threshold crossing on each side. Overlapping
  * episodes on the same side are merged by advancing past the prior horizon.
- * Candidate events are classified EARLY only if timestamp <= first crossing.
+ * Candidate events are EARLY only if detectedAt is strictly before the first crossing close; equal timestamps are ambiguous.
  * Uses LAST_PRICE OHLC and deliberately makes no spread/fill/PnL claim.
  */
 export function auditMovementCoverage(candles,options={}){
