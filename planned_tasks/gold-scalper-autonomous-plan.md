@@ -750,3 +750,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Exact-head Collector Validation #51777328156 passed on `e8faae6dfdee0ec360d260925f6aa203f4fcadec`; all validation steps succeeded. Migration workflow #51777240526 and Worker deploy #51777328225 were skipped by their approval gates. Read-only static preview #51777328155 succeeded; Pages publication was skipped.
+
+
+## Persistent BingX 100410 cooldown — research-branch implementation
+
+- Added D1-persisted endpoint cooldown state to pending migration 0005.
+- Collector preflights active cooldowns before any outbound request and skips the complete collection cycle while blocked; no retries or Cron changes.
+- A 100410 failure stores the collection error and cooldown in one D1 batch. Retry-After/server message is preferred; documented 300-second fallback is used only when timing is absent.
+- Added parser, no-request-while-blocked, atomic persistence and SQLite schema/expiry tests.
+- Updated both migration and Worker deploy preflights to require the cooldown table.
+- CI for the latest implementation commits is not yet confirmed; do not describe as passed. No remote migration, Worker/Cron deploy, Pages publish or D1 write.
+- Next: obtain an exact-head Collector Validation run, inspect logs, then evaluate forecast freshness behavior during the cooldown before requesting separate approval for D1 migration and Worker deployment.
