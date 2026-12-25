@@ -120,6 +120,14 @@ lineage = db.execute("""SELECT evaluated_at,evaluation_run_id,source_m1_capture_
 source_m5_capture_id,source_quote_capture_id,source_contract_capture_id
 FROM gold_forecasts WHERE forecast_id='forecast-lineage-test'""").fetchone()
 assert lineage == (347500, run1, capture1, m5_capture, quote_capture, run1 + ":contractSpecs"), lineage
+outcome = db.execute("SELECT outcome_status,outcome_at,outcome_price,outcome_candle_open_time,outcome_reason,outcome_capture_id FROM gold_forecasts WHERE forecast_id='forecast-lineage-test'").fetchone()
+assert outcome == ("PENDING", None, None, None, None, None), outcome
+try:
+    db.execute("UPDATE gold_forecasts SET outcome_status='WIN' WHERE forecast_id='forecast-lineage-test'")
+except sqlite3.IntegrityError:
+    pass
+else:
+    raise AssertionError("unsupported forecast outcome status was accepted")
 assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 try:
     db.execute("""INSERT INTO gold_forecasts
@@ -134,4 +142,4 @@ else:
 # Re-applying 0006 is intentionally not idempotent because SQLite ADD COLUMN
 # cannot be safely repeated; only the original additive provenance migration is replayed above.
 
-print("GOLD provenance/cooldown/forecast-lineage schema tests passed: append-only lineage, as-of contract metadata, evaluation timestamp/run and source-capture FKs, fail-closed constraints, idempotent 0005 and cooldown validation.")
+print("GOLD provenance/cooldown/forecast-lineage schema tests passed: append-only lineage, as-of contract metadata, evaluation timestamp/run, source-capture FKs, pending outcome defaults and constrained terminal states, fail-closed constraints, idempotent 0005 and cooldown validation.")
