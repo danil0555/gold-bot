@@ -833,3 +833,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Documentation maintenance: refreshed `miniapp/gold-collector/README.md` to remove stale pre-deployment statements and document current Worker/D1/forecast/provenance safety state. Static Preview #51786905991 passed; deploy and Pages publish were skipped. Commit `d1005297`.
+
+
+
+## Forecast evaluation lineage — next rollout gate (2026-12-25)
+
+- Research branch now contains migration 0006: `evaluated_at`, `evaluation_run_id`, and nullable capture FKs for source M1/M5/quote/contract specs. Forecast cycle receives scheduler run ID and resolves source captures by exact row key; missing mappings remain NULL.
+- Read-only exporter checks schema presence before selecting new fields, remaining compatible with current remote D1 migration 0005.
+- Separate migration workflow `.github/workflows/gold-collector-d1-migrate-forecast-lineage.yml` requires explicit `confirm_gold_forecast_lineage_migration=true` or commit marker `[apply-approved-gold-forecast-lineage]`. It has not been run. Worker deploy preflight now requires all six columns and FK integrity.
+- Tests added for evaluation timestamp, run propagation, exact capture references and FK behavior. Initial exact-head validation failed only because an expected status-label grep was stale; fixed. Rerun #51787559972 pending at log time.
+- **Do not deploy the new Worker code before migration 0006 is separately approved and verified.** No production changes are authorized by this implementation task. Paper Engine and real orders remain disabled.
