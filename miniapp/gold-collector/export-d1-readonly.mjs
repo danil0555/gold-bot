@@ -97,9 +97,9 @@ const bundle = {
   symbolScope: "NCCOGOLD2USD-USDT",
   priceBasis: "gold_candles are LAST_PRICE K-lines; no mark-price candles are included",
   provenance: "Capture-lineage datasets are included when their additive schema exists; unavailable datasets are explicitly marked unavailable and never inferred.",
-  contractSpecs: "contract_specs_latest is the compatibility snapshot; contract_specs_history is the historical source when the additive schema exists. Never treat latest metadata as historical.");
+  contractSpecs: "contract_specs_latest is the compatibility snapshot; contract_specs_history is the historical source when the additive schema exists. Never treat latest metadata as historical.",
   exclusions: ["gold_telegram_subscriptions", "gold_telegram_outbox"],
-  datasets: Object.fromEntries(exported.map(x => [x.name, { rowCount: x.rowCount, rows: x.rows }]))
+  datasets: Object.fromEntries(exported.map(x => [x.name, { available: x.available, rowCount: x.rowCount, rows: x.rows }]))
 };
 const destination = join(outputDir, "gold-d1-readonly-export.json");
 await writeFile(destination, JSON.stringify(bundle, null, 2) + "\n", { flag: "wx" });
