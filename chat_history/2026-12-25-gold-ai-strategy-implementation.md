@@ -65,3 +65,45 @@ No D1 reads or writes were performed in this continuation. No migrations, Worker
 - Static preview [#51799426731](https://github.com/danil0555/gold-bot/actions/runs/51799426731) completed SUCCESS: static artifact build and live read-only GOLD contract/fresh M1 checks passed; publish step was SKIPPED.
 - Mini App prototype validation [#51799421042](https://github.com/danil0555/gold-bot/actions/runs/51799421042) was still IN_PROGRESS while installing Chromium/WebKit. Its test job includes the new contract test. Final conclusion not yet claimed.
 - Worker deploy [#51799426708](https://github.com/danil0555/gold-bot/actions/runs/51799426708) was SKIPPED by its separate approval gate. Pages publication was SKIPPED. No production deployment.
+
+
+## Continued implementation — provenance-gated resampling and real D1 readiness (2026-12-25)
+
+### New offline code
+
+- `miniapp/gold-collector/resample-m1.mjs`: strict M1 -> M5/M15/H1 OHLCV aggregation. Requires minute-aligned source rows, valid OHLCV, a fully closed candle, receipt time no earlier than candle close and no later than evaluation time. Incomplete buckets are omitted and listed; gaps, duplicates, malformed rows and future rows are explicit diagnostics. Aggregates preserve source capture IDs and maximum source availability time.
+- `miniapp/gold-collector/test-resample-m1.mjs`: tests aggregation, closed boundary, future row exclusion, late receipt, pre-close receipt, gaps, duplicates, invalid OHLC and 220-hour warm-up.
+- `miniapp/gold-collector/market-regime-readiness.mjs`: derives H1/M15 from only M1 rows with a matching `gold_candle_capture_rows` mapping and `gold_capture_provenance` header. Requires LAST_PRICE basis and actual post-close `captured_at` <= export snapshot. Unmapped base rows are excluded even if `collected_at` exists.
+- `miniapp/gold-collector/test-market-regime-readiness.mjs`: tests verified capture mapping, warm-up, gap exclusion, no-lineage exclusion, symbol isolation and snapshot-only safety.
+- Updated both Collector and Mini App validation workflows to run these tests.
+- Updated D1 export workflow to attach `gold-market-regime-readiness.json` beside the raw immutable export.
+- Hardened export query order: row-to-capture mappings first, capture headers second, market rows last. This avoids orphan mapping rows from a collector run committing during separate SELECT calls.
+
+### Important point-in-time correction
+
+The collector captures `now` at the start of the scheduled cycle, then fetches contracts/schedule/quotes/klines. The base `gold_candles.collected_at` uses that initial `now`, whereas candle capture provenance `captured_at` is set after the K-line fetch and validation. Therefore base `collected_at` alone may precede the final closed candle's actual availability. Only the explicit capture mapping + capture header is currently accepted as point-in-time M1 evidence.
+
+### Latest read-only snapshot
+
+- Workflow [#51800821143](https://github.com/danil0555/gold-bot/actions/runs/51800821143) SUCCESS; artifact ID `17853199828`; artifact SHA-256 `4c0a8822f89c4e878d4c2a200e93f8475ecafc85d218489eb5fdce92f3d2bbc4`.
+- Exported at `2026-12-25T14:37:26.729Z`.
+- Rows: M1 2,238; M5 478; quotes 1,821; forecasts 198; collection runs 2,950; capture provenance 556; candle mappings 278; quote mappings 139; contract-spec history 139.
+- Verified M1 rows: 139 consecutive from 12:17 to 14:35 UTC; median capture lag ~47.9 seconds after candle close. Unmapped M1 base rows excluded: 2,099. Invalid/orphan mappings: 0 after export-order correction.
+- Resampled verified history: 1 complete H1 candle and 8 complete M15 candles. Regime remains `UNCERTAIN`; H1 requires 220 and M15 requires 120. `tradingEligible=false`.
+- Forecast outcomes: SIGNAL 43 TP_HIT, 51 SL_HIT, 61 AMBIGUOUS, 18 EXPIRED, 1 PENDING; OBSERVATION 8 TP_HIT, 8 SL_HIT, 7 AMBIGUOUS, 1 EXPIRED. Signal TP share among 94 clear TP/SL labels is 45.7%, not a realized win rate or net profitability. Only 19/198 forecasts have full new evaluation/source capture lineage.
+
+### Validation
+
+- Collector validation [#51800873606](https://github.com/danil0555/gold-bot/actions/runs/51800873606) SUCCESS on the exact resampling/readiness test commit.
+- Static preview [#51800873616](https://github.com/danil0555/gold-bot/actions/runs/51800873616) SUCCESS; publication skipped.
+- Mini App validation [#51800873647](https://github.com/danil0555/gold-bot/actions/runs/51800873647) was still in progress at the checkpoint.
+- Worker deploy and Pages publication skipped by approval guards.
+
+### Remaining plan
+
+1. Keep verified M1 capture running; current pace suggests roughly nine days of uninterrupted one-per-minute capture to meet 220 H1 warm-up.
+2. Build point-in-time technical feature extraction using only verified M1-derived M5/M15/H1 candles and a quote whose capture time is no later than evaluation.
+3. Define separate 15m scalp and 1h/4h/8h long-horizon labels using next-available executable-side quotes, explicit fee/slippage scenarios and funding evidence when applicable.
+4. Establish no-trade, incumbent, Logistic Regression and Ridge baselines before XGBoost/LightGBM. Keep HMM, CNN-LSTM, DQN and LLM hypothesis agent as later challengers.
+
+No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secret changes, Telegram subscription changes or PR merge occurred.
