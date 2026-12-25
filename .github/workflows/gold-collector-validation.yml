@@ -64,6 +64,9 @@ jobs:
           grep -q "GOLD_TELEGRAM_BOT_TOKEN" miniapp/gold-collector/src/index.js
           grep -q "GOLD_PAPER_ENGINE_ENABLED = \"false\"" miniapp/gold-collector/wrangler.toml
           python3 miniapp/gold-collector/test-paper-schema.py
+          python3 miniapp/gold-collector/test-capture-provenance.py
+          grep -q "CREATE TABLE IF NOT EXISTS gold_capture_provenance" miniapp/gold-collector/migrations/0005_capture_provenance.sql
+          grep -q "CREATE TABLE IF NOT EXISTS gold_contract_specs_history" miniapp/gold-collector/migrations/0005_capture_provenance.sql
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
