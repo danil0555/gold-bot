@@ -106,8 +106,10 @@ try {
   };
   try {
     await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123457);
-    assert.equal(logged.length, 1);
-    const error = logged[0].values[6];
+    assert.equal(logged.length, 2, "failure and cooldown must be committed together");
+    const error = logged.find(x => /INSERT INTO collection_runs/.test(x.sql)).values[6];
+    const cooldown = logged.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
+    assert.ok(cooldown);
     assert.match(error, /bingx_code_100410/);
     assert.ok(error.includes("endpoint=/openApi/swap/v2/quote/contracts"));
     assert.match(error, /retry_after=300/);
@@ -129,8 +131,10 @@ try {
   const diagnosticDb = {
     prepare(sql) {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
-        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
-    }
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; },
+        async all() { return { results: [] }; } };
+    },
+    async batch(items) { logged.push(...items.map(x => ({ sql: x.sql, values: x.values }))); return []; }
   };
   try {
     await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123458);
@@ -198,11 +202,13 @@ try {
     async batch(items) { written.push(...items); return []; }
   };
   try {
+    const before = Date.now();
     await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123459);
     const cooldown = written.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
     assert.ok(cooldown, "100410 must persist endpoint cooldown state");
     assert.equal(cooldown.values[0], "/openApi/swap/v2/quote/contracts");
-    assert.equal(cooldown.values[1], 123459 + 300_000);
+    assert.ok(cooldown.values[1] >= before + 299_000 && cooldown.values[1] <= Date.now() + 301_000,
+      "cooldown expiry must be based on the actual 100410 response time");
     assert.equal(cooldown.values[2], 300);
     assert.equal(written.filter(x => /INSERT INTO collection_runs/.test(x.sql)).length, 1);
   } finally { globalThis.fetch = originalFetch; }
