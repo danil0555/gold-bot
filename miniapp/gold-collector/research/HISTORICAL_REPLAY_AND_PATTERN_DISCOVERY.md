@@ -102,3 +102,7 @@ F is the strongest gross candidate in this limited screen, including +0.2119 bps
 The separate one-position filter produced 1,465 A, 653 B, 2 C, 375 D, 78 E, 82 F, 579 G and 497 H accepted candidates, respectively. It is still an OHLCV proxy and not an execution/portfolio simulation. Chronological split and candidate-overlap limitations remain.
 
 **Decision:** no strategy threshold, weight, production signal, Paper Engine, Worker, D1, Telegram, Pages or FadeHost setting is changed. Continue with reproducibility verification, inspect split stability and add measured execution-cost coverage before any promotion.
+
+
+## Replay reporting audit — follow-up
+The replay metric previously named `maxDrawdownBps` was calculated over the chronological list of overlapping candidate outcomes. That is not portfolio drawdown and must not be interpreted as such. The runner now labels it `candidateSequenceDrawdownBps` to make its diagnostic-only meaning explicit. The one-position filter now also emits its own chronological train/validation/test summaries, so the non-overlapping candidate subset can be inspected separately. This still does not make it an execution simulator: entries remain next-M1-open proxies, and no spread/depth/funding/real fills are present. New runner commit: `c637c4e1384d6c56aee7a04d4f461645108d3744`; exact-head workflow result is pending verification.
