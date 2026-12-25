@@ -25,7 +25,7 @@ Rows: 1,710 M1 candles, 372 M5 candles, 1,293 quote snapshots, 92 forecasts, 2,4
 For every one of the 92 forecasts:
 - `source_quote_observed_at > created_at`;
 - quote-to-created timestamp delta: 46.505–47.705 seconds;
-- median delta: 47.305 seconds.
+- median delta: 47.305 seconds. The exact referenced quote rows' local receipt timestamps (`collected_at`) are also later than forecast `created_at` for all 92 rows: 47.072–48.198 seconds, median 47.544 seconds.
 
 The model's directional score is computed from closed candles, but its SIGNAL eligibility also depends on the Bid/Ask quote. The stored `created_at` was the five-minute candle boundary, even though the quote was received about 47 seconds later. Thus the persisted timestamp backdated the evaluation/eligibility event and made the quote appear to come from the future. This is a timestamp/provenance defect, not evidence that the side/score calculation used future candles.
 
