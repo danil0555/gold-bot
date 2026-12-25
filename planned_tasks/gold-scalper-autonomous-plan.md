@@ -1368,3 +1368,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - The original seven-day historical figures describe only the first three detector families. The new family has not yet been replayed against the archive; no recall/false-positive or profitability claim.
 - PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 reported Failed / Not deployed. No deployment, D1 write, Telegram changes, Paper Engine, Strategy A or real orders.
 - Next: verify all exact-code-head CI, run v2 on the immutable seven-day M1 artifact, measure candidate density and whether candidates precede later 10 bps moves, count candidates that do not lead to a break, then repeat on an untouched period before considering integration.
+
+
+## 2026-12-25 — pre-breakout compression first replay
+- Replayed detector v2 against the immutable seven-day M1 LAST_PRICE artifact (10,080 candles, 168h, no gaps) using the committed detector rules and the same candle-resolution audit.
+- PRE_BREAKOUT_COMPRESSION emitted 139 WATCH candidates (71 LONG / 68 SHORT; 0.83/hour). Full detector v2 produced 2,542 raw events, including the original 2,403 events plus these 139.
+- 10 bps / 5m episode audit changed from v1 173 early / 98 ambiguous / 6 late / 110 missed to v2 178 / 95 / 6 / 108 across 387 episodes: +5 early, -2 missed. This is modest, not a demonstrated breakthrough.
+- Candidate forward markout on next five M1 candles: 25/139 reached 5 bps (18.0%); 8/139 reached 10 bps (5.8%, LONG 3/71, SHORT 5/68); 3/139 reached 20 bps (2.2%). LAST_PRICE excursions only, not executable returns. This period is exploratory, not holdout.
+- Conclusion: the new watch family adds some early coverage but most candidates do not reach 10 bps in five minutes. Keep it research-only; do not wire to Telegram. Next evaluate acceleration/volume context on an untouched period, measuring both recall and false-watch rate. Do not optimize on this seven-day sample.
+- Exact-head PR state: Collector Validation #51833559965 SUCCESS, Mini App API #51833559988 SUCCESS, static preview #51833559959 SUCCESS (publish skipped); Mini App browser #51833560040 still running at checkpoint. These are on docs head a25a346; detector code is unchanged from a176b035.
+- PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 failed/not deployed. No Worker deployment, D1 mutation, Telegram change, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
