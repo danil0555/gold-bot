@@ -57,7 +57,7 @@ function makeFetcher(options = {}) {
       payload = { code: 0, data: {
         T: time,
         bids: [[100, options.depthQty ?? 10], [99.99, 10]],
-        asks: [[options.depthAsk ?? 100.01, options.depthQty ?? 10], [100.02, options.depthSecondQty ?? 10]]
+        asks: [[options.depthAsk ?? 100.01, options.depthQty ?? 10], [options.depthSecondAsk ?? 100.02, options.depthSecondQty ?? 10]]
       } };
     } else {
       throw new Error("unexpected_url:" + url);
@@ -138,6 +138,9 @@ assert.equal(sized.position.publicTakerFeeRate, 0.0005);
 assert.ok(sized.position.contractQuantity > 0);
 assert.ok(sized.position.depthBaseAssetQuantity > 0);
 assert.ok(sized.position.estimatedEntryVwap >= 100.01);
+assert.ok(sized.position.grossRewardDistanceAtVwap > 0);
+assert.ok(sized.position.grossRiskDistanceAtVwap > 0);
+assert.ok(sized.position.grossRewardRiskAtVwap > 0);
 assert.equal(sized.position.decision, "NO_ENTRY");
 
 const missingFeeFetcher = makeFetcher();
@@ -208,3 +211,13 @@ const fundingSoonAlert = await validateForecastForDelivery(
 assert.equal(fundingSoonAlert.reason, "FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW",
   "pre-send alerts must also be suppressed when settlement can occur in the defined hold window");
 assert.equal(fundingSoonAlert.state, "NO_ENTRY");
+
+
+const slippedOutsideBandFetcher = makeFetcher({
+  depthQty: 0.1, depthSecondQty: 10, depthSecondAsk: 102
+});
+const slippedOutsideBand = await validateForecastForDelivery(
+  makeDb(), forecast, now, slippedOutsideBandFetcher.fetcher, 100
+);
+assert.equal(slippedOutsideBand.reason, "VWAP_OUTSIDE_ENTRY_ZONE",
+  "top-of-book inside the band must not mask a depth VWAP outside the approved entry band");
