@@ -61,9 +61,11 @@ const datasets = [
 ];
 
 const optionalDatasets = [
-  ["capture_provenance", "gold_capture_provenance", "SELECT capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at FROM gold_capture_provenance", "captured_at ASC, capture_id ASC"],
+  // Read row-to-capture mappings before capture headers. Concurrent new captures
+  // can then only produce an unmapped candle (excluded), never an orphan mapping.
   ["candle_capture_rows", "gold_candle_capture_rows", "SELECT capture_id, symbol, interval, open_time FROM gold_candle_capture_rows", "symbol ASC, interval ASC, open_time ASC, capture_id ASC"],
   ["quote_capture_rows", "gold_quote_capture_rows", "SELECT capture_id, symbol, observed_at FROM gold_quote_capture_rows", "symbol ASC, observed_at ASC, capture_id ASC"],
+  ["capture_provenance", "gold_capture_provenance", "SELECT capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at FROM gold_capture_provenance", "captured_at ASC, capture_id ASC"],
   ["contract_specs_history", "gold_contract_specs_history", "SELECT capture_id, symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt FROM gold_contract_specs_history", "symbol ASC, collected_at ASC, capture_id ASC"]
 ];
 
