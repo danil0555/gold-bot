@@ -9,6 +9,8 @@ const KLINES = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const INTERVAL_MS = Object.freeze({ "1m": 60_000, "5m": 300_000 });
 const MAX_QUOTE_AGE_MS = 15_000;
+const COLLECTOR_VERSION = "gold-collector-provenance-v1";
+const QUOTE_ENDPOINT = "https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker";
 
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -138,33 +140,39 @@ function parseCandleWindow(data, interval, now) {
   }
   return candles.length >= 2 ? candles : null;
 }
-async function collect(env) {
+async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID()) {
   if (!env.GOLD_RESEARCH_DB) throw new Error("d1_binding_missing");
   const now = Date.now();
   const contractData = await bingx(CONTRACTS + "?symbol=" + encodeURIComponent(SYMBOL));
+  const contractCapturedAt = Date.now();
   const contracts = Array.isArray(contractData) ? contractData : [contractData];
   const contract = contracts.find(x => x && x.symbol === SYMBOL);
   if (!contract || Number(contract.status) !== 1) throw new Error("gold_contract_not_active");
-  const contractSpecs = parseContractSpecs(contract, Date.now());
+  const contractSpecs = parseContractSpecs(contract, contractCapturedAt);
+  if (!contractSpecs) throw new Error("invalid_contract_specs");
   const scheduleData = await bingx(SCHEDULE + "?symbol=" + encodeURIComponent(SYMBOL));
   const schedules = Array.isArray(scheduleData) ? scheduleData : [scheduleData];
   const schedule = schedules.find(x => x && x.symbol === SYMBOL);
   if (!schedule || String(schedule.marketStatus).toLowerCase() !== "open") throw new Error("gold_market_not_open");
-  const quotePayload = await bingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=" + encodeURIComponent(SYMBOL));
+  const quotePayload = await bingx(QUOTE_ENDPOINT + "?symbol=" + encodeURIComponent(SYMBOL));
   const quoteCollectedAt = Date.now();
   const quoteRows = Array.isArray(quotePayload) ? quotePayload : [quotePayload?.book_ticker ?? quotePayload];
   const quote = parseQuote(quoteRows.find(x => x && x.symbol === SYMBOL), quoteCollectedAt);
   if (!quote) throw new Error("invalid_or_stale_book_ticker");
   const intervals = ["1m", "5m"];
-  const rows = [];
+  const captures = [];
   for (const interval of intervals) {
     const limit = interval === "1m" ? 10 : 4;
     const data = await bingx(KLINES + "?symbol=" + encodeURIComponent(SYMBOL) + "&interval=" + interval + "&limit=" + limit);
     if (!Array.isArray(data) || data.length < 3) throw new Error("invalid_klines_payload_" + interval);
-    const parsed = parseCandleWindow(data, interval, now);
+    const capturedAt = Date.now();
+    const parsed = parseCandleWindow(data, interval, capturedAt);
     if (!parsed) throw new Error("incomplete_or_gapped_candles_" + interval);
-    rows.push(...parsed);
+    captures.push({ dataset: interval === "1m" ? "candlesM1" : "candlesM5",
+      endpoint: KLINES, capturedAt, rows: parsed, firstEventAt: parsed[0].open_time,
+      lastEventAt: parsed[parsed.length - 1].open_time });
   }
+  const rows = captures.flatMap(x => x.rows);
   const statements = rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
   ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
@@ -178,11 +186,39 @@ async function collect(env) {
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_quotes (symbol, observed_at, bid, ask, bid_qty, ask_qty, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).bind(quote.symbol, quote.observed_at, quote.bid, quote.ask, quote.bid_qty, quote.ask_qty, quoteCollectedAt));
+
+  const quoteCapture = { dataset: "quotes", endpoint: QUOTE_ENDPOINT, capturedAt: quoteCollectedAt,
+    rows: [quote], firstEventAt: quote.observed_at, lastEventAt: quote.observed_at };
+  const contractCapture = { dataset: "contractSpecs", endpoint: CONTRACTS, capturedAt: contractCapturedAt,
+    rows: [contractSpecs], firstEventAt: contractSpecs.collected_at, lastEventAt: contractSpecs.collected_at };
+  const allCaptures = [...captures, quoteCapture, contractCapture];
+  for (const capture of allCaptures) {
+    const captureId = runId + ":" + capture.dataset;
+    statements.push(env.GOLD_RESEARCH_DB.prepare(
+      "INSERT INTO gold_capture_provenance (capture_id, run_id, dataset, source, endpoint, symbol, price_basis, captured_at, collector_version, row_count, first_event_at, last_event_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(captureId, runId, capture.dataset, "bingx_public_rest", capture.endpoint, SYMBOL,
+      capture.dataset.startsWith("candles") ? "LAST_PRICE" : null, capture.capturedAt,
+      COLLECTOR_VERSION, capture.rows.length, capture.firstEventAt, capture.lastEventAt));
+    if (capture.dataset === "candlesM1" || capture.dataset === "candlesM5") {
+      for (const candle of capture.rows) statements.push(env.GOLD_RESEARCH_DB.prepare(
+        "INSERT INTO gold_candle_capture_rows (capture_id, symbol, interval, open_time) VALUES (?, ?, ?, ?)"
+      ).bind(captureId, candle.symbol, candle.interval, candle.open_time));
+    } else if (capture.dataset === "quotes") {
+      for (const row of capture.rows) statements.push(env.GOLD_RESEARCH_DB.prepare(
+        "INSERT INTO gold_quote_capture_rows (capture_id, symbol, observed_at) VALUES (?, ?, ?)"
+      ).bind(captureId, row.symbol, row.observed_at));
+    } else if (capture.dataset === "contractSpecs") {
+      for (const row of capture.rows) statements.push(env.GOLD_RESEARCH_DB.prepare(
+        "INSERT INTO gold_contract_specs_history (capture_id, symbol, collected_at, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(captureId, row.symbol, row.collected_at, row.contract_size, row.quantity_precision,
+        row.price_precision, row.maker_fee_rate, row.taker_fee_rate, row.min_quantity, row.min_notional_usdt));
+    }
+  }
   statements.push(env.GOLD_RESEARCH_DB.prepare(
     "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, NULL)"
-  ).bind(crypto.randomUUID(), now, Date.now(), "success", rows.length, 1));
+  ).bind(runId, startedAt, Date.now(), "success", rows.length, 1));
   await env.GOLD_RESEARCH_DB.batch(statements);
-  return { status: "success", symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: contractSpecs ? 1 : 0, collected_at: new Date(now).toISOString() };
+  return { status: "success", run_id: runId, symbol: SYMBOL, candles_seen: rows.length, quotes_seen: 1, contract_specs_seen: 1, capture_count: allCaptures.length, collected_at: new Date(now).toISOString() };
 }
 
 export default {
@@ -258,14 +294,15 @@ export default {
 };
 
 export async function runScheduledCycle(env, started = Date.now(), collectFn = collect, paperCycleFn = runPaperCycle, forecastCycleFn = runForecastOnlyCycle) {
+  const runId = crypto.randomUUID();
   try {
-    await collectFn(env);
+    await collectFn(env, started, runId);
   } catch (error) {
     if (env.GOLD_RESEARCH_DB) {
       try {
         await env.GOLD_RESEARCH_DB.prepare(
           "INSERT INTO collection_runs (run_id, started_at, completed_at, status, candles_seen, quotes_seen, error) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(crypto.randomUUID(), started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
+        ).bind(runId, started, Date.now(), "error", 0, 0, String(error?.message || "unknown").slice(0, 200)).run();
       } catch (logError) {
         console.error("gold_collection_error_log_failed", String(logError?.message || "unknown").slice(0, 200));
       }
