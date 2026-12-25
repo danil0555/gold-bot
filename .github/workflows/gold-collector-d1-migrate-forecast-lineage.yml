@@ -39,6 +39,7 @@ jobs:
       - name: Validate migration and local schema tests
         run: |
           node miniapp/gold-collector/test-forecast-only-cycle.mjs
+          node miniapp/gold-collector/test-forecast-outcomes.mjs
           python3 miniapp/gold-collector/test-capture-provenance.py
           grep -q "ADD COLUMN evaluated_at" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
           grep -q "ADD COLUMN evaluation_run_id" miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
