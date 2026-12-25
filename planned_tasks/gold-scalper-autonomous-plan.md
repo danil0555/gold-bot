@@ -1358,3 +1358,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Candidate count: 2,403 raw events / 168h (14.3 per hour), including overlapping labels; not alerts or trades.
 - Next: add a separate pre-breakout compression/acceleration discovery family, then evaluate it against the same frozen audit and untouched chronological data. Keep discovery independent from execution validation; do not loosen entry gates or claim profitability.
 - No Pages publish, Worker deployment, D1 mutation, Telegram message/subscription changes, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
+
+
+## 2026-12-25 — pre-breakout compression research prototype
+- Added detector v2 family PRE_BREAKOUT_COMPRESSION on the isolated PR #342 branch. It identifies five-bar true-range compression relative to a past-only baseline, price within 20% of a prior 15-bar channel edge, and drift toward that edge.
+- It emits a closed-M1 WATCH candidate only; it is not a prediction, entry signal or Telegram alert. The future breakout is not consulted.
+- Defaults are fixed research thresholds (compression ratio <=0.65; boundary proximity <=0.20). They are not optimized or promoted.
+- Added synthetic LONG fixture; Collector source validation step passed on code commit a176b0353db9a4f32942a9783fab7651d4cc8558. Full Collector workflow #51833540828 was still in progress at checkpoint; browser #51833540778 still installing browser dependencies. Mini App API run #51833540833 was cancelled by superseding push; static preview #51833540844 succeeded, publish skipped.
+- The original seven-day historical figures describe only the first three detector families. The new family has not yet been replayed against the archive; no recall/false-positive or profitability claim.
+- PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 reported Failed / Not deployed. No deployment, D1 write, Telegram changes, Paper Engine, Strategy A or real orders.
+- Next: verify all exact-code-head CI, run v2 on the immutable seven-day M1 artifact, measure candidate density and whether candidates precede later 10 bps moves, count candidates that do not lead to a break, then repeat on an untouched period before considering integration.
