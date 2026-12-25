@@ -112,3 +112,31 @@ try {
     globalThis.fetch = originalFetch;
   }
 }
+
+
+// HTTP-level BingX throttling must retain endpoint and Retry-After even when HTTP is non-2xx.
+{
+  const originalFetch = globalThis.fetch;
+  const logged = [];
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    code: 100410, msg: "Too many requests; retry after 300 seconds."
+  }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "300" } });
+  const diagnosticDb = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
+    }
+  };
+  try {
+    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123458);
+    assert.equal(logged.length, 1);
+    const error = logged[0].values[6];
+    assert.match(error, /bingx_http_429/);
+    assert.ok(error.includes("endpoint=/openApi/swap/v2/quote/contracts"));
+    assert.match(error, /retry_after=300/);
+    assert.match(error, /Too many requests/);
+    assert.ok(error.length <= 200, "HTTP error diagnostics remain bounded");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
