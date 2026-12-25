@@ -83,6 +83,8 @@ export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Da
   const reject = reason => ({ ok: false, state: "NO_ENTRY", reason });
   const maxCostAgeMs = options.maxCostAgeMs ?? 24 * 60 * 60 * 1000;
   const minNetRewardRiskRatio = options.minNetRewardRiskRatio;
+  const maxQuoteAgeMs = options.maxQuoteAgeMs ?? DEFAULT_MAX_QUOTE_AGE_MS;
+  const maxClockDeltaMs = options.maxClockDeltaMs ?? 15_000;
 
   if (!quoteCheck?.ok || quoteCheck.executionScope !== "FRESH_QUOTE_AND_DEPTH_VALIDATED" ||
       !forecast || !costs || !Number.isFinite(now) ||
@@ -98,13 +100,21 @@ export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Da
     costs.stopExitSlippagePerUnit, costs.fundingCostPerUnit,
     costs.capturedAt, forecast.createdAt, forecast.expiresAt,
     forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
-    quoteCheck.executableEntry, entryPrice, quoteCheck.rewardDistance, quoteCheck.riskDistance
+    quoteCheck.executableEntry, entryPrice, quoteCheck.rewardDistance, quoteCheck.riskDistance,
+    quoteCheck.receivedAt, quoteCheck.observedAt, quoteCheck.expiresAt,
+    maxQuoteAgeMs, maxClockDeltaMs
   ];
   if (!numeric.every(Number.isFinite) ||
       numeric.some(x => x < 0) ||
       costs.entryFeeRate > 1 || costs.exitFeeRate > 1 ||
       !['LONG', 'SHORT'].includes(forecast.side) || quoteCheck.side !== forecast.side ||
       forecast.expiresAt <= now || forecast.createdAt > now ||
+      quoteCheck.expiresAt !== forecast.expiresAt ||
+      !Number.isFinite(maxQuoteAgeMs) || maxQuoteAgeMs < 0 ||
+      !Number.isFinite(maxClockDeltaMs) || maxClockDeltaMs < 0 ||
+      now - quoteCheck.receivedAt < 0 || now - quoteCheck.receivedAt > maxQuoteAgeMs ||
+      now - quoteCheck.observedAt > maxQuoteAgeMs ||
+      now - quoteCheck.observedAt < -maxClockDeltaMs ||
       forecast.entryMin <= 0 || forecast.entryMax < forecast.entryMin ||
       entryPrice < forecast.entryMin || entryPrice > forecast.entryMax ||
       !['COMPLETE', 'NOT_APPLICABLE'].includes(costs.fundingCoverage) ||
