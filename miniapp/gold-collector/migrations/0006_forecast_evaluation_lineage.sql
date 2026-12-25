@@ -11,3 +11,15 @@ CREATE INDEX IF NOT EXISTS idx_gold_forecasts_evaluated_at
   ON gold_forecasts(evaluated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_gold_forecasts_evaluation_run
   ON gold_forecasts(evaluation_run_id);
+
+-- Outcome evaluation is separate from the optional Paper Engine. It records
+-- conservative OHLC classifications only; it does not simulate exchange fills.
+ALTER TABLE gold_forecasts ADD COLUMN outcome_status TEXT NOT NULL DEFAULT 'PENDING'
+  CHECK (outcome_status IN ('PENDING','TP_HIT','SL_HIT','NOT_TRIGGERED','EXPIRED','AMBIGUOUS','DATA_GAP'));
+ALTER TABLE gold_forecasts ADD COLUMN outcome_at INTEGER;
+ALTER TABLE gold_forecasts ADD COLUMN outcome_price REAL;
+ALTER TABLE gold_forecasts ADD COLUMN outcome_candle_open_time INTEGER;
+ALTER TABLE gold_forecasts ADD COLUMN outcome_reason TEXT;
+ALTER TABLE gold_forecasts ADD COLUMN outcome_capture_id TEXT REFERENCES gold_capture_provenance(capture_id);
+CREATE INDEX IF NOT EXISTS idx_gold_forecasts_outcome
+  ON gold_forecasts(outcome_status, expires_at);
