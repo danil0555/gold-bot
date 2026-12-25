@@ -205,6 +205,35 @@ function describeServerForecastReason(reason) {
   return SERVER_FORECAST_REASONS[key]||"условия допуска не выполнены";
 }
 let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false;
+function renderServerForecastSummary(data){
+  const status=$("#server-forecast-status"),history=$("#server-forecast-history");
+  const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
+  if(!status||!history)return;
+  serverForecastTotal=Number(data.total);
+  const shown=history.querySelectorAll(".forecast-row").length;
+  status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
+  status.className="tag "+(serverForecastTotal?"good":"warn");
+  if(count){
+    const summary=data.signal_outcome_summary||{};
+    count.textContent="Загружено "+shown+" из "+serverForecastTotal+
+      " · TP "+Number(summary.TP_HIT||0)+
+      " · SL "+Number(summary.SL_HIT||0)+
+      " · вход не сработал "+Number(summary.NOT_TRIGGERED||0)+
+      " · ожидают "+Number(summary.PENDING||0)+
+      " · неоднозначные/пропуски "+(Number(summary.AMBIGUOUS||0)+Number(summary.DATA_GAP||0))+
+      ". Результаты считаются по закрытым M1 OHLC; неоднозначные случаи не засчитываются как победа или убыток.";
+  }
+  if(more)more.hidden=serverForecastOffset>=serverForecastTotal;
+}
+async function refreshServerForecastSummary(){
+  if(!PAPER_API||serverForecastBusy)return;
+  try{
+    const response=await fetch(PAPER_API+"/api/forecasts?limit=1&offset=0",{headers:{Accept:"application/json"},cache:"no-store"});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.error||data.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Number(data.total)))return;
+    renderServerForecastSummary(data);
+  }catch(_){/* Keep the already-rendered history intact during transient refresh errors. */}
+}
 async function loadServerForecasts(append=false){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
@@ -235,22 +264,8 @@ async function loadServerForecasts(append=false){
       left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
     }
     serverForecastOffset=Number(data.next_offset??(serverForecastOffset+data.items.length));
-    serverForecastTotal=Number(data.total);
-    const shown=history.querySelectorAll(".forecast-row").length;
-    if(!shown)history.textContent="Сервер ещё не записал ни одного прогноза.";
-    status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
-    status.className="tag "+(serverForecastTotal?"good":"warn");
-    if(count){
-      const summary=data.signal_outcome_summary||{};
-      count.textContent="Загружено "+shown+" из "+serverForecastTotal+
-        " · TP "+Number(summary.TP_HIT||0)+
-        " · SL "+Number(summary.SL_HIT||0)+
-        " · вход не сработал "+Number(summary.NOT_TRIGGERED||0)+
-        " · ожидают "+Number(summary.PENDING||0)+
-        " · неоднозначные/пропуски "+(Number(summary.AMBIGUOUS||0)+Number(summary.DATA_GAP||0))+
-        ". Результаты считаются по закрытым M1 OHLC; неоднозначные случаи не засчитываются как победа или убыток.";
-    }
-    if(more)more.hidden=!data.has_more;
+    if(!data.items.length&&serverForecastOffset===0)history.textContent="Сервер ещё не записал ни одного прогноза.";
+    renderServerForecastSummary(data);
   }catch(error){
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
     status.className="tag warn";
@@ -296,4 +311,4 @@ async function setupTelegramAlerts(){
 }
 async function loadContract(){try{const data=await get("/api/v1/gold/contract");if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);}catch(e){contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Торговые данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
-setupTelegramAlerts();loadServerForecasts();setInterval(loadServerForecasts,30000);loadContract();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
+setupTelegramAlerts();loadServerForecasts();setInterval(refreshServerForecastSummary,30000);loadContract();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
