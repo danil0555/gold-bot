@@ -83,11 +83,15 @@ jobs:
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
-          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml")'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_collector_deploy == true" .github/workflows/gold-collector-deploy.yml
           grep -q "research/telegram-mini-app" .github/workflows/gold-collector-deploy.yml
-          grep -q "provenance_schema_ready" .github/workflows/gold-collector-deploy.yml
+          grep -q "provenance_and_forecast_lineage_schema_ready" .github/workflows/gold-collector-deploy.yml
+          grep -q "confirm_gold_forecast_lineage_migration == true" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
+          grep -q "migrations_pattern = \"migrations/0006_forecast_evaluation_lineage.sql\"" miniapp/gold-collector/wrangler.forecast-lineage-migration.toml
+          grep -q "forecast_lineage_schema_ready" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
+          ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate-forecast-lineage.yml
           ! grep -q "d1 migrations apply" .github/workflows/gold-collector-deploy.yml
           grep -q "command: deploy" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_d1_migration == true" .github/workflows/gold-collector-d1-migrate.yml
