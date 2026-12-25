@@ -40,6 +40,7 @@ jobs:
           node --check miniapp/gold-collector/research/movement-event-detector.mjs
           node miniapp/gold-collector/test-movement-event-detector.mjs
           node --check miniapp/gold-collector/research/movement-coverage-audit.mjs
+          node --check miniapp/gold-collector/research/replay-movement-coverage.mjs
           node miniapp/gold-collector/test-movement-coverage-audit.mjs
           node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
