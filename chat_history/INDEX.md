@@ -77,3 +77,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `planned_tasks/gold-scalper-d1-rollout-safety.md` — added verified request-path findings and the no-speculative-Cron-change gate.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — locked Bid/Ask snapshots are now rejected (`ask <= bid`), with regression coverage and Collector Validation SUCCESS on exact branch HEAD `4fa8b6f`; manual validation trigger added; D1/export/deployment remain gated.
+
+- `chat_history/2026-12-25-gold-scalper-bingx-100410-classification.md` — exact-head Collector Validation SUCCESS on code/test SHA `e360c582...` (run 51828408905); distinguishes instant throttles, timed blocks and legacy timestamp handling.
