@@ -1217,3 +1217,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 
 
 - Latest-head preview #51823155082: build and artifact upload SUCCESS; artifact #17863121874 (103,399 bytes, SHA-256 `836efb620a8a56fb680f01a061d087944c829d42bc149b0f1be1b1c5b6f61c28`). Publish job SKIPPED. This validates packaging only and does not change production Pages or provide new D1 depth/provenance observations. Latest analyzed export remains #51822232465.
+
+- Read-only review on 2026-12-25: latest static preview #51823321923 passed build/artifact checks; publication skipped. Entry-check integration intentionally remains fail-closed as `NO_ENTRY` until exit slippage and funding costs are adequately covered/calibrated. Next evidence gate remains a materially later read-only D1 export with substantially more depth snapshots and verified provenance; do not increase BingX polling or infer readiness from static previews.
