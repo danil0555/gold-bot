@@ -52,3 +52,7 @@ F has the best gross mean in this screen, but only 16 untouched-test candidates;
 3. Extend with explicit session/regime diagnostics and inspect the tiny Strategy C sample; do not tune thresholds against test.
 4. Obtain more captured Bid/Ask/depth history and fee/funding coverage before any net-expectancy conclusion.
 5. Keep Strategy A unchanged; no production promotion without robust untouched out-of-sample results and explicit user approval.
+
+
+## Replay metric audit follow-up
+A reporting ambiguity was corrected in the runner: `maxDrawdownBps` had been computed across overlapping candidate outcomes, so it was not a portfolio drawdown. It is now named `candidateSequenceDrawdownBps`. The one-position-filtered candidates now also include separate chronological train/validation/test metrics. This is still only an OHLCV next-M1-open proxy, not a fill or portfolio simulator. Code commit: `c637c4e1384d6c56aee7a04d4f461645108d3744`. Exact-head workflow verification is pending.
