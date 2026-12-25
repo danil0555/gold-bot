@@ -142,3 +142,80 @@ export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Da
     executionScope: "COST_ADJUSTED_ESTIMATE_NOT_FILL_GUARANTEE"
   };
 }
+
+
+/**
+ * Estimate a market order against a captured depth snapshot.
+ * orderQuantity MUST use exactly the same quantity unit as the depth levels.
+ * This function deliberately does not convert USDT notional into contracts.
+ */
+export function estimateDepthExecution(book, side, orderQuantity, now = Date.now(), options = {}) {
+  const reject = reason => ({ ok: false, state: "NO_ENTRY", reason });
+  const maxBookAgeMs = options.maxBookAgeMs ?? 2_000;
+  if (!book || !["LONG", "SHORT"].includes(side) ||
+      !Number.isFinite(orderQuantity) || orderQuantity <= 0 ||
+      !Number.isFinite(book.receivedAt) || !Number.isFinite(now) ||
+      !Number.isFinite(maxBookAgeMs) || maxBookAgeMs < 0) {
+    return reject("INVALID_DEPTH_INPUT");
+  }
+  const bookAgeMs = now - book.receivedAt;
+  if (bookAgeMs < 0) return reject("DEPTH_FROM_FUTURE");
+  if (bookAgeMs > maxBookAgeMs) return reject("DEPTH_STALE");
+
+  const levels = side === "LONG" ? book.asks : book.bids;
+  if (!Array.isArray(levels) || levels.length === 0) return reject("DEPTH_MISSING");
+  const parsed = [];
+  let previousPrice = null;
+  for (const level of levels) {
+    if (!Array.isArray(level) || level.length < 2) return reject("DEPTH_MALFORMED");
+    const price = Number(level[0]), quantity = Number(level[1]);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(quantity) || quantity <= 0) {
+      return reject("DEPTH_MALFORMED");
+    }
+    if (previousPrice !== null &&
+        (side === "LONG" ? price < previousPrice : price > previousPrice)) {
+      return reject("DEPTH_UNSORTED");
+    }
+    previousPrice = price;
+    parsed.push({ price, quantity });
+  }
+
+  let remaining = orderQuantity;
+  let totalCost = 0;
+  let worstFillPrice = null;
+  for (const level of parsed) {
+    const filled = Math.min(remaining, level.quantity);
+    totalCost += filled * level.price;
+    remaining -= filled;
+    if (filled > 0) worstFillPrice = level.price;
+    if (remaining <= Math.max(orderQuantity * 1e-12, Number.EPSILON)) break;
+  }
+  if (remaining > Math.max(orderQuantity * 1e-12, Number.EPSILON)) {
+    return {
+      ...reject("INSUFFICIENT_BOOK_DEPTH"),
+      availableQuantity: parsed.reduce((sum, level) => sum + level.quantity, 0),
+      requestedQuantity: orderQuantity
+    };
+  }
+
+  const bestPrice = parsed[0].price;
+  const averagePrice = totalCost / orderQuantity;
+  const slippagePerUnit = side === "LONG"
+    ? averagePrice - bestPrice
+    : bestPrice - averagePrice;
+  if (!Number.isFinite(averagePrice) || !Number.isFinite(slippagePerUnit) || slippagePerUnit < 0) {
+    return reject("INVALID_DEPTH_EXECUTION_ESTIMATE");
+  }
+  return {
+    ok: true,
+    state: "DEPTH_EXECUTION_ESTIMATED",
+    side,
+    requestedQuantity: orderQuantity,
+    bestPrice,
+    averagePrice,
+    worstFillPrice,
+    slippagePerUnit,
+    bookAgeMs,
+    executionScope: "DEPTH_VWAP_ESTIMATE_NOT_FILL_GUARANTEE"
+  };
+}
