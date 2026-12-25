@@ -231,3 +231,7 @@ Current D1 has no funding-history dataset. Therefore actual net-return labels re
 ### Final cost-aware label/parser CI checkpoint
 
 GOLD Collector validation [#51802393131](https://github.com/danil0555/gold-bot/actions/runs/51802393131) completed SUCCESS and its log confirms the point-in-time feature tests, quote-based net-return label tests and BingX funding-history parser tests all passed. Mini App prototype validation [#51802393145](https://github.com/danil0555/gold-bot/actions/runs/51802393145) was still installing Chromium/WebKit at the checkpoint. No D1 funding table, migration, Worker deploy, Pages publication or production wiring was performed.
+
+### Final Mini App validation completion
+
+Mini App prototype validation [#51802393145](https://github.com/danil0555/gold-bot/actions/runs/51802393145) subsequently completed SUCCESS. Together with Collector validation #51802393131 SUCCESS, all new feature, label and funding-parser regression checks passed. This is validation only; no Pages publication, Worker deployment, D1 migration or production wiring.
