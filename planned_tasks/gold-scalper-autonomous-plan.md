@@ -1121,3 +1121,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Mini App server-backed forecast cards accept position notional and show sizing/entry estimate. Any such check deliberately returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED`; no false green signal while exit slippage, account fee schedule and funding are missing.
 - Collector Validation #51817986047 SUCCESS; Mini App Validation #51817986046 SUCCESS. Static Preview #51817972186 SUCCESS. Production Worker and Pages deploys skipped by separate approval guards.
 - Next: add exact-branch regression tests, conservative TP/SL exit-cost policy, premiumIndex funding coverage, then connect complete inputs to `validateManualEntryNetEdge()`. No production deployment, D1 migration, Telegram subscription change, Paper Engine or real orders.
+
+
+## 2026-12-26 — manual-entry validation hardening
+
+- Fixed missing taker-fee metadata being serialized as 0%; null now remains unavailable.
+- Fail closed on missing contract size, quantity precision, minimum quantity, minimum notional and price precision. Reject invalid notional before any exchange requests.
+- Added exact regression coverage for sizing/VWAP (still NO_ENTRY), missing fee/spec data, and insufficient depth. Mini App has a clear incomplete-contract-spec message.
+- Await exact-head Collector Validation and Mini App Validation before accepting the changes as verified.
+- Next: build conservative TP/SL exit-slippage stress assumptions, fetch and validate fresh premiumIndex/funding coverage, then connect complete costs to validateManualEntryNetEdge() with a documented minimum net R:R. If any cost component is unavailable or stale, keep НЕ ВХОДИТЬ.
+- No production Worker deploy, Pages publish, D1 migration, secret change, FadeHost/main edit, Paper Engine activation, real orders or PR merge.
