@@ -822,3 +822,10 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Only 4/174 forecasts are within the current historical contract-spec window; explicit provenance mapping covers 4/174 M1, 5/174 M5 and 4/174 quote references. This is insufficient for a meaningful historical strategy replay.
 - Next: passively accumulate a materially longer contract-spec history and provenance horizon. Consider a research-branch-only enhancement to capture lineage that directly resolves each forecast source observation. Repeat read-only export and assess as-of coverage before replay.
 - No production setting changes, no cadence increase, no D1 writes, no Worker/Pages deploy, no Paper Engine or real orders.
+
+
+
+### Forecast timestamp semantics clarification
+
+- Forecast `created_at` stores the logical five-minute boundary. The actual forecast calculation runs after the collection cycle and can legitimately use the quote received ~47.5s later. Do not call this look-ahead without considering actual evaluation time; equally, do not backdate the quote to the slot boundary.
+- Future replay needs explicit `evaluated_at` and a run/capture association, or a deterministic unambiguous join to the collection run. Keep ambiguous associations unresolved.
