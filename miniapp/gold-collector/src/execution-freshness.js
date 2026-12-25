@@ -103,6 +103,20 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       return resultFailure("EXCHANGE_CLOCK_UNTRUSTED", true);
     }
 
+    // Read depth first, then the executable top-of-book last. This keeps the
+    // LONG Ask / SHORT Bid snapshot as fresh as possible when the response arrives.
+    const depthPayload = await readJson(fetcher, DEPTH_URL);
+    const depthReceivedAt = Date.now();
+    const depthData = depthPayload?.data;
+    const depthServerTime = Number(depthData?.T);
+    if (!Array.isArray(depthData?.bids) || !Array.isArray(depthData?.asks) ||
+        !depthData.bids.length || !depthData.asks.length || !Number.isFinite(depthServerTime) ||
+        depthServerTime <= 0) {
+      return resultFailure("INVALID_BINGX_DEPTH", true);
+    }
+
+    // Respect BingX's per-IP 1 request/second limit before the final bookTicker.
+    await new Promise(resolve => setTimeout(resolve, 1_200));
     const bookPayload = await readJson(fetcher, BOOK_TICKER_URL);
     const quoteReceivedAt = Date.now();
     const book = bookPayload?.data?.book_ticker;
@@ -112,18 +126,6 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
     if (![bid, ask, bidQty, askQty, quoteServerTime].every(Number.isFinite) ||
         bid <= 0 || ask < bid || bidQty <= 0 || askQty <= 0 || quoteServerTime <= 0) {
       return resultFailure("INVALID_BINGX_BOOK_TICKER", true);
-    }
-
-    // Respect BingX's per-IP 1 request/second limit for both top-of-book and depth.
-    await new Promise(resolve => setTimeout(resolve, 1_200));
-    const depthPayload = await readJson(fetcher, DEPTH_URL);
-    const depthReceivedAt = Date.now();
-    const depthData = depthPayload?.data;
-    const depthServerTime = Number(depthData?.T);
-    if (!Array.isArray(depthData?.bids) || !Array.isArray(depthData?.asks) ||
-        !depthData.bids.length || !depthData.asks.length || !Number.isFinite(depthServerTime) ||
-        depthServerTime <= 0) {
-      return resultFailure("INVALID_BINGX_DEPTH", true);
     }
 
     const quote = {
