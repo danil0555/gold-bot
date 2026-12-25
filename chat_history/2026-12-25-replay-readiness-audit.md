@@ -174,3 +174,12 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Source review confirms `bingx()` currently throws only `bingx_code_<code>` and discards the response `msg` and response headers. Therefore do not infer which endpoint is throttled or invent a fixed local backoff based solely on aggregate counts.
 - Safe next improvement, on research branch only: preserve endpoint path, BingX response message and Retry-After in bounded error diagnostics (no automatic retry, no increase in request rate), with tests for 100410 handling. Only after observing endpoint-specific evidence should any per-endpoint scheduling/caching changes be considered.
 - No source change, D1 write, migration, Worker/Cron deploy or Pages publish was made as part of this documentation review.
+
+
+## BingX 100410 diagnostic improvement implemented (2026-12-25)
+
+- On the isolated research branch, `bingx()` now preserves the public endpoint path, bounded BingX response message and `Retry-After` header in the collection error string. The existing error persistence still caps `collection_runs.error` at 200 characters; no new DB schema or writes are introduced by this change.
+- Added deterministic integration coverage: mocked HTTP 200 / BingX code 100410 with `Retry-After: 300`; asserts error code, endpoint path, retry header and server message are retained and persisted diagnostic remains <=200 chars.
+- First validation run on the intermediate commit failed due to a test-regex syntax issue. Corrected the assertion to a simple string inclusion and normalized CR/LF handling in the diagnostic message.
+- Final corrected validation run #51765603624 on commit `cd77874a5e859be56ec0482bd9576db417a99ce1`: source tests, notification/provenance migration tests, and deployment workflow safety checks all completed successfully (run observed in finalization; verify completed conclusion before citing as fully completed).
+- This is diagnostic-only: no automatic retry, no change to Cron frequency, no endpoint-specific cooldown scheduler, no production deployment. Migration 0005 remains pending.
