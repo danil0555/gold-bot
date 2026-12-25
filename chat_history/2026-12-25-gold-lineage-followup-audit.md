@@ -46,3 +46,19 @@ Ten depth snapshots are not enough for calibrated slippage quantiles, spread/vol
 ## Safety and next work
 
 All manual entry decisions remain `НЕ ВХОДИТЬ` until fresh quote/depth validation, exit-side VWAP/slippage, full round-trip fees, funding and latency coverage are integrated and validated. Preserve BingX endpoint cooldowns and one-minute collection cadence; do not increase polling to accelerate the sample. No production Pages publish, Worker deployment, D1 mutation, Telegram message/subscription change, Paper Engine, real orders, secrets, FadeHost/main edit or PR merge occurred in this session.
+
+
+## Final CI reconciliation
+
+After the initial audit note was committed, the outstanding runs completed:
+
+- Collector Validation #51822821099 — SUCCESS on code-identical docs checkpoint `a900e0c43a00f7436d8286d20d214bd5028e9d78`.
+- Mini App prototype validation #51822821156 — SUCCESS on the same checkpoint.
+- Static Preview #51822869343 — SUCCESS on documentation head `a4f516e4da0841edfef372f8ad2b92683adb87d6`; build and artifact upload passed, while the separate publish job was SKIPPED.
+- Collector deploy #51822869344 — SKIPPED.
+- Mini App production publication #51822869325 — SKIPPED.
+- A later duplicate preview run #51822857963 was cancelled; the authoritative latest-head preview is #51822869343, which succeeded.
+
+The README/index/plan changes after code checkpoint `a900e0c4` were documentation-only. No application or collector source code changed in those follow-up commits. These checks verify CI/build integrity, not current live D1 sample growth or production publication.
+
+The research branch head is `a4f516e4da0841edfef372f8ad2b92683adb87d6`. The last analyzed D1 export remains #51822232465; no later export was present in the latest observed Actions list. Therefore sample growth since that export is not yet measured.
