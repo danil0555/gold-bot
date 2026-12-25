@@ -71,7 +71,8 @@ try {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
         async run() { logged.push({ sql: this.sql, values: this.values }); return {}; },
         async all() { return { results: [] }; } };
-    }
+    },
+    async batch(items) { logged.push(...items.map(x => ({ sql: x.sql, values: x.values }))); return []; }
   };
   let seenRunId = null;
   await runScheduledCycle({ GOLD_RESEARCH_DB: errorDb },
@@ -79,11 +80,12 @@ try {
     async (_env, _started, runId) => { seenRunId = runId; throw new Error("synthetic_collection_failure"); },
     async () => { throw new Error("paper cycle should not run"); },
     async () => {});
-  assert.equal(logged.length, 1);
-  assert.equal(logged[0].values[0], seenRunId);
-  assert.equal(logged[0].values[1], 123456);
-  assert.equal(logged[0].values[3], "error");
-  assert.equal(logged[0].values[6], "synthetic_collection_failure");
+  const failure = logged.find(x => /INSERT INTO collection_runs/.test(x.sql));
+  assert.ok(failure);
+  assert.equal(failure.values[0], seenRunId);
+  assert.equal(failure.values[1], 123456);
+  assert.equal(failure.values[3], "error");
+  assert.equal(failure.values[6], "synthetic_collection_failure");
 }
 
 
@@ -132,8 +134,8 @@ try {
   };
   try {
     await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123458);
-    assert.equal(logged.length, 1);
-    const error = logged[0].values[6];
+    assert.equal(logged.length, 2, "failure and cooldown must be committed together");
+    const error = logged.find(x => /INSERT INTO collection_runs/.test(x.sql)).values[6];
     assert.match(error, /bingx_http_429/);
     assert.ok(error.includes("endpoint=/openApi/swap/v2/quote/contracts"));
     assert.match(error, /retry_after=300/);
