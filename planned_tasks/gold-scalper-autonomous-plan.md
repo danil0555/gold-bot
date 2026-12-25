@@ -1280,3 +1280,6 @@ The historical replay work below supersedes older pending notes in this plan whe
 - [x] Overlapping sequence drawdown is labelled `candidateSequenceDrawdownBps`, not portfolio drawdown; one-position filter now has its own chronological splits.
 - Latest one-position test means remain negligible: A -0.1044 bps (N=290), B +0.0187 (N=141), D -0.1366 (N=82), E +0.0880 (N=12), F +0.0616 (N=20, all LONG), G -0.1624 (N=121), H -0.0737 (N=100); C has no test sample. All below the illustrative fee-only 10 bps hurdle, before spread/slippage/funding.
 - Next research: build descriptive regime/session/volatility stratification with minimum sample reporting and strict train/validation/test isolation; do not convert exploratory full-sample slices into filters. Continue capturing real Bid/Ask/depth/funding data; no ML training or strategy promotion yet.
+
+
+- [x] Add LONG/SHORT-specific chronological splits to both overlapping candidate diagnostics and one-position-filtered replay output (commit `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`). Await exact-head CI before relying on output. This is analysis-only; no direction-specific threshold tuning or production changes.
