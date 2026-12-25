@@ -45,3 +45,7 @@ Latest code commit when this note was added: `e661bda9064d155392909329f85c1f558a
 
 ## Exact-head validation confirmed
 The corrected audit implementation is validated on commit `be35dc20dbcdb1ab5f34d0fe706477d9976c39cf`: Collector Validation #51832549916 SUCCESS; Mini App API #51832549912 SUCCESS; Mini App prototype #51832550156 SUCCESS; static preview #51832549920 SUCCESS (publish skipped). This confirms code/test integration, not that CI recalculated the historical artifact. Historical aggregate figures remain a local mirror of the JavaScript rules. PR #342 remains Draft and unmerged.
+
+
+## Pre-breakout compression family added
+Detector v2 now includes PRE_BREAKOUT_COMPRESSION: five-bar true-range compression against a past-only baseline, price within 20% of a prior 15-bar channel edge, and drift toward that edge. It emits a closed-M1 WATCH candidate only; no prediction/entry claim. A synthetic LONG fixture was added. Collector source validation step passed on code commit `a176b0353db9a4f32942a9783fab7651d4cc8558`; full Collector run #51833540828 and browser run #51833540778 were still in progress at checkpoint. API run #51833540833 was cancelled by a superseding push; preview #51833540844 succeeded with publish skipped. Historical seven-day metrics still refer only to the original three families; v2 compression coverage and false-positive frequency have not yet been measured. PR #342 remains Draft/unmerged; Cloudflare preview for prior head a1bf106 failed/not deployed. No production changes.
