@@ -269,6 +269,7 @@ export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId
       WHERE symbol = 'NCCOGOLD2USD-USDT' AND interval = '5m' AND open_time = ?
       ORDER BY capture_id DESC LIMIT 1`).bind(sourceM5OpenTime).first()
   ]);
+  const evaluatedAt = Date.now();
   await db.prepare(
     `INSERT OR IGNORE INTO gold_forecasts
       (forecast_id, created_at, expires_at, side, status, status_reason,
@@ -281,7 +282,7 @@ export async function runForecastOnlyCycle(db, now = Date.now(), evaluationRunId
     forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
     forecast.modelVersion, forecast.score, sourceM1OpenTime, sourceM5OpenTime,
     forecast.sourceQuoteObservedAt, JSON.stringify(forecast.payload),
-    now, evaluationRunId, sourceM1Capture?.capture_id ?? null, sourceM5Capture?.capture_id ?? null,
+    evaluatedAt, evaluationRunId, sourceM1Capture?.capture_id ?? null, sourceM5Capture?.capture_id ?? null,
     quote?.source_quote_capture_id ?? null, specs?.source_contract_capture_id ?? null).run();
   const alertQueued = await enqueueForecastAlert(db, {
     ...forecast, id, status, statusReason
