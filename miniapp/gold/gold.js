@@ -334,6 +334,9 @@ const ENTRY_CHECK_REASONS={
   CONTRACT_SPECS_UNAVAILABLE:"Нет спецификации контракта. НЕ ВХОДИТЬ.",
   CONTRACT_SPECS_STALE:"Спецификация контракта устарела. НЕ ВХОДИТЬ.",
   CONTRACT_SPECS_INCOMPLETE:"Не хватает обязательных параметров контракта. НЕ ВХОДИТЬ.",
+  FUNDING_DATA_INVALID:"Биржа вернула некорректные данные funding. НЕ ВХОДИТЬ.",
+  FUNDING_DATA_STALE:"Данные funding устарели. НЕ ВХОДИТЬ.",
+  FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW:"Возможна выплата funding до конца контрольного окна. Следующая ставка заранее неизвестна. НЕ ВХОДИТЬ.",
   GOLD_MARKET_NOT_OPEN:"Регулярная торговая сессия закрыта. НЕ ВХОДИТЬ.",
   EXCHANGE_CLOCK_UNTRUSTED:"Не удалось проверить часы биржи. НЕ ВХОДИТЬ.",
   QUOTE_STALE:"Котировка устарела. НЕ ВХОДИТЬ.",
@@ -399,6 +402,12 @@ async function checkEntryForecast(forecastId,notionalInput,button,status){
     const reason=String(data.reason||data.error||"ENTRY_CHECK_UNAVAILABLE");
     status.className="entry-check-result bad";
     const position=data.position;
+    const funding=data.funding;
+    const fundingInfo=funding
+      ?" · последняя ставка funding "+(Number.isFinite(funding.latestFundingRate)?(funding.latestFundingRate*100).toFixed(4)+"%":"НЕТ ДАННЫХ")+
+        " · до расчётного funding "+Math.max(0,Math.round((funding.nextFundingTime-Date.now())/60000))+" мин"+
+        " · это последняя опубликованная ставка, не прогноз следующей."
+      :"";
     const estimate=position
       ?" · позиция "+Number(position.actualNotionalUsdt).toFixed(2)+" USDT · контрактов "+position.contractQuantity+
         " · VWAP "+formatGoldPrice(position.estimatedEntryVwap)+
@@ -406,7 +415,7 @@ async function checkEntryForecast(forecastId,notionalInput,button,status){
         " · публичная taker-комиссия "+(Number.isFinite(position.publicTakerFeeRate)?(position.publicTakerFeeRate*100).toFixed(3)+"%":"НЕТ ДАННЫХ")+
         " · выходное проскальзывание/funding не покрыты."
       :"";
-    status.textContent=(ENTRY_CHECK_REASONS[reason]||("НЕ ВХОДИТЬ · "+reason))+estimate+
+    status.textContent=(ENTRY_CHECK_REASONS[reason]||("НЕ ВХОДИТЬ · "+reason))+estimate+fundingInfo+
       (data.retryable?" Можно повторить проверку, когда источник восстановится.":"");
     button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
     button.disabled=!data.retryable;
