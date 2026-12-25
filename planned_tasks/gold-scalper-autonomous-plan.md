@@ -650,3 +650,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` (proposal only; no migration applied). It specifies append-only capture provenance, exact candle/quote-to-capture mapping, contract-spec history, replay fixture v2 and validation gates.
 - Design explicitly accounts for `INSERT OR IGNORE` semantics: base candle `collected_at` is not a record of every later capture, so mapping rows are needed for every observation.
 - No D1 migration, Worker change/deploy, replay run, or production setting change was made. Obtain separate explicit approval before applying the proposed schema or deploying collector changes.
+
+
+## 2026-12-25 D1 audit and replay-export checkpoint
+- Read-only D1 audit #21 passed on `research/telegram-mini-app` (run [51733363968](https://github.com/danil0555/gold-bot/actions/runs/51733363968)); 446/461 post-deploy collection cycles succeeded. Market inventory: 1,700 M1, 370 M5, 1,283 quote snapshots, 90 forecasts (83 SIGNAL). No strategy performance conclusions are supported.
+- Added a SELECT-only paginated D1 export utility and dedicated workflow; excludes Telegram subscription/outbox identifiers and records current provenance limitations. Export run #2 [51733957219](https://github.com/danil0555/gold-bot/actions/runs/51733957219) was queued at checkpoint; inspect artifact before analysis.
+- Next: artifact integrity + data-gap/coverage diagnostics; then implement and test append-only capture provenance and historical contract-spec design on the research branch. No remote migration or Worker deployment without separate explicit approval.
