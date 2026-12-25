@@ -127,3 +127,7 @@ This rerun downloaded a slightly advanced rolling data window, so its counts/mea
 The one-position-filtered test subset remains weak: B +0.0187 bps (141), F +0.0616 bps (20); A/D/G/H negative. These gross means are far below even the illustrative fee-only hurdle, before spread, slippage and funding. The F test slice in this run has only 21 candidates, all LONG; it does not demonstrate a repeatable both-direction edge. Exploratory full-sample side/session slices are descriptive only and overlap; they are not validated selection rules. No thresholds should be tuned from these slices.
 
 The report's drawdown field is now `candidateSequenceDrawdownBps`, explicitly not portfolio drawdown. No candidate family is promoted. The replay still uses next-M1-open proxies and lacks historical executable Bid/Ask, depth, fills, account fees and funding.
+
+
+## Next validation refinement
+The replay runner now also emits chronological train/validation/test splits separately for LONG and SHORT candidates, both in the overlapping diagnostic stream and after the one-position filter. This prevents a pooled directional mean from hiding a one-sided or unstable result. It remains descriptive research; split-specific slices must not be used to tune against the test period. Code commit: `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; CI verification pending.
