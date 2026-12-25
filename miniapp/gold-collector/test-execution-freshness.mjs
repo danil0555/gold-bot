@@ -194,7 +194,7 @@ assert.equal(staleFunding.reason, "FUNDING_DATA_STALE");
 
 const shortFundingFetcher = makeFetcher({ fundingRate: "-0.0001" });
 const shortFunding = await validateForecastForDelivery(
-  makeDb(), { ...forecast, side: "SHORT" }, now, shortFundingFetcher.fetcher
+  makeDb(), { ...forecast, side: "SHORT", take_profit: 96, stop_loss: 103 }, now, shortFundingFetcher.fetcher
 );
 assert.equal(shortFunding.funding.sidePaymentDirection, "SHORT_PAYS_LONG");
 
