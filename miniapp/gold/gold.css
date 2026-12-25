@@ -164,3 +164,27 @@ main{max-width:1320px;padding:clamp(14px,2.4vw,30px)}
 .telegram-alert-controls button:disabled{opacity:.45}
 .telegram-alert-controls button:last-of-type{background:transparent;color:#c3ceda;border-color:#53657a}
 .telegram-alert-controls small{flex-basis:100%;color:#9eafc2;line-height:1.45}
+
+/* Compact mobile-first navigation for GOLD SCALPER */
+.gold-tabs{
+  position:sticky;top:0;z-index:40;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;margin:0 0 14px;padding:7px;border:1px solid rgba(231,199,127,.22);
+  border-radius:13px;background:rgba(7,12,19,.94);backdrop-filter:blur(16px);
+  box-shadow:0 8px 24px #0007;
+}
+.gold-tab{
+  min-width:0;border:1px solid transparent;border-radius:9px;padding:12px 7px;
+  background:transparent;color:#9eacbc;font-size:10px;font-weight:850;letter-spacing:.55px;
+}
+.gold-tab.active{border-color:#9b7a42;background:linear-gradient(135deg,#f1d38f,#c69c53);color:#17130b;box-shadow:0 3px 14px #d5ad5b2b}
+.gold-tab-panel{min-width:0;animation:gold-panel-in .16s ease-out}
+.gold-tab-panel[hidden]{display:none!important}
+.gold-tab-panel>.grid:first-child{margin-top:0}
+.gold-tab-panel>.market-head:first-child{margin-top:0}
+.gold-tab-panel>.card:first-child,.gold-tab-panel>.chart-card:first-child{margin-top:0}
+@keyframes gold-panel-in{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:480px){
+ .gold-tabs{margin:0 0 11px;padding:5px;gap:4px;border-radius:11px}
+ .gold-tab{padding:12px 3px;font-size:9px;letter-spacing:.25px}
+}
+@media(prefers-reduced-motion:reduce){.gold-tab-panel{animation:none}}
