@@ -1169,3 +1169,15 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Worker deployment guard now requires the new table. No remote migration or Worker deployment has occurred; production Collector still runs its previous schema-compatible version.
 - Next: pass current CI; apply migration 0007; verify schema; deploy Worker; audit health and depth rows; accumulate observations for strictly walk-forward exit-side slippage research.
 - All entry checks remain `НЕ ВХОДИТЬ` until exit-side slippage and round-trip costs are adequately validated.
+
+
+## 2026-12-26 — depth-history migration and deployment complete
+
+- Migration 0007 applied successfully: D1 table `gold_depth_snapshots` exists; read-only FK verification passed. Workflow #51820942565 SUCCESS.
+- Collector Validation #51820942603 SUCCESS.
+- Isolated Worker deployment #51821031001 SUCCESS; source validation, credentials, remote schema check, FK check and `/health` all passed.
+- Read-only D1 audit #51821158583 SUCCESS; includes the new depth table aggregate query.
+- Read-only export #51821143989 succeeded. At export timestamp `2026-12-25T17:22:03.505Z`, inventory included 1 depth snapshot with 20 levels per side. This proves end-to-end capture only, not a calibrated slippage model.
+- Exporter and audit now include depth history. The design proposal is marked implemented.
+- Next: accumulate a meaningful sample; build point-in-time, walk-forward TP/SL exit VWAP/slippage estimates by notional/spread/volatility. Keep manual entry as `НЕ ВХОДИТЬ` until all net costs are covered.
+- No Pages publish, Telegram send/subscription change, Paper Engine activation, real exchange orders, FadeHost/main edits, secrets changes or PR merge.
