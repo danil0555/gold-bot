@@ -32,7 +32,7 @@ function makeFetcher(options = {}) {
     calls.push(String(url));
     let payload;
     if (String(url).includes("tradingSchedule")) {
-      payload = { code: 0, data: [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: options.marketStatus ?? "open" }] };
+      payload = { code: 0, data: [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: options.marketStatus ?? "open", sessions: [{ type: options.sessionType ?? "REGULAR", startTime: Date.now() - 60_000, endTime: Date.now() + 60_000 }] }] };
     } else if (String(url).includes("/server/time")) {
       payload = { code: 0, data: { serverTime: Date.now() } };
     } else if (String(url).includes("bookTicker")) {
@@ -75,6 +75,10 @@ const closedFetcher = makeFetcher({ marketStatus: "close" });
 const closed = await validateForecastForDelivery(makeDb(), forecast, now, closedFetcher.fetcher);
 assert.equal(closed.reason, "GOLD_MARKET_NOT_OPEN");
 assert.equal(closedFetcher.calls.length, 2, "do not request an entry quote while market is closed");
+
+const breakFetcher = makeFetcher({ sessionType: "BREAK" });
+const breakSession = await validateForecastForDelivery(makeDb(), forecast, now, breakFetcher.fetcher);
+assert.equal(breakSession.reason, "GOLD_MARKET_NOT_OPEN");
 
 const staleQuoteFetcher = makeFetcher({ quoteEventAgeMs: 5_000 });
 const staleQuote = await validateForecastForDelivery(makeDb(), forecast, now, staleQuoteFetcher.fetcher);
