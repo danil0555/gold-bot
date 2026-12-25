@@ -105,6 +105,78 @@ assert.equal(forecastPayload.next_offset, 4);
 assert.deepEqual(forecastPayload.signal_outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
 assert.deepEqual(forecastPayload.observation_outcome_summary, { PENDING: 4 });
 
+const entryForecastId = "gold-entry-check-test";
+const entryForecast = {
+  forecast_id: entryForecastId, created_at: Date.now() - 10_000,
+  expires_at: Date.now() + 60_000, side: "LONG", status: "SIGNAL",
+  entry_min: 3999, entry_max: 4001, take_profit: 4002, stop_loss: 3998
+};
+const entryDb = {
+  prepare(sql) {
+    return {
+      sql, values: [],
+      bind(...values) { this.values = values; return this; },
+      async first() {
+        if (this.sql.includes("FROM gold_forecasts")) return entryForecast;
+        if (this.sql.includes("FROM contract_specs")) return {
+          price_precision: 2, collected_at: Date.now() - 1_000
+        };
+        return null;
+      }
+    };
+  }
+};
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const value = String(url);
+  let payload;
+  if (value.includes("tradingSchedule")) {
+    const t = Date.now();
+    payload = { code: 0, data: [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: "open",
+      sessions: [{ type: "REGULAR", startTime: t - 60_000, endTime: t + 60_000 }] }] };
+  } else if (value.includes("/server/time")) {
+    payload = { code: 0, data: { serverTime: Date.now() } };
+  } else if (value.includes("bookTicker")) {
+    payload = { code: 0, data: { book_ticker: {
+      symbol: "NCCOGOLD2USD-USDT", bid_price: 4000, ask_price: 4000.01,
+      bid_qty: 10, ask_qty: 10, time: Date.now()
+    } } };
+  } else if (value.includes("/depth")) {
+    const t = Date.now();
+    payload = { code: 0, data: { T: t,
+      bids: [[4000, 10], [3999.99, 10]], asks: [[4000.01, 10], [4000.02, 10]]
+    } };
+  } else {
+    throw new Error("unexpected_entry_check_url:" + value);
+  }
+  return new Response(JSON.stringify(payload), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+};
+try {
+  const entryResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ forecastId: entryForecastId })
+  }), { GOLD_RESEARCH_DB: entryDb });
+  assert.equal(entryResponse.status, 200);
+  const entryResult = await entryResponse.json();
+  assert.equal(entryResult.ok, true);
+  assert.equal(entryResult.state, "PRE_SEND_ENTRY_SNAPSHOT_VALIDATED");
+  assert.equal(entryResult.executableEntry, 4000.01);
+  assert.equal(entryResult.sessionType, "REGULAR");
+  assert.ok(entryResult.quoteAgeMs <= 2_000);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+const missingEntryResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ forecastId: "missing" })
+}), { GOLD_RESEARCH_DB: {
+  prepare() { return { bind() { return this; }, async first() { return null; } }; }
+} });
+assert.equal(missingEntryResponse.status, 404);
+assert.equal((await missingEntryResponse.json()).reason, "FORECAST_NOT_FOUND");
+
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 404, "paper API remains hidden while optional ledger is disabled");
 const preflight = await worker.fetch(new Request("https://collector.example/api/paper/state", { method: "OPTIONS" }));
