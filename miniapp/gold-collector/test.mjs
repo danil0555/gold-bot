@@ -466,7 +466,7 @@ await assert.rejects(
     error.message.startsWith("bingx_code_100410:instant:")
 );
 assert.equal(instantCalls, 3, "instant 100410 receives at most two retries");
-assert.deepEqual(instantDelays, [250, 500], "instant 100410 uses bounded exponential backoff with jitter");
+assert.deepEqual(instantDelays, [125, 250], "instant 100410 uses bounded exponential backoff with injected 0.5x jitter");
 await assert.rejects(
   () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/klines?symbol=NCCOGOLD2USD-USDT", {
     fetchImpl: instantFetch, now: () => fakeNow + 500, sleep: async () => {}, random: () => 0
