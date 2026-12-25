@@ -105,3 +105,5 @@ jobs:
           done
           echo "::error::Collector health endpoint did not respond successfully"
           exit 1
+
+# Deployment was explicitly approved by the user after D1 migration 0005 verification.
