@@ -1511,3 +1511,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Code head cf8cf12891ee0ee45ebd357a51551dc0150c267f: API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped; Collector #51837290499 and browser #51837290397 still running at checkpoint.
 - Extended 360d M1 acquisition #51836199617 still in progress, artifact absent. Do not infer history depth yet.
 - Continue with: verify latest CI; inspect 360d artifact; then test reconnect/backfill and stream health before any persistence/deployment proposal.
+
+
+## CI reconciliation — 2026-12-25
+- Collector #51837290499 SUCCESS on code head cf8cf12891ee0ee45ebd357a51551dc0150c267f; this includes normalizer syntax and tests with captured GOLD raw-frame fixtures.
+- Read-only API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped. Browser #51837290397 still in progress; docs-head browser #51837395854 also in progress.
+- Extended history #51836199617 still in progress; inspect artifact when available.
