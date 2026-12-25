@@ -57,3 +57,15 @@ Replay SHA-256: `cb517799ff06c92a8810d546820cdd4b7a93496cfc37ef3ca89444dfa42480e
 - Attribute early detections by the first candidate family, not only family presence within an episode, to see which families actually lead and which mostly arrive at/after the move.
 - Test rolling trade-flow imbalance and acceleration on a longer time-aligned GOLD WebSocket tape. The current short compatibility samples are not enough for predictive claims.
 - Preserve chronological separation when evaluating any new feature. Do not tune on the same full-year sample and call it out-of-sample.
+
+
+## Which family is first when detection is strictly early?
+
+A follow-up replay (#51839030369, artifact #17869248252, SHA-256 `f1f57258410d6be2a79f0a2a5adfdba55c38839030f2c2fef557f9aa8914c9da`) records the earliest candidate timestamp before the first 10bps crossing. If several families emit at that same earliest timestamp, they are marked as co-first; exclusive counts below exclude those ties.
+
+| Side | Exclusive first-family episodes | Failed-breakout reversal | Range breakout | Impulse expansion | Pre-breakout compression | Co-first ties among all early episodes |
+|---|---:|---:|---:|---:|---:|---:|
+| LONG | 5,169 | 2,125 (41.1%) | 1,427 (27.6%) | 1,321 (25.6%) | 296 (5.7%) | 580 / 5,749 (10.1%) |
+| SHORT | 4,909 | 1,905 (38.8%) | 1,453 (29.6%) | 1,279 (26.1%) | 272 (5.5%) | 584 / 5,493 (10.6%) |
+
+Failed-breakout reversal is the most frequent exclusive first family (~40% combined); compression contributes only ~5.6%. This is descriptive attribution within the same retrospective detector/episode framework, not evidence that a family predicts profit. The synthetic replay fixture confirms a compression watch can be identified as the unique first family before a later threshold crossing. Do not tune thresholds from this attribution.
