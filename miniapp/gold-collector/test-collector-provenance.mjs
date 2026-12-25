@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { collect, runScheduledCycle } from "./src/index.js";
+import { collect, parseBingxCooldown, runScheduledCycle } from "./src/index.js";
 
 const realFetch = globalThis.fetch;
 const now = Date.now();
@@ -33,7 +33,7 @@ globalThis.fetch = async url => {
 const statements = [];
 const db = {
   prepare(sql) {
-    return { sql, values: [], bind(...values) { this.values = values; return this; } };
+    return { sql, values: [], bind(...values) { this.values = values; return this; }, async all() { return { results: [] }; } };
   },
   async batch(items) { statements.push(...items); return []; }
 };
@@ -69,7 +69,8 @@ try {
   const errorDb = {
     prepare(sql) {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
-        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; },
+        async all() { return { results: [] }; } };
     }
   };
   let seenRunId = null;
@@ -96,8 +97,10 @@ try {
   const diagnosticDb = {
     prepare(sql) {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
-        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
-    }
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; },
+        async all() { return { results: [] }; } };
+    },
+    async batch(items) { logged.push(...items.map(x => ({ sql: x.sql, values: x.values }))); return []; }
   };
   try {
     await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123457);
@@ -139,4 +142,66 @@ try {
   } finally {
     globalThis.fetch = originalFetch;
   }
+}
+
+
+// A 100410 response produces a bounded, endpoint-specific persistent cooldown.
+{
+  const now = 1_798_163_000_000;
+  const parsed = parseBingxCooldown(new Error(
+    "bingx_code_100410 endpoint=/openApi/swap/v2/quote/contracts retry_after=300 msg=Rate limit exceeded (in 300s)."
+  ), now);
+  assert.equal(parsed.endpoint, "/openApi/swap/v2/quote/contracts");
+  assert.equal(parsed.blockedUntil, now + 300_000);
+  assert.equal(parsed.retryAfterSeconds, 300);
+  assert.ok(parsed.message.length <= 120);
+  assert.equal(parseBingxCooldown(new Error("bingx_code_100410 missing_endpoint"), now), null);
+  assert.equal(parseBingxCooldown(new Error("bingx_code_100500 endpoint=/x"), now), null);
+}
+
+// An active cooldown is checked before any outbound BingX request.
+{
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = async () => { fetchCalls++; throw new Error("unexpected BingX request during cooldown"); };
+  const db = {
+    prepare(sql) {
+      return { sql, bind() { return this; }, async all() {
+        return { results: [{ endpoint: "/openApi/swap/v2/quote/contracts", blocked_until: Date.now() + 120_000 }] };
+      } };
+    }
+  };
+  try {
+    await assert.rejects(
+      collect({ GOLD_RESEARCH_DB: db }, Date.now(), "cooldown-test-run"),
+      /bingx_cooldown_active endpoint=\/openApi\/swap\/v2\/quote\/contracts/
+    );
+    assert.equal(fetchCalls, 0, "active endpoint cooldown must suppress the outbound request");
+  } finally { globalThis.fetch = originalFetch; }
+}
+
+// When a request is throttled, the scheduled-cycle error transaction stores both
+// the run failure and the endpoint cooldown; no retry is attempted.
+{
+  const originalFetch = globalThis.fetch;
+  const written = [];
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    code: 100410, msg: "Rate limit exceeded; retry after 300s."
+  }), { status: 200, headers: { "Content-Type": "application/json", "Retry-After": "300" } });
+  const db = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async all() { return { results: [] }; } };
+    },
+    async batch(items) { written.push(...items); return []; }
+  };
+  try {
+    await runScheduledCycle({ GOLD_RESEARCH_DB: db }, 123459);
+    const cooldown = written.find(x => /INSERT INTO gold_endpoint_cooldowns/.test(x.sql));
+    assert.ok(cooldown, "100410 must persist endpoint cooldown state");
+    assert.equal(cooldown.values[0], "/openApi/swap/v2/quote/contracts");
+    assert.equal(cooldown.values[1], 123459 + 300_000);
+    assert.equal(cooldown.values[2], 300);
+    assert.equal(written.filter(x => /INSERT INTO collection_runs/.test(x.sql)).length, 1);
+  } finally { globalThis.fetch = originalFetch; }
 }
