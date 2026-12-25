@@ -82,8 +82,23 @@ The offline runner is `replay-historical-strategies.mjs`. It consumes the histor
 - Outputs include overlapping candidate diagnostics, a separate one-position-at-a-time filter, LONG/SHORT splits, and chronological 60/20/20 train/validation/test segments with 15-minute embargo.
 - The illustrative 10 bps round-trip fee sensitivity is not account-specific and excludes spread, exit slippage and funding. It is not net-PnL evidence.
 
-### Replay parity correction
+### Corrected replay result (Wilder ATR parity)
 
-The first local screening table below was generated before matching the incumbent's Wilder ATR smoothing and is superseded. The runner was corrected to use the exact Wilder ATR recursion from `paper-cycle.js`; the replay workflow is being rerun against that corrected implementation. Do not use the earlier table for strategy decisions.
+The first draft-runner results using a simple ATR average were superseded. The runner now uses the incumbent's Wilder ATR recursion. Corrected workflow #51827775128 completed SUCCESS and uploaded replay artifact #17865127113 (`gold-historical-strategy-replay`, 446,652 bytes). The report records incumbent source SHA-256 `9ff57fecf6e382f2c372a0fd4c6f78914cf2ab59da6ead79b5491c1a39402a46`.
+
+| Strategy | Candidates | Mean gross bps | Profit factor | Test candidates | Test mean gross bps | Mean after illustrative 10 bps |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 1,727 | -0.0242 | 0.981 | 343 | +0.0484 | -10.0242 |
+| B | 705 | +0.0783 | 1.060 | 140 | +0.2384 | -9.9217 |
+| C | 2 | +1.3292 | 2.195 | 0 | n/a | -8.6708 |
+| D | 404 | -0.1035 | 0.928 | 80 | -0.0395 | -10.1035 |
+| E | 78 | +0.0224 | 1.014 | 15 | -0.5877 | -9.9776 |
+| F | 85 | +0.4859 | 1.379 | 16 | +0.2119 | -9.5141 |
+| G | 655 | -0.0045 | 0.995 | 129 | -0.0431 | -10.0045 |
+| H | 571 | +0.0965 | 1.072 | 114 | -0.0309 | -9.9035 |
+
+F is the strongest gross candidate in this limited screen, including +0.2119 bps on only 16 untouched-test candidates; this is far too small to establish an edge. C has only two total candidates and no test candidates. B's test segment is mildly positive gross, but its average remains far below the illustrative fee hurdle. No strategy has positive mean after the 10 bps sensitivity. These are not net PnL estimates: historical bid/ask, account fee tier, depth, exit slippage and funding are absent.
+
+The separate one-position filter produced 1,465 A, 653 B, 2 C, 375 D, 78 E, 82 F, 579 G and 497 H accepted candidates, respectively. It is still an OHLCV proxy and not an execution/portfolio simulation. Chronological split and candidate-overlap limitations remain.
 
 **Decision:** no strategy threshold, weight, production signal, Paper Engine, Worker, D1, Telegram, Pages or FadeHost setting is changed. Continue with reproducibility verification, inspect split stability and add measured execution-cost coverage before any promotion.
