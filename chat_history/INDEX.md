@@ -517,3 +517,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-25 — GOLD point-in-time market history audit:** exported D1 read-only snapshot #51800821143 and attached an offline H1/M15 readiness report. Verified only 139 of 2,238 M1 rows have explicit capture lineage; 2,099 unmapped rows are excluded because candle `collected_at` is the cycle-start time, not exact fetch completion. Strict M1 resampling produced only 1 H1 and 8 M15 candles, so regime remains UNCERTAIN. Export query order hardened to prevent orphan mappings. Collector CI #51800873606 passed; static preview #51800873616 passed; no production deploy/publication. Full log: [GOLD AI strategy research implementation](2026-12-25-gold-ai-strategy-implementation.md).
+
+- Validation completion update: Mini App prototype validation #51800873647 also completed SUCCESS (in addition to Collector #51800873606 and static preview #51800873616). No Worker deployment or Pages publication.
