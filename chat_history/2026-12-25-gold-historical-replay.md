@@ -89,3 +89,12 @@ One-position-filtered test: A N=292 mean -0.1146 bps PF 0.871; B N=122 -0.0014 P
 One-position LONG/SHORT test means: A LONG 150/-0.3146, SHORT 142/+0.0870 bps; B LONG 61/+0.0073, SHORT 61/-0.0158; D LONG 41/-0.0691, SHORT 37/-0.5243; E LONG 7/-0.0725, SHORT 5/+0.6148; F LONG 8/+0.1951, SHORT 9/-0.3647; G LONG 50/+0.2280, SHORT 62/+0.0758; H LONG 42/-0.0103, SHORT 54/-0.3426. C has no test sample. Tiny directional slices are descriptive only and not a basis for filters. No strategy clears costs; no strategy/threshold promotion.
 
 Limitations unchanged: historical LAST_PRICE OHLCV, next-M1-open proxy, no historical executable Bid/Ask, depth, account-specific fees, exit slippage or funding. No production publish, Worker deployment, D1 mutation, Telegram change, Paper Engine activation or real orders.
+
+
+## Regime/session diagnostics added — 2026-12-25
+
+Added `miniapp/gold-collector/research/analyze-replay-regimes.mjs` in commit `714dcfc95b3adb029dc982f9dd621516b0a3d1d9`; wired into the read-only replay workflow in commit `3f4405f15935879d3afa7d84593a0e6a583b8e1a`. The analyzer uses the replay's one-position filter and chronological 60/20/20 + 15m embargo. ATR%, relative-volume and range-percentile quartile cuts are calculated from train only, then frozen for validation/test. It summarizes M15/H1 alignment, UTC session and feature quartiles; buckets under 30 candidates are flagged.
+
+Local reproduction on artifact #17865001939 matched one-position split counts. Preliminary Strategy A observation: candidates where both M15 and H1 directions opposed the signal side had gross means +0.1265 train, +0.1062 validation and +0.2507 test bps (test N=74, all SHORT; 66 closed). This is only a frozen descriptive hypothesis, not a rule: the gross edge is far below the illustrative 10 bps fee sensitivity and excludes spread/slippage/funding. The both-aligned A bucket reversed from +0.2708 train to -0.6584 validation and -0.0700 test. No signal inversion/filter is adopted.
+
+Workflow #51829413201 (run 20) was queued/in progress; CI analyzer execution and artifact inspection pending. No production/deployment/trading/Telegram/Paper Engine/Strategy A changes.
