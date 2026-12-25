@@ -70,6 +70,21 @@ export function validateGoldOutcomeLabel(snapshot, outcome) {
     errors.push("NET_RETURN_LABELS_MISSING");
   }
   if (outcome.costsComplete !== true) errors.push("COSTS_INCOMPLETE");
+  if (!Array.isArray(outcome.sourceRefs) || outcome.sourceRefs.length < 4) {
+    errors.push("OUTCOME_SOURCE_PROVENANCE_MISSING");
+  } else {
+    const sourceTypes = new Set();
+    for (const [index, source] of outcome.sourceRefs.entries()) {
+      if (!nonBlank(source?.sourceId) || !nonBlank(source?.sourceType) || !finite(source?.receivedAt)) {
+        errors.push(`OUTCOME_SOURCE_PROVENANCE_INVALID:${index}`);
+      } else {
+        sourceTypes.add(source.sourceType);
+      }
+    }
+    for (const requiredType of ["QUOTE_ENTRY","QUOTE_EXIT","CONTRACT_SPECS","FUNDING_COVERAGE"]) {
+      if (!sourceTypes.has(requiredType)) errors.push(`OUTCOME_SOURCE_TYPE_MISSING:${requiredType}`);
+    }
+  }
   if (!nonBlank(outcome.executionScenarioId)) errors.push("EXECUTION_SCENARIO_MISSING");
   if (!nonBlank(outcome.outcomeSchemaVersion)) errors.push("OUTCOME_SCHEMA_VERSION_MISSING");
   return {
