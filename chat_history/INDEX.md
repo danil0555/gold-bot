@@ -604,3 +604,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Latest-head static preview #51823155082 completed SUCCESS: build and artifact upload passed; artifact `github-pages` #17863121874 (103,399 bytes; SHA-256 `836efb620a8a56fb680f01a061d087944c829d42bc149b0f1be1b1c5b6f61c28`). Publish job was SKIPPED, so production Mini App is unchanged. This does not update D1 sample evidence; latest analyzed D1 export remains #51822232465. Details in [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
 
 - Continued read-only freshness-path review: Static Preview #51823321923 SUCCESS (publish SKIPPED); Worker + Mini App path preserves fail-closed `NO_ENTRY` when full exit-cost/funding coverage is unavailable. No code/deploy/data/trading changes. Details in [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
+
+- Collector README checkpoint refreshed to latest verified Static Preview #51823474530 (build success, publish skipped; artifact #17862999217). No new D1 export or production publish. See [lineage follow-up audit](2026-12-25-gold-lineage-followup-audit.md).
