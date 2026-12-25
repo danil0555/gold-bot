@@ -61,3 +61,11 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 2. Keep the replay explicitly PARTIAL/UNVERIFIED where source/capture provenance or historical contract specs are absent.
 3. Build/validate additive provenance and contract-spec-history changes on the research branch only. Any remote D1 migration or Worker deployment still requires separate explicit approval.
 4. Only after trustworthy chronological data exists, compare incumbent with `gold-m5-volume-challenger-v1` using out-of-sample windows and fee/slippage stress. Do not tune production thresholds or claim profitability from the current sample.
+
+
+## Export workflow validation correction — 2026-12-25
+
+- Export run #1 [51733865078](https://github.com/danil0555/gold-bot/actions/runs/51733865078) failed on an over-escaped SELECT-only regex. Corrected in commit `7efdacbfd1dd48e9c807a50d7b13a5e2f9cae49d`.
+- Export run #2 [51733957219](https://github.com/danil0555/gold-bot/actions/runs/51733957219) successfully queried all six datasets (1,704 M1, 371 M5, 1,287 quotes, 91 forecasts, 2,416 collection runs, one latest contract-spec row) but failed the JSON parse check because the output ended with a literal backslash-n sequence. No artifact was uploaded.
+- Corrected the JSON newline in commit `2b14df61092a2e5399e54716fc6486d67cd730e0`. Export run #3 [51734043834](https://github.com/danil0555/gold-bot/actions/runs/51734043834) was in progress at checkpoint; inspect final status and artifact before treating export as complete.
+- Mini App validation run #51733851964 passed on exporter commit `f08946d0`. Collector validation run #51733957141 passed on SELECT-guard correction commit `7efdacbfd`. No deployment jobs ran; Worker deploy and Pages publish remain skipped/gated.
