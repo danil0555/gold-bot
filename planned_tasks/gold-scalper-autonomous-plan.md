@@ -1263,3 +1263,13 @@ Current preliminary finding: no A-H candidate shows a positive mean after illust
 
 
 Corrected replay summary: F had the strongest gross mean (+0.4859 bps; 85 candidates) but only 16 untouched-test candidates (+0.2119 bps); C had only two candidates and none in test. Every strategy A-H remained negative under illustrative 10 bps round-trip fee sensitivity. No strategy is ready for promotion. Continue with larger sample, pattern stability and measured costs.
+
+
+## Current GOLD SCALPER research branch checkpoint — authoritative continuation
+The historical replay work below supersedes older pending notes in this plan where they conflict. Current working branch is `research/telegram-mini-app`; do not infer the branch/PR status from older plan headers or checkpoints.
+
+- Verified historical BingX data artifact: 31,680 closed LAST_PRICE OHLCV candles (M1 7d, M5 30d, M15 90d, H1 180d), zero reported gaps in the downloaded windows.
+- Corrected Wilder-ATR A–H replay passed in workflow #51827775128; artifact #17865127113. No candidate showed positive mean under the illustrative 10 bps round-trip fee sensitivity. F's gross test sample was only 16 candidates; no strategy is promotable.
+- Latest replay audit commit `c637c4e1384d6c56aee7a04d4f461645108d3744` renames the overlapping-candidate drawdown diagnostic to `candidateSequenceDrawdownBps` and adds chronological splits for the one-position-filtered candidate stream. Exact-head CI still needs verification.
+- Next: verify the exact-head historical replay workflow; then add independent session/regime/pattern diagnostics without tuning on test. Prioritize a truthful non-overlapping evaluation and measured Bid/Ask/depth/funding cost evidence. ML remains blocked until point-in-time labels and execution costs are sufficient.
+- Hard boundaries remain: Strategy A unchanged; no real orders; Paper Engine disabled; no FadeHost/main, secrets, production Pages, Telegram delivery/subscriptions, D1 mutation or Worker deployment without separate explicit approval; do not merge PR.
