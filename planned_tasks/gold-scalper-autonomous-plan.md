@@ -915,3 +915,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No Pages publish without separate approval; no Worker/D1/Telegram/Paper Engine/live-order changes.
 
 - Validation follow-up: test fixture expectations corrected (pending/DATA_GAP are included in per-side total counts) in dfb1f17e; CSS/JS cache keys bumped in f6472c37. Static preview #51792586737 SUCCESS. Latest validation #51792762047 in progress at checkpoint. Production Pages publication still needs a separate explicit approval; Worker deploy was skipped.
+
+
+### Local shadow statistics validation complete
+
+- Validation #51793023132 SUCCESS (Chromium, mobile WebKit, JS syntax, live read-only proxy, static/API/security checks).
+- Static preview #51793023162 SUCCESS; production Pages publish skipped by explicit approval guard. Worker deploy #51793023185 skipped separately.
+- Retain the list; show total/closed, overall + LONG/SHORT Hit Rate, correct/incorrect/flat, TP/SL/horizon, neutral, pending and data-gap counts. Hit Rate denominator excludes flats, pending, neutral and gaps.
+- Same-candle TP+SL is conservatively classified SL-first because minute OHLC cannot determine intraminute order; clearly disclose this limitation.
+- Current source head: 4f3cca726e4bfcf390ccfde61ad2c4bd9a512656. Do not publish production Pages without explicit approval for this exact build.
