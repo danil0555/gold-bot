@@ -38,11 +38,14 @@ jobs:
       # This avoids running both browser suites twice for the same change.
       - name: Run Mini App in Chromium with isolated fixtures
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
+        env:
+          LIVE_PROXY: "0"
         run: node miniapp/browser-smoke.mjs
       - name: Run Mini App in mobile WebKit with isolated fixtures
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
         env:
           BROWSER_ENGINE: webkit
+          LIVE_PROXY: "0"
         run: node miniapp/browser-smoke.mjs
       - name: Validate frontend and Worker JavaScript syntax
         run: |
