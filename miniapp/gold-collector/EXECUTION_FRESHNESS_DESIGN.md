@@ -168,3 +168,29 @@ The current BingX API reference documents `bookTicker` fields `data.T`, `data.b`
 Official references reviewed: BingX API AI Skills `swap-ws-market` and its `api-reference.md` (bookTicker subscription/payload and timestamp notes).
 
 No production Worker/DO/Pages wiring, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
+
+
+## 2026-12-25 — first exact-symbol WebSocket result and cost-aware gate
+
+### Exact GOLD channel compatibility
+
+The first read-only 45-second probe completed successfully: GitHub Actions run #51805140354, workflow `GOLD exact-symbol BingX WebSocket compatibility probe`, commit `0cb1c3555b931d8ea116bcef3c74112cd96526bd`.
+
+Observed results:
+- Subscription acknowledgement: code 0 for `NCCOGOLD2USD-USDT@bookTicker`.
+- 97 valid Bid/Ask messages, zero malformed quote payloads, zero reported stream errors.
+- 8 Ping messages and 8 Pong replies.
+- Top-of-book changed twice during the 45-second window (two distinct Bid/Ask states); most messages repeated the same best prices.
+- Receive interval p50 397 ms, p95 826 ms, p99 1,198 ms.
+- Local receive minus `data.T` p50 120 ms, p95 132 ms, p99 150 ms. This is only an observed timestamp delta; it is not proof of source-book age or executable fillability.
+- Last sample in that historical test window was Bid 3644.63 / Ask 3644.64; never reuse it as a live quote.
+
+Conclusion: the exact GOLD symbol is accepted by the public USDT-M WebSocket and returns structurally valid top-of-book updates. The channel is compatible. This is not yet a production freshness guarantee; the short sample and limited price changes require repeated session and reconnect observations. A second probe now exercises three sequential 20-second connections and resubscriptions; run #51805405063 was in progress at checkpoint.
+
+### Cost-aware manual entry prototype
+
+Added `validateManualEntryNetEdge()` to `manual-entry-freshness.mjs` as a second isolated gate after quote/geometry validation. It requires a versioned fee schedule and cost model, explicit funding coverage, entry/exit fee rates, conservative entry/target/stop slippage amounts, cost-model capture time, and an explicit minimum net reward/risk policy. It subtracts round-trip costs from target reward and adds conservative costs to stop risk; missing/stale inputs fail closed.
+
+Regression tests cover complete cost inputs, stale cost model, missing costs, inconsistent funding coverage, uneconomic negative net reward, and missing net-edge policy. Collector Validation #51805442275 SUCCESS on commit `cce2f52b9b79a7e1d5b3e5fbd21b1cb944127061`, including `Manual-entry freshness tests passed.` This remains research-only: no actual account-specific fee schedule or verified slippage/funding estimate has been connected, and the gate is not wired to Worker, Telegram or Mini App.
+
+No production Worker/DO/Pages wiring, D1 migration, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit, or PR merge.
