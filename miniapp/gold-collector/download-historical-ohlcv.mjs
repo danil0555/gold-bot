@@ -104,3 +104,5 @@ await writeFile(`${OUT}/gold-bingx-historical-summary.json`, JSON.stringify({
   source: bundle.source, windows: bundle.windows
 }, null, 2));
 process.stdout.write("Historical GOLD OHLCV export completed. No trading or database writes were performed.\\n");
+
+// Research workflow trigger checkpoint: public OHLCV only; no live execution.
