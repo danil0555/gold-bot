@@ -133,3 +133,21 @@ Other checks:
 - Worker deployment #51778448907 SKIPPED.
 - Pages publication #51778448924 SKIPPED.
 - No remote D1 migration or data write; no Worker/Cron deploy; no Pages publish.
+
+
+## Final remote pre-migration audit — 2026-12-25
+
+Read-only audit workflow #51779817304 completed successfully on `82809ddc0aa8235e393708af72b43a6a340cefaa`:
+https://github.com/danil0555/gold-bot/actions/runs/51779817304
+
+- Remote migration listing still shows exactly one pending migration: `0005_capture_provenance.sql`. No migration was applied.
+- Worker API token active and target `gold-scalper-shadow-collector` visible; Telegram token identity verified as `@ZolotoAnalitiiikBot`; deployed `/health` and forecast API passed.
+- Remote DDL/parent keys and `PRAGMA foreign_key_check` passed. The four provenance tables and cooldown table are absent remotely as expected before 0005.
+- Inventory at audit time: 2,778 collection runs; 2,066 M1 candles; 443 M5 candles; 1,649 quote snapshots; 163 forecasts, of which 146 are SIGNAL. Latest M1/quote/run observations were current at the audit snapshot; M5 latest bar aligned to its 5-minute boundary.
+- Since current Worker deployment boundary: 827 runs, 812 successful and 15 failed (98.19% success). All 15 recent failures are BingX `100410`; no recurrence of the old `contract_specs_seen` schema error. Older history includes 665 occurrences of that now-fixed schema mismatch and earlier 100410/rate-limit events.
+- Latest 12 forecasts show both LONG and SHORT SIGNAL/OBSERVATION outcomes; low-conviction cases remain OBSERVATION. No profitability conclusion is possible from this snapshot.
+- Telegram: one enabled subscription, 140 outbox rows, aggregate reports 140 SENT. This is a queue-state count, not proof of user receipt.
+- Every inspected D1 query returned `changed_db=false`, `rows_written=0`; audit was read-only.
+- Collector Validation #51779792601 SUCCESS and Static Preview #51779792608 SUCCESS (artifact only). D1 migration #51779792598 SKIPPED; Worker deploy #51779792574 SKIPPED; Pages publish #51779792615 SKIPPED.
+
+Readiness assessment: prerequisites for migration are confirmed at this snapshot. However, applying 0005 is still a production D1 schema mutation and is not authorized by this audit. Worker deploy remains a separate later action, after successful migration and separate approval.
