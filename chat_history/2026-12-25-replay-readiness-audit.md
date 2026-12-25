@@ -137,3 +137,19 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - Telegram tables: one enabled subscription and 113 outbox rows; the UNION query's second aggregate indicates 113 SENT rows. This is a point-in-time count, not a delivery guarantee.
 - Every D1 data/schema inspection query reported `rows_written=0` and `changed_db=false`. Migration listing was read-only. No remote D1 writes, migration, Worker/Cron deployment, or Pages publication occurred.
 - Assessment: 0005's prerequisite tables are present and the migration is still pending as intended. However, the current audit only inventories table/index names; it does not inspect all live column definitions or foreign-key targets. Local SQLite migration and integration tests passed earlier, but this remote audit is not a full remote DDL compatibility proof. Next safe step: extend the read-only audit with `PRAGMA table_info`, `PRAGMA foreign_key_list`, and targeted `foreign_key_check`/key-shape checks for the exact parent tables before considering a separately approved migration.
+
+
+## Remote D1 parent-key compatibility audit (2026-12-25, run #51765025900)
+
+- Expanded read-only audit succeeded: https://github.com/danil0555/gold-bot/actions/runs/51765025900.
+- Exact remote DDL confirms the parent keys required by migration 0005:
+  - `collection_runs.run_id TEXT PRIMARY KEY`;
+  - `gold_candles PRIMARY KEY (symbol, interval, open_time)`;
+  - `gold_quotes PRIMARY KEY (symbol, observed_at)`.
+- Remote `contract_specs` includes the expected symbol primary key and all historical fields copied by migration 0005 (contract size, quantity/price precision, maker/taker fees, minimum quantity/notional, collected_at).
+- `PRAGMA foreign_key_check` returned an empty result set; existing remote FK integrity check passes.
+- Remote migration listing still reports only `0005_capture_provenance.sql` as pending. The four provenance tables are absent, as expected. No migration was applied.
+- All schema and integrity inspections report `changed_db=false` and `rows_written=0`.
+- Current snapshot later in the same audit: 2,657 collection runs (1,528 successes), 1,945 M1 candles, 419 M5 candles, 1,528 quotes, 139 forecasts (126 SIGNAL). Since the deployment boundary: 706 runs, 691 successes, 15 errors. The new isolated post-deployment error query is being added to distinguish these 15 from historical rate-limit failures; do not yet assign their cause.
+- Latest observed quote time was 1798191827089 and latest collection completion 1798191827272 (milliseconds Unix; around 09:43:47 UTC).
+- Assessment: remote parent-column/key compatibility is now supported by live DDL evidence; no obvious FK mismatch exists in the planned migration. This does not constitute a migration execution or prove all D1 migration-runner behavior. Migration 0005 remains gated for separate explicit approval.
