@@ -82,21 +82,8 @@ The offline runner is `replay-historical-strategies.mjs`. It consumes the histor
 - Outputs include overlapping candidate diagnostics, a separate one-position-at-a-time filter, LONG/SHORT splits, and chronological 60/20/20 train/validation/test segments with 15-minute embargo.
 - The illustrative 10 bps round-trip fee sensitivity is not account-specific and excludes spread, exit slippage and funding. It is not net-PnL evidence.
 
-### Preliminary local run on the verified 2026-12-25 history artifact
+### Replay parity correction
 
-These figures are exploratory diagnostics from a local run of the same runner logic against the verified 31,680-candle dataset; the GitHub Actions artifact run is the reproducibility check. Do not treat them as promoted strategy results.
-
-| Strategy | Candidates | Mean gross bps | Profit factor | Mean after illustrative 10 bps |
-|---|---:|---:|---:|---:|
-| A | 1,755 | +0.0385 | 1.031 | -9.9615 |
-| B | 797 | +0.1963 | 1.164 | -9.8037 |
-| C | 3 | +0.0780 | 1.081 | -9.9220 |
-| D | 440 | +0.0887 | 1.067 | -9.9113 |
-| E | 62 | -0.1647 | 0.908 | -10.1647 |
-| F | 116 | +0.4846 | 1.362 | -9.5154 |
-| G | 689 | -0.0319 | 0.969 | -10.0319 |
-| H | 586 | +0.0456 | 1.034 | -9.9544 |
-
-Strategy F's gross mean was positive in train (+0.7767 bps) and validation (+0.4079 bps), but negative in the untouched test segment (-0.2153 bps; 23 candidates). This is insufficient and fails the current robustness gate. No candidate family clears the illustrative fee hurdle. Candidate signals overlap; one-position filtering is not a fill simulator. The next M1 open proxy and OHLC barrier outcomes cannot establish actual executable returns.
+The first local screening table below was generated before matching the incumbent's Wilder ATR smoothing and is superseded. The runner was corrected to use the exact Wilder ATR recursion from `paper-cycle.js`; the replay workflow is being rerun against that corrected implementation. Do not use the earlier table for strategy decisions.
 
 **Decision:** no strategy threshold, weight, production signal, Paper Engine, Worker, D1, Telegram, Pages or FadeHost setting is changed. Continue with reproducibility verification, inspect split stability and add measured execution-cost coverage before any promotion.
