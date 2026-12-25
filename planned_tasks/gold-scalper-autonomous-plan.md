@@ -1309,3 +1309,7 @@ The historical replay work below supersedes older pending notes in this plan whe
 - Latest one-position test remains gross-only and non-executable: A +0.1066 bps (N290), F +0.4108 (N18), D +0.0434 (N82); B/E/G/H negative; C no test. None covers illustrative 10 bps fees, much less spread/slippage/funding.
 - A's both-M15/H1-opposed test bucket +0.4308 bps (N66) was negative in validation (-0.2476, N106); reject as unstable, do not invert/filter Strategy A.
 - Next: build stronger point-in-time executable-price/cost replay from captured quote/depth/funding evidence; continue natural collection. No ML training/promotion until sufficient leakage-safe, execution-aware data. No production publish/deploy, D1/Telegram/Paper Engine/real-order changes; no PR merge.
+
+
+### Direction split from workflow #51829413201
+Strategy A's one-position LONG/SHORT test split is also asymmetric: LONG N=150, gross mean -0.1277 bps (train N448 -0.0276; validation N148 -0.0451; test N150 -0.1277); SHORT N=140, +0.3496 bps (train N424 +0.2681; validation N139 +0.0335; test N140 +0.3496). This is a more repeatable gross directional observation than the MTF-opposed bucket, but still tiny relative to costs and is only one instrument/window using next-M1-open proxies. It does not justify disabling LONG, enabling SHORT-only production, or changing A; validate on a genuinely new time window with executable Bid/Ask, full fees, slippage and funding first.
