@@ -60,7 +60,9 @@ function emptyEpisodeSummary() {
   return {
     episodes: 0, detectedBeforeCrossing: 0, atCrossingAmbiguous: 0,
     detectedLate: 0, missed: 0, earlyRecall: null, anyDetectionRate: null,
-    candidateFamiliesOnEarly: {}, candidateFamiliesAtCrossing: {}, candidateFamiliesLate: {}
+    candidateFamiliesOnEarly: {}, candidateFamiliesAtCrossing: {}, candidateFamiliesLate: {},
+    firstCandidateFamiliesOnEarly: {}, firstCandidateFamiliesAtCrossing: {}, firstCandidateFamiliesLate: {},
+    coFirstFamilyTies: { early: 0, atCrossing: 0, late: 0 }
   };
 }
 
@@ -91,11 +93,25 @@ function summarizeEpisodes(candles, events, side, monthlyBuckets) {
     const through = candles[i + HORIZON].open_time + MINUTE;
     let early = false, at = false, late = false;
     const familyEarly = new Set(), familyAt = new Set(), familyLate = new Set();
+    const firstEarlyFamilies = new Set(), firstAtFamilies = new Set(), firstLateFamilies = new Set();
+    let firstEarlyAt = null, firstLateAt = null;
     for (let k = lowerBound(events, from); k < events.length && events[k].detectedAt <= through; k++) {
       const event = events[k];
-      if (event.detectedAt < crossingAt) { early = true; familyEarly.add(event.family); }
-      else if (event.detectedAt === crossingAt) { at = true; familyAt.add(event.family); }
-      else { late = true; familyLate.add(event.family); }
+      if (event.detectedAt < crossingAt) {
+        early = true; familyEarly.add(event.family);
+        if (firstEarlyAt === null || event.detectedAt < firstEarlyAt) {
+          firstEarlyAt = event.detectedAt; firstEarlyFamilies.clear();
+        }
+        if (event.detectedAt === firstEarlyAt) firstEarlyFamilies.add(event.family);
+      } else if (event.detectedAt === crossingAt) {
+        at = true; familyAt.add(event.family); firstAtFamilies.add(event.family);
+      } else {
+        late = true; familyLate.add(event.family);
+        if (firstLateAt === null || event.detectedAt < firstLateAt) {
+          firstLateAt = event.detectedAt; firstLateFamilies.clear();
+        }
+        if (event.detectedAt === firstLateAt) firstLateFamilies.add(event.family);
+      }
     }
     const addFamilies = (target, values) => { for (const family of values) target[family] = (target[family] ?? 0) + 1; };
     const record = target => {
@@ -103,12 +119,18 @@ function summarizeEpisodes(candles, events, side, monthlyBuckets) {
       if (early) {
         target.detectedBeforeCrossing++;
         addFamilies(target.candidateFamiliesOnEarly, familyEarly);
+        addFamilies(target.firstCandidateFamiliesOnEarly, firstEarlyFamilies);
+        if (firstEarlyFamilies.size > 1) target.coFirstFamilyTies.early++;
       } else if (at) {
         target.atCrossingAmbiguous++;
         addFamilies(target.candidateFamiliesAtCrossing, familyAt);
+        addFamilies(target.firstCandidateFamiliesAtCrossing, firstAtFamilies);
+        if (firstAtFamilies.size > 1) target.coFirstFamilyTies.atCrossing++;
       } else if (late) {
         target.detectedLate++;
         addFamilies(target.candidateFamiliesLate, familyLate);
+        addFamilies(target.firstCandidateFamiliesLate, firstLateFamilies);
+        if (firstLateFamilies.size > 1) target.coFirstFamilyTies.late++;
       } else target.missed++;
     };
     record(summary);
