@@ -7,7 +7,7 @@
 - Current code head: `0fa89fb8c6d8499bf7ab4aab8728865bf4fe1925`.
 - Collector validation on current head: [#51737502127](https://github.com/danil0555/gold-bot/actions/runs/51737502127) SUCCESS.
 - Mini App API validation: [#51737502044](https://github.com/danil0555/gold-bot/actions/runs/51737502044) SUCCESS.
-- Browser validation: [#51737502122](https://github.com/danil0555/gold-bot/actions/runs/51737502122) was still running at documentation checkpoint; do not merge until final Chromium + mobile WebKit + static/security conclusion is green.
+- Browser validation: [#51737502122](https://github.com/danil0555/gold-bot/actions/runs/51737502122) SUCCESS; Chromium, mobile WebKit, syntax and static/security checks passed. Live proxy smoke was skipped.
 - Static preview build: [#51737502147](https://github.com/danil0555/gold-bot/actions/runs/51737502147) SUCCESS; publish was not requested and did not occur.
 
 ## Fresh evidence
@@ -50,9 +50,9 @@ The model's directional score is computed from closed candles, but its SIGNAL el
 
 ## Remaining gates
 
-1. Wait for browser validation #51737502122 to complete; require Chromium, mobile WebKit and static/security checks all green.
-2. Review the final PR #340 diff and merge only after exact-head checks pass.
-3. Do not deploy the Worker automatically. Deployment is a separate approval gate; after approval, verify new forecasts have `created_at >= source_quote_observed_at` within the documented exchange-clock tolerance and retain `decisionBoundaryAt`.
+1. Exact-head collector/API/browser/static checks are green, but Cloudflare Workers Builds check `Workers Builds: gold-scalper-shadow-collector` failed on build `cef6fea1-bca5-41f6-b84a-88c18a4c5a31`. Do not merge while this deployment-integrity check is red; inspect the Cloudflare build failure and confirm no partial deployment.
+2. Keep PR #340 Draft/open until the Cloudflare check is understood and the deployment side effect is explicitly authorized. A passing GitHub test suite does not override a failed Worker build.
+3. Do not deploy the Worker automatically. Deployment is a separate approval gate; after approval, verify new forecasts have `created_at` at/after quote receipt/evaluation time within the documented exchange-clock tolerance and retain `decisionBoundaryAt`.
 4. Keep historical 92 forecasts unchanged; do not rewrite old timestamps because their actual evaluation instants cannot be reconstructed more precisely than the available evidence.
 5. Keep historical replay blocked until capture lineage and historical contract specs are available and executable bid/ask/funding/fees/slippage evidence is adequate.
 
