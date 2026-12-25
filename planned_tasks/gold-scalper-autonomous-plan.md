@@ -675,3 +675,9 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - SQLite schema tests and mocked collector/D1 integration tests passed in Collector Validation run [51734679254](https://github.com/danil0555/gold-bot/actions/runs/51734679254). Read-only exporter now includes lineage datasets when available and marks them unavailable before migration; export run [51734605723](https://github.com/danil0555/gold-bot/actions/runs/51734605723) passed.
 - All changes remain on research branch. Migration 0005 is not applied remotely and Worker/Cron not deployed. No backfill of old rows.
 - Next: review latest preflight [51734687636](https://github.com/danil0555/gold-bot/actions/runs/51734687636), review migration/query/write limits, then seek separate explicit approval before remote migration/deploy. Preserve Paper Engine and real orders disabled.
+
+
+### Replay provenance quota hardening (2026-12-25)
+- Keep full validated M1/M5 windows in the candle base table, but map only the newest closed candle per interval per capture to reduce redundant D1 lineage writes.
+- Verify Collector Validation run #51753614949. Before any remote migration/deploy, estimate actual D1 `rows_written` from live telemetry after an explicitly approved rollout and confirm safe margin under the Free daily allowance.
+- Do not apply migration 0005 or deploy Worker until separately approved; do not activate Paper Engine or real orders.
