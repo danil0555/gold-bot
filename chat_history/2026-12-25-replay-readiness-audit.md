@@ -283,3 +283,14 @@ Accumulate another meaningful window of contract-spec history and per-capture li
 - Updated README and replay design doc to distinguish deployed 0005 from un-applied 0006 draft. Current remote D1 and Worker remain at schema/code 0005 / version `ae7b64b3-9486-40f3-8d3a-694ea3910149` until separate approvals.
 - CI: exact-head Collector Validation run #51787466174 failed only in the manual-workflow safety grep because the preflight status label changed; source and SQLite tests passed, including the new lineage tests. Fixed the validation assertion and added YAML parsing for the new gated workflow. Exact-head rerun #51787559972 was queued at the time of this log; do not mark validation passed until its conclusion is confirmed.
 - No D1 writes/migrations, Worker/Cron deploy, Pages publication, FadeHost/main edits, secret changes, Paper Engine activation, real orders or PR merge occurred.
+
+
+
+
+### Forecast-lineage validation result — 2026-12-25
+
+- Exact implementation head `3702521d5773b861b2bbf502eec7cc129c91a27b` passed GOLD shadow collector validation: [run #51787664355](https://github.com/danil0555/gold-bot/actions/runs/51787664355), SUCCESS.
+- The full collector test suite passed, including forecast-only cycle assertions for `evaluated_at`, scheduler `evaluation_run_id`, all four source capture references, and selecting the latest matching capture by actual `captured_at` rather than random capture-ID order. SQLite migration/FK tests and the gated migration/deploy workflow YAML safety checks also passed.
+- A prior exact-head validation run #51787466174 failed only because a grep still expected the old deployment preflight status label; the assertion was corrected and subsequent exact-head validations #51787559972 and #51787664355 passed. No source/test failure remained.
+- Worker deployment workflow #51787664451 and Pages publication workflow #51787664356 were SKIPPED. Migration 0006 was not applied; current remote D1 remains on 0005 and current Worker version remains unchanged. Static Preview #51787664374 was pending at log time; it is an artifact build, not a publication.
+- Safety: no remote D1 write/migration, Worker/Cron deployment, Pages publication, FadeHost/main edit, secret change, Paper Engine activation, real order or PR merge.
