@@ -981,3 +981,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - No D1 writes/migrations, Worker deployment, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secrets changes or PR merge.
 
 - Final validation status: Mini App prototype validation #51800873647 SUCCESS; Collector validation #51800873606 SUCCESS; static preview #51800873616 SUCCESS. The earlier in-progress checkpoint is closed. No Worker deployment or Pages publication.
+
+- Added `miniapp/gold-collector/GOLD_ML_FEATURE_SPEC.md`: separates 15m scalping labels from 1h/4h/8h long-horizon labels; specifies point-in-time price/trend/momentum/volatility/volume/quote/cost features, next-available quote entry/exit semantics, funding completeness, baselines, walk-forward/purged validation and offline-only training. Training remains blocked until provenance-complete history and cost/quote labels accumulate.
