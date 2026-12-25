@@ -22,7 +22,8 @@ function validCandle(row, step, decisionAt, evaluatedAt) {
     Array.isArray(row.source_capture_times) && row.source_capture_times.length > 0 &&
     Array.isArray(row.source_capture_ids) && row.source_capture_ids.length === row.source_capture_times.length &&
     row.source_capture_times.every((x,i)=>nonBlank(x?.captureId)&&finite(x?.capturedAt)&&
-      finite(x.sourceOpenTime)&&x.sourceOpenTime%MINUTE===0&&\n      x.capturedAt>=x.sourceOpenTime+MINUTE&&x.capturedAt<=evaluatedAt&&
+      finite(x.sourceOpenTime)&&x.sourceOpenTime%MINUTE===0&&
+      x.capturedAt>=x.sourceOpenTime+MINUTE&&x.capturedAt<=evaluatedAt&&
       row.source_capture_ids[i]===x.captureId) &&
     row.source_available_at === Math.max(...row.source_capture_times.map(x=>x.capturedAt)) &&
     [row.open,row.high,row.low,row.close,row.volume].every(finite) &&
