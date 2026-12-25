@@ -240,7 +240,16 @@ async function loadServerForecasts(append=false){
     if(!shown)history.textContent="Сервер ещё не записал ни одного прогноза.";
     status.textContent="СЕРВЕР · "+shown+" / "+serverForecastTotal;
     status.className="tag "+(serverForecastTotal?"good":"warn");
-    if(count)count.textContent="Загружено "+shown+" из "+serverForecastTotal+" серверных прогнозов. Нажми «ЗАГРУЗИТЬ ЕЩЁ», чтобы открыть следующую страницу.";
+    if(count){
+      const summary=data.outcome_summary||{};
+      count.textContent="Загружено "+shown+" из "+serverForecastTotal+
+        " · TP "+Number(summary.TP_HIT||0)+
+        " · SL "+Number(summary.SL_HIT||0)+
+        " · вход не сработал "+Number(summary.NOT_TRIGGERED||0)+
+        " · ожидают "+Number(summary.PENDING||0)+
+        " · неоднозначные/пропуски "+(Number(summary.AMBIGUOUS||0)+Number(summary.DATA_GAP||0))+
+        ". Результаты считаются по закрытым M1 OHLC; неоднозначные случаи не засчитываются как победа или убыток.";
+    }
     if(more)more.hidden=!data.has_more;
   }catch(error){
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
