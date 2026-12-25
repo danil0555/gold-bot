@@ -107,3 +107,7 @@ The collector captures `now` at the start of the scheduled cycle, then fetches c
 4. Establish no-trade, incumbent, Logistic Regression and Ridge baselines before XGBoost/LightGBM. Keep HMM, CNN-LSTM, DQN and LLM hypothesis agent as later challengers.
 
 No D1 writes/migrations, Worker deploy, Pages publication, Paper Engine activation, real orders, FadeHost/main edits, secret changes, Telegram subscription changes or PR merge occurred.
+
+### Final CI status correction
+
+Mini App validation [#51800873647](https://github.com/danil0555/gold-bot/actions/runs/51800873647) subsequently completed SUCCESS. Together with Collector validation #51800873606 and static preview #51800873616, all three validation checks for the provenance-gated resampling/readiness work are now SUCCESS. Static preview did not publish Pages; Worker deployment and Pages publication remained skipped.
