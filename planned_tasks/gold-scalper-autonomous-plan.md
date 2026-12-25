@@ -913,3 +913,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Implementation commits: 8ac4370e, 7e71af4d, 5a2579af, 51b033d0, 116cbf0f. Tests added; validation #51792404120 in progress, static preview #51792404090 queued.
 - This localStorage stream runs only while the Mini App is open and remains distinct from server-backed GOLD forecasts. Do not imply local counts represent all Collector forecasts.
 - No Pages publish without separate approval; no Worker/D1/Telegram/Paper Engine/live-order changes.
+
+- Validation follow-up: test fixture expectations corrected (pending/DATA_GAP are included in per-side total counts) in dfb1f17e; CSS/JS cache keys bumped in f6472c37. Static preview #51792586737 SUCCESS. Latest validation #51792762047 in progress at checkpoint. Production Pages publication still needs a separate explicit approval; Worker deploy was skipped.
