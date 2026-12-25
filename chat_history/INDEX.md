@@ -451,3 +451,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-25 — D1 export coverage analysis #51786572500:** export artifact verified (SHA-256 recorded in replay audit). Latest 24h M1/M5 continuous; latest 6h quote gaps within 90s, but all 174 forecast quote references are ~47.2s after decision time. Only 4/174 forecasts have as-of contract-spec history and explicit M1/quote lineage (5/174 M5 lineage). Not enough for defensible replay; continue passive accumulation. Full counts, gap statistics and caveats: [replay readiness audit](2026-12-25-replay-readiness-audit.md).
+
+
+
+- Timestamp caveat refinement: forecast `created_at` is the five-minute slot boundary, not necessarily actual evaluation time. Quote receipt ~47.5s later is consistent with the forecast running after collection; it must not be backdated to the slot boundary. Full source review and replay handling rule are recorded in the replay audit.
