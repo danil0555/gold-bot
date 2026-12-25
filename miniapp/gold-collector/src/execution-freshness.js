@@ -36,9 +36,6 @@ function resultFailure(reason, retryable = false, details = {}) {
   return { ok: false, state: "NO_ENTRY", reason, retryable, ...details };
 }
 
-function validatedHorizonEnd(forecastExpiry, bufferMs) {
-  return forecastExpiry + bufferMs;
-}
 
 /**
  * Read-only final quote/depth check immediately before a Telegram alert is sent.
@@ -134,11 +131,11 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       return resultFailure("FUNDING_DATA_INVALID", true);
     }
     const fundingAgeMs = fundingReceivedAt - (fundingUpdateTime - offsetMs);
-    if (fundingAgeMs < 0 || fundingAgeMs > MAX_FUNDING_DATA_AGE_MS) {
+    if (fundingAgeMs < 0 || fundingAgeMs > MAX_FUNDING_DATA_AGE_MS ||
+        nextFundingTime <= serverTimeBefore.serverTime) {
       return resultFailure("FUNDING_DATA_STALE", true, { fundingAgeMs });
     }
-    const plannedHorizonMs = Math.max(0, forecast.expiresAt - forecast.createdAt);
-    const fundingCoverageUntil = validatedHorizonEnd(forecast.expiresAt, FUNDING_HOLD_BUFFER_MS);
+    const fundingCoverageUntil = forecast.expiresAt + FUNDING_HOLD_BUFFER_MS;
     const fundingSettlementWithinWindow = nextFundingTime - offsetMs <= fundingCoverageUntil;
     const fundingStatus = fundingSettlementWithinWindow
       ? "SETTLEMENT_MAY_OCCUR_BEFORE_HORIZON_END"
@@ -181,6 +178,10 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       receivedAt: depthReceivedAt
     };
     const validatedAt = Date.now();
+    const finalFundingAgeMs = validatedAt - (fundingUpdateTime - offsetMs);
+    if (finalFundingAgeMs < 0 || finalFundingAgeMs > MAX_FUNDING_DATA_AGE_MS) {
+      return resultFailure("FUNDING_DATA_STALE", true, { fundingAgeMs: finalFundingAgeMs });
+    }
     const check = validateManualEntrySnapshot(forecast, quote, depth, validatedAt, {
       quote: {
         maxQuoteAgeMs: MAX_QUOTE_AGE_MS,
@@ -220,7 +221,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
         latestFundingRate: fundingRate,
         nextFundingTime: nextFundingTime - offsetMs,
         fundingIntervalHours,
-        updateAgeMs: fundingAgeMs,
+        updateAgeMs: finalFundingAgeMs,
         fundingStatus,
         rateIsNotGuaranteedForNextSettlement: true,
         sidePaymentDirection: fundingRate > 0
