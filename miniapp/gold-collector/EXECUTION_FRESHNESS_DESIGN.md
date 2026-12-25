@@ -214,3 +214,20 @@ The three-session read-only probe #51805910818 completed SUCCESS on commit `6d54
 Added `estimateDepthExecution()` as a pure helper. It consumes an explicit requested quantity in the same unit as the order-book depth levels, computes market-order VWAP and slippage for LONG (asks) / SHORT (bids), and fails closed on stale, malformed, unsorted or insufficient depth. It intentionally does **not** convert a USDT notional into contract quantity: the exact TradFi GOLD quantity-unit conversion must be verified before that calculation is used. Tests cover both sides, stale depth, insufficient depth and ordering errors.
 
 Collector validation #51806230211 SUCCESS on commit `e7cfc33418a704013436a869d5a17e4105d51fa2`; Mini App validation #51806230126 SUCCESS; static preview #51806230106 SUCCESS. A newer probe/validation batch was queued after adding premiumIndex data capture. No production Worker deployment, D1 migration, Pages publication, Telegram subscription change, Paper Engine activation, real orders, secret change, FadeHost/main edit or PR merge.
+
+
+## 2026-12-25 — funding, server clock and contract/depth quantity mapping
+
+The extended exact-symbol probe #51806994947 completed SUCCESS on commit `f4ac761a90e17c7b133ffe1f638edbeb7c7238ff`.
+
+- Three WebSocket sessions/resubscriptions succeeded; 109 valid quotes, 9/9 Ping/Pong, zero malformed messages and zero duplicate/out-of-order `data.T` timestamps. One Bid/Ask change occurred during the 60-second observation.
+- Receive interval p50/p95/p99: 404 / 909 / 1,069 ms. Receive minus `data.T`: 120 / 153 / 160 ms. The stream is operational, but observed p95 is about 0.9s rather than a guaranteed 300ms end-to-end update; the phone/Telegram path remains unmeasured.
+- BingX server-time check: 250ms round trip, local midpoint offset +7ms. REST bookTicker age 282ms (clock-adjusted 289ms), REST depth age 121ms (adjusted 128ms); REST best Bid/Ask exactly matched the final WebSocket quote.
+- Contract schedule remained `open` / `REGULAR`; contract status=1 and API open/close flags true. Base contract taker fee 0.0005 (0.05%), maker fee 0.0002 (0.02%).
+- `premiumIndex`: mark 3645.82, index 3645.82, last funding rate +0.00005 (0.005%), next funding in about 31.5 minutes at the sample time, funding interval 4h. Positive funding means LONG pays SHORT; funding can still accrue when TradFi markets are closed. Do not treat this one sample as a permanent funding schedule.
+- 24h ticker volume/quoteVolume implied quote-per-base multiplier was 0.9989, consistent with turnover being approximately `base-asset quantity × price`. Official BingX market docs state depth levels are base-asset quantities and must not be multiplied by `contracts.size` again. The contract `size=0.0001` converts order contract units into base-asset quantity.
+- Added `calculateManualOrderSizing()`: converts a USDT notional into rounded contract order quantity, then into depth base-asset quantity (`orderQuantity × contractSize`), validates min quantity/notional, and supplies the correctly unit-matched quantity to `estimateDepthExecution()`. The depth levels themselves are never multiplied by contract size. This prevents a unit mismatch in market-impact estimation.
+- Added `validateManualEntrySnapshot()`, which requires a fresh forecast/Ask-or-Bid quote and a fresh REST depth snapshot whose top prices match bookTicker before net-edge validation. `validateManualEntryNetEdge()` now rejects quote-only inputs; cost-adjusted checks require the combined quote+depth snapshot.
+- Collector validation #51807363270 SUCCESS on commit `b383de39b8f8fcee0f40e9612ef78e79b7449d21`. Mini App validation #51807363365 was still running at checkpoint. Worker deployment skipped by approval gate; no production Pages publication.
+
+Official BingX references: public market API skill (`bookTicker`, depth, premiumIndex, server time and tradingSchedule); TradFi guide (market hours, fees and 4–8h funding behavior).
