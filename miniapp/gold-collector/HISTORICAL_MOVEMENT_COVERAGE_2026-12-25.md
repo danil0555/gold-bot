@@ -65,3 +65,7 @@ No production deployment, D1 mutation, Telegram message/subscription change, Pap
 
 ## Exact-head validation update
 The corrected JavaScript coverage audit and its synthetic tests are now included in the exact-head Collector Validation run #51832549916 (SUCCESS). Mini App API #51832549912 and Mini App prototype #51832550156 also passed; static preview #51832549920 succeeded with publication skipped. The historical aggregates above remain independently mirrored calculations, not a result emitted by the CI fixture test.
+
+
+## Detector v2 follow-up
+The historical aggregates in this report apply only to the original three event families. A separate v2 PRE_BREAKOUT_COMPRESSION family was added afterward and has not been run against this archive yet. It looks for five-bar true-range compression relative to the past-only baseline, price within 20% of a prior 15-bar channel edge, and drift toward that edge. This is a closed-M1 WATCH candidate, not an asserted prediction. Do not combine v2 event counts or claim improved recall until the historical replay and false-positive analysis are run.
