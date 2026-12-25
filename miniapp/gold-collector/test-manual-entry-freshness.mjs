@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateManualEntry } from "./manual-entry-freshness.mjs";
+import { validateManualEntry, validateManualEntryNetEdge } from "./manual-entry-freshness.mjs";
 
 const now = 1_000_000;
 const base = {
@@ -30,4 +30,34 @@ assert.equal(validateManualEntry(base, { ...quote, observedAt: now - 20_000 },
 assert.equal(validateManualEntry({ ...base, stopLoss: 100.2 },
   quote, now, { maxSpread: 0.5 }).reason, "INVALID_TP_SL_GEOMETRY");
 assert.equal(validateManualEntry(base, quote, now, {}).reason, "INVALID_QUOTE");
+
+
+const costs = {
+  entryFeeRate: 0.0005, exitFeeRate: 0.0005,
+  entrySlippagePerUnit: 0.02, targetExitSlippagePerUnit: 0.02,
+  stopExitSlippagePerUnit: 0.03, fundingCostPerUnit: 0.01,
+  fundingCoverage: "COMPLETE", capturedAt: now - 1_000,
+  feeScheduleId: "fixture-fee-schedule", costModelVersion: "fixture-v1"
+};
+const net = validateManualEntryNetEdge(valid, base, costs, now, {
+  minNetRewardRiskRatio: 0.1
+});
+assert.equal(net.ok, true);
+assert.equal(net.state, "NET_EDGE_PASSED");
+assert.ok(net.netReward < valid.rewardDistance, "fees, slippage and funding must reduce net reward");
+assert.ok(net.netRisk > valid.riskDistance, "round-trip costs must increase conservative stop risk");
+assert.equal(validateManualEntryNetEdge(valid, base, {}, now,
+  { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
+assert.equal(validateManualEntryNetEdge(valid, base, {
+  ...costs, capturedAt: now - 25 * 60 * 60 * 1000
+}, now, { minNetRewardRiskRatio: 0.1 }).reason, "COST_MODEL_STALE");
+assert.equal(validateManualEntryNetEdge(valid, base, {
+  ...costs, fundingCoverage: "NOT_APPLICABLE", fundingCostPerUnit: 0.01
+}, now, { minNetRewardRiskRatio: 0.1 }).reason, "COST_INPUTS_INCOMPLETE");
+assert.equal(validateManualEntryNetEdge(valid, base, {
+  ...costs, entryFeeRate: 0.02, exitFeeRate: 0.02
+}, now, { minNetRewardRiskRatio: 0.1 }).reason, "NET_REWARD_NON_POSITIVE");
+assert.equal(validateManualEntryNetEdge(valid, base, costs, now, {}).reason,
+  "INVALID_NET_EDGE_INPUT");
+
 console.log("Manual-entry freshness tests passed.");
