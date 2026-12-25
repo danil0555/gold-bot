@@ -132,3 +132,5 @@ jobs:
 
 # 2026-12-25: follow-up read-only snapshot after the first post-opt-in five-minute forecast boundary.
 # 2026-12-25: retrigger read-only audit from research branch; workflow_dispatch button may be unavailable off default branch.
+
+# 2026-12-25: trigger another strictly read-only remote D1 baseline audit; no schema or data writes.
