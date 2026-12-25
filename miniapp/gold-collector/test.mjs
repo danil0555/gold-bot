@@ -35,17 +35,30 @@ const cooldownDb = {
     return {
       bind(...args) {
         assert.deepEqual(args, [1_799_999_700_000]);
-        return { async first() { return { completed_at: 1_799_999_850_000 }; } };
+        return { async first() { return { completed_at: 1_799_999_850_000, error: "bingx_code_100410:blocked:retry_at=1800000179000:test" }; } };
       }
     };
   }
 };
 assert.deepEqual(
   await getPersistedRateLimitCooldown(cooldownDb, 1_800_000_000_000),
-  { active: true, retryAt: 1_800_000_150_000 },
+  { active: true, retryAt: 1_800_000_179_000, kind: "blocked" },
   "a recent persisted 100410 event suppresses collection across Worker isolate restarts"
 );
 assert.ok(cooldownSql[0].includes("error LIKE 'bingx_code_100410:%'"));
+assert.ok(cooldownSql[0].includes("SELECT completed_at, error"), "persisted cooldown reads the classified error text");
+const instantPersistedDb = {
+  prepare() {
+    return { bind() { return { async first() {
+      return { completed_at: 1_799_999_990_000, error: "bingx_code_100410:instant:test:Too many requests" };
+    } }; } };
+  }
+};
+assert.deepEqual(
+  await getPersistedRateLimitCooldown(instantPersistedDb, 1_800_000_000_000),
+  { active: false, retryAt: null, kind: "instant" },
+  "instant burst throttling must not become a persisted five-minute block"
+);
 const expiredCooldownDb = {
   prepare() {
     return { bind() { return { async first() { return null; } }; } };
@@ -406,16 +419,46 @@ await assert.rejects(
   () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=NCCOGOLD2USD-USDT", {
     fetchImpl: rateLimitedFetch, now: () => fakeNow, sleep: async () => {}, random: () => 0
   }),
-  error => error.code === 100410 && error.retryAt === fakeNow + 300_000 && error.message.includes("/openApi/swap/v2/quote/bookTicker")
+  error => error.code === 100410 && error.retryAt === fakeNow + 179_000 &&
+    error.message.includes("blocked:retry_at=" + (fakeNow + 179_000)) &&
+    error.message.includes("/openApi/swap/v2/quote/bookTicker")
 );
 assert.equal(rateLimitCalls, 1, "100410 must not be retried inside the same invocation");
 await assert.rejects(
   () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker?symbol=OTHER", {
     fetchImpl: rateLimitedFetch, now: () => fakeNow + 60_000, sleep: async () => {}, random: () => 0
   }),
-  error => error.code === 100410 && error.retryAt === fakeNow + 300_000
+  error => error.code === 100410 && error.retryAt === fakeNow + 179_000
 );
 assert.equal(rateLimitCalls, 1, "endpoint cooldown must suppress subsequent scheduled requests within the isolate");
+resetBingxCooldownsForTests();
+
+resetBingxCooldownsForTests();
+
+let instantCalls = 0;
+const instantDelays = [];
+const instantFetch = async () => {
+  instantCalls++;
+  return new Response(JSON.stringify({
+    code: 100410, msg: "Too many requests, please retry later"
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+};
+await assert.rejects(
+  () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/klines?symbol=NCCOGOLD2USD-USDT", {
+    fetchImpl: instantFetch, now: () => fakeNow, sleep: async ms => instantDelays.push(ms), random: () => 0
+  }),
+  error => error.code === 100410 && error.retryAt === fakeNow + 1_000 &&
+    error.message.startsWith("bingx_code_100410:instant:")
+);
+assert.equal(instantCalls, 3, "instant 100410 receives at most two retries");
+assert.deepEqual(instantDelays, [250, 500], "instant 100410 uses bounded exponential backoff with jitter");
+await assert.rejects(
+  () => fetchBingx("https://open-api.bingx.com/openApi/swap/v2/quote/klines?symbol=NCCOGOLD2USD-USDT", {
+    fetchImpl: instantFetch, now: () => fakeNow + 500, sleep: async () => {}, random: () => 0
+  }),
+  error => error.code === 100410 && error.retryAt === fakeNow + 1_000
+);
+assert.equal(instantCalls, 3, "instant throttle cooldown suppresses immediate same-isolate retries");
 resetBingxCooldownsForTests();
 
 let transientCalls = 0;
