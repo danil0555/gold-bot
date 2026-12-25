@@ -17,7 +17,7 @@ if (!accountId || !apiToken) {
 const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
 
 async function query(sql) {
-  if (!/^SELECT\\b/i.test(sql.trim())) {
+  if (!/^SELECT\b/i.test(sql.trim())) {
     throw new Error("Read-only export rejected a non-SELECT statement.");
   }
   const response = await fetch(endpoint, {
