@@ -148,3 +148,20 @@ The 2026-12-25 export showed that `gold_forecasts.created_at` is the logical fiv
 Migration file: `migrations/0006_forecast_evaluation_lineage.sql`. It is additive but not idempotent under repeated raw SQL execution (SQLite `ALTER TABLE ADD COLUMN`); apply only through Wrangler migration tracking after checking remote state. A separate workflow and Wrangler config are gated by `confirm_gold_forecast_lineage_migration=true` or the explicit commit marker `[apply-approved-gold-forecast-lineage]`. Neither has been approved or run. The Worker deployment preflight now requires all six columns and a clean FK check, so the new Worker code cannot be deployed against the current 0005 schema by mistake.
 
 Legacy forecasts remain NULL in the new fields; no retroactive values are fabricated. The exporter retains the old schema query until migration 0006 is present. No migration, D1 write, Worker deployment or Pages publication occurred during this implementation.
+
+
+## Conservative forecast outcome evaluation draft (migration 0006; not applied)
+
+The user-facing GOLD history must distinguish delivery from outcome. The research branch now drafts a server-side evaluator, independent of Paper Engine:
+- Only fully closed M1 LAST_PRICE OHLC candles are evaluated, beginning at the forecast slot and ending at its expiry.
+- Entry zone must be touched before a TP/SL outcome can be scored.
+- If entry and a barrier are touched in the same OHLC candle, or both TP and SL are touched in one candle, classify `AMBIGUOUS`; OHLC cannot establish intrabar order.
+- Terminal states: `TP_HIT`, `SL_HIT`, `NOT_TRIGGERED`, `EXPIRED`, `AMBIGUOUS`, `DATA_GAP`. In-progress forecasts remain `PENDING`.
+- Missing/invalid M1 intervals fail closed as `DATA_GAP`; no interpolation. Ambiguous/data-gap cases are not counted as wins or losses.
+- `EXPIRED` means entry was reached but neither barrier was hit by the expiry; it is not counted as a TP or SL.
+- Outcome capture link is stored when a matching provenance mapping exists; otherwise NULL.
+- The API exposes aggregate outcome counts; the UI shows TP, SL, untriggered, pending and excluded ambiguous/data-gap totals.
+
+This is a research classification of price-path outcomes, not a fill simulator. It does not account for actual execution, slippage, fees, funding or exchange mark-price triggers. Do not label TP_HIT as a realized profitable trade. Fee-aware net PnL must remain unavailable unless the necessary historical contract/fee data and execution assumptions are defensible.
+
+The outcome columns are appended to draft migration 0006. It is still unapplied; the Worker deployment preflight requires all 12 new forecast columns and clean FK integrity. Paper Engine and real orders remain disabled.
