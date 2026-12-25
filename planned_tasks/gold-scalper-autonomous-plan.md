@@ -1346,3 +1346,15 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Important correction: same candle close timestamps are now marked ambiguous, not early, because OHLC cannot establish intrabar event order.
 - Result confirms the detector is reactive and still misses a material share. Next research family should anticipate moves before impulse onset using compression/acceleration, evaluated under the same frozen audit. No executable profitability claim is possible without point-in-time quotes/depth.
 - Latest Collector Validation run #51832747541 is still in progress at note time; do not mark corrected JS audit CI passed until final SUCCESS. Mini App API #51832747618 succeeded; Preview build #51832747542 succeeded and publish was skipped.
+
+
+## 2026-12-25 opportunity-discovery validation checkpoint
+- Isolated draft PR #342 on `research/gold-opportunity-discovery-20261225`; do not merge without explicit user approval.
+- Detector families remain research-only: M1 impulse expansion, range breakout, failed-breakout reversal. They are not wired into Telegram or entry authorization.
+- Historical artifact: 10,080 M1 LAST_PRICE candles / 7 days / 0 gaps; no historical Bid/Ask, depth or fills.
+- Fixed the coverage audit timing rule: only `detectedAt < crossingAt` is early; equal timestamps are ambiguous; later is late. M1 OHLC cannot order intrabar events.
+- Exact-head commit `be35dc20dbcdb1ab5f34d0fe706477d9976c39cf`: Collector #51832549916, Mini App API #51832549912, browser #51832550156 and static preview #51832549920 passed; publication skipped.
+- Coverage diagnostic on the 10 bps / 5m setting: 387 episodes; 173 early (44.7%), 98 ambiguous (25.3%), 6 late (1.6%), 110 missed (28.4%). LONG early 46.6%, SHORT early 42.9%; SHORT missed 33.2%. This is a local mirror calculation on LAST_PRICE OHLC, not executable performance or PnL.
+- Candidate count: 2,403 raw events / 168h (14.3 per hour), including overlapping labels; not alerts or trades.
+- Next: add a separate pre-breakout compression/acceleration discovery family, then evaluate it against the same frozen audit and untouched chronological data. Keep discovery independent from execution validation; do not loosen entry gates or claim profitability.
+- No Pages publish, Worker deployment, D1 mutation, Telegram message/subscription changes, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
