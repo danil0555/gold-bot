@@ -1335,3 +1335,14 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added deterministic tests and included them in Collector Validation. The new head is `ca2684c202e8b697d103203f5b9f2f7db8e4f255`; exact-head CI result not yet returned at the time of this update. Do not describe the new audit test as passed until run conclusion is SUCCESS.
 - Important: OHLC coverage audit is not executable PnL. It cannot infer intrabar ordering, Bid/Ask, slippage, or fill availability. The 10 bps threshold is not a net-profit threshold.
 - Next: verify CI for this exact head; run coverage audit against the immutable GOLD M1 history artifact if accessible, and report data interval, row count, gaps, early/late/missed rates. Do not tune against holdout. No deployment, D1, Telegram, Paper Engine or order changes.
+
+
+## 2026-12-25 — first 7-day GOLD movement coverage result
+- Downloaded immutable history artifact `gold-bingx-historical-history` ID `17866185054`, SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`.
+- M1 history: 10,080 closed LAST_PRICE candles, 7 days (2026-12-18 18:29 UTC to 2026-12-25 18:29 UTC), 0 gaps, 0 invalid rows. It contains no historical Bid/Ask, depth or fills.
+- Detector produced 2,403 raw candidate events (1,993 unique timestamp+side), 14.3 raw events/hour. These are not trade alerts. Family counts: impulse 1,025; range breakout 794; failed-breakout reversal 584.
+- Fixed 10 bps / 5m coverage audit, strict time ordering: LONG 191 episodes — 46.6% detected before crossing, 27.7% same-minute ambiguous, 2.1% late, 23.6% missed. SHORT 196 — 42.9% early, 23.0% ambiguous, 1.0% late, 33.2% missed. Overall 387 episodes: 44.7% early, 25.3% ambiguous, 1.6% late, 28.4% missed.
+- Threshold sensitivity at 5m: 5 bps produced many episodes and misses (LONG 40.9%, SHORT 50.1%); 20 bps sample was only 22 LONG/27 SHORT and unstable. Do not optimize threshold on this period.
+- Important correction: same candle close timestamps are now marked ambiguous, not early, because OHLC cannot establish intrabar event order.
+- Result confirms the detector is reactive and still misses a material share. Next research family should anticipate moves before impulse onset using compression/acceleration, evaluated under the same frozen audit. No executable profitability claim is possible without point-in-time quotes/depth.
+- Latest Collector Validation run #51832747541 is still in progress at note time; do not mark corrected JS audit CI passed until final SUCCESS. Mini App API #51832747618 succeeded; Preview build #51832747542 succeeded and publish was skipped.
