@@ -665,3 +665,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - In the >2 bps aligned-momentum bin: LONG 1,850 windows, 10 bps MFE 14.2% (first70 14.7%, last30 13.1%), MAE >=5 bps 40.8%, median MFE 3.81 / MAE 4.09 bps. SHORT 1,879 windows, MFE10 11.8% (first70 13.1%, last30 7.9%), MAE>=5 37.5%, median MFE 3.91 / MAE 3.53 bps. Unconditional MFE10 baselines: LONG 6.85%, SHORT 6.97%.
 - Interpretation: a possible ranking-context feature, not a reliable signal; most windows do not reach 10 bps, adverse excursion is frequent, and SHORT weakens in the final 30%. MFE/MAE ordering is unknown from OHLC. No alert, filter or entry logic changed.
 - Collector CI syntax-checks the script; exact Node replay was run locally against the immutable artifact. No production deployment.
+
+
+## Extended-history probe execution correction and WebSocket compatibility probe
+- First 360d probe run #51835733457 completed successfully at the workflow level but exposed a pagination flaw: it stopped on the first empty daily page (closed session) after only 2,919 candles across 2025-12-30 to 2026-01-02. This was NOT evidence of a three-day API lookback; empty daily windows can occur during market closure.
+- Fixed the M1 downloader to advance across empty pages, count them, and stop only after the requested latest window is reached or the bounded 400-page ceiling is exhausted. Second run #51835837469 is executing the corrected scan; artifact must be inspected before stating actual coverage.
+- Added exact-symbol public WebSocket probe `research/probe-gold-websocket.mjs` for `NCCOGOLD2USD-USDT`: trade, active 1m kline, bookTicker and 20-level depth at 500ms; GZIP/Ping-Pong handling; separate subscription acknowledgements from actual data updates; per-channel message counts, timestamps, intervals, and unique top-of-book/depth states. 90-second read-only test, no credentials/orders/deploy/persistence. Workflow #51835907779 was pending at checkpoint.
+- Current PR #342 head after probe changes: `59c92c6be94027be9aafa8a196aeaecccddc0ffd`. Collector/API/browser CI is not yet fully reconciled on this head; no production publish/deploy.
