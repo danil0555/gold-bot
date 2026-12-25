@@ -1588,3 +1588,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Samples were quiet (range ~0.99bps and 3.59bps; median absolute 5m endpoint returns ~0.082bps / 0.027bps), far below illustrative 10bps taker-fee hurdle. No execution-cost evidence.
 - Full audit: `miniapp/gold-collector/TRADE_FLOW_CAPTURE_AUDIT_2026-12-25.md`.
 - Next: bounded kline reject diagnostics, multiple sessions across active/quiet regimes, non-overlapping or block-aware statistical evaluation, chronological holdout and incremental recall versus price-only baseline. Keep research-only; no strategy, signal, entry, Telegram, Paper Engine, D1 or production changes.
+
+
+
+## Rejected-kline diagnostics hardening
+- Follow-up commit `cd18d9ec07d526b38a458628be6f0bf3ffe397b9` adds a bounded (max 50 records) diagnostic sample for rejected M1 kline updates, retaining only reason, receive time and previous/incoming candle OHLCV/openTime/final flag. No raw unbounded frames or secrets.
+- This is instrumentation only; it does not relax validation or change which candles are accepted. A new read-only capture and CI checks are queued/in progress on this commit. Inspect its artifact before deciding whether the remaining rejections are valid exchange revisions or a parser/tracker defect.
