@@ -8,6 +8,15 @@ import {
 
 const symbol = 'NCCOGOLD2USD-USDT';
 const receivedAt = 1_798_226_723_000;
+
+// Captured raw payload shapes from exact GOLD public WebSocket probe artifact #17868841242.
+const observedTrade = { code: 0, dataType: `${symbol}@trade`, data: [{ t: '220425337', q: '0.0007', p: '3646.69', T: 1_798_227_078_243, m: true, s: symbol }, { t: '220425338', q: '0.0006', p: '3646.70', T: 1_798_227_078_243, m: false, s: symbol }] };
+const observedKline = { code: 0, dataType: `${symbol}@kline_1m`, s: symbol, data: [{ c: '3646.70', o: '3646.69', h: '3646.70', l: '3646.69', v: '0.1275', T: 1_798_227_060_000 }] };
+const observedBook = { code: 0, dataType: `${symbol}@bookTicker`, data: { e: 'bookTicker', u: 883321877, E: 1_798_227_078_591, T: 1_798_227_078_616, s: symbol, b: '3646.69', B: '254.7854', a: '3646.70', A: '67.9187' } };
+const observedDepth = { code: 0, dataType: `${symbol}@depth20@500ms`, ts: 1_798_227_079_423, data: { bids: [['3646.69','241.1749'],['3646.68','0.0237']], asks: [['3646.70','58.3683'],['3646.71','29.0872']] } };
+for (const observed of [observedTrade, observedKline, observedBook, observedDepth]) {
+  assert.equal(normalizeMarketMessage(observed, receivedAt, symbol).type, 'market_data', 'captured GOLD frame must pass channel normalizer');
+}
 const trade = { code: 0, dataType: `${symbol}@trade`, data: [{ t: '22042349500000000001', T: receivedAt, s: symbol, p: '3646.70', q: '0.0006', m: false }] };
 const tradeResult = normalizeTradePayload(trade, receivedAt, symbol);
 assert.equal(tradeResult.length, 1);
