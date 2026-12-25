@@ -477,3 +477,16 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **2026-12-26 — GOLD forecast history/outcome rollout:** user approved migration 0006, isolated Collector deployment and Mini App publication. D1 migration [#51789126101](https://github.com/danil0555/gold-bot/actions/runs/51789126101) SUCCESS; Worker deploy [#51789218175](https://github.com/danil0555/gold-bot/actions/runs/51789218175) SUCCESS; market proxy + Pages publication [#51789299385](https://github.com/danil0555/gold-bot/actions/runs/51789299385) SUCCESS. Browser validation #51789126110 and Collector validation #51789218132 passed. Mini App now includes server-history pagination and conservative TP/SL outcome classification; outcome labels are not fill/PnL proof. Post-rollout read-only audit triggered; await actual outcome counts. Paper Engine and real orders remain disabled. Full log: [2026-12-26 reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
+
+
+## Post-rollout read-only audit — 2026-12-26
+
+- Audit [#51789615517](https://github.com/danil0555/gold-bot/actions/runs/51789615517) SUCCESS. All audit SQL was SELECT-only (`changed_db=false`, `rows_written=0`); remote FK integrity check passed. Worker health and `/api/forecasts?limit=5` smoke checks passed.
+- Deployed Collector Worker version: `2f96052f-543b-4269-a62b-23faad022a9e`; mode `scheduled-read-only-forecast`; Cron remains every minute; health reports `paper_engine_enabled=false` and `telegram_delivery_configured=true`.
+- Outcome distribution at audit time, split by class:
+  - SIGNAL: 38 `TP_HIT`, 46 `SL_HIT`, 57 `AMBIGUOUS`, 16 `EXPIRED`, 1 `PENDING` (158 total).
+  - OBSERVATION: 8 `TP_HIT`, 6 `SL_HIT`, 7 `AMBIGUOUS`, 1 `EXPIRED` (22 total).
+- For SIGNAL only, TP/(TP+SL) = 38/84 = 45.2% among the 84 unambiguous TP/SL barrier classifications. This is not a realized win rate: OHLC barrier touches do not prove order fills, and the 57 ambiguous + 16 expired + 1 pending are not included in that ratio. No fee/slippage/funding-adjusted PnL is claimed.
+- Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
+- The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
+- Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
