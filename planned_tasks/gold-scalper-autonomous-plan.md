@@ -1496,3 +1496,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Synthetic Node tests passed locally. Collector CI now syntax-checks the probe/normalizer and runs the normalizer tests (commit 85aaef678b3dde11e2ebbef64a35bace176624b5); exact-head CI still running/queued at checkpoint.
 - BingX docs confirm kline payload T is the candle period open time; no isClosed flag exists, so finalize prior candle only when a later T arrives. Limited-depth ts is only server message-construction time, not source-book time. Preserve these as separate timestamp semantics.
 - Raw payload sample rerun #51836838850 remains in progress; validate parser against its artifact before calling real exchange payloads schema-valid. Extended M1 #51836199617 also still in progress.
+
+
+## 2026-12-25 — Actual GOLD WebSocket frame fixtures
+- Second 91.637s exact-symbol probe #51836838850 succeeded (artifact #17868841242): trade 238, M1 kline 221, bookTicker 159, depth20 180 data-bearing frames; no socket error and clean close.
+- Captured first five raw JSON payloads per channel. All 20 actual raw samples were accepted by the normalizer locally, yielding 26 events due to batched trades. Regression test now embeds observed payload examples for all four channels.
+- Observed fields: trade t is string ID (preserve exact), T event timestamp, s symbol, p/q price/quantity, m maker flag; kline T is candle open timestamp and stream has no explicit close flag; bookTicker has E/T and update ID u; limited depth has top-level ts and sorted asks/bids.
+- Exact-head CI after fixtures is running/queued (Collector #51837141392 in progress at checkpoint). Do not call all live frames schema-valid beyond the tested sample.
+- Extended M1 #51836199617 remains in progress.
