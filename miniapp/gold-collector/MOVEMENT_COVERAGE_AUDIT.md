@@ -7,7 +7,7 @@ This report tool measures whether the research event detector notices large subs
 - At each eligible closed M1 close, inspect a fixed forward horizon (default 5 minutes).
 - A large-move episode begins when future LAST_PRICE high/low first crosses a configurable threshold (default 10 bps) from the anchor close.
 - Overlapping same-direction episodes are merged by a configurable cooldown.
-- A detector event on the same side before or at the first threshold crossing is classified as detected by first crossing; events only after crossing are late; otherwise the episode is missed.
+- A detector event on the same side strictly before the first threshold-crossing candle close is classified as detected before crossing. An event with the same close timestamp is classified as ambiguous because OHLC cannot reveal intrabar order. Events only after crossing are late; otherwise the episode is missed.
 - LONG and SHORT are summarized separately.
 
 ## Important interpretation
