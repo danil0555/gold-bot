@@ -2,6 +2,7 @@ const cooldowns = new Map();
 const MAX_TRANSIENT_RETRIES = 2;
 const REQUEST_TIMEOUT_MS = 8_000;
 const RATE_LIMIT_COOLDOWN_MS = 300_000;
+// Keep only a brief same-isolate guard after the bounded instant-throttle retries.
 const INSTANT_RATE_LIMIT_COOLDOWN_MS = 1_000;
 
 function endpointKey(url) {
