@@ -31,3 +31,9 @@ The Collector Validation workflow includes test-execution-freshness.mjs; the lat
 - All user-side sizing checks with a notional remain NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED. This patch does not authorize an entry.
 - Exit-side slippage, verified account fee treatment, current funding/premiumIndex coverage, net-edge policy integration, and realistic delivery/replay latency tests remain incomplete.
 - No Worker deployment, Pages publication, D1 migration, Telegram subscription changes or test messages, secrets changes, FadeHost/main changes, Paper Engine activation, real exchange orders or PR merge were performed.
+
+## Follow-up refinement and CI
+
+- Missing price precision is now classified as CONTRACT_SPECS_INCOMPLETE; a missing D1 spec row is classified as CONTRACT_SPECS_UNAVAILABLE, separate from stale timestamps.
+- Collector Validation run 51818450109 passed for commit 8a0d68e80e253dd8e0d045d79a1721ccb8576e3a, including the expanded execution-freshness regression script.
+- The final classification refinement is at commit 91a315ac6f53aa3d7048a2a3f77560deb724122d. Exact-head Collector Validation #51818650310, Mini App Validation #51818650293 and static preview #51818650290 were still in progress at the last status check. Do not attribute the earlier pass to the final refinement.
