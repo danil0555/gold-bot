@@ -722,3 +722,11 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Collector error path now retains endpoint path, bounded BingX response message and Retry-After in the existing <=200-character error field. Added mocked 100410 test.
 - Corrected validation run #51765603624 passed collector tests, migration/schema checks and deploy safety-gate checks.
 - Diagnostic-only: no retries, no Cron changes, no live deployment. Use future endpoint-specific evidence before considering caching or per-endpoint scheduling.
+
+
+
+### BingX HTTP 429 diagnostic coverage (2026-12-25)
+- `bingx()` now captures endpoint, `Retry-After`, and bounded response message for both HTTP non-2xx responses and BingX JSON error codes; non-JSON bodies fail safely.
+- Mocked HTTP 429 regression test and full Collector Validation #51768394189 passed.
+- No retry, request-rate, Cron, D1, or production deployment changes. Migration 0005 remains unapplied; Worker deployment and Pages publication remain gated.
+- Next: collect endpoint-specific evidence from future scheduled runs before considering a narrowly scoped cooldown/cache. Never retry during the server-provided cooldown or increase request pressure.
