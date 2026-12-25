@@ -80,7 +80,7 @@ export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Da
   const maxCostAgeMs = options.maxCostAgeMs ?? 24 * 60 * 60 * 1000;
   const minNetRewardRiskRatio = options.minNetRewardRiskRatio;
 
-  if (!quoteCheck?.ok || quoteCheck.executionScope !== "FRESH_QUOTE_AND_ENTRY_GEOMETRY_ONLY" ||
+  if (!quoteCheck?.ok || quoteCheck.executionScope !== "FRESH_QUOTE_AND_DEPTH_VALIDATED" ||
       !forecast || !costs || !Number.isFinite(now) ||
       !Number.isFinite(minNetRewardRiskRatio) || minNetRewardRiskRatio <= 0 ||
       !Number.isFinite(maxCostAgeMs) || maxCostAgeMs < 0) {
@@ -266,5 +266,23 @@ export function validateDepthSnapshot(depth, quote, now = Date.now(), options = 
     depthAgeMs,
     snapshotSkewMs,
     executionScope: "FRESH_REST_DEPTH_MATCHED_TO_BOOK_TICKER"
+  };
+}
+
+
+/**
+ * Compose the point-in-time forecast, best bid/ask and depth checks.
+ * Net-edge validation must consume this combined snapshot, not quote-only data.
+ */
+export function validateManualEntrySnapshot(forecast, quote, depth, now = Date.now(), options = {}) {
+  const quoteCheck = validateManualEntry(forecast, quote, now, options.quote ?? options);
+  if (!quoteCheck.ok) return quoteCheck;
+  const depthCheck = validateDepthSnapshot(depth, quote, now, options.depth ?? {});
+  if (!depthCheck.ok) return depthCheck;
+  return {
+    ...quoteCheck,
+    state: "ENTRY_SNAPSHOT_VALIDATED",
+    depthSnapshot: depthCheck,
+    executionScope: "FRESH_QUOTE_AND_DEPTH_VALIDATED"
   };
 }
