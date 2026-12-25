@@ -627,3 +627,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - **Direction-specific historical replay verified:** workflow #51828643372 SUCCESS on `47dd3151376644c2d07f4a23a1d3c3c139c78ae6`; artifact #17865001939 inspected. Mini App validation #51828643506 and Collector validation #51828643394 also SUCCESS. LONG/SHORT chronological splits now included; latest one-position test results remain near zero or negative before costs (F +0.0719 bps on only 18 candidates). No strategy promotion; publish/deploy skipped. Details: [GOLD historical replay checkpoint](2026-12-25-gold-historical-replay.md) and `miniapp/gold-collector/research/HISTORICAL_REPLAY_AND_PATTERN_DISCOVERY.md`.
+
+
+- **GOLD regime/session diagnostics added (CI pending):** new analyzer `miniapp/gold-collector/research/analyze-replay-regimes.mjs` derives volatility/volume/range quartile cuts from train only and reports MTF alignment/session buckets on chronological one-position splits. Local reproduction matched artifact #17865001939; an A SHORT / M15+H1-opposed bucket showed small positive gross means across splits, but remains far below costs and is not a trading rule. Workflow #51829413201 pending at checkpoint. Details in [GOLD historical replay checkpoint](2026-12-25-gold-historical-replay.md).
