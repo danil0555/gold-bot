@@ -74,3 +74,12 @@ Static Preview #51823155082 completed SUCCESS on branch head `7ec5bf7cb24b71ff55
 - The artifact expires 2026-12-26T17:38:46Z.
 
 No later D1 export is available in the observed workflow list, and this preview does not inspect D1 sample growth. The next data decision must be based on a later read-only export or audit, not this static artifact.
+
+
+## Continued read-only review — 2026-12-25
+
+- Static Preview #51823321923 completed SUCCESS on commit `5fbaf075895c5362d10044bb0ab72e85368636d6`: live contract/M1 freshness verification, static Mini App/GOLD assembly and artifact upload passed; publish job SKIPPED.
+- Reviewed the current Worker entry-check path, pure freshness primitives and Mini App caller. The UI requires a position notional; with a notional the Worker deliberately returns `NO_ENTRY / NET_COSTS_NOT_FULLY_COVERED` even after quote/depth/VWAP checks, because exit slippage and funding cost are not fully calibrated. The UI explicitly renders this as НЕ ВХОДИТЬ. This is conservative and was left unchanged.
+- The pure snapshot validator rechecks forecast expiry at the final validation timestamp, in addition to quote/depth receipt and exchange-event freshness, matching the required fail-closed behavior.
+- No code, production configuration, D1 data, secrets, Telegram subscriptions or trading settings were changed in this review. No deployment or Pages publication occurred.
+- Latest analyzed D1 export remains #51822232465; static preview does not supply new depth history. Do not infer a larger sample from the preview.
