@@ -490,3 +490,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 - Latest 25 forecast inspection confirms persisted terminal labels and reasons; recent examples include TP/SL barrier touches and explicit `ENTRY_AND_BARRIER_IN_SAME_CANDLE` ambiguity. API source returns `signal_outcome_summary` and `observation_outcome_summary` separately, plus pagination metadata.
 - The audit found the single Telegram subscription row currently has `enabled=0` (0 enabled subscriptions). The 150 prior outbox rows remain SENT. New Telegram alerts will not be delivered until the user enables notifications again; do not silently change this setting.
 - Main bot's multi-coin signal history is still a separate backend and is not included in these GOLD-only totals.
+
+
+- **2026-12-25 — GOLD Mini App completion continuation:** corrected stale README migration state; confirmed 180 persisted forecasts and pagination/outcome summaries; identified and fixed 30-second polling that reset loaded history pages. UI fix commit `48d9fdf85bc76396419d3fbe42d4ea68a22bc17d`; README commit `1cd08f61b4e9ae62fa441028570d3453b20c432f`. Browser validation #51791190701 and static preview #51791190735 were in progress at checkpoint; Worker/Pages production gates skipped. Full report: [forecast reconciliation](2026-12-26-telegram-forecast-reconciliation.md).
