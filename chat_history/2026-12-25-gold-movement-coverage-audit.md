@@ -131,3 +131,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - No production code, Worker/DO/D1/Cron/Pages deployment, migration/write, secrets, Telegram, Paper Engine, FadeHost/main, Strategy A or real-order changes. Design only; PR remains Draft/unmerged.
 - Added design document in commit d532dff4c4eefb73985de6bc9064d8fb949f4958. Latest PR-head CI at previous head 811f5b6b630165a29e7998a0c17ba90ac3bc915a: Collector #51836480242 SUCCESS, API #51836480285 SUCCESS, static preview #51836480272 SUCCESS (publish job status to be checked), browser #51836480291 IN_PROGRESS.
 - Extended M1 run #51836199617 is still executing its bounded serial 360-day scan (1,440 one-minute candles/request, 1.2s pacing, max 400 pages, 45m job timeout). It has not yet uploaded an artifact; do not claim coverage until artifact inspection. First run failure #51835837469 was the JS large-array spread error, corrected in a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143.
+
+
+## WebSocket evidence quality hardening — 2026-12-25
+- Code review of the first probe found that its field named validPayloads counted any non-null data field; it did not perform full per-channel schema validation. The observed message counts and sample fields are real, but the label overstated validation depth. Corrected the counter to dataPayloads and bounded the first five raw JSON payload samples per channel (max 4,000 chars each) so parser fixtures can be built from actual GOLD messages.
+- Change commit cb3a9451d421df7d75dd36178814b8424bc55ce8. Exact-symbol probe rerun #51836838850 queued; Collector validation #51836841190 queued; static preview #51836841184 queued (publication status must be checked); Mini App prototype #51836838839 queued.
+- Next parser work must validate the raw trade/kline/bookTicker/depth structures explicitly, including numeric fields, timestamps, depth ordering and candle open/close semantics. Do not call messages schema-valid until that work passes.
+- Corrected 360d history run #51836199617 remains in progress; no artifact yet.
