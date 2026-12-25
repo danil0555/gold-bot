@@ -69,3 +69,21 @@ The corrected JavaScript coverage audit and its synthetic tests are now included
 
 ## Detector v2 follow-up
 The historical aggregates in this report apply only to the original three event families. A separate v2 PRE_BREAKOUT_COMPRESSION family was added afterward and has not been run against this archive yet. It looks for five-bar true-range compression relative to the past-only baseline, price within 20% of a prior 15-bar channel edge, and drift toward that edge. This is a closed-M1 WATCH candidate, not an asserted prediction. Do not combine v2 event counts or claim improved recall until the historical replay and false-positive analysis are run.
+
+
+## Detector v2 follow-up: pre-breakout compression
+
+This section is a separate follow-up using the same immutable seven-day M1 artifact and the detector v2 source. The original three-family results above remain unchanged for comparison.
+
+- Detector version: gold-m1-movement-events-v2.
+- PRE_BREAKOUT_COMPRESSION candidates: 139 total (71 LONG, 68 SHORT), or 0.83 candidates/hour.
+- Rule: five-bar median true range <=65% of the past-only baseline, close within 20% of the prior 15-bar channel edge, and directional drift toward that edge. Events are recorded only after the current M1 candle closes.
+- Full v2 event count: 2,542, including the original 2,403 events plus 139 compression candidates.
+- On the same 10 bps / 5m episode audit, v2 yielded LONG 91 early / 51 ambiguous / 4 late / 45 missed; SHORT 87 / 44 / 2 / 63. Combined: 178 early, 95 ambiguous, 6 late, 108 missed across 387 episodes. Relative to the v1 audit, this is +5 early episodes (173 to 178) and 2 fewer missed (110 to 108). This is a modest coverage gain, not a proven material improvement.
+- Forward candidate check from each compression event's close, looking only at the next five complete M1 candles:
+  - 5 bps excursion: 25/139 candidates (18.0%) reached the threshold in the indicated direction.
+  - 10 bps excursion: 8/139 (5.8%): LONG 3/71; SHORT 5/68.
+  - 20 bps excursion: 3/139 (2.2%): LONG 1/71; SHORT 2/68.
+- These are LAST_PRICE high/low excursions, not executable Bid/Ask returns. The non-hit share means the threshold was not reached within five minutes; it does not prove that the candidate never worked later. This same seven-day period is exploratory, not an untouched holdout. Do not tune the thresholds on it or claim profitable alerts.
+- Interpretation: this prototype adds a small amount of earlier coverage but creates many watch candidates that do not produce even a 10 bps same-direction excursion in five minutes. It must remain a research-only watch family, not a Telegram signal. Next work should investigate whether adding robust acceleration/volume or market-structure context improves precision on a separate untouched period without suppressing broad discovery.
+
