@@ -1,5 +1,6 @@
 # GOLD SCALPER project history
 
+- `chat_history/2026-12-25-gold-scalper-bingx-100410-classification.md` — distinguishes instant 100410 throttling from timed endpoint blocks, exact Retry-After persistence, bounded jittered retries, regression tests and pending exact-head CI.
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — live D1 error breakdown, backward-compatible collector writes, exact-head Collector CI and BingX rate-limit follow-up.
 
 - `chat_history/2026-12-24-gold-scalper-legacy-d1-compatibility.md` — follow-up mocked scheduled-handler test against legacy 0001+0002 D1 schema; exact-head Actions still required for this latest test commit.
