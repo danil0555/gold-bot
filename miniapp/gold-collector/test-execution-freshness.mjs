@@ -39,6 +39,13 @@ function makeFetcher(options = {}) {
       payload = { code: 0, data: [{ symbol: "NCCOGOLD2USD-USDT", marketStatus: options.marketStatus ?? "open", sessions: [{ type: options.sessionType ?? "REGULAR", startTime: Date.now() - 60_000, endTime: Date.now() + 60_000 }] }] };
     } else if (String(url).includes("/server/time")) {
       payload = { code: 0, data: { serverTime: Date.now() } };
+    } else if (String(url).includes("premiumIndex")) {
+      payload = { code: 0, data: {
+        symbol: "NCCOGOLD2USD-USDT", markPrice: "100.00", indexPrice: "100.00",
+        lastFundingRate: options.fundingRate ?? "0.00005",
+        nextFundingTime: Date.now() + (options.fundingInMs ?? 60 * 60_000),
+        fundingIntervalHours: 4, updateTime: Date.now() - (options.fundingAgeMs ?? 100)
+      } };
     } else if (String(url).includes("bookTicker")) {
       const time = Date.now() - (options.quoteEventAgeMs ?? 100);
       payload = { code: 0, data: { book_ticker: {
@@ -68,7 +75,9 @@ assert.equal(valid.executableEntry, 100.01);
 assert.ok(valid.quoteAgeMs <= 2_000);
 assert.ok(valid.depthAgeMs <= 2_000);
 assert.equal(valid.marketStatus, "open");
-assert.equal(normal.calls.length, 4);
+assert.equal(normal.calls.length, 5);
+assert.equal(valid.funding.fundingStatus, "NO_SETTLEMENT_WITHIN_SIGNAL_HORIZON_PLUS_BUFFER");
+assert.equal(valid.funding.sidePaymentDirection, "LONG_PAYS_SHORT");
 
 const expired = await validateForecastForDelivery(makeDb(), {
   ...forecast, expires_at: now - 1
@@ -167,3 +176,26 @@ const shallow = await validateForecastForDelivery(
 assert.equal(shallow.reason, "INSUFFICIENT_BOOK_DEPTH");
 
 console.log("Execution freshness sizing regressions passed.");
+
+
+const fundingSoonFetcher = makeFetcher({ fundingInMs: 2 * 60_000 });
+const fundingSoon = await validateForecastForDelivery(
+  makeDb(), forecast, now, fundingSoonFetcher.fetcher, 100
+);
+assert.equal(fundingSoon.ok, false);
+assert.equal(fundingSoon.reason, "FUNDING_SETTLEMENT_WITHIN_HOLD_WINDOW");
+assert.equal(fundingSoon.state, "NO_ENTRY");
+
+const staleFundingFetcher = makeFetcher({ fundingAgeMs: 120_000 });
+const staleFunding = await validateForecastForDelivery(
+  makeDb(), forecast, now, staleFundingFetcher.fetcher, 100
+);
+assert.equal(staleFunding.reason, "FUNDING_DATA_STALE");
+
+const shortFundingFetcher = makeFetcher({ fundingRate: "-0.0001" });
+const shortFunding = await validateForecastForDelivery(
+  makeDb(), { ...forecast, side: "SHORT" }, now, shortFundingFetcher.fetcher
+);
+assert.equal(shortFunding.funding.sidePaymentDirection, "SHORT_PAYS_LONG");
+
+console.log("Funding freshness and settlement-window regressions passed.");
