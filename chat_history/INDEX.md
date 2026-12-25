@@ -724,3 +724,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **2026-12-25 — Two GOLD trade-flow captures inspected:** runs #51839405454 and #51839628054 succeeded; artifacts #17869419852 and #17872416934. Each captured ~9.2k unique trades, 0 duplicate IDs/out-of-order arrivals, 30 closed M1 bars and 81 overlapping 15s flow anchors. Revised kline tracker recorded 0 gaps and 7 rejected updates (vs 144 in first older build); root cause remains unproven. Exploratory 5m imbalance/forward-return correlations +0.341/+0.376 are based on only 81 highly overlapping anchors per session and are not predictive evidence. Quiet sample moves were far below the illustrative fee hurdle. Detailed report: `miniapp/gold-collector/TRADE_FLOW_CAPTURE_AUDIT_2026-12-25.md`. Next: retain bounded rejected-kline diagnostics, collect diverse sessions, evaluate with non-overlapping/block-aware windows and untouched chronological holdout. Research-only; no production/Telegram/trading changes.
+
+
+
+## Rejected-kline diagnostics hardening
+- Follow-up commit `cd18d9ec07d526b38a458628be6f0bf3ffe397b9` adds a bounded (max 50 records) diagnostic sample for rejected M1 kline updates, retaining only reason, receive time and previous/incoming candle OHLCV/openTime/final flag. No raw unbounded frames or secrets.
+- This is instrumentation only; it does not relax validation or change which candles are accepted. A new read-only capture and CI checks are queued/in progress on this commit. Inspect its artifact before deciding whether the remaining rejections are valid exchange revisions or a parser/tracker defect.
