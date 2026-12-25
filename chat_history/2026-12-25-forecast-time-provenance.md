@@ -33,9 +33,9 @@
 
 ## Next
 
-1. Complete browser validation on the exact PR head.
-2. Merge PR #340 only after all required exact-head checks pass.
-3. Obtain separate approval before Worker deployment; verify post-deploy timestamps with a fresh SELECT-only export.
+1. Diagnose the failed Cloudflare Workers Builds check; do not merge or deploy while it is red.
+2. Keep PR #340 Draft/open until the build failure is understood and any deployment side effect is explicitly authorized.
+3. After separately approved deployment, verify new timestamps with a fresh SELECT-only export.
 4. Keep multi-day execution replay blocked until capture provenance, historical contract specs, and stronger executable quote/fill evidence exist.
 
 No production bot, Strategy A/B, FadeHost, D1 schema/data, Worker deployment, Pages publication, paper-engine activation, secrets or real exchange orders were changed.
