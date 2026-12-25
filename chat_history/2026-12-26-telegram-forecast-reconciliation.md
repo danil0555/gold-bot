@@ -92,3 +92,5 @@ User explicitly approved migration 0006, isolated GOLD Collector Worker deployme
 - Validation runs triggered by code commit: Mini App prototype validation #51791190701 and static preview #51791190735. At this checkpoint they were in progress; wait for final result before considering the UI fix validated.
 - Worker deploy #51791190673 and full Pages publication #51791190706 were skipped by their approval gates. No Worker deployment, Pages publication, D1 write/migration, Telegram subscription change, FadeHost/main edit, Paper Engine activation, real order or PR merge was performed.
 - Next: verify browser validation and static preview success; then review subscription timestamp and current UI state read-only. User must explicitly opt in to re-enable Telegram notifications.
+
+- Follow-up cache safety: GOLD Mini App script URL version bumped to `gold-forecast-pagination-3` in commit `0e50f7529867f959d1a807186d50cc814462672e`, so the next approved Pages publication requests the corrected JS rather than reusing the prior Telegram WebView cache key.
