@@ -1,0 +1,40 @@
+name: GOLD historical API probe (read-only)
+
+on:
+  push:
+    branches:
+      - research/telegram-mini-app
+    paths:
+      - miniapp/gold-collector/research/probe-bingx-historical.mjs
+      - .github/workflows/gold-historical-api-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-historical-api-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/telegram-mini-app
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe public BingX historical candles (bounded, serial, read-only)
+        run: node miniapp/gold-collector/research/probe-bingx-historical.mjs
+      - name: Upload probe report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-bingx-historical-api-probe
+          path: artifacts/gold-historical-api-probe/probe.json
+          if-no-files-found: error
+          retention-days: 7
