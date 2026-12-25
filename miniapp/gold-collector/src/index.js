@@ -311,11 +311,21 @@ export default {
       if (request.method !== "GET") return response({ error: "method_not_allowed" }, 405);
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
       try {
-        const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 30));
-        const result = await env.GOLD_RESEARCH_DB.prepare(
-          "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts ORDER BY created_at DESC LIMIT ?"
-        ).bind(limit).all();
-        return response({ symbol: SYMBOL, items: result?.results ?? [] });
+        const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 20));
+        const offset = Math.max(0, Math.min(100_000, Number(url.searchParams.get("offset")) || 0));
+        const [result, totalRow] = await Promise.all([
+          env.GOLD_RESEARCH_DB.prepare(
+            "SELECT forecast_id, created_at, expires_at, side, status, status_reason, entry_min, entry_max, take_profit, stop_loss, model_version, score, source_m1_open_time, source_m5_open_time, source_quote_observed_at, payload_json FROM gold_forecasts ORDER BY created_at DESC, forecast_id DESC LIMIT ? OFFSET ?"
+          ).bind(limit, offset).all(),
+          env.GOLD_RESEARCH_DB.prepare("SELECT COUNT(*) AS total FROM gold_forecasts").first()
+        ]);
+        const items = result?.results ?? [];
+        const total = Number(totalRow?.total ?? 0);
+        return response({
+          symbol: SYMBOL, items, total, offset, limit,
+          has_more: offset + items.length < total,
+          next_offset: offset + items.length < total ? offset + items.length : null
+        });
       } catch {
         return response({ error: "forecast_history_unavailable" }, 503);
       }
