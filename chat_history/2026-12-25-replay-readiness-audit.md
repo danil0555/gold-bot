@@ -183,3 +183,12 @@ Added `miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md` in commit `df58f46aa0
 - First validation run on the intermediate commit failed due to a test-regex syntax issue. Corrected the assertion to a simple string inclusion and normalized CR/LF handling in the diagnostic message.
 - Final corrected validation run #51765603624 on commit `cd77874a5e859be56ec0482bd9576db417a99ce1`: source tests, notification/provenance migration tests, and deployment workflow safety checks all completed successfully (run observed in finalization; verify completed conclusion before citing as fully completed).
 - This is diagnostic-only: no automatic retry, no change to Cron frequency, no endpoint-specific cooldown scheduler, no production deployment. Migration 0005 remains pending.
+
+## BingX HTTP-level 429 diagnostic coverage (2026-12-25)
+
+- Source review found one remaining observability gap: `bingx()` rejected non-2xx HTTP responses before parsing their body or retaining `Retry-After`, so an HTTP 429 could still be reduced to `bingx_http_<status>`.
+- Updated the research-branch client to retain endpoint path, `Retry-After`, and a bounded response message for both non-2xx HTTP errors and BingX non-zero JSON codes. Non-JSON error bodies remain safely handled; no retry was introduced.
+- Added a mocked HTTP 429 regression test verifying the endpoint, `Retry-After: 300`, server message, and <=200-character persisted diagnostic.
+- Collector validation run #51768394189 completed SUCCESS: source/test suite, migration/schema checks, and deployment safety-gate checks all passed. Link: https://github.com/danil0555/gold-bot/actions/runs/51768394189.
+- Worker deployment #51768394180 and Pages publication #51768394283 were both skipped by manual approval gates. Static preview #51768394103 is artifact-only; no publication was authorized. No D1 writes/migrations, Worker/Cron deployment, Pages publication, Paper Engine activation, or real orders.
+- Current branch changes: source commit `413ea2d114bf8655fe539e1f262731a18f3a0427`; regression test commit `4c8cfbecdf8801056af10f0fb7e5f0fbbed58753`. Next: wait for endpoint-specific diagnostics from normal scheduled collection, then decide whether a targeted cache/cooldown is justified. Do not change request cadence or retry policy based on unobserved assumptions.
