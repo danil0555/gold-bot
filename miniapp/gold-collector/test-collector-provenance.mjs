@@ -223,7 +223,8 @@ try {
   const db = {
     prepare(sql) {
       return { sql, values: [], bind(...values) { this.values = values; return this; },
-        async all() { return { results: [] }; } };
+        async all() { return { results: [] }; },
+        async run() { writes.push({ sql: this.sql, values: this.values }); return {}; } };
     },
     async batch(items) { writes.push(...items); return []; }
   };
