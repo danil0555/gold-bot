@@ -80,6 +80,24 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT name, type FROM sqlite_master WHERE type IN ('table','index') ORDER BY type, name;"
 
+      - name: Inspect exact parent-table DDL and composite keys (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name IN ('collection_runs','gold_candles','gold_quotes','contract_specs') ORDER BY name"
+
+      - name: Check existing remote foreign-key integrity (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT * FROM pragma_foreign_key_check"
+
       - name: Inspect collector and market-data freshness (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
@@ -134,3 +152,5 @@ jobs:
 # 2026-12-25: retrigger read-only audit from research branch; workflow_dispatch button may be unavailable off default branch.
 
 # 2026-12-25: trigger another strictly read-only remote D1 baseline audit; no schema or data writes.
+
+# 2026-12-25: add read-only parent DDL/composite-key and FK integrity inspection for pending 0005.
