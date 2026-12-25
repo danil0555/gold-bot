@@ -1538,3 +1538,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - No interpolation or gap bridging. No historical Bid/Ask/depth/trades/fills/costs/funding; no executable PnL claim.
 - Added segmented replay CLI/test and wired a conditional replay job into Collector PR validation to download immutable artifact #17868128907, split at gaps, replay movement candidates, measure LONG/SHORT early/ambiguous/late/missed coverage and compression MFE/clusters, and upload summary artifact. Current PR head `6999642faad9fb258793b1b01b0944e8614e5722`; checks pending/in progress.
 - Next: verify replay job completes; inspect its summary; compare 360d coverage with the prior 7d results without changing detector thresholds; then evaluate order-flow features only when longer time-aligned trade samples exist. Keep PR #342 Draft/unmerged and no production changes.
+
+
+## 2026-12-25 — First 360-day opportunity replay result
+- Segmented replay #51838276111 SUCCESS; summary artifact #17867779354 SHA-256 `c011dcc0839d7ebbfb98a02ee92e413d510b74e1016287b2013a01fe689f83e8`.
+- On 487,730 usable M1 bars across 50 continuous segments, detector v2 emitted 109,751 raw events (13.50/hour), 93,545 unique timestamp+side events (11.51/hour). Family counts: impulse 38,609; breakout 37,316; failed-breakout reversal 26,679; pre-breakout compression 7,147.
+- At 10bps / 5m / 5m episode merge: 36,780 episodes; 30.57% strictly detected before crossing, 16.79% same-close ambiguous, 5.10% late, 47.54% missed. LONG early 31.28%, missed 46.22%; SHORT early 29.86%, missed 48.85%.
+- Compared with the recent 7d sample (45.99% early, 27.91% missed, 11.86 unique events/hour), full-year early recall is materially worse while candidate frequency is similar. The recent week is not representative; current detector misses nearly half of full-year 10bps/5m episodes.
+- Compression candidates: 7,147 total; only ~10% reach 10bps MFE in next five minutes; median MFE ~1.9–2.0bps. Keep WATCH-only.
+- Next: monthly stability and family attribution; then collect a longer aligned trade-flow sample to test whether aggressor-flow features lead moves. Do not loosen execution checks or treat candidates as trade alerts. No strategy promotion, production change or Telegram integration.
