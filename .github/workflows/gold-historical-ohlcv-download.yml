@@ -1,0 +1,49 @@
+name: GOLD historical OHLCV research download
+
+on:
+  push:
+    branches: [research/telegram-mini-app]
+    paths:
+      - "miniapp/gold-collector/download-historical-ohlcv.mjs"
+      - ".github/workflows/gold-historical-ohlcv-download.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: research/telegram-mini-app
+      - name: Download exact GOLD contract historical candles from BingX
+        run: node miniapp/gold-collector/download-historical-ohlcv.mjs
+      - name: Validate artifact schema and chronological ordering
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const x = JSON.parse(readFileSync("artifacts/gold-historical-market/gold-bingx-historical-ohlcv.json", "utf8"));
+            if (x.format !== "bingx-gold-historical-ohlcv-v1" || x.symbol !== "NCCOGOLD2USD-USDT") process.exit(1);
+            for (const [interval, step] of [["1m",60000],["5m",300000],["15m",900000],["1h",3600000]]) {
+              const rows = x.datasets[interval];
+              if (!Array.isArray(rows) || !rows.length) throw new Error("Missing " + interval);
+              for (let i=0;i<rows.length;i++) {
+                const r=rows[i];
+                if (r.symbol!==x.symbol || r.interval!==interval || !Number.isFinite(r.open_time) || r.open_time%step!==0 ||
+                    ![r.open,r.high,r.low,r.close,r.volume].every(Number.isFinite) ||
+                    (i>0 && r.open_time<=rows[i-1].open_time)) throw new Error("Invalid/unsorted " + interval + " row " + i);
+              }
+            }
+            console.log(JSON.stringify(x.windows,null,2));
+          '
+      - name: Upload immutable historical OHLCV research artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-bingx-historical-ohlcv
+          path: artifacts/gold-historical-market/
+          if-no-files-found: error
+          retention-days: 7
