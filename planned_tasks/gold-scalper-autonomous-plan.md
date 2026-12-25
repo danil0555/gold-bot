@@ -1579,3 +1579,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ## Trade-flow CI checkpoint
 - Collector #51839633566 SUCCESS on code head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17, including analyzer tests and capture syntax. API #51839633490 SUCCESS; static preview #51839633463 SUCCESS with publish skipped; browser #51839633354 in progress.
 - Capture #51839405454 still running, artifact absent; follow-up #51839628054 pending.
+
+
+## 2026-12-25 — Two public trade-flow captures completed and audited
+- Capture runs #51839405454 and #51839628054 succeeded; artifacts #17869419852 / SHA-256 `cb5a64b9336a4312c21c5b81517cf323e387c61bbf695f3e065498f82eb6b1b0` and #17872416934 / SHA-256 `5028f4f1834db3c59f6cfd4e00e30a59c6e5587aeac93dfeb5a24d4ade8a3a2b`.
+- Both had ~9.2k unique trades, no duplicates/out-of-order arrivals, 30 finalized M1 candles, 81 flow anchors, all four channels active, no socket errors. First tracker rejected 144 kline updates; revised tracker counted 0 gaps and 7 rejected updates. Root cause of remaining rejects unknown; add bounded rejected-update metadata before relying on candle stream.
+- Exploratory past 5m imbalance vs subsequent 5m LAST_PRICE endpoint-return correlations +0.341/+0.376 across two N=81 heavily overlapping samples. Not independent, no holdout, inconsistent shorter windows; no predictive edge claim or signal threshold.
+- Samples were quiet (range ~0.99bps and 3.59bps; median absolute 5m endpoint returns ~0.082bps / 0.027bps), far below illustrative 10bps taker-fee hurdle. No execution-cost evidence.
+- Full audit: `miniapp/gold-collector/TRADE_FLOW_CAPTURE_AUDIT_2026-12-25.md`.
+- Next: bounded kline reject diagnostics, multiple sessions across active/quiet regimes, non-overlapping or block-aware statistical evaluation, chronological holdout and incremental recall versus price-only baseline. Keep research-only; no strategy, signal, entry, Telegram, Paper Engine, D1 or production changes.
