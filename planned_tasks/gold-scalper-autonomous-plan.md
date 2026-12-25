@@ -856,3 +856,7 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Research-branch pagination change: API limit/offset/total/has_more; UI shows loaded/total and explicit load-more; server history no longer constrained by local 230px scroll. Tests added. Not deployed.
 - Priority next: design and implement server-side TP/SL outcome evaluation independent of Paper Engine. Use closed M1 LAST_PRICE OHLC only; distinguish TP_HIT, SL_HIT, NOT_TRIGGERED, EXPIRED, AMBIGUOUS and DATA_GAP. If both TP/SL touched in one candle, mark AMBIGUOUS, do not invent intrabar order. Historical fees/contract specs only when as-of data exists. Require separate additive migration and deployment approvals.
 - No migration, D1 write, Worker/Cron deploy, Pages publication, FadeHost/main change, Paper Engine activation, or real order.
+
+
+
+- Implemented research-only pagination/total count and explicit load-more for server forecast history; removed hidden 230px cap from server list. Added conservative TP/SL outcome evaluator, resolver and outcome summary split by SIGNAL vs OBSERVATION. Migration 0006 draft now includes evaluation lineage and outcome fields (12 columns total). Worker evaluator/resolver tests passed #51788608160; latest summary API validation #51788651231 pending. Do not deploy before separate migration 0006 and Worker approval. No real orders/Paper Engine.
