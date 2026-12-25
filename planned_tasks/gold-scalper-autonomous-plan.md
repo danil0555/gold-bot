@@ -1201,3 +1201,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Next: continue one snapshot per successful minute cycle; accumulate time-diverse depth and provenance; then run chronological point-in-time exit-side VWAP/slippage analysis segmented by notional/spread/volatility. LONG exits consume bids; SHORT exits consume asks.
 - Keep manual entry `НЕ ВХОДИТЬ` until exit-side slippage, full round-trip fees/funding, latency and live revalidation are integrated and validated. No production Pages publish, Paper Engine, real orders, Telegram send, secrets, FadeHost/main edits or PR merge.
 - Detailed evidence: `chat_history/2026-12-25-gold-depth-export-analysis.md`.
+
+
+## 2026-12-25 — provenance lineage follow-up
+
+- Latest Static Preview #51822560455 passed contract/M1 freshness checks, static build and artifact upload. Its publication job was skipped; Worker deploy #51822560476 and Mini App publish #51822560414 were also skipped.
+- Source audit confirms candle capture mapping intentionally records only the newest closed M1/M5 candle per collector cycle to limit D1 writes. Historical candle rows without mappings are not backfilled; do not synthesize provenance or relax the strict resampler.
+- No D1 export newer than #51822232465 was available in the latest Actions run list. Its 10 depth snapshots cover only ~9 minutes; 313 M1 mappings remain a short verified forward window against 2,412 total candles. Regime readiness remains UNCERTAIN.
+- Next: let the existing one-minute Collector Cron accumulate naturally; obtain a later read-only export only after a materially longer interval; measure provenance coverage by event-time range, capture continuity, depth snapshot gaps and errors. Then build chronological point-in-time exit-side VWAP/slippage distributions by notional/spread/volatility. Do not increase request frequency or apply arbitrary slippage assumptions.
+- All manual entries remain `НЕ ВХОДИТЬ`. No production publish/deploy, D1 mutation, Telegram message/subscription change, Paper Engine, real orders, secrets, FadeHost/main edit or PR merge.
+- Detailed audit: `chat_history/2026-12-25-gold-lineage-followup-audit.md`.
