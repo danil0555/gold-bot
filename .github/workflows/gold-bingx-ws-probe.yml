@@ -13,7 +13,7 @@ permissions:
 jobs:
   read-only-gold-stream-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - name: Checkout research branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -25,7 +25,5 @@ jobs:
           node-version: "22"
       - name: Syntax check probe
         run: node --check miniapp/gold-collector/probe-bingx-gold-ws.mjs
-      - name: Subscribe to public GOLD bookTicker (read-only, 45 seconds)
-        env:
-          PROBE_DURATION_MS: "45000"
+      - name: Subscribe and reconnect to public GOLD bookTicker (3 x 20 seconds)
         run: node miniapp/gold-collector/probe-bingx-gold-ws.mjs
