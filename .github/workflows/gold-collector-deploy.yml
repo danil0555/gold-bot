@@ -107,3 +107,5 @@ jobs:
           exit 1
 
 # Deployment was explicitly approved by the user after D1 migration 0005 verification.
+
+# Re-run approved deployment after correcting the literal Cron preflight check.
