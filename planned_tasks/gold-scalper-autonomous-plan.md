@@ -686,3 +686,8 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 ### Scheduled collector failure-path test (2026-12-25)
 - `runScheduledCycle` now has a deterministic test proving the error row uses the same run ID as the failed collect attempt.
 - Collector Validation #51759349615 passed. Keep migration 0005 and Worker deployment gated; next perform an independent review of D1 write volume, retention strategy, and migration execution safety before requesting rollout approval.
+
+
+### D1 API constraints review (2026-12-25)
+- Official Cloudflare docs confirm `db.batch()` atomic rollback and current per-statement/Worker invocation limits. Estimated collection batch is ~30 statements and is comfortably below documented binding capacity.
+- Remaining pre-rollout gates: read-only audit of live D1 schema/migration history and explicit rollout approval; after approved rollout, measure actual D1 row/index write consumption and ensure quota headroom. No migration or deployment performed in this stage.
