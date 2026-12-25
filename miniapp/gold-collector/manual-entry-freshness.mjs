@@ -91,41 +91,52 @@ export function validateManualEntryNetEdge(quoteCheck, forecast, costs, now = Da
     return reject("INVALID_NET_EDGE_INPUT");
   }
 
+  const entryPrice = quoteCheck.entryPrice ?? quoteCheck.executableEntry;
   const numeric = [
     costs.entryFeeRate, costs.exitFeeRate,
     costs.entrySlippagePerUnit, costs.targetExitSlippagePerUnit,
     costs.stopExitSlippagePerUnit, costs.fundingCostPerUnit,
-    costs.capturedAt, forecast.takeProfit, forecast.stopLoss,
-    quoteCheck.executableEntry, quoteCheck.rewardDistance, quoteCheck.riskDistance
+    costs.capturedAt, forecast.createdAt, forecast.expiresAt,
+    forecast.entryMin, forecast.entryMax, forecast.takeProfit, forecast.stopLoss,
+    quoteCheck.executableEntry, entryPrice, quoteCheck.rewardDistance, quoteCheck.riskDistance
   ];
   if (!numeric.every(Number.isFinite) ||
       numeric.some(x => x < 0) ||
       costs.entryFeeRate > 1 || costs.exitFeeRate > 1 ||
-      !["COMPLETE", "NOT_APPLICABLE"].includes(costs.fundingCoverage) ||
-      (costs.fundingCoverage === "NOT_APPLICABLE" && costs.fundingCostPerUnit !== 0) ||
-      typeof costs.feeScheduleId !== "string" || !costs.feeScheduleId.trim() ||
-      typeof costs.costModelVersion !== "string" || !costs.costModelVersion.trim()) {
-    return reject("COST_INPUTS_INCOMPLETE");
+      !['LONG', 'SHORT'].includes(forecast.side) || quoteCheck.side !== forecast.side ||
+      forecast.expiresAt <= now || forecast.createdAt > now ||
+      forecast.entryMin <= 0 || forecast.entryMax < forecast.entryMin ||
+      entryPrice < forecast.entryMin || entryPrice > forecast.entryMax ||
+      !['COMPLETE', 'NOT_APPLICABLE'].includes(costs.fundingCoverage) ||
+      (costs.fundingCoverage === 'NOT_APPLICABLE' && costs.fundingCostPerUnit !== 0) ||
+      typeof costs.feeScheduleId !== 'string' || !costs.feeScheduleId.trim() ||
+      typeof costs.costModelVersion !== 'string' || !costs.costModelVersion.trim()) {
+    return reject('COST_INPUTS_INCOMPLETE');
   }
 
-  if (costs.capturedAt > now) return reject("COST_MODEL_FROM_FUTURE");
-  if (now - costs.capturedAt > maxCostAgeMs) return reject("COST_MODEL_STALE");
+  const expectedReward = forecast.side === 'LONG'
+    ? forecast.takeProfit - entryPrice : entryPrice - forecast.takeProfit;
+  const expectedRisk = forecast.side === 'LONG'
+    ? entryPrice - forecast.stopLoss : forecast.stopLoss - entryPrice;
+  const tolerance = Math.max(1e-8, entryPrice * 1e-9);
+  if (!(expectedReward > 0) || !(expectedRisk > 0) ||
+      Math.abs(quoteCheck.rewardDistance - expectedReward) > tolerance ||
+      Math.abs(quoteCheck.riskDistance - expectedRisk) > tolerance) {
+    return reject('ENTRY_GEOMETRY_MISMATCH');
+  }
 
-  const entryFee = quoteCheck.executableEntry * costs.entryFeeRate;
+  if (costs.capturedAt > now) return reject('COST_MODEL_FROM_FUTURE');
+  if (now - costs.capturedAt > maxCostAgeMs) return reject('COST_MODEL_STALE');
+
+  const entryFee = entryPrice * costs.entryFeeRate;
   const targetExitFee = forecast.takeProfit * costs.exitFeeRate;
   const stopExitFee = forecast.stopLoss * costs.exitFeeRate;
-
-  const targetCosts =
-    entryFee + targetExitFee +
-    costs.entrySlippagePerUnit + costs.targetExitSlippagePerUnit +
-    costs.fundingCostPerUnit;
-  const stopCosts =
-    entryFee + stopExitFee +
-    costs.entrySlippagePerUnit + costs.stopExitSlippagePerUnit +
-    costs.fundingCostPerUnit;
-
-  const netReward = quoteCheck.rewardDistance - targetCosts;
-  const netRisk = quoteCheck.riskDistance + stopCosts;
+  const targetCosts = entryFee + targetExitFee + costs.entrySlippagePerUnit +
+    costs.targetExitSlippagePerUnit + costs.fundingCostPerUnit;
+  const stopCosts = entryFee + stopExitFee + costs.entrySlippagePerUnit +
+    costs.stopExitSlippagePerUnit + costs.fundingCostPerUnit;
+  const netReward = expectedReward - targetCosts;
+  const netRisk = expectedRisk + stopCosts;
   if (!(netReward > 0) || !(netRisk > 0)) return reject("NET_REWARD_NON_POSITIVE");
 
   const netRewardRiskRatio = netReward / netRisk;
