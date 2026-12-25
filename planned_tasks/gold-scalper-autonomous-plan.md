@@ -633,3 +633,13 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Experimental defaults: min incumbent conviction 0.30; relative volume 0.80x prior-20 median; ATR14/close max 0.0040. These are challenger parameters only, not production gates.
 - Future-row invariance, gap rejection, volume filter and boundary tests added; integrated validation #51679521254 running at last checkpoint.
 - Next: use a read-only provenance-preserving D1 export (M1/M5/quotes/contract specs) to compare incumbent vs challenger chronologically, including gross/net returns, coverage, missing-data rate and fee/slippage stress. Do not tune production or claim profitability from synthetic tests.
+
+
+## 2026-12-25 — Replay readiness audit (read-only)
+
+- Confirmed the integrated offline challenger validation #51679521254 completed SUCCESS on SHA `83d0ec1b1fbfff4f74d73153f1c2860a1654c5cd`.
+- Audited current migrations and active collector source. The remote schema includes 0001–0004; the former export guide incorrectly described only 0001/0002 and an undeployed collector. Corrected `miniapp/gold-collector/READ_ONLY_EXPORT.md` in commit `4c89ec8a25f2e18ede7ff5f85cdf92d725ebfbf8`.
+- Found material historical-replay blockers: market rows lack row-level source/endpoint/version/capture IDs and a collection-run foreign key; `contract_specs` is upserted as a single latest row rather than retained historically; persisted K-lines are last-price candles; mark-price parsing helpers are not used in the active collection persistence path.
+- Consequence: do not fabricate provenance or copy current contract metadata backward. A multi-day replay using the current fixture contract would not be historically defensible. Existing quote snapshots are sampled top-of-book, not tick/fill evidence.
+- Safe work completed: read-only code/schema audit and corrected export/replay documentation only. No D1 query/write, migration, Worker/Cron deploy, Pages publish, FadeHost/main change, secret change, Paper Engine activation, real order, or PR merge was performed in this audit.
+- Next: prepare a proposed append-only contract-spec history + capture-provenance design and a read-only export artifact workflow. Any D1 migration or Worker deployment remains blocked pending separate explicit approval. In the meantime, only run read-only inventory, coverage and forecast-frequency diagnostics; do not claim historical profitability.
