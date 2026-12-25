@@ -12,13 +12,13 @@ Reduce calendar waiting by using existing candle history and a multi-fidelity re
 ## Exploratory baseline replay
 Deterministic offline replay of incumbent score construction: EMA9/EMA21 momentum 0.55, price-vs-EMA50 trend 0.30, 30-bar breakout 0.15; Wilder ATR14; decisions only at 5-minute boundaries after a closed M1 candle; score threshold 0.30; next M1 open as hypothetical entry; entry constrained to +/-0.10 ATR around reference close; TP 1.25 ATR; SL 0.80 ATR; 5/7/10/15-minute horizon selection. Same-candle TP+SL classified SL-first and flagged ambiguous; expiry uses last available close. This is simplified exploratory replay, not an exact reproduction of all live execution gates.
 
-Results:
+Preliminary figures previously reported for this replay (not yet independently regenerated from a committed replay script in this checkpoint):
 - 398 candidate entries passed the simplified price-band check.
 - 140 TP, 213 SL (15 of those also touched TP in the same candle and were conservatively classified SL-first), 45 horizon expiries.
 - Mean gross result +0.064 bps per candidate; 40.95% positive outcomes.
 - At illustrative public taker fee 0.05% per side (10 bps round trip, before spread/slippage/funding), mean becomes -9.936 bps per candidate.
 - Candidates overlap in time; this is not a one-position-at-a-time portfolio backtest, and outcomes are not fills. Fee is a sensitivity illustration, not user-account-specific confirmation.
-- Conclusion: no demonstrated net edge on this short sample. Do not promote or tune live thresholds from it.
+- Reproducibility caveat: this summary does not yet include a committed replay runner or raw trade ledger; treat the counts as preliminary until the replay is rerun from a reproducible script. No demonstrated net edge is established. Do not promote or tune live thresholds from it.
 
 ## Acceleration method discovered
 BingX public Swap API reference documents:
@@ -37,6 +37,10 @@ Official docs do not prove historical availability for this exact contract. Must
 5. Include historical funding only when a position crosses settlement; do not infer from current rates.
 6. Keep untouched OOS window; purge/embargo overlapping horizons; retain ambiguous barriers as ambiguous.
 7. Preserve Strategy A unchanged (verify_strategy_a_unchanged()); challengers remain research-only.
+
+## Bounded historical API probe added
+- Added `miniapp/gold-collector/research/probe-bingx-historical.mjs` and `.github/workflows/gold-historical-api-probe.yml` on the research branch. The workflow performs a serial, read-only exact-symbol contract check and fetches at most 1,000 newest candles for each of 1m/5m/15m/1h, excludes open candles, checks OHLCV shape/continuity, and uploads a 7-day artifact. No credentials are required and no D1 writes occur.
+- The GitHub connector has not yet surfaced a workflow run for commit `526876a9d1dec5f3a7addefe97c400197c746f87`; therefore endpoint availability for this exact symbol remains unverified. Do not claim the probe succeeded until the run/artifact is inspected.
 
 ## Status / safety
 - Exact-contract historical endpoint availability has NOT yet been tested directly; documentation is verified, symbol-specific history remains pending.
