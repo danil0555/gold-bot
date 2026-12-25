@@ -21,7 +21,7 @@ async function readJson(fetcher, url) {
   const payload = await response.json();
   if (!response.ok || String(payload?.code) !== "0") {
     const error = new Error("bingx_public_read_failed");
-    error.retryable = response.status === 429 || response.status === 503 ||
+    error.retryable = response.status === 429 || response.status >= 500 ||
       String(payload?.code) === "100410";
     error.code = payload?.code ?? response.status;
     throw error;
@@ -175,7 +175,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
   } catch (error) {
-    return resultFailure("BINGX_VALIDATION_UNAVAILABLE", error?.retryable === true, {
+    return resultFailure("BINGX_VALIDATION_UNAVAILABLE", error?.retryable === true || error?.code === undefined, {
       upstreamCode: error?.code ?? null
     });
   }
