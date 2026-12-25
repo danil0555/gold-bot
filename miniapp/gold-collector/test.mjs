@@ -160,7 +160,7 @@ try {
   }), { GOLD_RESEARCH_DB: entryDb });
   assert.equal(entryResponse.status, 200);
   const entryResult = await entryResponse.json();
-  assert.equal(entryResult.ok, true);
+  assert.equal(entryResult.ok, true, JSON.stringify(entryResult));
   assert.equal(entryResult.state, "PRE_SEND_ENTRY_SNAPSHOT_VALIDATED");
   assert.equal(entryResult.executableEntry, 4000.01);
   assert.equal(entryResult.sessionType, "REGULAR");
