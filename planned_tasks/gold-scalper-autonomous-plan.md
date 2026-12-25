@@ -1436,3 +1436,16 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added isolated read-only probe `research/probe-bingx-extended-m1.mjs`: exact active contract check, serial 1.2s pacing, 1,440 1m rows/page, bounded 400-page ceiling, retries, closed-candle validation, duplicate/gap accounting, and LAST_PRICE-only caveats. Added workflow `.github/workflows/gold-extended-m1-history.yml`, scoped to the isolated research branch and artifact upload only; no replay, D1 write, Worker deploy, Pages publish, or Telegram action.
 - This workflow is expected to run on the next branch push because it watches its own file and probe path. At documentation time, result not yet verified; do not claim 360d history was retrieved until its artifact is inspected.
 - If 360d M1 is available, this yields a materially stronger chronological research set. It still cannot reconstruct historical Bid/Ask, depth, fees, funding or fills; it will not alone validate net profitability.
+
+
+## Current execution checkpoint — 2026-12-25
+- Corrected 360-day M1 downloader now skips empty date windows caused by market closures rather than treating the first empty day as end-of-history. Wait for run #51835837469 and inspect its artifact.
+- Exact GOLD public WebSocket compatibility test is queued/in progress via run #51835907779; it tests trades, active M1 K-line, best Bid/Ask and limited depth. An acknowledgement alone is not considered data support.
+- No change to production Collector, Worker, D1, Telegram, Pages, Paper Engine, Strategy A, secrets or real trading.
+
+
+## Extended-history probe execution correction and WebSocket compatibility probe
+- First 360d probe run #51835733457 completed successfully at the workflow level but exposed a pagination flaw: it stopped on the first empty daily page (closed session) after only 2,919 candles across 2025-12-30 to 2026-01-02. This was NOT evidence of a three-day API lookback; empty daily windows can occur during market closure.
+- Fixed the M1 downloader to advance across empty pages, count them, and stop only after the requested latest window is reached or the bounded 400-page ceiling is exhausted. Second run #51835837469 is executing the corrected scan; artifact must be inspected before stating actual coverage.
+- Added exact-symbol public WebSocket probe `research/probe-gold-websocket.mjs` for `NCCOGOLD2USD-USDT`: trade, active 1m kline, bookTicker and 20-level depth at 500ms; GZIP/Ping-Pong handling; separate subscription acknowledgements from actual data updates; per-channel message counts, timestamps, intervals, and unique top-of-book/depth states. 90-second read-only test, no credentials/orders/deploy/persistence. Workflow #51835907779 was pending at checkpoint.
+- Current PR #342 head after probe changes: `59c92c6be94027be9aafa8a196aeaecccddc0ffd`. Collector/API/browser CI is not yet fully reconciled on this head; no production publish/deploy.
