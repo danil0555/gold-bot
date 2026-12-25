@@ -1504,3 +1504,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Observed fields: trade t is string ID (preserve exact), T event timestamp, s symbol, p/q price/quantity, m maker flag; kline T is candle open timestamp and stream has no explicit close flag; bookTicker has E/T and update ID u; limited depth has top-level ts and sorted asks/bids.
 - Exact-head CI after fixtures is running/queued (Collector #51837141392 in progress at checkpoint). Do not call all live frames schema-valid beyond the tested sample.
 - Extended M1 #51836199617 remains in progress.
+
+
+## 2026-12-25 — Final parser detail / CI checkpoint
+- BookTicker parser retains update ID u as a string and keeps E and T timestamp fields separate. Actual GOLD payload fixture asserts these fields; local tests pass.
+- Code head cf8cf12891ee0ee45ebd357a51551dc0150c267f: API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped; Collector #51837290499 and browser #51837290397 still running at checkpoint.
+- Extended 360d M1 acquisition #51836199617 still in progress, artifact absent. Do not infer history depth yet.
+- Continue with: verify latest CI; inspect 360d artifact; then test reconnect/backfill and stream health before any persistence/deployment proposal.
