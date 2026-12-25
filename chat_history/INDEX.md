@@ -4,7 +4,7 @@
 - [2026-12-25 — D1 migrations applied; Worker secret upload blocked](2026-12-24-d1-token-separation.md): manual deployment run #51667726466 successfully applied migrations 0003 and 0004; Worker deployment failed at GOLD_TELEGRAM_BOT_TOKEN secret-bulk upload with Cloudflare `No access to the specified resource`; /health skipped, Cron not confirmed active. Diagnose existing Worker token; no new D1 token needed.
 - [2026-12-24 — read-only D1 token diagnostic](2026-12-24-d1-token-separation.md): audit workflow now uses dedicated `CLOUDFLARE_D1_API_TOKEN` for identity, migration list and schema SELECT only; run [#51665837898](https://github.com/danil0555/gold-bot/actions/runs/51665837898) queued at checkpoint. No D1 writes or Worker/Cron deployment.
 
-- [2026-12-25 — GOLD D1 audit #21 and read-only export workflow](2026-12-25-replay-readiness-audit.md): audit #21 succeeded; D1 inventory and Collector errors recorded; added a paginated SELECT-only export workflow, corrected its SELECT guard, and awaiting artifact run #2. No D1 writes, Worker deploy, Pages publish, Paper Engine or real orders.
+- [2026-12-25 — GOLD D1 audit #21 and read-only export workflow](2026-12-25-replay-readiness-audit.md): audit #21 succeeded; added a paginated SELECT-only export workflow; run #2 retrieved all rows but failed JSON validation due newline encoding; fixed and run #3 is in progress. No D1 writes, Worker deploy, Pages publish, Paper Engine or real orders.
 
 # Trading Bot chat history
 
