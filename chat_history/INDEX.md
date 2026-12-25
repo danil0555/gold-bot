@@ -413,3 +413,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - 2026-12-25 remote D1 parent-key compatibility audit #51765025900 passed: live DDL parent PKs match 0005 references; existing `pragma_foreign_key_check` is empty; migration 0005 remains pending. Detailed evidence in `2026-12-25-replay-readiness-audit.md`. A separate post-deploy failure-attribution query is being added. No remote writes/deploys.
+
+
+- 2026-12-25 post-deployment error attribution audit #51765210017 passed: 708 runs since deployment, 693 success / 15 errors; all 15 errors are BingX `100410` rate limits, with zero recurrence of the old `contract_specs_seen` schema failure. D1 reads remained at rows_written=0. See `2026-12-25-replay-readiness-audit.md`.
