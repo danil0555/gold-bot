@@ -95,3 +95,9 @@ Before selecting WebSocket/stream infrastructure, verify the current BingX publi
 5. Replay and stress-test with realistic quote delay, slippage, spread widening and Telegram delivery delay.
 6. Only after evidence and separate approval consider D1/Worker/Pages rollout.
 
+
+## 2026-12-26 isolated implementation checkpoint
+
+Added `manual-entry-freshness.mjs` and `test-manual-entry-freshness.mjs` on the research branch. The pure gate checks forecast validity/expiry, quote receipt age (2-second default target), exchange/local timestamp ordering and skew, spread ceiling, correct executable side (LONG Ask / SHORT Bid), entry-zone containment and TP/SL geometry. It returns `ENTRY_CHECK_PASSED` only for those checks and explicitly labels the scope as quote/geometry only.
+
+The function is intentionally not wired into the Worker, Telegram outbox, or Mini App. It does not account for fees, slippage, funding, actual fills, nor end-to-end notification transit. Exact-head GitHub Actions lookup for test commit `f789692a2789e982b586e2545398d9e954df443b` returned no workflow runs; tests are therefore not claimed green. No deployment or production change.
