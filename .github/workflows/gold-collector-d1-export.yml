@@ -54,7 +54,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gold-d1-readonly-export
-          path: |\n            artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json\n            artifacts/gold-d1-readonly-export/gold-market-regime-readiness.json
+          path: |
+            artifacts/gold-d1-readonly-export/gold-d1-readonly-export.json
+            artifacts/gold-d1-readonly-export/gold-market-regime-readiness.json
           if-no-files-found: error
           retention-days: 7
 
