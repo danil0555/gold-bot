@@ -229,7 +229,8 @@ async function loadServerForecasts(append=false){
       const scoreLabel=Number.isFinite(score)?" · уклон "+(score>0?"+":"")+score.toFixed(2):"";
       title.textContent=side+" · "+fmt(Number(payload.referencePrice));
       detail.textContent=new Date(Number(f.created_at)).toLocaleString("ru-RU")+" · "+String(f.model_version||"")+" · до "+new Date(Number(f.expires_at)).toLocaleTimeString("ru-RU")+scoreLabel;
-      result.textContent=f.status==="SIGNAL"?"СИГНАЛ · фильтры пройдены":"НАБЛЮДЕНИЕ · "+describeServerForecastReason(f.status_reason);
+      const outcomeLabels={PENDING:"ОЖИДАНИЕ ИСХОДА",TP_HIT:"TP · ЦЕЛЬ ДОСТИГНУТА",SL_HIT:"SL · СТОП ДОСТИГНУТ",NOT_TRIGGERED:"ВХОД НЕ СРАБОТАЛ",EXPIRED:"СРОК ИСТЁК",AMBIGUOUS:"НЕОДНОЗНАЧНО · ИСКЛЮЧЕНО",DATA_GAP:"НЕТ ПОЛНЫХ ДАННЫХ"};
+      result.textContent=(f.status==="SIGNAL"?"СИГНАЛ":"НАБЛЮДЕНИЕ")+" · "+String(outcomeLabels[f.outcome_status]||"ИСХОД НЕ ЗАПИСАН");
       result.className=f.status==="SIGNAL"?"good":"warn";
       left.append(title,detail);right.append(result);row.append(left,right);history.append(row);
     }
