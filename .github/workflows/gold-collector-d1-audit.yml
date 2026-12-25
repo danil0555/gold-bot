@@ -125,6 +125,15 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT error, COUNT(*) AS failures, MAX(completed_at) AS latest_at FROM collection_runs WHERE status = 'error' GROUP BY error ORDER BY failures DESC LIMIT 10"
 
+      - name: Attribute collector failures since current deployment (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT error, COUNT(*) AS failures, MAX(completed_at) AS latest_at FROM collection_runs WHERE status = 'error' AND started_at >= 1798149474000 GROUP BY error ORDER BY failures DESC LIMIT 10"
+
       - name: Inspect recent forecast quality and rejection distribution (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
         with:
@@ -154,3 +163,5 @@ jobs:
 # 2026-12-25: trigger another strictly read-only remote D1 baseline audit; no schema or data writes.
 
 # 2026-12-25: add read-only parent DDL/composite-key and FK integrity inspection for pending 0005.
+
+# 2026-12-25: isolate error causes strictly after current Worker deployment boundary.
