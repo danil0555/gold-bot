@@ -325,3 +325,8 @@ SIGNAL TP share among unambiguous TP/SL barrier classifications is 43/94 = 45.7%
 4. Define separate 15-minute scalping labels and 1h/4h/8h long-horizon labels. Labels require next-available executable-side quotes, explicit fee/slippage scenarios and funding evidence when applicable.
 5. Establish no-trade, incumbent, Logistic Regression and Ridge baselines before XGBoost/LightGBM. Compare only on chronological walk-forward splits.
 6. Keep HMM/ML regime selection, CNN-LSTM, DQN and LLM hypothesis discovery as later challengers; none may alter production thresholds until independent out-of-sample net expectancy is demonstrated.
+
+
+## Offline feature prototype
+
+The first point-in-time feature builder now exists at `miniapp/gold-collector/gold-ml-features.mjs`. It produces 74 numeric features across M1/M5/M15/H1, quote spread and top-of-book imbalance, and cross-timeframe alignment. It requires 50 M1, 50 M5, 50 M15 and 60 H1 contiguous provenance-verified bars, a quote no older than 15 seconds, a 5-minute decision boundary and feature availability no later than actual evaluation time. It returns an ML-contract-validated snapshot only; no model is trained and no signal path is changed. The 139-minute verified dataset is far too short for the 60-H1 warm-up, let alone robust walk-forward training.
