@@ -57,3 +57,35 @@ Safety-gate workflow observations:
 - Worker deployment workflow #51777301606: SKIPPED.
 
 Thus the new workflow structure passed Collector CI while both production-changing gates remained closed. No migration or deployment was executed.
+
+
+## Persistent BingX 100410 cooldown — implementation checkpoint
+
+Implemented on the research branch after reviewing the current collector source. This is not a production deployment.
+
+### Behavior
+
+- Added `gold_endpoint_cooldowns` to the still-pending additive migration `0005_capture_provenance.sql`. It stores endpoint path, blocked-until timestamp, BingX error code, retry-after seconds, bounded message and update time.
+- Collector loads active cooldown state from D1 before making any market-data request. If any endpoint cooldown is active, it skips the entire collection cycle before making outbound BingX requests. This is intentionally conservative: the GOLD forecast requires a complete, coherent set of contract, schedule, quote, M1 and M5 data.
+- On 100410, the scheduled-cycle failure handler atomically batches the `collection_runs` error row and endpoint cooldown upsert. The expiry honors numeric/HTTP-date Retry-After, an absolute millisecond unblock timestamp or an `in Ns` message; when no server timing is usable, it falls back to BingX's documented 300-second endpoint cooldown. The bounded expiry is capped at 24 hours.
+- Cooldown skips do not extend the existing blocked-until time. Forecast generation and Telegram outbox delivery remain in their existing downstream path; their existing data freshness/quality gates remain responsible for rejecting stale inputs.
+- No retry loop, Cron cadence change, request fan-out, or signal threshold change was added.
+
+### Code and tests
+
+- `bba6cf101230c36c6b8715fdec71e4a54e898edb`: persisted endpoint-specific cooldown read/write path and bounded parser.
+- `fe150e080563d1e2063204a44b1296f175505ffb`: added the cooldown table/index to pending migration 0005.
+- `6c740e6ca0b736366cc52e758aca4dc36d611db8`: preflight active cooldown before any outbound request.
+- `7074100ae5186cee402269fe604d1567f3a90bfc`: preserve BingX response code on HTTP non-2xx responses so HTTP 429 + body code 100410 is recognized.
+- `743fc60a8dbf8b1dbc63a396e4fbd62602d6fd7f`, `fd935eaf850e6e4dfbc690eddae0ea8f8e07d5e7`, `f4029cef5df8dfc46f8318132f5e887a004c6e58`: deterministic tests for cooldown parsing, no outbound request while blocked, atomic failure+cooldown persistence, HTTP and JSON error handling.
+- `0e6f102526e7268742f403064a941ac890b4f01c`: SQLite schema/expiry/constraint tests.
+- `1d17d86eccb22e3ae27a53dd0a8d6ce1d55ffcb0`, `76ac095770c44e8aeafe58bed6f98177b3c40b25`, `37dee2773897bc8497dea80a42a2db94f95f0cdc`: require the cooldown table in both migration and Worker deployment schema preflights and validation assertions.
+
+### Validation and safety
+
+At the checkpoint, the GitHub workflow-run lookup did not return a run for the latest code commits. Therefore the new cooldown implementation and tests are **not yet marked CI-passed**. This must be resolved by checking the branch's Actions runs before any rollout.
+
+- Migration 0005 remains pending on remote D1.
+- The separate migration and Worker deployment gates remain approval-gated.
+- No D1 writes, migration apply, Worker/Cron deploy, Pages publication or Telegram test message occurred.
+- Paper Engine and real exchange orders remain disabled.
