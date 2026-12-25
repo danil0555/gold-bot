@@ -178,7 +178,7 @@ async function collect(env, startedAt = Date.now(), runId = crypto.randomUUID())
   ).bind(runId, startedAt, Date.now(), "success", rows.length, 1)];
   statements.push(...rows.map(c => env.GOLD_RESEARCH_DB.prepare(
     "INSERT OR IGNORE INTO gold_candles (symbol, interval, open_time, open, high, low, close, volume, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now));
+  ).bind(c.symbol, c.interval, c.open_time, c.open, c.high, c.low, c.close, c.volume, now)));
   if (contractSpecs) {
     statements.push(env.GOLD_RESEARCH_DB.prepare(
       "INSERT INTO contract_specs (symbol, contract_size, quantity_precision, price_precision, maker_fee_rate, taker_fee_rate, min_quantity, min_notional_usdt, collected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(symbol) DO UPDATE SET contract_size = excluded.contract_size, quantity_precision = excluded.quantity_precision, price_precision = excluded.price_precision, maker_fee_rate = excluded.maker_fee_rate, taker_fee_rate = excluded.taker_fee_rate, min_quantity = excluded.min_quantity, min_notional_usdt = excluded.min_notional_usdt, collected_at = excluded.collected_at"
