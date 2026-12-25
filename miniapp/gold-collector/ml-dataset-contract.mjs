@@ -81,7 +81,7 @@ export function validateGoldOutcomeLabel(snapshot, outcome) {
         sourceTypes.add(source.sourceType);
       }
     }
-    for (const requiredType of ["QUOTE_ENTRY","QUOTE_EXIT","CONTRACT_SPECS","FUNDING_COVERAGE"]) {
+    for (const requiredType of ["QUOTE_ENTRY","QUOTE_EXIT","CONTRACT_SPECS","FEE_SCHEDULE","FUNDING_COVERAGE"]) {
       if (!sourceTypes.has(requiredType)) errors.push(`OUTCOME_SOURCE_TYPE_MISSING:${requiredType}`);
     }
   }
