@@ -115,7 +115,7 @@ A simple descriptive grouping was added to the replay CLI: consecutive same-side
 
 | Direction | Raw candidates | 5m-separated clusters | First-candidate 10 bps hits | Median first-candidate MFE |
 |---|---:|---:|---:|---:|
-| LONG | 71 | 50 | 2/50 (4.0%) | 1.00 bps |
+| LONG | 71 | 50 | 2/50 (4.0%) | 0.89 bps |
 | SHORT | 68 | 45 | 4/45 (8.9%) | 2.59 bps |
 
 This confirms that raw candidate counts overstate independent opportunities. Even after grouping, most clusters do not reach 10 bps in the indicated direction within five minutes. Treat the grouping as a reporting aid only; no alert or entry logic is connected.
