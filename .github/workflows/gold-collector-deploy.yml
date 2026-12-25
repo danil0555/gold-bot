@@ -40,6 +40,7 @@ jobs:
           node --check miniapp/gold-collector/src/telegram-alerts.js
           node miniapp/gold-collector/test.mjs
           node miniapp/gold-collector/test-strategy-challenger.mjs
+          python3 miniapp/gold-collector/test-capture-provenance.py
           node miniapp/gold-collector/test-paper-cycle.mjs
           node miniapp/gold-collector/test-forecast-only-cycle.mjs
           node miniapp/gold-collector/test/telegram-alerts.test.js
