@@ -131,3 +131,4 @@ jobs:
 # 2026-12-25: baseline refreshed to signal-only Worker deployment run #51674175890; all D1 queries remain read-only.
 
 # 2026-12-25: follow-up read-only snapshot after the first post-opt-in five-minute forecast boundary.
+# 2026-12-25: retrigger read-only audit from research branch; workflow_dispatch button may be unavailable off default branch.
