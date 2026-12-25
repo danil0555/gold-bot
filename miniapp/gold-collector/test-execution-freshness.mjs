@@ -158,7 +158,7 @@ const incompletePrecision = await validateForecastForDelivery(
     collected_at: now - 1_000 }),
   forecast, now, incompletePrecisionFetcher.fetcher, 100
 );
-assert.equal(incompletePrecision.reason, "CONTRACT_SPECS_STALE");
+assert.equal(incompletePrecision.reason, "CONTRACT_SPECS_INCOMPLETE");
 
 const shallowFetcher = makeFetcher({ depthQty: 0.00001, depthSecondQty: 0.00001 });
 const shallow = await validateForecastForDelivery(
