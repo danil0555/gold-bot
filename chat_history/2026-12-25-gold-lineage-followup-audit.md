@@ -83,3 +83,9 @@ No later D1 export is available in the observed workflow list, and this preview 
 - The pure snapshot validator rechecks forecast expiry at the final validation timestamp, in addition to quote/depth receipt and exchange-event freshness, matching the required fail-closed behavior.
 - No code, production configuration, D1 data, secrets, Telegram subscriptions or trading settings were changed in this review. No deployment or Pages publication occurred.
 - Latest analyzed D1 export remains #51822232465; static preview does not supply new depth history. Do not infer a larger sample from the preview.
+
+
+## README checkpoint reconciliation
+
+- Updated `miniapp/gold-collector/README.md` to identify latest confirmed Static Preview #51823474530 on head `df5447867bd20e2db66b2b3ce96c4720e9e576b0`: build/artifact upload SUCCESS, publish SKIPPED. Artifact #17862999217, 104,120 bytes, SHA-256 `248ec3ee5454c24734993c32ae46a6711622a71c2fc49cde1d97cdb0c03a8e27`.
+- This is a static build artifact only. It does not update production Pages or provide new D1 observations. The latest analyzed D1 export remains #51822232465.
