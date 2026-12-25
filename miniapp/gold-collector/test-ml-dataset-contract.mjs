@@ -33,7 +33,13 @@ const outcome = {
   netShortBps: -7,
   costsComplete: true,
   executionScenarioId: "conservative-1.5x-slippage",
-  outcomeSchemaVersion: "gold-outcomes-v1"
+  outcomeSchemaVersion: "gold-outcomes-v1",
+  sourceRefs: [
+    { sourceId: "entry-quote", sourceType: "QUOTE_ENTRY", receivedAt: evaluatedAt + 1_000 },
+    { sourceId: "exit-quote", sourceType: "QUOTE_EXIT", receivedAt: evaluatedAt + 901_000 },
+    { sourceId: "contract-snapshot", sourceType: "CONTRACT_SPECS", receivedAt: evaluatedAt - 60_000 },
+    { sourceId: "funding-coverage", sourceType: "FUNDING_COVERAGE", receivedAt: evaluatedAt + 901_000 }
+  ]
 };
 
 assert.equal(validateGoldFeatureSnapshot(snapshot).eligible, true);
