@@ -52,8 +52,9 @@ const closeSocket = reason => {
   stopReason = reason;
   try { ws.close(1000, reason.slice(0, 120)); } catch {}
 };
+let connectTimeout = null, durationTimer = null, captureTimeout = null;
 const done = new Promise((resolve, reject) => {
-  const connectTimeout = setTimeout(() => reject(new Error("GOLD WebSocket connection timeout")), 20_000);
+  connectTimeout = setTimeout(() => reject(new Error("GOLD WebSocket connection timeout")), 20_000);
   ws.onopen = async () => {
     clearTimeout(connectTimeout);
     openedAt = Date.now();
@@ -61,7 +62,7 @@ const done = new Promise((resolve, reject) => {
       ws.send(JSON.stringify({ id: randomUUID(), reqType: "sub", dataType: channel }));
       await sleep(350);
     }
-    setTimeout(() => closeSocket("duration complete"), DURATION_MS);
+    durationTimer = setTimeout(() => closeSocket("duration complete"), DURATION_MS);
   };
   ws.onmessage = event => {
     const receivedAt = Date.now();
@@ -111,12 +112,27 @@ const done = new Promise((resolve, reject) => {
     }
   };
   ws.onerror = event => { socketError = String(event?.message || "websocket_error"); };
-  ws.onclose = event => { closed = { code: event.code, reason: event.reason }; resolve(); };
+  ws.onclose = event => {
+    closed = { code: event.code, reason: event.reason };
+    if (stopReason === "DURATION_REACHED") stopReason = event.code === 1000 ? "NORMAL_CLOSE" : "SOCKET_CLOSED_EARLY";
+    clearTimeout(connectTimeout);
+    clearTimeout(durationTimer);
+    resolve();
+  };
 });
-await Promise.race([
-  done,
-  new Promise((_, reject) => setTimeout(() => reject(new Error("GOLD WebSocket capture timeout")), DURATION_MS + 30_000))
-]);
+captureTimeout = setTimeout(() => {
+  try { ws.close(1000, "capture timeout"); } catch {}
+}, DURATION_MS + 30_000);
+try {
+  await Promise.race([done, new Promise((_, reject) => {
+    const guard = setTimeout(() => reject(new Error("GOLD WebSocket capture timeout")), DURATION_MS + 35_000);
+    done.finally(() => clearTimeout(guard));
+  })]);
+} finally {
+  clearTimeout(connectTimeout);
+  clearTimeout(durationTimer);
+  clearTimeout(captureTimeout);
+}
 const flow = analyzeTradeFlowTape(trades);
 const channelSummary = {};
 for (const [channel, s] of Object.entries(stats)) {
