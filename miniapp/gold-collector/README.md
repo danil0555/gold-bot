@@ -8,7 +8,7 @@
 - Режим health endpoint: `scheduled-read-only-forecast`.
 - Cron: один запуск в минуту (`* * * * *`).
 - D1: `gold-scalper-research`, binding `GOLD_RESEARCH_DB`.
-- Применены миграции `0001`–`0005`, включая append-only capture provenance, historical contract specs и endpoint cooldown state.
+- На удалённой D1 применены миграции `0001`–`0005`, включая append-only capture provenance, historical contract specs и endpoint cooldown state. Миграция `0006_forecast_evaluation_lineage.sql` пока существует только в research-ветке и НЕ применена удалённо.
 - Worker сохраняет M1/M5 last-price candles, top-of-book Bid/Ask snapshots, контрактные спецификации, collection-run records и provenance captures; формирует SIGNAL/OBSERVATION forecasts.
 - Telegram alert delivery настроена для квалифицированных SIGNAL forecasts. Статус SENT в outbox сам по себе не доказывает фактическое получение пользователем.
 - GOLD Mini App опубликован отдельно на GitHub Pages; static preview workflow не является публикацией.
@@ -26,6 +26,8 @@
 - `gold_contract_specs_history` — append-only история контрактных спецификаций;
 - `gold_endpoint_cooldowns` — устойчивое состояние BingX 100410 cooldown.
 
+Черновик миграции `0006_forecast_evaluation_lineage.sql` добавляет к `gold_forecasts` фактическое время оценки, ID scheduler run и ссылки на точные capture manifests для исходных M1/M5/quote/contract specs. Код и тесты этой функции находятся только в research-ветке. Для неё создан отдельный migration workflow с ручным подтверждением; Worker deploy preflight теперь блокирует выпуск, пока все шесть новых колонок не появятся и FK integrity не будет чистой.
+
 Связи append-only; старые записи не backfill-ятся фиктивными capture ID. Для уменьшения D1 write volume candle mapping фиксирует последнюю закрытую свечу каждого интервала за цикл, а не повторно все перекрывающиеся свечи.
 
 Исторические спецификации нужно выбирать as-of по времени прогноза/оценки. Единственную строку `contract_specs_latest` нельзя переносить назад на старые даты.
@@ -39,7 +41,7 @@
 - Нет исторического backfill: история накапливается после запуска соответствующей версии Worker.
 - BingX `100410` обрабатывается endpoint-aware persistent cooldown. Пока endpoint находится в cooldown, сбор пропускает весь связный market snapshot; retry loop и повышение частоты запросов не используются.
 - Прогнозы fail closed при разрывах/устаревании свечей, устаревшем Bid/Ask или непригодных contract specs.
-- `gold_forecasts.created_at` хранит логическую пятиминутную границу свечи, а не обязательно фактическое время вычисления. Forecast cycle запускается после collection cycle. Для исторического replay нельзя приравнивать slot boundary к evaluation time; требуется явное время оценки или однозначная связь с collection run/capture.
+- `gold_forecasts.created_at` хранит логическую пятиминутную границу свечи. В исследовательском коде новая колонка `evaluated_at` фиксируется непосредственно перед записью прогноза; `evaluation_run_id` связывает его с текущим scheduler run. Ссылки capture могут быть NULL для старых/непромапленных строк и никогда не синтезируются.
 
 ## Replay readiness
 
@@ -62,7 +64,7 @@ Paper Engine остаётся выключенным. Optional paper-ledger sche
 ## Deployment gates
 
 - D1 migration workflow и Worker deployment workflow раздельные и имеют отдельные ручные approval gates.
-- Worker deployment не применяет миграции; сначала проверяет наличие требуемой схемы и FK integrity.
+- Worker deployment не применяет миграции; сначала проверяет наличие provenance schema, forecast-lineage columns и FK integrity. Пока миграция 0006 не применена отдельно, новый Worker-код намеренно не может пройти preflight.
 - Pages publication имеет отдельный approval gate.
 - Не менять FadeHost/main, secrets, production bot, Cron cadence, Paper Engine или реальные торговые настройки без отдельного явного разрешения.
 - Read-only audit/export не меняют D1. Не запускать миграции повторно без проверки migration state.
