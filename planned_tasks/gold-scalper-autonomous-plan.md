@@ -1088,3 +1088,12 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Ticker quoteVolume/(volume×lastPrice) ≈0.9989. Depth quantities are base-asset quantities; contract size converts contract order units into base-asset quantity. Added `calculateManualOrderSizing()` so notional→contract quantity→depth quantity conversion is explicit and tested; never multiply depth levels by contract size.
 - Added combined `validateManualEntrySnapshot()` requiring quote + matching fresh depth; net-edge gate now rejects quote-only input. Collector CI #51807363270 SUCCESS; Mini App validation #51807363365 still running at checkpoint.
 - Next: finish Mini App validation; implement Worker send-time quote/depth/market-status gate and user-side Mini App revalidation UI, with signal expiry and explicit NO_ENTRY states. Keep production deploy/migration/publication approval-gated.
+
+
+## 2026-12-25 — Telegram send-time quote/depth gate
+
+- Implemented and wired `validateForecastForDelivery()` into the existing scheduled outbox path. It requires a live regular GOLD session, current exchange clock, fresh bookTicker and depth, matching best prices, <=2s event/receipt freshness, <=1.5s snapshot skew, acceptable spread and executable Ask/Bid inside the forecast band.
+- Outbox now suppresses permanently invalid/stale signals, retries transient BingX failures with full revalidation, and fails closed if validator wiring is missing. Alert includes the last checked Bid/Ask/spread/age but explicitly warns that Telegram transit can stale it.
+- Exact-head Collector Validation #51808840888 SUCCESS (`055c5be0d6bafaea365a5086eb93f8f06462868f`); static preview #51808840894 SUCCESS; Mini App validation #51808840938 still running. Worker deploy and production Pages publication skipped by approval gates; no D1 migration.
+- Remaining: user-side Mini App `ПРОВЕРИТЬ ВХОД` UI and API, notional/contract sizing, depth VWAP and fee/funding net edge, end-to-end iPhone/Telegram latency replay, and Telegram subscription re-audit. Last known D1 audit had zero enabled GOLD subscriptions; no subscription was enabled.
+- ETA estimate: 3–5 working days for the first integrated testable manual-entry flow; roughly 7–12 working days for a stable, replay-tested release, assuming no new API/UI blockers. Production rollout still requires separate explicit approval.
