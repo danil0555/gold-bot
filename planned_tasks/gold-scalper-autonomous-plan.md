@@ -1221,3 +1221,6 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Read-only review on 2026-12-25: latest static preview #51823321923 passed build/artifact checks; publication skipped. Entry-check integration intentionally remains fail-closed as `NO_ENTRY` until exit slippage and funding costs are adequately covered/calibrated. Next evidence gate remains a materially later read-only D1 export with substantially more depth snapshots and verified provenance; do not increase BingX polling or infer readiness from static previews.
 
 - Documentation checkpoint refreshed: README now records Static Preview #51823474530 artifact #17862999217 (build success; Pages publish skipped). Do not treat this as new market data. Latest analyzed D1 export remains #51822232465; next research gate is a later read-only export after sufficient natural collector runtime.
+
+
+- Mobile validation checkpoint: Mini App Validation #51823603155 completed SUCCESS on rerun attempt 2 (Chromium passed initially; the isolated-fixture mobile WebKit step passed on retry after a transient access-control failure). No source fix or production publication was required. Keep real-device Telegram WebView validation distinct from this CI result. Latest analyzed D1 export remains #51822232465; continue natural collection and wait for a materially larger read-only sample.
