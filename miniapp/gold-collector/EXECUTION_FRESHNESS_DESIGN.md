@@ -101,3 +101,5 @@ Before selecting WebSocket/stream infrastructure, verify the current BingX publi
 Added `manual-entry-freshness.mjs` and `test-manual-entry-freshness.mjs` on the research branch. The pure gate checks forecast validity/expiry, quote receipt age (2-second default target), exchange/local timestamp ordering and skew, spread ceiling, correct executable side (LONG Ask / SHORT Bid), entry-zone containment and TP/SL geometry. It returns `ENTRY_CHECK_PASSED` only for those checks and explicitly labels the scope as quote/geometry only.
 
 The function is intentionally not wired into the Worker, Telegram outbox, or Mini App. It does not account for fees, slippage, funding, actual fills, nor end-to-end notification transit. Exact-head GitHub Actions lookup for test commit `f789692a2789e982b586e2545398d9e954df443b` returned no workflow runs; tests are therefore not claimed green. No deployment or production change.
+
+Collector Validation workflow now syntax-checks the new module and executes `test-manual-entry-freshness.mjs` (workflow edit commit `966c9f2fb9eeb55da8ea86e7c22304caab4ae81b`). Exact-head workflow lookup returned no runs for that commit; CI remains unverified.
