@@ -84,3 +84,31 @@ try {
   assert.equal(logged[0].values[3], "error");
   assert.equal(logged[0].values[6], "synthetic_collection_failure");
 }
+
+
+// 100410 diagnostics preserve endpoint, bounded server message and Retry-After.
+{
+  const originalFetch = globalThis.fetch;
+  const logged = [];
+  globalThis.fetch = async url => new Response(JSON.stringify({
+    code: 100410, msg: "Rate limit exceeded. Please retry after 1798163448000 (in 300s).", data: {}
+  }), { status: 200, headers: { "Content-Type": "application/json", "Retry-After": "300" } });
+  const diagnosticDb = {
+    prepare(sql) {
+      return { sql, values: [], bind(...values) { this.values = values; return this; },
+        async run() { logged.push({ sql: this.sql, values: this.values }); return {}; } };
+    }
+  };
+  try {
+    await runScheduledCycle({ GOLD_RESEARCH_DB: diagnosticDb }, 123457);
+    assert.equal(logged.length, 1);
+    const error = logged[0].values[6];
+    assert.match(error, /bingx_code_100410/);
+    assert.match(error, /endpoint=\\/openApi\\/swap\\/v2\\/quote\\/contracts/);
+    assert.match(error, /retry_after=300/);
+    assert.match(error, /in 300s/);
+    assert.ok(error.length <= 200, "persisted error diagnostics remain bounded");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
