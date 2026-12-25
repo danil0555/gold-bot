@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+// Replay the immutable extended M1 artifact without bridging missing intervals.
+// Research only: LAST_PRICE OHLC opportunity coverage, never executable PnL.
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
+import { detectMovementCandidates } from "./movement-event-detector.mjs";
+
+const MINUTE = 60_000;
+const HORIZON = 5;
+const MERGE = 5;
+const THRESHOLD_BPS = 10;
+
+function normalizeArtifact(artifact) {
+  const source = Array.isArray(artifact?.candles) ? artifact.candles : artifact?.intervals?.["1m"]?.candles;
+  if (!Array.isArray(source) || source.length < 30) throw new TypeError("extended_history_missing_or_too_short");
+  const rows = source.map((row, i) => {
+    const candle = {
+      open_time: Number(row?.openTime ?? row?.open_time),
+      open: Number(row?.open), high: Number(row?.high), low: Number(row?.low),
+      close: Number(row?.close), volume: Number(row?.volume)
+    };
+    if (!Object.values(candle).every(Number.isFinite) || !Number.isSafeInteger(candle.open_time) ||
+      candle.open_time <= 0 || candle.open_time % MINUTE !== 0 ||
+      [candle.open, candle.high, candle.low, candle.close].some(x => x <= 0) ||
+      candle.volume < 0 || candle.high < Math.max(candle.open, candle.close, candle.low) ||
+      candle.low > Math.min(candle.open, candle.close, candle.high)) {
+      throw new TypeError("extended_history_invalid_candle_at_" + i);
+    }
+    if (i && candle.open_time <= Number(source[i - 1].openTime ?? source[i - 1].open_time)) {
+      throw new TypeError("extended_history_duplicate_or_unsorted_at_" + i);
+    }
+    return candle;
+  });
+  return rows;
+}
+
+function splitSegments(rows) {
+  const segments = [];
+  let start = 0;
+  for (let i = 1; i <= rows.length; i++) {
+    if (i === rows.length || rows[i].open_time - rows[i - 1].open_time !== MINUTE) {
+      segments.push(rows.slice(start, i));
+      start = i;
+    }
+  }
+  return segments;
+}
+
+function lowerBound(events, timestamp) {
+  let lo = 0, hi = events.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (events[mid].detectedAt < timestamp) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function emptyEpisodeSummary() {
+  return {
+    episodes: 0, detectedBeforeCrossing: 0, atCrossingAmbiguous: 0,
+    detectedLate: 0, missed: 0, earlyRecall: null, anyDetectionRate: null,
+    candidateFamiliesOnEarly: {}, candidateFamiliesAtCrossing: {}, candidateFamiliesLate: {}
+  };
+}
+
+function summarizeEpisodes(candles, events, side) {
+  const summary = emptyEpisodeSummary();
+  for (let i = 0; i <= candles.length - HORIZON - 1; i++) {
+    if (i < (summary.nextAllowed ?? 0)) continue;
+    const base = candles[i].close;
+    let extreme = base, crossingIndex = -1;
+    for (let j = i + 1; j <= i + HORIZON; j++) {
+      extreme = side === "LONG" ? Math.max(extreme, candles[j].high) : Math.min(extreme, candles[j].low);
+      const moveBps = (extreme / base - 1) * 10_000 * (side === "LONG" ? 1 : -1);
+      if (moveBps >= THRESHOLD_BPS) { crossingIndex = j; break; }
+    }
+    if (crossingIndex < 0) continue;
+    summary.episodes++;
+    const crossingAt = candles[crossingIndex].open_time + MINUTE;
+    const from = candles[i].open_time + MINUTE;
+    const through = candles[i + HORIZON].open_time + MINUTE;
+    let early = false, at = false, late = false;
+    const familyEarly = new Set(), familyAt = new Set(), familyLate = new Set();
+    for (let k = lowerBound(events, from); k < events.length && events[k].detectedAt <= through; k++) {
+      const event = events[k];
+      if (event.detectedAt < crossingAt) { early = true; familyEarly.add(event.family); }
+      else if (event.detectedAt === crossingAt) { at = true; familyAt.add(event.family); }
+      else { late = true; familyLate.add(event.family); }
+    }
+    const addFamilies = (target, values) => { for (const family of values) target[family] = (target[family] ?? 0) + 1; };
+    if (early) {
+      summary.detectedBeforeCrossing++;
+      addFamilies(summary.candidateFamiliesOnEarly, familyEarly);
+    } else if (at) {
+      summary.atCrossingAmbiguous++;
+      addFamilies(summary.candidateFamiliesAtCrossing, familyAt);
+    } else if (late) {
+      summary.detectedLate++;
+      addFamilies(summary.candidateFamiliesLate, familyLate);
+    } else summary.missed++;
+    summary.nextAllowed = crossingIndex + MERGE;
+  }
+  delete summary.nextAllowed;
+  summary.earlyRecall = summary.episodes ? summary.detectedBeforeCrossing / summary.episodes : null;
+  summary.anyDetectionRate = summary.episodes
+    ? (summary.detectedBeforeCrossing + summary.atCrossingAmbiguous + summary.detectedLate) / summary.episodes : null;
+  return summary;
+}
+
+function quantile(values, q) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor((sorted.length - 1) * q)];
+}
+
+function excursionSummary(values) {
+  return {
+    candidates: values.length,
+    reached5Bps: values.filter(x => x >= 5).length,
+    reached10Bps: values.filter(x => x >= 10).length,
+    reached20Bps: values.filter(x => x >= 20).length,
+    medianMfeBps: quantile(values, 0.5),
+    p75MfeBps: quantile(values, 0.75)
+  };
+}
+
+function analyzeCompression(segments, eventGroups) {
+  const result = {};
+  for (const side of ["LONG", "SHORT"]) {
+    const raw = [];
+    const clusters = [];
+    for (let s = 0; s < segments.length; s++) {
+      const candles = segments[s];
+      const indexByTime = new Map(candles.map((c, i) => [c.open_time, i]));
+      const events = eventGroups[s].filter(e => e.family === "PRE_BREAKOUT_COMPRESSION" && e.side === side)
+        .sort((a, b) => a.detectedAt - b.detectedAt);
+      for (const event of events) {
+        const index = indexByTime.get(event.barOpenTime);
+        if (index == null || index + HORIZON >= candles.length) continue;
+        const future = candles.slice(index + 1, index + HORIZON + 1);
+        const mfe = side === "LONG"
+          ? (Math.max(...future.map(c => c.high)) / event.priceClose - 1) * 10_000
+          : (1 - Math.min(...future.map(c => c.low)) / event.priceClose) * 10_000;
+        raw.push({ event, mfe });
+      }
+      for (const item of raw.filter(x => segments[s].some(c => c.open_time === x.event.barOpenTime))) {
+        const last = clusters.at(-1);
+        if (!last || item.event.detectedAt - last.at(-1).event.detectedAt > HORIZON * MINUTE) clusters.push([item]);
+        else last.push(item);
+      }
+    }
+    const first = clusters.map(group => group[0].mfe);
+    result[side] = {
+      rawCandidates: raw.length,
+      rawForwardExcursion: excursionSummary(raw.map(x => x.mfe)),
+      fiveMinuteClusters: clusters.length,
+      clusterFirstForwardExcursion: excursionSummary(first)
+    };
+  }
+  return result;
+}
+
+export function replayExtendedHistory(artifact) {
+  const rows = normalizeArtifact(artifact);
+  const segments = splitSegments(rows);
+  const usable = segments.filter(segment => segment.length >= 30);
+  const allEvents = [];
+  const eventGroups = [];
+  const episodeTotals = { LONG: emptyEpisodeSummary(), SHORT: emptyEpisodeSummary() };
+  const familyCounts = {};
+  const sideCounts = { LONG: 0, SHORT: 0 };
+  let uniqueTimeSide = 0;
+  let observedBars = 0;
+  const segmentStats = [];
+  for (const candles of usable) {
+    observedBars += candles.length;
+    const events = detectMovementCandidates(candles);
+    eventGroups.push(events);
+    allEvents.push(...events);
+    const unique = new Set(events.map(e => e.detectedAt + ":" + e.side));
+    uniqueTimeSide += unique.size;
+    for (const event of events) {
+      familyCounts[event.family] = (familyCounts[event.family] ?? 0) + 1;
+      sideCounts[event.side]++;
+    }
+    for (const side of ["LONG", "SHORT"]) {
+      const current = summarizeEpisodes(candles, events.filter(e => e.side === side), side);
+      const total = episodeTotals[side];
+      for (const key of ["episodes", "detectedBeforeCrossing", "atCrossingAmbiguous", "detectedLate", "missed"]) total[key] += current[key];
+      for (const key of ["candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate"]) {
+        for (const [family, count] of Object.entries(current[key])) total[key][family] = (total[key][family] ?? 0) + count;
+      }
+    }
+    segmentStats.push({ candles: candles.length, oldestOpenTime: candles[0].open_time, newestOpenTime: candles.at(-1).open_time });
+  }
+  for (const side of ["LONG", "SHORT"]) {
+    const x = episodeTotals[side];
+    x.earlyRecall = x.episodes ? x.detectedBeforeCrossing / x.episodes : null;
+    x.anyDetectionRate = x.episodes ? (x.detectedBeforeCrossing + x.atCrossingAmbiguous + x.detectedLate) / x.episodes : null;
+  }
+  const compression = analyzeCompression(usable, eventGroups);
+  const expectedIntervals = Math.floor((rows.at(-1).open_time - rows[0].open_time) / MINUTE) + 1;
+  const missingIntervals = expectedIntervals - rows.length;
+  const observedHours = observedBars / 60;
+  const uniqueRate = observedHours ? uniqueTimeSide / observedHours : null;
+  return {
+    schemaVersion: 1,
+    method: "SEGMENTED_M1_LAST_PRICE_OHLC_MOVEMENT_COVERAGE_NOT_EXECUTABLE_PNL",
+    source: {
+      symbol: artifact.symbol ?? "UNKNOWN",
+      candlePriceType: artifact.candlePriceType ?? "UNKNOWN",
+      generatedAt: artifact.generatedAt ?? null,
+      candles: rows.length,
+      oldestOpenTime: rows[0].open_time,
+      newestOpenTime: rows.at(-1).open_time,
+      calendarSpanDays: (rows.at(-1).open_time - rows[0].open_time) / 86_400_000,
+      observedBars: observedBars,
+      observedHours,
+      missingMinuteIntervalsBetweenFirstAndLast: missingIntervals,
+      gapCount: segments.length - 1,
+      sourceReportedGapCount: artifact.gapCount ?? null,
+      emptyPages: artifact.emptyPages ?? null,
+      historyPages: artifact.pages ?? null,
+      invalidRowsReported: artifact.invalidCount ?? null
+    },
+    segmentation: {
+      allSegments: segments.length,
+      usableSegments: usable.length,
+      ignoredSegmentsUnder30Bars: segments.length - usable.length,
+      longestSegmentBars: Math.max(...usable.map(x => x.length)),
+      segmentStats
+    },
+    detector: {
+      version: allEvents[0]?.detectorVersion ?? "gold-m1-movement-events-v2",
+      rawEvents: allEvents.length,
+      uniqueTimestampSideEvents: uniqueTimeSide,
+      uniqueTimestampSideEventsPerObservedHour: uniqueRate,
+      eventsByFamily: familyCounts,
+      eventsBySide: sideCounts
+    },
+    coverage: {
+      thresholdBps: THRESHOLD_BPS,
+      horizonMinutes: HORIZON,
+      mergeMinutes: MERGE,
+      long: episodeTotals.LONG,
+      short: episodeTotals.SHORT
+    },
+    preBreakoutCompression: compression,
+    limitations: [
+      "LAST_PRICE OHLC only; not historical Bid/Ask, depth, fills, fees, slippage or executable PnL.",
+      "M1 OHLC cannot determine intrabar ordering; same-close detections are ambiguous.",
+      "Forward MFE uses future candle highs/lows and is an excursion diagnostic, not an achievable fill.",
+      "Episodes are merged by the fixed five-minute diagnostic rule; counts are not trade counts.",
+      "No feature or detector threshold was tuned on this history; this is a retrospective coverage audit, not an untouched prospective holdout."
+    ]
+  };
+}
+
+async function main() {
+  const inputPath = process.argv[2];
+  if (!inputPath) throw new Error("usage: node replay-extended-m1-opportunity.mjs /path/to/history.json");
+  const artifact = JSON.parse(fs.readFileSync(inputPath, "utf8"));
+  const report = replayExtendedHistory(artifact);
+  const outDir = "artifacts/gold-extended-m1-replay";
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(outDir + "/summary.json", JSON.stringify(report, null, 2) + "\n");
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
