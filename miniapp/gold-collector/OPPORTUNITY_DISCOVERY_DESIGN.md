@@ -28,7 +28,7 @@ Evaluate every newly closed M1 candle, not only five-minute boundaries. Preserve
 1. `IMPULSE_EXPANSION`: range expansion versus a past-only rolling baseline, directional body and close near the candle extreme.
 2. `RANGE_BREAKOUT`: close outside a prior rolling range with a directional candle body.
 3. `FAILED_BREAKOUT_REVERSAL`: price pierces a prior range boundary but closes back inside with a dominant rejection wick.
-4. Future extension: pre-breakout compression/acceleration and live WS microstructure events, only after the exact GOLD stream is verified.
+4. PRE_BREAKOUT_COMPRESSION: a five-bar true-range contraction near a prior 15-bar channel edge, with directional close-to-close drift toward that edge. This is an early WATCH candidate, not a breakout prediction. Live WS microstructure events remain future work until the exact GOLD stream is verified.
 
 The discovery stage must log candidates even when they are not yet tradable. It must record event family, direction, detection time, baseline values, source candle IDs, volume evidence availability, and rejection/uncertainty reasons. It must not call these entries or send them as buy/sell instructions.
 
@@ -40,7 +40,7 @@ A candidate can become an actionable manual alert only after a separate current 
 
 ## Research-only detector prototype
 
-Added `research/movement-event-detector.mjs` and `test-movement-event-detector.mjs`.
+Added `research/movement-event-detector.mjs` and `test-movement-event-detector.mjs`. Version v2 adds PRE_BREAKOUT_COMPRESSION with frozen initial defaults: recent/typical true-range ratio <=0.65 and boundary distance <=20% of the prior channel width, plus directional drift. The family emits candidates before a confirmed close breakout; it does not claim that a breakout will occur.
 
 - Operates only on continuous, validated, closed M1 input supplied by the caller.
 - Uses only earlier candles for rolling range/volume baselines; future rows cannot alter a prior event.
@@ -74,3 +74,13 @@ The existing GOLD Worker capture is approximately one REST snapshot per minute a
 - Do not enable Paper Engine, real orders, private exchange endpoints or account API keys.
 - No D1 migration/write, Worker/Cron deployment, Pages publish, Telegram subscription change or test message.
 - No profitability claim from unit tests or candidate counts.
+
+
+## Pre-breakout compression prototype (2026-12-25)
+
+- Added a fourth research family: PRE_BREAKOUT_COMPRESSION.
+- It looks for a compressed five-bar true-range median relative to the prior baseline, price near the prior 15-bar high/low, and close-to-close drift toward that boundary.
+- The event is timestamped only after the current M1 candle closes. It is therefore earlier than a later breakout only if the market subsequently breaks; it is not an intrabar alert and cannot forecast a guaranteed direction.
+- Initial thresholds are fixed research defaults (compression ratio <=0.65; boundary distance <=20% of channel width). They are not optimized or promoted.
+- Synthetic LONG fixture added. Exact-head CI is required before claiming implementation validation.
+- Evaluate the family on the same untouched historical artifact and the same frozen episode audit. Report early coverage and false-positive/watch frequency separately. Do not compare raw event count as though it were trade quality.
