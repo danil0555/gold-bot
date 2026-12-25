@@ -403,3 +403,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - **2026-12-25 — GOLD replay provenance design:** added proposal-only design for append-only capture lineage and historical contract metadata, including mapping tables for repeated observations, replay fixture v2, fail-closed behavior and migration/deploy validation gates. No schema or Worker changes applied. See [design proposal](../miniapp/gold-collector/REPLAY_PROVENANCE_DESIGN.md). Commit: `df58f46aa0035a93e33852685dbf2b64d981dd4a`.
 
 - 2026-12-25 provenance implementation write-volume hardening: see `2026-12-25-replay-readiness-audit.md`; validation run #51753614949 pending at checkpoint. No remote migration/deploy.
+
+- Scheduled collector failure-path lineage test and validation success (run #51759349615): see `2026-12-25-replay-readiness-audit.md`. Remote D1 migration 0005 and Worker deploy remain unapplied.
