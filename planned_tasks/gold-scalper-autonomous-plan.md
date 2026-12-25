@@ -1157,3 +1157,5 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - Added `miniapp/gold-collector/DEPTH_HISTORY_PROPOSAL.md`: append-only validated top-20 snapshots, exchange/capture timestamps, run lineage, point-in-time replay constraints, storage estimate and test checklist.
 - Design only. Do not create/apply a migration, add collector endpoint traffic, change Cron or deploy without separate explicit approval.
 - Continue using `НЕ ВХОДИТЬ` until exit-side slippage and full net costs are validated.
+
+- Fixed funding timestamp clock-domain edge: tolerate only bounded sub-RTT negative age, reject materially future timestamps; added regression. Collector Validation #51820219433 passed on code head e3317e2ee7aab91e9b55e4fd432a56ad57741490; Mini App browser validation pending.
