@@ -1,4 +1,4 @@
-import { validateManualEntrySnapshot } from "../manual-entry-freshness.mjs";
+import { validateManualEntrySnapshot, calculateManualOrderSizing, estimateDepthExecution } from "../manual-entry-freshness.mjs";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const CONTRACTS_URL = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts?symbol=" + SYMBOL;
@@ -38,7 +38,7 @@ function resultFailure(reason, retryable = false, details = {}) {
  * It never creates or submits an exchange order. The Mini App must revalidate
  * again after Telegram delivery because transport/display delay is uncontrolled.
  */
-export async function validateForecastForDelivery(db, forecastRow, now = Date.now(), fetcher = fetch) {
+export async function validateForecastForDelivery(db, forecastRow, now = Date.now(), fetcher = fetch, notionalUsdt = null) {
   if (!db || !forecastRow || !Number.isFinite(now)) return resultFailure("INVALID_VALIDATION_INPUT");
   if (forecastRow.status !== "SIGNAL") return resultFailure("FORECAST_NOT_SIGNAL");
   const forecast = {
@@ -57,7 +57,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
   let specs;
   try {
     specs = await db.prepare(
-      "SELECT price_precision, collected_at FROM contract_specs WHERE symbol = ? LIMIT 1"
+      "SELECT contract_size, quantity_precision, price_precision, taker_fee_rate, min_quantity, min_notional_usdt, collected_at FROM contract_specs WHERE symbol = ? LIMIT 1"
     ).bind(SYMBOL).first();
   } catch {
     return resultFailure("CONTRACT_SPECS_UNAVAILABLE", true);
@@ -159,7 +159,7 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       marketStatus: schedule.marketStatus
     });
 
-    return {
+    const result = {
       ok: true,
       state: "PRE_SEND_ENTRY_SNAPSHOT_VALIDATED",
       forecastId: String(forecastRow.forecast_id),
@@ -176,6 +176,35 @@ export async function validateForecastForDelivery(db, forecastRow, now = Date.no
       sessionType: currentSession.type,
       warning: "Telegram transit can make this snapshot stale; user-side Mini App revalidation is mandatory."
     };
+    if (notionalUsdt !== null) {
+      if (!Number.isFinite(notionalUsdt) || notionalUsdt < 2 || notionalUsdt > 5_000) {
+        return resultFailure("INVALID_POSITION_NOTIONAL");
+      }
+      const sizing = calculateManualOrderSizing(
+        notionalUsdt, check.executableEntry, Number(specs.contract_size),
+        Number(specs.quantity_precision), Number(specs.min_quantity), Number(specs.min_notional_usdt)
+      );
+      if (!sizing.ok) return resultFailure(sizing.reason);
+      const depthExecution = estimateDepthExecution(depth, forecast.side,
+        sizing.depthBaseAssetQuantity, validatedAt);
+      if (!depthExecution.ok) return resultFailure(depthExecution.reason);
+      result.position = {
+        requestedNotionalUsdt: sizing.requestedNotionalUsdt,
+        actualNotionalUsdt: sizing.actualNotionalUsdt,
+        contractQuantity: sizing.orderQuantity,
+        depthBaseAssetQuantity: sizing.depthBaseAssetQuantity,
+        estimatedEntryVwap: depthExecution.averagePrice,
+        entrySlippagePerUnit: depthExecution.slippagePerUnit,
+        worstVisibleEntryPrice: depthExecution.worstFillPrice,
+        publicTakerFeeRate: Number.isFinite(Number(specs.taker_fee_rate)) ? Number(specs.taker_fee_rate) : null,
+        costCoverage: "INCOMPLETE_EXIT_SLIPPAGE_AND_FUNDING",
+        decision: "NO_ENTRY"
+      };
+      result.ok = false;
+      result.state = "NO_ENTRY";
+      result.reason = "NET_COSTS_NOT_FULLY_COVERED";
+    }
+    return result;
   } catch (error) {
     return resultFailure("BINGX_VALIDATION_UNAVAILABLE", error?.retryable === true || error?.code === undefined, {
       upstreamCode: error?.code ?? null
