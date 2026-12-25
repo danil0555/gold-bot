@@ -17,6 +17,8 @@ assert.equal(validateManualEntry({ ...base, side: "SHORT", takeProfit: 96, stopL
   quote, now, { maxSpread: 0.5 }).executableEntry, 100, "SHORT must enter at Bid");
 assert.equal(validateManualEntry(base, { ...quote, receivedAt: now - 2_001 },
   now, { maxSpread: 0.5 }).reason, "QUOTE_STALE");
+assert.equal(validateManualEntry(base, { ...quote, observedAt: now - 2_500 },
+  now, { maxSpread: 0.5 }).reason, "QUOTE_EVENT_STALE");
 assert.equal(validateManualEntry(base, { ...quote, receivedAt: now + 1 },
   now, { maxSpread: 0.5 }).reason, "QUOTE_RECEIPT_FROM_FUTURE");
 assert.equal(validateManualEntry(base, quote, base.expiresAt,
@@ -122,6 +124,7 @@ assert.equal(estimateDepthExecution({
 assert.equal(validateDepthSnapshot(matchedDepth, matchedQuote, depthNow).ok, true);
 assert.equal(validateDepthSnapshot({ ...matchedDepth, bids: [[99.99, 2]] }, matchedQuote, depthNow).reason, "DEPTH_QUOTE_MISMATCH");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_STALE");
+assert.equal(validateDepthSnapshot({ ...matchedDepth, observedAt: depthNow - 2_500 }, matchedQuote, depthNow).reason, "DEPTH_EVENT_STALE");
 assert.equal(validateDepthSnapshot({ ...matchedDepth, receivedAt: depthNow - 2_000, observedAt: depthNow - 2_100 }, { ...matchedQuote, receivedAt: depthNow - 100 }, depthNow).reason, "DEPTH_QUOTE_TIME_SKEW");
 
 
