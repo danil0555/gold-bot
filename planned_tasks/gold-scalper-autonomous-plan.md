@@ -1190,3 +1190,14 @@ PR #337 exact head `0332aec0b7f2135a1e8fa300406b2ef1d9d3c194`: all six checks gr
 - The last D1 export (#51821143989, 2026-12-25T17:22:03.505Z) contained one depth snapshot. No newer export was obtained in this follow-up, so accumulated sample size and capture continuity are explicitly unverified.
 - Next: obtain a fresh read-only D1 export after forward collection; quantify depth snapshot count/time span/freshness/gaps/errors; then run point-in-time walk-forward TP/SL exit-side VWAP/slippage research. No arbitrary slippage multiplier and no model promotion from a tiny sample.
 - All manual entry decisions remain `НЕ ВХОДИТЬ`. REAL_TRADING and Paper Engine remain disabled. No new deploy, migration, Pages publish, Telegram send, secrets change, FadeHost/main edit or PR merge was performed.
+
+
+## 2026-12-25 — fresh D1 depth export reviewed
+
+- Read-only export #51822232465 SUCCESS; artifact #17862857836 analyzed. Ten consecutive minute-spaced top-20 depth snapshots are present, spanning only ~9 minutes. This is proof of ongoing capture, not enough observations for a stable exit-slippage distribution.
+- 2,412 M1 candles are present, but strict provenance verifies only 313; regime readiness is 4 contiguous H1 bars (220 required) and 20 M15 bars (120 required). Regime remains `UNCERTAIN`; trading eligibility false.
+- 3,124 collection runs: 1,995 success / 1,129 errors. 670 historical D1 schema errors end by 2026-12-24 08:29Z; latest 20 runs succeeded. Preserve BingX cooldown behavior; do not increase polling.
+- Static top-20 depth VWAP spot checks on the 10-snapshot sample are descriptive only and must not be used as calibrated slippage, fill probability or entry approval.
+- Next: continue one snapshot per successful minute cycle; accumulate time-diverse depth and provenance; then run chronological point-in-time exit-side VWAP/slippage analysis segmented by notional/spread/volatility. LONG exits consume bids; SHORT exits consume asks.
+- Keep manual entry `НЕ ВХОДИТЬ` until exit-side slippage, full round-trip fees/funding, latency and live revalidation are integrated and validated. No production Pages publish, Paper Engine, real orders, Telegram send, secrets, FadeHost/main edits or PR merge.
+- Detailed evidence: `chat_history/2026-12-25-gold-depth-export-analysis.md`.
