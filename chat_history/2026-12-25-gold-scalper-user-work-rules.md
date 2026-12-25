@@ -47,3 +47,11 @@
 - Нельзя заключать, что пользователь заработал бы или потерял за 180 дней: имеющиеся M1/M5/M15/H1 окна имеют разные покрытия, а исторические Bid/Ask/fills не представлены полноценной временной серией.
 - Нельзя объявлять стратегию прибыльной по gross replay, следующему M1 open, одному режимному сегменту или малой выборке.
 - Нельзя трактовать отсутствие исторического funding/MMR/depth как нулевую стоимость или нулевой риск.
+
+## Дополнительная проверка PR #340
+
+Проверен diff PR #340: изменения ограничены `src/paper-cycle.js`, `test-forecast-only-cycle.mjs` и `test-paper-cycle.mjs`. Прогноз теперь сохраняет `createdAt=now` (фактическое время оценки), `expiresAt=now+horizon`, а исходную границу закрытой свечи отдельно в `payload.decisionBoundaryAt=slot`; стабильный ID остаётся привязан к slot. Тесты проверяют фактическое время, границу решения и expiry. Это корректное исправление временной атрибуции; оно не улучшает само качество прогноза и не доказывает доходность.
+
+Exact-head Actions для `0fa89fb8c6d8499bf7ab4aab8728865bf4fe1925`: Collector Validation run 51737502127 SUCCESS; Mini App read-only API run 51737502044 SUCCESS; Mini App prototype run 51737502122 SUCCESS (встроенный live smoke test deployed market proxy был SKIPPED); static preview run 51737502147 SUCCESS на этапе build, publish job SKIPPED. Таким образом, кодовые проверки PR #340 зелёные; публикации Pages и Worker не было. PR #340 остаётся Draft/open/unmerged.
+
+Combined commit status endpoint не вернул отдельные status entries; вывод о CI основан на прямом списке Actions runs и их job conclusions.
