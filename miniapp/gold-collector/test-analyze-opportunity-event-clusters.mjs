@@ -28,4 +28,14 @@ for(const side of ["LONG","SHORT"]){
  assert.equal(report.bySide[side].clusterCoverageMatchesRaw,true);
  assert.equal(report.bySide[side].episodes,0);
 }
+const rescueRows=Array.from({length:50},(_,i)=>({openTime:base+i*60_000,open:100,high:100.02,low:99.98,close:100,volume:100}));
+for(let i=20;i<25;i++){const close=100-(i-19)*0.012;rescueRows[i]={...rescueRows[i],open:close+0.004,high:close+0.008,low:close-0.008,close};}
+rescueRows[25]={...rescueRows[25],open:99.946,high:99.968,low:99.944,close:99.967};
+rescueRows[26]={...rescueRows[26],open:99.980,high:100.13,low:99.975,close:100.12};
+const rescueReport=analyzeOpportunityEventClusters({symbol:"GOLD",candlePriceType:"LAST_PRICE",candles:rescueRows});
+assert.equal(rescueReport.bySide.LONG.episodes,1);
+assert.ok(rescueReport.bySide.LONG.addonEarly>=1);
+assert.ok(rescueReport.bySide.LONG.combinedEarly>=1);
+assert.ok(rescueReport.bySide.LONG.clusterCoverageMatchesRaw);
+assert.equal(rescueReport.bySide.LONG.remainingTrueMisses,rescueReport.bySide.LONG.baseMissed-rescueReport.bySide.LONG.strictRescues);
 console.log("analyze-opportunity-event-clusters: all tests passed");
