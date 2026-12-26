@@ -26,6 +26,27 @@ function finish(x,hours,allRescues){
  x.remainingTrueMissesPct=x.episodes?Number((100*x.remainingTrueMisses/x.episodes).toFixed(2)):null;
  return x;
 }
+function makeEpisodes(candles,side){
+ const episodes=[];let nextAllowed=0;
+ for(let i=0;i<=candles.length-H-1;i++){
+  if(i<nextAllowed)continue;
+  const anchor=candles[i].close;let extreme=anchor,cross=-1;
+  for(let j=i+1;j<=i+H;j++){extreme=side==="LONG"?Math.max(extreme,candles[j].high):Math.min(extreme,candles[j].low);
+   if((extreme/anchor-1)*10_000*(side==="LONG"?1:-1)>=THRESHOLD){cross=j;break;}}
+  if(cross<0)continue;
+  episodes.push({from:candles[i].open_time+MIN,crossingAt:candles[cross].open_time+MIN,through:candles[i+H].open_time+MIN});
+  nextAllowed=cross+MERGE;
+ }
+ return episodes;
+}
+function countWindow(events,start,episode){
+ while(start.index<events.length&&events[start.index].detectedAt<episode.from)start.index++;
+ let any=false,early=false;
+ for(let i=start.index;i<events.length&&events[i].detectedAt<=episode.through;i++){
+  any=true;if(events[i].detectedAt<episode.crossingAt)early=true;
+ }
+ return {any,early};
+}
 function summarize(chunks,thresholds,hours){
  const result={};for(const name of names)result[name]={overall:blank(),bySide:{LONG:blank(),SHORT:blank()}};
  for(const candles of chunks){
@@ -38,27 +59,17 @@ function summarize(chunks,thresholds,hours){
     const b=base.filter(e=>e.side===side).sort((a,z)=>a.detectedAt-z.detectedAt);
     const a=selected.filter(e=>e.side===side).sort((x,y)=>x.detectedAt-y.detectedAt);
     const bucket=policy.bySide[side];bucket.candidates+=a.length;
-    let nextAllowed=0;
-    for(let i=0;i<=candles.length-H-1;i++){
-     if(i<nextAllowed)continue;
-     const anchor=candles[i].close;let extreme=anchor,cross=-1;
-     for(let j=i+1;j<=i+H;j++){extreme=side==="LONG"?Math.max(extreme,candles[j].high):Math.min(extreme,candles[j].low);
-      if((extreme/anchor-1)*10_000*(side==="LONG"?1:-1)>=THRESHOLD){cross=j;break;}}
-     if(cross<0)continue;
-     const from=candles[i].open_time+MIN,crossingAt=candles[cross].open_time+MIN,through=candles[i+H].open_time+MIN;
-     const inWindow=arr=>arr.filter(e=>e.detectedAt>=from&&e.detectedAt<=through);
-     const baseWindow=inWindow(b),addonWindow=inWindow(a);
-     const baseEarly=baseWindow.some(e=>e.detectedAt<crossingAt);
-     const addonEarly=addonWindow.some(e=>e.detectedAt<crossingAt);
-     const baseAny=baseWindow.length>0;
+    const episodes=makeEpisodes(candles,side),baseCursor={index:0},addonCursor={index:0};
+    for(const episode of episodes){
+     const baseWindow=countWindow(b,baseCursor,episode),addonWindow=countWindow(a,addonCursor,episode);
+     const strictRescue=!baseWindow.any&&addonWindow.early;
      for(const target of [bucket,policy.overall]){
       target.episodes++;
-      if(baseEarly)target.baseEarly++;
-      if(!baseAny)target.baseMissed++;
-      if(!baseAny&&addonEarly)target.strictRescues++;
-      if(baseEarly||addonEarly)target.combinedEarly++;
+      if(baseWindow.early)target.baseEarly++;
+      if(!baseWindow.any)target.baseMissed++;
+      if(strictRescue)target.strictRescues++;
+      if(baseWindow.early||addonWindow.early)target.combinedEarly++;
      }
-     nextAllowed=cross+MERGE;
     }
    }
   }
