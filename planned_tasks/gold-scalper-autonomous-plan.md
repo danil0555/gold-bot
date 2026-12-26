@@ -1816,3 +1816,14 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Exact current-head CI all SUCCESS: replay #51936709228, Mini App #51936709229, API #51936709244, Collector #51936709270, static build #51936709218 (publish skipped). PR #343 remains Draft/open and unmerged. No production/Worker/D1/Pages/Telegram/Paper Engine/Strategy A/secrets/real-order changes.
 - Detailed record: `chat_history/2026-12-26-countertrend-ranker-audit-fix.md`.
 - Next: keep score as ordering metadata only; research a recall-preserving event-level ranking/aggregation approach without dropping low-score candidate families, then validate on a genuinely unseen forward multi-session tape. Do not tune against the inspected 360d archive or promote to entry permission.
+
+
+## 2026-12-26 — Non-suppressing opportunity-event aggregation
+- Added `research/analyze-opportunity-event-clusters.mjs` + regression test. It groups same-side v2 + countertrend v1 events into max-five-minute clusters, but retains every raw event member and measures episode coverage independently from raw events. No detector/entry filter or suppression is introduced.
+- Full-history immutable replay #51938345106 SUCCESS on head `19d236247a9aa972c49d339ec29dea8cc70fd191`; artifact #17908278320, SHA-256 `adae8c9fd1de526fb0cdf8296284107d8d3514fef77b5d72d4a09196009231c9`. True 50 continuous segments preserved; do not use interim month-split artifact.
+- 152,790 raw events / 18.80 per observed hour compress to 77,371 clusters / 9.52 per hour (49.36% fewer rows) while exact raw-vs-cluster coverage equality holds LONG and SHORT. LONG 77,757 -> 39,070 clusters (4.81/h); SHORT 75,033 -> 38,301 (4.71/h). 16,892 LONG and 16,230 SHORT clusters are multi-family.
+- Combined early discovery coverage remains 55.75% LONG / 55.00% SHORT. Strict countertrend rescues 3,416 LONG / 3,607 SHORT; remaining true misses 5,081 / 5,381. Baseline v2 early 5,749 / 5,493. This is aggregation, not improved detector efficacy.
+- Decision: use clusters only as expandable UI grouping, retaining all underlying events, family tags, side separation and timestamps. Do not suppress low-score candidates or families; no trade alerts/entry permission. 9.52 clusters/hour remains substantial; future UI needs compact rows + drill-down.
+- Exact-head CI all SUCCESS: replay #51938345106, Collector #51938345105, API #51938345209, browser #51938345178, static build #51938345084 (publish skipped). No Worker/D1/Pages/Telegram/Paper Engine/Strategy A/secrets/real-order changes.
+- Detailed record: `chat_history/2026-12-26-countertrend-ranker-audit-fix.md`.
+- Next: use non-suppressing clusters for event-feed presentation only after a separately reviewed UI proposal; keep discovery candidates separate from execution eligibility. Prioritize forward multi-session tape to validate timing/freshness and a truly unseen period. No strategy efficacy claim from this inspected LAST_PRICE archive.
