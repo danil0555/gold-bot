@@ -9,7 +9,7 @@ assert.deepEqual(computeAnchorFeatures(changed,40,"LONG"),before,"future bars mu
 const short=computeAnchorFeatures(rows,40,"SHORT");
 assert.equal(short.alignedReturn5Bps,-before.alignedReturn5Bps);
 assert.ok(Number.isFinite(before.currentRangeRatio));
-assert.ok(Number.isFinite(before.directionalWickFraction));
+assert.ok(Number.isFinite(before.directionalWickFraction));\nassert.ok(before.directionalCloseLocation>=0&&before.directionalCloseLocation<=1);\nassert.ok(!Object.hasOwn(report.features.LONG.alignedReturn15Bps,"UNCLASSIFIED"));
 const report=analyzeGoldEarlyPrecursors({symbol:"TEST-GOLD",candlePriceType:"LAST_PRICE",candles:rows});
 assert.equal(report.method,"PAST_ONLY_ANCHOR_FEATURE_COHORTS_FUTURE_ONLY_OUTCOME_LABELS");
 assert.equal(report.source.observedBars,rows.length);
