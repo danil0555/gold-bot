@@ -5,7 +5,7 @@ import {pathToFileURL} from "node:url";
 import {detectCountertrendTransitions} from "./countertrend-transition-detector.mjs";
 import {rankCountertrendCandidate,deduplicateRankedCandidates} from "./countertrend-candidate-ranker.mjs";
 const MIN=60_000,H=5;
-function segments(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].openTime-rows[i-1].openTime!==MIN){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
+function segments(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
 function quantile(a,p){return a.length?a[Math.floor((a.length-1)*p)]:null;}
 function run(artifact){
  const raw=artifact.candles??artifact.intervals?.["1m"]?.candles;
@@ -17,6 +17,7 @@ function run(artifact){
  const candidates=chunks.flatMap(c=>detectCountertrendTransitions(c).map(rankCountertrendCandidate));
  const dedup=deduplicateRankedCandidates(candidates);
  const scores=dedup.map(x=>x.discoveryScore).sort((a,b)=>a-b);
+ if(!dedup.length)throw new Error("ranker_audit_no_candidates_after_dedup");
  const policies=[{name:"ALL_DEDUPED",keep:1},{name:"TOP_75_PERCENT",keep:.75},{name:"TOP_50_PERCENT",keep:.5},{name:"TOP_25_PERCENT",keep:.25}];
  const byPolicy=policies.map(policy=>{
   const threshold=policy.keep===1?-Infinity:quantile(scores,1-policy.keep);
@@ -33,7 +34,7 @@ function run(artifact){
    paths.push({mfe,mae,side:e.side,score:e.discoveryScore});
   }
   const m=paths.map(x=>x.mfe).sort((a,b)=>a-b),a=paths.map(x=>x.mae).sort((x,y)=>x-y);
-  return {name:policy.name,scoreThreshold:threshold===-Infinity?null:Number(threshold.toFixed(2)),candidates:paths.length,
+  return {name:policy.name,scoreThreshold:threshold===-Infinity?null:Number(Number(threshold).toFixed(2)),candidates:paths.length,
    candidatesPerObservedHour:Number((paths.length/hours).toFixed(2)),mfeAtLeast5Bps:paths.filter(x=>x.mfe>=5).length,
    mfeAtLeast10Bps:paths.filter(x=>x.mfe>=10).length,maeAtLeast5Bps:paths.filter(x=>x.mae>=5).length,
    mfe10RatePct:Number((100*paths.filter(x=>x.mfe>=10).length/Math.max(1,paths.length)).toFixed(2)),
