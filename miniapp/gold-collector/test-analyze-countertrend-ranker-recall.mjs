@@ -8,8 +8,11 @@ rows[26]={...rows[26],open:99.98,high:100.13,low:99.975,close:100.12};
 const report=analyzeCountertrendRankerRecall({symbol:"GOLD",candles:rows});
 assert.equal(report.method,"PAST_ONLY_SCORE_COHORT_STRICT_RESCUE_RETENTION");
 assert.ok(report.rawRankedCandidates>=1);
-assert.ok(report.overall.ALL_DEDUPED.candidates>=1);
-assert.equal(report.byPolicy.ALL_DEDUPED.overall.strictRescueRetentionPct,report.allDedupedStrictRescues?100:null);\nassert.deepEqual(Object.keys(report.byPolicy.TOP_25_PERCENT.bySide),["LONG","SHORT"]);\nassert.ok(report.byPolicy.ALL_DEDUPED.bySide.LONG.candidates>=0);\nassert.ok(report.byPolicy.ALL_DEDUPED.bySide.SHORT.candidates>=0);
+assert.ok(report.byPolicy.ALL_DEDUPED.overall.candidates>=1);
+assert.equal(report.byPolicy.ALL_DEDUPED.overall.strictRescueRetentionPct,report.allDedupedStrictRescues?100:null);
+assert.deepEqual(Object.keys(report.byPolicy.TOP_25_PERCENT.bySide),["LONG","SHORT"]);
+assert.ok(report.byPolicy.ALL_DEDUPED.bySide.LONG.candidates>=0);
+assert.ok(report.byPolicy.ALL_DEDUPED.bySide.SHORT.candidates>=0);
 for(const name of ["ALL_DEDUPED","TOP_75_PERCENT","TOP_50_PERCENT","TOP_25_PERCENT"]){
  const x=report.byPolicy[name].overall;
  assert.ok(x.candidatesPerObservedHour>=0);
@@ -17,5 +20,5 @@ for(const name of ["ALL_DEDUPED","TOP_75_PERCENT","TOP_50_PERCENT","TOP_25_PERCE
  assert.ok(x.remainingTrueMisses>=0);
 }
 assert.ok(report.byPolicy.TOP_75_PERCENT.overall.candidates>=report.byPolicy.TOP_50_PERCENT.overall.candidates);
-assert.ok(report.overall.TOP_50_PERCENT.candidates>=report.byPolicy.TOP_25_PERCENT.overall.candidates);
+assert.ok(report.byPolicy.TOP_50_PERCENT.overall.candidates>=report.byPolicy.TOP_25_PERCENT.overall.candidates);
 console.log("analyze-countertrend-ranker-recall: all tests passed");
