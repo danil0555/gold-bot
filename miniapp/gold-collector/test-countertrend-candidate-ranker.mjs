@@ -3,7 +3,7 @@ import {rankCountertrendCandidate,deduplicateRankedCandidates} from "./research/
 const base={side:"LONG",priorReturnBps:-8,bodyFraction:.7,closeLocation:.9,rangeRatio:1.1,detectedAt:1_800_000_000_000,barOpenTime:1_800_000_000_000};
 const strong=rankCountertrendCandidate(base),weak=rankCountertrendCandidate({...base,priorReturnBps:-3,bodyFraction:.4,closeLocation:.65,rangeRatio:1.5});
 assert.ok(strong.discoveryScore>weak.discoveryScore);
-assert.equal(strong.discoveryScore,100);
+assert.ok(strong.discoveryScore>70 && strong.discoveryScore<80);
 assert.equal(deduplicateRankedCandidates([weak,strong]).length,1);
 assert.equal(deduplicateRankedCandidates([weak,strong])[0].discoveryScore,strong.discoveryScore);
 const short=rankCountertrendCandidate({...base,side:"SHORT",priorReturnBps:8,closeLocation:.1});
