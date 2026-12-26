@@ -892,3 +892,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Exact-head PR checks at initial record pending: replay #51945423368, collector #51945423318, API #51945423426, Mini App #51945423321. Capture not started; no forward data yet.
 - PR #344 remains Draft/unmerged. Read-only research only; no Worker/cron, D1, production Pages, Telegram, Paper Engine, real trading or runtime changes.
 - Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
+
+- One-shot path-gated push marker `miniapp/gold-collector/research/forward-capture.trigger` started workflow #51945613953 on commit `d9913bebf53b589621896f110595216c1bfa438f`; 4h capture currently running, not yet validated. No recurring schedule.
