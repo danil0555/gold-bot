@@ -70,3 +70,13 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 - Sampling proposal: ten pre-registered 30-minute UTC windows across at least five calendar days, all retained including quiet windows; final three sessions held out. Minimum event count 30 independent 10 bps/5m episodes overall and 10 per direction; extend only with separate approval if not reached.
 - Protocol preserves trade event IDs/timestamps, local receive times, reconnect/sequence diagnostics, book/depth coverage and timestamp semantics. LONG/SHORT executable-side markouts are evaluated separately; public quote markouts are not guaranteed fills.
 - IMPORTANT: protocol only. No collector, Actions job, schedule, Worker, Cron, D1, Pages, Telegram or persistent resource was started. Ask for explicit approval before starting a forward capture window.
+
+
+## Phase 4 — approved forward capture started (2026-12-27)
+- User explicitly approved the bounded capture. Universe frozen: SOL-USDT, SUI-USDT, ETH-USDT control; public unauthenticated BingX market-data WebSocket only; 30 minutes per window; target 10 valid windows on distinct days, retaining quiet sessions.
+- Added collector `miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs` and tests `test-capture-multiasset-forward-tape.mjs`.
+- Session 01 workflow run #52023269484: https://github.com/danil0555/gold-bot/actions/runs/52023269484. Validation job #160852331031 SUCCESS; capture job #160852502951 was in progress at the time of this update. No metrics/artifact yet; session is not counted until a complete artifact is verified.
+- Commits: collector `4404a75d9dacbca7694e0ddf3531b04797e7f9ff`; tests `99d12b36e773b4d7d6c1733567a8bd6baa971666`; workflow `1d45dfceefd69acde9919c353a1365b6139df816`; capture gate `d8101e1ee4cbf1a8b118dda47d7f14e38f9d2e92`.
+- Added commit-message gating: documentation commits will not start duplicate captures; only explicitly numbered session commits start a new window.
+- Existing daily automation `6b27175ae9a881918c8785d7060e2aba` updated to inspect the latest capture and start the next session sequentially, stopping on failure. New automation creation was blocked by the plan's 3-active-task limit; reused existing Gold Bot daily automation.
+- No production changes, no Worker/D1/Pages/Telegram/FadeHost, no private API and no real orders. PR #346 remains Draft/unmerged.
