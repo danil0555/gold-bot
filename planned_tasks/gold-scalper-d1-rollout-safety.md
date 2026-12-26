@@ -174,3 +174,11 @@ Then continue code review of the history exporter/downloader. Actual remote migr
 - PR #279 is CLOSED/MERGED (merge `ac08b0ed...`). PR #337 remains DRAFT/open from `feature/gold-scalper-m1-backfill` to this branch; it is 424 commits ahead and 27 behind at the inspected comparison and contains a broad, multi-area research bundle. Do not merge it wholesale; review/select individual changes only.
 - Blocker/next: the audit requires a dedicated GitHub secret `CLOUDFLARE_D1_READ_TOKEN` scoped to D1 Read only. No secret was created/changed. Once the user adds it, manually run the new workflow on `feature/gold-scalper-module`; download the 7-day artifact and compare live schema with migrations 0001–0005. Actual market-row export remains a separate approval-gated operation.
 - No remote D1 operation, Worker deployment, Pages publication, engine activation, secret change or exchange order was performed.
+
+
+### Final CI checkpoint — 2026-12-26
+- Exact source/test HEAD `e5ba2fc48027dcada0fa8e726659fa76a5690e7e` Collector Validation [51989671613](https://github.com/danil0555/gold-bot/actions/runs/51989671613): SUCCESS. This executes the new Python schema-audit regression suite as well as existing collector, D1 preflight, paper ledger and deployment safety tests.
+- Exact source/test HEAD preview artifact [51989671590](https://github.com/danil0555/gold-bot/actions/runs/51989671590): SUCCESS (artifact only, no publication).
+- Exact source/test HEAD Mini App Validation [51989671596](https://github.com/danil0555/gold-bot/actions/runs/51989671596): still in progress at final check; Chromium/WebKit installation underway. Do not claim it passed.
+- Exact source/test HEAD Worker deployment [51989671595](https://github.com/danil0555/gold-bot/actions/runs/51989671595): SKIPPED.
+- Documentation commits after tested source/test SHA: plan `9a87b139c91e1c73ace37ad7546ffb2642d9d1e2`, journal `55910ac1e85fc6307394850fb10cb1be6cca09b8`, index/current documentation HEAD `6a56f1608278855fb6bf1ea438eb0d5d668e5702`. No source code changed after exact-head Collector Validation.
