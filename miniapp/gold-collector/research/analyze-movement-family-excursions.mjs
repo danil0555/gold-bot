@@ -102,7 +102,7 @@ export function analyzeMovementFamilyExcursions(artifact) {
         ? (maxHigh / base - 1) * BPS
         : (1 - minLow / base) * BPS;
       const maeBps = event.side === "LONG"
-        ? (1 - minLow / base) * -BPS
+        ? (1 - minLow / base) * BPS
         : (maxHigh / base - 1) * BPS;
       const key = event.family + ":" + event.side;
       if (!groups.has(key)) groups.set(key, []);
