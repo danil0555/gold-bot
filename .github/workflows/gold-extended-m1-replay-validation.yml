@@ -5,7 +5,7 @@ on:
     paths:
       - "miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs"
       - "miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs"
-      - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
+      - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"\n      - "miniapp/gold-collector/research/analyze-gold-early-precursors.mjs"\n      - "miniapp/gold-collector/test-analyze-gold-early-precursors.mjs"
       - "miniapp/gold-collector/research/countertrend-transition-detector.mjs"
       - "miniapp/gold-collector/research/countertrend-candidate-ranker.mjs"
       - "miniapp/gold-collector/research/analyze-countertrend-ranker.mjs"
@@ -57,7 +57,7 @@ jobs:
           node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/source/history.json
-          node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
+          node miniapp/gold-collector/test-analyze-gold-early-precursors.mjs\n          node miniapp/gold-collector/research/analyze-gold-early-precursors.mjs artifacts/source/history.json\n          node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
           node miniapp/gold-collector/test-countertrend-transition-detector.mjs
           node miniapp/gold-collector/test-countertrend-candidate-ranker.mjs
           node miniapp/gold-collector/test-analyze-countertrend-ranker.mjs
@@ -109,7 +109,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload family excursion report
+      - name: Upload GOLD early precursor cohort report\n        uses: actions/upload-artifact@v4\n        with:\n          name: gold-early-precursor-cohorts\n          path: artifacts/gold-early-precursors/summary.json\n          if-no-files-found: error\n          retention-days: 7\n\n      - name: Upload family excursion report
         uses: actions/upload-artifact@v4
         with:
           name: gold-family-candidate-excursions
