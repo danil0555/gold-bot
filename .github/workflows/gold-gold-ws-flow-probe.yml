@@ -1,5 +1,4 @@
 name: GOLD WebSocket trade-flow capture (read-only)
-# Forward capture checkpoint: 2026-12-26; bounded 30m artifact-only sample.
 
 on:
   push:
