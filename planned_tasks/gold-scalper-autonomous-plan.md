@@ -1839,3 +1839,5 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Next: continue collecting pre-registered quiet and active sessions through the existing read-only capture path; no fixed 30m sample can pass the forward gate alone. Research candidate-independent missed-move precursors only on the already-inspected archive for hypotheses, then freeze before a truly unseen multi-session evaluation. Keep clusters as non-suppressing display metadata.
 
 - Final docs-head reconciliation: `321752effb7d8bafdd2c756907ff38d71655a9da`; replay #51939053202, Collector #51939053172, API #51939053196, Mini App browser #51939053188, static preview build #51939053183 all SUCCESS; static publish SKIPPED. PR #343 remains Draft/open/unmerged.
+
+- Final post-session docs head `c8154fe917f0d5292fe76be190a35be32b6e802b`: replay #51939274348, Collector #51939274331, API #51939274363, Mini App browser #51939274292, static preview build #51939274386 all SUCCESS; publish SKIPPED. PR #343 remains Draft/open/unmerged.
