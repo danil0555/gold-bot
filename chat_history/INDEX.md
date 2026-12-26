@@ -866,3 +866,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Countertrend <= -6 bps cohorts show strongest descriptive v1 rescue association: 29.34% LONG and 32.10% SHORT. Prior-channel directional lower quartile has combined early ~63% both sides. No feature gate or incremental detector implemented; no causal/predictive claim.
 - Episode count differs from canonical 36,780 by 210; reconcile episode builder before promoting metrics. Cloudflare preview reported failed build / Not deployed; no Worker deployment occurred.
 - Detailed results and SHA-256: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — Full-universe precursor replay correction
+- Corrected 360d replay #51944293641 SUCCESS on SHA `97065b89d44b937c1b78b82e40dd0cb99d7e4ed2`; source 487,730 observed bars, 50 segments, 36,780 episodes per metadata. Previous 36,570 discrepancy came from initial 25-bar exclusion and was fixed.
+- Strong descriptive cohorts: 5m countertrend <= -6 bps: LONG N=7,869, strict rescue 29.36%, combined early 61.06%; SHORT N=7,517, strict rescue 32.11%, combined early 61.85%. Directional channel lower quartile: LONG N=7,770 combined early 63.15%; SHORT N=7,576 combined early 63.19%.
+- Volume/range/body/wick bins non-monotonic; no filters proposed. New 5m-return × directional-channel joint cross-tab added for interaction analysis; exact-head run pending. Verify side totals directly before quoting; episodeDefinition total is 36,780.
+- Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
