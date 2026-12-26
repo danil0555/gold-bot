@@ -1,6 +1,11 @@
 name: GOLD forward microstructure capture (read-only)
 
 on:
+  push:
+    branches:
+      - research/gold-early-precursor-audit-20261226
+    paths:
+      - miniapp/gold-collector/research/forward-capture.trigger
   workflow_dispatch:
     inputs:
       capture_hours:
@@ -32,7 +37,7 @@ jobs:
           node-version: "22"
       - name: Validate bounded read-only session
         env:
-          CAPTURE_HOURS: ${{ inputs.capture_hours }}
+          CAPTURE_HOURS: ${{ inputs.capture_hours || 4 }}
         run: |
           python - <<'PY'
           import math, os
@@ -46,7 +51,7 @@ jobs:
           node miniapp/gold-collector/test-analyze-trade-flow-tape.mjs
       - name: Capture exact GOLD public trades, best Bid/Ask, depth and closed M1
         env:
-          GOLD_CAPTURE_HOURS: ${{ inputs.capture_hours }}
+          GOLD_CAPTURE_HOURS: ${{ inputs.capture_hours || 4 }}
         run: node miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
       - name: Enforce complete duration and uncapped channels
         env:
