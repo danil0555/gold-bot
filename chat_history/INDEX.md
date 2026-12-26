@@ -869,3 +869,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Existing daily automation `6b27175ae9a881918c8785d7060e2aba` updated to inspect artifacts and sequentially start session-02 through session-10, stopping on failure. New automation could not be created due the account's 3 active task limit.
 - No production/Worker/D1/Pages/Telegram/FadeHost changes; no private API or real orders; PR #346 remains Draft/unmerged.
 - Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
+
+
+## 2026-12-27 — accelerated reuse of existing 90d multi-asset archive
+- Reused existing 90d M1 artifact #17940553812 from run #52020451844; no historical re-download. Verified GitHub ZIP digest and extracted all four 129,600-bar arrays (SUI, DOGE, SOL, ETH), continuous 2,160h each.
+- Added fixed, untuned price-only baselines: 20-bar channel breakout, 1m impulse ±8 bps, 3m momentum ±10 bps. LONG/SHORT independently de-overlapped at 5m; 3 chronological 30d blocks inspected. Detailed counts, MFE/MAE, block stability, limitations and hashes: `2026-12-27-gold-multiasset-archive-reuse-analysis.md`.
+- Descriptive result: SUI had strongest raw 5m movement and price-only excursions, SOL retained stronger frozen-v2 early recall than SUI; all assets/baselines showed very high adverse-excursion rates (~67–77%) and directional 5m close-positive rates mostly ~44–50%. No profitable edge established.
+- Session-01 forward capture run #52023269484 / job #160852502951 still reports in_progress and has no artifact; job logs endpoint returned BlobNotFound. Do not start a duplicate while active; no safe cancel operation exposed by current GitHub connector.
+- Branch remains research-only; PR #346 OPEN / DRAFT / unmerged. No production changes.
