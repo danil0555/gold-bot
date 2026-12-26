@@ -1841,3 +1841,30 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Final docs-head reconciliation: `321752effb7d8bafdd2c756907ff38d71655a9da`; replay #51939053202, Collector #51939053172, API #51939053196, Mini App browser #51939053188, static preview build #51939053183 all SUCCESS; static publish SKIPPED. PR #343 remains Draft/open/unmerged.
 
 - Final post-session docs head `c8154fe917f0d5292fe76be190a35be32b6e802b`: replay #51939274348, Collector #51939274331, API #51939274363, Mini App browser #51939274292, static preview build #51939274386 all SUCCESS; publish SKIPPED. PR #343 remains Draft/open/unmerged.
+
+
+## 2026-12-26 — GOLD early precursor joint cohort audit
+- Full-universe precursor replay #51944293641 SUCCESS on `97065b89d44b937c1b78b82e40dd0cb99d7e4ed2`; total episodes 36,780 (LONG 18,382; SHORT 18,398). Strong descriptive associations: 5m countertrend <= -6 bps strict v1 rescue 29.36% LONG / 32.11% SHORT; directional channel lower quartile combined early coverage 63.15% LONG / 63.19% SHORT.
+- Next experiment adds joint cross-tab of direction-aligned 5m return bucket × directional channel position, preserving all episodes and side-specific outcomes. It is an analysis only, not a feature gate or new detector. Exact-head replay/test pending on `ecced4589a522dfc2a68d4b8fdf7189f0f9db33b` (workflow #51944735579 queued at update).
+- After joint cohort inspection, decide whether any combined feature family has enough breadth and side symmetry to justify a separately versioned research candidate. Validate on new forward tape; do not tune against the inspected 360d archive or suppress existing discovery events.
+- Keep PR #343/#344 Draft; no merge, production deployment, D1 mutation, Telegram, Paper Engine, Worker cron, Strategy A or real trading changes.
+
+
+## 2026-12-26 — joint precursor cohort audit completed; forward validation gate
+- Exact-head full-history replay #51944821956 SUCCESS on `7e25717758446575bea730192938d6332f224a18`; all companion Collector/API/Mini App workflows SUCCESS. Joint artifact #17910672064, SHA-256 `a4387e285dac65e61e77f72262206faf5bd075c1f6b153bf1af08697478f8565`.
+- Canonical episode universe reconciled: 36,780 total (LONG 18,382; SHORT 18,398); joint table independently sums to both side totals.
+- Countertrend <= -6bps × directional channel lower-quarter intersection: LONG N=5,711, strict v1 rescue 27.89%, combined early 64.65%; SHORT N=5,441, strict rescue 31.04%, combined early 64.95%. These strict rescue rates are below the broader countertrend-only cohorts (29.36% / 32.11%); higher combined early coverage is descriptive, not incremental detector proof.
+- Do not implement this intersection as a trigger, filter or rank-based suppression. Keep v2 and v1 frozen; keep all broad discovery events, with LONG/SHORT separate. Ranker remains ordering/annotation only.
+- Next: define and freeze one candidate-independent transition hypothesis from past-only data, then evaluate on genuinely unseen forward sessions using public trades + best Bid/Ask + depth, with closed M1 bars, explicit gap/session coverage and pre-registered metrics. Do not tune against the inspected 360d archive. Require enough active and quiet sessions; LAST_PRICE OHLCV cannot validate executable PnL.
+- Safety: PR #344 stays Draft; no merge, Worker deploy/cron, D1 mutation, production Pages, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real orders.
+ 
+
+## 2026-12-26 — GOLD forward capture preparation
+- Reuse the exact-symbol WebSocket probe rather than the generic multi-symbol collector. Extended it for bounded 0.5–4.5h sessions with larger explicit buffer ceilings and reliable early-close detection.
+- Added manual-only 4h default workflow `.github/workflows/gold-forward-microstructure-capture.yml`; it checks all four public channel acknowledgements, full duration, minimum sample counts and buffer headroom, then stores a 30-day artifact. It is not scheduled or auto-triggered.
+- Do not claim a forward capture has occurred until the workflow is manually run. Obtain multiple separate sessions across UTC days and market regimes before evaluation. Freeze detector and evaluation rules before examining outcomes.
+- Preserve Ask/Bid execution-side convention and separate LONG/SHORT. LAST_PRICE markouts are not executable PnL. No feature gate or candidate suppression.
+- PR #344 remains Draft; no production deployment or trading activation.
+- Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
+
+- Forward capture workflow #51945613953 started from one-shot marker commit `d9913bebf53b589621896f110595216c1bfa438f`, configured 4 hours. Still running at update; do not analyze until duration/channel/capacity checks pass. No recurring schedule.

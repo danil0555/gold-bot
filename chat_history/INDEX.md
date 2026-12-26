@@ -850,3 +850,47 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - [2026-12-26 — Non-suppressing opportunity-event aggregation](2026-12-26-countertrend-ranker-audit-fix.md): 152,790 raw v2+countertrend events become 77,371 expandable same-side clusters (49.36% fewer rows) while exact raw-event coverage is preserved; LONG/SHORT remain separate and no candidates are suppressed.
 
 - [2026-12-26 — Opportunity clustering and forward tape check](2026-12-26-opportunity-clustering-and-flow-capture.md): non-suppressing event clusters reduce displayed rows 49.36% with exact recall preservation; an additional quiet 30m public GOLD tape still does not meet the multi-session evidence gate.
+
+
+## 2026-12-26 — GOLD early precursor cohort audit implementation
+- Added reproducible past-only cohort analyzer and synthetic tests for anchor features, no-lookahead and gap segmentation; integrated into immutable full-history replay workflow.
+- Features: aligned 5m/15m drift, candle body/close location/directional wick, current range ratio, recent-vs-prior range ratio, prior-channel position and relative volume. LONG/SHORT remain separate; frozen v2 and countertrend v1 unchanged.
+- PR #344 Draft targets PR #343's isolated research branch. Latest source head at time of record `a107d1fbc40f1a30e2509f12688e4f8517a5eeaa`; docs/index commit follows. Exact replay #51942504290 was queued; no cohort metrics accepted yet. Earlier run #51942401589 failed only because the synthetic test expected cohorts from a fixture with no qualifying future episode; fixture corrected to include a +10bps directional episode.
+- No production/runtime/Worker/Pages/D1/Telegram/Paper Engine/Strategy A/secrets/FadeHost/main/real-order changes. PR #343 and #344 remain Draft and unmerged.
+- Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — Early precursor cohort replay results
+- Exact head `55ab68ac68f01486b2cd468c94fe768ed1d7f8dc`; extended M1 Replay #51942559296 SUCCESS; Collector/API/Mini App workflows also SUCCESS. Precursor artifact #17910475019, ZIP SHA-256 `70a2a63c36192cffb1a1db29a9a24264433c625e44c6a7ae4a399fa797c2cdab`.
+- Cohort analyzer: 36,570 episodes (18,278 LONG / 18,292 SHORT), 487,730 observed M1 bars, 50 segments. LONG base early/missed 31.45%/45.94%; strict v1 rescue 18.65%; combined early 56.03%. SHORT 30.03%/48.60%; strict rescue 19.70%; combined early 55.28%.
+- Countertrend <= -6 bps cohorts show strongest descriptive v1 rescue association: 29.34% LONG and 32.10% SHORT. Prior-channel directional lower quartile has combined early ~63% both sides. No feature gate or incremental detector implemented; no causal/predictive claim.
+- Episode count differs from canonical 36,780 by 210; reconcile episode builder before promoting metrics. Cloudflare preview reported failed build / Not deployed; no Worker deployment occurred.
+- Detailed results and SHA-256: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — Full-universe precursor replay correction
+- Corrected 360d replay #51944293641 SUCCESS on SHA `97065b89d44b937c1b78b82e40dd0cb99d7e4ed2`; source 487,730 observed bars, 50 segments, 36,780 episodes per metadata. Previous 36,570 discrepancy came from initial 25-bar exclusion and was fixed.
+- Strong descriptive cohorts: 5m countertrend <= -6 bps: LONG N=7,869, strict rescue 29.36%, combined early 61.06%; SHORT N=7,517, strict rescue 32.11%, combined early 61.85%. Directional channel lower quartile: LONG N=7,770 combined early 63.15%; SHORT N=7,576 combined early 63.19%.
+- Volume/range/body/wick bins non-monotonic; no filters proposed. New 5m-return × directional-channel joint cross-tab added for interaction analysis; exact-head run pending. Verify side totals directly before quoting; episodeDefinition total is 36,780.
+- Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — GOLD early precursor joint cross-tab exact-head result
+- Exact-head immutable replay #51944821956 SUCCESS on `7e25717758446575bea730192938d6332f224a18`; Collector #51944821963, API #51944821925 and Mini App #51944821951 also SUCCESS.
+- Artifact #17910672064, SHA-256 `a4387e285dac65e61e77f72262206faf5bd075c1f6b153bf1af08697478f8565`; 36,780 episodes reconcile exactly (LONG 18,382 / SHORT 18,398).
+- Joint countertrend <= -6bps × directional channel lower-quarter cohort: LONG N=5,711, strict rescue 27.89%, combined early 64.65%; SHORT N=5,441, strict rescue 31.04%, combined early 64.95%. Strict rescue rates are slightly below the broader countertrend-only cohorts (29.36% / 32.11%), so this does not prove incremental detector value.
+- No new trigger/filter/entry permission. Preserve broad candidate discovery and separate LONG/SHORT. Historical archive is already inspected; next gate is a frozen hypothesis on genuinely unseen forward sessions with executable quote/depth evidence.
+- PR #344 remains Draft/unmerged. Cloudflare preview is Failed / Not deployed; no Worker deployment. No production Pages, D1, Telegram, Paper Engine, Worker cron, Strategy A, secrets, FadeHost/main or real orders changed.
+- Detailed report: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — GOLD forward microstructure capture extension
+- Extended the exact-symbol public GOLD WebSocket tape probe from fixed 30m to configurable 0.5–4.5h sessions; default 0.5h preserves prior behavior. Four public channels: trades, 1m kline, best Bid/Ask, depth20 sampled at 2s.
+- Bounded capacities raised for multi-hour sessions and surfaced in output; early socket close and capacity exhaustion are now distinguishable from a completed capture.
+- Added manual-only `.github/workflows/gold-forward-microstructure-capture.yml`, default 4h. It validates all four subscriptions, requested duration, minimum tape counts and uncapped buffers; uploads 30-day artifact. No schedule or automatic collection.
+- Source commit `a7a78f562f989dc408e63e5c30fa1c1c55337d40`; workflow commit `677fc558785665478eb4fe2d03fc79b5c051bc86`; report commit `ebec54b70373615d5a5bc4b6cf0c9b01aed07f82`.
+- Exact-head PR checks at initial record pending: replay #51945423368, collector #51945423318, API #51945423426, Mini App #51945423321. Capture not started; no forward data yet.
+- PR #344 remains Draft/unmerged. Read-only research only; no Worker/cron, D1, production Pages, Telegram, Paper Engine, real trading or runtime changes.
+- Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
+
+- One-shot path-gated push marker `miniapp/gold-collector/research/forward-capture.trigger` started workflow #51945613953 on commit `d9913bebf53b589621896f110595216c1bfa438f`; 4h capture currently running, not yet validated. No recurring schedule.
