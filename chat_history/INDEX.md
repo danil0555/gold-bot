@@ -757,3 +757,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **2026-12-26 — PR #342 exact-head CI green; recurring-capture trigger constraint verified:** head `251ee8e5a443e20c8663443d5e937b3c13402f19`; API #51856967415, static preview build #51856967431 (publish skipped), browser #51856967411, Collector #51856967472 all SUCCESS. Repo is public, so standard GitHub-hosted runners are free/unlimited; however GitHub requires schedule/workflow_dispatch files on default branch and scheduled runs execute there. Current GOLD WS probe exists only on isolated research branch; main remains out of scope. No schedule enabled, no production deployment or trading changes. Details in `chat_history/2026-12-25-gold-movement-coverage-audit.md` and `planned_tasks/gold-scalper-autonomous-plan.md`.
+
+
+## 2026-12-26 — Cloudflare Worker Preview configuration audit
+- Confirmed from repository files: `wrangler.toml` has production D1 binding `GOLD_RESEARCH_DB` but an empty `[previews]`; `package.json` has no Wrangler dependency/version pin. These are concrete Preview configuration gaps.
+- Current Cloudflare docs require Wrangler >=4.135.0, Preview-specific bindings, and a separate test D1 database; Previews do not inherit production bindings. Reusing the existing research D1 would share data/schema and is rejected. Cloudflare also states Preview Cron Triggers do not invoke `scheduled()`.
+- The exact failed Cloudflare build log is not accessible through the connected GitHub integration, so these gaps are not asserted as the proven cause of the Failed / Not deployed status.
+- Audit: `miniapp/gold-collector/CLOUDFLARE_PREVIEW_AUDIT_2026-12-26.md`. No Wrangler dependency, D1 resource, migration, secret, billing, Worker, Pages, Telegram or trading change was made. Next safe path requires an isolated test D1 resource before wiring Preview; no production/research DB reuse.
