@@ -26,6 +26,20 @@ Turn the earlier descriptive missed-move precursor inspection into a reproducibl
 - Latest head at this record: a107d1fbc40f1a30e2509f12688e4f8517a5eeaa. Exact replay run #51942504290 was queued at the time of writing; do not claim the audit passed or report metrics until its final status is SUCCESS and the artifact is inspected.
 - Parent PR #343 remains unchanged and Draft. PR #344 remains Draft. No merge performed.
 
+
+## Exact-history result — 2026-12-26
+- Exact tested head: `55ab68ac68f01486b2cd468c94fe768ed1d7f8dc`.
+- Workflow #51942559296 completed SUCCESS; all four PR workflows on this head completed SUCCESS (extended M1 replay, Collector, API, Mini App). Immutable source download and checksum step passed.
+- Precursor artifact ID: `17910475019`; archive SHA-256 `70a2a63c36192cffb1a1db29a9a24264433c625e44c6a7ae4a399fa797c2cdab`; extracted summary SHA-256 `1b2e03dd71ab893dac57d05a8a21d5f38adb98ae6923610b32b15f705df5f07b`.
+- Source: NCCOGOLD2USD-USDT LAST_PRICE M1, 487,734 archive rows / 487,730 observed bars, 50 segments, 8,128.83 observed hours, 30,666 missing minute intervals. Base detector emitted 109,751 events; countertrend v1 emitted 43,039.
+- Audit episode definition is 10 bps directional high/low excursion within the next 5 M1 bars, per-side non-overlapping cooldown. It found 36,570 episodes: LONG 18,278; SHORT 18,292. This differs from the earlier canonical episode count 36,780 by 210 episodes; therefore these cohort percentages must not be substituted for the canonical replay headline until the episode-builder discrepancy is reconciled.
+- LONG cohort aggregate: base early 5,749/18,278 (31.45%); base missed 8,396 (45.94%); strict countertrend-v1 rescues 3,409 (18.65% of all episodes); combined early 10,242 (56.03%).
+- SHORT cohort aggregate: base early 5,494/18,292 (30.03%); base missed 8,890 (48.60%); strict rescues 3,604 (19.70%); combined early 10,112 (55.28%).
+- Strongest descriptive cohorts: aligned 5m return <= -6 bps for LONG had 29.34% strict rescue / 61.06% combined early; aligned 5m return <= -6 bps for SHORT had 32.10% strict rescue / 61.83% combined early. Directional prior-channel lower quartile showed 24.44% / 63.13% LONG and 27.17% / 63.16% SHORT. These are associations within a previously inspected archive, not evidence that these features independently cause additional detection or improve live performance.
+- Volume and volatility bins show weaker/non-monotonic separation; do not make them hard filters. The audit is a feature cohort analysis, not a feature-triggered detector and not an incremental-recall proof.
+- Cloudflare PR preview bot reported a failed build for the shadow collector at this SHA, explicitly “Not deployed”; this research PR did not deploy a Worker. Investigate separately if it persists; it does not invalidate GitHub Actions replay success.
+- Important methodological issue: outcome episode count differs by 210 from the existing canonical replay. Reconcile episode boundaries/overlap semantics before promoting any percentages or implementing feature triggers.
+
 ## Safety / scope
 Research-only. Frozen v2 and countertrend v1 unchanged. No runtime/Worker/Mini App/Telegram integration, no entry permission, no Paper Engine activation, no D1 writes/migrations, no Worker deployment, no production Pages publication, no Strategy A changes, no secrets changes, no FadeHost/main edits, no real orders.
 
