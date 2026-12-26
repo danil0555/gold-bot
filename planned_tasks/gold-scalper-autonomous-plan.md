@@ -1806,3 +1806,13 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Exact-head checks all SUCCESS: replay #51936129372; Mini App browser #51936129414; read-only API #51936129311; Collector #51936129296; static preview build #51936129322 (production publication not performed).
 - PR #343 remains Draft/open and must not be merged without explicit user approval. No Worker deployment, D1 mutation/migration, Pages production publish, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real-order changes.
 - Detailed record: `chat_history/2026-12-26-countertrend-ranker-audit-fix.md`.
+
+
+## 2026-12-26 — Countertrend ranker strict-rescue retention gate
+- Added `research/analyze-countertrend-ranker-recall.mjs` and regression test. It measures strict pre-crossing rescue retention for ALL/TOP75/TOP50/TOP25 score cohorts, pooled and LONG/SHORT, using frozen v2 + countertrend v1 and chronological non-overlapping episode logic. Sorted cursors keep the full-year replay bounded.
+- Exact immutable-history replay #51936709228 SUCCESS on head `e0ec259aa9dbb3a8bb925c9fc2372808d3edd4ea`; artifact #17907542043, SHA-256 `b30ee9008bccf5f460620e6d80a26a48cc13479ff6d084fca283fa8a99b611a3`.
+- Deduped baseline: 38,198 candidates / 4.70 per observed hour, 6,742 strict rescues. TOP75: 3.52/hour, retains 80.85% rescues (LONG 81.15%, SHORT 80.57%). TOP50: 2.35/hour, retains 58.16% (56.95% / 59.30%). TOP25: 1.18/hour, retains 34.69% (34.46% / 34.91%). Combined early coverage: 54.40% ALL, 49.63% TOP75, 44.06% TOP50, 38.31% TOP25.
+- Decision: ranker is NOT safe as a suppressing filter. It may order or annotate candidates, but preserve all broad-discovery events. TOP25 removes 75% of candidates but also loses 65.31% of strict rescues; TOP75 still loses ~19.15%.
+- Exact current-head CI all SUCCESS: replay #51936709228, Mini App #51936709229, API #51936709244, Collector #51936709270, static build #51936709218 (publish skipped). PR #343 remains Draft/open and unmerged. No production/Worker/D1/Pages/Telegram/Paper Engine/Strategy A/secrets/real-order changes.
+- Detailed record: `chat_history/2026-12-26-countertrend-ranker-audit-fix.md`.
+- Next: keep score as ordering metadata only; research a recall-preserving event-level ranking/aggregation approach without dropping low-score candidate families, then validate on a genuinely unseen forward multi-session tape. Do not tune against the inspected 360d archive or promote to entry permission.
