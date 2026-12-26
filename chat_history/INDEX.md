@@ -83,3 +83,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 - `chat_history/2026-12-26-gold-scalper-read-only-d1-schema-audit.md` — adds a manual-only, fixed-SELECT D1 schema inventory, zero-write verification, offline regression tests and least-privilege secret instructions; Collector Validation on exact source/test SHA `e5ba2fc...` passed (run 51989671613), preview artifact passed (51989671590), Mini App Validation remained in progress at checkpoint.
 - `miniapp/gold-collector/D1_READ_ONLY_SCHEMA_AUDIT.md` — exact Cloudflare D1 Read-only token setup and manual workflow run instructions; no remote query is made until the dedicated secret is supplied.
+
+- `chat_history/2026-12-26-gold-scalper-read-only-d1-schema-audit.md` — follow-up: Mini App live smoke had a false failure when GOLD M1 returned BingX 100410; corrected the GOLD-specific degraded-upstream handling in CI at `6616de5...`; run 51989892744 pending at checkpoint.
