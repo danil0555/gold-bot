@@ -1649,3 +1649,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Current Cloudflare documentation (updated 2026-12-16) says Preview settings do not inherit production settings; D1 bindings for Preview must be configured separately and should point to a dedicated test database to avoid sharing production data. This makes the Preview's D1 binding absent unless separately configured.
 - `miniapp/gold-collector/package.json` has no pinned Wrangler dependency. Current Cloudflare docs require Wrangler >=4.135.0 for Worker Previews. This is a second item to verify against the inaccessible failed-build log, not a confirmed cause.
 - The Cloudflare build status is Failed / Not deployed, but the exact build log is not accessible through the connected GitHub integration. Do not claim either configuration issue is the confirmed failure cause. Do not point Preview at the existing research D1 UUID merely to make it pass: Preview must use an isolated test DB, and no new remote D1 resource/migration or Worker deployment is authorized in this task.
+
+
+## 2026-12-26 — Cloudflare Worker Preview configuration audit
+- Confirmed from repository files: `wrangler.toml` has production D1 binding `GOLD_RESEARCH_DB` but an empty `[previews]`; `package.json` has no Wrangler dependency/version pin. These are concrete Preview configuration gaps.
+- Current Cloudflare docs require Wrangler >=4.135.0, Preview-specific bindings, and a separate test D1 database; Previews do not inherit production bindings. Reusing the existing research D1 would share data/schema and is rejected. Cloudflare also states Preview Cron Triggers do not invoke `scheduled()`.
+- The exact failed Cloudflare build log is not accessible through the connected GitHub integration, so these gaps are not asserted as the proven cause of the Failed / Not deployed status.
+- Audit: `miniapp/gold-collector/CLOUDFLARE_PREVIEW_AUDIT_2026-12-26.md`. No Wrangler dependency, D1 resource, migration, secret, billing, Worker, Pages, Telegram or trading change was made. Next safe path requires an isolated test D1 resource before wiring Preview; no production/research DB reuse.
