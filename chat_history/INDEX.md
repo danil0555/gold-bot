@@ -919,3 +919,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Quiet market regime: per-session full M1 high-low range 0.027–3.592 bps; median candle range ~0.027–0.055 bps; p95 ~0.219–0.741 bps. Quoted spread median/p95 ~0.0274 bps (one tick), not executable spread/PnL.
 - Exploratory aggressor-imbalance cohorts were non-monotonic across 1m/3m/5m windows. No detector trigger, filter or candidate suppression justified. LAST_PRICE MFE/MAE are overlapping excursions, not executable returns.
 - Detailed audit: `2026-12-26-gold-five-session-microstructure-audit.md`.
+
+
+## 2026-12-27 — Multi-asset opportunity screen started
+- Audited the GOLD SCALPER history and clarified three different metrics: preliminary 40.95% positive outcomes before costs (mean net at illustrative fees -9.936 bps), early forecast TP/(TP+SL) 45.2% on 84 unambiguous classifications, and retrospective combined early move coverage 55.37% from the frozen v2 + countertrend v1 discovery streams. None is a live win rate or proven net edge.
+- Confirmed Mini App architecture is GitHub Pages + public market proxy + isolated GOLD Cloudflare Worker/D1; the FadeHost Telegram bot and its SQLite/runtime are separate and will not be loaded with multi-asset research.
+- Created isolated branch `research/gold-multiasset-opportunity-screen-20261227` from the early-precursor research head.
+- Added a bounded public BingX M1 screen for GOLD control, BTC/ETH controls and SOL/XRP/DOGE/SUI/AVAX candidates. It reuses frozen GOLD detector v2 thresholds without symbol-specific tuning, splits gaps, reports LONG/SHORT early/ambiguous/late/missed episodes and candidate MFE/MAE, and stores artifact-only outputs.
+- Added synthetic regression tests and wired them into GOLD collector validation. Added a manual-only, false-by-default Actions workflow for the 30-day public-data screen. No live Worker, D1, Pages, Telegram, Paper Engine, FadeHost, Strategy A/B, secrets or real orders changed.
+- Current branch head after initial implementation: `40dc9e20f7b09a3f196335a973d117716f773ec5` (confirm exact head again after any subsequent commits). Exact-head Actions validation is pending PR creation.
+- Detailed report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `planned_tasks/gold-multiasset-screen-2026-12-27.md`.
