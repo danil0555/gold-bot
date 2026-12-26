@@ -39,3 +39,11 @@ Test whether the frozen GOLD opportunity-discovery detector transfers to liquid 
 
 ## Non-goals
 No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 schema/data, Pages publication, Telegram delivery settings, secrets, Paper Engine activation, account APIs or real orders. No guaranteed-income or profitability claim.
+
+
+## Phase 2 implementation update — pending execution
+- The downloader now accepts bounded `MULTIASSET_DAYS` (1–180), `MULTIASSET_SYMBOLS` (unique subset of the fixed universe), and `MULTIASSET_OUT`. Defaults preserve the original 30d / 8-market screen.
+- Added deterministic configuration tests.
+- Added a sequential, PR-gated 90d run for SUI-USDT, DOGE-USDT, SOL-USDT and ETH-USDT, with its own artifact. It starts only after the 30d screen succeeds.
+- Latest code/workflow head when this note was written: `1a980f7956ff6fe7b4aa599ead68f403f884634d`. Validation pending; do not treat as passed until Actions completes.
+- Important: historical M1 LAST_PRICE does not provide point-in-time Bid/Ask, depth or fills. This follow-up can test activity and detector stability, not executable profitability. A separate valid historical execution-data source is required before net PnL claims.
