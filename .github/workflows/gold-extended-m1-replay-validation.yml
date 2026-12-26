@@ -8,7 +8,9 @@ on:
       - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
       - "miniapp/gold-collector/research/countertrend-transition-detector.mjs"
       - "miniapp/gold-collector/research/countertrend-candidate-ranker.mjs"
-      - "miniapp/gold-collector/research/analyze-countertrend-ranker.mjs"\n      - "miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs"\n      - "miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs"
+      - "miniapp/gold-collector/research/analyze-countertrend-ranker.mjs"
+      - "miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs"
+      - "miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs"
       - "miniapp/gold-collector/test-analyze-countertrend-ranker.mjs"
       - "miniapp/gold-collector/test-countertrend-candidate-ranker.mjs"
       - "miniapp/gold-collector/research/replay-countertrend-transition.mjs"
@@ -56,10 +58,12 @@ jobs:
           node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
           node miniapp/gold-collector/test-countertrend-transition-detector.mjs
           node miniapp/gold-collector/test-countertrend-candidate-ranker.mjs
-          node miniapp/gold-collector/test-analyze-countertrend-ranker.mjs\n          node miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs
+          node miniapp/gold-collector/test-analyze-countertrend-ranker.mjs
+          node miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs
           node miniapp/gold-collector/test-replay-countertrend-transition.mjs
           node miniapp/gold-collector/research/replay-countertrend-transition.mjs artifacts/source/history.json
-          node miniapp/gold-collector/research/analyze-countertrend-ranker.mjs artifacts/source/history.json\n          node miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs artifacts/source/history.json
+          node miniapp/gold-collector/research/analyze-countertrend-ranker.mjs artifacts/source/history.json
+          node miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs artifacts/source/history.json
           node miniapp/gold-collector/research/analyze-movement-family-excursions.mjs artifacts/source/history.json
       - name: Upload lead-time replay report
         uses: actions/upload-artifact@v4
@@ -85,7 +89,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload countertrend ranker recall report\n        uses: actions/upload-artifact@v4\n        with:\n          name: gold-countertrend-ranker-recall\n          path: artifacts/gold-countertrend-ranker-recall/summary.json\n          if-no-files-found: error\n          retention-days: 7\n\n      - name: Upload family excursion report
+      - name: Upload countertrend ranker recall report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-countertrend-ranker-recall
+          path: artifacts/gold-countertrend-ranker-recall/summary.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload family excursion report
         uses: actions/upload-artifact@v4
         with:
           name: gold-family-candidate-excursions
