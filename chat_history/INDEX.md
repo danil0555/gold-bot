@@ -879,3 +879,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Branch remains research-only; PR #346 OPEN / DRAFT / unmerged. No production changes.
 
 - Follow-up reproducibility check: re-downloaded the existing 90d GitHub artifact (not market data), decompressed all 4 x 129,600 candle arrays and independently recalculated the three fixed baselines. Corrected small 1–3 event count transcription discrepancies in the report; rounded MFE/MAE/5m-close metrics agree. Report now includes exact evaluation definitions and correction note. Commit `1ef2ef350787b8bae9363fc10af95a6bcc67e3e7`.
+
+
+## 2026-12-27 — forward capture workflow hardening
+- Found a session isolation bug: capture-start gate validated numbered commit messages but job env/artifact path were fixed to session-01. Fixed so validated session-NN drives both capture output path and artifact name. Bash regex escaping corrected after source inspection.
+- Commits: `7e4537d8e0bdaaa69746731380743751ad3dbdb8`, `299f77b2a2971fea930989cdee4dee652c3b4af2`.
+- No capture was started by fix commits (their messages do not match explicit capture-start gate). Existing session-01 run #52023269484 / job #160852502951 remains in_progress with no artifact; step 5 still active, logs endpoint BlobNotFound. No safe cancellation action exposed. Do not duplicate or count as valid.
+- PR #346 remains OPEN / DRAFT / unmerged; no production changes. Detailed record: `2026-12-27-forward-capture-workflow-hardening.md`.
