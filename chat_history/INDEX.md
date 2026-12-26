@@ -858,3 +858,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR #344 Draft targets PR #343's isolated research branch. Latest source head at time of record `a107d1fbc40f1a30e2509f12688e4f8517a5eeaa`; docs/index commit follows. Exact replay #51942504290 was queued; no cohort metrics accepted yet. Earlier run #51942401589 failed only because the synthetic test expected cohorts from a fixture with no qualifying future episode; fixture corrected to include a +10bps directional episode.
 - No production/runtime/Worker/Pages/D1/Telegram/Paper Engine/Strategy A/secrets/FadeHost/main/real-order changes. PR #343 and #344 remain Draft and unmerged.
 - Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — Early precursor cohort replay results
+- Exact head `55ab68ac68f01486b2cd468c94fe768ed1d7f8dc`; extended M1 Replay #51942559296 SUCCESS; Collector/API/Mini App workflows also SUCCESS. Precursor artifact #17910475019, ZIP SHA-256 `70a2a63c36192cffb1a1db29a9a24264433c625e44c6a7ae4a399fa797c2cdab`.
+- Cohort analyzer: 36,570 episodes (18,278 LONG / 18,292 SHORT), 487,730 observed M1 bars, 50 segments. LONG base early/missed 31.45%/45.94%; strict v1 rescue 18.65%; combined early 56.03%. SHORT 30.03%/48.60%; strict rescue 19.70%; combined early 55.28%.
+- Countertrend <= -6 bps cohorts show strongest descriptive v1 rescue association: 29.34% LONG and 32.10% SHORT. Prior-channel directional lower quartile has combined early ~63% both sides. No feature gate or incremental detector implemented; no causal/predictive claim.
+- Episode count differs from canonical 36,780 by 210; reconcile episode builder before promoting metrics. Cloudflare preview reported failed build / Not deployed; no Worker deployment occurred.
+- Detailed results and SHA-256: `2026-12-26-gold-early-precursor-cohort-audit.md`.
