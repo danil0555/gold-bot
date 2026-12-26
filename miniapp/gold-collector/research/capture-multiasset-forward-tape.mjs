@@ -144,7 +144,7 @@ export async function runCapture(config = resolveCaptureConfig()) {
     ws.onerror = event => { socketError = String(event?.message || "websocket_error"); };
     ws.onclose = event => {
       closed = { code:event.code, reason:event.reason };
-      if (stopReason === "DURATION_REACHED" && (event.code !== 1000)) stopReason = "SOCKET_CLOSED_EARLY";
+      if (stopReason === "DURATION_REACHED" && openedAt !== null && Date.now() - openedAt < config.durationMs - 2_000) stopReason = "SOCKET_CLOSED_EARLY";
       clearTimeout(connectTimer); clearTimeout(durationTimer); resolve();
     };
   });
