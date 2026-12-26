@@ -894,3 +894,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
 
 - One-shot path-gated push marker `miniapp/gold-collector/research/forward-capture.trigger` started workflow #51945613953 on commit `d9913bebf53b589621896f110595216c1bfa438f`; 4h capture currently running, not yet validated. No recurring schedule.
+
+
+## 2026-12-26 — GOLD forward capture attempt and workflow fix
+- First four-hour run #51945613953 completed with failure at the final validation step; the collector step itself succeeded. Artifact upload was skipped, so no data was accepted or analyzed.
+- Root cause: on `push`, `inputs.capture_hours` is empty; capture defaulted to 4h but validation did not. Fixed validation to use `${{ inputs.capture_hours || 4 }}` in commit `a363491c7d23fe40f654ef7c95ad54f4759c77dd`.
+- One-shot retry triggered by marker commit `2a093de3680e7522138f97d1d54db6aef73211ee`; awaiting completion and artifact checks. Still read-only and bounded; no schedule.
+- Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
