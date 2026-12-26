@@ -57,6 +57,8 @@ jobs:
           node --check miniapp/gold-collector/research/analyze-trade-flow-endpoints.mjs
           node miniapp/gold-collector/test-analyze-trade-flow-endpoints.mjs
           node --check miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+          node --check miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs
+          node miniapp/gold-collector/research/test-capture-multiasset-forward-tape.mjs
           node miniapp/gold-collector/test-movement-coverage-audit.mjs
           node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
@@ -154,7 +156,7 @@ jobs:
   multiasset_screen:
     # One-off public historical screen only for the dedicated research PR branch.
     # This avoids requiring a workflow_dispatch file on the default branch.
-    if: github.event_name == 'pull_request' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
+    if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -210,5 +212,38 @@ jobs:
         with:
           name: gold-multiasset-opportunity-screen-90d
           path: artifacts/gold-multiasset-screen-90d/
+          if-no-files-found: warn
+          retention-days: 30
+
+  multiasset_forward_capture:
+    # One pre-registered 30-minute public-data session. Repeat only as a separate approved window.
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FORWARD_CAPTURE_SESSION: "session-01"
+      FORWARD_CAPTURE_MINUTES: "30"
+      FORWARD_CAPTURE_SYMBOLS: "SOL-USDT,SUI-USDT,ETH-USDT"
+      FORWARD_CAPTURE_OUT: "artifacts/gold-multiasset-forward-capture/session-01"
+    steps:
+      - name: Checkout isolated PR merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Validate frozen capture configuration
+        run: node miniapp/gold-collector/research/test-capture-multiasset-forward-tape.mjs
+      - name: Capture public read-only market tape for 30 minutes
+        run: node miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs
+      - name: Upload immutable research tape and manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-multiasset-forward-capture-session-01
+          path: artifacts/gold-multiasset-forward-capture/session-01/
           if-no-files-found: warn
           retention-days: 30
