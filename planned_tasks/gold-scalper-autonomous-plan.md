@@ -1884,3 +1884,12 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Hardened subsequent workflow runs to require actual data frames on all four channels, keep ACK count diagnostic, and upload tape after any successful capture even if a validation step fails.
 - To avoid another four-hour wait for already-supported work, continue analysis using the three prior complete 30m tapes (27,555 trades; 9,900 bookTicker; 2,503 depth; 90 M1 candles; 243 overlapping anchors), the ~40h sample and immutable 360d M1 archive. New forward sessions remain needed only for genuinely unseen microstructure validation.
 - Frozen v2/v1, LONG/SHORT separation and non-suppressing discovery remain unchanged. No entry permission, Paper Engine, Worker/cron, D1, production Pages, Telegram, FadeHost/main, Strategy A/B or real trading changes.
+
+
+## 2026-12-26 — five recovered public microstructure sessions analysed
+- Downloaded and audited five complete 30m artifacts (46,123 trades; 16,762 Bid/Ask; 4,185 sampled depth; 150 M1 candles; 405 overlapping 15s flow anchors).
+- The tapes are mostly quiet: session full M1 high-low range 0.027–3.592 bps; one-tick quoted spread ~0.0274 bps median/p95. Depth quantity units still require contract-spec verification before estimating 10 USDT executable capacity.
+- Aggressor imbalance vs next-5m LAST_PRICE excursions was non-monotonic across cohorts and horizons. No stable predictive rule, no hard filter, no candidate suppression, no trade-entry permission. Keep v2/v1 frozen and LONG/SHORT separate.
+- Five 30m sessions support collector/quiet-regime diagnostics only; not a broad active-regime or executable PnL validation.
+- Detailed report: `chat_history/2026-12-26-gold-five-session-microstructure-audit.md`.
+- Next: check retry #51978371174 and its artifact. If saved, add it as a separate session, then continue research with frozen definitions; schedule additional bounded sessions only when needed to cover distinct market regimes. Do not wait idly for capture to analyse already available history.
