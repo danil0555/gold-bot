@@ -50,6 +50,7 @@ jobs:
           node --check miniapp/gold-collector/research/analyze-trade-flow-tape.mjs
           node miniapp/gold-collector/test-analyze-trade-flow-tape.mjs
       - name: Capture exact GOLD public trades, best Bid/Ask, depth and closed M1
+        id: capture
         env:
           GOLD_CAPTURE_HOURS: ${{ inputs.capture_hours || 4 }}
         run: node miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
@@ -72,8 +73,9 @@ jobs:
               if tape.get(key):
                   raise SystemExit(f"Capture buffer reached capacity: {key}")
           channels = report.get("channels", {})
-          if len(channels) != 4 or any(v.get("acknowledgements", 0) < 1 for v in channels.values()):
-              raise SystemExit("Not all four GOLD public channels acknowledged subscription")
+          if len(channels) != 4 or any(v.get("dataFrames", 0) < 1 for v in channels.values()):
+              raise SystemExit("Not all four GOLD public channels delivered market data")
+          print("Subscription acknowledgements are diagnostic only; BingX may stream data without a separate ACK frame.")
           if tape.get("uniqueTrades", 0) < 100 or tape.get("bookTickerSnapshots", 0) < 10:
               raise SystemExit("Insufficient trade or best Bid/Ask observations")
           print(json.dumps({
@@ -84,6 +86,7 @@ jobs:
           }, indent=2))
           PY
       - name: Upload bounded GOLD forward tape and diagnostics
+        if: always() && steps.capture.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: gold-forward-microstructure-tape
