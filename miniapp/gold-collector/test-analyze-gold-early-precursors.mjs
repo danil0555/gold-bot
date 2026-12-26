@@ -3,7 +3,7 @@ import { computeAnchorFeatures, analyzeGoldEarlyPrecursors } from "./research/an
 
 function history(n=90) {
   return Array.from({length:n},(_,i)=>{
-    const close=100+Math.sin(i/5)*.03+i*.001;
+    const close=100+Math.sin(i/5)*.03+i*.001+(i>=70?.25:0);
     const open=close-.002;
     return {open_time:1_780_000_020_000+i*60_000,open,high:close+.012,low:open-.009,close,volume:100+(i%7)*3};
   });
