@@ -71,3 +71,15 @@ def test_summary_reports_long_short_and_fee_sensitivity_separately():
 def test_year_study_uses_bingx_supported_30m_interval():
     assert INTERVAL == "30m"
     assert HORIZONS == (1, 2, 4, 8)
+
+
+def test_checkpoint_writer_atomically_persists_partial_diagnostics(tmp_path):
+    import json
+    from scripts.session_open_event_study import _write_checkpoint
+
+    output = tmp_path / "partial.json"
+    _write_checkpoint(output, {"status": "running", "symbols_fetched": ["BTC-USDT"]})
+    assert json.loads(output.read_text()) == {
+        "status": "running", "symbols_fetched": ["BTC-USDT"]
+    }
+    assert not (tmp_path / "partial.json.tmp").exists()
