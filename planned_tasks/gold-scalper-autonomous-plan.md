@@ -1875,3 +1875,12 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Cause: `inputs.capture_hours` is undefined on push events; capture command had `|| 4`, final validation did not. Fixed final validation default to 4h in `a363491c7d23fe40f654ef7c95ad54f4759c77dd`.
 - Retried once via path-gated marker commit `2a093de3680e7522138f97d1d54db6aef73211ee`. Wait for workflow success and verify `DURATION_REACHED`, actual duration, four channel acknowledgements, tape counts and all capacity flags before analysis.
 - Keep v2/v1 frozen; no threshold tuning, candidate suppression, entry permission, production deployment or real trading.
+
+
+## 2026-12-26 — forward GOLD tape recovery and workflow hardening
+- First 4h run #51945613953 did collect normally: 75,420 unique trades; 27,577 best Bid/Ask; 6,677 sampled depth; 240 closed M1 candles; zero M1 gaps; no capacity hits. All four channels delivered data frames, but ACK counters were zero.
+- The workflow failed after collection because push-event `CAPTURE_HOURS` was empty; the artifact upload was skipped. The raw tape existed only on the ephemeral runner and cannot be recovered from logs. Logs preserve only summary metadata and 921 overlapping-anchor count; do not claim raw flow/markout analysis.
+- Retry #2 #51978371174 started 2026-12-26 16:53:08Z and uses the prior ACK-required validation; check its terminal result and artifact list. Do not infer success from the collector step alone.
+- Hardened subsequent workflow runs to require actual data frames on all four channels, keep ACK count diagnostic, and upload tape after any successful capture even if a validation step fails.
+- To avoid another four-hour wait for already-supported work, continue analysis using the three prior complete 30m tapes (27,555 trades; 9,900 bookTicker; 2,503 depth; 90 M1 candles; 243 overlapping anchors), the ~40h sample and immutable 360d M1 archive. New forward sessions remain needed only for genuinely unseen microstructure validation.
+- Frozen v2/v1, LONG/SHORT separation and non-suppressing discovery remain unchanged. No entry permission, Paper Engine, Worker/cron, D1, production Pages, Telegram, FadeHost/main, Strategy A/B or real trading changes.
