@@ -1868,3 +1868,10 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
 
 - Forward capture workflow #51945613953 started from one-shot marker commit `d9913bebf53b589621896f110595216c1bfa438f`, configured 4 hours. Still running at update; do not analyze until duration/channel/capacity checks pass. No recurring schedule.
+
+
+## 2026-12-26 — Forward capture workflow correction
+- Initial 4h run #51945613953: collector step SUCCESS; final validation FAILURE; artifact upload SKIPPED. No artifact accepted and no tape analysis performed.
+- Cause: `inputs.capture_hours` is undefined on push events; capture command had `|| 4`, final validation did not. Fixed final validation default to 4h in `a363491c7d23fe40f654ef7c95ad54f4759c77dd`.
+- Retried once via path-gated marker commit `2a093de3680e7522138f97d1d54db6aef73211ee`. Wait for workflow success and verify `DURATION_REACHED`, actual duration, four channel acknowledgements, tape counts and all capacity flags before analysis.
+- Keep v2/v1 frozen; no threshold tuning, candidate suppression, entry permission, production deployment or real trading.
