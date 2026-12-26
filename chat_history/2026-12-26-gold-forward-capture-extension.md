@@ -21,7 +21,7 @@ Prepare an independently repeatable, bounded forward-data capture for the exact 
 - Workflow creation commit: `677fc558785665478eb4fe2d03fc79b5c051bc86`.
 - Latest PR head when recorded: `677fc558785665478eb4fe2d03fc79b5c051bc86`.
 - Exact-head PR checks are pending: replay #51945423368, collector #51945423318, API #51945423426, Mini App #51945423321. Do not mark the code change validated until all finish.
-- The capture workflow is intentionally manual and has not been started. No forward tape has yet been collected by this new workflow.
+- One bounded run was started by the one-shot marker commit `d9913bebf53b589621896f110595216c1bfa438f`: workflow #51945613953, push event, configured default 4 hours. At the time of this update the capture step is still running; no artifact has been accepted or analyzed yet.
 
 ## Research interpretation and gates
 - Four hours is one bounded session, not a multi-day holdout. Several separate sessions across different UTC days and both active/quiet conditions are needed before evaluating a transition hypothesis.
