@@ -15,7 +15,7 @@ function normalize(a){
    (i&&c.open_time-Number(src[i-1].openTime??src[i-1].open_time)<=0))throw new TypeError("event_clusters_invalid_row_"+i);
   return c;});
 }
-function split(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN||new Date(rows[i].open_time).toISOString().slice(0,7)!==new Date(rows[i-1].open_time).toISOString().slice(0,7)){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
+function split(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
 function percentile(a,p){if(!a.length)return null;const x=[...a].sort((u,v)=>u-v);return x[Math.floor((x.length-1)*p)];}
 export function clusterOpportunityEvents(events){
  const sorted=[...events].sort((a,b)=>a.detectedAt-b.detectedAt||a.side.localeCompare(b.side)||a.family.localeCompare(b.family));
@@ -84,7 +84,7 @@ function auditSide(candles,events,side){
 export function analyzeOpportunityEventClusters(artifact){
  const rows=normalize(artifact),chunks=split(rows),observedBars=chunks.reduce((n,x)=>n+x.length,0);
  const pooled={LONG:{episodes:0,rawEvents:0,clusters:0,early:0,ambiguous:0,late:0,missed:0,clusterCovered:0},SHORT:{episodes:0,rawEvents:0,clusters:0,early:0,ambiguous:0,late:0,missed:0,clusterCovered:0}};
- const monthly={};let rawTotal=0,clusterTotal=0;const familyCounts={};
+ let rawTotal=0,clusterTotal=0;const familyCounts={};
  for(const candles of chunks){
   const events=[...detectMovementCandidates(candles),...detectCountertrendTransitions(candles)];
   const clusters=clusterOpportunityEvents(events);rawTotal+=events.length;clusterTotal+=clusters.length;
@@ -93,7 +93,7 @@ export function analyzeOpportunityEventClusters(artifact){
   monthly[month]??={observedBars:0,rawEvents:0,clusters:0,bySide:{LONG:{episodes:0,early:0,ambiguous:0,late:0,missed:0},SHORT:{episodes:0,early:0,ambiguous:0,late:0,missed:0}}};
   monthly[month].observedBars+=candles.length;monthly[month].rawEvents+=events.length;monthly[month].clusters+=clusters.length;
   for(const side of ["LONG","SHORT"]){
-   const x=auditSide(candles,events,side),p=pooled[side],m=monthly[month].bySide[side];
+   const x=auditSide(candles,events,side),p=pooled[side];
    for(const k of ["episodes","rawEvents","clusters","early","ambiguous","late","missed","clusterCovered"])p[k]+=x[k];
    for(const k of ["episodes","early","ambiguous","late","missed"])m[k]+=x[k];
   }
@@ -107,8 +107,8 @@ export function analyzeOpportunityEventClusters(artifact){
  return {schemaVersion:1,method:"NON_SUPPRESSING_SAME_SIDE_EVENT_AGGREGATION",source:{symbol:artifact.symbol??"UNKNOWN",candlePriceType:artifact.candlePriceType??"UNKNOWN",candles:rows.length,segments:chunks.length,observedHours:Number((observedBars/60).toFixed(2)),oldestOpenTime:rows[0].open_time,newestOpenTime:rows.at(-1).open_time},
   thresholds:{clusterGapMinutes:H,episodeThresholdBps:THRESHOLD,episodeHorizonMinutes:H,episodeMergeMinutes:MERGE},
   rawEvents:rawTotal,clusters:clusterTotal,rawEventsPerObservedHour:Number((rawTotal/(observedBars/60)).toFixed(2)),clustersPerObservedHour:Number((clusterTotal/(observedBars/60)).toFixed(2)),
-  reductionPct:rawTotal?Number((100*(1-clusterTotal/rawTotal)).toFixed(2)):null,eventsByFamily:familyCounts,bySide:pooled,monthlyBreakdown:Object.entries(monthly).sort(([a],[b])=>a.localeCompare(b)).map(([month,v])=>({month,...v,observedHours:Number((v.observedBars/60).toFixed(2)),rawEventsPerHour:Number((v.rawEvents/(v.observedBars/60)).toFixed(2)),clustersPerHour:Number((v.clusters/(v.observedBars/60)).toFixed(2))})),
-  limitations:["Clusters retain every raw member and do not suppress event families; the first timestamp is the earliest member only.","Cluster aggregation is a display/burden diagnostic, not a trade signal, entry gate, or proof of precision.","Episode recall is measured from raw member events and must exactly match unclustered coverage.","LAST_PRICE M1 OHLC only; no historical Bid/Ask, depth, costs, fills, or executable PnL.","Historical source already inspected; no blind OOS claim."]};
+  reductionPct:rawTotal?Number((100*(1-clusterTotal/rawTotal)).toFixed(2)):null,eventsByFamily:familyCounts,bySide:pooled,
+  limitations:["Clusters retain every raw member and do not suppress event families; the first timestamp is the earliest member only.","Cluster aggregation is a display/burden diagnostic, not a trade signal, entry gate, or proof of precision.","Episode recall is measured from raw member events and must exactly match unclustered coverage.","LAST_PRICE M1 OHLC only; no historical Bid/Ask, depth, costs, fills, or executable PnL.","Detector warm-up and episode windows are not reset at month boundaries; only true source gaps split replay segments.", "Historical source already inspected; no blind OOS claim."]};
 }
 async function main(){const path=process.argv[2];if(!path)throw new Error("usage: node analyze-opportunity-event-clusters.mjs history.json");
  const report=analyzeOpportunityEventClusters(JSON.parse(fs.readFileSync(path,"utf8")));fs.mkdirSync("artifacts/gold-opportunity-event-clusters",{recursive:true});
