@@ -58,6 +58,7 @@ function newStat(){return {episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,bas
 export function analyzeGoldEarlyPrecursors(artifact){
  const rows=normalize(artifact),parts=segments(rows),featureTables={LONG:{},SHORT:{}};
  let episodes=0,baseEvents=0,addonEvents=0,observedBars=0;
+ const interactionTables={LONG:{},SHORT:{}};
  for(const candles of parts){
   observedBars+=candles.length;
   const base=detectMovementCandidates(candles),addon=detectCountertrendTransitions(candles);
@@ -78,7 +79,11 @@ export function analyzeGoldEarlyPrecursors(artifact){
     for(let k=ai;k<a.length&&a[k].detectedAt<=through;k++)if(a[k].detectedAt<crossingAt)ae=true;
     const status=be?"EARLY":ba?"AMBIGUOUS":bl?"LATE":"MISSED";
     const f=i>=25?computeAnchorFeatures(candles,i,side):Object.fromEntries(FEATURE_NAMES.map(name=>[name,null]));episodes++;
-    for(const name of FEATURE_NAMES){const key=bucket(name,f[name]);const table=featureTables[side];if(!table[name])table[name]={};if(!table[name][key])table[name][key]=newStat();const s=table[name][key];s.episodes++;if(status==="EARLY")s.baseEarly++;if(status==="AMBIGUOUS")s.baseAmbiguous++;if(status==="LATE")s.baseLate++;if(status==="MISSED")s.baseMissed++;if(status==="MISSED"&&ae)s.addonStrictRescues++;if(be||ae)s.combinedEarly++;}
+    const updateStat=s=>{s.episodes++;if(status==="EARLY")s.baseEarly++;if(status==="AMBIGUOUS")s.baseAmbiguous++;if(status==="LATE")s.baseLate++;if(status==="MISSED")s.baseMissed++;if(status==="MISSED"&&ae)s.addonStrictRescues++;if(be||ae)s.combinedEarly++;};
+    for(const name of FEATURE_NAMES){const key=bucket(name,f[name]);const table=featureTables[side];if(!table[name])table[name]={};if(!table[name][key])table[name][key]=newStat();updateStat(table[name][key]);}
+    const interactionKey=bucket("alignedReturn5Bps",f.alignedReturn5Bps)+"__"+bucket("directionalChannelPosition",f.directionalChannelPosition);
+    if(!interactionTables[side][interactionKey])interactionTables[side][interactionKey]=newStat();
+    updateStat(interactionTables[side][interactionKey]);
     nextAllowed=cross+MERGE;
    }
   }
@@ -87,7 +92,9 @@ export function analyzeGoldEarlyPrecursors(artifact){
   const pct=n=>s.episodes?Number((100*n/s.episodes).toFixed(2)):null;
   Object.assign(s,{baseEarlyPct:pct(s.baseEarly),baseMissedPct:pct(s.baseMissed),strictRescuePct:pct(s.addonStrictRescues),combinedEarlyPct:pct(s.combinedEarly)});
  }
- return {schemaVersion:1,method:"PAST_ONLY_ANCHOR_FEATURE_COHORTS_FUTURE_ONLY_OUTCOME_LABELS",source:{symbol:artifact.symbol??"UNKNOWN",priceType:artifact.candlePriceType??"UNKNOWN",candles:rows.length,segments:parts.length,observedBars,observedHours:observedBars/60,missingIntervals:Math.floor((rows.at(-1).open_time-rows[0].open_time)/MINUTE)+1-rows.length},episodeDefinition:{directionalExcursionBps:THRESHOLD,horizonMinutes:HORIZON,nonOverlappingCooldownMinutes:MERGE,episodes},detectors:{baseVersion:"gold-m1-movement-events-v2",addonVersion:"gold-countertrend-transition-v1",baseEvents,addonEvents},features:featureTables,limitations:["Cohorts are descriptive associations, not causal or predictive evidence.","The archive was previously inspected; no blind holdout is created by this report.","Future OHLC is used only to label the later episode and classify detector timing.","M1 LAST_PRICE OHLCV cannot establish executable Ask/Bid, spread, depth, fills, fees or PnL.","Intrabar order is unknown; same-close events are AMBIGUOUS. Gaps are never bridged."]};
+ const jointFeatures={};
+ for(const side of ["LONG","SHORT"]){jointFeatures[side]={};for(const [key,s] of Object.entries(interactionTables[side])){const pct=n=>s.episodes?Number((100*n/s.episodes).toFixed(2)):null;jointFeatures[side][key]={...s,baseEarlyPct:pct(s.baseEarly),baseMissedPct:pct(s.baseMissed),strictRescuePct:pct(s.addonStrictRescues),combinedEarlyPct:pct(s.combinedEarly)};}}
+ return {schemaVersion:1,method:"PAST_ONLY_ANCHOR_FEATURE_COHORTS_FUTURE_ONLY_OUTCOME_LABELS",source:{symbol:artifact.symbol??"UNKNOWN",priceType:artifact.candlePriceType??"UNKNOWN",candles:rows.length,segments:parts.length,observedBars,observedHours:observedBars/60,missingIntervals:Math.floor((rows.at(-1).open_time-rows[0].open_time)/MINUTE)+1-rows.length},episodeDefinition:{directionalExcursionBps:THRESHOLD,horizonMinutes:HORIZON,nonOverlappingCooldownMinutes:MERGE,episodes},detectors:{baseVersion:"gold-m1-movement-events-v2",addonVersion:"gold-countertrend-transition-v1",baseEvents,addonEvents},features:featureTables,jointFeatures,limitations:["Cohorts are descriptive associations, not causal or predictive evidence.","The archive was previously inspected; no blind holdout is created by this report.","Future OHLC is used only to label the later episode and classify detector timing.","M1 LAST_PRICE OHLCV cannot establish executable Ask/Bid, spread, depth, fills, fees or PnL.","Intrabar order is unknown; same-close events are AMBIGUOUS. Gaps are never bridged."]};
 }
 async function main(){const input=process.argv[2];if(!input)throw new Error("usage: node analyze-gold-early-precursors.mjs history.json");const report=analyzeGoldEarlyPrecursors(JSON.parse(fs.readFileSync(input,"utf8")));fs.mkdirSync("artifacts/gold-early-precursors",{recursive:true});fs.writeFileSync("artifacts/gold-early-precursors/summary.json",JSON.stringify(report,null,2)+"\n");process.stdout.write(JSON.stringify(report,null,2)+"\n");}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();
