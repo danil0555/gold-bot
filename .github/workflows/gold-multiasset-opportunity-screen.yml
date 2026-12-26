@@ -15,11 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: research/gold-multiasset-opportunity-screen-20261227
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
           node-version: "22"
       - name: Run deterministic tests
@@ -28,7 +28,7 @@ jobs:
         run: node miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
       - name: Upload read-only research artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gold-multiasset-opportunity-screen-30d
           path: artifacts/gold-multiasset-screen/
