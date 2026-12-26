@@ -901,3 +901,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Root cause: on `push`, `inputs.capture_hours` is empty; capture defaulted to 4h but validation did not. Fixed validation to use `${{ inputs.capture_hours || 4 }}` in commit `a363491c7d23fe40f654ef7c95ad54f4759c77dd`.
 - One-shot retry triggered by marker commit `2a093de3680e7522138f97d1d54db6aef73211ee`; awaiting completion and artifact checks. Still read-only and bounded; no schedule.
 - Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
+
+
+## 2026-12-26 — Four-hour GOLD capture recovered from logs (raw tape unavailable)
+- Run #51945613953 collector succeeded for 4h 1m 22.6s: 75,420 unique trades, 27,577 Bid/Ask snapshots, 6,677 depth snapshots, 240 closed M1 candles, zero candle gaps, no capacity hits. All four channels delivered data; separate subscription ACK count was zero.
+- Validation failed only because push-event `CAPTURE_HOURS` was empty; artifact upload was skipped. Logs preserve summary metadata (921 overlapping anchors) but not raw trades/book/depth or per-anchor flow rows. Treat as collection-health evidence only, not a feature/markout audit.
+- Retry #2 #51978371174 began 16:53:08Z; it checked out the earlier ACK-required validation and may fail despite data delivery. Do not assume artifact availability until verified.
+- Hardened workflow for future runs: validate actual data frames per channel, retain ACK as diagnostic, and upload tape whenever capture step succeeded even if validation fails. No additional capture was started by this correction.
+- Continue using the prior three complete 30m tapes and ~40h sample; no need to wait 4h to continue analyses those datasets support.
+- Detailed record: `2026-12-26-gold-forward-capture-extension.md`.
