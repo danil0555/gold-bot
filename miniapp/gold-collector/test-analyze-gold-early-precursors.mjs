@@ -22,7 +22,10 @@ const report=analyzeGoldEarlyPrecursors({symbol:"TEST-GOLD",candlePriceType:"LAS
 assert.equal(report.method,"PAST_ONLY_ANCHOR_FEATURE_COHORTS_FUTURE_ONLY_OUTCOME_LABELS");
 assert.equal(report.source.observedBars,rows.length);
 assert.deepEqual(Object.keys(report.features),["LONG","SHORT"]);
-assert.ok(report.features.LONG.alignedReturn5Bps);\nassert.ok(Object.keys(report.jointFeatures.LONG).length>0);\nassert.ok(Object.values(report.jointFeatures.LONG).reduce((n,x)=>n+x.episodes,0)>0);\nassert.ok(Object.values(report.jointFeatures.SHORT).reduce((n,x)=>n+x.episodes,0)>0);
+assert.ok(report.features.LONG.alignedReturn5Bps);
+assert.ok(Object.keys(report.jointFeatures.LONG).length>0);
+assert.ok(Object.values(report.jointFeatures.LONG).reduce((n,x)=>n+x.episodes,0)>0);
+assert.ok(Object.values(report.jointFeatures.SHORT).reduce((n,x)=>n+x.episodes,0)>0);
 assert.ok(!Object.hasOwn(report.features.LONG.alignedReturn15Bps,"UNCLASSIFIED"));
 assert.ok(report.limitations.some(x=>x.includes("not causal")));
 
