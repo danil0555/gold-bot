@@ -41,8 +41,8 @@ No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker depl
 
 ## Validation checkpoint
 - The same code head `4c7e63f1bc94d614f064eae23afe101104ded8ab` passed GOLD collector validation #52019026038 and Mini App read-only API validation #52019026193 on the initial stacked research branch.
-- The implementation has now been rebased by reconstruction onto `research/telegram-mini-app` (which already contains the frozen v2 detector from merged PR #342), removing dependency on the still-draft precursor audit PR.
-- Exact-head CI for this clean branch is pending PR creation; do not carry over the prior CI status as though it validated the clean-branch commit.
+- The implementation has been reconstructed directly on `research/telegram-mini-app` (which already contains the frozen v2 detector from merged PR #342), removing dependency on the still-draft precursor audit PR. The UTC daily range statistic now includes only days with at least 1,430 of 1,440 minute bars.
+- PR #346 is open as Draft. Exact-head CI for the clean branch is pending; do not carry over the prior stacked-branch CI status as though it validated this clean-branch commit.
 - Mini App prototype/browser validation on the previous head was still installing Chromium/WebKit at the last poll; its result is not required for this research-only code path.
 - No historical download was started. No market data artifact is yet available from this new screen.
 - The script newline serialization was corrected and workflow actions pinned to immutable commit SHAs.
