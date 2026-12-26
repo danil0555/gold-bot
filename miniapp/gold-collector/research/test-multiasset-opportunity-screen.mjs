@@ -17,4 +17,6 @@ assert.ok(result.rawEvents>=1);
 assert.ok(result.LONG.episodes>=0 && result.SHORT.episodes>=0);
 assert.equal(result.excursions.all.candidates,result.excursions.LONG.candidates+result.excursions.SHORT.candidates);
 assert.ok(result.uniqueCandidatesPerObservedHour>=0);
+assert.ok(result.movementProfile.medianAbs1mReturnBps>=0);
+assert.ok(result.movementProfile.median5mRangeBps>=0);
 console.log("multi-asset opportunity screen tests passed");
