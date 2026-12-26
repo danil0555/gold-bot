@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import time
+import traceback
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -41,6 +42,15 @@ MARKETS = {
     "us": {"calendar": "XNYS", "timezone": "America/New_York"},
 }
 HORIZONS = (1, 2, 4, 8)  # 30m, 60m, 2h, 4h
+
+
+def _write_checkpoint(path: Path, payload: dict) -> None:
+    """Atomically persist progress so a failed run leaves a useful artifact."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+    temporary.replace(path)
+
 
 
 def _get_json(params: dict, retries: int = 4) -> dict:
@@ -276,21 +286,47 @@ def analyze_market(market: str, opens: list[pd.Timestamp], frames: dict[str, pd.
 
 
 def run(args) -> dict:
+    output = Path(args.output)
+    started = datetime.now(timezone.utc)
+    requested_symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
+    checkpoint = {
+        "status": "running", "started_utc": started.isoformat(),
+        "period_days_requested": args.days, "symbols_requested": requested_symbols,
+        "symbols_fetched": [], "symbols_completed": 0,
+        "fetch_failures": {}, "symbol_progress": {},
+        "cost_bps_round_trip": args.cost_bps, "candle_interval": INTERVAL,
+    }
+    _write_checkpoint(output, checkpoint)
     end_ms = int(datetime.now(timezone.utc).timestamp() * 1000 // INTERVAL_MS * INTERVAL_MS)
     start_ms = end_ms - args.days * 86_400_000
-    symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
+    symbols = requested_symbols
     if not symbols:
+        checkpoint.update({"status": "failed", "failure": "at least one symbol is required"})
+        _write_checkpoint(output, checkpoint)
         raise ValueError("at least one symbol is required")
     frames = {}
     failures = {}
     for index, symbol in enumerate(symbols, 1):
         try:
             frames[symbol] = fetch_candles(symbol, start_ms, end_ms)
-            print(f"[{index}/{len(symbols)}] {symbol}: {len(frames[symbol])} closed 30m candles", flush=True)
+            frame = frames[symbol]
+            checkpoint["symbol_progress"][symbol] = {
+                "status": "fetched", "closed_30m_bars": int(len(frame)),
+                "first_utc": datetime.fromtimestamp(int(frame["time"].min()) / 1000, timezone.utc).isoformat(),
+                "last_utc": datetime.fromtimestamp(int(frame["time"].max()) / 1000, timezone.utc).isoformat(),
+            }
+            print(f"[{index}/{len(symbols)}] {symbol}: {len(frame)} closed 30m candles", flush=True)
         except Exception as exc:
             failures[symbol] = str(exc)
+            checkpoint["symbol_progress"][symbol] = {"status": "failed", "error": str(exc)}
             print(f"[{index}/{len(symbols)}] {symbol}: FAILED: {exc}", flush=True)
+        checkpoint["symbols_fetched"] = sorted(frames)
+        checkpoint["symbols_completed"] = index
+        checkpoint["fetch_failures"] = failures
+        _write_checkpoint(output, checkpoint)
     if not frames:
+        checkpoint.update({"status": "failed", "failure": "No symbols could be fetched"})
+        _write_checkpoint(output, checkpoint)
         raise RuntimeError("No symbols could be fetched")
     opens = session_opens(pd.Timestamp(start_ms, unit="ms", tz="UTC"),
                           pd.Timestamp(end_ms, unit="ms", tz="UTC"))
@@ -322,7 +358,8 @@ def run(args) -> dict:
             "start_utc": datetime.fromtimestamp(int(frame["time"].min()) / 1000, timezone.utc).isoformat(),
             "end_utc": datetime.fromtimestamp((int(frame["time"].max()) + INTERVAL_MS) / 1000, timezone.utc).isoformat(),
         }
-    return {
+    report = {
+        "status": "completed_with_fetch_failures" if failures else "completed",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "method": "30m BingX USDT-M candles; official XTKS/XSHG/XNYS sessions from exchange_calendars; event returns from session-open candle open to closed candle close; same-day +/- one-horizon placebo windows; date-clustered uncertainty",
         "period_days_requested": args.days,
@@ -346,6 +383,8 @@ def run(args) -> dict:
             "No strategy changes or orders are produced by this script.",
         ],
     }
+    _write_checkpoint(output, report)
+    return report
 
 
 if __name__ == "__main__":
@@ -358,10 +397,25 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.days < 30 or args.secondary_days < 30:
         parser.error("--days and --secondary-days must be at least 30")
-    report = run(args)
     output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    try:
+        report = run(args)
+    except Exception as exc:
+        diagnostic = {
+            "status": "failed", "failure": str(exc),
+            "traceback": traceback.format_exc(),
+            "failed_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        try:
+            if output.exists():
+                prior = json.loads(output.read_text(encoding="utf-8"))
+                if isinstance(prior, dict):
+                    prior.update(diagnostic)
+                    diagnostic = prior
+        except Exception:
+            pass
+        _write_checkpoint(output, diagnostic)
+        raise
     print(json.dumps(report, indent=2), flush=True)
     if not report["research_eligible"]:
         raise SystemExit("Research report blocked: missing symbols or coverage below 95%; inspect the uploaded diagnostic artifact.")
