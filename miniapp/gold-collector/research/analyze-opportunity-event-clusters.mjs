@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Non-suppressing aggregation of research discovery events into same-side event clusters.
-// Every raw event remains a member; episode recall is evaluated against raw events.
+// Every raw event remains a member; baseline/add-on episode recall is evaluated separately.
 import fs from "node:fs";
 import {pathToFileURL} from "node:url";
 import {detectMovementCandidates} from "./movement-event-detector.mjs";
 import {detectCountertrendTransitions} from "./countertrend-transition-detector.mjs";
-const MIN=60_000,H=5,MERGE=5,BPS=10_000,THRESHOLD=10;
+const MIN=60_000,H=5,MERGE=5,BPS=10_000,THRESHOLD=10,ADDON="COUNTERTREND_TRANSITION";
 function normalize(a){
  const src=a.candles??a.intervals?.["1m"]?.candles;
  if(!Array.isArray(src)||src.length<30)throw new TypeError("event_clusters_missing_history");
@@ -50,55 +50,75 @@ function makeEpisodes(candles,side){
  }
  return out;
 }
-function auditSide(candles,events,side){
- const sideEvents=events.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
- const clusters=clusterOpportunityEvents(sideEvents);
- const es=makeEpisodes(candles,side);let early=0,ambiguous=0,late=0,missed=0,clusterCovered=0;
+function windowEvents(events,episode){
+ const out=[];for(let k=lowerBound(events,episode.from);k<events.length&&events[k].detectedAt<=episode.through;k++)out.push(events[k]);return out;
+}
+function auditSide(candles,baseEvents,addonEvents,side){
+ const base=baseEvents.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
+ const addon=addonEvents.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
+ const union=[...base,...addon].sort((a,b)=>a.detectedAt-b.detectedAt);
+ const clusters=clusterOpportunityEvents(union),es=makeEpisodes(candles,side);
+ const s={episodes:es.length,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,strictRescues:0,
+  combinedEarly:0,combinedAmbiguous:0,combinedLate:0,combinedNoDetection:0,clusterCovered:0};
  const firstFamilyCounts={},lead=[];let coFirstTies=0;
  for(const ep of es){
-  const inWindow=[];for(let k=lowerBound(sideEvents,ep.from);k<sideEvents.length&&sideEvents[k].detectedAt<=ep.through;k++)inWindow.push(sideEvents[k]);
-  const pre=inWindow.filter(e=>e.detectedAt<ep.crossingAt);
-  const at=inWindow.some(e=>e.detectedAt===ep.crossingAt);
-  const post=inWindow.some(e=>e.detectedAt>ep.crossingAt);
-  if(pre.length){
-   early++;const firstAt=pre[0].detectedAt;
-   const families=[...new Set(pre.filter(e=>e.detectedAt===firstAt).map(e=>e.family))];
+  const b=windowEvents(base,ep),a=windowEvents(addon,ep),all=b.length+a.length;
+  const be=b.some(e=>e.detectedAt<ep.crossingAt),ba=b.some(e=>e.detectedAt===ep.crossingAt),bl=b.some(e=>e.detectedAt>ep.crossingAt);
+  const ae=a.some(e=>e.detectedAt<ep.crossingAt),aa=a.some(e=>e.detectedAt===ep.crossingAt),al=a.some(e=>e.detectedAt>ep.crossingAt);
+  const baseMissed=!be&&!ba&&!bl,combinedEarly=be||ae,combinedAt=!combinedEarly&&(ba||aa),combinedLate=!combinedEarly&&!combinedAt&&(bl||al);
+  if(be)s.baseEarly++;if(ba)s.baseAmbiguous++;if(bl)s.baseLate++;if(baseMissed)s.baseMissed++;
+  if(ae)s.addonEarly++;if(baseMissed&&ae)s.strictRescues++;
+  if(combinedEarly)s.combinedEarly++;else if(combinedAt)s.combinedAmbiguous++;else if(combinedLate)s.combinedLate++;else s.combinedNoDetection++;
+  if(all)s.clusterCovered++;
+  if(combinedEarly){
+   const earlyTimes=[...b,...a].filter(e=>e.detectedAt<ep.crossingAt).map(e=>e.detectedAt);
+   const firstAt=Math.min(...earlyTimes),families=[...new Set([...b,...a].filter(e=>e.detectedAt===firstAt).map(e=>e.family))];
    for(const f of families)firstFamilyCounts[f]=(firstFamilyCounts[f]??0)+1;
    if(families.length>1)coFirstTies++;
    lead.push((ep.crossingAt-firstAt)/MIN);
-  }else if(at)ambiguous++;else if(post)late++;else missed++;
-  // Clusters partition raw events, so any raw member in the episode must remain represented.
-  if(inWindow.length)clusterCovered++;
+  }
  }
- return {episodes:es.length,rawEvents:sideEvents.length,clusters:clusters.length,
-  clusterReductionPct:sideEvents.length?Number((100*(1-clusters.length/sideEvents.length)).toFixed(2)):null,
-  early,ambiguous,late,missed,earlyRecallPct:es.length?Number((100*early/es.length).toFixed(2)):null,
-  clusterCovered,clusterCoverageMatchesRaw:clusterCovered===early+ambiguous+late,
-  medianLeadMinutes:percentile(lead,.5),firstFamilyCounts,coFirstTies,
-  medianMembersPerCluster:percentile(clusters.map(c=>c.members.length),.5),
-  p90MembersPerCluster:percentile(clusters.map(c=>c.members.length),.9),
-  medianClusterDurationMinutes:percentile(clusters.map(c=>(c.lastDetectedAt-c.firstDetectedAt)/MIN),.5),
-  multiFamilyClusters:clusters.filter(c=>Object.keys(c.families).length>1).length};
+ const total=Object.values(s).filter(Number.isFinite).reduce((a,b)=>a+b,0);
+ s.remainingTrueMisses=s.baseMissed-s.strictRescues;
+ s.combinedEarlyPct=s.episodes?Number((100*s.combinedEarly/s.episodes).toFixed(2)):null;
+ s.strictRescuePct=s.episodes?Number((100*s.strictRescues/s.episodes).toFixed(2)):null;
+ s.remainingTrueMissesPct=s.episodes?Number((100*s.remainingTrueMisses/s.episodes).toFixed(2)):null;
+ s.clusterCoverageMatchesRaw=s.clusterCovered===s.combinedEarly+s.combinedAmbiguous+s.combinedLate;
+ s.firstFamilyCounts=firstFamilyCounts;s.coFirstTies=coFirstTies;s.medianLeadMinutes=percentile(lead,.5);
+ s.baseEvents=base.length;s.addonEvents=addon.length;s.rawEvents=union.length;s.clusters=clusters.length;
+ s.candidatesPerObservedHour=null;s.clustersPerObservedHour=null;
+ s.medianMembersPerCluster=percentile(clusters.map(c=>c.members.length),.5);
+ s.p90MembersPerCluster=percentile(clusters.map(c=>c.members.length),.9);
+ s.medianClusterDurationMinutes=percentile(clusters.map(c=>(c.lastDetectedAt-c.firstDetectedAt)/MIN),.5);
+ s.multiFamilyClusters=clusters.filter(c=>Object.keys(c.families).length>1).length;
+ return s;
 }
 export function analyzeOpportunityEventClusters(artifact){
  const rows=normalize(artifact),chunks=split(rows),observedBars=chunks.reduce((n,x)=>n+x.length,0);
- const pooled={LONG:{episodes:0,rawEvents:0,clusters:0,early:0,ambiguous:0,late:0,missed:0,clusterCovered:0},
-  SHORT:{episodes:0,rawEvents:0,clusters:0,early:0,ambiguous:0,late:0,missed:0,clusterCovered:0}};
+ const pooled={LONG:{episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,strictRescues:0,
+  combinedEarly:0,combinedAmbiguous:0,combinedLate:0,combinedNoDetection:0,clusterCovered:0,baseEvents:0,addonEvents:0,rawEvents:0,clusters:0,multiFamilyClusters:0},
+  SHORT:{episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,strictRescues:0,
+  combinedEarly:0,combinedAmbiguous:0,combinedLate:0,combinedNoDetection:0,clusterCovered:0,baseEvents:0,addonEvents:0,rawEvents:0,clusters:0,multiFamilyClusters:0}};
  let rawTotal=0,clusterTotal=0;const familyCounts={};
  for(const candles of chunks){
-  const events=[...detectMovementCandidates(candles),...detectCountertrendTransitions(candles)];
-  const clusters=clusterOpportunityEvents(events);rawTotal+=events.length;clusterTotal+=clusters.length;
+  const base=detectMovementCandidates(candles),addon=detectCountertrendTransitions(candles);
+  const events=[...base,...addon],clusters=clusterOpportunityEvents(events);
+  rawTotal+=events.length;clusterTotal+=clusters.length;
   for(const e of events)familyCounts[e.family]=(familyCounts[e.family]??0)+1;
   for(const side of ["LONG","SHORT"]){
-   const x=auditSide(candles,events,side),p=pooled[side];
-   for(const k of ["episodes","rawEvents","clusters","early","ambiguous","late","missed","clusterCovered"])p[k]+=x[k];
+   const x=auditSide(candles,base,addon,side),p=pooled[side];
+   for(const k of Object.keys(p))p[k]+=x[k]??0;
   }
  }
  for(const side of ["LONG","SHORT"]){
   const x=pooled[side];x.candidatesPerObservedHour=observedBars?Number((x.rawEvents/(observedBars/60)).toFixed(2)):null;
   x.clustersPerObservedHour=observedBars?Number((x.clusters/(observedBars/60)).toFixed(2)):null;
-  x.earlyRecallPct=x.episodes?Number((100*x.early/x.episodes).toFixed(2)):null;
-  x.clusterCoverageMatchesRaw=x.clusterCovered===x.early+x.ambiguous+x.late;
+  x.clusterReductionPct=x.rawEvents?Number((100*(1-x.clusters/x.rawEvents)).toFixed(2)):null;
+  x.combinedEarlyPct=x.episodes?Number((100*x.combinedEarly/x.episodes).toFixed(2)):null;
+  x.strictRescuePct=x.episodes?Number((100*x.strictRescues/x.episodes).toFixed(2)):null;
+  x.remainingTrueMisses=x.baseMissed-x.strictRescues;
+  x.remainingTrueMissesPct=x.episodes?Number((100*x.remainingTrueMisses/x.episodes).toFixed(2)):null;
+  x.clusterCoverageMatchesRaw=x.clusterCovered===x.combinedEarly+x.combinedAmbiguous+x.combinedLate;
  }
  return {schemaVersion:1,method:"NON_SUPPRESSING_SAME_SIDE_EVENT_AGGREGATION",
   source:{symbol:artifact.symbol??"UNKNOWN",candlePriceType:artifact.candlePriceType??"UNKNOWN",candles:rows.length,
