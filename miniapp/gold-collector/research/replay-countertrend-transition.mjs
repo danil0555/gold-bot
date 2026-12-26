@@ -27,7 +27,7 @@ function audit(candles){
  for(const side of ["LONG","SHORT"]){
   const base=baseEvents.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
   const extra=addon.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
-  const stats={episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,addonOnlyRescues:0,addonEarlierWhenBaseNotEarly:0,combinedEarly:0,combinedMissed:0};
+  const stats={episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,addonOnlyRescues:0,addonEarlierWhenBaseNotEarly:0,combinedEarly:0,combinedNotEarly:0,combinedTrueMissed:0};
   let nextAllowed=0;
   for(let i=0;i<=candles.length-HORIZON-1;i++){
    if(i<nextAllowed)continue;
@@ -48,11 +48,11 @@ function audit(candles){
    if(ae)stats.addonEarly++;
    if(!be&&ae)stats.addonEarlierWhenBaseNotEarly++;
    if(!be&&!ba&&!bl&&ae)stats.addonOnlyRescues++;
-   if(ce)stats.combinedEarly++;else stats.combinedMissed++;
+   if(ce)stats.combinedEarly++;else stats.combinedNotEarly++;
    nextAllowed=cross+MERGE;
   }
   const pct=x=>stats.episodes?Number((100*x/stats.episodes).toFixed(2)):null;
-  results[side]={...stats,baseEarlyPct:pct(stats.baseEarly),addonEarlyPct:pct(stats.addonEarly),combinedEarlyPct:pct(stats.combinedEarly),incrementalRescuePct:pct(stats.addonOnlyRescues),combinedMissedPct:pct(stats.combinedMissed)};
+  results[side]={...stats,baseEarlyPct:pct(stats.baseEarly),addonEarlyPct:pct(stats.addonEarly),combinedEarlyPct:pct(stats.combinedEarly),incrementalRescuePct:pct(stats.addonOnlyRescues),combinedNotEarlyPct:pct(stats.combinedMissed)};
  }
  return {baseEvents:baseEvents.length,addonEvents:addon.length,episodes:results.LONG.episodes+results.SHORT.episodes,bySide:results};
 }
@@ -62,8 +62,9 @@ function aggregate(usable){
   const first=results[0]?.bySide?.[side]??{};
   const keys=Object.keys(first).filter(k=>typeof first[k]==="number"&&!k.endsWith("Pct"));
   const sum={};for(const key of keys)sum[key]=results.reduce((n,x)=>n+(x.bySide[side][key]??0),0);
+  sum.combinedTrueMissed=sum.baseMissed-sum.addonOnlyRescues;
   const pct=x=>sum.episodes?Number((100*x/sum.episodes).toFixed(2)):null;
-  totals[side]={...sum,baseEarlyPct:pct(sum.baseEarly),addonEarlyPct:pct(sum.addonEarly),combinedEarlyPct:pct(sum.combinedEarly),incrementalRescuePct:pct(sum.addonOnlyRescues),addonEarlierWhenBaseNotEarlyPct:pct(sum.addonEarlierWhenBaseNotEarly),combinedMissedPct:pct(sum.combinedMissed)};
+  totals[side]={...sum,baseEarlyPct:pct(sum.baseEarly),addonEarlyPct:pct(sum.addonEarly),combinedEarlyPct:pct(sum.combinedEarly),incrementalRescuePct:pct(sum.addonOnlyRescues),addonEarlierWhenBaseNotEarlyPct:pct(sum.addonEarlierWhenBaseNotEarly),combinedNotEarlyPct:pct(sum.combinedNotEarly),combinedTrueMissedPct:pct(sum.combinedTrueMissed)};
  }
  return {observedBars,observedHours:observedBars/60,segments:usable.length,baseEvents:results.reduce((n,x)=>n+x.baseEvents,0),
   addonEvents:results.reduce((n,x)=>n+x.addonEvents,0),episodes:totals.LONG.episodes+totals.SHORT.episodes,bySide:totals};
