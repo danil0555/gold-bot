@@ -136,43 +136,55 @@ def simulate_isolated_margin_account(
         open_symbols.add(symbol)
 
         funding_cost = 0.0
-        for item in sorted(trade.get("funding", []), key=lambda x: int(x["funding_time"])):
-            stamp = int(item["funding_time"])
-            if entry_time < stamp <= requested_exit_time:
-                mark = _positive(item["mark_price"], "funding mark_price")
-                rate = float(item["funding_rate"])
-                if not math.isfinite(rate):
-                    raise ValueError("funding_rate must be finite")
-                funding_cost += rate * direction * quantity * mark
-        balance -= funding_cost
-
         outcome = "time_exit"
         exit_time_actual = requested_exit_time
         exit_quote = None
         stop = trade.get("stop_price")
         stop = _positive(stop, "stop_price") if stop is not None else None
-        for bar in sorted(trade.get("mark_bars", []), key=lambda x: int(x["time"])):
+        timeline = []
+        for item in trade.get("funding", []):
+            stamp = int(item["funding_time"])
+            if entry_time < stamp <= requested_exit_time:
+                timeline.append((stamp, 0, item))
+        for bar in trade.get("mark_bars", []):
             stamp = int(bar["time"])
-            if stamp <= entry_time or stamp > requested_exit_time:
+            if entry_time < stamp <= requested_exit_time:
+                timeline.append((stamp, 1, bar))
+        for stamp, event_type, item in sorted(timeline, key=lambda x: (x[0], x[1])):
+            if event_type == 0:
+                mark = _positive(item["mark_price"], "funding mark_price")
+                rate = float(item["funding_rate"])
+                if not math.isfinite(rate):
+                    raise ValueError("funding_rate must be finite")
+                funding_cost += rate * direction * quantity * mark
                 continue
-            mark = _positive(bar["mark"], "mark")
+            mark = _positive(item["mark"], "mark")
             unrealized = direction * (mark - entry_fill) * quantity
             isolated_equity = margin + unrealized - entry_fee - funding_cost
             maintenance = notional * maintenance_margin_rate
             if isolated_equity <= maintenance:
-                raw_exit = _positive(bar["bid_open"] if direction == 1 else bar["ask_open"], "liquidation open")
+                raw_exit = _positive(item["bid_open"] if direction == 1 else item["ask_open"], "liquidation open")
                 exit_quote = raw_exit
                 outcome, exit_time_actual = "liquidation", stamp
                 break
             if stop is not None:
-                if direction == 1 and float(bar["bid_low"]) <= stop:
-                    exit_quote = _positive(min(float(bar["bid_open"]), stop), "long stop fill")
+                if direction == 1 and float(item["bid_low"]) <= stop:
+                    exit_quote = _positive(min(float(item["bid_open"]), stop), "long stop fill")
                     outcome, exit_time_actual = "stop", stamp
                     break
-                if direction == -1 and float(bar["ask_high"]) >= stop:
-                    exit_quote = _positive(max(float(bar["ask_open"]), stop), "short stop fill")
-                    outcome, exit_time_actual = "stop", stamp
+                if direction == -1 and float(item["ask_high"]) >= stop:
+                    exit_quote = _positive(max(float(item["ask_open"]), stop), "short stop fill")
+                    outcome, exit_time_actual = stamp, stamp
                     break
+        # Funding is charged only at settlements reached before the actual exit.
+        if exit_time_actual < requested_exit_time:
+            funding_cost = sum(
+                float(item["funding_rate"]) * direction
+                * quantity * float(item["mark_price"])
+                for item in trade.get("funding", [])
+                if entry_time < int(item["funding_time"]) <= exit_time_actual
+            )
+        balance -= funding_cost
 
         if exit_quote is None:
             exit_bid = _positive(trade["exit_bid"], "exit_bid")
