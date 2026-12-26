@@ -44,29 +44,29 @@ Percentages are proportions of retained candidates. MFE10 = favorable excursion 
 | Market | Baseline | Side | Candidates | Events/hour | MFE10 | MAE5 | 5m close positive | Median MFE (bps) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | SUI | 20-bar breakout | LONG | 4,138 | 1.92 | 54.8% | 76.2% | 44.3% | 11.72 |
-| SUI | 20-bar breakdown | SHORT | 4,652 | 2.15 | 55.0% | 76.3% | 46.5% | 11.77 |
-| SUI | 1m impulse 8bps | LONG | 12,880 | 5.96 | 60.0% | 76.9% | 46.4% | 13.53 |
-| SUI | 1m impulse 8bps | SHORT | 13,229 | 6.12 | 59.8% | 76.1% | 49.1% | 13.40 |
-| SUI | 3m momentum 10bps | LONG | 12,440 | 5.76 | 57.9% | 76.6% | 46.1% | 12.86 |
-| SUI | 3m momentum 10bps | SHORT | 13,032 | 6.03 | 57.8% | 75.7% | 48.5% | 12.44 |
+| SUI | 20-bar breakdown | SHORT | 4,653 | 2.15 | 55.0% | 76.3% | 46.5% | 11.77 |
+| SUI | 1m impulse 8bps | LONG | 12,882 | 5.96 | 60.0% | 76.9% | 46.4% | 13.53 |
+| SUI | 1m impulse 8bps | SHORT | 13,231 | 6.12 | 59.8% | 76.1% | 49.1% | 13.40 |
+| SUI | 3m momentum 10bps | LONG | 12,442 | 5.76 | 57.9% | 76.6% | 46.1% | 12.86 |
+| SUI | 3m momentum 10bps | SHORT | 13,034 | 6.03 | 57.8% | 75.7% | 48.5% | 12.44 |
 | SOL | 20-bar breakout | LONG | 4,281 | 1.98 | 46.3% | 69.7% | 45.3% | 8.92 |
 | SOL | 20-bar breakdown | SHORT | 4,674 | 2.16 | 47.1% | 71.2% | 46.9% | 9.15 |
-| SOL | 1m impulse 8bps | LONG | 10,107 | 4.68 | 52.6% | 74.4% | 46.4% | 10.81 |
-| SOL | 1m impulse 8bps | SHORT | 10,273 | 4.76 | 53.7% | 73.1% | 49.6% | 11.23 |
-| SOL | 3m momentum 10bps | LONG | 10,326 | 4.78 | 50.5% | 72.3% | 47.2% | 10.17 |
-| SOL | 3m momentum 10bps | SHORT | 10,748 | 4.98 | 50.8% | 72.4% | 48.7% | 10.30 |
+| SOL | 1m impulse 8bps | LONG | 10,109 | 4.68 | 52.6% | 74.4% | 46.4% | 10.81 |
+| SOL | 1m impulse 8bps | SHORT | 10,275 | 4.76 | 53.7% | 73.1% | 49.6% | 11.23 |
+| SOL | 3m momentum 10bps | LONG | 10,328 | 4.78 | 50.5% | 72.3% | 47.2% | 10.17 |
+| SOL | 3m momentum 10bps | SHORT | 10,749 | 4.98 | 50.8% | 72.4% | 48.7% | 10.30 |
 | DOGE | 20-bar breakout | LONG | 3,966 | 1.84 | 45.7% | 70.3% | 43.9% | 8.50 |
 | DOGE | 20-bar breakdown | SHORT | 4,300 | 1.99 | 46.7% | 72.4% | 44.2% | 8.80 |
-| DOGE | 1m impulse 8bps | LONG | 10,233 | 4.74 | 52.5% | 75.8% | 45.1% | 10.60 |
+| DOGE | 1m impulse 8bps | LONG | 10,235 | 4.74 | 52.5% | 75.8% | 45.1% | 10.60 |
 | DOGE | 1m impulse 8bps | SHORT | 10,469 | 4.85 | 53.6% | 73.8% | 47.3% | 10.75 |
-| DOGE | 3m momentum 10bps | LONG | 10,438 | 4.83 | 50.8% | 73.7% | 45.3% | 10.15 |
-| DOGE | 3m momentum 10bps | SHORT | 10,761 | 4.98 | 51.7% | 72.7% | 47.0% | 10.29 |
+| DOGE | 3m momentum 10bps | LONG | 10,440 | 4.83 | 50.8% | 73.7% | 45.3% | 10.15 |
+| DOGE | 3m momentum 10bps | SHORT | 10,763 | 4.98 | 51.7% | 72.7% | 47.0% | 10.29 |
 | ETH | 20-bar breakout | LONG | 3,983 | 1.84 | 41.8% | 67.0% | 44.0% | 7.43 |
 | ETH | 20-bar breakdown | SHORT | 4,354 | 2.02 | 42.4% | 68.4% | 44.8% | 7.74 |
-| ETH | 1m impulse 8bps | LONG | 8,299 | 3.84 | 52.2% | 75.6% | 46.3% | 10.74 |
-| ETH | 1m impulse 8bps | SHORT | 8,394 | 3.89 | 53.4% | 74.1% | 48.2% | 10.97 |
-| ETH | 3m momentum 10bps | LONG | 8,882 | 4.11 | 48.9% | 73.6% | 45.7% | 9.71 |
-| ETH | 3m momentum 10bps | SHORT | 9,118 | 4.22 | 49.4% | 73.0% | 47.5% | 9.86 |
+| ETH | 1m impulse 8bps | LONG | 8,301 | 3.84 | 52.2% | 75.6% | 46.3% | 10.74 |
+| ETH | 1m impulse 8bps | SHORT | 8,395 | 3.89 | 53.4% | 74.1% | 48.2% | 10.97 |
+| ETH | 3m momentum 10bps | LONG | 8,884 | 4.11 | 48.9% | 73.6% | 45.7% | 9.71 |
+| ETH | 3m momentum 10bps | SHORT | 9,119 | 4.22 | 49.4% | 73.0% | 47.5% | 9.86 |
 
 ## Chronological stability check
 
@@ -106,3 +106,8 @@ The final block is chronological holdout-like evidence only in the limited sense
 ## Safety boundary
 
 Research only. No changes to production runtime, main.py, FadeHost, production DB, Strategy A/B, live alerts, risk settings, Telegram, Pages, Worker deployment, D1, Paper Engine, secrets, private endpoints or real orders. `REAL_TRADING_ENABLED=False`. PR #346 remains Draft and unmerged.
+
+
+## Reproducibility check (2026-12-27 follow-up)
+
+The 90d ZIP was downloaded again from the already-existing GitHub artifact (no BingX re-fetch), decompressed and independently recalculated from the raw `candles.json.gz` arrays. The payload contains exactly 129,600 rows for each of SUI, DOGE, SOL and ETH. This check found small candidate-count discrepancies (1–3 rows) in the first manually transcribed table. Counts have been corrected above where they differed. Recomputed MFE10, MAE5, directional 5m close-positive rates and median MFE agree at the displayed precision. Definitions used: evaluate a signal at candle close; breakout compares close to the previous 20 bars (excluding current bar); impulse uses 1m close-to-close return ±8 bps; momentum uses 3m close-to-close return ±10 bps; keep the first same-side event and suppress subsequent events for five minutes; measure excursions over the next five complete candles. This remains a price-only descriptive calculation and does not change the conclusions.
