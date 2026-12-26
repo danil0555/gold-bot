@@ -287,3 +287,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - More important constraint: GitHub `schedule` and `workflow_dispatch` triggers require the workflow file on the default branch, and scheduled runs execute from that branch. Current default is `main`; capture workflow lives only on isolated research branch. We did not modify main or deploy anything.
 - Current capture workflow remains push-triggered only, fixed 30m. No recurring captures are active. A default-branch scheduler wrapper would require separate approval because main is explicitly out of scope; otherwise design an isolated dispatch route first.
 - PR remains Draft/open/unmerged. No Pages publish, Worker deployment, D1 write/migration, Telegram send/subscription change, Paper Engine activation or real orders.
+
+
+## 2026-12-26 — Cloudflare Worker Preview configuration audit
+- Confirmed from repository files: `wrangler.toml` has production D1 binding `GOLD_RESEARCH_DB` but an empty `[previews]`; `package.json` has no Wrangler dependency/version pin. These are concrete Preview configuration gaps.
+- Current Cloudflare docs require Wrangler >=4.135.0, Preview-specific bindings, and a separate test D1 database; Previews do not inherit production bindings. Reusing the existing research D1 would share data/schema and is rejected. Cloudflare also states Preview Cron Triggers do not invoke `scheduled()`.
+- The exact failed Cloudflare build log is not accessible through the connected GitHub integration, so these gaps are not asserted as the proven cause of the Failed / Not deployed status.
+- Audit: `miniapp/gold-collector/CLOUDFLARE_PREVIEW_AUDIT_2026-12-26.md`. No Wrangler dependency, D1 resource, migration, secret, billing, Worker, Pages, Telegram or trading change was made. Next safe path requires an isolated test D1 resource before wiring Preview; no production/research DB reuse.
