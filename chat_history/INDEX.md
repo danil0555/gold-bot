@@ -846,3 +846,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - [2026-12-26 — Countertrend ranker audit correction](2026-12-26-countertrend-ranker-audit-fix.md): corrected empty forward-window bug, exact-head full-history rerun and MFE/MAE cohort results; next gate is strict-rescue recall retention by score cohort.
 
 - [2026-12-26 — Countertrend ranker audit fix and strict-rescue retention](2026-12-26-countertrend-ranker-audit-fix.md): corrected empty excursion windows; full-history score cohorts show TOP75 retains 80.85% of strict rescues, TOP50 58.16%, TOP25 34.69%, so the score must not suppress candidates.
+
+- [2026-12-26 — Non-suppressing opportunity-event aggregation](2026-12-26-countertrend-ranker-audit-fix.md): 152,790 raw v2+countertrend events become 77,371 expandable same-side clusters (49.36% fewer rows) while exact raw-event coverage is preserved; LONG/SHORT remain separate and no candidates are suppressed.
