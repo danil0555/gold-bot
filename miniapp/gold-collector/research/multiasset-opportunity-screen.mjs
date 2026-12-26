@@ -11,15 +11,31 @@ import { detectMovementCandidates, MOVEMENT_DETECTOR_VERSION } from "./movement-
 const BASE = "https://open-api.bingx.com";
 const MINUTE = 60_000;
 const LIMIT = 1440;
-const DAYS = 30;
+const DEFAULT_DAYS = 30;
 const HORIZON = 5;
 const MERGE = 5;
 const THRESHOLD_BPS = 10;
 const OUT = process.env.MULTIASSET_OUT || "artifacts/gold-multiasset-screen";
-export const SCREEN_SYMBOLS = Object.freeze([
+export const DEFAULT_SCREEN_SYMBOLS = Object.freeze([
   "NCCOGOLD2USD-USDT", "BTC-USDT", "ETH-USDT", "SOL-USDT",
   "XRP-USDT", "DOGE-USDT", "SUI-USDT", "AVAX-USDT"
 ]);
+
+export function resolveScreenConfig(env = {}) {
+  const days = Number(env.MULTIASSET_DAYS ?? DEFAULT_DAYS);
+  if (!Number.isInteger(days) || days < 1 || days > 180) {
+    throw new Error("MULTIASSET_DAYS must be an integer from 1 to 180");
+  }
+  const symbols = String(env.MULTIASSET_SYMBOLS ?? DEFAULT_SCREEN_SYMBOLS.join(","))
+    .split(",").map(value => value.trim()).filter(Boolean);
+  if (!symbols.length || new Set(symbols).size !== symbols.length ||
+      symbols.some(symbol => !DEFAULT_SCREEN_SYMBOLS.includes(symbol))) {
+    throw new Error("MULTIASSET_SYMBOLS must be a non-empty, unique subset of the frozen screen universe");
+  }
+  return Object.freeze({ days, symbols: Object.freeze(symbols) });
+}
+
+const { days: DAYS, symbols: SCREEN_SYMBOLS } = resolveScreenConfig(process.env);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function getJson(url) {
