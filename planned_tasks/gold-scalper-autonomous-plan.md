@@ -1841,3 +1841,10 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Final docs-head reconciliation: `321752effb7d8bafdd2c756907ff38d71655a9da`; replay #51939053202, Collector #51939053172, API #51939053196, Mini App browser #51939053188, static preview build #51939053183 all SUCCESS; static publish SKIPPED. PR #343 remains Draft/open/unmerged.
 
 - Final post-session docs head `c8154fe917f0d5292fe76be190a35be32b6e802b`: replay #51939274348, Collector #51939274331, API #51939274363, Mini App browser #51939274292, static preview build #51939274386 all SUCCESS; publish SKIPPED. PR #343 remains Draft/open/unmerged.
+
+
+## 2026-12-26 — GOLD early precursor joint cohort audit
+- Full-universe precursor replay #51944293641 SUCCESS on `97065b89d44b937c1b78b82e40dd0cb99d7e4ed2`; total episodes 36,780 (LONG 18,382; SHORT 18,398). Strong descriptive associations: 5m countertrend <= -6 bps strict v1 rescue 29.36% LONG / 32.11% SHORT; directional channel lower quartile combined early coverage 63.15% LONG / 63.19% SHORT.
+- Next experiment adds joint cross-tab of direction-aligned 5m return bucket × directional channel position, preserving all episodes and side-specific outcomes. It is an analysis only, not a feature gate or new detector. Exact-head replay/test pending on `ecced4589a522dfc2a68d4b8fdf7189f0f9db33b` (workflow #51944735579 queued at update).
+- After joint cohort inspection, decide whether any combined feature family has enough breadth and side symmetry to justify a separately versioned research candidate. Validate on new forward tape; do not tune against the inspected 360d archive or suppress existing discovery events.
+- Keep PR #343/#344 Draft; no merge, production deployment, D1 mutation, Telegram, Paper Engine, Worker cron, Strategy A or real trading changes.
