@@ -43,7 +43,6 @@ No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker depl
 - Code head `4c7e63f1bc94d614f064eae23afe101104ded8ab` includes the volatility-profile metrics and their synthetic assertions.
 - GOLD collector validation run #52019026038 passed the complete source/test/migration/safety suite, including the new multi-asset screen test.
 - Mini App read-only API validation run #52019026193 passed.
-- A separate Worker test run #52019026193? (see check run details) also passed the source syntax/read-only tests.
 - Mini App prototype/browser validation run #52019026085 was still installing Chromium/WebKit at the last poll; do not claim that suite complete until the run is terminal.
 - No historical download was started. No market data artifact is yet available from this new screen.
 - The script newline serialization was corrected and workflow actions pinned to immutable commit SHAs before the latest successful collector validation.
