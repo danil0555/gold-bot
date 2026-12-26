@@ -54,4 +54,4 @@ The lead-time result is stable between LONG and SHORT in this historical sample:
 - `research/replay-extended-m1-opportunity.mjs` now emits per-family first-detection lead-time quantiles for exclusive first events and co-first ties, both overall and monthly.
 - `test-replay-extended-m1-opportunity.mjs` covers the new lead-time output.
 - `.github/workflows/gold-extended-m1-replay-validation.yml` downloads the immutable 360-day artifact, verifies its SHA-256, runs the exact full-history replay and uploads the result. It is read-only and PR-scoped.
-- This replay workflow is intended to validate the full artifact on PR head; its run result is pending at the time this report was authored.
+- Full-history PR replay completed successfully on code head `f117c363d889e5a67adf0393c2774c56e57bd779`: workflow #51917211731 SUCCESS; output artifact #17899428114 (`gold-family-lead-time-replay`). It verified the immutable source SHA and ran the 487,734-row replay plus synthetic lead-time regression tests.
