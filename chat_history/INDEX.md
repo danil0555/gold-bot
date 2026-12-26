@@ -873,3 +873,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Strong descriptive cohorts: 5m countertrend <= -6 bps: LONG N=7,869, strict rescue 29.36%, combined early 61.06%; SHORT N=7,517, strict rescue 32.11%, combined early 61.85%. Directional channel lower quartile: LONG N=7,770 combined early 63.15%; SHORT N=7,576 combined early 63.19%.
 - Volume/range/body/wick bins non-monotonic; no filters proposed. New 5m-return × directional-channel joint cross-tab added for interaction analysis; exact-head run pending. Verify side totals directly before quoting; episodeDefinition total is 36,780.
 - Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — GOLD early precursor joint cross-tab exact-head result
+- Exact-head immutable replay #51944821956 SUCCESS on `7e25717758446575bea730192938d6332f224a18`; Collector #51944821963, API #51944821925 and Mini App #51944821951 also SUCCESS.
+- Artifact #17910672064, SHA-256 `a4387e285dac65e61e77f72262206faf5bd075c1f6b153bf1af08697478f8565`; 36,780 episodes reconcile exactly (LONG 18,382 / SHORT 18,398).
+- Joint countertrend <= -6bps × directional channel lower-quarter cohort: LONG N=5,711, strict rescue 27.89%, combined early 64.65%; SHORT N=5,441, strict rescue 31.04%, combined early 64.95%. Strict rescue rates are slightly below the broader countertrend-only cohorts (29.36% / 32.11%), so this does not prove incremental detector value.
+- No new trigger/filter/entry permission. Preserve broad candidate discovery and separate LONG/SHORT. Historical archive is already inspected; next gate is a frozen hypothesis on genuinely unseen forward sessions with executable quote/depth evidence.
+- PR #344 remains Draft/unmerged. Cloudflare preview is Failed / Not deployed; no Worker deployment. No production Pages, D1, Telegram, Paper Engine, Worker cron, Strategy A, secrets, FadeHost/main or real orders changed.
+- Detailed report: `2026-12-26-gold-early-precursor-cohort-audit.md`.
