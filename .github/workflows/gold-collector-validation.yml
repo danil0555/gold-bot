@@ -65,7 +65,17 @@ jobs:
           grep -q "ADD COLUMN decision_at INTEGER" miniapp/gold-collector/migrations/0005_collection_decision_time.sql
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-d1-upgrade-preflight.py
+          (cd miniapp/gold-collector && python3 -m unittest test_d1_readonly_schema_audit -v)
           ! grep -RqiE "trading_bot_v9|fadehost|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
+      - name: Validate read-only D1 audit workflow is manual and non-mutating
+        run: |
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-d1-read-only-schema-audit.yml")'
+          grep -q "workflow_dispatch:" .github/workflows/gold-d1-read-only-schema-audit.yml
+          ! grep -Eq '^  (push|pull_request|schedule):' .github/workflows/gold-d1-read-only-schema-audit.yml
+          grep -q "CLOUDFLARE_D1_READ_TOKEN" .github/workflows/gold-d1-read-only-schema-audit.yml
+          grep -q "sqlite_master" miniapp/gold-collector/d1_readonly_schema_audit.py
+          ! grep -qiE 'd1 migrations apply|wrangler.*deploy|/export|/import' .github/workflows/gold-d1-read-only-schema-audit.yml
+          ! grep -qiE 'INSERT|UPDATE|DELETE|CREATE|ALTER|DROP' miniapp/gold-collector/d1_readonly_schema_audit.py
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml")'
