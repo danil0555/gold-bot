@@ -79,7 +79,7 @@ export async function runCapture(config = resolveCaptureConfig()) {
   ws.binaryType = "arraybuffer";
   let openedAt = null, closed = null, socketError = null;
   let pingFrames = 0, pongSent = 0, stopReason = "DURATION_REACHED";
-  let durationTimer = null, connectTimer = null;
+  let durationTimer = null, connectTimer = null, guardTimer = null;
   const startedAt = new Date().toISOString();
   const closeSocket = reason => { stopReason = reason; try { ws.close(1000, reason.slice(0,100)); } catch {} };
   const finished = new Promise((resolve, reject) => {
@@ -148,9 +148,16 @@ export async function runCapture(config = resolveCaptureConfig()) {
       clearTimeout(connectTimer); clearTimeout(durationTimer); resolve();
     };
   });
-  const guard = new Promise((_,reject) => setTimeout(() => reject(new Error("Capture exceeded duration guard")), config.durationMs + 35_000));
+  const guard = new Promise((_,reject) => {
+    guardTimer = setTimeout(() => reject(new Error("Capture exceeded duration guard")), config.durationMs + 35_000);
+  });
   try { await Promise.race([finished,guard]); }
-  finally { clearTimeout(connectTimer); clearTimeout(durationTimer); try { ws.close(1000,"capture finished"); } catch {} }
+  finally {
+    clearTimeout(connectTimer);
+    clearTimeout(durationTimer);
+    clearTimeout(guardTimer);
+    try { ws.close(1000,"capture finished"); } catch {}
+  }
 
   const endedAt = new Date().toISOString();
   const perSymbol = {};
