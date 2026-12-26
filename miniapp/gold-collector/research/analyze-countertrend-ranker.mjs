@@ -26,19 +26,22 @@ function run(artifact){
   for(const e of selected){
    const location=indexByTime.get(e.barOpenTime);
    if(!location)continue;
-   const {candles,i}=location;
+   const {candles,index:i}=location;
    if(i+H>=candles.length)continue;
    const future=candles.slice(i+1,i+H+1),entry=e.priceClose;
    const mfe=e.side==="LONG"?(Math.max(...future.map(c=>c.high))/entry-1)*10_000:(1-Math.min(...future.map(c=>c.low))/entry)*10_000;
    const mae=e.side==="LONG"?(1-Math.min(...future.map(c=>c.low))/entry)*10_000:(Math.max(...future.map(c=>c.high))/entry-1)*10_000;
-   paths.push({mfe,mae,side:e.side,score:e.discoveryScore});
+   if(!Number.isFinite(mfe)||!Number.isFinite(mae))throw new Error("ranker_audit_non_finite_excursion");
+   paths.push({mfe:Math.max(0,mfe),mae:Math.max(0,mae),side:e.side,score:e.discoveryScore});
   }
+  if(selected.length>0&&paths.length===0)throw new Error("ranker_audit_no_complete_forward_paths");
   const m=paths.map(x=>x.mfe).sort((a,b)=>a-b),a=paths.map(x=>x.mae).sort((x,y)=>x-y);
+  const mfe10=paths.filter(x=>x.mfe>=10).length,mae5=paths.filter(x=>x.mae>=5).length;
   return {name:policy.name,scoreThreshold:threshold===-Infinity?null:Number(Number(threshold).toFixed(2)),candidates:paths.length,
    candidatesPerObservedHour:Number((paths.length/hours).toFixed(2)),mfeAtLeast5Bps:paths.filter(x=>x.mfe>=5).length,
-   mfeAtLeast10Bps:paths.filter(x=>x.mfe>=10).length,maeAtLeast5Bps:paths.filter(x=>x.mae>=5).length,
-   mfe10RatePct:Number((100*paths.filter(x=>x.mfe>=10).length/Math.max(1,paths.length)).toFixed(2)),
-   mae5RatePct:Number((100*paths.filter(x=>x.mae>=5).length/Math.max(1,paths.length)).toFixed(2)),
+   mfeAtLeast10Bps:mfe10,maeAtLeast5Bps:mae5,
+   mfe10RatePct:Number((100*mfe10/Math.max(1,paths.length)).toFixed(2)),
+   mae5RatePct:Number((100*mae5/Math.max(1,paths.length)).toFixed(2)),
    medianMfeBps:quantile(m,.5),medianMaeBps:quantile(a,.5),
    longCount:paths.filter(x=>x.side==="LONG").length,shortCount:paths.filter(x=>x.side==="SHORT").length};
  });
