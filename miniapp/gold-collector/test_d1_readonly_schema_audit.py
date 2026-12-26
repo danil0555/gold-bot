@@ -1,5 +1,7 @@
 import json
 import unittest
+import tomllib
+from pathlib import Path
 from unittest.mock import patch
 
 from d1_readonly_schema_audit import DATABASE_ID, SQL, run_audit
@@ -70,6 +72,16 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
         result["result"][0]["results"].append(result["result"][0]["results"][0])
         urlopen.return_value = FakeResponse(result)
         with self.assertRaisesRegex(RuntimeError, "duplicate table"):
+            run_audit("a" * 32, DATABASE_ID, "token")
+
+    def test_database_id_matches_isolated_worker_binding(self):
+        config = tomllib.loads(Path("wrangler.toml").read_text(encoding="utf-8"))
+        self.assertEqual(config["d1_databases"][0]["database_id"], DATABASE_ID)
+
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_fails_closed_when_api_reports_failure(self, urlopen):
+        urlopen.return_value = FakeResponse({"success": False, "result": None})
+        with self.assertRaisesRegex(RuntimeError, "success=false"):
             run_audit("a" * 32, DATABASE_ID, "token")
 
     def test_rejects_invalid_identifiers_and_missing_token_before_network(self):
