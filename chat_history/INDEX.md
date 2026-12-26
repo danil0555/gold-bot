@@ -882,3 +882,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - No new trigger/filter/entry permission. Preserve broad candidate discovery and separate LONG/SHORT. Historical archive is already inspected; next gate is a frozen hypothesis on genuinely unseen forward sessions with executable quote/depth evidence.
 - PR #344 remains Draft/unmerged. Cloudflare preview is Failed / Not deployed; no Worker deployment. No production Pages, D1, Telegram, Paper Engine, Worker cron, Strategy A, secrets, FadeHost/main or real orders changed.
 - Detailed report: `2026-12-26-gold-early-precursor-cohort-audit.md`.
+
+
+## 2026-12-26 — GOLD forward microstructure capture extension
+- Extended the exact-symbol public GOLD WebSocket tape probe from fixed 30m to configurable 0.5–4.5h sessions; default 0.5h preserves prior behavior. Four public channels: trades, 1m kline, best Bid/Ask, depth20 sampled at 2s.
+- Bounded capacities raised for multi-hour sessions and surfaced in output; early socket close and capacity exhaustion are now distinguishable from a completed capture.
+- Added manual-only `.github/workflows/gold-forward-microstructure-capture.yml`, default 4h. It validates all four subscriptions, requested duration, minimum tape counts and uncapped buffers; uploads 30-day artifact. No schedule or automatic collection.
+- Source commit `a7a78f562f989dc408e63e5c30fa1c1c55337d40`; workflow commit `677fc558785665478eb4fe2d03fc79b5c051bc86`; report commit `ebec54b70373615d5a5bc4b6cf0c9b01aed07f82`.
+- Exact-head PR checks at initial record pending: replay #51945423368, collector #51945423318, API #51945423426, Mini App #51945423321. Capture not started; no forward data yet.
+- PR #344 remains Draft/unmerged. Read-only research only; no Worker/cron, D1, production Pages, Telegram, Paper Engine, real trading or runtime changes.
+- Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
