@@ -174,7 +174,7 @@ def simulate_isolated_margin_account(
                     break
                 if direction == -1 and float(item["ask_high"]) >= stop:
                     exit_quote = _positive(max(float(item["ask_open"]), stop), "short stop fill")
-                    outcome, exit_time_actual = stamp, stamp
+                    outcome, exit_time_actual = "stop", stamp
                     break
         # Funding is charged only at settlements reached before the actual exit.
         if exit_time_actual < requested_exit_time:
