@@ -55,7 +55,7 @@ jobs:
         run: node miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
       - name: Enforce complete duration and uncapped channels
         env:
-          CAPTURE_HOURS: ${{ inputs.capture_hours }}
+          CAPTURE_HOURS: ${{ inputs.capture_hours || 4 }}
         run: |
           python - <<'PY'
           import json, os
