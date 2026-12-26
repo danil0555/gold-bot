@@ -86,7 +86,7 @@ def test_funding_is_applied_only_at_settlement_times_inside_position():
     result = simulate_isolated_margin_account(
         [row], taker_fee_rate=0.0, slippage_bps=0.0,
     )
-    assert result["closed_trades"][0]["funding_cost"] == pytest.approx(0.5)
+    assert result["closed_trades"][0]["funding_cost"] == pytest.approx(0.1)
 
 
 def test_account_equity_never_goes_negative_after_isolated_margin_loss():
@@ -119,3 +119,20 @@ def test_invalid_spread_and_side_fail_closed():
         }])
     with pytest.raises(ValueError):
         simulate_isolated_margin_account([trade(direction="BUY")])
+
+
+def test_funding_after_early_stop_is_not_charged():
+    row = trade(entry=100, exit=100, stop_price=95,
+                mark_bars=[{
+                    "time": 2, "mark": 94, "bid_open": 94,
+                    "bid_high": 96, "bid_low": 93,
+                    "ask_open": 94.1, "ask_high": 96.1, "ask_low": 93.1,
+                }],
+                funding=[{"funding_time": 3, "funding_rate": 0.01, "mark_price": 100}])
+    result = simulate_isolated_margin_account(
+        [row], taker_fee_rate=0.0, slippage_bps=0.0,
+        maintenance_margin_rate=0.0,
+    )
+    closed = result["closed_trades"][0]
+    assert closed["exit_reason"] == "stop"
+    assert closed["funding_cost"] == pytest.approx(0.0)
