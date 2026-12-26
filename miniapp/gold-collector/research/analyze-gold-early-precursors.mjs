@@ -66,7 +66,7 @@ export function analyzeGoldEarlyPrecursors(artifact){
    const b=base.filter(e=>e.side===side).sort((x,y)=>x.detectedAt-y.detectedAt);
    const a=addon.filter(e=>e.side===side).sort((x,y)=>x.detectedAt-y.detectedAt);
    let nextAllowed=0,bi=0,ai=0;
-   for(let i=25;i<=candles.length-HORIZON-1;i++){
+   for(let i=0;i<=candles.length-HORIZON-1;i++){
     if(i<nextAllowed)continue;
     const anchor=candles[i].close;let extreme=anchor,cross=-1;
     for(let j=i+1;j<=i+HORIZON;j++){extreme=side==="LONG"?Math.max(extreme,candles[j].high):Math.min(extreme,candles[j].low);if((extreme/anchor-1)*BPS*(side==="LONG"?1:-1)>=THRESHOLD){cross=j;break;}}
@@ -77,7 +77,7 @@ export function analyzeGoldEarlyPrecursors(artifact){
     for(let k=bi;k<b.length&&b[k].detectedAt<=through;k++){if(b[k].detectedAt<crossingAt)be=true;else if(b[k].detectedAt===crossingAt)ba=true;else bl=true;}
     for(let k=ai;k<a.length&&a[k].detectedAt<=through;k++)if(a[k].detectedAt<crossingAt)ae=true;
     const status=be?"EARLY":ba?"AMBIGUOUS":bl?"LATE":"MISSED";
-    const f=computeAnchorFeatures(candles,i,side);episodes++;
+    const f=i>=25?computeAnchorFeatures(candles,i,side):Object.fromEntries(FEATURE_NAMES.map(name=>[name,null]));episodes++;
     for(const name of FEATURE_NAMES){const key=bucket(name,f[name]);const table=featureTables[side];if(!table[name])table[name]={};if(!table[name][key])table[name][key]=newStat();const s=table[name][key];s.episodes++;if(status==="EARLY")s.baseEarly++;if(status==="AMBIGUOUS")s.baseAmbiguous++;if(status==="LATE")s.baseLate++;if(status==="MISSED")s.baseMissed++;if(status==="MISSED"&&ae)s.addonStrictRescues++;if(be||ae)s.combinedEarly++;}
     nextAllowed=cross+MERGE;
    }
