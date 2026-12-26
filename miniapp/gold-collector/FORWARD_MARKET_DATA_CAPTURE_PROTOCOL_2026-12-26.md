@@ -69,3 +69,12 @@ The current local time on this checkpoint is Saturday 2026-12-26; an arbitrary i
 ## Safety boundary
 
 Research only. No detector thresholds changed, no entry gate loosened, no Strategy A change, no Paper Engine activation, no Telegram message/subscription change, no D1 migration/write, no Worker deployment, no Pages publication, no secrets change, no real orders, and no PR merge.
+
+
+## Additional 30-minute capture — run #51846810924, attempt 2
+- Reused the existing read-only 30-minute capture job through the supported GitHub job-rerun mechanism; this is artifact-only and did not deploy or write to D1.
+- Attempt 2 completed SUCCESS and uploaded artifact #17906360572 (`gold-gold-websocket-flow-probe`), SHA-256 `b2ce93c847750d035dd6fc8a4001f24ba76b2f48ad6371758fb496064e7fb591`.
+- Actual tape: 9,214 unique trades, 3,403 bookTicker snapshots, 839 sampled depth snapshots, 30 finalized M1 candles, 81 overlapping 15-second flow anchors. No duplicate trade IDs, no out-of-order trade arrivals, zero finalized-kline gaps, 360 Ping/Pong responses, clean WebSocket close. 22 non-monotonic active-kline updates were rejected; do not silently repair them.
+- Trade-price range was 3645.51–3646.82, about 3.59 bps. Maximum next-five-minute LAST_PRICE MFE across anchors was 3.566 bps LONG and 0.0549 bps SHORT; no 5 bps episode was observed. This tape still does not test the pre-registered 10 bps / 5 minute discovery gate.
+- Receive intervals: trade p50/p95/p99 398/561/692ms; bookTicker 486/1019/1392ms; depth20 500/502/509ms; active M1 kline 409/567/678ms. These are client receive intervals, not exchange source-freshness or execution-latency guarantees.
+- This is another quiet 30-minute transport/feature sample, not the required >=10-session / >=5-day forward evaluation. Keep it in the quiet-window dataset; do not infer incremental trade-flow value or tune features from it.
