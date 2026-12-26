@@ -62,8 +62,8 @@ export function replayCountertrend(artifact) {
   const rows=normalize(artifact), usable=segments(rows), results=usable.map(audit);
   const totals={};
   for(const side of ["LONG","SHORT"]) {
-    const keys=Object.keys(results[0]?.[side]??{}).filter(k=>typeof results[0][side][k]==="number" && !k.endsWith("Pct"));
-    const sum={}; for(const key of keys)sum[key]=results.reduce((n,x)=>n+(x[side][key]??0),0);
+    const keys=Object.keys(results[0]?.bySide?.[side]??{}).filter(k=>typeof results[0][side][k]==="number" && !k.endsWith("Pct"));
+    const sum={}; for(const key of keys)sum[key]=results.reduce((n,x)=>n+(x.bySide[side][key]??0),0);
     const pct=x=>sum.episodes?Number((100*x/sum.episodes).toFixed(2)):null;
     totals[side]={...sum,baseEarlyPct:pct(sum.baseEarly),addonEarlyPct:pct(sum.addonEarly),combinedEarlyPct:pct(sum.combinedEarly),incrementalRescuePct:pct(sum.addonOnlyRescues),combinedMissedPct:pct(sum.combinedMissed)};
   }
