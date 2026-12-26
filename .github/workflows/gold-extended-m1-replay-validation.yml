@@ -7,6 +7,8 @@ on:
       - "miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs"
       - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
       - "miniapp/gold-collector/research/countertrend-transition-detector.mjs"
+      - "miniapp/gold-collector/research/countertrend-candidate-ranker.mjs"
+      - "miniapp/gold-collector/test-countertrend-candidate-ranker.mjs"
       - "miniapp/gold-collector/research/replay-countertrend-transition.mjs"
       - "miniapp/gold-collector/test-countertrend-transition-detector.mjs"
       - "miniapp/gold-collector/test-replay-countertrend-transition.mjs"
@@ -51,6 +53,7 @@ jobs:
           node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/source/history.json
           node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
           node miniapp/gold-collector/test-countertrend-transition-detector.mjs
+          node miniapp/gold-collector/test-countertrend-candidate-ranker.mjs
           node miniapp/gold-collector/test-replay-countertrend-transition.mjs
           node miniapp/gold-collector/research/replay-countertrend-transition.mjs artifacts/source/history.json
           node miniapp/gold-collector/research/analyze-movement-family-excursions.mjs artifacts/source/history.json
