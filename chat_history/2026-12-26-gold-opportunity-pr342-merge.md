@@ -47,3 +47,12 @@ Three 30-minute WS tapes are too quiet to assess major-move recall. The forward 
 
 ## Safety boundaries unchanged
 Strategy A frozen. Real orders disabled. Paper Engine disabled. No FadeHost/main/production edits, no secrets changes, no Worker deploy, no D1 migration/write, no Pages production publish, no Telegram message/subscription changes, no real trading.
+
+
+## 2026-12-26 — forward-capture trigger investigation
+- Checked BingX's official instrument guidance: GOLD(XAU) perpetuals are designated 24/7, but BingX warns of temporary suspensions due to unstable external data sources and holidays; the live trading page remains authoritative. Sources: BingX TradFi FAQ (updated 2026-04-01) and 24/7 announcement (2026-03-27).
+- Inspected the existing 30-minute trade-flow capture workflow. It is read-only/artifact-only, but is triggered only by a push to the isolated research branch when selected paths change; it has no workflow_dispatch or schedule trigger.
+- A workflow-file update was pushed to test whether a new capture would start. No Actions run appeared for that commit. The workflow file was restored byte-for-byte to its previous content. No capture is claimed to have started and no market data was collected in this step.
+- Current limitation: the connected GitHub integration exposes workflow-run inspection and rerun, but not workflow_dispatch. GitHub App/API-created commits did not launch the push workflow in this test. Do not keep changing watched files to try to force a capture; do not add a schedule to the default/production branch. A safe next implementation is a dedicated manually dispatchable, artifact-only capture workflow on an approved research branch, with a supported trigger mechanism; alternatively user-triggered Actions UI is required. A true multi-session recorder needs an explicit approved trigger/scheduler, bounded artifacts and no Worker/D1/Pages deployment.
+- Market context: official BingX material says GOLD perpetual supports 24/7 trading, subject to temporary suspensions. This means Saturday is not automatically an invalid session, but stream availability must be confirmed from actual subscription acknowledgements and live data frames. The previous probe's single 30m duration is only one window, not the required >=10 sessions / >=5 days.
+- Safety unchanged: no production publication, Worker deploy, D1 mutation, Telegram, Paper Engine, Strategy A, secrets or real orders.
