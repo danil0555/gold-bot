@@ -1837,3 +1837,5 @@ An additional past-only context study was run against the same 360d archive. Exa
 - No Worker/D1/Pages production/Telegram/Paper Engine/Strategy A/secrets/FadeHost/main/real-order changes.
 - Detailed session: `chat_history/2026-12-26-opportunity-clustering-and-flow-capture.md`; capture protocol update: `miniapp/gold-collector/FORWARD_MARKET_DATA_CAPTURE_PROTOCOL_2026-12-26.md`.
 - Next: continue collecting pre-registered quiet and active sessions through the existing read-only capture path; no fixed 30m sample can pass the forward gate alone. Research candidate-independent missed-move precursors only on the already-inspected archive for hypotheses, then freeze before a truly unseen multi-session evaluation. Keep clusters as non-suppressing display metadata.
+
+- Final docs-head reconciliation: `321752effb7d8bafdd2c756907ff38d71655a9da`; replay #51939053202, Collector #51939053172, API #51939053196, Mini App browser #51939053188, static preview build #51939053183 all SUCCESS; static publish SKIPPED. PR #343 remains Draft/open/unmerged.
