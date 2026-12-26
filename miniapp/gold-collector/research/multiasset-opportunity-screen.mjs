@@ -147,6 +147,41 @@ function candidateExcursions(segments, eventGroups) {
   };
 }
 
+
+function quantile(values, q) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a,b)=>a-b);
+  return sorted[Math.floor((sorted.length-1)*q)];
+}
+
+function movementProfile(segments) {
+  const abs1m = [], range5m = [], daily = new Map();
+  for (const segment of segments) {
+    for (let i=0;i<segment.length;i++) {
+      const candle = segment[i];
+      const day = new Date(candle.open_time).toISOString().slice(0,10);
+      const bucket = daily.get(day) ?? {bars:0,high:-Infinity,low:Infinity,first:candle.open};
+      bucket.bars++; bucket.high=Math.max(bucket.high,candle.high); bucket.low=Math.min(bucket.low,candle.low);
+      daily.set(day,bucket);
+      if (i>0) abs1m.push(Math.abs(candle.close/segment[i-1].close-1)*10_000);
+      if (i>=4) {
+        const window = segment.slice(i-4,i+1);
+        range5m.push((Math.max(...window.map(x=>x.high))-Math.min(...window.map(x=>x.low)))/window[0].close*10_000);
+      }
+    }
+  }
+  const completeDays = [...daily.values()].filter(x=>x.bars>=1_200)
+    .map(x=>(x.high-x.low)/x.first*10_000);
+  return {
+    medianAbs1mReturnBps:quantile(abs1m,0.5),
+    p95Abs1mReturnBps:quantile(abs1m,0.95),
+    median5mRangeBps:quantile(range5m,0.5),
+    p95_5mRangeBps:quantile(range5m,0.95),
+    completeUtcDays:completeDays.length,
+    medianCompleteDayRangeBps:quantile(completeDays,0.5)
+  };
+}
+
 export function analyzeSymbolCandles(symbol, rows) {
   const segments = splitContinuousSegments(rows);
   const eventGroups = segments.map(segment => detectMovementCandidates(segment));
@@ -168,6 +203,7 @@ export function analyzeSymbolCandles(symbol, rows) {
     rawEventsPerObservedHour:observedHours?events.length/observedHours:null,
     uniqueCandidatesPerObservedHour:observedHours?unique.size/observedHours:null,
     LONG:aggregate(long), SHORT:aggregate(short),
+    movementProfile:movementProfile(segments),
     excursions:candidateExcursions(segments,eventGroups),
     familyCounts:Object.fromEntries([...new Set(events.map(e=>e.family))].sort().map(f=>[f,events.filter(e=>e.family===f).length])),
     limitation:"LAST_PRICE M1 OHLCV only; excursions are not executable fills or net PnL. Historical Bid/Ask, spread, depth, funding and slippage are not reconstructed."
