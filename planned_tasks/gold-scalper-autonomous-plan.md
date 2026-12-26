@@ -1642,3 +1642,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - No `gold-collector` source, `wrangler.toml`, Worker entrypoint, D1 migration or Worker source appeared in the artifact. This validates the artifact boundary for this exact build only; it is not a Pages publication.
 - Exact code head validated: `b76b581d578f0c59bb72390e0f7d37a748535bb9`; API #51858220091, Collector #51858220102, browser #51858220106, static build #51858220110 all SUCCESS. Subsequent commits `4381709`, `6fbed0f`, `554fa67` are documentation-only and have no exact-head workflow runs at this checkpoint.
 - PR #342 remains Draft/open/unmerged. Cloudflare's preview build reports Failed / Not deployed for the code head; no Worker deployment. Do not equate GitHub static artifact build with Cloudflare Worker Preview success.
+
+
+## 2026-12-26 — Cloudflare Preview configuration gap identified (not yet confirmed as build failure cause)
+- Inspected current branch `miniapp/gold-collector/wrangler.toml`: production D1 binding `GOLD_RESEARCH_DB` is declared at top level; `[previews]` exists but is empty.
+- Current Cloudflare documentation (updated 2026-12-16) says Preview settings do not inherit production settings; D1 bindings for Preview must be configured separately and should point to a dedicated test database to avoid sharing production data. This makes the Preview's D1 binding absent unless separately configured.
+- `miniapp/gold-collector/package.json` has no pinned Wrangler dependency. Current Cloudflare docs require Wrangler >=4.135.0 for Worker Previews. This is a second item to verify against the inaccessible failed-build log, not a confirmed cause.
+- The Cloudflare build status is Failed / Not deployed, but the exact build log is not accessible through the connected GitHub integration. Do not claim either configuration issue is the confirmed failure cause. Do not point Preview at the existing research D1 UUID merely to make it pass: Preview must use an isolated test DB, and no new remote D1 resource/migration or Worker deployment is authorized in this task.
