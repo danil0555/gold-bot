@@ -1,0 +1,60 @@
+name: GOLD extended M1 opportunity replay (read-only)
+
+on:
+  push:
+    branches:
+      - research/gold-opportunity-discovery-20261225
+    paths:
+      - miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
+      - miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
+      - .github/workflows/gold-extended-m1-replay.yml
+  workflow_dispatch:
+    inputs:
+      history_run_id:
+        description: GitHub Actions run ID containing gold-extended-m1-history artifact
+        required: true
+        default: "51836199617"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gold-extended-m1-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/gold-opportunity-discovery-20261225
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download immutable extended M1 history artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gold-extended-m1-history
+          repository: danil0555/gold-bot
+          run-id: ${{ github.event.inputs.history_run_id || '51836199617' }}
+          github-token: ${{ github.token }}
+          path: artifacts/input
+      - name: Validate replay CLI and fixture
+        run: |
+          node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
+          node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
+      - name: Replay segmented 360-day history
+        run: node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/input/history.json
+      - name: Upload immutable replay summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-extended-m1-opportunity-replay
+          path: artifacts/gold-extended-m1-replay/summary.json
+          if-no-files-found: error
+          retention-days: 7

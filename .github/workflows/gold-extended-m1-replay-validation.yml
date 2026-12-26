@@ -1,0 +1,64 @@
+name: GOLD extended M1 replay regression (immutable artifact)
+
+on:
+  pull_request:
+    paths:
+      - "miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs"
+      - "miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs"
+      - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
+      - "miniapp/gold-collector/test-analyze-movement-family-excursions.mjs"
+      - ".github/workflows/gold-extended-m1-replay-validation.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gold-extended-m1-replay-regression
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download immutable 360-day M1 source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gold-extended-m1-history
+          run-id: 51836199617
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/source
+      - name: Verify source artifact checksum
+        run: |
+          echo "982d7ff89d84ede082fcd4efe3e347434e30b94e32f8fb40466af3a579259a2a  artifacts/source/history.json" | sha256sum --check
+      - name: Run exact-history replay and synthetic regression tests
+        run: |
+          node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
+          node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
+          node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/source/history.json
+          node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
+          node miniapp/gold-collector/research/analyze-movement-family-excursions.mjs artifacts/source/history.json
+      - name: Upload lead-time replay report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-family-lead-time-replay
+          path: artifacts/gold-extended-m1-replay/summary.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload family excursion report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-family-candidate-excursions
+          path: artifacts/gold-family-excursions/summary.json
+          if-no-files-found: error
+          retention-days: 7

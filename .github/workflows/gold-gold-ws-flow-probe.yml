@@ -1,0 +1,46 @@
+name: GOLD WebSocket trade-flow capture (read-only)
+
+on:
+  push:
+    branches:
+      - research/gold-opportunity-discovery-20261225
+    paths:
+      - miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+      - miniapp/gold-collector/research/analyze-trade-flow-tape.mjs
+      - .github/workflows/gold-gold-ws-flow-probe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-gold-ws-flow-probe
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/gold-opportunity-discovery-20261225
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate read-only flow capture
+        run: |
+          node --check miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+          node --check miniapp/gold-collector/research/analyze-trade-flow-tape.mjs
+          node miniapp/gold-collector/test-analyze-trade-flow-tape.mjs
+      - name: Capture 30 minutes of exact GOLD public market flow
+        run: node miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+      - name: Upload bounded read-only market tape and flow markouts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-gold-websocket-flow-probe
+          path: artifacts/gold-gold-ws-flow-probe/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,8 +1,9 @@
 # GOLD SCALPER — implementation plan
 
-Updated: 2026-12-23
+Updated: 2026-12-25
 Repository: danil0555/gold-bot
-Working branch: feature/gold-scalper-integrated (PR #291 to research/telegram-mini-app)
+Current research base: research/telegram-mini-app
+Current isolated opportunity-discovery branch: research/gold-opportunity-discovery-20261225 (not merged/deployed)
 Scope: isolated public-data collector, dedicated Cloudflare Worker/D1 and Mini App shadow product only.
 
 ## Hard boundaries
@@ -1317,3 +1318,419 @@ Strategy A's one-position LONG/SHORT test split is also asymmetric: LONG N=150, 
 
 ### Interpretation guardrail: 180-day history is not a 180-day scalping backtest
 The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 90 days, H1 = 180 days. Strategy decisions/replay use intraday M1/M5/M15 data and therefore do NOT represent 180 continuous days of scalping opportunities. The 180-day H1 series supplies longer-term context only. Do not extrapolate replay means into a 180-day account PnL or assert the user would certainly profit/lose. Current evidence only says tested candidate strategies have not demonstrated positive net expectancy after realistic costs; execution costs and fills are not historically reconstructed.
+
+
+## 2026-12-25 — high-recall opportunity discovery (new priority)
+- User explicitly raised a product risk: overly strict entry gates can reduce signal count while the bot still misses major GOLD moves. Do not solve this by simply loosening the execution gate or lowering thresholds blindly.
+- Separate the pipeline into (1) high-recall market-event discovery and (2) precision/execution permission. Discovery must record candidate events even when stale quotes, spread, depth, contract size, or net-cost checks later reject entry. Track candidate count, entry-approved count, rejection reasons, and missed large moves independently.
+- Verified incumbent limitations on `research/telegram-mini-app`: Worker Cron is one minute; successful collection stores one Bid/Ask and one depth snapshot per minute; forecast creation is limited to five-minute boundaries and closed M1/M5 candles; directional score is M1 EMA9/21 momentum + price/EMA50 + 30-bar breakout. There is no independent impulse/range-expansion/failed-breakout detector in that path.
+- Added research-only `research/movement-event-detector.mjs` with impulse expansion, range breakout and failed-breakout reversal events, past-only rolling baselines, strict M1 continuity validation and diagnostic-only volume. Added deterministic tests and Collector Validation workflow integration.
+- Exact GOLD public WebSocket support remains unverified. Do not claim one-minute sampling captures intraminute moves. Next: verify CI on the PR head, then run offline candidate/forward-markout evaluation on immutable GOLD data. A bounded read-only exact-symbol WS compatibility test is a separate data-quality task.
+- No Worker/Cron/Pages deployment, D1 write/migration, Telegram subscription/message, Paper Engine, production Strategy A or real order change. Strategy A remains frozen. Candidate detector is not wired to live signals and has no profitability claim.
+
+
+## 2026-12-25 — large-move coverage audit prototype
+- Previous PR #342 CI run #51832153960 (Collector), #51832153970 (Mini App API), #51832154020 (browser) all completed SUCCESS on the earlier detector-only head. Static preview build #51832153989 succeeded and publish was skipped.
+- Added `research/movement-coverage-audit.mjs`: evaluates fixed-horizon large M1 LAST_PRICE moves, labels same-side detector coverage as early / late / missed, merges overlapping same-direction episodes, and reports LONG/SHORT separately. Defaults are 10 bps / 5 minutes, explicitly research diagnostics only.
+- Added deterministic tests and included them in Collector Validation. The new head is `ca2684c202e8b697d103203f5b9f2f7db8e4f255`; exact-head CI result not yet returned at the time of this update. Do not describe the new audit test as passed until run conclusion is SUCCESS.
+- Important: OHLC coverage audit is not executable PnL. It cannot infer intrabar ordering, Bid/Ask, slippage, or fill availability. The 10 bps threshold is not a net-profit threshold.
+- Next: verify CI for this exact head; run coverage audit against the immutable GOLD M1 history artifact if accessible, and report data interval, row count, gaps, early/late/missed rates. Do not tune against holdout. No deployment, D1, Telegram, Paper Engine or order changes.
+
+
+## 2026-12-25 — first 7-day GOLD movement coverage result
+- Downloaded immutable history artifact `gold-bingx-historical-history` ID `17866185054`, SHA-256 `8a67e1e05de5fa4bed9428b2e95f1aef37a508824e5076435b8b75ea0f49c63d`.
+- M1 history: 10,080 closed LAST_PRICE candles, 7 days (2026-12-18 18:29 UTC to 2026-12-25 18:29 UTC), 0 gaps, 0 invalid rows. It contains no historical Bid/Ask, depth or fills.
+- Detector produced 2,403 raw candidate events (1,993 unique timestamp+side), 14.3 raw events/hour. These are not trade alerts. Family counts: impulse 1,025; range breakout 794; failed-breakout reversal 584.
+- Fixed 10 bps / 5m coverage audit, strict time ordering: LONG 191 episodes — 46.6% detected before crossing, 27.7% same-minute ambiguous, 2.1% late, 23.6% missed. SHORT 196 — 42.9% early, 23.0% ambiguous, 1.0% late, 33.2% missed. Overall 387 episodes: 44.7% early, 25.3% ambiguous, 1.6% late, 28.4% missed.
+- Threshold sensitivity at 5m: 5 bps produced many episodes and misses (LONG 40.9%, SHORT 50.1%); 20 bps sample was only 22 LONG/27 SHORT and unstable. Do not optimize threshold on this period.
+- Important correction: same candle close timestamps are now marked ambiguous, not early, because OHLC cannot establish intrabar event order.
+- Result confirms the detector is reactive and still misses a material share. Next research family should anticipate moves before impulse onset using compression/acceleration, evaluated under the same frozen audit. No executable profitability claim is possible without point-in-time quotes/depth.
+- Latest Collector Validation run #51832747541 is still in progress at note time; do not mark corrected JS audit CI passed until final SUCCESS. Mini App API #51832747618 succeeded; Preview build #51832747542 succeeded and publish was skipped.
+
+
+## 2026-12-25 opportunity-discovery validation checkpoint
+- Isolated draft PR #342 on `research/gold-opportunity-discovery-20261225`; do not merge without explicit user approval.
+- Detector families remain research-only: M1 impulse expansion, range breakout, failed-breakout reversal. They are not wired into Telegram or entry authorization.
+- Historical artifact: 10,080 M1 LAST_PRICE candles / 7 days / 0 gaps; no historical Bid/Ask, depth or fills.
+- Fixed the coverage audit timing rule: only `detectedAt < crossingAt` is early; equal timestamps are ambiguous; later is late. M1 OHLC cannot order intrabar events.
+- Exact-head commit `be35dc20dbcdb1ab5f34d0fe706477d9976c39cf`: Collector #51832549916, Mini App API #51832549912, browser #51832550156 and static preview #51832549920 passed; publication skipped.
+- Coverage diagnostic on the 10 bps / 5m setting: 387 episodes; 173 early (44.7%), 98 ambiguous (25.3%), 6 late (1.6%), 110 missed (28.4%). LONG early 46.6%, SHORT early 42.9%; SHORT missed 33.2%. This is a local mirror calculation on LAST_PRICE OHLC, not executable performance or PnL.
+- Candidate count: 2,403 raw events / 168h (14.3 per hour), including overlapping labels; not alerts or trades.
+- Next: add a separate pre-breakout compression/acceleration discovery family, then evaluate it against the same frozen audit and untouched chronological data. Keep discovery independent from execution validation; do not loosen entry gates or claim profitability.
+- No Pages publish, Worker deployment, D1 mutation, Telegram message/subscription changes, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
+
+
+## 2026-12-25 — pre-breakout compression research prototype
+- Added detector v2 family PRE_BREAKOUT_COMPRESSION on the isolated PR #342 branch. It identifies five-bar true-range compression relative to a past-only baseline, price within 20% of a prior 15-bar channel edge, and drift toward that edge.
+- It emits a closed-M1 WATCH candidate only; it is not a prediction, entry signal or Telegram alert. The future breakout is not consulted.
+- Defaults are fixed research thresholds (compression ratio <=0.65; boundary proximity <=0.20). They are not optimized or promoted.
+- Added synthetic LONG fixture; Collector source validation step passed on code commit a176b0353db9a4f32942a9783fab7651d4cc8558. Full Collector workflow #51833540828 was still in progress at checkpoint; browser #51833540778 still installing browser dependencies. Mini App API run #51833540833 was cancelled by superseding push; static preview #51833540844 succeeded, publish skipped.
+- The original seven-day historical figures describe only the first three detector families. The new family has not yet been replayed against the archive; no recall/false-positive or profitability claim.
+- PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 reported Failed / Not deployed. No deployment, D1 write, Telegram changes, Paper Engine, Strategy A or real orders.
+- Next: verify all exact-code-head CI, run v2 on the immutable seven-day M1 artifact, measure candidate density and whether candidates precede later 10 bps moves, count candidates that do not lead to a break, then repeat on an untouched period before considering integration.
+
+
+## 2026-12-25 — pre-breakout compression first replay
+- Replayed detector v2 against the immutable seven-day M1 LAST_PRICE artifact (10,080 candles, 168h, no gaps) using the committed detector rules and the same candle-resolution audit.
+- PRE_BREAKOUT_COMPRESSION emitted 139 WATCH candidates (71 LONG / 68 SHORT; 0.83/hour). Full detector v2 produced 2,542 raw events, including the original 2,403 events plus these 139.
+- 10 bps / 5m episode audit changed from v1 173 early / 98 ambiguous / 6 late / 110 missed to v2 178 / 95 / 6 / 108 across 387 episodes: +5 early, -2 missed. This is modest, not a demonstrated breakthrough.
+- Candidate forward markout on next five M1 candles: 25/139 reached 5 bps (18.0%); 8/139 reached 10 bps (5.8%, LONG 3/71, SHORT 5/68); 3/139 reached 20 bps (2.2%). LAST_PRICE excursions only, not executable returns. This period is exploratory, not holdout.
+- Conclusion: the new watch family adds some early coverage but most candidates do not reach 10 bps in five minutes. Keep it research-only; do not wire to Telegram. Next evaluate acceleration/volume context on an untouched period, measuring both recall and false-watch rate. Do not optimize on this seven-day sample.
+- Exact-head PR state: Collector Validation #51833559965 SUCCESS, Mini App API #51833559988 SUCCESS, static preview #51833559959 SUCCESS (publish skipped); Mini App browser #51833560040 still running at checkpoint. These are on docs head a25a346; detector code is unchanged from a176b035.
+- PR #342 remains Draft/unmerged. Cloudflare preview for prior head a1bf106 failed/not deployed. No Worker deployment, D1 mutation, Telegram change, Paper Engine activation, Strategy A change, FadeHost/main change or real orders.
+
+- Additional diagnostics: compression-candidate five-minute MFE median was 1.21 bps LONG and 2.03 bps SHORT; 75th percentile 2.89 / 5.14 bps. Volume-ratio medians did not separate the few 10 bps hits from non-hits reliably (hit samples n=3 LONG, n=5 SHORT). No volume filter or threshold promotion is justified.
+
+
+## Final code-validation reconciliation
+- Detector v2 code is unchanged from `a176b0353db9a4f32942a9783fab7651d4cc8558`; exact-code Collector #51833540828 SUCCESS and browser #51833540778 SUCCESS. Follow-up head `a25a346d4f114ed46271471d00226130bb7c9fdc` also passed Collector #51833559965, API #51833559988, browser #51833560040 and static preview #51833559959 (publish skipped).
+- Later documentation-only heads triggered fresh CI. At this checkpoint, latest head `ca94d22dc2577adf61e39c1dc0ce61c29d288aad` has Collector #51833990186 queued, API #51833990287 queued, browser #51833990183 in progress, static preview #51833990171 pending. Do not claim latest docs-head suite complete until these finish; code changes themselves already passed the exact-code checks above.
+
+
+## 2026-12-25 — reproducible exact-JavaScript movement replay
+- Added `research/replay-movement-coverage.mjs` and executed the committed detector/audit modules against immutable artifact #17866185054 (10,080 M1 LAST_PRICE candles, 7d).
+- Exact JS v2 output: 2,542 total events; 139 PRE_BREAKOUT_COMPRESSION candidates; 387 10-bps/5m episodes; 178 early / 95 ambiguous / 6 late / 108 missed. Candidate next-5m excursion counts: LONG 7/71 >=5 bps, 3/71 >=10, 1/71 >=20; SHORT 18/68, 5/68, 2/68. Median MFE LONG 1.2079 bps / SHORT 2.0255 bps. Not executable returns.
+- Original v1 aggregate in this report remains a local mirror; v2 now has exact committed JavaScript replay. The replay CLI is syntax-checked in Collector CI, but CI does not download the archive.
+- Fixed stale audit comment describing <= as early; strict `<`/`===`/`>` semantics are now documented in code.
+- No model/threshold promotion. Keep compression family research-only due weak five-minute excursion quality. Need independent new historical period before evaluating improvements.
+
+- Five-minute grouping diagnostic (same-side candidate gap <=5m, first candidate used): 95 clusters total (50 LONG, 45 SHORT) from 139 raw candidates; first-candidate forward 10 bps hits were 2/50 LONG and 4/45 SHORT. This demonstrates raw counts overstate distinct setups; grouping is reporting-only, not a live cooldown rule.
+
+
+## Final replay-CLI validation checkpoint
+- Replay CLI + five-minute compression cluster reporting code commit `7270b61b64a5a5c6fac194ce05711aafb1cdcb22` passed Collector Validation #51834538082, Mini App API #51834538074, Mini App prototype #51834538111 and static preview build #51834538162. The static preview publish step was skipped; the browser workflow's live market-proxy smoke step was skipped. No production deployment.
+- The CLI was also executed locally against immutable history artifact #17866185054. It reports 139 raw compression candidates / 95 descriptive same-side clusters (50 LONG, 45 SHORT). Using only the first candidate in each 5m cluster, 2/50 LONG and 4/45 SHORT reached 10 bps in the next 5m. This is poor forward excursion quality and is not an entry or alert policy.
+- PR #342 latest documentation head `7657da90f9cea00ca94105744352d99b8b31c743`, Draft/open/unmerged. The code head above passed CI; latest subsequent commits only updated report/plan/session/index and PR description.
+
+
+## Signed three-minute momentum diagnostic (2026-12-25)
+- Added `research/analyze-leading-context.mjs` and executed the exact script against immutable artifact #17866185054 (10,080 closed M1 LAST_PRICE candles). It evaluates signed 3m momentum bins against next-five-M1 maximum favorable/adverse excursions and compares chronological first 70% with final 30% (descriptive stability check, not a clean holdout).
+- In the >2 bps aligned-momentum bin: LONG 1,850 windows, 10 bps MFE 14.2% (first70 14.7%, last30 13.1%), MAE >=5 bps 40.8%, median MFE 3.81 / MAE 4.09 bps. SHORT 1,879 windows, MFE10 11.8% (first70 13.1%, last30 7.9%), MAE>=5 37.5%, median MFE 3.91 / MAE 3.53 bps. Unconditional MFE10 baselines: LONG 6.85%, SHORT 6.97%.
+- Interpretation: a possible ranking-context feature, not a reliable signal; most windows do not reach 10 bps, adverse excursion is frequent, and SHORT weakens in the final 30%. MFE/MAE ordering is unknown from OHLC. No alert, filter or entry logic changed.
+- Collector CI syntax-checks the script; exact Node replay was run locally against the immutable artifact. No production deployment.
+
+
+## 2026-12-25 — opportunity feature interaction audit
+- Added `research/analyze-opportunity-interactions.mjs`; exact CLI syntax check and replay succeeded locally against immutable artifact #17866185054 (10,080 closed M1 LAST_PRICE candles; 10,054 eligible anchors per side).
+- Combined signed 3m momentum >2 bps with prior-15-bar channel-edge proximity (<=20% of channel width): LONG N=524, MFE10=15.84%, MAE5=39.50%; SHORT N=585, MFE10=11.28%, MAE5=38.12%. Momentum-only groups: LONG N=1,848, MFE10=14.23%, MAE5=40.80%; SHORT N=1,871, MFE10=11.81%, MAE5=37.41%.
+- Compression+momentum+edge intersection is too sparse and not consistently better: LONG N=23, MFE10=8.70%, MAE5=30.43%; SHORT N=45, MFE10=11.11%, MAE5=44.44%. SHORT edge+momentum MFE10 weakens from 13.02% in first70 (N=453) to 5.30% in last30 (N=132).
+- No feature combination promoted. The modest LONG edge-context difference is exploratory and same-period; overlapping five-minute windows, LAST_PRICE-only MFE/MAE, no Bid/Ask/costs/fill data. First70/last30 is not independent OOS. No signal/filter/entry changes.
+- Collector validation now syntax-checks the new CLI. Current PR #342 head checks are to be re-verified after this commit; no publish/deploy.
+
+## Next opportunity-discovery research
+1. Obtain a genuinely new M1 period before drawing conclusions; do not keep mining the same seven days for thresholds.
+2. Investigate whether a public, permitted higher-frequency GOLD market-data source can be recorded without production/D1/deployment changes; current one-minute sampling cannot see intraminute paths.
+3. Keep discovery candidate metrics (early/missed/false-watch) separate from executable entry checks and net expectancy.
+4. Do not integrate any candidate feature into Telegram, Mini App signals or Paper Engine until independent-period validation and cost-aware evidence justify it.
+
+
+## Next: extended GOLD M1 history acquisition
+- A research-only 360-day M1 probe has been added on the isolated opportunity-discovery branch. Await the workflow artifact and inspect actual coverage before assuming the endpoint supports the entire lookback for this TradFi symbol.
+- If the symbol returns adequate history, validate continuity, session gaps, duplicate candles, listing start and market-closure periods; then reserve a chronological untouched period for discovery validation. Do not tune against the entire downloaded set.
+- In parallel, plan a minimal public WebSocket compatibility probe for GOLD trades, 1m kline and bookTicker; treat subscription ack, live data, timestamps, disconnect/reconnect, and heartbeat as separate checks. No persistent service/deployment until resource and cost design is approved.
+
+
+## BingX higher-frequency / extended-history feasibility (2026-12-25)
+- Reviewed BingX-API's published USDT-M WebSocket market-data reference. It documents public no-auth streams for trades, K-lines, last price, best bid/ask and depth on `wss://open-api-swap.bingx.com/swap-market`; K-lines update while the active candle is trading, and trade stream provides individual trade records. The limited-depth channel's `ts` is only message-construction time and does not prove source-book age. Sources: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/SKILL.md and https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
+- The same published swap-market reference lists 1m historical K-lines with up to 1,440 rows per request and a 360-day lookback. This is materially more than the previously downloaded seven days. It does NOT prove that this specific TradFi GOLD contract returns all 360 days; the exact contract must be probed and coverage/gaps measured. BingX's public TradFi material confirms commodity perpetual markets including Gold, but does not establish exact WS channel compatibility for `NCCOGOLD2USD-USDT`: https://bingx.com/en/support/articles/15673690243055/.
+- Added isolated read-only probe `research/probe-bingx-extended-m1.mjs`: exact active contract check, serial 1.2s pacing, 1,440 1m rows/page, bounded 400-page ceiling, retries, closed-candle validation, duplicate/gap accounting, and LAST_PRICE-only caveats. Added workflow `.github/workflows/gold-extended-m1-history.yml`, scoped to the isolated research branch and artifact upload only; no replay, D1 write, Worker deploy, Pages publish, or Telegram action.
+- This workflow is expected to run on the next branch push because it watches its own file and probe path. At documentation time, result not yet verified; do not claim 360d history was retrieved until its artifact is inspected.
+- If 360d M1 is available, this yields a materially stronger chronological research set. It still cannot reconstruct historical Bid/Ask, depth, fees, funding or fills; it will not alone validate net profitability.
+
+
+## Current execution checkpoint — 2026-12-25
+- Corrected 360-day M1 downloader now skips empty date windows caused by market closures rather than treating the first empty day as end-of-history. Wait for run #51835837469 and inspect its artifact.
+- Exact GOLD public WebSocket compatibility test is queued/in progress via run #51835907779; it tests trades, active M1 K-line, best Bid/Ask and limited depth. An acknowledgement alone is not considered data support.
+- No change to production Collector, Worker, D1, Telegram, Pages, Paper Engine, Strategy A, secrets or real trading.
+
+
+## Extended-history probe execution correction and WebSocket compatibility probe
+- First 360d probe run #51835733457 completed successfully at the workflow level but exposed a pagination flaw: it stopped on the first empty daily page (closed session) after only 2,919 candles across 2025-12-30 to 2026-01-02. This was NOT evidence of a three-day API lookback; empty daily windows can occur during market closure.
+- Fixed the M1 downloader to advance across empty pages, count them, and stop only after the requested latest window is reached or the bounded 400-page ceiling is exhausted. Second run #51835837469 is executing the corrected scan; artifact must be inspected before stating actual coverage.
+- Added exact-symbol public WebSocket probe `research/probe-gold-websocket.mjs` for `NCCOGOLD2USD-USDT`: trade, active 1m kline, bookTicker and 20-level depth at 500ms; GZIP/Ping-Pong handling; separate subscription acknowledgements from actual data updates; per-channel message counts, timestamps, intervals, and unique top-of-book/depth states. 90-second read-only test, no credentials/orders/deploy/persistence. Workflow #51835907779 was pending at checkpoint.
+- Current PR #342 head after probe changes: `59c92c6be94027be9aafa8a196aeaecccddc0ffd`. Collector/API/browser CI is not yet fully reconciled on this head; no production publish/deploy.
+
+
+## Long-history probe hardening checkpoint
+- During review of the 360d pagination loop, identified a scale bug: `Math.max(...byTime.keys())` could exceed the JavaScript argument limit once many pages had been accumulated. Replaced it with a scalar `previousNewest` cursor, preserving constant-time page-overlap checks. Also moved history artifact serialization after latest-age/reached-latest metadata is populated.
+- Fix commit: `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; exact-head history probe rerun #51836199617 queued at checkpoint. Earlier corrected-but-pre-hardening run #51835837469 still in progress; don't treat it as final evidence.
+- Exact-symbol WebSocket probe #51835907779 still in progress after subscription and syntax steps passed. Its output artifact is not yet available; no conclusion on symbol support.
+- Latest PR head is `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`, Draft/open/unmerged. Latest baseline validation on prior head `f72a6d3f3ff7c5866687becb39e0abe0cc76276b`: Collector, API, Chromium/mobile WebKit and static preview build passed; static publish skipped. New head-specific validations are queued.
+
+
+## Immediate next checks
+- Inspect run #51835907779's artifact for per-channel subscription ack vs actual data events. A channel counts as supported only if valid payloads arrive for the exact GOLD symbol; a success ack alone is insufficient.
+- Inspect #51836199617 after the scalar-cursor fix. Verify candle count, oldest/newest timestamps, requested horizon, empty-session pages, duplicates and gaps. If the endpoint returns less than 360 days, distinguish symbol listing age from API lookback cap.
+- Keep all results research-only. Do not start a long-lived socket collector or change production Worker/D1/Pages/Telegram.
+
+
+- Failure diagnosis for #51835837469 is now confirmed from the completed job log: after 3m20s and many daily windows, Node threw `RangeError: Maximum call stack size exceeded` at `Math.max(...byTime.keys())`. This was the exact large-array spread issue, not an API lookback limit or BingX rejection. The scalar-cursor fix is committed in `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`; corrected run #51836199617 is now in progress. No artifact from it yet.
+
+
+## Exact GOLD WebSocket compatibility result — 2026-12-25
+- Workflow #51835907779 completed SUCCESS; artifact #17868725425 inspected from its immutable ZIP. Exact symbol `NCCOGOLD2USD-USDT`, public endpoint `wss://open-api-swap.bingx.com/swap-market`, duration 91.58s, clean close 1000, no socket errors.
+- Actual valid payloads (not just subscription acknowledgements): `@trade` 236/236; `@kline_1m` 213/213; `@bookTicker` 158/158; `@depth20@500ms` 180/180. All four exact-symbol channels emitted real payloads.
+- Client receive intervals: trade p50 400ms/p95 555ms/p99 715ms; kline p50 410ms/p95 584ms/p99 750ms; bookTicker p50 493ms/p95 1192ms/p99 1599ms; depth p50 500ms/p95 503ms/p99 510ms. These are receive intervals in one short sample, not exchange execution latency or SLA.
+- Conclusion: exact GOLD symbol compatibility for trade, live 1m kline, bookTicker and 20-level depth is empirically demonstrated for this 91.58s test. It does NOT prove continuous availability, matching-engine freshness, reliable event ordering, or execution quality.
+- This materially changes the feasible architecture: a separately scoped read-only stream collector is now technically plausible. Still do not deploy it yet. First design bounded resource usage, persistence/retention, reconnect/backoff, ping/pong, GZIP, gap detection, Worker limits/costs, and failover. No production Worker/D1/Pages/Telegram or trading changes made.
+- Artifact: GitHub Actions run #51835907779, artifact #17868725425 (`gold-gold-websocket-probe`).
+
+
+## 2026-12-25 — GOLD WebSocket architecture / cost gate
+- Exact-symbol public WS compatibility is now demonstrated for a 91.58s sample: trade 236, 1m kline 213, bookTicker 158, depth20 180. Continuous reliability and freshness remain unproven.
+- Read the incumbent Collector implementation: one-minute Cron + REST snapshots is not a continuous intraminute feed.
+- Added miniapp/gold-collector/WEBSOCKET_COLLECTOR_DESIGN.md as a design-only artifact. It separates discovery observations from entry validation and defines parser tests, dedupe, gap detection, reconnects, bounded batch persistence, health states, staged measurement, and cost gates.
+- Cloudflare caveat: Durable Object outbound WebSockets do not hibernate; an active outbound connection prevents eviction for at most 15 minutes, while Cron invocations are limited to 15 minutes. Workers Free request/CPU limits and separate DO charges mean no cost can be assumed. Measure first; set a spending limit and budget before any deployment.
+- No continuous collector implementation or deployment. No D1 writes/migrations, Worker/DO/Cron/Pages changes, Telegram, Paper Engine, real trading, secrets or billing changes.
+- Next: (1) finish and inspect corrected 360d M1 artifact #51836199617; (2) verify browser CI on current PR head; (3) build offline parser fixtures for each WS channel, GZIP/Ping/Pong, duplicate/out-of-order messages, reconnects and partial/final klines; (4) repeat bounded probes across sessions; (5) only then cost a persistence prototype. Keep all work on the isolated branch and PR #342 Draft/unmerged.
+
+
+## 2026-12-25 — WebSocket probe evidence hardening
+- Code review found that the first probe's validPayloads counter only meant data != null; it did not fully validate per-channel schemas. Corrected to dataPayloads and added bounded raw JSON samples (first five per channel, capped at 4KB each) in commit cb3a9451d421df7d75dd36178814b8424bc55ce8.
+- New exact-symbol probe run #51836838850 queued; Collector #51836841190 queued; static preview #51836841184 queued; browser #51836838839 queued. No results claimed yet.
+- Next: use captured actual payload samples to implement/test a pure normalizer for trade, kline, bookTicker and depth, including timestamp semantics, numeric validity, depth ordering, dedupe and final-vs-forming candles. Until then, report prior counts as actual data-bearing messages, not fully schema-validated messages.
+
+
+## 2026-12-25 — Offline WebSocket parser/test layer
+- Implemented research-only pure normalizers for GOLD trade, 1m kline, bookTicker and depth20 snapshots, plus GZIP/plain decoding, subscription-ack distinction, bounded trade-ID dedupe and kline-close tracking. Tests cover malformed fields, large string trade IDs, crossed/unsorted books, compression, out-of-order candles and missing intervals.
+- Synthetic Node tests passed locally. Collector CI now syntax-checks the probe/normalizer and runs the normalizer tests (commit 85aaef678b3dde11e2ebbef64a35bace176624b5); exact-head CI still running/queued at checkpoint.
+- BingX docs confirm kline payload T is the candle period open time; no isClosed flag exists, so finalize prior candle only when a later T arrives. Limited-depth ts is only server message-construction time, not source-book time. Preserve these as separate timestamp semantics.
+- Raw payload sample rerun #51836838850 remains in progress; validate parser against its artifact before calling real exchange payloads schema-valid. Extended M1 #51836199617 also still in progress.
+
+
+## 2026-12-25 — Actual GOLD WebSocket frame fixtures
+- Second 91.637s exact-symbol probe #51836838850 succeeded (artifact #17868841242): trade 238, M1 kline 221, bookTicker 159, depth20 180 data-bearing frames; no socket error and clean close.
+- Captured first five raw JSON payloads per channel. All 20 actual raw samples were accepted by the normalizer locally, yielding 26 events due to batched trades. Regression test now embeds observed payload examples for all four channels.
+- Observed fields: trade t is string ID (preserve exact), T event timestamp, s symbol, p/q price/quantity, m maker flag; kline T is candle open timestamp and stream has no explicit close flag; bookTicker has E/T and update ID u; limited depth has top-level ts and sorted asks/bids.
+- Exact-head CI after fixtures is running/queued (Collector #51837141392 in progress at checkpoint). Do not call all live frames schema-valid beyond the tested sample.
+- Extended M1 #51836199617 remains in progress.
+
+
+## 2026-12-25 — Final parser detail / CI checkpoint
+- BookTicker parser retains update ID u as a string and keeps E and T timestamp fields separate. Actual GOLD payload fixture asserts these fields; local tests pass.
+- Code head cf8cf12891ee0ee45ebd357a51551dc0150c267f: API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped; Collector #51837290499 and browser #51837290397 still running at checkpoint.
+- Extended 360d M1 acquisition #51836199617 still in progress, artifact absent. Do not infer history depth yet.
+- Continue with: verify latest CI; inspect 360d artifact; then test reconnect/backfill and stream health before any persistence/deployment proposal.
+
+
+## CI reconciliation — 2026-12-25
+- Collector #51837290499 SUCCESS on code head cf8cf12891ee0ee45ebd357a51551dc0150c267f; this includes normalizer syntax and tests with captured GOLD raw-frame fixtures.
+- Read-only API #51837290408 SUCCESS; static preview build #51837290484 SUCCESS, publish skipped. Browser #51837290397 still in progress; docs-head browser #51837395854 also in progress.
+- Extended history #51836199617 still in progress; inspect artifact when available.
+
+
+## 2026-12-25 — Trade-flow discovery features (research only)
+- Added a pure rolling-window trade-flow calculator: buy/sell aggressor volume, signed delta, normalized imbalance, VWAP, short-horizon price change, counts, duplicates and out-of-order diagnostics.
+- BingX m=true means buyer is maker, therefore seller is aggressor; m=false means buyer aggressor. No thresholds, model, alerts or entry logic were added.
+- Synthetic tests pass locally. Collector CI includes the feature tests (commit 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65); exact-head Collector #51837555066 and browser #51837555070 queued.
+- Next: use a longer verified stream capture to test whether order-flow features precede large moves, with chronological holdout and false-watch/coverage metrics. Until then this is not a signal.
+
+
+## Latest trade-flow validation checkpoint — 2026-12-25
+- Collector #51837555066 SUCCESS on feature-code head 1c9ffa7d7efd1634566d5e3ca3159bfc7f710c65; trade-flow tests included.
+- Current PR/docs head 5b62a1d419aef2b1982b42d9824edff7a8900eaa: Collector #51837594598 in progress; API #51837594655 queued; preview #51837594626 pending; browser #51837594637 in progress. Browser is still installing Chromium/WebKit.
+- 360d history #51836199617 still in progress, no artifact. Do not claim coverage.
+
+
+## 2026-12-25 — 360-day M1 history verified; segmented replay next
+- Corrected BingX exact-GOLD M1 acquisition #51836199617 SUCCESS; artifact #17868128907, 9.4 MB compressed, SHA-256 `77e9edffa503933c1ae899707e97fccb403514e6bfe0285d11440673d7fafac9`.
+- Coverage: 487,734 valid closed M1 LAST_PRICE candles across the 360-day lookback (2025-12-30 19:26 UTC to 2026-12-25 19:25 UTC), 0 invalid, 9 empty daily pages, 51 gaps / 30,666 missing minutes, 94.08% of the full first-to-last minute grid. Not uninterrupted 360-day history. 52 segments; 50 usable segments >=30 candles; two 2-candle fragments ignored. Longest continuous segment: 424,581 bars from 2026-03-05 23:05 UTC to 2026-12-25 19:25 UTC.
+- No interpolation or gap bridging. No historical Bid/Ask/depth/trades/fills/costs/funding; no executable PnL claim.
+- Added segmented replay CLI/test and wired a conditional replay job into Collector PR validation to download immutable artifact #17868128907, split at gaps, replay movement candidates, measure LONG/SHORT early/ambiguous/late/missed coverage and compression MFE/clusters, and upload summary artifact. Current PR head `6999642faad9fb258793b1b01b0944e8614e5722`; checks pending/in progress.
+- Next: verify replay job completes; inspect its summary; compare 360d coverage with the prior 7d results without changing detector thresholds; then evaluate order-flow features only when longer time-aligned trade samples exist. Keep PR #342 Draft/unmerged and no production changes.
+
+
+## 2026-12-25 — First 360-day opportunity replay result
+- Segmented replay #51838276111 SUCCESS; summary artifact #17867779354 SHA-256 `c011dcc0839d7ebbfb98a02ee92e413d510b74e1016287b2013a01fe689f83e8`.
+- On 487,730 usable M1 bars across 50 continuous segments, detector v2 emitted 109,751 raw events (13.50/hour), 93,545 unique timestamp+side events (11.51/hour). Family counts: impulse 38,609; breakout 37,316; failed-breakout reversal 26,679; pre-breakout compression 7,147.
+- At 10bps / 5m / 5m episode merge: 36,780 episodes; 30.57% strictly detected before crossing, 16.79% same-close ambiguous, 5.10% late, 47.54% missed. LONG early 31.28%, missed 46.22%; SHORT early 29.86%, missed 48.85%.
+- Compared with the recent 7d sample (45.99% early, 27.91% missed, 11.86 unique events/hour), full-year early recall is materially worse while candidate frequency is similar. The recent week is not representative; current detector misses nearly half of full-year 10bps/5m episodes.
+- Compression candidates: 7,147 total; only ~10% reach 10bps MFE in next five minutes; median MFE ~1.9–2.0bps. Keep WATCH-only.
+- Next: monthly stability and family attribution; then collect a longer aligned trade-flow sample to test whether aggressor-flow features lead moves. Do not loosen execution checks or treat candidates as trade alerts. No strategy promotion, production change or Telegram integration.
+
+
+## 2026-12-25 — Monthly stability result
+- Added `miniapp/gold-collector/MONTHLY_MOVEMENT_COVERAGE_2026-12-25.md`; replay #51838537166 SUCCESS, artifact #17868918862 SHA-256 `cb517799ff06c92a8810d546820cdd4b7a93496cfc37ef3ca89444dfa42480e2`.
+- 2026 monthly strict early recall 23.9–43.1%; missed share 37.6–55.9%. No month has a majority strictly early. Candidate rate broadly 9.69–12.96 unique events/hour. Q1 25.4% early / 50.1% missed; Q2 28.2% /52.5%; Q3 35.7% /44.3%; Q4 through Dec25 35.4% /41.5%.
+- Recent 7d 45.99% early remains unusually strong vs full-year and every complete 2026 month. No month-specific threshold tuning.
+- Next: first-family attribution for early detections, then longer time-aligned trade-flow capture to test leading value. No signal/entry/Telegram integration.
+
+
+## 2026-12-25 — First-family attribution completed
+- Replay #51839030369 SUCCESS; artifact #17869248252 SHA-256 `f1f57258410d6be2a79f0a2a5adfdba55c38839030f2c2fef557f9aa8914c9da`.
+- Of exclusive first-family early detections, FAILED_BREAKOUT_REVERSAL accounts for 41.1% LONG / 38.8% SHORT; RANGE_BREAKOUT 27.6%/29.6%; IMPULSE_EXPANSION 25.6%/26.1%; PRE_BREAKOUT_COMPRESSION only 5.7%/5.5%. Co-first ties occur in ~10% of early episodes.
+- This is descriptive attribution, not prediction or profitability. Keep the four families; don't tune compression thresholds. Next: test failed-breakout/edge-rejection context and independent trade-flow acceleration on a longer time-aligned tape.
+
+
+## 2026-12-25 — Trade-flow tape analyzer / live public capture
+- Added pure past-only analyzer for 1m/3m/5m aggressor imbalance, signed delta, VWAP and price change at 15s anchors; future 1m/5m trade-price MFE/MAE are kept separate. Synthetic tests pass.
+- Added isolated 30m exact-GOLD WebSocket capture workflow; stores normalized trades, bookTicker, sampled depth, finalized M1 bars and time-aligned flow markouts in a 7-day artifact only.
+- Run #51839405454 is currently capturing after validation passed; second run #51839458988 queued behind it. No result claims until artifact inspection.
+- No account credentials, orders, DB writes, production deployment, Telegram or Paper Engine activation. One 30m sample is pipeline validation only, not evidence of prediction. Next: inspect tape quality, repeat across sessions, then evaluate on chronological blocks.
+
+
+## 2026-12-25 — Trade-flow capture queue status
+- 30m public capture #51839405454 still running; validation passed; no artifact yet.
+- Timer-cleanup rerun #51839458988 cancelled; next capture #51839628054 pending after kline gap/rejected-update counters were added.
+- Latest head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17: API #51839633490 passed; static preview #51839633463 built with publish skipped; browser #51839628051 passed and #51839633354 running; Collector #51839633566 running.
+- Keep all stream data in 7-day Actions artifacts; no D1 persistence/deployment or production integration.
+
+
+## Trade-flow CI checkpoint
+- Collector #51839633566 SUCCESS on code head 1cddd9fb8afcb1270c2841cc4b06d4fda7ce1f17, including analyzer tests and capture syntax. API #51839633490 SUCCESS; static preview #51839633463 SUCCESS with publish skipped; browser #51839633354 in progress.
+- Capture #51839405454 still running, artifact absent; follow-up #51839628054 pending.
+
+
+## 2026-12-25 — Two public trade-flow captures completed and audited
+- Capture runs #51839405454 and #51839628054 succeeded; artifacts #17869419852 / SHA-256 `cb5a64b9336a4312c21c5b81517cf323e387c61bbf695f3e065498f82eb6b1b0` and #17872416934 / SHA-256 `5028f4f1834db3c59f6cfd4e00e30a59c6e5587aeac93dfeb5a24d4ade8a3a2b`.
+- Both had ~9.2k unique trades, no duplicates/out-of-order arrivals, 30 finalized M1 candles, 81 flow anchors, all four channels active, no socket errors. First tracker rejected 144 kline updates; revised tracker counted 0 gaps and 7 rejected updates. Root cause of remaining rejects unknown; add bounded rejected-update metadata before relying on candle stream.
+- Exploratory past 5m imbalance vs subsequent 5m LAST_PRICE endpoint-return correlations +0.341/+0.376 across two N=81 heavily overlapping samples. Not independent, no holdout, inconsistent shorter windows; no predictive edge claim or signal threshold.
+- Samples were quiet (range ~0.99bps and 3.59bps; median absolute 5m endpoint returns ~0.082bps / 0.027bps), far below illustrative 10bps taker-fee hurdle. No execution-cost evidence.
+- Full audit: `miniapp/gold-collector/TRADE_FLOW_CAPTURE_AUDIT_2026-12-25.md`.
+- Next: bounded kline reject diagnostics, multiple sessions across active/quiet regimes, non-overlapping or block-aware statistical evaluation, chronological holdout and incremental recall versus price-only baseline. Keep research-only; no strategy, signal, entry, Telegram, Paper Engine, D1 or production changes.
+
+
+
+## Rejected-kline diagnostics hardening
+- Follow-up commit `cd18d9ec07d526b38a458628be6f0bf3ffe397b9` adds a bounded (max 50 records) diagnostic sample for rejected M1 kline updates, retaining only reason, receive time and previous/incoming candle OHLCV/openTime/final flag. No raw unbounded frames or secrets.
+- This is instrumentation only; it does not relax validation or change which candles are accepted. A new read-only capture and CI checks are queued/in progress on this commit. Inspect its artifact before deciding whether the remaining rejections are valid exchange revisions or a parser/tracker defect.
+
+
+## Kline tracker invariant tests added
+- Commit `31f7c6371c01f84998aaa8c2173aaedfa4e7da4f` adds regression cases asserting that a same-minute update with a lower high, higher low, decreasing cumulative volume, or changed open is rejected as `NON_MONOTONIC_ACTIVE_CANDLE`, and that a rejected update does not mutate tracker state.
+- These tests document the current integrity policy; they do not prove whether BingX's seven rejected live updates were valid revisions or stale/out-of-order frames. The new capture artifact remains necessary.
+
+
+## Third exact-GOLD WebSocket flow capture — run #51846810924
+- Completed successfully at 2026-12-25T21:26:26Z; artifact #17874080210, ZIP 293,585 bytes, SHA-256 `dd7b803e20443b108e682e0354fc55b83b3aed8c0b927ce37c7bae378b55dbf4`. Artifact retained through 2027-01-01 per GitHub metadata.
+- Actual capture duration 1,802,161 ms (~30m); normal WebSocket close 1000, no socket error, 360 Ping/Pong pairs.
+- 9,123 unique trades; zero duplicate trade IDs and zero out-of-order trade arrivals. 3,199 bookTicker frames; 849 sampled depth snapshots; 30 finalized M1 candles; zero kline gaps.
+- Channels: trade 4,602 frames (receive interval p50/p95/p99 399/575/719ms); kline_1m 4,322 (406/546/630ms); bookTicker 3,199 (501/1,174/1,494ms); depth20@500ms 3,601 (500/501/504ms). These are client receive intervals, not matching-engine freshness.
+- Exactly one kline rejection, `NON_MONOTONIC_ACTIVE_CANDLE`: same openTime 1798233600000, same OHLC except close moved 3646.96 -> 3646.97, while cumulative volume decreased 375.6796 -> 375.678. The bounded diagnostic preserved both snapshots. This is consistent with a corrected/revised cumulative volume or stale/inconsistent update; the evidence does not establish which. No proof of a price/OHLC corruption. The tracker correctly failed closed under its monotonic-volume invariant.
+- This is fewer rejected updates than the previous capture's seven, but captures occurred at different times and market conditions; do not infer a code fix or stable rejection rate.
+- Flow analysis: 81 overlapping anchors at 15s spacing, only 30m duration. This capture's trade-price range was only ~0.0274 bps; median absolute forward 5m endpoint move was ~0.0274 bps. Correlations of 1m/3m/5m aggressor imbalance with signed forward MFE-minus-MAE were approximately -0.077/-0.203/-0.143 (81 overlapping samples). The market barely moved, so this is not a meaningful opportunity-recall or predictive-edge test and cannot be compared directly to earlier sessions' correlation values.
+- No thresholds changed, no feature promoted, no production/Telegram/D1/Pages deployment. LAST_PRICE only; no executable Bid/Ask/fill/cost evidence.
+
+## Validation after third-capture documentation
+- Latest PR head `e7dc2fd1d3b98a77706b5939108f412bbc141512`; all three required validation workflow runs completed successfully: #51850611862, #51850611888, #51850611899.
+- PR #342 remains Draft and unmerged, base `research/telegram-mini-app`.
+- No schedule was added: current probe workflow remains push-triggered only, with a fixed 30-minute capture. Automatic recurring captures are deliberately not enabled until runner-minute budget and sampling cadence are agreed from actual account limits.
+
+
+## 2026-12-26 — PR-head validation and recurring-capture trigger boundary
+- Verified repository visibility: `danil0555/gold-bot` is PUBLIC. Latest PR #342 head `251ee8e5a443e20c8663443d5e937b3c13402f19` has all four exact-head PR workflows completed SUCCESS: Mini App read-only API #51856967415, static preview build #51856967431 (publish remains skipped), Mini App prototype #51856967411, GOLD shadow collector validation #51856967472.
+- PR #342 remains OPEN, Draft, unmerged; base `research/telegram-mini-app`. No production publish/deploy.
+- Reviewed the exact GOLD WebSocket capture workflow: it is push-triggered on the isolated research branch and captures a fixed 30 minutes; it has no schedule or workflow_dispatch.
+- Verified current GitHub Actions documentation: both `schedule` and `workflow_dispatch` require the workflow file to exist on the repository default branch; scheduled runs execute from the default branch. The repository default branch is `main`, while this project’s safety boundary prohibits modifying main or moving research-only capture code there without separate approval. Therefore a recurring schedule cannot safely be enabled from this isolated PR branch alone. This is a branch-policy constraint, not a reason to put the research collector on production.
+- GitHub documents standard hosted runners as free/unlimited for public repositories, so the earlier generic runner-minute-budget concern is not the primary blocker for this public repo. Still avoid an unattended 30-minute schedule until the trigger architecture and sampling cadence are chosen; scheduled workflows can also be delayed/dropped under GitHub load.
+- Decision: preserve the isolated branch and current push-only workflow; do not add a schedule, modify `main`, publish Pages, deploy Workers, write D1, or send Telegram messages. Next safe path is to design an explicitly isolated dispatch mechanism that does not require placing research capture code on `main`, or obtain separate approval for a minimal default-branch scheduler wrapper that only checks out this research SHA/branch and runs the read-only capture.
+- No detector thresholds, trade logic, Strategy A, Telegram integration, Paper Engine, real orders, production settings or deployment state changed.
+
+
+## 2026-12-26 — Three-capture trade-flow aggregate audit
+- Independently downloaded and re-analysed immutable artifacts #17869419852, #17872416934 and #17874080210 from runs #51839405454, #51839628054 and #51846810924.
+- Combined counts: 27,555 trades, 9,900 bookTicker snapshots, 2,503 depth snapshots, 90 finalized M1 candles (30/run), 243 overlapping 15-second flow anchors. No duplicate trade IDs or out-of-order trade arrivals; each run had no within-run M1 gaps. The runs are short adjacent windows, not a continuous 90-minute tape or independent market regimes.
+- Across the 243 anchors, no forward 1m/5m LONG or SHORT MFE reached 5 bps. 5m imbalance vs forward MFE−MAE Pearson r was −0.195 LONG / +0.195 SHORT; windows overlap heavily and the captures contain no material move episodes, so this is not evidence of predictive edge.
+- BookTicker spread median/p95/max ≈0.02742 bps; receive-minus-`eventTime` p50/p95/p99/max 119/144/162/233ms (timestamp diagnostic only, not exchange latency SLA). All 2,503 depth samples had `sourceBookTime=null`; depth freshness cannot be established. Kline rejects total 152 across captures (144/7/1), but bounded rejection payloads exist only for the third capture.
+- Audit: `miniapp/gold-collector/TRADE_FLOW_THREE_CAPTURE_AGGREGATE_AUDIT_2026-12-26.md`. Keep flow features research-only; next capture must cover active/moving market sessions and support non-overlapping/block-aware evaluation against the price-only baseline.
+- No Worker/D1/Pages deployment, Telegram/Paper Engine, production runtime, Strategy A/B, FadeHost, secret or real-order changes.
+
+
+## 2026-12-26 — Static Mini App artifact boundary audit
+- Inspected the actual `github-pages` artifact #17876721315 from static preview build #51858220110 after successful Chromium/mobile WebKit checks #51858220106. Build job succeeded; Pages `publish` job was SKIPPED.
+- ZIP contained one `artifact.tar`; unpacked static output contained 11 files (641,015 uncompressed bytes): root `index.html`, `styles.css`, `app.js`, GOLD static assets and `session_open_event_study.json`.
+- No `gold-collector` source, `wrangler.toml`, Worker entrypoint, D1 migration or Worker source appeared in the artifact. This validates the artifact boundary for this exact build only; it is not a Pages publication.
+- Exact code head validated: `b76b581d578f0c59bb72390e0f7d37a748535bb9`; API #51858220091, Collector #51858220102, browser #51858220106, static build #51858220110 all SUCCESS. Subsequent commits `4381709`, `6fbed0f`, `554fa67` are documentation-only and have no exact-head workflow runs at this checkpoint.
+- PR #342 remains Draft/open/unmerged. Cloudflare's preview build reports Failed / Not deployed for the code head; no Worker deployment. Do not equate GitHub static artifact build with Cloudflare Worker Preview success.
+
+
+## 2026-12-26 — Cloudflare Preview configuration gap identified (not yet confirmed as build failure cause)
+- Inspected current branch `miniapp/gold-collector/wrangler.toml`: production D1 binding `GOLD_RESEARCH_DB` is declared at top level; `[previews]` exists but is empty.
+- Current Cloudflare documentation (updated 2026-12-16) says Preview settings do not inherit production settings; D1 bindings for Preview must be configured separately and should point to a dedicated test database to avoid sharing production data. This makes the Preview's D1 binding absent unless separately configured.
+- `miniapp/gold-collector/package.json` has no pinned Wrangler dependency. Current Cloudflare docs require Wrangler >=4.135.0 for Worker Previews. This is a second item to verify against the inaccessible failed-build log, not a confirmed cause.
+- The Cloudflare build status is Failed / Not deployed, but the exact build log is not accessible through the connected GitHub integration. Do not claim either configuration issue is the confirmed failure cause. Do not point Preview at the existing research D1 UUID merely to make it pass: Preview must use an isolated test DB, and no new remote D1 resource/migration or Worker deployment is authorized in this task.
+
+
+## 2026-12-26 — Cloudflare Worker Preview configuration audit
+- Confirmed from repository files: `wrangler.toml` has production D1 binding `GOLD_RESEARCH_DB` but an empty `[previews]`; `package.json` has no Wrangler dependency/version pin. These are concrete Preview configuration gaps.
+- Current Cloudflare docs require Wrangler >=4.135.0, Preview-specific bindings, and a separate test D1 database; Previews do not inherit production bindings. Reusing the existing research D1 would share data/schema and is rejected. Cloudflare also states Preview Cron Triggers do not invoke `scheduled()`.
+- The exact failed Cloudflare build log is not accessible through the connected GitHub integration, so these gaps are not asserted as the proven cause of the Failed / Not deployed status.
+- Audit: `miniapp/gold-collector/CLOUDFLARE_PREVIEW_AUDIT_2026-12-26.md`. No Wrangler dependency, D1 resource, migration, secret, billing, Worker, Pages, Telegram or trading change was made. Next safe path requires an isolated test D1 resource before wiring Preview; no production/research DB reuse.
+
+
+## 2026-12-26 — Three-capture endpoint-return re-analysis
+- Independently downloaded and re-analysed the three immutable 30-minute tapes #17869419852, #17872416934, #17874080210. Combined 27,555 unique trades and 243 anchors (81/capture). All three captures had zero duplicate/out-of-order trade IDs and zero M1 gaps; these are separate short sessions, not a continuous tape.
+- Recomputed endpoint return directly from exchange-event-time-sorted trade tapes. Per-capture 5m imbalance-vs-forward-endpoint Pearson r: +0.341, +0.376, then -0.140 in capture 3. Pooled 243 anchors: 1m r=-0.077, 3m r=+0.057, 5m r=+0.226; pooled 5m Spearman only +0.091. 5m sign agreement 79/243 (32.5%); 93 endpoint returns were zero at tick precision. Among 150 nonzero pairs, sign agreement 79/150 (52.7%), with capture-specific results 52.3%, 63.0%, 41.0%.
+- 15s-spaced 5m windows overlap heavily; 243 anchors are not independent. Every-20th anchor leaves only 15 five-minute-spaced samples across captures. Observed price ranges only 0.99bps, 3.59bps, and 0.0274bps. Across anchors median absolute endpoint return was ~0.0274bps; 5m p95 ~0.247bps, p99 ~0.329bps. No forward 1m/5m MFE reached 5bps.
+- This endpoint-return result is a different target from the earlier MFE-minus-MAE audit (LONG r=-0.195, SHORT r=+0.195); they are not contradictory. Neither establishes predictive edge. Keep flow research-only; do not promote thresholds or connect to signals/entries/Telegram.
+- Detailed report: `miniapp/gold-collector/TRADE_FLOW_THREE_CAPTURE_ENDPOINT_AUDIT_2026-12-26.md`. The previous capture report remains valid for its per-capture 5m endpoint correlations; this addendum provides the pooled analysis and clarifies the third capture reversal.
+
+
+## 2026-12-26 — Reproducible GOLD flow endpoint audit
+- Added `miniapp/gold-collector/research/analyze-trade-flow-endpoints.mjs`, a dependency-free Node CLI that reconstructs past-only 1m/3m/5m aggressor imbalance vs later LAST_PRICE endpoint returns, per-capture/pooled Pearson and Spearman, nonzero sign agreement, zero-return counts, return quantiles and non-overlapping 5m subsamples.
+- Added `miniapp/gold-collector/test-analyze-trade-flow-endpoints.mjs`; wired syntax and fixture tests into `gold-collector-validation.yml`. Local Node 22 syntax check and fixture test passed. Exact-head PR CI is pending/not yet returned at this checkpoint.
+- Replayed all three immutable GOLD capture tapes. Pooled 5m Pearson +0.226 but Spearman +0.091; 79/150 nonzero sign matches; only 15 five-minute-spaced samples. Capture-specific Pearson sequence +0.341, +0.376, -0.140. This is not predictive proof and flow remains research-only.
+- Full report: `miniapp/gold-collector/TRADE_FLOW_THREE_CAPTURE_ENDPOINT_AUDIT_2026-12-26.md`. The detailed chat history and prior trade-flow report were updated. No Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
+- Code commits: analyzer `ec062a27298537b230a7ebde5f321cd3162284e4`, tests `74106ab0944f5dd0d23c8bc558ce0f341cf71aad`, CI `950e73cf37b2836ec8674ee683060f1c45be4930`. Follow-up report/history commits: `a5f4e6e3fd2d33fd0aa09ad503ab762a3ee6b153`, `83969604e967599a2d832620a14ed84d95af29e6`.
+
+
+## 2026-12-26 — Family lead-time audit
+- Re-downloaded the immutable 360d M1 history artifact #17868128907 (487,734 rows; SHA-256 `982d7ff89d84ede082fcd4efe3e347434e30b94e32f8fb40466af3a579259a2a`) and replay artifact #17869248252. Reproduced the exact v2 detector and 10bps/5m episode logic independently with a vectorized Python implementation. Counts matched stored report exactly: LONG 18,382 episodes (5,749 early / 3,174 ambiguous / 962 late / 8,497 missed); SHORT 18,398 (5,493 / 3,002 / 915 / 8,988).
+- Exclusive first-family attribution (co-first ties excluded; 1,164 tied episodes): failed-breakout reversal 4,030 (40.0% of 10,078 exclusive firsts; 24.3% of all raw detector events), range breakout 2,880 (28.6%; raw share 34.0%), impulse expansion 2,600 (25.8%; raw share 35.2%), pre-breakout compression 568 (5.6%; raw share 6.5%). Failed-breakout is overrepresented as the first early event, but this is not profitability evidence.
+- Exact exclusive-first lead time to the 10bps crossing: failed-breakout reversal median 3m (p25–p75 2–4) on both sides; range breakout 1m (1–3); impulse expansion 2m (1–3); compression 2m (1–4). This is closed-M1 timestamp resolution, not executable intrabar timing.
+- Updated `research/replay-extended-m1-opportunity.mjs` to emit exclusive and co-first lead-time quantiles overall and by month; test extended. Added PR-scoped `gold-extended-m1-replay-validation.yml` to download immutable artifact, verify SHA-256 and run full 360d replay. Important: array-valued lead-time samples are aggregated separately from numeric family counters to avoid accidental string coercion.
+- Detailed report: `miniapp/gold-collector/FAMILY_LEAD_TIME_AUDIT_2026-12-26.md`. No detector thresholds changed, no strategy promoted, no production/Worker/D1/Pages/Telegram/Paper Engine/Strategy A/real-order changes.
+
+
+## Validation follow-up — full-history lead-time replay succeeded
+- PR-scoped workflow #51917211731 `GOLD extended M1 replay regression (immutable artifact)` completed SUCCESS on code head `f117c363d889e5a67adf0393c2774c56e57bd779`. It downloaded the original 360-day artifact #17868128907, verified exact `history.json` SHA-256 `982d7ff89d84ede082fcd4efe3e347434e30b94e32f8fb40466af3a579259a2a`, passed the synthetic lead-time regression test, replayed all 487,734 candles and uploaded result artifact #17899428114 (`gold-family-lead-time-replay`).
+- Verified from the produced Node replay artifact: LONG/SHORT coverage counts and exclusive first-family counts match the independent vectorized Python parity replay exactly. Exclusive first-family lead-time distributions: failed-breakout reversal median 3m (p25–p75 2–4), range breakout 1m (1–3), impulse expansion 2m (1–3), compression 2m (1–4), for both sides.
+- Found and fixed a lead-time aggregation bug before success: array-valued minute samples had initially been merged as numeric counters, coercing arrays into strings. The full-history regression exposed it; array samples are now appended separately. Also corrected a Collector CI path typo so it checks `research/replay-extended-m1-opportunity.mjs`.
+- Collector validation #51917211680 SUCCESS; Mini App API #51917211675 SUCCESS; static preview #51917211698 SUCCESS (publish skipped); separate full-history replay #51917207982 SUCCESS. Browser validation #51917211689 was still installing Chromium/WebKit at last poll. No production Pages publish, Worker deployment, D1 write/migration, Telegram, Paper Engine, Strategy A or real-order changes.
+- Final lead-time report: `miniapp/gold-collector/FAMILY_LEAD_TIME_AUDIT_2026-12-26.md`; replay code/test/workflow are committed in the research branch.
+
+
+## 2026-12-26 — Candidate-level excursion audit by discovery family
+- Added `research/analyze-movement-family-excursions.mjs` and `test-analyze-movement-family-excursions.mjs`. CLI computes candidate-level next-five-closed-M1 LAST_PRICE MFE/MAE by family and side, without crossing gaps; outputs threshold counts/rates and medians. Added synthetic regression test, Collector CI checks, and full-history replay workflow artifact upload.
+- Full-year exact Node replay workflow #51917444025 SUCCESS on code head `2d786a4c0b7a2bc244ee4eea377b4ed6600a8acc`; source SHA verified; artifact #17900406479 `gold-family-candidate-excursions`. Candidate outcomes: 109,690 of 109,751 events had a complete forward window; 61 tail events excluded.
+- Pooled MFE10 / MAE5 rates: failed-breakout reversal 17.2% / 40.0% (N=26,653); range breakout 19.1% / 41.8% (N=37,299); impulse expansion 12.5% / 26.9% (N=38,594); pre-breakout compression 10.0% / 25.8% (N=7,144). Median MFE: 3.88, 3.42, 1.60, 1.96 bps respectively. LONG/SHORT MFE10 rates are similar (FBR 17.7/16.6%; range 19.1/19.2%; impulse 12.4/12.6%; compression 9.8/10.2%).
+- Interpretation: FBR is the earliest/most common exclusive first family (median lead 3m) but range breakouts have a somewhat higher chance of 10bps MFE (19.1% vs 17.2%) and higher 5bps adverse excursion (41.8% vs 40.0%). Impulse and compression lower MFE10 rates. Keep all families in broad discovery; lead time and excursion quality are separate ranking axes. Do not promote or turn candidates into entry signals.
+- Detailed report: `miniapp/gold-collector/MOVEMENT_FAMILY_EXCURSION_AUDIT_2026-12-26.md`; lead-time report cross-references it. All metrics are retrospective overlapping LAST_PRICE OHLC excursions, not executable PnL; MFE/MAE order unknown.
+- No production/Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
+
+
+## 2026-12-26 — Relative-volume context by detector family
+- Extended `research/analyze-movement-family-excursions.mjs` to stratify candidate MFE/MAE by the detector's past-only `volumeRatio` (current closed-M1 volume / median positive volume of prior 20 M1 bars). Descriptive bins: <0.5, 0.5–1, 1–2, >=2; these are not tuned thresholds, not hard gates. Added synthetic regression coverage.
+- Full 360d Node replay #51917698728 SUCCESS on code head `4d377a2904370a464e65734cf790d7ab1b4fe695`; Collector validation #51917698669 SUCCESS; immutable source SHA verified. Volume-stratified artifact #17900143137. 109,690 candidate events with complete forward windows were all assigned to a volume bin; 61 tail events excluded.
+- Key strata (N / MFE10 / MAE5): FBR volume 1–2: 8,753 / 19.4% / 44.6%; FBR >=2: 12,016 / 15.3% / 36.1%. Range breakout <0.5: 2,484 / 8.9% / 21.2%; 1–2: 11,469 / 20.3% / 45.2%; >=2: 17,438 / 20.7% / 43.7%. Impulse <0.5: 4,440 / 2.5% / 6.8%; >=2: 18,172 / 15.3% / 31.6%. Compression is non-monotonic: 0.5–1 MFE10 12.2%; >=2 only 7.7%.
+- This suggests relative volume can add family-specific context for a separate discovery-ranking layer, but it does not support a universal volume filter. Do not suppress low-volume candidates; preserve broad coverage and report volume context separately. MFE/MAE are overlapping same-window LAST_PRICE excursions, order unknown; not executable PnL.
+- Detailed report: `miniapp/gold-collector/MOVEMENT_FAMILY_VOLUME_CONTEXT_AUDIT_2026-12-26.md`. Full history, chat, index and plan updated. No production/Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
+
+
+## Monthly stability check for first-family attribution
+- From the validated monthly lead-time replay artifact, failed-breakout reversal was the largest exclusive first family in 10 of 12 full/partial 2026 months; range breakout led in September and October. FBR share varied from 29.7% (Sep) to 53.7% (Jun), so the family attribution is regime-dependent rather than universal.
+- FBR median lead remained 3 minutes for LONG and SHORT in 11 of the 12 months; March LONG was 2 minutes. December is partial through Dec 25. Added monthly table to `FAMILY_LEAD_TIME_AUDIT_2026-12-26.md`. This is same-history retrospective stability, not OOS validation.
+
+
+## Chronological volume-stability check
+- Extended `analyze-movement-family-excursions.mjs` to emit first-70% / last-30% candidate volume-ratio strata by source-candle chronology. Synthetic regression test added. This split is a same-history stability diagnostic, not independent OOS.
+- Full-history PR replay #51918034437 SUCCESS on code head `dea1ded49763b26375015f5ac761a1c92b5878d4`; Collector validation #51918034477 SUCCESS; API #51918034544 SUCCESS; static preview #51918034660 SUCCESS (production publish skipped). Browser #51918034519 was still in progress at last poll. Artifact #17899434149.
+- Volume association weakens in last30 for every family. Examples: FBR ratio1–2 MFE10 21.1% to16.2%; range breakout ratio>=2 22.6% to16.1%; impulse >=2 17.4% to10.8%; compression ratio0.5–1 13.3% to9.9%. This is a warning against fixed volume filters; retain all discovery candidates and report context, do not hard-gate.
+- Updated `MOVEMENT_FAMILY_VOLUME_CONTEXT_AUDIT_2026-12-26.md` with chronology table and caveat. No production/Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
+
+
+## 2026-12-26 — PR head reconciliation and next validation gate
+- Re-read PR #342 directly: OPEN, Draft=true, merged=false; head remains `cd58043583956b07d6c32e2ffbb4389d7c1a62d3`, base `research/telegram-mini-app`. The branch has not advanced beyond the last documented head.
+- Exact-head GitHub Actions reconciliation: Collector #51918155483 SUCCESS; Mini App read-only API #51918155395 SUCCESS; Mini App prototype #51918155338 SUCCESS; static preview #51918155370 SUCCESS; immutable extended-M1 replay #51918155344 SUCCESS. Static publish step is not production publication; no Worker deployment occurred.
+- Validation confirms build/tests and deterministic replay, not strategy efficacy. The existing first70/last30 splits are same-history diagnostics, not untouched holdouts. The 360d archive has 51 gaps / 30,666 missing minute intervals and contains LAST_PRICE OHLC only.
+- Decision: freeze detector v2 thresholds and all four event families. Do not optimize against the already-inspected 360d archive, suppress candidates by volume, or loosen downstream entry validation. Keep discovery and execution as independent layers.
+- Next evidence gate: collect a genuinely new forward period with timestamped GOLD trades, bookTicker and depth, preserve raw event/receipt times and gap/reconnect diagnostics, then evaluate frozen detector/ranking candidates on non-overlapping chronological windows. Report recall of independently defined large moves, lead-time distribution, candidate burden/hour, family attribution, MFE/MAE and quote/depth coverage separately. No predictive/profit claim until a point-in-time executable-side replay with costs is possible.
+- No production/Worker/D1/Pages deployment, Telegram messages/subscription changes, Paper Engine activation, Strategy A change, secrets change or real orders.
+
+
+## 2026-12-26 — Forward multi-session market-data capture protocol
+- Reviewed the three immutable 30-minute GOLD trade-flow tapes: 27,555 unique trades, 9,900 bookTicker snapshots, 2,503 sampled depth snapshots, 90 M1 candles. Observed full price ranges were only ~0.99 bps, ~3.59 bps and ~0.0274 bps; no forward 1m/5m MFE reached 5 bps. These windows validate transport/parsing but cannot test major-move discovery or 10bps/5m recall.
+- Added `miniapp/gold-collector/FORWARD_MARKET_DATA_CAPTURE_PROTOCOL_2026-12-26.md`. It freezes a 10-session / 5-day forward sample, pre-registered UTC windows across open hours, past-only activity strata, full retention of quiet windows, frozen detector v2, non-overlapping 5m outcomes, and a final chronological holdout of at least 3 sessions.
+- Minimum screening sample: 30 non-overlapping 10bps/5m episodes overall and at least 10 per direction; otherwise continue collecting and make no recall-readiness claim. Trade-flow may annotate/rank but cannot suppress price-only candidates. Executable edge remains NOT MEASURABLE without Ask/Bid, costs and fills.
+- Existing 30m probe is push-triggered and not a persistent collector. Current checkpoint is Saturday 2026-12-26; no arbitrary capture was launched during a likely closed-market period. Confirm current exchange schedule before next run.
+- Documentation only. No detector/entry thresholds, runtime, D1, Worker, Pages, Telegram, Paper Engine, Strategy A, secrets or real orders changed; PR #342 remains Draft/unmerged.
