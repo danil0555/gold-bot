@@ -80,3 +80,12 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 - Added commit-message gating: documentation commits will not start duplicate captures; only explicitly numbered session commits start a new window.
 - Existing daily automation `6b27175ae9a881918c8785d7060e2aba` updated to inspect the latest capture and start the next session sequentially, stopping on failure. New automation creation was blocked by the plan's 3-active-task limit; reused existing Gold Bot daily automation.
 - No production changes, no Worker/D1/Pages/Telegram/FadeHost, no private API and no real orders. PR #346 remains Draft/unmerged.
+
+
+## Phase 5 — accelerated analysis by reusing existing archive (2026-12-27)
+- Do not repeat historical 30d/90d M1 collection: the 90d artifact already exists (run #52020451844, artifact #17940553812, SHA-256 `b243a30830c644bab849d15c44c752fbd4e94270a81df1f05edf7a16df398c26`). ZIP verified; four assets each have 129,600 M1 bars / 2,160h.
+- Added fixed price-only comparison baselines: 20-bar breakout/breakdown, 1m impulse ±8 bps, 3m momentum ±10 bps; LONG/SHORT separate, same-side 5m de-overlap, three consecutive 30d blocks. No parameter tuning. See `chat_history/2026-12-27-gold-multiasset-archive-reuse-analysis.md` for full tables, SHA-256 values and caveats.
+- Main interpretation: SUI has strongest raw price movement; SOL shows better frozen-v2 early episode recall than SUI; MFE10 frequently coexists with MAE5 (roughly 67–77%) and 5m directional close-positive rates mostly ~44–50%. This is not a net-cost trading edge.
+- Continue using this archive for additional price-only analysis. Reserve new forward captures for missing synchronized trades / best Bid-Ask / depth / quote-freshness evidence only.
+- Session-01 run #52023269484 / job #160852502951 remains reported in_progress with no artifact; job logs endpoint returned BlobNotFound. No safe cancel action is available through the current GitHub connector. Do not duplicate or count the session until terminal status and verified artifact exist.
+- PR #346 remains OPEN / DRAFT / unmerged; no production deployment or trading changes.
