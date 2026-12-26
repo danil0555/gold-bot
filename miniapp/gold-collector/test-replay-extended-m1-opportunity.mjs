@@ -44,7 +44,8 @@ assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.firstCandidateFamiliesO
 assert.ok((earlyReport.coverage.long.exclusiveFirstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
 assert.ok((earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION?.n ?? 0) >= 1,
   "exclusive first-family lead-time distribution should be emitted");
-assert.ok(earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION.medianMinutes > 0);
+console.log("synthetic lead-time:", JSON.stringify(earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION));
+assert.ok(earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION.minMinutes >= 1);
 assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION?.n ?? 0) >= 1);
 assert.throws(() => replayExtendedHistory({ candles: [...a, { ...a[0] }] }), /duplicate_or_unsorted/);
 console.log("replay-extended-m1-opportunity: all tests passed");
