@@ -62,3 +62,11 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 2. Do not deploy a persistent Worker/Cron or alter production resources as part of this research step. Prefer an explicitly bounded artifact-only run; request user approval before introducing ongoing collection or new resource usage.
 3. Join frozen detector timestamps to the forward tape and evaluate non-overlapping 5m outcomes, LONG and SHORT independently. Report spread, quote freshness, adverse selection and executable-side markouts before proposing any signal UI change.
 4. No trade permission, Paper Engine, Telegram alerts, production D1/Worker/Pages, FadeHost or real orders. No claim of profitability until a separate robust net-of-cost validation exists.
+
+
+## Phase 3 — forward capture protocol prepared (not started)
+- Added `miniapp/gold-collector/MULTIASSET_FORWARD_CAPTURE_PROTOCOL_2026-12-27.md`.
+- Frozen capture universe: SOL + SUI candidates, ETH control; DOGE secondary comparator. One public USDT-M WebSocket connection, 12 topics total: trade, kline_1m, bookTicker and depth20@500ms for each symbol.
+- Sampling proposal: ten pre-registered 30-minute UTC windows across at least five calendar days, all retained including quiet windows; final three sessions held out. Minimum event count 30 independent 10 bps/5m episodes overall and 10 per direction; extend only with separate approval if not reached.
+- Protocol preserves trade event IDs/timestamps, local receive times, reconnect/sequence diagnostics, book/depth coverage and timestamp semantics. LONG/SHORT executable-side markouts are evaluated separately; public quote markouts are not guaranteed fills.
+- IMPORTANT: protocol only. No collector, Actions job, schedule, Worker, Cron, D1, Pages, Telegram or persistent resource was started. Ask for explicit approval before starting a forward capture window.
