@@ -20,6 +20,7 @@ assert.equal(report.byFamily.RANGE_BREAKOUT.candidates, 1);
 assert.equal(report.byFamily.IMPULSE_EXPANSION.reached10BpsMfe, 1);
 assert.equal(report.byFamily.IMPULSE_EXPANSION.reached5BpsMae, 1);
 assert.equal(report.byFamilySide.IMPULSE_EXPANSION.LONG.candidates, 1);
+assert.equal(report.byFamilyVolumeRatio.IMPULSE_EXPANSION.LONG["1_TO_2"].candidates, 1);
 assert.equal(report.byFamilySide.IMPULSE_EXPANSION.SHORT.candidates, 0);
 assert.throws(() => analyzeMovementFamilyExcursions({ candles: rows.slice(0, 20) }), /requires_30/);
 assert.throws(() => analyzeMovementFamilyExcursions({ candles: [...rows, rows[0]] }), /duplicate_or_unsorted/);
