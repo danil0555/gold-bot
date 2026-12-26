@@ -276,10 +276,14 @@ export function replayExtendedHistory(artifact) {
       for (const key of [
         "candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate",
         "firstCandidateFamiliesOnEarly", "firstCandidateFamiliesAtCrossing", "firstCandidateFamiliesLate",
-        "exclusiveFirstCandidateFamiliesOnEarly", "exclusiveFirstCandidateFamiliesAtCrossing", "exclusiveFirstCandidateFamiliesLate",
-        "exclusiveFirstEarlyLeadMinutesByFamily", "coFirstEarlyLeadMinutesByFamily"
+        "exclusiveFirstCandidateFamiliesOnEarly", "exclusiveFirstCandidateFamiliesAtCrossing", "exclusiveFirstCandidateFamiliesLate"
       ]) {
         for (const [family, count] of Object.entries(current[key])) total[key][family] = (total[key][family] ?? 0) + count;
+      }
+      for (const key of ["exclusiveFirstEarlyLeadMinutesByFamily", "coFirstEarlyLeadMinutesByFamily"]) {
+        for (const [family, values] of Object.entries(current[key])) {
+          (total[key][family] ??= []).push(...values);
+        }
       }
       for (const key of ["early", "atCrossing", "late"]) total.coFirstFamilyTies[key] += current.coFirstFamilyTies[key];
     }
