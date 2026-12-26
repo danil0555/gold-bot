@@ -12,4 +12,6 @@ assert.ok(report.bySide.LONG.addonEarly>=1);
 assert.equal(report.bySide.LONG.combinedEarly,1);
 assert.equal(report.chronologicalBlocks.length,3);
 assert.ok(report.candidateExcursions.LONG.fiveMinuteClusters>=1);
+assert.ok(Number.isFinite(report.bySide.LONG.combinedTrueMissedPct));
+assert.ok(Number.isFinite(report.bySide.LONG.combinedNotEarlyPct));
 console.log("replay-countertrend-transition: all tests passed");
