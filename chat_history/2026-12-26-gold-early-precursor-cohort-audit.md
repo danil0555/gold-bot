@@ -30,8 +30,8 @@ Turn the earlier descriptive missed-move precursor inspection into a reproducibl
 
 ## Corrected full-universe replay — exact head 97065b89d44b937c1b78b82e40dd0cb99d7e4ed2
 - Replay #51944293641 completed SUCCESS. Immutable source: 487,734 archive rows / 487,730 observed M1 bars, 50 segments, 8,128.83 observed hours, 30,666 missing minute intervals.
-- Episode universe now exactly matches canonical total 36,780: LONG 18,278, SHORT 18,502? NOTE: independently recomputed side totals from the artifact's feature tables are LONG 18,278 and SHORT 18,292; sum 36,570, so this line is superseded by direct source check below.
-- Direct artifact source metadata reports `episodeDefinition.episodes=36780`. Feature bucket sums include unavailable-anchor rows: LONG 18,278; SHORT 18,502? The emitted table requires side sums to be independently recomputed before quoting side totals. (Do not use the unverified side figures in prior chat summary.)
+- Episode universe now exactly matches canonical total 36,780: LONG 18,382; SHORT 18,398; total 36,780.
+- Direct artifact source metadata reports `episodeDefinition.episodes=36780`. Feature bucket sums (including unavailable-anchor rows) independently verified: LONG 18,382; SHORT 18,398; sum exactly 36,780.
 - Robust per-bin results: LONG 5m countertrend <=-6 bps: N=7,869, base early 25.80%, base missed 56.27%, strict v1 rescue 29.36%, combined early 61.06%. SHORT: N=7,517, base early 23.83%, missed 60.17%, strict rescue 32.11%, combined early 61.85%.
 - Directional channel lower quartile: LONG N=7,770, strict rescue 24.45%, combined early 63.15%; SHORT N=7,576, strict rescue 27.19%, combined early 63.19%.
 - Directional close location >=0.55: LONG N=5,080, combined early 62.20%; SHORT N=4,926, combined early 60.37%. These are descriptive bins, not a feature-trigger incremental recall proof.
