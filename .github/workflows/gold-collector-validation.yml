@@ -179,3 +179,36 @@ jobs:
           path: artifacts/gold-multiasset-screen/
           if-no-files-found: warn
           retention-days: 30
+
+  multiasset_extended_screen:
+    # Follow-up 90d public M1 screen: only the 3 strongest movement candidates plus ETH control.
+    # Sequential after the 30d universe run to avoid concurrent BingX request bursts.
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
+    needs: [validate, multiasset_screen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MULTIASSET_DAYS: "90"
+      MULTIASSET_SYMBOLS: "SUI-USDT,DOGE-USDT,SOL-USDT,ETH-USDT"
+      MULTIASSET_OUT: "artifacts/gold-multiasset-screen-90d"
+    steps:
+      - name: Checkout isolated PR merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Run deterministic configuration and detector tests
+        run: node miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs
+      - name: Download and analyze 90d public M1 history
+        run: node miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
+      - name: Upload 90d read-only research artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-multiasset-opportunity-screen-90d
+          path: artifacts/gold-multiasset-screen-90d/
+          if-no-files-found: warn
+          retention-days: 30
