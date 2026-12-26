@@ -1791,3 +1791,8 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Latest ranker/audit branch head at time of note: `ed66d66956a33b2032192eb1d2c110ebf724a2d1`. Exact immutable 360d replay + ranker audit run #51929423128 was still in progress at note time; do not report ranker metrics until its artifact exists and run concludes SUCCESS.
 - Previous exact replay and synthetic tests for transition v1 remain SUCCESS (#51928194294); static Mini App/Worker checks on current PR have passed in prior run(s). No production Pages publish, Worker deployment, D1 mutation, Telegram change, Paper Engine activation, Strategy A change, secrets change or real orders.
 - Next: retrieve run #51929423128, inspect `gold-countertrend-ranker-audit` artifact; compare top-score cohorts' candidate/hour, MFE10 and MAE5 against all candidates. If score ranking fails to improve quality at a tolerable recall cost, discard/revise it. Do not merge PR #343 without explicit user approval.
+
+
+### Follow-up correction / current replay status
+- Full-year ranking audit #51929423128 exposed a timestamp-field mismatch in segment construction; corrected it to use normalized `open_time`. Added synthetic test for the full audit, including nonempty candidate generation and all four score cohorts.
+- Latest PR validation replay run #51929606321 is currently in progress on PR head `bd734e6838e5a357cb7441b69433d32ddb322b0f`. It must finish SUCCESS and upload `gold-countertrend-ranker-audit` before any ranker cohort metrics are accepted. Earlier failures were code/test issues and did not invalidate the already-successful transition-v1 replay.
