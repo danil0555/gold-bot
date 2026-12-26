@@ -850,3 +850,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - [2026-12-26 — Non-suppressing opportunity-event aggregation](2026-12-26-countertrend-ranker-audit-fix.md): 152,790 raw v2+countertrend events become 77,371 expandable same-side clusters (49.36% fewer rows) while exact raw-event coverage is preserved; LONG/SHORT remain separate and no candidates are suppressed.
 
 - [2026-12-26 — Opportunity clustering and forward tape check](2026-12-26-opportunity-clustering-and-flow-capture.md): non-suppressing event clusters reduce displayed rows 49.36% with exact recall preservation; an additional quiet 30m public GOLD tape still does not meet the multi-session evidence gate.
+
+
+## 2026-12-26 — GOLD early precursor cohort audit implementation
+- Added reproducible past-only cohort analyzer and synthetic tests for anchor features, no-lookahead and gap segmentation; integrated into immutable full-history replay workflow.
+- Features: aligned 5m/15m drift, candle body/close location/directional wick, current range ratio, recent-vs-prior range ratio, prior-channel position and relative volume. LONG/SHORT remain separate; frozen v2 and countertrend v1 unchanged.
+- PR #344 Draft targets PR #343's isolated research branch. Latest source head at time of record `a107d1fbc40f1a30e2509f12688e4f8517a5eeaa`; docs/index commit follows. Exact replay #51942504290 was queued; no cohort metrics accepted yet. Earlier run #51942401589 failed only because the synthetic test expected cohorts from a fixture with no qualifying future episode; fixture corrected to include a +10bps directional episode.
+- No production/runtime/Worker/Pages/D1/Telegram/Paper Engine/Strategy A/secrets/FadeHost/main/real-order changes. PR #343 and #344 remain Draft and unmerged.
+- Detailed record: `2026-12-26-gold-early-precursor-cohort-audit.md`.
