@@ -1,0 +1,83 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from d1_readonly_schema_audit import DATABASE_ID, SQL, run_audit
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = json.dumps(payload).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return self.payload
+
+
+def payload(rows_written=0):
+    return {
+        "success": True,
+        "result": [{
+            "success": True,
+            "meta": {"rows_read": 4, "rows_written": rows_written, "duration": 1},
+            "results": [
+                {"name": "collection_runs", "type": "table",
+                 "sql": "CREATE TABLE collection_runs (run_id TEXT)"},
+                {"name": "gold_candles", "type": "table",
+                 "sql": "CREATE TABLE gold_candles (symbol TEXT)"},
+            ],
+        }],
+    }
+
+
+class ReadOnlyD1AuditTests(unittest.TestCase):
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_fixed_select_and_zero_write_metric_are_verified(self, urlopen):
+        urlopen.return_value = FakeResponse(payload())
+        report = run_audit("a" * 32, DATABASE_ID, "read-only-token")
+        self.assertEqual(report["table_count"], 2)
+        self.assertEqual(report["meta"]["rows_written"], 0)
+        self.assertTrue(report["safety"]["rows_written_verified_zero"])
+        request = urlopen.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("/d1/database/" + DATABASE_ID + "/query"))
+        self.assertEqual(json.loads(request.data), {"sql": SQL})
+        self.assertEqual(request.get_method(), "POST")
+        self.assertNotIn("/export", request.full_url)
+        self.assertNotIn("read-only-token", repr(report))
+
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_fails_closed_on_any_reported_write(self, urlopen):
+        urlopen.return_value = FakeResponse(payload(rows_written=1))
+        with self.assertRaisesRegex(RuntimeError, "written rows"):
+            run_audit("a" * 32, DATABASE_ID, "token")
+
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_fails_closed_when_write_metric_is_missing(self, urlopen):
+        result = payload()
+        del result["result"][0]["meta"]["rows_written"]
+        urlopen.return_value = FakeResponse(result)
+        with self.assertRaisesRegex(RuntimeError, "omitted rows_written"):
+            run_audit("a" * 32, DATABASE_ID, "token")
+
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_rejects_duplicate_or_unexpected_schema_rows(self, urlopen):
+        result = payload()
+        result["result"][0]["results"].append(result["result"][0]["results"][0])
+        urlopen.return_value = FakeResponse(result)
+        with self.assertRaisesRegex(RuntimeError, "duplicate table"):
+            run_audit("a" * 32, DATABASE_ID, "token")
+
+    def test_rejects_invalid_identifiers_and_missing_token_before_network(self):
+        with self.assertRaisesRegex(ValueError, "account ID"):
+            run_audit("bad", DATABASE_ID, "token")
+        with self.assertRaisesRegex(ValueError, "read token"):
+            run_audit("a" * 32, DATABASE_ID, "")
+
+
+if __name__ == "__main__":
+    unittest.main()
