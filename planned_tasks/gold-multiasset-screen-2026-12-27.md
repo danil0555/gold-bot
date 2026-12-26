@@ -1,39 +1,41 @@
 # Multi-asset GOLD SCALPER research screen — 2026-12-27
 
 ## Objective
-Evaluate whether the existing frozen GOLD opportunity-discovery detector transfers to liquid BingX USDT-M perpetuals before changing the user-facing Mini App. Keep this isolated from the FadeHost bot and production GOLD Worker.
+Test whether the frozen GOLD opportunity-discovery detector transfers to liquid BingX USDT-M perpetuals before changing the user-facing Mini App. Keep research isolated from FadeHost and the production GOLD Worker.
 
 ## Fixed universe
 - GOLD control: NCCOGOLD2USD-USDT
-- BTC-USDT and ETH-USDT as crypto controls
-- SOL-USDT, XRP-USDT, DOGE-USDT, SUI-USDT, AVAX-USDT as candidates
+- BTC-USDT and ETH-USDT controls
+- SOL-USDT, XRP-USDT, DOGE-USDT, SUI-USDT, AVAX-USDT candidates
 
-The exact public contract list is checked before download. Missing/unlisted symbols are reported, never substituted.
+## Phase 1 — completed
+- Downloaded 30 days of closed M1 LAST_PRICE candles for all 8 markets (2026-11-26 22:39 UTC to 2026-12-26 22:39 UTC).
+- Each market had 43,200 bars / 720 observed hours, one uninterrupted segment, 30 successful requests, no empty pages and no M1 gaps.
+- Applied frozen gold-m1-movement-events-v2 thresholds without symbol-specific tuning.
+- Measured LONG/SHORT episode coverage, early/ambiguous/late/missed classification, per-market movement profile, event burden/hour, family mix and candidate MFE/MAE.
+- Synthetic regression tests and the PR-gated screen job passed.
+- Workflow run: https://github.com/danil0555/gold-bot/actions/runs/52019379921
+- Artifact: https://github.com/danil0555/gold-bot/actions/runs/52019379921/artifacts/17940345757 (ID 17940345757; expires 2027-01-25).
 
-## Phase 1 — implemented on research branch
-- 30 days of closed M1 LAST_PRICE candles, sequentially downloaded with 600 ms pacing and explicit 100410 cooldown handling.
-- Reuse frozen gold-m1-movement-events-v2 thresholds; no per-symbol tuning.
-- Validate OHLCV, deduplicate timestamps, split at every missing minute.
-- Measure independent +10 bps / 5m directional episodes; LONG/SHORT separately; classify early / same-minute ambiguous / late / missed.
-- Measure event count per observed hour, family mix, candidate MFE10 and MAE5 diagnostics.
-- Save summary JSON and compressed candle bundle as a GitHub Actions artifact.
-- Synthetic tests are wired into the existing GOLD collector validation workflow.
-- Research workflow is manual-only and false-by-default.
+## Phase 1 findings
+- Median 5m range: GOLD 8.16 bps; crypto 21.56–26.43 bps (about 2.6–3.2x GOLD).
+- Highest median 5m range: SUI 26.43 bps; then DOGE 24.24, ETH 23.57, SOL 23.56.
+- MFE >=10 bps within 5m among detector candidates: 47.0–55.2% on crypto, but MAE >=5 bps also 71.6–76.0%. These are overlapping LAST_PRICE excursion diagnostics, not trade win rates or net PnL.
+- Frozen detector early episode recall on crypto is only about 14–20%, below GOLD's ~32–34%; detector transfer is incomplete.
+- Initial follow-up shortlist: SUI, DOGE, SOL; ETH retained as a control. Do not add any market to live alerts based on this screen.
 
-## Phase 2 — after exact-head tests
-1. Inspect test results and fix any failures.
-2. Run the bounded 30-day public-data screen from Actions UI (manual workflow, explicit checkbox).
-3. Review data completeness, listed symbols, gaps, candidate burden, LONG/SHORT coverage and excursion distributions.
-4. Reject any coin whose data is incomplete or whose opportunity rate is explained by poor liquidity / high costs.
-5. For only the best 2–3 candidates, expand to 90–180 days and add cost sensitivity. Do not select by volatility alone.
+## Phase 2 — next research gate
+1. Extend only the top 2–3 candidates to 90–180 days, with chronological blocks and frozen thresholds.
+2. Obtain point-in-time executable Bid/Ask, spread, depth, taker fees, funding, conservative slippage and quote freshness. If unavailable, explicitly stop short of any profitability claim.
+3. Simulate LONG Ask/Bid and SHORT Bid/Ask; use conservative intrabar ordering (SL first if both barriers hit).
+4. Report net expectancy, drawdown, trade count, exposure, side/family/regime results and uncertainty. Avoid threshold tuning on the test block.
+5. Reject candidates whose apparent opportunity is explained by costs, poor liquidity, unstable regimes or excessive adverse excursion.
 
-## Phase 3 — before any Mini App runtime integration
-- Keep the discovery feed separate from trade permission.
-- Verify point-in-time Bid/Ask, spread, depth, taker fees and funding coverage for shortlisted instruments.
-- Use executable-side entry/exit estimates (LONG Ask/Bid; SHORT Bid/Ask), with conservative slippage and stale quote guards.
-- Preserve one active virtual trade across the whole virtual deposit; opposite-side and cross-symbol forecasts remain observation-only while occupied.
-- Show forecasts and discovery events separately from actionable alerts.
-- Keep Telegram alert subscription and Paper Engine state unchanged until the user separately approves any changes.
+## Phase 3 — only after independent cost-aware evidence
+- Consider a read-only multi-market opportunity board in Mini App.
+- Keep discovery feed broad and separate from trade permission; do not suppress candidate families by arbitrary filters.
+- Preserve one active virtual trade across the shared virtual deposit; other symbol/side forecasts remain observation-only while occupied.
+- Keep Telegram subscriptions, Paper Engine, Worker, D1, Pages publication and live orders unchanged unless separately approved.
 
 ## Non-goals
-No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 schema/data, Pages publication, Telegram delivery settings, secrets, Paper Engine activation, account APIs or real orders. No claim of profit or guaranteed income.
+No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 schema/data, Pages publication, Telegram delivery settings, secrets, Paper Engine activation, account APIs or real orders. No guaranteed-income or profitability claim.
