@@ -27,7 +27,7 @@ function audit(candles){
  for(const side of ["LONG","SHORT"]){
   const base=baseEvents.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
   const extra=addon.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
-  const stats={episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,addonOnlyRescues:0,combinedEarly:0,combinedMissed:0};
+  const stats={episodes:0,baseEarly:0,baseAmbiguous:0,baseLate:0,baseMissed:0,addonEarly:0,addonOnlyRescues:0,addonEarlierWhenBaseNotEarly:0,combinedEarly:0,combinedMissed:0};
   let nextAllowed=0;
   for(let i=0;i<=candles.length-HORIZON-1;i++){
    if(i<nextAllowed)continue;
@@ -46,7 +46,8 @@ function audit(candles){
    stats.episodes++;
    if(be)stats.baseEarly++;else if(ba)stats.baseAmbiguous++;else if(bl)stats.baseLate++;else stats.baseMissed++;
    if(ae)stats.addonEarly++;
-   if(!be&&ae)stats.addonOnlyRescues++;
+   if(!be&&ae)stats.addonEarlierWhenBaseNotEarly++;
+   if(!be&&!ba&&!bl&&ae)stats.addonOnlyRescues++;
    if(ce)stats.combinedEarly++;else stats.combinedMissed++;
    nextAllowed=cross+MERGE;
   }
@@ -62,7 +63,7 @@ function aggregate(usable){
   const keys=Object.keys(first).filter(k=>typeof first[k]==="number"&&!k.endsWith("Pct"));
   const sum={};for(const key of keys)sum[key]=results.reduce((n,x)=>n+(x.bySide[side][key]??0),0);
   const pct=x=>sum.episodes?Number((100*x/sum.episodes).toFixed(2)):null;
-  totals[side]={...sum,baseEarlyPct:pct(sum.baseEarly),addonEarlyPct:pct(sum.addonEarly),combinedEarlyPct:pct(sum.combinedEarly),incrementalRescuePct:pct(sum.addonOnlyRescues),combinedMissedPct:pct(sum.combinedMissed)};
+  totals[side]={...sum,baseEarlyPct:pct(sum.baseEarly),addonEarlyPct:pct(sum.addonEarly),combinedEarlyPct:pct(sum.combinedEarly),incrementalRescuePct:pct(sum.addonOnlyRescues),addonEarlierWhenBaseNotEarlyPct:pct(sum.addonEarlierWhenBaseNotEarly),combinedMissedPct:pct(sum.combinedMissed)};
  }
  return {observedBars,observedHours:observedBars/60,segments:usable.length,baseEvents:results.reduce((n,x)=>n+x.baseEvents,0),
   addonEvents:results.reduce((n,x)=>n+x.addonEvents,0),episodes:totals.LONG.episodes+totals.SHORT.episodes,bySide:totals};
@@ -102,7 +103,7 @@ export function replayCountertrend(artifact){
  const blocks=[
   {name:"EARLY_60_DEVELOPMENT",rows:rows.slice(0,cut1)},
   {name:"MIDDLE_20_VALIDATION",rows:rows.slice(cut1,cut2)},
-  {name:"FINAL_20_UNTOUCHED_HOLDOUT",rows:rows.slice(cut2)}
+  {name:"FINAL_20_POST_FREEZE_CHECK",rows:rows.slice(cut2)}
  ].map(block=>({name:block.name,...aggregate(segments(block.rows))}));
  return {schemaVersion:1,method:"FROZEN_V2_PLUS_EXPERIMENTAL_COUNTERTREND_INCREMENTAL_RECALL_NOT_PNL",source:{
   symbol:artifact.symbol??"UNKNOWN",priceType:artifact.candlePriceType??"UNKNOWN",candles:rows.length,
@@ -112,13 +113,13 @@ export function replayCountertrend(artifact){
  thresholdBps:THRESHOLD_BPS,horizonMinutes:HORIZON,mergeMinutes:MERGE,addonEvents:full.addonEvents,
  addonEventsPerObservedHour:full.observedHours?Number((full.addonEvents/full.observedHours).toFixed(2)):null,
  bySide:full.bySide,chronologicalBlocks:blocks,candidateExcursions:excursionAudit(usable),
- notes:["A rescue is an episode missed by frozen v2 but flagged by the experimental family before the crossing close.",
-  "Chronological blocks use first 60% for development, middle 20% for validation and final 20% as an untouched retrospective holdout; no threshold tuning was performed on the final block.",
+ notes:["A strict rescue is an episode with no v2 candidate anywhere in the five-minute forward window (baseMissed) but a countertrend candidate strictly before the crossing close. addonEarlierWhenBaseNotEarlyPct additionally includes v2 ambiguous/late cases.",
+  "Chronological blocks use first 60% for development, middle 20% for validation and final 20% as a post-freeze chronological check. It is NOT a blind holdout: the full year was previously inspected in descriptive precursor analysis before this prototype was specified.",
   "Episodes are non-overlapping per side using the fixed five-minute cooldown; block-boundary episodes are excluded.",
   "Candidate excursion diagnostics use first event per same-side five-minute cluster and are not trade win rates.",
   "Same-minute OHLC ordering is unresolved; incremental recall counts only strict pre-crossing addon events.",
   "Historical LAST_PRICE OHLC is not Ask/Bid, spread, depth, fills, fees, funding or executable PnL.",
-  "This is retrospective analysis; only the final chronological block is held aside from the initial exploratory analysis, not a prospective market test."]};
+  "This is retrospective analysis; the final chronological block is not blind because full-year descriptive analysis preceded prototype design. It is a stability check, not prospective validation."]};
 }
 async function main(){
  const input=process.argv[2];if(!input)throw new Error("usage: node replay-countertrend-transition.mjs history.json");
