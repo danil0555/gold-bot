@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { computeAnchorFeatures, analyzeGoldEarlyPrecursors } from "./research/analyze-gold-early-precursors.mjs";
 
-function history(n=90){return Array.from({length:n},(_,i)=>{const close=100+Math.sin(i/5)*.03+i*.001;const open=close-.002;return {open_time:1_780_000_000_000+i*60_000,open,high:close+.012,low:open-.009,close,volume:100+(i%7)*3};});}
+function history(n=90){return Array.from({length:n},(_,i)=>{const close=100+Math.sin(i/5)*.03+i*.001;const open=close-.002;return {open_time:1_780_000_020_000+i*60_000,open,high:close+.012,low:open-.009,close,volume:100+(i%7)*3};});}
 const rows=history();
 const before=computeAnchorFeatures(rows,40,"LONG");
 const changed=rows.map((c,i)=>i>40?{...c,open:c.open*1.1,high:c.high*1.2,low:c.low*.8,close:c.close*1.15,volume:c.volume*100}:c);
@@ -17,6 +17,6 @@ assert.deepEqual(Object.keys(report.features),["LONG","SHORT"]);
 assert.ok(report.features.LONG.alignedReturn5Bps);
 assert.ok(report.limitations.some(x=>x.includes("not causal")));
 const gap=rows.map(x=>({...x}));gap[50].open_time+=60_000;
-assert.throws(()=>analyzeGoldEarlyPrecursors({candles:gap}),/unsorted_or_duplicate/);
+const gapReport=analyzeGoldEarlyPrecursors({candles:gap});\nassert.equal(gapReport.source.segments,2,"gaps must split segments rather than be bridged");\nassert.equal(gapReport.source.missingIntervals,1);
 assert.throws(()=>computeAnchorFeatures(rows,24,"LONG"),/invalid_anchor/);
 console.log("GOLD early precursor audit tests passed");
