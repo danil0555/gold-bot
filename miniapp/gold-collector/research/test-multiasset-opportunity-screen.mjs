@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, SCREEN_SYMBOLS } from "./multiasset-opportunity-screen.mjs";
+
+const base = Date.UTC(2026,0,1);
+const rows = Array.from({length:80},(_,i)=>({
+  open_time:base+i*60_000,open:100,high:100.02,low:99.98,close:100,volume:10
+}));
+rows[55]={...rows[55],open:100,high:100.25,low:100,close:100.22,volume:30};
+assert.equal(normalizeCandle({time:base,open:100,high:101,low:99,close:100,volume:1},base+120_000)?.open_time,base);
+assert.equal(normalizeCandle({time:base+1,open:100,high:101,low:99,close:100,volume:1},base+120_000),null);
+assert.equal(splitContinuousSegments([...rows.slice(0,30),...rows.slice(31)]).length,2);
+assert.deepEqual(SCREEN_SYMBOLS,["NCCOGOLD2USD-USDT","BTC-USDT","ETH-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","SUI-USDT","AVAX-USDT"]);
+const result=analyzeSymbolCandles("TEST-USDT",rows);
+assert.equal(result.symbol,"TEST-USDT");
+assert.ok(result.observedBars>0);
+assert.ok(result.rawEvents>=1);
+assert.ok(result.LONG.episodes>=0 && result.SHORT.episodes>=0);
+assert.equal(result.excursions.all.candidates,result.excursions.LONG.candidates+result.excursions.SHORT.candidates);
+assert.ok(result.uniqueCandidatesPerObservedHour>=0);
+assert.ok(result.movementProfile.medianAbs1mReturnBps>=0);
+assert.ok(result.movementProfile.median5mRangeBps>=0);
+console.log("multi-asset opportunity screen tests passed");
