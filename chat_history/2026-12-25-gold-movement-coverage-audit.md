@@ -335,3 +335,8 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Key strata (N / MFE10 / MAE5): FBR volume 1–2: 8,753 / 19.4% / 44.6%; FBR >=2: 12,016 / 15.3% / 36.1%. Range breakout <0.5: 2,484 / 8.9% / 21.2%; 1–2: 11,469 / 20.3% / 45.2%; >=2: 17,438 / 20.7% / 43.7%. Impulse <0.5: 4,440 / 2.5% / 6.8%; >=2: 18,172 / 15.3% / 31.6%. Compression is non-monotonic: 0.5–1 MFE10 12.2%; >=2 only 7.7%.
 - This suggests relative volume can add family-specific context for a separate discovery-ranking layer, but it does not support a universal volume filter. Do not suppress low-volume candidates; preserve broad coverage and report volume context separately. MFE/MAE are overlapping same-window LAST_PRICE excursions, order unknown; not executable PnL.
 - Detailed report: `miniapp/gold-collector/MOVEMENT_FAMILY_VOLUME_CONTEXT_AUDIT_2026-12-26.md`. Full history, chat, index and plan updated. No production/Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
+
+
+## Monthly stability check for first-family attribution
+- From the validated monthly lead-time replay artifact, failed-breakout reversal was the largest exclusive first family in 10 of 12 full/partial 2026 months; range breakout led in September and October. FBR share varied from 29.7% (Sep) to 53.7% (Jun), so the family attribution is regime-dependent rather than universal.
+- FBR median lead remained 3 minutes for LONG and SHORT in 11 of the 12 months; March LONG was 2 minutes. December is partial through Dec 25. Added monthly table to `FAMILY_LEAD_TIME_AUDIT_2026-12-26.md`. This is same-history retrospective stability, not OOS validation.
