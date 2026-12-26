@@ -47,3 +47,18 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 - Added a sequential, PR-gated 90d run for SUI-USDT, DOGE-USDT, SOL-USDT and ETH-USDT, with its own artifact. It starts only after the 30d screen succeeds.
 - Latest code/workflow head when this note was written: `1a980f7956ff6fe7b4aa599ead68f403f884634d`. Validation pending; do not treat as passed until Actions completes.
 - Important: historical M1 LAST_PRICE does not provide point-in-time Bid/Ask, depth or fills. This follow-up can test activity and detector stability, not executable profitability. A separate valid historical execution-data source is required before net PnL claims.
+
+
+## Phase 2 — completed results (2026-12-27)
+- Workflow #52020451844 completed SUCCESS across validation, 30d screen and 90d extended screen: https://github.com/danil0555/gold-bot/actions/runs/52020451844
+- 90d interval: 2026-09-27 22:53 UTC to 2026-12-26 22:53 UTC. SUI, DOGE, SOL, ETH each have 129,600 M1 bars, 2,160 observed hours, one segment, no missing-minute gaps, and 89 complete UTC days.
+- 90d median 5m ranges: SUI 28.31 bps; DOGE 21.45; SOL 21.57; ETH 18.76. Candidate MFE>=10 bps rates: 56.2%, 46.6%, 46.7%, 40.1%; overlapping MAE>=5 bps rates: 75.9%, 71.2%, 69.1%, 64.8% respectively. These are LAST_PRICE excursions, not executable outcomes.
+- Early LONG/SHORT recall: SUI 16.1/16.6%; DOGE 17.1/17.7%; SOL 21.5/21.4%; ETH 22.0/21.8%. Frozen detector transfer remains incomplete.
+- Research shortlist revised: SOL + SUI for bounded forward public market-data capture; ETH control; DOGE secondary comparator. This is not a live-signal selection or profitability ranking.
+- Artifact IDs: 30d #17940701681 (SHA-256 `3df6c2ea108adce3311765f554911202c80d7eb77c73cbee703115039b592605`); 90d #17940553812 (SHA-256 `b243a30830c644bab849d15c44c752fbd4e94270a81df1f05edf7a16df398c26`). Both expire 2027-01-25.
+
+## Next bounded research gate
+1. Design a limited forward collector for SOL, SUI and ETH only (DOGE optional as a comparison), using public trades + best Bid/Ask + shallow depth. Preserve exchange timestamps, local receive timestamps, sequence/reconnect state and stale quote coverage.
+2. Do not deploy a persistent Worker/Cron or alter production resources as part of this research step. Prefer an explicitly bounded artifact-only run; request user approval before introducing ongoing collection or new resource usage.
+3. Join frozen detector timestamps to the forward tape and evaluate non-overlapping 5m outcomes, LONG and SHORT independently. Report spread, quote freshness, adverse selection and executable-side markouts before proposing any signal UI change.
+4. No trade permission, Paper Engine, Telegram alerts, production D1/Worker/Pages, FadeHost or real orders. No claim of profitability until a separate robust net-of-cost validation exists.
