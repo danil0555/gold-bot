@@ -74,28 +74,52 @@ def simulate_isolated_margin_account(
     candidates = sorted(list(trades), key=lambda x: (int(x["entry_time"]), str(x["symbol"])))
     balance = initial_equity
     locked_margin = 0.0
+    open_positions = []
     open_symbols = set()
     closed = []
     skipped = {"capacity": 0, "insufficient_margin": 0, "duplicate_symbol": 0}
-    equity_curve = [{"time": 0, "equity": balance}]
+    equity_curve = [{"time": int(candidates[0]["entry_time"]) if candidates else 0, "equity": balance}]
     peak_equity = balance
     max_drawdown = 0.0
+    max_open = 0
+
+    def settle(position):
+        nonlocal balance, locked_margin, peak_equity, max_drawdown
+        balance += position["gross_pnl"] - position["exit_fee"] - position["liquidation_fee"]
+        locked_margin -= position["margin"]
+        open_symbols.discard(position["symbol"])
+        balance = max(0.0, balance)
+        peak_equity = max(peak_equity, balance)
+        drawdown = balance / peak_equity - 1.0 if peak_equity else -1.0
+        max_drawdown = min(max_drawdown, drawdown)
+        position["account_balance_after"] = round(balance, 8)
+        equity_curve.append({"time": position["exit_time"], "equity": balance})
+        closed.append(position)
 
     for trade in candidates:
         symbol = str(trade["symbol"])
         direction = _side(str(trade["direction"]))
-        entry_time, exit_time = int(trade["entry_time"]), int(trade["exit_time"])
-        if exit_time <= entry_time:
+        entry_time, requested_exit_time = int(trade["entry_time"]), int(trade["exit_time"])
+        if requested_exit_time <= entry_time:
             raise ValueError("exit_time must be after entry_time")
+
+        matured = [p for p in open_positions if p["exit_time"] <= entry_time]
+        for position in sorted(matured, key=lambda p: (p["exit_time"], p["symbol"])):
+            settle(position)
+            open_positions.remove(position)
+
         if symbol in open_symbols:
             skipped["duplicate_symbol"] += 1
             continue
-        if len(open_symbols) >= max_positions:
+        if len(open_positions) >= max_positions:
             skipped["capacity"] += 1
             continue
+
         free_margin = max(0.0, balance - locked_margin)
-        margin = min(balance * margin_fraction_per_position, free_margin)
-        if margin <= 0 or margin < 1e-12:
+        fee_reserve_factor = 1.0 + leverage * taker_fee_rate
+        margin = min(balance * margin_fraction_per_position,
+                     free_margin / fee_reserve_factor)
+        if margin <= 1e-12:
             skipped["insufficient_margin"] += 1
             continue
 
@@ -114,7 +138,7 @@ def simulate_isolated_margin_account(
         funding_cost = 0.0
         for item in sorted(trade.get("funding", []), key=lambda x: int(x["funding_time"])):
             stamp = int(item["funding_time"])
-            if entry_time < stamp <= exit_time:
+            if entry_time < stamp <= requested_exit_time:
                 mark = _positive(item["mark_price"], "funding mark_price")
                 rate = float(item["funding_rate"])
                 if not math.isfinite(rate):
@@ -123,34 +147,30 @@ def simulate_isolated_margin_account(
         balance -= funding_cost
 
         outcome = "time_exit"
-        exit_time_actual = exit_time
+        exit_time_actual = requested_exit_time
         exit_quote = None
         stop = trade.get("stop_price")
         stop = _positive(stop, "stop_price") if stop is not None else None
         for bar in sorted(trade.get("mark_bars", []), key=lambda x: int(x["time"])):
             stamp = int(bar["time"])
-            if stamp <= entry_time or stamp > exit_time:
+            if stamp <= entry_time or stamp > requested_exit_time:
                 continue
             mark = _positive(bar["mark"], "mark")
             unrealized = direction * (mark - entry_fill) * quantity
             isolated_equity = margin + unrealized - entry_fee - funding_cost
             maintenance = notional * maintenance_margin_rate
             if isolated_equity <= maintenance:
-                # Close at the adverse executable-side bar open; no optimistic stop fill.
                 raw_exit = _positive(bar["bid_open"] if direction == 1 else bar["ask_open"], "liquidation open")
                 exit_quote = raw_exit
                 outcome, exit_time_actual = "liquidation", stamp
                 break
             if stop is not None:
                 if direction == 1 and float(bar["bid_low"]) <= stop:
-                    # A gap through stop fills at the worse bar open, otherwise at stop.
-                    raw_exit = min(float(bar["bid_open"]), stop)
-                    exit_quote = _positive(raw_exit, "long stop fill")
+                    exit_quote = _positive(min(float(bar["bid_open"]), stop), "long stop fill")
                     outcome, exit_time_actual = "stop", stamp
                     break
                 if direction == -1 and float(bar["ask_high"]) >= stop:
-                    raw_exit = max(float(bar["ask_open"]), stop)
-                    exit_quote = _positive(raw_exit, "short stop fill")
+                    exit_quote = _positive(max(float(bar["ask_open"]), stop), "short stop fill")
                     outcome, exit_time_actual = "stop", stamp
                     break
 
@@ -165,21 +185,8 @@ def simulate_isolated_margin_account(
         exit_notional = abs(exit_fill * quantity)
         exit_fee = exit_notional * taker_fee_rate
         liquidation_fee = exit_notional * liquidation_fee_rate if outcome == "liquidation" else 0.0
-        # Isolated collateral bounds the trade loss; account equity cannot go negative.
         pnl = max(raw_pnl, -margin)
-        total_costs = entry_fee + exit_fee + liquidation_fee + funding_cost
-        net_pnl = pnl - exit_fee - liquidation_fee
-        # Entry fee and funding were already debited from balance above.
-        balance += pnl - exit_fee - liquidation_fee
-        locked_margin -= margin
-        open_symbols.remove(symbol)
-        # Numerical safety: isolated losses cannot consume more than the reserved margin.
-        balance = max(0.0, balance)
-        peak_equity = max(peak_equity, balance)
-        drawdown = balance / peak_equity - 1.0 if peak_equity else -1.0
-        max_drawdown = min(max_drawdown, drawdown)
-        equity_curve.append({"time": exit_time_actual, "equity": balance})
-        closed.append({
+        position = {
             "symbol": symbol, "direction": trade["direction"],
             "entry_time": entry_time, "exit_time": exit_time_actual,
             "exit_reason": outcome, "margin": round(margin, 8),
@@ -190,10 +197,16 @@ def simulate_isolated_margin_account(
             "exit_fee": round(exit_fee, 8), "funding_cost": round(funding_cost, 8),
             "liquidation_fee": round(liquidation_fee, 8),
             "net_pnl": round(pnl - entry_fee - exit_fee - liquidation_fee - funding_cost, 8),
-            "account_balance_after": round(balance, 8),
             "isolated_loss_capped": bool(raw_pnl < -margin),
-            "total_costs": round(total_costs, 8),
-        })
+            "total_costs": round(entry_fee + exit_fee + liquidation_fee + funding_cost, 8),
+        }
+        open_positions.append(position)
+        max_open = max(max_open, len(open_positions))
+
+    for position in sorted(open_positions, key=lambda p: (p["exit_time"], p["symbol"])):
+        settle(position)
+
+    closed.sort(key=lambda p: (p["exit_time"], p["entry_time"], p["symbol"]))
 
     wins = sum(max(0.0, x["net_pnl"]) for x in closed)
     losses = abs(sum(min(0.0, x["net_pnl"]) for x in closed))
@@ -204,7 +217,7 @@ def simulate_isolated_margin_account(
         "return_pct": round((balance / initial_equity - 1) * 100, 6),
         "max_realized_drawdown_pct": round(max_drawdown * 100, 6),
         "max_positions": max_positions,
-        "max_concurrent_positions": min(max_positions, len(closed)),
+        "max_concurrent_positions": max_open,
         "trades_closed": len(closed),
         "skipped": skipped,
         "profit_factor": round(wins / losses, 6) if losses else None,
