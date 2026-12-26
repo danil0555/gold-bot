@@ -79,6 +79,9 @@ jobs:
               signal: AbortSignal.timeout(15000)
             });
             const body = await response.json();
+            if (response.headers.get("access-control-allow-origin") !== origin) {
+              throw new Error(`CORS origin mismatch for ${path}`);
+            }
             if (!response.ok) {
               // BingX may temporarily rate-limit public candle requests (100410).
               // Treat the documented Worker cooldown as a degraded upstream state,
@@ -88,9 +91,6 @@ jobs:
                 return { __upstream_limited: true, ...body };
               }
               throw new Error(`HTTP ${response.status} for ${path}: ${JSON.stringify(body)}`);
-            }
-            if (response.headers.get("access-control-allow-origin") !== origin) {
-              throw new Error(`CORS origin mismatch for ${path}`);
             }
             return body;
           }
@@ -126,12 +126,15 @@ jobs:
             throw new Error("Live GOLD contract identity/status verification failed");
           }
           const goldKlines = await read("/api/v1/gold/klines?interval=1m&limit=60");
-          if (goldKlines.__upstream_limited || goldKlines.symbol !== "NCCOGOLD2USD-USDT" ||
-              goldKlines.interval !== "1m" || !Array.isArray(goldKlines.items) ||
-              goldKlines.items.length < 55 || !Number.isFinite(Date.parse(goldKlines.observed_at))) {
+          if (goldKlines.__upstream_limited) {
+            console.log(`Live GOLD proxy reachable; BingX GOLD 1m feed temporarily rate-limited (retry_after=${goldKlines.retry_after_seconds}s, source=${goldKlines.source}). Local GOLD candle validation remains covered by isolated collector tests.`);
+          } else if (goldKlines.symbol !== "NCCOGOLD2USD-USDT" ||
+                     goldKlines.interval !== "1m" || !Array.isArray(goldKlines.items) ||
+                     goldKlines.items.length < 55 || !Number.isFinite(Date.parse(goldKlines.observed_at))) {
             throw new Error("Live GOLD 1m candles failed freshness/coverage checks");
+          } else {
+            console.log(`Live GOLD verified: ${goldContract.symbol}; 1m candles=${goldKlines.items.length}.`);
           }
-          console.log(`Live GOLD verified: ${goldContract.symbol}; 1m candles=${goldKlines.items.length}.`);
           JS
       - name: Validate static assets, API contract and security boundaries
         run: |
