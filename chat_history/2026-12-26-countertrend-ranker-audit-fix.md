@@ -38,3 +38,14 @@ Validated code head: `37e1cbe2f02a5cc1ef727d6dfe044a205377106e`
 
 ## Safety
 Strategy A remains frozen. Real orders disabled. Paper Engine disabled. No trading behavior or live deployment changed.
+
+
+## Score-cohort strict-rescue retention — exact full-history replay
+- Added `research/analyze-countertrend-ranker-recall.mjs` and its synthetic test. It independently replays the frozen v2 detector and countertrend v1, then measures strict pre-crossing rescues retained by ALL / TOP75 / TOP50 / TOP25 score cohorts, pooled and LONG/SHORT. Episode windows are processed with sorted cursors to avoid an event-by-episode full-array scan.
+- Exact immutable-history workflow #51936709228 SUCCESS on head `e0ec259aa9dbb3a8bb925c9fc2372808d3edd4ea`; artifact #17907542043 (`gold-countertrend-ranker-recall`), SHA-256 `b30ee9008bccf5f460620e6d80a26a48cc13479ff6d084fca283fa8a99b611a3`. Synthetic tests and source checksum verification passed.
+- Deduped baseline: 38,198 candidates / 4.70 per observed hour; 6,742 strict rescues of 17,485 v2-missed episodes. This is lower than the earlier raw-event v1 result of 7,023 because same-side five-minute deduplication removes some distinct rescue timestamps.
+- TOP75: 28,652 candidates / 3.52 per hour; retains 5,451 rescues = 80.85% of deduped baseline (LONG 81.15%, SHORT 80.57%). TOP50: 19,104 / 2.35 per hour; retains 3,921 = 58.16% (LONG 56.95%, SHORT 59.30%). TOP25: 9,555 / 1.18 per hour; retains 2,339 = 34.69% (LONG 34.46%, SHORT 34.91%).
+- Combined early coverage falls from 54.40% with all deduped candidates to 49.63% TOP75, 44.06% TOP50 and 38.31% TOP25. The top quartile loses 65.31% of strict rescues. Even TOP75 loses about one in five.
+- Decision: do NOT use the score as a suppressing gate. It can rank/order candidates or add a descriptive priority label while retaining the broad candidate stream. This matches the requirement not to solve missed opportunities by filtering away potential reversals. The MFE10 enrichment (23.50% all vs 30.60% top25) is accompanied by higher MAE5 (50.51% vs 55.95%) and substantial rescue loss.
+- Exact current-head checks all SUCCESS: full-history replay #51936709228; Mini App prototype #51936709229; read-only API #51936709244; Collector #51936709270; static preview build #51936709218 with publish job SKIPPED. No Worker deployment, D1 mutation/migration, Pages production publication, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real-order changes.
+- This remains retrospective LAST_PRICE development-set evidence, not blind OOS or executable PnL.
