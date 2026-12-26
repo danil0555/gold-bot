@@ -51,8 +51,9 @@ function audit(candles){
    if(ce)stats.combinedEarly++;else stats.combinedNotEarly++;
    nextAllowed=cross+MERGE;
   }
+  stats.combinedTrueMissed=stats.baseMissed-stats.addonOnlyRescues;
   const pct=x=>stats.episodes?Number((100*x/stats.episodes).toFixed(2)):null;
-  results[side]={...stats,baseEarlyPct:pct(stats.baseEarly),addonEarlyPct:pct(stats.addonEarly),combinedEarlyPct:pct(stats.combinedEarly),incrementalRescuePct:pct(stats.addonOnlyRescues),combinedNotEarlyPct:pct(stats.combinedMissed)};
+  results[side]={...stats,baseEarlyPct:pct(stats.baseEarly),addonEarlyPct:pct(stats.addonEarly),combinedEarlyPct:pct(stats.combinedEarly),incrementalRescuePct:pct(stats.addonOnlyRescues),addonEarlierWhenBaseNotEarlyPct:pct(stats.addonEarlierWhenBaseNotEarly),combinedNotEarlyPct:pct(stats.combinedNotEarly),combinedTrueMissedPct:pct(stats.combinedTrueMissed)};
  }
  return {baseEvents:baseEvents.length,addonEvents:addon.length,episodes:results.LONG.episodes+results.SHORT.episodes,bySide:results};
 }
