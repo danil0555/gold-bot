@@ -10,4 +10,6 @@ const report=replayCountertrend({symbol:"GOLD",candlePriceType:"LAST_PRICE",cand
 assert.equal(report.bySide.LONG.episodes,1);
 assert.ok(report.bySide.LONG.addonOnlyRescues>=1);
 assert.equal(report.bySide.LONG.combinedEarly,1);
+assert.equal(report.chronologicalBlocks.length,3);
+assert.ok(report.candidateExcursions.LONG.fiveMinuteClusters>=1);
 console.log("replay-countertrend-transition: all tests passed");
