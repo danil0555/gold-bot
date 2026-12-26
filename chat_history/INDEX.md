@@ -886,3 +886,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Commits: `7e4537d8e0bdaaa69746731380743751ad3dbdb8`, `299f77b2a2971fea930989cdee4dee652c3b4af2`.
 - No capture was started by fix commits (their messages do not match explicit capture-start gate). Existing session-01 run #52023269484 / job #160852502951 remains in_progress with no artifact; step 5 still active, logs endpoint BlobNotFound. No safe cancellation action exposed. Do not duplicate or count as valid.
 - PR #346 remains OPEN / DRAFT / unmerged; no production changes. Detailed record: `2026-12-27-forward-capture-workflow-hardening.md`.
+
+
+## 2026-12-27 — forward capture timer cleanup
+- Fixed collector guard timeout lifecycle: retain the Promise.race guard timer and clear it in `finally` with the other timers. Commit `aebaf01435d47a4a270676be1257d1ce9b6adac5`.
+- PR synchronize validations #52025467467 (API), #52025467483 (collector), #52025467464 (browser prototype) were in progress; Cloudflare integration build #52025467509 queued at inspection. Capture-start gate remains exact numbered commit message; this fix commit cannot launch a capture.
+- Session-01 run #52023269484 remains in_progress with no artifact. No duplicate. Existing daily automation is enabled with updated accelerated-reuse prompt; cadence remains daily Europe/Moscow 09:00, not accelerated.
+- Cloudflare PR integration had reported Failed / Not deployed for an earlier research commit; no successful deployment was made. No production changes. Detailed record: `2026-12-27-capture-timer-cleanup.md`.
