@@ -1866,3 +1866,5 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Preserve Ask/Bid execution-side convention and separate LONG/SHORT. LAST_PRICE markouts are not executable PnL. No feature gate or candidate suppression.
 - PR #344 remains Draft; no production deployment or trading activation.
 - Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
+
+- Forward capture workflow #51945613953 started from one-shot marker commit `d9913bebf53b589621896f110595216c1bfa438f`, configured 4 hours. Still running at update; do not analyze until duration/channel/capacity checks pass. No recurring schedule.
