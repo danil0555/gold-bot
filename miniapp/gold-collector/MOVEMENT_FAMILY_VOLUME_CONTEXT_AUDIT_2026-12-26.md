@@ -20,8 +20,8 @@ This is a post-hoc feature audit. Volume is not used to suppress or authorize ev
 |---|---:|---:|---:|---:|---:|
 | Failed-breakout reversal | <0.5 | 1,293 | 15.4% | 33.8% | 3.12 bps |
 | | 0.5–1 | 4,591 | 18.4% | 43.1% | 4.19 bps |
-| | 1–2 | 8,751 | 19.4% | 44.6% | 4.52 bps |
-| | >=2 | 11,998 | 15.3% | 36.2% | 3.33 bps |
+| | 1–2 | 8,753 | 19.4% | 44.6% | 4.52 bps |
+| | >=2 | 12,016 | 15.3% | 36.1% | 3.33 bps |
 | Range breakout | <0.5 | 2,484 | 8.9% | 21.2% | 1.23 bps |
 | | 0.5–1 | 5,908 | 16.4% | 38.0% | 3.24 bps |
 | | 1–2 | 11,469 | 20.3% | 45.2% | 4.12 bps |
@@ -35,7 +35,7 @@ This is a post-hoc feature audit. Volume is not used to suppress or authorize ev
 | | 1–2 | 1,700 | 12.0% | 29.8% | 2.53 bps |
 | | >=2 | 1,355 | 7.7% | 19.3% | 1.45 bps |
 
-20 failed-breakout events had no usable prior-volume baseline and are not represented in the bins. Other families had complete volume-ratio coverage.
+All 109,690 candidates with a complete forward window were assigned to a volume-ratio bin; the replay output reports zero unavailable-baseline candidates.
 
 ## Interpretation
 
@@ -51,7 +51,7 @@ This is a post-hoc feature audit. Volume is not used to suppress or authorize ev
 - Overlapping candidates are not independent; bin rates are descriptive, not calibrated probabilities.
 - LAST_PRICE only: no historical Bid/Ask, spread, depth, fees, slippage, funding, fills or executable PnL.
 - This is retrospective analysis on the same history used for discovery, not an untouched holdout. No threshold tuning or strategy promotion.
-- The full-history Node CLI replay and synthetic tests are being validated in PR #342. Until that replay completes successfully, treat these figures as an independent Python diagnostic of the exact committed detector conditions, not as the new production metric.
+- The full-history Node CLI replay and synthetic tests completed successfully in workflow #51917698728 on code head `4d377a2904370a464e65734cf790d7ab1b4fe695`; immutable source SHA verified. Volume-stratified output artifact: #17900143137 (`gold-family-candidate-excursions`). Collector validation #51917698669 also passed.
 
 ## Next experiment
 
