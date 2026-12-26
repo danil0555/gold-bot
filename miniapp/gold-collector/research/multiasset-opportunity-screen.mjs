@@ -212,7 +212,7 @@ async function main() {
   const results = [];
   const allRows = {};
   for (const symbol of SCREEN_SYMBOLS) {
-    process.stdout.write(`Downloading ${symbol} ...\\n`);
+    process.stdout.write(`Downloading ${symbol} ...\n`);
     const downloaded = await downloadSymbol(symbol,start,end,now);
     if (downloaded.status !== "OK" || downloaded.rows.length < 1_000) {
       results.push({symbol,status:downloaded.status==="OK"?"INSUFFICIENT_HISTORY":downloaded.status,
@@ -222,7 +222,7 @@ async function main() {
     allRows[symbol] = downloaded.rows;
     const analysis = analyzeSymbolCandles(symbol,downloaded.rows);
     results.push({status:"ANALYZED",requests:downloaded.requests,emptyPages:downloaded.emptyPages,...analysis});
-    process.stdout.write(`  bars=${analysis.observedBars} gaps/segments=${analysis.segmentCount} unique_candidates_per_hour=${analysis.uniqueCandidatesPerObservedHour?.toFixed(2)} early_LONG=${analysis.LONG.earlyRecall?.toFixed(3)} early_SHORT=${analysis.SHORT.earlyRecall?.toFixed(3)}\\n`);
+    process.stdout.write(`  bars=${analysis.observedBars} gaps/segments=${analysis.segmentCount} unique_candidates_per_hour=${analysis.uniqueCandidatesPerObservedHour?.toFixed(2)} early_LONG=${analysis.LONG.earlyRecall?.toFixed(3)} early_SHORT=${analysis.SHORT.earlyRecall?.toFixed(3)}\n`);
   }
   const summary = {
     format:"bingx-multiasset-m1-opportunity-screen-v1",
@@ -239,11 +239,11 @@ async function main() {
     ]
   };
   await fs.mkdir(OUT,{recursive:true});
-  await fs.writeFile(path.join(OUT,"summary.json"),JSON.stringify(summary,null,2)+"\\n");
+  await fs.writeFile(path.join(OUT,"summary.json"),JSON.stringify(summary,null,2)+"\n");
   await fs.writeFile(path.join(OUT,"candles.json.gz"),gzipSync(Buffer.from(JSON.stringify(allRows))));
-  process.stdout.write(JSON.stringify(summary,null,2)+"\\n");
+  process.stdout.write(JSON.stringify(summary,null,2)+"\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  main().catch(error=>{ process.stderr.write(String(error?.stack||error)+"\\n"); process.exitCode=1; });
+  main().catch(error=>{ process.stderr.write(String(error?.stack||error)+"\n"); process.exitCode=1; });
 }
