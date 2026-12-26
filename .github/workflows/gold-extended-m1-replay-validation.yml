@@ -6,6 +6,8 @@ on:
       - "miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs"
       - "miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs"
       - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
+      - "miniapp/gold-collector/research/analyze-gold-early-precursors.mjs"
+      - "miniapp/gold-collector/test-analyze-gold-early-precursors.mjs"
       - "miniapp/gold-collector/research/countertrend-transition-detector.mjs"
       - "miniapp/gold-collector/research/countertrend-candidate-ranker.mjs"
       - "miniapp/gold-collector/research/analyze-countertrend-ranker.mjs"
@@ -57,6 +59,8 @@ jobs:
           node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/source/history.json
+          node miniapp/gold-collector/test-analyze-gold-early-precursors.mjs
+          node miniapp/gold-collector/research/analyze-gold-early-precursors.mjs artifacts/source/history.json
           node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
           node miniapp/gold-collector/test-countertrend-transition-detector.mjs
           node miniapp/gold-collector/test-countertrend-candidate-ranker.mjs
@@ -106,6 +110,14 @@ jobs:
         with:
           name: gold-opportunity-event-clusters
           path: artifacts/gold-opportunity-event-clusters/summary.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload GOLD early precursor cohort report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-early-precursor-cohorts
+          path: artifacts/gold-early-precursors/summary.json
           if-no-files-found: error
           retention-days: 7
 

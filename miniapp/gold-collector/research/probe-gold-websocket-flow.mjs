@@ -8,12 +8,16 @@ import { analyzeTradeFlowTape } from "./analyze-trade-flow-tape.mjs";
 
 const SYMBOL = "NCCOGOLD2USD-USDT";
 const URL = "wss://open-api-swap.bingx.com/swap-market";
-const DURATION_MS = 30 * 60_000;
+const CAPTURE_HOURS = Number(process.env.GOLD_CAPTURE_HOURS ?? "0.5");
+if (!Number.isFinite(CAPTURE_HOURS) || CAPTURE_HOURS < 0.5 || CAPTURE_HOURS > 4.5) {
+  throw new Error("GOLD_CAPTURE_HOURS must be between 0.5 and 4.5");
+}
+const DURATION_MS = CAPTURE_HOURS * 60 * 60_000;
 const CHANNELS = [
   SYMBOL + "@trade", SYMBOL + "@kline_1m",
   SYMBOL + "@bookTicker", SYMBOL + "@depth20@500ms"
 ];
-const MAX_TRADES = 50_000, MAX_BOOK = 6_000, MAX_DEPTH = 1_200, MAX_KLINE_REJECTIONS = 50;
+const MAX_TRADES = 250_000, MAX_BOOK = 40_000, MAX_DEPTH = 9_000, MAX_KLINE_REJECTIONS = 100;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const stats = Object.fromEntries(CHANNELS.map(channel => [channel, {
   messages: 0, acknowledgements: 0, dataFrames: 0, invalidFrames: 0,
@@ -26,7 +30,7 @@ let tradeDuplicates = 0, tradeOutOfOrderArrivalCount = 0, previousTradeEventTime
 let klineGapIntervals = 0, klineRejectedUpdates = 0;
 let lastDepthSampleAt = 0, lastBookUpdateId = null, tradeReceiveIndex = 0;
 let pingFrames = 0, pongSent = 0, socketError = null, openedAt = null, closed = null;
-let stopReason = "DURATION_REACHED";
+let stopReason = "RUNNING";
 const ws = new WebSocket(URL);
 ws.binaryType = "arraybuffer";
 
@@ -66,7 +70,7 @@ const done = new Promise((resolve, reject) => {
       ws.send(JSON.stringify({ id: randomUUID(), reqType: "sub", dataType: channel }));
       await sleep(350);
     }
-    durationTimer = setTimeout(() => closeSocket("duration complete"), DURATION_MS);
+    durationTimer = setTimeout(() => closeSocket("DURATION_REACHED"), DURATION_MS);
   };
   ws.onmessage = event => {
     const receivedAt = Date.now();
@@ -140,7 +144,7 @@ const done = new Promise((resolve, reject) => {
   ws.onerror = event => { socketError = String(event?.message || "websocket_error"); };
   ws.onclose = event => {
     closed = { code: event.code, reason: event.reason };
-    if (stopReason === "DURATION_REACHED") stopReason = event.code === 1000 ? "NORMAL_CLOSE" : "SOCKET_CLOSED_EARLY";
+    if (stopReason === "RUNNING") stopReason = "SOCKET_CLOSED_EARLY";
     clearTimeout(connectTimeout);
     clearTimeout(durationTimer);
     resolve();
@@ -175,11 +179,13 @@ for (const [channel, s] of Object.entries(stats)) {
 }
 const generatedAt = new Date().toISOString();
 const summary = {
-  generatedAt, symbol: SYMBOL, endpoint: URL,
+  generatedAt, symbol: SYMBOL, endpoint: URL, configuredCaptureHours: CAPTURE_HOURS,
   durationMs: openedAt ? Date.now() - openedAt : null, stopReason,
   socketError, closed, pingFrames, pongSent, channels: channelSummary,
   tape: {
     uniqueTrades: trades.length, duplicateTradeIds: tradeDuplicates,
+    tradeCapacity: MAX_TRADES, bookCapacity: MAX_BOOK, depthCapacity: MAX_DEPTH,
+    tradeCapacityReached: trades.length >= MAX_TRADES, bookCapacityReached: bookSnapshots.length >= MAX_BOOK, depthCapacityReached: depthSnapshots.length >= MAX_DEPTH,
     outOfOrderTradeArrivals: tradeOutOfOrderArrivalCount,
     bookTickerSnapshots: bookSnapshots.length, sampledDepthSnapshots: depthSnapshots.length,
     finalizedM1Candles: closedKlines.length,
@@ -194,18 +200,18 @@ const summary = {
     forward5mMs: flow.forward5mMs, sampleCount: flow.sampleCount
   },
   limitations: [
-    "One 30-minute public read-only capture; not a continuous availability or latency SLA.",
+    "One bounded public read-only session; not a continuous availability or latency SLA.",
     "Trade aggressor inference uses BingX buyer-is-maker flag; it is a feature diagnostic, not a directional prediction.",
     "Flow features use only trades at or before each anchor; forward markouts use later LAST_PRICE trades.",
     "Anchors overlap every 15 seconds and are not independent samples.",
-    "No historical Bid/Ask, fees, spread, depth execution, slippage, funding, fills or executable PnL.",
+    "Best Bid/Ask and sampled depth are observed during the session; they are not guaranteed executable fills and do not establish historical spread, fees, slippage, funding or PnL.",
     "No account access, orders, persistent database writes, Telegram sends or production service changes."
   ]
 };
 await mkdir("artifacts/gold-gold-ws-flow-probe", { recursive: true });
 await writeFile("artifacts/gold-gold-ws-flow-probe/summary.json", JSON.stringify(summary, null, 2) + "\n");
 await writeFile("artifacts/gold-gold-ws-flow-probe/market-tape.json", JSON.stringify({
-  generatedAt, symbol: SYMBOL, trades, bookSnapshots, depthSnapshots, closedKlines,
+  generatedAt, symbol: SYMBOL, configuredCaptureHours: CAPTURE_HOURS, trades, bookSnapshots, depthSnapshots, closedKlines,
   rejectedKlineDiagnostics, flowSamples: flow.samples
 }) + "\n");
 process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
