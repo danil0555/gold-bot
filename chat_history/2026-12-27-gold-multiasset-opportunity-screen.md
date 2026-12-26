@@ -130,3 +130,17 @@ The historical M1 endpoint provides LAST_PRICE OHLCV, not a 90d archive of execu
 - 90d artifact was downloaded and inspected; archive contains `summary.json` and `candles.json.gz`. Artifact SHA-256 is the GitHub artifact digest above.
 - Code/config was validated by all workflow jobs. No changes to Pages, Worker, D1, Telegram, FadeHost, Paper Engine, Strategy A/B, secrets, or real trading. PR #346 remains Draft and unmerged.
 - The 90d sample is an expanded historical activity screen, not an untouched out-of-sample profitability test. It uses LAST_PRICE M1 OHLCV only; historical Bid/Ask, depth, taker fees, funding and slippage are unavailable from this archive.
+
+
+## Phase 3 preparation — multi-asset forward capture protocol (2026-12-27)
+
+- Added `miniapp/gold-collector/MULTIASSET_FORWARD_CAPTURE_PROTOCOL_2026-12-27.md` on this research branch.
+- Proposed bounded universe: SOL + SUI candidates, ETH control; DOGE secondary comparator. One public USDT-M WebSocket connection with 12 topics total: `@trade`, `@kline_1m`, `@bookTicker`, and `@depth20@500ms` for each of the three symbols.
+- Proposed sampling: ten pre-registered 30-minute UTC windows across at least five calendar days, including quiet windows; final three sessions reserved as chronological holdout. Minimum event count is 30 independent 10 bps / 5m episodes overall and 10 per direction. If insufficient, report the actual count and seek approval for a bounded extension rather than lowering the threshold.
+- Protocol captures exchange event/update timestamps separately from local receive times, raw frames, reconnect/sequence diagnostics, trade IDs as strings, and quote/depth coverage. It explicitly treats limited-depth `ts` as message-construction time, not matching-engine source-book time.
+- LONG/SHORT markouts use Ask entry/Bid exit and Bid entry/Ask exit respectively. Public quote markouts are not guaranteed fills; verified fees, funding, slippage and stale-quote rules remain required for any net expectancy claim.
+- No collector, Actions job, schedule, Worker, Cron, D1, Pages, Telegram or ongoing capture was started. Explicit approval is required before a forward capture run begins.
+
+### Official market-data reference checked
+
+BingX's public USDT-M WebSocket documentation specifies the swap-market endpoint, unauthenticated market-data access, GZIP frames, Ping/Pong, trade, M1 kline, bookTicker, and depth20 channels. It specifies 500ms depth cadence for SOL/SUI and warns that limited-depth `ts` is assigned at message construction, not the matching engine/source book. See https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
