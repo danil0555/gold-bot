@@ -10,4 +10,8 @@ assert.ok(report.rawCandidates>=1);
 assert.ok(report.dedupedCandidates>=1);
 assert.equal(report.policies.length,4);
 assert.ok(report.policies.every(x=>Number.isFinite(x.candidatesPerObservedHour)));
+assert.ok(report.policies.every(x=>x.candidates>0));
+assert.ok(report.policies.every(x=>Number.isFinite(x.medianMfeBps)&&Number.isFinite(x.medianMaeBps)));
+assert.ok(report.policies.every(x=>x.mfeAtLeast5Bps>0));
+assert.ok(report.policies.every(x=>x.mfe10RatePct>=0&&x.mae5RatePct>=0));
 console.log("analyze-countertrend-ranker: all tests passed");
