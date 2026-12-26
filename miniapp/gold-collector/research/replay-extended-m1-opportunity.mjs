@@ -63,7 +63,9 @@ function emptyEpisodeSummary() {
     candidateFamiliesOnEarly: {}, candidateFamiliesAtCrossing: {}, candidateFamiliesLate: {},
     firstCandidateFamiliesOnEarly: {}, firstCandidateFamiliesAtCrossing: {}, firstCandidateFamiliesLate: {},
     exclusiveFirstCandidateFamiliesOnEarly: {}, exclusiveFirstCandidateFamiliesAtCrossing: {}, exclusiveFirstCandidateFamiliesLate: {},
-    coFirstFamilyTies: { early: 0, atCrossing: 0, late: 0 }
+    coFirstFamilyTies: { early: 0, atCrossing: 0, late: 0 },
+    exclusiveFirstEarlyLeadMinutesByFamily: {},
+    coFirstEarlyLeadMinutesByFamily: {}
   };
 }
 
@@ -125,7 +127,16 @@ function summarizeEpisodes(candles, events, side, monthlyBuckets) {
         addFamilies(target.candidateFamiliesOnEarly, familyEarly);
         addFamilies(target.firstCandidateFamiliesOnEarly, firstEarlyFamilies);
         addExclusive(target.exclusiveFirstCandidateFamiliesOnEarly, firstEarlyFamilies);
-        if (firstEarlyFamilies.size > 1) target.coFirstFamilyTies.early++;
+        const leadMinutes = (crossingAt - firstEarlyAt) / MINUTE;
+        if (firstEarlyFamilies.size > 1) {
+          target.coFirstFamilyTies.early++;
+          for (const family of firstEarlyFamilies) {
+            (target.coFirstEarlyLeadMinutesByFamily[family] ??= []).push(leadMinutes);
+          }
+        } else if (firstEarlyFamilies.size === 1) {
+          const family = [...firstEarlyFamilies][0];
+          (target.exclusiveFirstEarlyLeadMinutesByFamily[family] ??= []).push(leadMinutes);
+        }
       } else if (at) {
         target.atCrossingAmbiguous++;
         addFamilies(target.candidateFamiliesAtCrossing, familyAt);
@@ -156,6 +167,17 @@ function quantile(values, q) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor((sorted.length - 1) * q)];
+}
+
+function leadTimeSummaryByFamily(valuesByFamily) {
+  return Object.fromEntries(Object.entries(valuesByFamily).map(([family, values]) => [family, {
+    n: values.length,
+    medianMinutes: quantile(values, 0.5),
+    p25Minutes: quantile(values, 0.25),
+    p75Minutes: quantile(values, 0.75),
+    minMinutes: Math.min(...values),
+    maxMinutes: Math.max(...values)
+  }]));
 }
 
 function excursionSummary(values) {
@@ -254,7 +276,8 @@ export function replayExtendedHistory(artifact) {
       for (const key of [
         "candidateFamiliesOnEarly", "candidateFamiliesAtCrossing", "candidateFamiliesLate",
         "firstCandidateFamiliesOnEarly", "firstCandidateFamiliesAtCrossing", "firstCandidateFamiliesLate",
-        "exclusiveFirstCandidateFamiliesOnEarly", "exclusiveFirstCandidateFamiliesAtCrossing", "exclusiveFirstCandidateFamiliesLate"
+        "exclusiveFirstCandidateFamiliesOnEarly", "exclusiveFirstCandidateFamiliesAtCrossing", "exclusiveFirstCandidateFamiliesLate",
+        "exclusiveFirstEarlyLeadMinutesByFamily", "coFirstEarlyLeadMinutesByFamily"
       ]) {
         for (const [family, count] of Object.entries(current[key])) total[key][family] = (total[key][family] ?? 0) + count;
       }
@@ -276,7 +299,14 @@ export function replayExtendedHistory(artifact) {
       x.earlyRecall = x.episodes ? x.detectedBeforeCrossing / x.episodes : null;
       x.anyDetectionRate = x.episodes
         ? (x.detectedBeforeCrossing + x.atCrossingAmbiguous + x.detectedLate) / x.episodes : null;
-      coverage[side] = { ...x, lowN: x.episodes < 30 };
+      coverage[side] = {
+        ...x,
+        exclusiveFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(x.exclusiveFirstEarlyLeadMinutesByFamily),
+        coFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(x.coFirstEarlyLeadMinutesByFamily),
+        lowN: x.episodes < 30
+      };
+      delete coverage[side].exclusiveFirstEarlyLeadMinutesByFamily;
+      delete coverage[side].coFirstEarlyLeadMinutesByFamily;
     }
     return {
       month: monthKeyValue, observedBars: bucket.observedBars, observedHours,
@@ -329,8 +359,16 @@ export function replayExtendedHistory(artifact) {
       thresholdBps: THRESHOLD_BPS,
       horizonMinutes: HORIZON,
       mergeMinutes: MERGE,
-      long: episodeTotals.LONG,
-      short: episodeTotals.SHORT
+      long: {
+        ...episodeTotals.LONG,
+        exclusiveFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(episodeTotals.LONG.exclusiveFirstEarlyLeadMinutesByFamily),
+        coFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(episodeTotals.LONG.coFirstEarlyLeadMinutesByFamily)
+      },
+      short: {
+        ...episodeTotals.SHORT,
+        exclusiveFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(episodeTotals.SHORT.exclusiveFirstEarlyLeadMinutesByFamily),
+        coFirstEarlyLeadTimeByFamily: leadTimeSummaryByFamily(episodeTotals.SHORT.coFirstEarlyLeadMinutesByFamily)
+      }
     },
     preBreakoutCompression: compression,
     limitations: [
