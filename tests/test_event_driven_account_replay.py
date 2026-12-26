@@ -16,12 +16,14 @@ def trade(symbol="BTC-USDT", direction="LONG", entry=100.0, exit=101.0,
 
 def test_long_enters_ask_and_exits_bid_and_charges_both_fees():
     result = simulate_isolated_margin_account(
-        [trade()], taker_fee_rate=0.0, slippage_bps=0.0
+        [trade()], taker_fee_rate=0.0005, slippage_bps=0.0
     )
     row = result["closed_trades"][0]
     assert row["entry_quote"] == pytest.approx(100.01)
     assert row["exit_quote"] == pytest.approx(100.99)
     assert row["gross_pnl"] > 0
+    assert row["entry_fee"] > 0 and row["exit_fee"] > 0
+    assert row["net_pnl"] == pytest.approx(row["gross_pnl"] - row["entry_fee"] - row["exit_fee"])
     assert result["trades_closed"] == 1
 
 
