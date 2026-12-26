@@ -192,7 +192,7 @@ def simulate_isolated_margin_account(
             if exit_ask < exit_bid:
                 raise ValueError("exit ask must be >= bid")
             exit_quote = exit_bid if direction == 1 else exit_ask
-        exit_fill = _fill_price(exit_quote, -direction, entering=False, slippage_bps=slippage_bps)
+        exit_fill = _fill_price(exit_quote, direction, entering=False, slippage_bps=slippage_bps)
         raw_pnl = direction * (exit_fill - entry_fill) * quantity
         exit_notional = abs(exit_fill * quantity)
         exit_fee = exit_notional * taker_fee_rate
