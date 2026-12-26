@@ -93,3 +93,40 @@ No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker depl
 ### Data-access limitation discovered
 
 The historical M1 endpoint provides LAST_PRICE OHLCV, not a 90d archive of executable historical Bid/Ask, order-book depth, or historical fills. The 90d task can validate market activity and detector stability only. A cost-aware PnL backtest still requires a separate defensible source for point-in-time quotes/depth/fees/funding; current public snapshots cannot be substituted for historical quotes. Do not infer net profitability from this extended candle screen.
+
+
+## Phase 2 — 90-day multi-asset screen completed (2026-12-27)
+
+- Workflow run #52020451844: all three jobs SUCCESS — `validate`, `multiasset_screen` (30d), and `multiasset_extended_screen` (90d). The 90d run executed only after the 30d job completed.
+- Exact run URL: https://github.com/danil0555/gold-bot/actions/runs/52020451844
+- 30d artifact ID #17940701681, SHA-256 `3df6c2ea108adce3311765f554911202c80d7eb77c73cbee703115039b592605`, expires 2027-01-25.
+- 90d artifact ID #17940553812, SHA-256 `b243a30830c644bab849d15c44c752fbd4e94270a81df1f05edf7a16df398c26`, expires 2027-01-25. Both contain `summary.json` and compressed M1 candles.
+- 90d window: 2026-09-27 22:53 UTC to 2026-12-26 22:53 UTC. Four markets (SUI, DOGE, SOL, ETH) each returned 129,600 M1 bars / 2,160 observed hours, 90 successful requests, zero empty pages, one uninterrupted segment, and 89 complete UTC days. No M1 gaps were observed.
+
+### 90d results (frozen GOLD v2 thresholds; no per-symbol tuning)
+
+| Market | Median 5m range | p95 5m range | Unique candidates/hour | MFE >=10 bps in 5m | MAE >=5 bps in 5m | Early LONG / SHORT recall |
+|---|---:|---:|---:|---:|---:|---:|
+| SUI | 28.31 bps | 76.88 bps | 12.31 | 56.2% | 75.9% | 16.1% / 16.6% |
+| DOGE | 21.45 bps | 63.32 bps | 11.59 | 46.6% | 71.2% | 17.1% / 17.7% |
+| SOL | 21.57 bps | 63.78 bps | 13.06 | 46.7% | 69.1% | 21.5% / 21.4% |
+| ETH control | 18.76 bps | 61.44 bps | 12.28 | 40.1% | 64.8% | 22.0% / 21.8% |
+
+- SUI remains the highest-volatility candidate, but it also has the highest adverse-excursion rate; a large movement profile is not equivalent to a favorable entry or a profitable trade.
+- SOL has the highest unique candidate throughput/hour among these four and better early recall than SUI/DOGE, while its adverse excursion rate is lower than both. ETH control has the strongest early recall and lowest adverse-excursion rate, but lower movement magnitude.
+- DOGE does not show a clear advantage over SOL in this 90d screen. It should remain a comparison market, not a preferred deployment candidate.
+- Frozen detector early recall remains modest (~16–22%); it misses most independently defined 10 bps episodes early. This is a transfer/coverage issue, not a reason to hard-filter the opportunity stream.
+- MFE/MAE are overlapping LAST_PRICE excursions after detector candidates. MFE and MAE can both occur in the same horizon. These are not trade win rates, executable fills, or net PnL.
+
+### Updated research decision
+
+1. Do not add any crypto market to live alerts or enable a trade engine from these results.
+2. Carry SOL and SUI into a bounded forward public-market-data capture; retain ETH as control and DOGE as a secondary comparator. This is a research shortlist only, not a ranking of expected returns.
+3. Capture timestamped trades, best Bid/Ask and shallow depth together, preserving exchange event time, local receipt time, sequence/reconnect state, stale-quote intervals, and funding/fee assumptions. Evaluate frozen detector events against non-overlapping future 5m outcomes; report spread and adverse selection separately for LONG and SHORT.
+4. A forward capture can measure live executable-side conditions, but it cannot reconstruct past fills. Until a sufficiently long prospective sample is collected, do not claim historical net expectancy or income potential.
+
+### Artifact integrity and safety
+
+- 90d artifact was downloaded and inspected; archive contains `summary.json` and `candles.json.gz`. Artifact SHA-256 is the GitHub artifact digest above.
+- Code/config was validated by all workflow jobs. No changes to Pages, Worker, D1, Telegram, FadeHost, Paper Engine, Strategy A/B, secrets, or real trading. PR #346 remains Draft and unmerged.
+- The 90d sample is an expanded historical activity screen, not an untouched out-of-sample profitability test. It uses LAST_PRICE M1 OHLCV only; historical Bid/Ask, depth, taker fees, funding and slippage are unavailable from this archive.
