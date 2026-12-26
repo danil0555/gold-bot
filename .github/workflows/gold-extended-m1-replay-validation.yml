@@ -5,6 +5,8 @@ on:
     paths:
       - "miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs"
       - "miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs"
+      - "miniapp/gold-collector/research/analyze-movement-family-excursions.mjs"
+      - "miniapp/gold-collector/test-analyze-movement-family-excursions.mjs"
       - ".github/workflows/gold-extended-m1-replay-validation.yml"
 
 permissions:
@@ -43,10 +45,20 @@ jobs:
           node --check miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/test-replay-extended-m1-opportunity.mjs
           node miniapp/gold-collector/research/replay-extended-m1-opportunity.mjs artifacts/source/history.json
+          node miniapp/gold-collector/test-analyze-movement-family-excursions.mjs
+          node miniapp/gold-collector/research/analyze-movement-family-excursions.mjs artifacts/source/history.json
       - name: Upload lead-time replay report
         uses: actions/upload-artifact@v4
         with:
           name: gold-family-lead-time-replay
           path: artifacts/gold-extended-m1-replay/summary.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload family excursion report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-family-candidate-excursions
+          path: artifacts/gold-family-excursions/summary.json
           if-no-files-found: error
           retention-days: 7
