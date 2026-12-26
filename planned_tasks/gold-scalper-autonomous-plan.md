@@ -1857,3 +1857,12 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Do not implement this intersection as a trigger, filter or rank-based suppression. Keep v2 and v1 frozen; keep all broad discovery events, with LONG/SHORT separate. Ranker remains ordering/annotation only.
 - Next: define and freeze one candidate-independent transition hypothesis from past-only data, then evaluate on genuinely unseen forward sessions using public trades + best Bid/Ask + depth, with closed M1 bars, explicit gap/session coverage and pre-registered metrics. Do not tune against the inspected 360d archive. Require enough active and quiet sessions; LAST_PRICE OHLCV cannot validate executable PnL.
 - Safety: PR #344 stays Draft; no merge, Worker deploy/cron, D1 mutation, production Pages, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real orders.
+ 
+
+## 2026-12-26 — GOLD forward capture preparation
+- Reuse the exact-symbol WebSocket probe rather than the generic multi-symbol collector. Extended it for bounded 0.5–4.5h sessions with larger explicit buffer ceilings and reliable early-close detection.
+- Added manual-only 4h default workflow `.github/workflows/gold-forward-microstructure-capture.yml`; it checks all four public channel acknowledgements, full duration, minimum sample counts and buffer headroom, then stores a 30-day artifact. It is not scheduled or auto-triggered.
+- Do not claim a forward capture has occurred until the workflow is manually run. Obtain multiple separate sessions across UTC days and market regimes before evaluation. Freeze detector and evaluation rules before examining outcomes.
+- Preserve Ask/Bid execution-side convention and separate LONG/SHORT. LAST_PRICE markouts are not executable PnL. No feature gate or candidate suppression.
+- PR #344 remains Draft; no production deployment or trading activation.
+- Detailed report: `2026-12-26-gold-forward-capture-extension.md`.
