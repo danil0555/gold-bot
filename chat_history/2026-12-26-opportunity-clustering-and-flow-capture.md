@@ -27,3 +27,8 @@ Documentation-only follow-up commits: `56c9ff52b4d637d7a24e207571aa9072c7761d48`
 - Latest PR docs head `8c0ba9a1638614cd6d9f96cd7401aa379a484c7a`; PR #343 remains Draft/open/unmerged. Latest docs-head checks: Collector #51938627565 SUCCESS; full-history replay #51938627553 SUCCESS; static preview build #51938627551 SUCCESS with publish skipped; Mini App browser #51938627543 SUCCESS; read-only API #51938627528 SUCCESS.
 - No Worker deployment, D1 mutation/migration, Pages production publication, Telegram sends/subscription changes, Paper Engine activation, Strategy A change, secrets changes, FadeHost/main changes or real orders.
 - Strategy A frozen; real orders disabled; Paper Engine disabled. All findings are retrospective LAST_PRICE development-set evidence, not blind OOS or executable PnL. Historical Bid/Ask, depth, fees, funding, slippage and fills are unavailable.
+
+
+## Final documentation-head CI reconciliation
+- Latest docs-only PR head: `321752effb7d8bafdd2c756907ff38d71655a9da`. Exact-head replay #51939053202 SUCCESS; Collector #51939053172 SUCCESS; read-only API #51939053196 SUCCESS; Mini App browser #51939053188 SUCCESS; static preview build #51939053183 SUCCESS with publish job SKIPPED. No production Pages publish.
+- PR #343 remains OPEN, Draft, unmerged, mergeable. No Worker deployment, D1 mutation/migration, Telegram changes, Paper Engine activation, Strategy A change, secrets changes, FadeHost/main edits or real orders.
