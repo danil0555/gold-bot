@@ -50,6 +50,14 @@ function quantile(values, q) {
   return sorted[Math.floor((sorted.length - 1) * q)];
 }
 
+function volumeBucket(ratio) {
+  if (!Number.isFinite(ratio)) return "UNAVAILABLE";
+  if (ratio < 0.5) return "LT_0_5";
+  if (ratio < 1) return "0_5_TO_1";
+  if (ratio < 2) return "1_TO_2";
+  return "GE_2";
+}
+
 function summarize(values) {
   const mfe = values.map(value => value.mfeBps);
   const mae = values.map(value => value.maeBps);
@@ -81,6 +89,7 @@ export function analyzeMovementFamilyExcursions(artifact) {
   const rows = normalizeArtifact(artifact);
   const segments = splitSegments(rows).filter(segment => segment.length >= 30);
   const groups = new Map();
+  const volumeGroups = new Map();
   let rawEvents = 0, eventsWithoutCompleteForwardWindow = 0;
   const familyNames = new Set();
   for (const candles of segments) {
@@ -107,10 +116,14 @@ export function analyzeMovementFamilyExcursions(artifact) {
       const key = event.family + ":" + event.side;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push({ mfeBps, maeBps });
+      const volumeKey = key + ":" + volumeBucket(event.volumeRatio);
+      if (!volumeGroups.has(volumeKey)) volumeGroups.set(volumeKey, []);
+      volumeGroups.get(volumeKey).push({ mfeBps, maeBps });
     }
   }
   const byFamilySide = {};
   const byFamily = {};
+  const byFamilyVolumeRatio = {};
   for (const family of [...familyNames].sort()) {
     const combined = [];
     for (const side of ["LONG", "SHORT"]) {
@@ -120,6 +133,16 @@ export function analyzeMovementFamilyExcursions(artifact) {
       combined.push(...values);
     }
     byFamily[family] = summarize(combined);
+    byFamilyVolumeRatio[family] = { ALL: {}, LONG: {}, SHORT: {} };
+    for (const bucket of ["LT_0_5", "0_5_TO_1", "1_TO_2", "GE_2", "UNAVAILABLE"]) {
+      const allValues = [];
+      for (const side of ["LONG", "SHORT"]) {
+        const values = volumeGroups.get(family + ":" + side + ":" + bucket) ?? [];
+        byFamilyVolumeRatio[family][side][bucket] = summarize(values);
+        allValues.push(...values);
+      }
+      byFamilyVolumeRatio[family].ALL[bucket] = summarize(allValues);
+    }
   }
   return {
     schemaVersion: 1,
@@ -134,6 +157,8 @@ export function analyzeMovementFamilyExcursions(artifact) {
     eventsWithoutCompleteForwardWindow,
     byFamily,
     byFamilySide,
+    volumeRatioBins: "descriptive only: <0.5, 0.5-1, 1-2, >=2; not tuned thresholds",
+    byFamilyVolumeRatio,
     limitations: [
       "MFE and MAE are both measured over the same next five complete M1 candles; OHLC cannot determine which occurred first.",
       "Candidate events overlap and are not independent trades; family counts are not trade counts.",
