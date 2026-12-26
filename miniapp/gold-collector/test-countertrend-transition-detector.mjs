@@ -10,7 +10,7 @@ for (let i = 20; i < 25; i++) {
   const close = 100 - (i - 19) * 0.012;
   rows[i] = { ...rows[i], open: close + 0.004, high: close + 0.008, low: close - 0.008, close };
 }
-const reversal = { open_time: start + 25 * 60_000, open: 99.936, high: 99.985, low: 99.932, close: 99.980, volume: 110 };
+const reversal = { open_time: start + 25 * 60_000, open: 99.946, high: 99.970, low: 99.944, close: 99.968, volume: 110 };
 const events = detectCountertrendTransitions([...rows, reversal]);
 assert.ok(events.some(e => e.family === "COUNTERTREND_TRANSITION" && e.side === "LONG"));
 assert.equal(events[0].detectorVersion, COUNTERTREND_TRANSITION_VERSION);
