@@ -170,7 +170,7 @@ function movementProfile(segments) {
       }
     }
   }
-  const completeDays = [...daily.values()].filter(x=>x.bars>=1_200)
+  const completeDays = [...daily.values()].filter(x=>x.bars>=1_430)
     .map(x=>(x.high-x.low)/x.first*10_000);
   return {
     medianAbs1mReturnBps:quantile(abs1m,0.5),
