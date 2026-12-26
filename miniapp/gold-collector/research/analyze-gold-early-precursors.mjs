@@ -34,7 +34,7 @@ export function computeAnchorFeatures(rows,i,side){
  return {
   alignedReturn3Bps:aligned(3),alignedReturn5Bps:aligned(5),alignedReturn15Bps:aligned(15),
   bodyFraction:range>0?body/range:null,
-  directionalCloseLocation:range>0?(side==="LONG"?(c.close-lo)/range:(hi-c.close)/range):null,
+  directionalCloseLocation:range>0?(side==="LONG"?(c.close-c.low)/range:(c.high-c.close)/range):null,
   directionalWickFraction:range>0?(side==="LONG"?lowerWick:upperWick)/range:null,
   currentRangeRatio:baseline>0?tr(c,rows[i-1])/baseline:null,
   recentVsPriorRangeRatio:baseline>0&&recentMedian>0?recentMedian/baseline:null,
@@ -44,7 +44,7 @@ export function computeAnchorFeatures(rows,i,side){
 }
 function bucket(name,v){
  if(!Number.isFinite(v))return "UNAVAILABLE";
- if(name==="alignedReturn5Bps")return v<=-6?"COUNTERTREND_LE_6":v<=-3?"COUNTERTREND_3_TO_6":v<3?"NEUTRAL":v<6?"ALIGNED_3_TO_6":"ALIGNED_GE_6";
+ if(name==="alignedReturn5Bps"||name==="alignedReturn15Bps")return v<=-6?"COUNTERTREND_LE_6":v<=-3?"COUNTERTREND_3_TO_6":v<3?"NEUTRAL":v<6?"ALIGNED_3_TO_6":"ALIGNED_GE_6";
  if(name==="bodyFraction")return v<.25?"LT_025":v<.5?"025_TO_05":v<.75?"05_TO_075":"GE_075";
  if(name==="directionalCloseLocation"||name==="directionalWickFraction")return v<.15?"LT_015":v<.35?"015_TO_035":v<.55?"035_TO_055":"GE_055";
  if(name==="currentRangeRatio"||name==="recentVsPriorRangeRatio")return v<.5?"LT_05":v<.8?"05_TO_08":v<1.2?"08_TO_12":v<1.8?"12_TO_18":"GE_18";
