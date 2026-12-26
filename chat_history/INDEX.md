@@ -861,3 +861,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - The protocol preserves event/receive timestamps and explicitly accounts for BingX limited-depth timestamp semantics. LONG/SHORT executable-side quote markouts are separated; quote markouts are not fills.
 - Protocol only. No collector, Actions job, schedule, Worker, Cron, D1, Pages, Telegram or ongoing data capture started. User approval required before starting.
 - Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
+
+
+## 2026-12-27 — Multi-asset forward capture authorized; session 01 running
+- User approved bounded public BingX capture for SOL/SUI + ETH control. Added collector/test and artifact-only workflow. Session 01 run #52023269484: https://github.com/danil0555/gold-bot/actions/runs/52023269484. Validation SUCCESS; capture job #160852502951 was still collecting at report time. No session metrics claimed until artifact is verified.
+- Collector: `miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs`; test: `test-capture-multiasset-forward-tape.mjs`. Later sessions use an explicit numbered commit gate to prevent documentation commits from starting duplicate captures.
+- Existing daily automation `6b27175ae9a881918c8785d7060e2aba` updated to inspect artifacts and sequentially start session-02 through session-10, stopping on failure. New automation could not be created due the account's 3 active task limit.
+- No production/Worker/D1/Pages/Telegram/FadeHost changes; no private API or real orders; PR #346 remains Draft/unmerged.
+- Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
