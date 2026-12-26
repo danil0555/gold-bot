@@ -40,9 +40,9 @@ No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker depl
 
 
 ## Validation checkpoint
-- Code head `4c7e63f1bc94d614f064eae23afe101104ded8ab` includes the volatility-profile metrics and their synthetic assertions.
-- GOLD collector validation run #52019026038 passed the complete source/test/migration/safety suite, including the new multi-asset screen test.
-- Mini App read-only API validation run #52019026193 passed.
-- Mini App prototype/browser validation run #52019026085 was still installing Chromium/WebKit at the last poll; do not claim that suite complete until the run is terminal.
+- The same code head `4c7e63f1bc94d614f064eae23afe101104ded8ab` passed GOLD collector validation #52019026038 and Mini App read-only API validation #52019026193 on the initial stacked research branch.
+- The implementation has now been rebased by reconstruction onto `research/telegram-mini-app` (which already contains the frozen v2 detector from merged PR #342), removing dependency on the still-draft precursor audit PR.
+- Exact-head CI for this clean branch is pending PR creation; do not carry over the prior CI status as though it validated the clean-branch commit.
+- Mini App prototype/browser validation on the previous head was still installing Chromium/WebKit at the last poll; its result is not required for this research-only code path.
 - No historical download was started. No market data artifact is yet available from this new screen.
-- The script newline serialization was corrected and workflow actions pinned to immutable commit SHAs before the latest successful collector validation.
+- The script newline serialization was corrected and workflow actions pinned to immutable commit SHAs.
