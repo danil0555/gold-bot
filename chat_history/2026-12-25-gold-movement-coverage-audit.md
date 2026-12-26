@@ -356,3 +356,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 - Decision: freeze detector v2 thresholds and all four event families. Do not optimize against the already-inspected 360d archive, suppress candidates by volume, or loosen downstream entry validation. Keep discovery and execution as independent layers.
 - Next evidence gate: collect a genuinely new forward period with timestamped GOLD trades, bookTicker and depth, preserve raw event/receipt times and gap/reconnect diagnostics, then evaluate frozen detector/ranking candidates on non-overlapping chronological windows. Report recall of independently defined large moves, lead-time distribution, candidate burden/hour, family attribution, MFE/MAE and quote/depth coverage separately. No predictive/profit claim until a point-in-time executable-side replay with costs is possible.
 - No production/Worker/D1/Pages deployment, Telegram messages/subscription changes, Paper Engine activation, Strategy A change, secrets change or real orders.
+
+
+## 2026-12-26 — Forward multi-session capture protocol
+- Three 30m trade-flow tapes (27,555 unique trades) were too quiet to test large-move detection: price ranges ~0.99 / 3.59 / 0.0274 bps; no forward MFE reached 5 bps. Flow correlations changed sign across windows; do not infer edge.
+- Added `miniapp/gold-collector/FORWARD_MARKET_DATA_CAPTURE_PROTOCOL_2026-12-26.md`: pre-registered 30m captures over >=10 open sessions / >=5 days, past-only activity strata, quiet-window retention, frozen detector v2, non-overlapping 5m outcomes and >=3-session untouched chronological holdout. Minimum event count is 30 non-overlapping 10bps/5m episodes overall and >=10 each direction; otherwise continue capture and make no recall claim.
+- Flow challenger can annotate/rank only; it cannot suppress price-only candidates. LAST_PRICE markouts are not fills. Executable edge requires Ask/Bid, verified costs and fill evidence.
+- No capture launched at this Saturday checkpoint; no code/runtime/deployment/trading/Telegram/DB changes. PR #342 remains Draft/unmerged.
