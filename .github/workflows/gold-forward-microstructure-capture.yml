@@ -1,0 +1,87 @@
+name: GOLD forward microstructure capture (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      capture_hours:
+        description: "Bounded public GOLD capture duration (0.5 to 4.5 hours)"
+        required: true
+        type: number
+        default: 4
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-forward-microstructure-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/gold-early-precursor-audit-20261226
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate bounded read-only session
+        env:
+          CAPTURE_HOURS: ${{ inputs.capture_hours }}
+        run: |
+          python - <<'PY'
+          import math, os
+          hours = float(os.environ["CAPTURE_HOURS"])
+          if not math.isfinite(hours) or not 0.5 <= hours <= 4.5:
+              raise SystemExit("capture_hours must be between 0.5 and 4.5")
+          print(f"Validated public read-only GOLD capture: {hours} hours")
+          PY
+          node --check miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+          node --check miniapp/gold-collector/research/analyze-trade-flow-tape.mjs
+          node miniapp/gold-collector/test-analyze-trade-flow-tape.mjs
+      - name: Capture exact GOLD public trades, best Bid/Ask, depth and closed M1
+        env:
+          GOLD_CAPTURE_HOURS: ${{ inputs.capture_hours }}
+        run: node miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+      - name: Enforce complete duration and uncapped channels
+        env:
+          CAPTURE_HOURS: ${{ inputs.capture_hours }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("artifacts/gold-gold-ws-flow-probe/summary.json")
+          report = json.loads(p.read_text())
+          requested_ms = float(os.environ["CAPTURE_HOURS"]) * 3_600_000
+          if report.get("stopReason") != "DURATION_REACHED":
+              raise SystemExit(f"Capture ended early: {report.get('stopReason')}")
+          if report.get("durationMs") is None or report["durationMs"] < requested_ms - 20_000:
+              raise SystemExit("Capture duration shorter than requested")
+          tape = report.get("tape", {})
+          for key in ("tradeCapacityReached", "bookCapacityReached", "depthCapacityReached"):
+              if tape.get(key):
+                  raise SystemExit(f"Capture buffer reached capacity: {key}")
+          channels = report.get("channels", {})
+          if len(channels) != 4 or any(v.get("acknowledgements", 0) < 1 for v in channels.values()):
+              raise SystemExit("Not all four GOLD public channels acknowledged subscription")
+          if tape.get("uniqueTrades", 0) < 100 or tape.get("bookTickerSnapshots", 0) < 10:
+              raise SystemExit("Insufficient trade or best Bid/Ask observations")
+          print(json.dumps({
+              "symbol": report.get("symbol"),
+              "durationMs": report.get("durationMs"),
+              "tape": tape,
+              "channels": {k: {"acknowledgements":v.get("acknowledgements"),"dataFrames":v.get("dataFrames")} for k,v in channels.items()}
+          }, indent=2))
+          PY
+      - name: Upload bounded GOLD forward tape and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-forward-microstructure-tape
+          path: artifacts/gold-gold-ws-flow-probe/
+          if-no-files-found: error
+          retention-days: 30
