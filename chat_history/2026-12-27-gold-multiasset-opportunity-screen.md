@@ -1,48 +1,81 @@
 # GOLD SCALPER — first multi-asset opportunity screen
 
 Date: 2026-12-27
-Branch: `research/gold-multiasset-opportunity-screen-20261227`
-Base: `research/gold-early-precursor-audit-20261226`
-Status: isolated research prototype; no production integration.
+Branch: `research/gold-multiasset-opportunity-screen-clean-20261227`
+Base: `research/telegram-mini-app`
+PR: [#346](https://github.com/danil0555/gold-bot/pull/346), OPEN / DRAFT / unmerged
+PR head at audit: `c690912ca3a0a2734e59b426a7e1899bafde0946`
+Workflow: [run #52019379921](https://github.com/danil0555/gold-bot/actions/runs/52019379921)
+Artifact: [gold-multiasset-opportunity-screen-30d](https://github.com/danil0555/gold-bot/actions/runs/52019379921/artifacts/17940345757), ID `17940345757`, SHA-256 `ca293d7961e65a702d797a55f8819bcbc4fb2e0e960895dfb32a598087fd928d`
+Status: bounded read-only historical screen completed; no production integration.
 
 ## Why this step
 
-The existing GOLD detector is useful as a broad movement-discovery prototype, but it has not demonstrated executable profitability. Before adding crypto signals to the Mini App, run the exact same frozen detector over a small, predeclared BingX USDT-M universe and compare it with GOLD under one common event definition.
+The frozen GOLD detector is a broad movement-discovery prototype, not a proven profitable strategy. Before adding crypto signals to the Mini App, the exact same detector was applied without symbol-specific tuning to a predeclared BingX USDT-M universe and compared with GOLD.
 
-## Fixed first-pass universe
+## Fixed universe and data
 
 - GOLD control: `NCCOGOLD2USD-USDT`
 - Crypto controls: `BTC-USDT`, `ETH-USDT`
 - Candidate instruments: `SOL-USDT`, `XRP-USDT`, `DOGE-USDT`, `SUI-USDT`, `AVAX-USDT`
+- Window: 2026-11-26 22:39 UTC through 2026-12-26 22:39 UTC; 30 days, closed M1 LAST_PRICE candles.
+- Each of 8 markets returned 43,200 bars, 720 observed hours, one uninterrupted segment, 30 successful page requests, zero empty pages and no missing-minute gaps.
+- Frozen detector: `gold-m1-movement-events-v2`; common +10 bps / 5m directional episode diagnostic; LONG and SHORT evaluated separately.
 
-The downloader checks each exact symbol against the current public contract list. It does not silently substitute a different instrument. The first screen requests 30 days of closed M1 LAST_PRICE candles only.
+## Main movement profile
 
-## Implementation
+All ranges are basis points (bps); 1 bp = 0.01%.
 
-- `research/multiasset-opportunity-screen.mjs`: sequential, rate-limited public downloader and offline replay. It reuses `gold-m1-movement-events-v2` without changing thresholds; validates candles; deduplicates timestamps; splits at every M1 gap; reports LONG and SHORT independently; computes the same 10 bps / 5 minute episode coverage and candidate MFE/MAE diagnostics.
-- `research/test-multiasset-opportunity-screen.mjs`: synthetic regression tests for candle validation, gap segmentation, event detection, output shape and the fixed universe.
-- `.github/workflows/gold-multiasset-opportunity-screen.yml`: explicit manual research workflow. The download job is gated by a false-by-default boolean. It has no Pages publish, Worker deploy, D1 access, Telegram, Paper Engine or order step.
-- Existing GOLD collector validation also syntax-checks and runs the new synthetic tests.
+| Market | Median absolute 1m return | p95 absolute 1m return | Median 5m range | p95 5m range | Median complete-day range |
+|---|---:|---:|---:|---:|---:|
+| GOLD | 1.11 | 7.24 | 8.16 | 25.28 | 192.7 |
+| BTC | 4.47 | 21.94 | 22.88 | 79.48 | 533.1 |
+| ETH | 4.54 | 21.17 | 23.57 | 74.46 | 513.5 |
+| SOL | 4.95 | 21.90 | 23.56 | 73.73 | 528.9 |
+| XRP | 4.25 | 19.63 | 21.56 | 65.76 | 431.2 |
+| DOGE | 4.51 | 21.28 | 24.24 | 71.34 | 545.3 |
+| SUI | 5.26 | 22.12 | 26.43 | 74.37 | 538.8 |
+| AVAX | 4.89 | 19.63 | 22.32 | 66.74 | 496.4 |
 
-## Interpretation rules
+Median 5m range for crypto in this sample is about 2.64–3.24 times GOLD. SUI has the highest median 5m range; DOGE is next. This measures movement only, not tradability.
 
-This first pass is a market-activity screen, not a strategy promotion test. A 10 bps move is a shared diagnostic threshold, not a shared profit target or net-cost hurdle. Historical Bid/Ask, spread, depth, funding, slippage and fills are not reconstructed from LAST_PRICE candles. Candidate MFE/MAE is not PnL. The 30-day sample is not sufficient for an independent profitability claim.
+## Candidate burden and excursion diagnostics
 
-No symbol-specific threshold tuning is allowed in this pass. If a candidate appears promising, the next stage is a longer chronological replay with explicit fees/cost sensitivity and a separate point-in-time execution-data gate. Do not rank coins by volatility alone.
+| Market | Unique candidates/hour | MFE >=10 bps within next 5m | MAE >=5 bps within next 5m | Early LONG recall | Early SHORT recall |
+|---|---:|---:|---:|---:|---:|
+| GOLD | 12.49 | 14.2% | 31.6% | 31.9% | 34.0% |
+| BTC | 10.92 | 50.5% | 73.9% | 18.1% | 18.6% |
+| ETH | 10.96 | 51.1% | 74.4% | 18.5% | 17.7% |
+| SOL | 13.08 | 50.1% | 71.6% | 20.0% | 19.8% |
+| XRP | 11.84 | 47.0% | 72.0% | 19.0% | 17.3% |
+| DOGE | 10.60 | 52.5% | 75.4% | 14.4% | 14.4% |
+| SUI | 11.65 | 55.2% | 76.0% | 15.4% | 15.3% |
+| AVAX | 11.40 | 49.5% | 72.8% | 17.2% | 16.8% |
 
-## Why no runtime changes yet
+MFE is maximum favorable LAST_PRICE excursion after a detector candidate; MAE is maximum adverse excursion. These windows overlap and the ordering of MFE vs MAE within the window is not established. They are not independent trade outcomes. High MFE rates coexist with very high adverse-excursion rates. Early recall is episode coverage of the detector, not win probability.
 
-The GOLD Worker currently hardcodes one contract and collects one market snapshot per minute. Its D1 schema, forecast path, Telegram outbox and execution freshness checks are GOLD-specific. Extending those production-facing components to several contracts would require a separately reviewed schema and quota design. Therefore this first multi-asset screen is offline and artifact-only; it does not increase the weak FadeHost bot's memory use.
+## Interpretation and decision
 
-## Safety
+1. The volatility premise is supported for this 30-day window: crypto markets moved materially more than the GOLD token.
+2. The screen does not validate profitable signals. The same detector's early episode recall is lower on crypto (roughly 14–20%) than GOLD (roughly 32–34%), so direct detector transfer is incomplete.
+3. SUI, DOGE, SOL and ETH are sensible candidates for a deeper test based on movement plus observed excursion profile, but none is selected for live signals. BTC is retained as a liquid control; XRP/AVAX remain useful comparators.
+4. Do not select solely by volatility, do not use +10 bps as a profit target, and do not weaken execution filters to force more entries.
 
-No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker deployment, D1 migration/write, Pages publication, Telegram settings/messages, Paper Engine activation, secrets, or real orders were changed.
+## Required next research gate
 
+For only the leading 2–3 candidates (initially SUI, DOGE, SOL, with ETH as control), extend the historical sample to 90–180 days and use chronological train/validation/test blocks. Keep detector thresholds frozen for the first pass. Add point-in-time executable Bid/Ask, spread, depth, taker fees, funding, conservative slippage, quote freshness, and exact LONG Ask/Bid and SHORT Bid/Ask entry/exit simulation. Resolve TP/SL ordering conservatively (SL first if both barriers occur in the same candle). Report net expectancy, drawdown, trade count, exposure, side/family/regime breakdown and confidence intervals. If historical executable data is unavailable, state that limitation and do not label OHLC-only replay as PnL.
 
-## Validation checkpoint
-- The same code head `4c7e63f1bc94d614f064eae23afe101104ded8ab` passed GOLD collector validation #52019026038 and Mini App read-only API validation #52019026193 on the initial stacked research branch.
-- The implementation has been reconstructed directly on `research/telegram-mini-app` (which already contains the frozen v2 detector from merged PR #342), removing dependency on the still-draft precursor audit PR. The UTC daily range statistic now includes only days with at least 1,430 of 1,440 minute bars.
-- PR #346 is open as Draft. Exact-head CI for the clean branch is pending; do not carry over the prior stacked-branch CI status as though it validated this clean-branch commit.
-- Mini App prototype/browser validation on the previous head was still installing Chromium/WebKit at the last poll; its result is not required for this research-only code path.
-- No historical download was started. No market data artifact is yet available from this new screen.
-- The script newline serialization was corrected and workflow actions pinned to immutable commit SHAs.
+Only after a robust cost-aware result should a read-only multi-market opportunity board be considered in Mini App. Keep broad discovery separate from trade permission; preserve one active virtual trade across the shared virtual deposit, with other symbol/side forecasts observation-only.
+
+## Implementation and validation
+
+- `miniapp/gold-collector/research/multiasset-opportunity-screen.mjs`: sequential public downloader and offline replay; validates candles, deduplicates timestamps, splits at every M1 gap, reports sides independently and computes movement/episode/excursion diagnostics.
+- `miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs`: deterministic synthetic regressions.
+- `.github/workflows/gold-collector-validation.yml`: PR-gated one-off artifact job restricted to this dedicated research branch, dependent on validation. The separate manual workflow was removed because a workflow_dispatch file only on a non-default research branch cannot be manually dispatched from Actions UI. The job uploaded artifacts only.
+- Run #52019379921: `validate` SUCCESS; `multiasset_screen` SUCCESS. All six steps in the screen job completed successfully.
+- Artifact includes `summary.json` and `candles.json.gz`; artifact retention expires 2027-01-25.
+- Static preview, Mini App API and prototype/browser checks on this clean PR run also succeeded; publication/deployment steps were skipped. The collector artifact job itself is the evidence for the 30d data results.
+
+## Safety boundary
+
+No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker deployment, D1 access/migration/write, Pages publication, Telegram settings/messages, Paper Engine activation, secrets, account endpoints, or real orders were changed. PR #346 remains Draft and unmerged. Do not merge or publish without the user's explicit approval.
