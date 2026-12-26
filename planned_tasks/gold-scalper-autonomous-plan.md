@@ -1634,3 +1634,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - BookTicker spread median/p95/max ≈0.02742 bps; receive-minus-`eventTime` p50/p95/p99/max 119/144/162/233ms (timestamp diagnostic only, not exchange latency SLA). All 2,503 depth samples had `sourceBookTime=null`; depth freshness cannot be established. Kline rejects total 152 across captures (144/7/1), but bounded rejection payloads exist only for the third capture.
 - Audit: `miniapp/gold-collector/TRADE_FLOW_THREE_CAPTURE_AGGREGATE_AUDIT_2026-12-26.md`. Keep flow features research-only; next capture must cover active/moving market sessions and support non-overlapping/block-aware evaluation against the price-only baseline.
 - No Worker/D1/Pages deployment, Telegram/Paper Engine, production runtime, Strategy A/B, FadeHost, secret or real-order changes.
+
+
+## 2026-12-26 — Static Mini App artifact boundary audit
+- Inspected the actual `github-pages` artifact #17876721315 from static preview build #51858220110 after successful Chromium/mobile WebKit checks #51858220106. Build job succeeded; Pages `publish` job was SKIPPED.
+- ZIP contained one `artifact.tar`; unpacked static output contained 11 files (641,015 uncompressed bytes): root `index.html`, `styles.css`, `app.js`, GOLD static assets and `session_open_event_study.json`.
+- No `gold-collector` source, `wrangler.toml`, Worker entrypoint, D1 migration or Worker source appeared in the artifact. This validates the artifact boundary for this exact build only; it is not a Pages publication.
+- Exact code head validated: `b76b581d578f0c59bb72390e0f7d37a748535bb9`; API #51858220091, Collector #51858220102, browser #51858220106, static build #51858220110 all SUCCESS. Subsequent commits `4381709`, `6fbed0f`, `554fa67` are documentation-only and have no exact-head workflow runs at this checkpoint.
+- PR #342 remains Draft/open/unmerged. Cloudflare's preview build reports Failed / Not deployed for the code head; no Worker deployment. Do not equate GitHub static artifact build with Cloudflare Worker Preview success.
