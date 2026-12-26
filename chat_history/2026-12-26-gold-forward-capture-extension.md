@@ -32,3 +32,12 @@ Prepare an independently repeatable, bounded forward-data capture for the exact 
 
 ## Safety
 PR #344 remains Draft. No merge or production deployment. No production Worker/cron, D1 migration/write, Pages publish, Telegram, Paper Engine, Strategy A/B changes, secrets, FadeHost/main edits, or real orders.
+
+
+## First attempt outcome and workflow correction
+
+- Workflow run #51945613953 completed `failure` at 2026-12-26T16:11:02Z. The WebSocket capture step itself succeeded; the duration/channel/capacity validation step failed, and artifact upload was skipped. No artifact exists and no market-tape analysis is valid from this attempt.
+- Root cause identified from the workflow definition: for a `push` event, `inputs.capture_hours` is empty. The capture step correctly used `${{ inputs.capture_hours || 4 }}`, but the final validation step used `${{ inputs.capture_hours }}` without the 4-hour fallback. Python therefore received an empty `CAPTURE_HOURS` and failed while parsing it. This is a workflow input-default bug, not evidence that the market-data socket or tape collector failed.
+- Fixed the final validation environment to `${{ inputs.capture_hours || 4 }}` in commit `a363491c7d23fe40f654ef7c95ad54f4759c77dd`.
+- Re-triggered the same bounded read-only 4h capture by updating the path-gated one-shot marker in commit `2a093de3680e7522138f97d1d54db6aef73211ee`. The new attempt must pass full duration, all four subscription acknowledgements, minimum tape counts and uncapped buffers before its artifact is accepted.
+- No detector thresholds, candidate discovery, trading settings or production systems changed. PR #344 remains Draft/unmerged.
