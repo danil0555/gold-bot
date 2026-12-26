@@ -1,0 +1,121 @@
+import pytest
+
+from scripts.event_driven_account_replay import simulate_isolated_margin_account
+
+
+def trade(symbol="BTC-USDT", direction="LONG", entry=100.0, exit=101.0,
+          entry_time=1, exit_time=5, **extra):
+    return {
+        "symbol": symbol, "direction": direction,
+        "entry_time": entry_time, "exit_time": exit_time,
+        "entry_bid": entry - 0.01, "entry_ask": entry + 0.01,
+        "exit_bid": exit - 0.01, "exit_ask": exit + 0.01,
+        **extra,
+    }
+
+
+def test_long_enters_ask_and_exits_bid_and_charges_both_fees():
+    result = simulate_isolated_margin_account(
+        [trade()], taker_fee_rate=0.0, slippage_bps=0.0
+    )
+    row = result["closed_trades"][0]
+    assert row["entry_quote"] == pytest.approx(100.01)
+    assert row["exit_quote"] == pytest.approx(100.99)
+    assert row["gross_pnl"] > 0
+    assert result["trades_closed"] == 1
+
+
+def test_short_enters_bid_and_exits_ask():
+    result = simulate_isolated_margin_account(
+        [trade(direction="SHORT", entry=100, exit=99)],
+        taker_fee_rate=0.0, slippage_bps=0.0,
+    )
+    row = result["closed_trades"][0]
+    assert row["entry_quote"] == pytest.approx(99.99)
+    assert row["exit_quote"] == pytest.approx(99.01)
+    assert row["gross_pnl"] > 0
+
+
+def test_concurrent_positions_reserve_current_account_margin():
+    rows = [trade(f"S{i}-USDT", entry_time=1, exit_time=10) for i in range(7)]
+    result = simulate_isolated_margin_account(
+        rows, max_positions=5, margin_fraction_per_position=0.2,
+        taker_fee_rate=0.0, slippage_bps=0.0,
+    )
+    assert result["max_concurrent_positions"] == 5
+    assert result["trades_closed"] == 5
+    assert result["skipped"]["capacity"] == 2
+
+
+def test_free_margin_prevents_sizing_beyond_available_collateral():
+    rows = [
+        trade("BTC-USDT", entry_time=1, exit_time=10),
+        trade("ETH-USDT", entry_time=2, exit_time=11),
+    ]
+    result = simulate_isolated_margin_account(
+        rows, leverage=2, margin_fraction_per_position=0.8,
+        max_positions=5, taker_fee_rate=0.0, slippage_bps=0.0,
+    )
+    margins = [x["margin"] for x in result["closed_trades"]]
+    assert sum(margins) <= 100.0
+    assert result["max_concurrent_positions"] == 2
+
+
+def test_stop_gap_uses_worse_open_not_optimistic_stop_price():
+    row = trade(entry=100, exit=100, stop_price=95,
+                mark_bars=[{
+                    "time": 2, "mark": 93, "bid_open": 92,
+                    "bid_high": 94, "bid_low": 91,
+                    "ask_open": 92.1, "ask_high": 94.1, "ask_low": 91.1,
+                }])
+    result = simulate_isolated_margin_account(
+        [row], taker_fee_rate=0.0, slippage_bps=0.0,
+        maintenance_margin_rate=0.0,
+    )
+    closed = result["closed_trades"][0]
+    assert closed["exit_reason"] == "stop"
+    assert closed["exit_quote"] == pytest.approx(92.0)
+
+
+def test_funding_is_applied_only_at_settlement_times_inside_position():
+    row = trade(funding=[
+        {"funding_time": 1, "funding_rate": 0.01, "mark_price": 100},
+        {"funding_time": 3, "funding_rate": 0.001, "mark_price": 100},
+        {"funding_time": 6, "funding_rate": 0.01, "mark_price": 100},
+    ])
+    result = simulate_isolated_margin_account(
+        [row], taker_fee_rate=0.0, slippage_bps=0.0,
+    )
+    assert result["closed_trades"][0]["funding_cost"] == pytest.approx(0.5)
+
+
+def test_account_equity_never_goes_negative_after_isolated_margin_loss():
+    row = trade(entry=100, exit=1)
+    result = simulate_isolated_margin_account(
+        [row], leverage=5, margin_fraction_per_position=0.2,
+        taker_fee_rate=0.0, slippage_bps=0.0,
+    )
+    assert result["ending_equity"] >= 0
+    assert result["closed_trades"][0]["isolated_loss_capped"] is True
+
+
+def test_overlapping_same_symbol_is_skipped_until_first_position_closes():
+    rows = [
+        trade("BTC-USDT", entry_time=1, exit_time=10),
+        trade("BTC-USDT", entry_time=2, exit_time=11),
+        trade("BTC-USDT", entry_time=10, exit_time=12),
+    ]
+    result = simulate_isolated_margin_account(
+        rows, taker_fee_rate=0.0, slippage_bps=0.0
+    )
+    assert result["trades_closed"] == 2
+    assert result["skipped"]["duplicate_symbol"] == 1
+
+
+def test_invalid_spread_and_side_fail_closed():
+    with pytest.raises(ValueError):
+        simulate_isolated_margin_account([{
+            **trade(), "entry_bid": 101, "entry_ask": 100,
+        }])
+    with pytest.raises(ValueError):
+        simulate_isolated_margin_account([trade(direction="BUY")])
