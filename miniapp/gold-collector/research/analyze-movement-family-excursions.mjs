@@ -90,6 +90,8 @@ export function analyzeMovementFamilyExcursions(artifact) {
   const segments = splitSegments(rows).filter(segment => segment.length >= 30);
   const groups = new Map();
   const volumeGroups = new Map();
+  const chronologicalVolumeGroups = new Map();
+  const cutoffTime = rows[Math.floor(rows.length * 0.7)].open_time;
   let rawEvents = 0, eventsWithoutCompleteForwardWindow = 0;
   const familyNames = new Set();
   for (const candles of segments) {
@@ -119,11 +121,16 @@ export function analyzeMovementFamilyExcursions(artifact) {
       const volumeKey = key + ":" + volumeBucket(event.volumeRatio);
       if (!volumeGroups.has(volumeKey)) volumeGroups.set(volumeKey, []);
       volumeGroups.get(volumeKey).push({ mfeBps, maeBps });
+      const period = event.barOpenTime < cutoffTime ? "FIRST70" : "LAST30";
+      const chronologicalKey = key + ":" + period + ":" + volumeBucket(event.volumeRatio);
+      if (!chronologicalVolumeGroups.has(chronologicalKey)) chronologicalVolumeGroups.set(chronologicalKey, []);
+      chronologicalVolumeGroups.get(chronologicalKey).push({ mfeBps, maeBps });
     }
   }
   const byFamilySide = {};
   const byFamily = {};
   const byFamilyVolumeRatio = {};
+  const byFamilyVolumeRatioChronology = {};
   for (const family of [...familyNames].sort()) {
     const combined = [];
     for (const side of ["LONG", "SHORT"]) {
@@ -134,6 +141,7 @@ export function analyzeMovementFamilyExcursions(artifact) {
     }
     byFamily[family] = summarize(combined);
     byFamilyVolumeRatio[family] = { ALL: {}, LONG: {}, SHORT: {} };
+    byFamilyVolumeRatioChronology[family] = { FIRST70: {}, LAST30: {} };
     for (const bucket of ["LT_0_5", "0_5_TO_1", "1_TO_2", "GE_2", "UNAVAILABLE"]) {
       const allValues = [];
       for (const side of ["LONG", "SHORT"]) {
@@ -142,6 +150,13 @@ export function analyzeMovementFamilyExcursions(artifact) {
         allValues.push(...values);
       }
       byFamilyVolumeRatio[family].ALL[bucket] = summarize(allValues);
+      for (const period of ["FIRST70", "LAST30"]) {
+        const periodValues = [];
+        for (const side of ["LONG", "SHORT"]) {
+          periodValues.push(...(chronologicalVolumeGroups.get(family + ":" + side + ":" + period + ":" + bucket) ?? []));
+        }
+        byFamilyVolumeRatioChronology[family][period][bucket] = summarize(periodValues);
+      }
     }
   }
   return {
@@ -159,6 +174,8 @@ export function analyzeMovementFamilyExcursions(artifact) {
     byFamilySide,
     volumeRatioBins: "descriptive only: <0.5, 0.5-1, 1-2, >=2; not tuned thresholds",
     byFamilyVolumeRatio,
+    chronologicalSplit: { method: "first 70% / last 30% by source candle chronology; same-history stability diagnostic, not independent OOS", cutoffTime },
+    byFamilyVolumeRatioChronology,
     limitations: [
       "MFE and MAE are both measured over the same next five complete M1 candles; OHLC cannot determine which occurred first.",
       "Candidate events overlap and are not independent trades; family counts are not trade counts.",
