@@ -27,7 +27,7 @@ assert.ok(!Object.hasOwn(report.features.LONG.alignedReturn15Bps,"UNCLASSIFIED")
 assert.ok(report.limitations.some(x=>x.includes("not causal")));
 
 const gap=rows.map(x=>({...x}));
-gap[50].open_time+=60_000;
+for(let i=50;i<gap.length;i++)gap[i].open_time+=60_000;
 const gapReport=analyzeGoldEarlyPrecursors({candles:gap});
 assert.equal(gapReport.source.segments,2,"gaps must split segments rather than be bridged");
 assert.equal(gapReport.source.missingIntervals,1);
