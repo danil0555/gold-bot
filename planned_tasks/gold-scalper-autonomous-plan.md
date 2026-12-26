@@ -1848,3 +1848,12 @@ An additional past-only context study was run against the same 360d archive. Exa
 - Next experiment adds joint cross-tab of direction-aligned 5m return bucket × directional channel position, preserving all episodes and side-specific outcomes. It is an analysis only, not a feature gate or new detector. Exact-head replay/test pending on `ecced4589a522dfc2a68d4b8fdf7189f0f9db33b` (workflow #51944735579 queued at update).
 - After joint cohort inspection, decide whether any combined feature family has enough breadth and side symmetry to justify a separately versioned research candidate. Validate on new forward tape; do not tune against the inspected 360d archive or suppress existing discovery events.
 - Keep PR #343/#344 Draft; no merge, production deployment, D1 mutation, Telegram, Paper Engine, Worker cron, Strategy A or real trading changes.
+
+
+## 2026-12-26 — joint precursor cohort audit completed; forward validation gate
+- Exact-head full-history replay #51944821956 SUCCESS on `7e25717758446575bea730192938d6332f224a18`; all companion Collector/API/Mini App workflows SUCCESS. Joint artifact #17910672064, SHA-256 `a4387e285dac65e61e77f72262206faf5bd075c1f6b153bf1af08697478f8565`.
+- Canonical episode universe reconciled: 36,780 total (LONG 18,382; SHORT 18,398); joint table independently sums to both side totals.
+- Countertrend <= -6bps × directional channel lower-quarter intersection: LONG N=5,711, strict v1 rescue 27.89%, combined early 64.65%; SHORT N=5,441, strict rescue 31.04%, combined early 64.95%. These strict rescue rates are below the broader countertrend-only cohorts (29.36% / 32.11%); higher combined early coverage is descriptive, not incremental detector proof.
+- Do not implement this intersection as a trigger, filter or rank-based suppression. Keep v2 and v1 frozen; keep all broad discovery events, with LONG/SHORT separate. Ranker remains ordering/annotation only.
+- Next: define and freeze one candidate-independent transition hypothesis from past-only data, then evaluate on genuinely unseen forward sessions using public trades + best Bid/Ask + depth, with closed M1 bars, explicit gap/session coverage and pre-registered metrics. Do not tune against the inspected 360d archive. Require enough active and quiet sessions; LAST_PRICE OHLCV cannot validate executable PnL.
+- Safety: PR #344 stays Draft; no merge, Worker deploy/cron, D1 mutation, production Pages, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real orders.
