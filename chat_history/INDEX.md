@@ -839,8 +839,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ## 2026-12-27 — Multi-asset opportunity screen started
 - Audited GOLD SCALPER history and clarified three distinct metrics: preliminary 40.95% positive outcomes before costs (mean net at illustrative fees -9.936 bps), early forecast TP/(TP+SL) 45.2% on 84 unambiguous classifications, and retrospective combined early move coverage 55.37% from frozen v2 + countertrend v1 discovery streams. None is a live win rate or proven net edge.
 - Confirmed Mini App architecture is GitHub Pages + public market proxy + isolated GOLD Cloudflare Worker/D1; FadeHost bot and its SQLite/runtime are separate and will not be loaded with multi-asset research.
-- Created isolated branch `research/gold-multiasset-opportunity-screen-clean-20261227` directly from `research/telegram-mini-app` after PR #342 merge, avoiding dependency on the still-draft precursor audit PR.
+- Created isolated branch `research/gold-multiasset-opportunity-screen-clean-20261227` directly from `research/telegram-mini-app` after PR #342 merge, avoiding dependency on the still-draft precursor audit PR. Opened Draft PR #346; superseded and closed stacked PR #345.
 - Added a bounded public BingX M1 screen for GOLD control, BTC/ETH controls and SOL/XRP/DOGE/SUI/AVAX candidates. It reuses frozen GOLD detector v2 thresholds without symbol-specific tuning, splits gaps, reports LONG/SHORT early/ambiguous/late/missed episodes, per-market intraday volatility, event burden/hour and candidate MFE/MAE.
 - Added synthetic regression tests and an opt-in false-by-default Actions workflow. No live Worker, D1, Pages, Telegram, Paper Engine, FadeHost, Strategy A/B, secrets or real orders changed.
-- Historical download not started; wait for PR validation before manual 30-day screen.
+- Historical download not started; PR #346 exact-head validation pending before manual 30-day screen.
 - Detailed report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `planned_tasks/gold-multiasset-screen-2026-12-27.md`.
