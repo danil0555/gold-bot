@@ -17,7 +17,7 @@ function normalize(a){
 }
 function split(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
 function percentile(a,p){if(!a.length)return null;const x=[...a].sort((u,v)=>u-v);return x[Math.floor((x.length-1)*p)];}
-function clusterEvents(events){
+export function clusterOpportunityEvents(events){
  const sorted=[...events].sort((a,b)=>a.detectedAt-b.detectedAt||a.side.localeCompare(b.side)||a.family.localeCompare(b.family));
  const clusters=[];
  for(const side of ["LONG","SHORT"]){
@@ -51,7 +51,7 @@ function episodes(candles,side){
 }
 function auditSide(candles,events,side){
  const sideEvents=events.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
- const clusters=clusterEvents(sideEvents);
+ const clusters=clusterOpportunityEvents(sideEvents);
  const es=episodes(candles,side);let early=0,ambiguous=0,late=0,missed=0,clusterCovered=0;
  let firstFamilyCounts={},coFirstTies=0,lead=[];
  for(const ep of es){
@@ -86,7 +86,7 @@ export function analyzeOpportunityEventClusters(artifact){
  const monthly={};let rawTotal=0,clusterTotal=0;const familyCounts={};
  for(const candles of chunks){
   const events=[...detectMovementCandidates(candles),...detectCountertrendTransitions(candles)];
-  const clusters=clusterEvents(events);rawTotal+=events.length;clusterTotal+=clusters.length;
+  const clusters=clusterOpportunityEvents(events);rawTotal+=events.length;clusterTotal+=clusters.length;
   for(const e of events)familyCounts[e.family]=(familyCounts[e.family]??0)+1;
   const month=new Date(candles[0].open_time).toISOString().slice(0,7);
   monthly[month]??={observedBars:0,rawEvents:0,clusters:0,bySide:{LONG:{episodes:0,early:0,ambiguous:0,late:0,missed:0},SHORT:{episodes:0,early:0,ambiguous:0,late:0,missed:0}}};
