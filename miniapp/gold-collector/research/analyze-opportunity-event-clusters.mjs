@@ -15,7 +15,7 @@ function normalize(a){
    (i&&c.open_time-Number(src[i-1].openTime??src[i-1].open_time)<=0))throw new TypeError("event_clusters_invalid_row_"+i);
   return c;});
 }
-function split(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
+function split(rows){const out=[];let s=0;for(let i=1;i<=rows.length;i++)if(i===rows.length||rows[i].open_time-rows[i-1].open_time!==MIN||new Date(rows[i].open_time).toISOString().slice(0,7)!==new Date(rows[i-1].open_time).toISOString().slice(0,7)){if(i-s>=30)out.push(rows.slice(s,i));s=i;}return out;}
 function percentile(a,p){if(!a.length)return null;const x=[...a].sort((u,v)=>u-v);return x[Math.floor((x.length-1)*p)];}
 export function clusterOpportunityEvents(events){
  const sorted=[...events].sort((a,b)=>a.detectedAt-b.detectedAt||a.side.localeCompare(b.side)||a.family.localeCompare(b.family));
@@ -23,7 +23,7 @@ export function clusterOpportunityEvents(events){
  for(const side of ["LONG","SHORT"]){
   const stream=sorted.filter(e=>e.side===side);let current=null;
   for(const event of stream){
-   if(!current||event.detectedAt-current.lastDetectedAt>H*MIN){
+   if(!current||event.detectedAt-current.firstDetectedAt>H*MIN){
     if(current)clusters.push(current);
     current={side,firstDetectedAt:event.detectedAt,lastDetectedAt:event.detectedAt,firstPrice:event.priceClose,
      members:[],families:{},reasons:{},firstFamilies:[]};
@@ -49,13 +49,13 @@ function episodes(candles,side){
  }
  return out;
 }
-function auditSide(candles,events,side){
+function lowerBound(events,t){let lo=0,hi=events.length;while(lo<hi){const m=(lo+hi)>>>1;if(events[m].detectedAt<t)lo=m+1;else hi=m;}return lo;}\nfunction auditSide(candles,events,side){
  const sideEvents=events.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
  const clusters=clusterOpportunityEvents(sideEvents);
  const es=episodes(candles,side);let early=0,ambiguous=0,late=0,missed=0,clusterCovered=0;
  let firstFamilyCounts={},coFirstTies=0,lead=[];
  for(const ep of es){
-  const inWindow=sideEvents.filter(e=>e.detectedAt>=ep.from&&e.detectedAt<=ep.through);
+  const inWindow=[];for(let k=lowerBound(sideEvents,ep.from);k<sideEvents.length&&sideEvents[k].detectedAt<=ep.through;k++)inWindow.push(sideEvents[k]);
   const pre=inWindow.filter(e=>e.detectedAt<ep.crossingAt);
   const at=inWindow.some(e=>e.detectedAt===ep.crossingAt);
   const post=inWindow.some(e=>e.detectedAt>ep.crossingAt);
