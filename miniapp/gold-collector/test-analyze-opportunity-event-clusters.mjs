@@ -37,5 +37,7 @@ assert.equal(rescueReport.bySide.LONG.episodes,1);
 assert.ok(rescueReport.bySide.LONG.addonEarly>=1);
 assert.ok(rescueReport.bySide.LONG.combinedEarly>=1);
 assert.ok(rescueReport.bySide.LONG.clusterCoverageMatchesRaw);
-assert.equal(rescueReport.bySide.LONG.remainingTrueMisses,rescueReport.bySide.LONG.baseMissed-rescueReport.bySide.LONG.strictRescues);\nassert.equal(rescueReport.bySide.LONG.baseEarly+rescueReport.bySide.LONG.baseAmbiguous+rescueReport.bySide.LONG.baseLate+rescueReport.bySide.LONG.baseMissed,rescueReport.bySide.LONG.episodes);\nassert.equal(rescueReport.bySide.LONG.combinedEarly+rescueReport.bySide.LONG.combinedAmbiguous+rescueReport.bySide.LONG.combinedLate+rescueReport.bySide.LONG.combinedNoDetection,rescueReport.bySide.LONG.episodes);
+assert.equal(rescueReport.bySide.LONG.remainingTrueMisses,rescueReport.bySide.LONG.baseMissed-rescueReport.bySide.LONG.strictRescues);
+assert.equal(rescueReport.bySide.LONG.baseEarly+rescueReport.bySide.LONG.baseAmbiguous+rescueReport.bySide.LONG.baseLate+rescueReport.bySide.LONG.baseMissed,rescueReport.bySide.LONG.episodes);
+assert.equal(rescueReport.bySide.LONG.combinedEarly+rescueReport.bySide.LONG.combinedAmbiguous+rescueReport.bySide.LONG.combinedLate+rescueReport.bySide.LONG.combinedNoDetection,rescueReport.bySide.LONG.episodes);
 console.log("analyze-opportunity-event-clusters: all tests passed");
