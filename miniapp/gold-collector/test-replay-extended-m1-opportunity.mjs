@@ -42,5 +42,9 @@ assert.ok((earlyReport.coverage.long.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_
   "first-family attribution should identify the compression watch");
 assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.firstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
 assert.ok((earlyReport.coverage.long.exclusiveFirstCandidateFamiliesOnEarly.PRE_BREAKOUT_COMPRESSION ?? 0) >= 1);
+assert.ok((earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION?.n ?? 0) >= 1,
+  "exclusive first-family lead-time distribution should be emitted");
+assert.ok(earlyReport.coverage.long.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION.medianMinutes > 0);
+assert.ok((earlyReport.monthlyBreakdown[0].coverage.LONG.exclusiveFirstEarlyLeadTimeByFamily.PRE_BREAKOUT_COMPRESSION?.n ?? 0) >= 1);
 assert.throws(() => replayExtendedHistory({ candles: [...a, { ...a[0] }] }), /duplicate_or_unsorted/);
 console.log("replay-extended-m1-opportunity: all tests passed");
