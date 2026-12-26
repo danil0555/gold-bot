@@ -854,3 +854,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Median 5m range: SUI 28.31 bps, DOGE 21.45, SOL 21.57, ETH 18.76. But overlapping candidate MAE>=5 bps is 64.8–75.9%; MFE/MAE are LAST_PRICE excursions, not fills or PnL. Early LONG/SHORT recall only ~16–22%.
 - Decision: SOL + SUI forward-capture shortlist, ETH control, DOGE secondary comparator. No market added to alerts; no deployment or production change. Next gate is bounded forward trades + best Bid/Ask + shallow-depth capture and executable-side markouts, subject to approval before ongoing resource use.
 - Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
+
+
+## 2026-12-27 — Multi-asset forward capture protocol prepared
+- Added `miniapp/gold-collector/MULTIASSET_FORWARD_CAPTURE_PROTOCOL_2026-12-27.md`: bounded SOL/SUI + ETH control capture design using public BingX USDT-M trades, M1 klines, bookTicker and depth20 snapshots; 10 pre-registered 30m windows across 5+ days; final 3 sessions held out.
+- The protocol preserves event/receive timestamps and explicitly accounts for BingX limited-depth timestamp semantics. LONG/SHORT executable-side quote markouts are separated; quote markouts are not fills.
+- Protocol only. No collector, Actions job, schedule, Worker, Cron, D1, Pages, Telegram or ongoing data capture started. User approval required before starting.
+- Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
