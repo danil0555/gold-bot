@@ -12,6 +12,8 @@ function run(artifact){
  if(!Array.isArray(raw))throw new TypeError("ranker_audit_missing_history");
  const rows=raw.map(x=>({open_time:Number(x.openTime??x.open_time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)}));
  const chunks=segments(rows),hours=chunks.reduce((n,x)=>n+x.length,0)/60;
+ const indexByTime=new Map();
+ for(const c of chunks)for(let i=0;i<c.length;i++)indexByTime.set(c[i].open_time,{candles:c,index:i});
  const candidates=chunks.flatMap(c=>detectCountertrendTransitions(c).map(rankCountertrendCandidate));
  const dedup=deduplicateRankedCandidates(candidates);
  const scores=dedup.map(x=>x.discoveryScore).sort((a,b)=>a-b);
@@ -21,9 +23,10 @@ function run(artifact){
   const selected=dedup.filter(e=>e.discoveryScore>=threshold);
   const paths=[];
   for(const e of selected){
-   const candles=chunks.find(c=>e.barOpenTime>=c[0].open_time&&e.barOpenTime<=c.at(-1).open_time);
-   const i=candles.findIndex(c=>c.open_time===e.barOpenTime);
-   if(i<0||i+H>=candles.length)continue;
+   const location=indexByTime.get(e.barOpenTime);
+   if(!location)continue;
+   const {candles,i}=location;
+   if(i+H>=candles.length)continue;
    const future=candles.slice(i+1,i+H+1),entry=e.priceClose;
    const mfe=e.side==="LONG"?(Math.max(...future.map(c=>c.high))/entry-1)*10_000:(1-Math.min(...future.map(c=>c.low))/entry)*10_000;
    const mae=e.side==="LONG"?(1-Math.min(...future.map(c=>c.low))/entry)*10_000:(Math.max(...future.map(c=>c.high))/entry-1)*10_000;
