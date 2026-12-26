@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, SCREEN_SYMBOLS } from "./multiasset-opportunity-screen.mjs";
+import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
 
 const base = Date.UTC(2026,0,1);
 const rows = Array.from({length:80},(_,i)=>({
@@ -9,7 +9,13 @@ rows[55]={...rows[55],open:100,high:100.25,low:100,close:100.22,volume:30};
 assert.equal(normalizeCandle({time:base,open:100,high:101,low:99,close:100,volume:1},base+120_000)?.open_time,base);
 assert.equal(normalizeCandle({time:base+1,open:100,high:101,low:99,close:100,volume:1},base+120_000),null);
 assert.equal(splitContinuousSegments([...rows.slice(0,30),...rows.slice(31)]).length,2);
-assert.deepEqual(SCREEN_SYMBOLS,["NCCOGOLD2USD-USDT","BTC-USDT","ETH-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","SUI-USDT","AVAX-USDT"]);
+assert.deepEqual(DEFAULT_SCREEN_SYMBOLS,["NCCOGOLD2USD-USDT","BTC-USDT","ETH-USDT","SOL-USDT","XRP-USDT","DOGE-USDT","SUI-USDT","AVAX-USDT"]);
+assert.deepEqual(resolveScreenConfig({MULTIASSET_DAYS:"90",MULTIASSET_SYMBOLS:"SUI-USDT,DOGE-USDT,SOL-USDT,ETH-USDT"}),{
+  days:90,symbols:["SUI-USDT","DOGE-USDT","SOL-USDT","ETH-USDT"]
+});
+assert.throws(()=>resolveScreenConfig({MULTIASSET_DAYS:"181"}),/1 to 180/);
+assert.throws(()=>resolveScreenConfig({MULTIASSET_SYMBOLS:"BTC-USDT,BTC-USDT"}),/unique subset/);
+assert.throws(()=>resolveScreenConfig({MULTIASSET_SYMBOLS:"FAKE-USDT"}),/unique subset/);
 const result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
 assert.ok(result.observedBars>0);
