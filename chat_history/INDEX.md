@@ -910,3 +910,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Hardened workflow for future runs: validate actual data frames per channel, retain ACK as diagnostic, and upload tape whenever capture step succeeded even if validation fails. No additional capture was started by this correction.
 - Continue using the prior three complete 30m tapes and ~40h sample; no need to wait 4h to continue analyses those datasets support.
 - Detailed record: `2026-12-26-gold-forward-capture-extension.md`.
+
+
+## 2026-12-26 — Recovered five-session GOLD microstructure audit
+- Recovered five complete 30m public WebSocket artifacts (IDs 17869419852, 17872416934, 17874080210, 17904727139, 17906360572) that were not included in the prior three-tape summary.
+- Combined: 46,123 unique trades; 16,762 best Bid/Ask snapshots; 4,185 depth snapshots; 150 closed M1 bars with zero reported gaps; 405 overlapping 15s flow anchors.
+- All five sessions closed normally; zero duplicate/out-of-order trade arrivals. No separate subscription ACKs, but all four channels delivered frames.
+- Quiet market regime: per-session full M1 high-low range 0.027–3.592 bps; median candle range ~0.027–0.055 bps; p95 ~0.219–0.741 bps. Quoted spread median/p95 ~0.0274 bps (one tick), not executable spread/PnL.
+- Exploratory aggressor-imbalance cohorts were non-monotonic across 1m/3m/5m windows. No detector trigger, filter or candidate suppression justified. LAST_PRICE MFE/MAE are overlapping excursions, not executable returns.
+- Detailed audit: `2026-12-26-gold-five-session-microstructure-audit.md`.
