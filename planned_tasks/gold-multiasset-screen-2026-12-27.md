@@ -89,3 +89,5 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 - Continue using this archive for additional price-only analysis. Reserve new forward captures for missing synchronized trades / best Bid-Ask / depth / quote-freshness evidence only.
 - Session-01 run #52023269484 / job #160852502951 remains reported in_progress with no artifact; job logs endpoint returned BlobNotFound. No safe cancel action is available through the current GitHub connector. Do not duplicate or count the session until terminal status and verified artifact exist.
 - PR #346 remains OPEN / DRAFT / unmerged; no production deployment or trading changes.
+
+- Reproducibility follow-up (2026-12-27): downloaded existing GitHub artifact #17940553812 again, decompressed raw candle payload and independently recalculated baseline metrics. Fixed small event-count transcription discrepancies (1–3 rows) in the detailed report; displayed rates and conclusions unchanged. Exact methodology/correction recorded in `chat_history/2026-12-27-gold-multiasset-archive-reuse-analysis.md`.
