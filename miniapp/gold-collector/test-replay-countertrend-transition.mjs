@@ -8,7 +8,7 @@ rows[25]={...rows[25],open:99.946,high:99.968,low:99.944,close:99.967};
 rows[26]={...rows[26],open:99.980,high:100.13,low:99.975,close:100.12};
 const report=replayCountertrend({symbol:"GOLD",candlePriceType:"LAST_PRICE",candles:rows});
 assert.equal(report.bySide.LONG.episodes,1);
-assert.ok(report.bySide.LONG.addonOnlyRescues>=1);
+assert.ok(report.bySide.LONG.addonEarly>=1);
 assert.equal(report.bySide.LONG.combinedEarly,1);
 assert.equal(report.chronologicalBlocks.length,3);
 assert.ok(report.candidateExcursions.LONG.fiveMinuteClusters>=1);
