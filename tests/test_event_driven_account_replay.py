@@ -136,3 +136,19 @@ def test_funding_after_early_stop_is_not_charged():
     closed = result["closed_trades"][0]
     assert closed["exit_reason"] == "stop"
     assert closed["funding_cost"] == pytest.approx(0.0)
+
+
+def test_slippage_is_adverse_on_both_entry_and_exit_legs():
+    row = trade(entry=100, exit=100)
+    result = simulate_isolated_margin_account(
+        [row], taker_fee_rate=0.0, slippage_bps=10.0,
+    )
+    closed = result["closed_trades"][0]
+    assert closed["entry_fill"] > closed["entry_quote"]
+    assert closed["exit_fill"] < closed["exit_quote"]
+    short = simulate_isolated_margin_account(
+        [trade(direction="SHORT", entry=100, exit=100)],
+        taker_fee_rate=0.0, slippage_bps=10.0,
+    )["closed_trades"][0]
+    assert short["entry_fill"] < short["entry_quote"]
+    assert short["exit_fill"] > short["exit_quote"]
