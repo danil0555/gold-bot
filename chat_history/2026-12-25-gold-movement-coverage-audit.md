@@ -340,3 +340,10 @@ Five-minute same-side grouping diagnostic: 139 raw compression candidates collap
 ## Monthly stability check for first-family attribution
 - From the validated monthly lead-time replay artifact, failed-breakout reversal was the largest exclusive first family in 10 of 12 full/partial 2026 months; range breakout led in September and October. FBR share varied from 29.7% (Sep) to 53.7% (Jun), so the family attribution is regime-dependent rather than universal.
 - FBR median lead remained 3 minutes for LONG and SHORT in 11 of the 12 months; March LONG was 2 minutes. December is partial through Dec 25. Added monthly table to `FAMILY_LEAD_TIME_AUDIT_2026-12-26.md`. This is same-history retrospective stability, not OOS validation.
+
+
+## Chronological volume-stability check
+- Extended `analyze-movement-family-excursions.mjs` to emit first-70% / last-30% candidate volume-ratio strata by source-candle chronology. Synthetic regression test added. This split is a same-history stability diagnostic, not independent OOS.
+- Full-history PR replay #51918034437 SUCCESS on code head `dea1ded49763b26375015f5ac761a1c92b5878d4`; Collector validation #51918034477 SUCCESS; API #51918034544 SUCCESS; static preview #51918034660 SUCCESS (production publish skipped). Browser #51918034519 was still in progress at last poll. Artifact #17899434149.
+- Volume association weakens in last30 for every family. Examples: FBR ratio1–2 MFE10 21.1% to16.2%; range breakout ratio>=2 22.6% to16.1%; impulse >=2 17.4% to10.8%; compression ratio0.5–1 13.3% to9.9%. This is a warning against fixed volume filters; retain all discovery candidates and report context, do not hard-gate.
+- Updated `MOVEMENT_FAMILY_VOLUME_CONTEXT_AUDIT_2026-12-26.md` with chronology table and caveat. No production/Worker/D1/Pages deployment, Telegram, Paper Engine, Strategy A or real-order changes.
