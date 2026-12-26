@@ -79,3 +79,17 @@ Only after a robust cost-aware result should a read-only multi-market opportunit
 ## Safety boundary
 
 No `main.py`, `main`, FadeHost runtime, production DB, Strategy A/B, Worker deployment, D1 access/migration/write, Pages publication, Telegram settings/messages, Paper Engine activation, secrets, account endpoints, or real orders were changed. PR #346 remains Draft and unmerged. Do not merge or publish without the user's explicit approval.
+
+
+## Phase 2 preparation — 90d follow-up job (2026-12-27)
+
+- Parameterized the read-only downloader with `MULTIASSET_DAYS`, `MULTIASSET_SYMBOLS`, and `MULTIASSET_OUT`; defaults preserve the original 30d / 8-market run. Days are bounded to 1–180 and symbols must be a unique subset of the frozen universe.
+- Added deterministic tests for the 90d / SUI,DOGE,SOL,ETH configuration and invalid inputs.
+- Added sequential PR-gated `multiasset_extended_screen` after the original 30d screen. It requests 90d M1 candles for SUI, DOGE, SOL and ETH, and writes a separate `gold-multiasset-opportunity-screen-90d` artifact. It is not a manual dispatch, deploy or production workflow.
+- Code/config commits: `1e7da3ba95c19734ab80f9ffd94e9d9b0c5c7dd2`, `53fe22d3d38088da436b264cfe799d8dae4f38c1`, `1a980f7956ff6fe7b4aa599ead68f403f884634d`.
+- At report update, validation runs were queued/in progress; 90d download had not started. Do not claim a 90d data result until its artifact is available and inspected.
+- Current branch head at this update: `1a980f7956ff6fe7b4aa599ead68f403f884634d`.
+
+### Data-access limitation discovered
+
+The historical M1 endpoint provides LAST_PRICE OHLCV, not a 90d archive of executable historical Bid/Ask, order-book depth, or historical fills. The 90d task can validate market activity and detector stability only. A cost-aware PnL backtest still requires a separate defensible source for point-in-time quotes/depth/fees/funding; current public snapshots cannot be substituted for historical quotes. Do not infer net profitability from this extended candle screen.
