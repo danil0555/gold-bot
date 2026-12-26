@@ -50,6 +50,8 @@ jobs:
           node miniapp/gold-collector/test-trade-flow-features.mjs
           node --check miniapp/gold-collector/research/analyze-trade-flow-tape.mjs
           node miniapp/gold-collector/test-analyze-trade-flow-tape.mjs
+          node --check miniapp/gold-collector/research/analyze-trade-flow-endpoints.mjs
+          node miniapp/gold-collector/test-analyze-trade-flow-endpoints.mjs
           node --check miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
           node miniapp/gold-collector/test-movement-coverage-audit.mjs
           node --check miniapp/gold-collector/export-d1-readonly.mjs
