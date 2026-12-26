@@ -846,3 +846,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added synthetic regression tests and a PR-gated artifact-only screen job, restricted to this dedicated research branch. No live Worker, D1, Pages, Telegram, Paper Engine, FadeHost, Strategy A/B, secrets or real orders changed.
 - Historical download not started; PR #346 exact-head validation pending before manual 30-day screen.
 - Detailed report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `planned_tasks/gold-multiasset-screen-2026-12-27.md`.
+
+
+## 2026-12-27 — Multi-asset 90-day screen completed
+- PR #346 workflow #52020451844 completed SUCCESS: validation + 30d all-market screen + sequential 90d SUI/DOGE/SOL/ETH screen. Artifacts #17940701681 (30d) and #17940553812 (90d), retained until 2027-01-25.
+- 90d M1 archive is complete for all four symbols: 129,600 bars each, 2,160 observed hours, one continuous segment, no missing-minute gaps, 89 complete UTC days. Frozen GOLD detector thresholds remained unchanged.
+- Median 5m range: SUI 28.31 bps, DOGE 21.45, SOL 21.57, ETH 18.76. But overlapping candidate MAE>=5 bps is 64.8–75.9%; MFE/MAE are LAST_PRICE excursions, not fills or PnL. Early LONG/SHORT recall only ~16–22%.
+- Decision: SOL + SUI forward-capture shortlist, ETH control, DOGE secondary comparator. No market added to alerts; no deployment or production change. Next gate is bounded forward trades + best Bid/Ask + shallow-depth capture and executable-side markouts, subject to approval before ongoing resource use.
+- Full report: `2026-12-27-gold-multiasset-opportunity-screen.md`; plan: `../planned_tasks/gold-multiasset-screen-2026-12-27.md`.
