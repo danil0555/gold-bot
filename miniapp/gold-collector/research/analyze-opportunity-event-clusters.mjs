@@ -66,7 +66,7 @@ function auditSide(candles,baseEvents,addonEvents,side){
   const be=b.some(e=>e.detectedAt<ep.crossingAt),ba=b.some(e=>e.detectedAt===ep.crossingAt),bl=b.some(e=>e.detectedAt>ep.crossingAt);
   const ae=a.some(e=>e.detectedAt<ep.crossingAt),aa=a.some(e=>e.detectedAt===ep.crossingAt),al=a.some(e=>e.detectedAt>ep.crossingAt);
   const baseMissed=!be&&!ba&&!bl,combinedEarly=be||ae,combinedAt=!combinedEarly&&(ba||aa),combinedLate=!combinedEarly&&!combinedAt&&(bl||al);
-  if(be)s.baseEarly++;if(ba)s.baseAmbiguous++;if(bl)s.baseLate++;if(baseMissed)s.baseMissed++;
+  if(be)s.baseEarly++;else if(ba)s.baseAmbiguous++;else if(bl)s.baseLate++;else s.baseMissed++;
   if(ae)s.addonEarly++;if(baseMissed&&ae)s.strictRescues++;
   if(combinedEarly)s.combinedEarly++;else if(combinedAt)s.combinedAmbiguous++;else if(combinedLate)s.combinedLate++;else s.combinedNoDetection++;
   if(all)s.clusterCovered++;
