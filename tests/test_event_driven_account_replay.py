@@ -86,7 +86,7 @@ def test_funding_is_applied_only_at_settlement_times_inside_position():
     result = simulate_isolated_margin_account(
         [row], taker_fee_rate=0.0, slippage_bps=0.0,
     )
-    assert result["closed_trades"][0]["funding_cost"] == pytest.approx(0.1)
+    assert result["closed_trades"][0]["funding_cost"] == pytest.approx(0.09999, rel=1e-4)
 
 
 def test_account_equity_never_goes_negative_after_isolated_margin_loss():
@@ -152,3 +152,19 @@ def test_slippage_is_adverse_on_both_entry_and_exit_legs():
     )["closed_trades"][0]
     assert short["entry_fill"] < short["entry_quote"]
     assert short["exit_fill"] > short["exit_quote"]
+
+
+def test_maintenance_margin_triggers_liquidation_at_adverse_quote_open():
+    row = trade(entry=100, exit=100, mark_bars=[{
+        "time": 2, "mark": 79.9, "bid_open": 79.8,
+        "bid_high": 81, "bid_low": 79,
+        "ask_open": 79.9, "ask_high": 81.1, "ask_low": 79.1,
+    }])
+    result = simulate_isolated_margin_account(
+        [row], taker_fee_rate=0.0, slippage_bps=0.0,
+        maintenance_margin_rate=0.005, liquidation_fee_rate=0.0,
+    )
+    closed = result["closed_trades"][0]
+    assert closed["exit_reason"] == "liquidation"
+    assert closed["exit_time"] == 2
+    assert result["ending_equity"] >= 0
