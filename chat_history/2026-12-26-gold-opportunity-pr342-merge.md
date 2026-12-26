@@ -1,0 +1,49 @@
+# GOLD SCALPER — PR #342 merge and post-merge validation
+
+Date: 2026-12-26
+Repository: danil0555/gold-bot
+Base branch: research/telegram-mini-app
+
+## User authorization
+The user explicitly approved merging PR #342 after reviewing the scope and checks.
+
+## Merge result
+- PR: https://github.com/danil0555/gold-bot/pull/342
+- Previous head: 887964f7ed5d86dd1f88590efca6bd36f779c3d0
+- Merge commit: 20e9feef348566c5bb791a0fdb8345bee5e145e6
+- Method: squash
+- PR is CLOSED and MERGED; base branch points to merge SHA.
+- GitHub required converting the Draft PR to Ready for review before the merge API would accept it. This was done as a prerequisite to the user-authorized merge.
+
+## Exact merge-head checks
+All completed successfully on 20e9feef348566c5bb791a0fdb8345bee5e145e6:
+- Mini App prototype validation #51925456462 — SUCCESS.
+- GOLD shadow Collector validation #51925456430 — SUCCESS.
+- Static read-only preview build #51925456369 — SUCCESS; publish job SKIPPED.
+- Manual Mini App publish workflow #51925456458 — SKIPPED.
+- Separate Collector deployment workflow #51925456365 — SKIPPED.
+- Preview artifact #17902634859 built/uploaded, not published.
+
+No production Pages publication, Worker deployment, D1 mutation/migration, Telegram notification or subscription change occurred.
+
+## Research interpretation
+The merged research contains the four-family M1 detector (failed-breakout reversal, range breakout, impulse expansion, pre-breakout compression), historical replay and coverage audits, family excursion/volume context reports, and a forward multi-session capture protocol.
+
+Full-year v2 replay summary:
+- 109,751 raw detector events; 109,690 with five complete forward M1 candles.
+- Five-minute LAST_PRICE MFE >=10bps: FBR 17.2%, range breakout 19.1%, impulse expansion 12.5%, compression 10.0%.
+- Five-minute LAST_PRICE MAE >=5bps: FBR 40.0%, range breakout 41.8%, impulse expansion 26.9%, compression 25.8%.
+
+These are overlapping candidate windows, not independent trades. MFE and MAE order is unknown. Historical data is LAST_PRICE OHLC only; no point-in-time Ask/Bid, spread, depth, fills, fees, slippage or funding reconstruction supports executable PnL. Volume context is family-dependent and weakened in the final 30% of the same history; it must not become a universal filter. Compression remains WATCH-only.
+
+Three 30-minute WS tapes are too quiet to assess major-move recall. The forward protocol requires pre-registered sampling across >=10 distinct sessions / >=5 days and a minimum number of non-overlapping major-move episodes before recall claims.
+
+## Next steps
+1. Keep detector v2 thresholds and all four families frozen.
+2. Collect genuinely new, pre-registered GOLD sessions with raw trade, bookTicker and depth event/receive timestamps, gap and reconnect diagnostics.
+3. Evaluate non-overlapping independent major-move episodes, early detection/lead time, misses, candidate burden/hour, family attribution, LONG/SHORT asymmetry and quote/depth coverage.
+4. Keep discovery independent from entry permission. Do not send WATCH candidates as trade instructions and do not loosen Ask/Bid freshness, spread, depth or cost checks.
+5. Only after forward evidence, propose a read-only discovery panel in Mini App. Production publication and Collector deployment remain separate approval gates.
+
+## Safety boundaries unchanged
+Strategy A frozen. Real orders disabled. Paper Engine disabled. No FadeHost/main/production edits, no secrets changes, no Worker deploy, no D1 migration/write, no Pages production publish, no Telegram message/subscription changes, no real trading.
