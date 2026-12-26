@@ -58,3 +58,13 @@ Strategy A frozen. Real orders disabled. Paper Engine disabled. No FadeHost/main
 - Safety unchanged: no production publication, Worker deploy, D1 mutation, Telegram, Paper Engine, Strategy A, secrets or real orders.
 
 - Workaround found and used: an earlier successful artifact-only 30m capture job (#51846810924, job #160290149184) was rerun through the supported GitHub job-rerun action. Rerun attempt 2 was confirmed QUEUED on 2026-12-26; it is not yet a completed capture. This reuses the immutable original capture workflow/code and does not change any deployment/runtime settings. Check the run and its new artifact after it completes; this is one additional 30m window only, not the required multi-session sample.
+
+
+## Full-year historical v2 recall reassessment (2026-12-26)
+The user correctly challenged the decision to wait for new forward captures: discovery recall can and should be tested on the existing 360-day archive. Inspected and reused immutable history artifact #17868128907 (487,734 M1 LAST_PRICE candles, 359.999 days, 51 gaps / 30,666 missing minute intervals, 50 usable continuous segments) and exact v2 replay #51917444025 (SUCCESS; report artifact #17900013283; family excursion artifact #17900406479).
+- v2 emitted 109,751 events / 93,545 unique timestamp+side events (11.51/hour): 38,609 impulse, 37,316 breakout, 26,679 failed-break reversal, 7,147 compression.
+- 36,780 merged +10bps/5m directional episodes: 11,242 early (30.57%), 6,176 same-minute ambiguous (16.79%), 1,877 late (5.10%), 17,485 missed (47.54%). LONG early 31.3% / missed 46.2%; SHORT early 29.9% / missed 48.9%.
+- Monthly early coverage ranged 23.9% (March 2026) to 43.1% (October); complete months missed at least 37.6%. Earlier seven-day audit (~46% early) was not representative of the year.
+- Family five-minute MFE>=10bps: range breakout 19.1%, failed-break reversal 17.2%, impulse 12.5%, compression 10.0%; MAE>=5bps 41.8%, 40.0%, 26.9%, 25.8%. These are overlapping LAST_PRICE excursion diagnostics, not trade win rates. Failed-break reversal exclusive first-family early lead median 3m; breakout/impulse 1–2m; compression 2m (conditional on being detected early).
+- Decision: current v2 is NOT a satisfactory high-recall discovery layer; it misses 47.5% of the historical 10bps/5m episodes. Do not promote it to alerts or loosen entry gate. Next build a candidate-independent move census and investigate precursors for missed episodes; use chronological blocks, reserve final block untouched, do not tune on full year. Forward capture remains useful only for live quote/depth realism, not a prerequisite for historical discovery recall.
+- Detailed report: miniapp/gold-collector/FULL_YEAR_V2_COVERAGE_REASSESSMENT_2026-12-26.md.
