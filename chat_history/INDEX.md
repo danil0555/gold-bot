@@ -877,3 +877,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Descriptive result: SUI had strongest raw 5m movement and price-only excursions, SOL retained stronger frozen-v2 early recall than SUI; all assets/baselines showed very high adverse-excursion rates (~67–77%) and directional 5m close-positive rates mostly ~44–50%. No profitable edge established.
 - Session-01 forward capture run #52023269484 / job #160852502951 still reports in_progress and has no artifact; job logs endpoint returned BlobNotFound. Do not start a duplicate while active; no safe cancel operation exposed by current GitHub connector.
 - Branch remains research-only; PR #346 OPEN / DRAFT / unmerged. No production changes.
+
+- Follow-up reproducibility check: re-downloaded the existing 90d GitHub artifact (not market data), decompressed all 4 x 129,600 candle arrays and independently recalculated the three fixed baselines. Corrected small 1–3 event count transcription discrepancies in the report; rounded MFE/MAE/5m-close metrics agree. Report now includes exact evaluation definitions and correction note. Commit `1ef2ef350787b8bae9363fc10af95a6bcc67e3e7`.
