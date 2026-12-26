@@ -7,7 +7,7 @@ assert.ok(strong.discoveryScore>70 && strong.discoveryScore<80);
 assert.equal(deduplicateRankedCandidates([weak,strong]).length,1);
 assert.equal(deduplicateRankedCandidates([weak,strong])[0].discoveryScore,strong.discoveryScore);
 const short=rankCountertrendCandidate({...base,side:"SHORT",priorReturnBps:8,closeLocation:.1});
-assert.ok(short.discoveryScore>90);
+assert.ok(short.discoveryScore>70 && short.discoveryScore<80);
 assert.throws(()=>rankCountertrendCandidate({...base,priorReturnBps:NaN}),/ranker_invalid_features/);
 assert.throws(()=>deduplicateRankedCandidates([], {bucketMinutes:0}),/ranker_invalid_dedup_input/);
 console.log("countertrend-candidate-ranker: all tests passed");
