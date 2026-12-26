@@ -1796,3 +1796,13 @@ An additional past-only context study was run against the same 360d archive. Exa
 ### Follow-up correction / current replay status
 - Full-year ranking audit #51929423128 exposed a timestamp-field mismatch in segment construction; corrected it to use normalized `open_time`. Added synthetic test for the full audit, including nonempty candidate generation and all four score cohorts.
 - Latest PR validation replay run #51929606321 is currently in progress on PR head `bd734e6838e5a357cb7441b69433d32ddb322b0f`. It must finish SUCCESS and upload `gold-countertrend-ranker-audit` before any ranker cohort metrics are accepted. Earlier failures were code/test issues and did not invalidate the already-successful transition-v1 replay.
+
+
+## 2026-12-26 — Countertrend ranker audit correction and next gate
+- Corrected the ranker analyzer's `{candles,index}` lookup destructuring; added fail-closed checks for invalid/empty forward windows and synthetic regression assertions for non-empty MFE/MAE results. The earlier artifact #17904249417 reported zero excursions due to this code bug and is invalid.
+- Exact full-history replay #51936129372 SUCCESS at code head `37e1cbe2f02a5cc1ef727d6dfe044a205377106e`; corrected artifact #17907456607. Source: 487,734 M1 LAST_PRICE candles, 50 usable segments, 8,128.83 observed hours, 51 gaps / 30,666 missing intervals.
+- 43,039 raw add-on events (5.29/hour), 38,198 same-side five-minute deduplicated candidates (4.70/hour); 38,174 complete forward windows. ALL: MFE10 23.50%, MAE5 50.51%. TOP75: 3.52/hour, MFE10 24.78%, MAE5 51.37%. TOP50: 2.35/hour, MFE10 26.03%, MAE5 51.72%. TOP25: 1.17/hour, MFE10 30.60%, MAE5 55.95%. Top quartile cuts burden ~75% and increases MFE10 by 7.10pp, but worsens MAE5 by 5.44pp.
+- This is not sufficient to deploy a score filter. The audit has not measured retention of the 7,023 strict v1 rescue episodes by score cohort. Next: implement ALL/TOP75/TOP50/TOP25 strict-rescue retention replay, split LONG/SHORT, with candidates/hour and excursion metrics. If recall is materially lost, preserve candidates and use rank only for ordering/annotation.
+- Exact-head checks all SUCCESS: replay #51936129372; Mini App browser #51936129414; read-only API #51936129311; Collector #51936129296; static preview build #51936129322 (production publication not performed).
+- PR #343 remains Draft/open and must not be merged without explicit user approval. No Worker deployment, D1 mutation/migration, Pages production publish, Telegram, Paper Engine, Strategy A, secrets, FadeHost/main or real-order changes.
+- Detailed record: `chat_history/2026-12-26-countertrend-ranker-audit-fix.md`.
