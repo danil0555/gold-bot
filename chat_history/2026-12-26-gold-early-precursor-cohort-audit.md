@@ -60,3 +60,13 @@ Research-only. Frozen v2 and countertrend v1 unchanged. No runtime/Worker/Mini A
 3. Check that results do not depend on a single volume/range bin or side.
 4. Only then choose one or two hypotheses for a separately frozen transition detector; do not tune on the already-inspected year.
 5. Update this report and chat_history/INDEX.md with exact SHA, run ID, artifact ID/checksum and findings.
+
+
+## Exact-head joint cross-tab result — 2026-12-26
+- Exact code head: `7e25717758446575bea730192938d6332f224a18`; immutable replay workflow #51944821956 SUCCESS. Collector #51944821963, API #51944821925 and Mini App #51944821951 also SUCCESS on the same head.
+- Joint artifact #17910672064 (`gold-early-precursor-cohorts`), SHA-256 `a4387e285dac65e61e77f72262206faf5bd075c1f6b153bf1af08697478f8565`. Source NCCOGOLD2USD-USDT LAST_PRICE M1: 487,734 archive rows, 487,730 observed bars, 50 segments, 8,128.83 observed hours, 30,666 missing intervals. 36,780 episodes: LONG 18,382; SHORT 18,398. Joint-table sums independently reconcile exactly: LONG 18,382 and SHORT 18,398.
+- Largest joint cohort, aligned 5m return <= -6 bps AND directional channel lower quarter: LONG N=5,711; base early 31.64%, base missed 51.55%, strict v1 rescue 27.89% (1,593 episodes), combined early 64.65%. SHORT N=5,441; base early 29.28%, missed 56.52%, strict rescue 31.04% (1,689), combined early 64.95%.
+- This intersection is broad and side-symmetric, but does NOT improve strict rescue rate over the full <=-6bps countertrend cohort: broad LONG 29.36%, SHORT 32.11%, versus intersection 27.89% / 31.04%. Combined early coverage is higher in the intersection (64.65% / 64.95% versus 61.06% / 61.85%), but this is descriptive cohort composition, not proof of incremental detector recall or causal value.
+- Other intersections show materially different base and rescue rates; e.g. countertrend <=-6 with directional lower-middle has strict rescue 34.31% LONG / 37.12% SHORT but combined early only 55.35% / 56.41%. Do not collapse these into a universal threshold. Sparse bins are unstable.
+- Decision: no new feature trigger, no candidate suppression, no trade/entry permission. Keep v2 and countertrend v1 frozen. Next useful experiment is prospective, pre-registered forward capture with a frozen candidate-independent transition hypothesis and genuine unseen sessions; the historical year has already been inspected and cannot serve as blind OOS. LAST_PRICE M1 cannot establish executable Ask/Bid, spread, depth, fills, costs or PnL.
+- Cloudflare PR preview reported Failed / Not deployed for the shadow collector; no deployment occurred. GitHub Actions validation success is separate from that preview build.
