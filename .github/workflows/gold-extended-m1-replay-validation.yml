@@ -9,7 +9,7 @@ on:
       - "miniapp/gold-collector/research/countertrend-transition-detector.mjs"
       - "miniapp/gold-collector/research/countertrend-candidate-ranker.mjs"
       - "miniapp/gold-collector/research/analyze-countertrend-ranker.mjs"
-      - "miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs"
+      - "miniapp/gold-collector/research/analyze-countertrend-ranker-recall.mjs"\n      - "miniapp/gold-collector/research/analyze-opportunity-event-clusters.mjs"\n      - "miniapp/gold-collector/test-analyze-opportunity-event-clusters.mjs"
       - "miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs"
       - "miniapp/gold-collector/test-analyze-countertrend-ranker.mjs"
       - "miniapp/gold-collector/test-countertrend-candidate-ranker.mjs"
@@ -59,7 +59,7 @@ jobs:
           node miniapp/gold-collector/test-countertrend-transition-detector.mjs
           node miniapp/gold-collector/test-countertrend-candidate-ranker.mjs
           node miniapp/gold-collector/test-analyze-countertrend-ranker.mjs
-          node miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs
+          node miniapp/gold-collector/test-analyze-countertrend-ranker-recall.mjs\n          node miniapp/gold-collector/test-analyze-opportunity-event-clusters.mjs\n          node miniapp/gold-collector/research/analyze-opportunity-event-clusters.mjs artifacts/source/history.json
           node miniapp/gold-collector/test-replay-countertrend-transition.mjs
           node miniapp/gold-collector/research/replay-countertrend-transition.mjs artifacts/source/history.json
           node miniapp/gold-collector/research/analyze-countertrend-ranker.mjs artifacts/source/history.json
@@ -97,7 +97,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload family excursion report
+      - name: Upload non-suppressing opportunity cluster report\n        uses: actions/upload-artifact@v4\n        with:\n          name: gold-opportunity-event-clusters\n          path: artifacts/gold-opportunity-event-clusters/summary.json\n          if-no-files-found: error\n          retention-days: 7\n\n      - name: Upload family excursion report
         uses: actions/upload-artifact@v4
         with:
           name: gold-family-candidate-excursions
