@@ -25,7 +25,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Install runtime, research and test dependencies
-        run: python -m pip install --disable-pip-version-check -r requirements.txt pytest scikit-learn
+        run: python -m pip install --disable-pip-version-check -r requirements.txt pytest scikit-learn exchange-calendars
       - name: Import runtime and verify safe defaults
         env:
           BOT_TOKEN: "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
