@@ -49,7 +49,8 @@ function episodes(candles,side){
  }
  return out;
 }
-function lowerBound(events,t){let lo=0,hi=events.length;while(lo<hi){const m=(lo+hi)>>>1;if(events[m].detectedAt<t)lo=m+1;else hi=m;}return lo;}\nfunction auditSide(candles,events,side){
+function lowerBound(events,t){let lo=0,hi=events.length;while(lo<hi){const m=(lo+hi)>>>1;if(events[m].detectedAt<t)lo=m+1;else hi=m;}return lo;}
+function auditSide(candles,events,side){
  const sideEvents=events.filter(e=>e.side===side).sort((a,b)=>a.detectedAt-b.detectedAt);
  const clusters=clusterOpportunityEvents(sideEvents);
  const es=episodes(candles,side);let early=0,ambiguous=0,late=0,missed=0,clusterCovered=0;
