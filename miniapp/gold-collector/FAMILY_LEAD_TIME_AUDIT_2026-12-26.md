@@ -55,3 +55,7 @@ The lead-time result is stable between LONG and SHORT in this historical sample:
 - `test-replay-extended-m1-opportunity.mjs` covers the new lead-time output.
 - `.github/workflows/gold-extended-m1-replay-validation.yml` downloads the immutable 360-day artifact, verifies its SHA-256, runs the exact full-history replay and uploads the result. It is read-only and PR-scoped.
 - Full-history PR replay completed successfully on code head `f117c363d889e5a67adf0393c2774c56e57bd779`: workflow #51917211731 SUCCESS; output artifact #17899428114 (`gold-family-lead-time-replay`). It verified the immutable source SHA and ran the 487,734-row replay plus synthetic lead-time regression tests.
+
+
+## Candidate-level forward excursion cross-check
+A separate exact-history replay measured the next-five-M1 MFE/MAE for every detector event with a complete forward window (109,690 of 109,751 events). Range breakout had the highest 10bps MFE rate (19.1%) but also the highest 5bps MAE rate (41.8%); failed-breakout reversal had a 17.2% 10bps MFE rate and 40.0% 5bps MAE rate, while retaining the longer three-minute median lead. Impulse expansion reached 10bps MFE in 12.5%; compression in 10.0%. This reinforces that early lead time and subsequent excursion quality are different axes. See `MOVEMENT_FAMILY_EXCURSION_AUDIT_2026-12-26.md` for full metrics and side splits. Neither audit demonstrates executable profit.
