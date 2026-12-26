@@ -59,6 +59,14 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
             run_audit("a" * 32, DATABASE_ID, "token")
 
     @patch("d1_readonly_schema_audit.urllib.request.urlopen")
+    def test_fails_closed_when_write_metric_is_not_numeric(self, urlopen):
+        result = payload()
+        result["result"][0]["meta"]["rows_written"] = "0"
+        urlopen.return_value = FakeResponse(result)
+        with self.assertRaisesRegex(RuntimeError, "written rows"):
+            run_audit("a" * 32, DATABASE_ID, "token")
+
+    @patch("d1_readonly_schema_audit.urllib.request.urlopen")
     def test_fails_closed_when_write_metric_is_missing(self, urlopen):
         result = payload()
         del result["result"][0]["meta"]["rows_written"]
