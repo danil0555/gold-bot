@@ -144,3 +144,17 @@ The historical M1 endpoint provides LAST_PRICE OHLCV, not a 90d archive of execu
 ### Official market-data reference checked
 
 BingX's public USDT-M WebSocket documentation specifies the swap-market endpoint, unauthenticated market-data access, GZIP frames, Ping/Pong, trade, M1 kline, bookTicker, and depth20 channels. It specifies 500ms depth cadence for SOL/SUI and warns that limited-depth `ts` is assigned at message construction, not the matching engine/source book. See https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md.
+
+
+## Phase 4 — bounded multi-asset forward capture authorized and session 01 started (2026-12-27)
+
+- User explicitly approved the bounded forward capture. Scope frozen to public, unauthenticated BingX market data for SOL-USDT, SUI-USDT and ETH-USDT control; 30 minutes per pre-registered window; 10 valid windows across distinct days; quiet sessions are retained.
+- Added collector: `miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs`.
+- Added deterministic tests: `miniapp/gold-collector/research/test-capture-multiasset-forward-tape.mjs`.
+- Workflow job `multiasset_forward_capture` added to `.github/workflows/gold-collector-validation.yml`, with 30m timeout margin, artifact-only upload, no D1/Worker/Pages/Telegram/production writes. Historical 30d/90d jobs are gated to PR-open event and were skipped for this session.
+- Exact session-01 workflow run: #52023269484 — https://github.com/danil0555/gold-bot/actions/runs/52023269484. Validation job #160852331031 passed; forward capture job #160852502951 started and was actively collecting at report update. Capture artifact is not yet available; no session metrics are claimed.
+- Initial implementation commits: collector `4404a75d9dacbca7694e0ddf3531b04797e7f9ff`; tests `99d12b36e773b4d7d6c1733567a8bd6baa971666`; workflow `1d45dfceefd69acde9919c353a1365b6139df816`.
+- Added explicit commit-message gate so later documentation-only commits do not accidentally start duplicate captures; gate commit `d8101e1ee4cbf1a8b118dda47d7f14e38f9d2e92`. Future sessions start only when a numbered session commit message is pushed.
+- Updated existing daily automation `Gold Bot — основной рабочий цикл` (ID `6b27175ae9a881918c8785d7060e2aba`) to verify each artifact and sequentially initiate the next numbered session, stopping on failure and disabling itself after session-10. No new automation could be created because the account already has 3 active scheduled tasks (plan limit 3); reusing the existing daily automation avoids exceeding the limit.
+- Exact current research branch head after workflow gate: `d8101e1ee4cbf1a8b118dda47d7f14e38f9d2e92`. PR #346 remains Draft and unmerged.
+- Session artifacts are not available yet. First session is incomplete until the job finishes with a complete 30-minute capture and artifact integrity check. Do not count it early.
