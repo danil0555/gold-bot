@@ -44,3 +44,11 @@ No remote D1 query was run from this automation, no migration applied, no Worker
 
 ## Next
 After exact-head CI completes, the only manual prerequisite is adding `CLOUDFLARE_D1_READ_TOKEN`. Run the schema audit, inspect the artifact, and only then decide whether the live D1 is still on 0001+0002 or has changed. A separate immutable market-data export still requires explicit approval.
+
+
+## Final CI checkpoint
+- Collector Validation exact source/test SHA `e5ba2fc48027dcada0fa8e726659fa76a5690e7e`: [51989671613 SUCCESS](https://github.com/danil0555/gold-bot/actions/runs/51989671613). The new Python read-only schema audit regression tests ran inside the collector validation job.
+- Preview artifact exact source/test SHA: [51989671590 SUCCESS](https://github.com/danil0555/gold-bot/actions/runs/51989671590); artifact build only, not published.
+- Mini App Validation [51989671596](https://github.com/danil0555/gold-bot/actions/runs/51989671596): still in progress at final check, Chromium/WebKit installation underway.
+- Worker deployment [51989671595](https://github.com/danil0555/gold-bot/actions/runs/51989671595): SKIPPED.
+- Documentation-only follow-ups: plan commit `9a87b139c91e1c73ace37ad7546ffb2642d9d1e2`, journal commit `55910ac1e85fc6307394850fb10cb1be6cca09b8`, index commit/current docs head `6a56f1608278855fb6bf1ea438eb0d5d668e5702`. No source changed after tested source/test SHA.
