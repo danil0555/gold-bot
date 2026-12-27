@@ -1113,3 +1113,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ### 2026-12-28 — Full push validation passed; PR WebKit remains flaky
 - Push validation #52191312054 passed all browser, syntax, live read-only proxy, static/API/security and isolated Render preview checks. However, docs-only PR HEAD #52191350215 failed Mini App mobile WebKit while separate push validation #52191350041 on the same docs-only HEAD passed. Failure remains intermittent; Fetch traces/direct same-origin probe resolve HTTP 200, no failedRequests/preflight, so root cause remains unproven. Keep strict assertions.
 - Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd was still in progress at report time. PR #348 remains Draft/open/unmerged. See detailed report and plan.
+
+
+### 2026-12-28 — Collector build and Mini App readiness
+- Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd failed; no diagnostic logs exposed. Existing preview audit notes missing isolated Preview D1 binding and pinned Wrangler dependency, but causal link to this build is unconfirmed. Do not create D1, migrate, deploy, or reuse production DB without approval.
+- Mini App push validation #52191312054 passed all steps, including mobile WebKit, live read-only proxy, security checks and isolated Render preview. PR validation on docs-only HEAD remained nondeterministic: one mobile WebKit failure and one pass. PR #348 remains Draft/open/unmerged.
