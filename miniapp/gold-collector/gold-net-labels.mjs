@@ -99,6 +99,8 @@ export function buildGoldNetReturnLabel(input) {
   ];
   const outcome={
     status:"RESOLVED",
+    decisionAt:snapshot.decisionAt,
+    evaluatedAt:snapshot.evaluatedAt,
     windowStartAt:snapshot.evaluatedAt,
     windowEndAt:exit.capturedAt,
     targetExitAt,
