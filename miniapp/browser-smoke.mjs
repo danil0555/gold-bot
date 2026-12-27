@@ -146,7 +146,7 @@ try{
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
   const chartRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");loadLiveChart();loadOrderBook();});
+  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadLearningData();});
   await page.waitForTimeout(100);
   const chartRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
