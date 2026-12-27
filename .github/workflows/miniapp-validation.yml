@@ -205,6 +205,7 @@ jobs:
           deploy_doc = (root / "DEPLOYMENT.md").read_text()
           gold_preview = Path(".github/workflows/gold-scalper-static-pages.yml").read_text()
           ruby_preview = Path(".github/workflows/gold-scalper-static-pages.yml")
+          validation = Path(".github/workflows/miniapp-validation.yml").read_text()
           class Check(HTMLParser):
               pass
           Check().feed(html)
@@ -263,6 +264,7 @@ jobs:
           assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
           assert "Verify live GOLD contract and fresh 1m candles" in deploy
           assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
+          assert 'interval + "&limit=60"' in validation and "bars.items.length < 50" in validation, "Live SOL multi-timeframe smoke must request a buffer and retain 50 valid bars"
           assert "mkdir -p _site/gold" in deploy
           assert "miniapp/gold/forecast-stream.js" in deploy and "miniapp/gold/paper-performance.js miniapp/gold/position-monitor.js miniapp/gold/position-monitor-ui.js _site/gold/" in deploy
           assert "find _site/gold -name '*.test.mjs'" in deploy
