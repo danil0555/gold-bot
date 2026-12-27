@@ -91,4 +91,4 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-27-gold-scalper-d1-inventory-comparison.md` — read-only D1 schema audit now compares table inventory with local migrations 0001–0005 using offline SQLite, fingerprints migration files, reports missing/extra tables and clearly disclaims column/constraint equivalence; exact-head CI pending.
 
 
-- `chat_history/2026-12-28-gold-scalper-d1-schema-audit-followup.md` — corrected the D1 audit guide's stale interpretation text; exact-head Collector Validation remains unverified because no run was returned and no workflow-dispatch action is available in this session.
+- `chat_history/2026-12-28-gold-scalper-d1-schema-audit-followup.md` — corrected stale D1 audit interpretation text; exact-commit Collector Validation run `52183565563` SUCCESS on `588a603c...`, preview artifact `52183565551` SUCCESS, guarded Worker deployment `52183565616` SKIPPED; Mini App prototype validation `52183565567` was still in progress at last check.
