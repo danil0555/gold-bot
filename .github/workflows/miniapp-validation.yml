@@ -246,6 +246,8 @@ jobs:
           assert "invalid_kline_parameters" in worker and "KLINES_UPSTREAM" in worker and "invalid_depth_parameters" in worker and "DEPTH_UPSTREAM" in worker
           assert "/api/v1/depth" in js and "setInterval(loadOrderBook,3000)" in js
           assert "Date.now()-observedAt>10_000" in js and "stale_depth" in js and "lastDepthErrorAt=Date.now()" in js
+          assert "stale_ticker" in js and "Date.now()-observedAt>30_000" in js
+          assert "quoteWasFresh=false;renderMarkets();renderTicker();" in js
           assert "function clearDepthForSelection()" in js and "depthHistory=[]" in js
           assert 'id="orderbook"' in html and "depth-warning" in html
           assert "Place order" not in worker and "apiKey" not in worker
