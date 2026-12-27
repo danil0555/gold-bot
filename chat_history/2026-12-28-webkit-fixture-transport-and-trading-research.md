@@ -18,6 +18,17 @@ The local mock API fixture transport was moved out of Playwright `page.route(...
 - Workflow: #52185026999 — https://github.com/danil0555/gold-bot/actions/runs/52185026999
 - Last checked state: IN_PROGRESS; Node setup complete, browser installation in progress, browser test steps not yet run. No PASS claimed.
 
+## Latest workflow checkpoint
+
+A subsequent poll of workflow #52185026999 showed:
+- GOLD SCALPER Chromium smoke: SUCCESS.
+- GOLD SCALPER mobile WebKit smoke: SUCCESS.
+- Mini App Chromium fixture smoke: SUCCESS.
+- Mini App mobile WebKit fixture smoke: IN_PROGRESS.
+- Syntax, live proxy smoke, static/security validation and isolated preview steps had not started yet at this checkpoint.
+
+Therefore the refactor has passed the previously problematic GOLD SCALPER mobile WebKit smoke and the Mini App Chromium smoke, but the key Mini App mobile WebKit step is still pending. No overall workflow PASS is claimed.
+
 ## Trading / market microstructure research
 
 Created `research/trading-market-microstructure-learning-plan.md` with a free source map and a structured study sequence:
