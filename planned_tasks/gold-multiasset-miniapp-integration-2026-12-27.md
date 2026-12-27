@@ -203,5 +203,6 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Verify push workflow #52185026999, especially Chromium and mobile WebKit Mini App runs; inspect logs if WebKit still fails.
 - [ ] If the test passes, keep the same checks and run a second exact PR-head validation; do not infer production Worker CORS from this fixture test.
 - [ ] Continue the documented free trading/microstructure curriculum. Source map and study sequence: `research/trading-market-microstructure-learning-plan.md`. Complete and summarize lessons rather than claiming the courses are already finished.
+- [ ] Conduct a read-only BingX public swap-trades/WebSocket schema and continuity audit before considering trade-derived Delta/CVD; preserve trade IDs as strings, verify aggressor-side semantics, reconnect gaps, duplicate handling and timestamps. Do not infer order flow from OHLCV.
 - [ ] After automated browser checks are green, prepare the real iPhone Telegram WebView manual gate with a verified preview URL and exact steps. Do not send the user to the old production URL for a new build that has not been published.
 - Release constraints unchanged: PR #348 stays Draft; no merge/publish/deploy, D1/secret mutation, Telegram opt-in, Paper Engine activation, FadeHost/main.py change or exchange action without explicit approval.
