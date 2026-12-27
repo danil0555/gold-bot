@@ -39,6 +39,14 @@ Engineering hypotheses recorded (not yet implemented as strategy changes):
 - Evaluate net expectancy after spread, fees, funding and slippage.
 - Keep Strategy A unchanged as a control and validate candidates out-of-sample.
 
+## BingX public market-data research finding
+
+A first technical review of the BingX swap-market API reference identified public REST recent-trade and depth endpoints plus WebSocket trade/depth/book-ticker streams. The REST swap trades schema documents `isBuyerMaker`; the WebSocket trade schema documents `m` (buyer is maker). With correct interpretation, this makes trade-derived aggressor delta/CVD technically plausible without inferring it from candle volume. The docs also flag important caveats: preserve large trade IDs as strings, GZIP/Ping-Pong handling, WebSocket depth timestamp semantics, REST-depth/incremental-depth synchronization limits, and unreliable REST trade `limit` behavior.
+- Developer portal: https://developers.bingx.com/
+- REST reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+- WebSocket reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
+- This is documentation-level capability discovery only. No collector implementation, live schema verification or trading-rule change has been made.
+
 ## Documentation updates
 
 - Added `research/trading-market-microstructure-learning-plan.md`.
