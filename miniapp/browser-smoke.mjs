@@ -26,7 +26,7 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -91,7 +91,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/depth"){
     if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=Date.now()<staleDepthUntil?Date.now()-20_000:Date.now();
-    payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[100.1+i*.1,2+i])};
+    const crossed=Date.now()<crossedDepthUntil;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
   await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
@@ -180,6 +180,17 @@ try{
   if(await page.locator("#depth-updated").textContent()!=="СНИМОК НЕ АКТУАЛЕН")throw new Error("Stale order-book timestamp label remained visible");
   if(await page.locator("#quality-depth").textContent()!=="СТАКАН: НЕТ ДАННЫХ")throw new Error("Stale order-book freshness state was not disclosed");
   staleDepthUntil=0;
+  crossedDepthUntil=Date.now()+5000;
+  await page.locator('.bottom-nav [data-tab="chart"]').click();
+  await page.locator('.bottom-nav [data-tab="flow"]').click();
+  await page.waitForFunction(()=>document.querySelector("#depth-status")?.textContent==="СТАКАН НЕДОСТУПЕН",null,{timeout:5000});
+  if(await page.locator("#depth-spread").textContent()!=="НЕТ ДАННЫХ"||await page.locator("#depth-mid").textContent()!=="НЕТ ДАННЫХ")throw new Error("Crossed order book produced a visible spread or midpoint");
+  if(await page.locator("#depth-bids .depth-row").count()!==0||await page.locator("#depth-asks .depth-row").count()!==0)throw new Error("Crossed order-book levels remained visible");
+  crossedDepthUntil=0;
+  await page.locator('.bottom-nav [data-tab="chart"]').click();
+  await page.locator('.bottom-nav [data-tab="flow"]').click();
+  await page.waitForFunction(()=>document.querySelector("#depth-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#depth-spread")?.textContent.includes("б.п."),null,{timeout:5000});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>window.Telegram?.WebApp?.initData, null, {timeout:3000});
   await page.waitForFunction(()=>document.querySelector("#signal-toast")&&!document.querySelector("#signal-toast").hidden,null,{timeout:5000});
