@@ -179,3 +179,16 @@ Reviewed `miniapp/worker/src/index.js`, `miniapp/worker/test.mjs`, `miniapp/work
 - PR #348 remains OPEN / DRAFT / unmerged; no new CI result is claimed for these documentation-only commits.
 - No Pages publication, Worker deployment, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account API or order action.
 - Next: obtain a legitimate push-triggered read-only live smoke; locate a verified isolated preview URL before requesting iPhone Telegram WebView verification; continue public WebSocket sample-audit design without implementing or integrating unvalidated Delta/CVD.
+
+
+## Follow-up — live-smoke coverage review (2026-12-28)
+
+Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke block and current Worker route implementation.
+
+- Existing push-only live smoke checks the 14-symbol ticker, BTC depth and 15m candles, SOL/SUI/ETH depth and M1, plus SOL M5/M15/H1. It does not exercise any GOLD-specific route.
+- Worker unit tests include deterministic coverage for fixed GOLD contract metadata, GOLD klines, GOLD depth timestamp, executable quote freshness and schedule gating. These tests do not establish live BingX availability for GOLD.
+- Therefore a future successful crypto-only live smoke must not be reported as proof of GOLD SCALPER endpoint health. The missing live checks are `/api/v1/gold/contract` and `/api/v1/gold/klines`; schedule can be checked for a valid status, while quote should be treated as conditional because the market may be closed or paused.
+- Frontend source confirms generic crypto depth snapshots are rejected if timestamp is invalid, more than 5 seconds in the future, or older than 10 seconds. On failure it clears displayed levels, spread, totals, bias and snapshot history. This is a client-side acceptance rule; the generic Worker depth route validates presence of an exchange timestamp but does not itself enforce the 10-second freshness budget.
+- No code or workflow changes were made in this review; this is a documented coverage gap, not a confirmed runtime defect.
+- Next: extend push-only live smoke for GOLD contract + klines, with session-aware handling for quote; obtain a real push-triggered run. Current GitHub integration has no workflow-dispatch action, and no new Actions result is claimed.
+- PR #348 remains Draft/open/unmerged. No Pages publication, Worker deployment, D1/secrets mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API or exchange order.
