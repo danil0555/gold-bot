@@ -951,3 +951,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR browser #52137971248 and push browser #52137967746 were IN_PROGRESS at checkpoint (Chromium/WebKit installation); API #52137971179 and static preview #52137971232 were also in progress. No result claimed yet.
 - PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/FadeHost/Telegram/trading action.
 - Details: [Mini App hidden-refresh guard](2026-12-27-miniapp-hidden-refresh-guard.md).
+
+
+## 2026-12-27 — Mini App mobile viewport and accessible navigation audit
+- Verified previous hidden-refresh change: PR browser #52138036552 SUCCESS (Chromium + mobile WebKit fixtures), API #52138036519 SUCCESS, static preview #52138036568 SUCCESS.
+- Added responsive browser coverage at 320/360/375/390/430px for horizontal overflow, five-item bottom navigation, and market selector. Test commit `9f33f8007b03867a78748849a0df4c94827c2c01`.
+- Added accessible selected-state semantics: `aria-current=page` for primary tab and `aria-pressed` for selected market; regression assertions included. App `96dca26c2fe3e1db10b2a9c9b8ac700c981085c4`, HTML `4f46e0b9241432bb0d465551403e956e3fa211f5`, combined code/test head `ea1fc07c17781f59af74931d44de211bd038be3f`.
+- Exact-head PR browser #52139668983 was IN_PROGRESS at checkpoint (installing Chromium/WebKit); API #52139669034 IN_PROGRESS; static preview #52139669030 PENDING. New tests are not yet claimed PASS.
+- PR #348 remains OPEN/DRAFT/unmerged; no production publication, Worker/D1/FadeHost/main bot changes, Telegram activation or trading actions.
+- Details: [Mini App mobile viewport and accessible navigation audit](2026-12-27-miniapp-mobile-accessibility-audit.md).
+- Next: verify exact-head CI, then Telegram WebView safe-area/resume/deep-link/focus/fullscreen behavior and remaining error/empty states.
