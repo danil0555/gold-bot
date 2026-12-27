@@ -127,6 +127,8 @@ try{
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
   if(await page.locator("#context-status").textContent()!=="ЧАСТИЧНЫЕ ДАННЫЕ")throw new Error("Context should disclose the intentional M1 gap instead of presenting a complete snapshot");
   if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
+  const contextTiming=await page.locator("#market-context").evaluate(el=>({decisionAt:Number(el.dataset.decisionAt),bars:[...el.querySelectorAll(".context-horizon")].map(card=>({status:card.dataset.status,lastClosedAt:Number(card.dataset.lastClosedAt)}))}));
+  if(!Number.isFinite(contextTiming.decisionAt)||contextTiming.bars.some(bar=>bar.status==="AVAILABLE"&&(!Number.isFinite(bar.lastClosedAt)||bar.lastClosedAt>contextTiming.decisionAt)))throw new Error("Market context included a candle that was not closed at its decision timestamp: "+JSON.stringify(contextTiming));
   const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
   if(!contextDisclaimer.includes("не прогнозирует цену")||!contextDisclaimer.includes("не разрешает вход"))throw new Error("Market context disclaimer is missing");
 
