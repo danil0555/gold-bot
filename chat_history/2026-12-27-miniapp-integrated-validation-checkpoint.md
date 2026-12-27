@@ -48,3 +48,15 @@
 - Static preview build #52131219359 — SUCCESS; production publish SKIPPED.
 - Full browser validation #52130764640 — SUCCESS on PR HEAD `c5f4746e`.
 - A documentation-only checkpoint rerun #52131219367 was still in progress at the time of this addendum; no application code changed after the already-successful browser run.
+
+
+## Telegram-context negative test — final code checkpoint
+
+- Added a second isolated browser page with no Telegram WebApp object and no `initData`.
+- Opened the Signals tab directly and asserted that the UI explains it must be opened through the Telegram bot.
+- Asserted that no `/api/v1/me/signals/*` request is made at all without Telegram initData.
+- Full push validation #52131502534 — SUCCESS on code HEAD `c8db5667`: GOLD multi-market Chromium + mobile WebKit; unified Mini App Chromium + mobile WebKit; syntax; live public market-proxy smoke; static/API/security assertions all passed.
+- Exact PR validation #52131508937 — SUCCESS on `c8db5667`: Chromium + mobile WebKit, including the new no-Telegram-initData negative test; syntax and static/security assertions passed. The live-proxy step is correctly skipped for pull_request events.
+- Read-only Worker validation #52131508864 — SUCCESS.
+- Static preview build #52131508910 — SUCCESS; production publish SKIPPED.
+- PR #348 remains OPEN / DRAFT and unmerged.
