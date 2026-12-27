@@ -55,7 +55,17 @@ function excursion(event, future) {
   const entry = event.priceClose;
   if (!(entry > 0) || future.length !== HORIZON) return null;
   let favorable=0, adverse=0;
+  let firstTouch="NO_BARRIER_WITHIN_5M";
   for (const candle of future) {
+    const favorableHit=event.side==="LONG"
+      ? candle.high>=entry*1.001 : candle.low<=entry*0.999;
+    const adverseHit=event.side==="LONG"
+      ? candle.low<=entry*0.9995 : candle.high>=entry*1.0005;
+    if (firstTouch==="NO_BARRIER_WITHIN_5M") {
+      if (favorableHit&&adverseHit) firstTouch="AMBIGUOUS_SAME_CANDLE";
+      else if (favorableHit) firstTouch="FAVORABLE_FIRST";
+      else if (adverseHit) firstTouch="ADVERSE_FIRST";
+    }
     if (event.side === "LONG") {
       favorable=Math.max(favorable,(candle.high-entry)/entry*10_000);
       adverse=Math.max(adverse,(entry-candle.low)/entry*10_000);
@@ -64,7 +74,7 @@ function excursion(event, future) {
       adverse=Math.max(adverse,(candle.high-entry)/entry*10_000);
     }
   }
-  return {mfeBps:favorable,maeBps:adverse,mfe10:favorable>=10,mae5:adverse>=5};
+  return {mfeBps:favorable,maeBps:adverse,mfe10:favorable>=10,mae5:adverse>=5,firstTouch};
 }
 
 export function replayAssetCandles({asset,candles}) {
@@ -122,11 +132,18 @@ export function summarizeReplay(result) {
     for (const key of strata) {
       const id=key.join("|");
       let g=groups.get(id);
-      if (!g) groups.set(id,g={phase,family:event.family,side:event.side,stratum:key[3],n:0,mfe10:0,mae5:0});
+      if (!g) groups.set(id,g={phase,family:event.family,side:event.side,stratum:key[3],n:0,mfe10:0,mae5:0,
+        favorableFirst:0,adverseFirst:0,ambiguousSameCandle:0,noBarrier:0});
       g.n++;g.mfe10+=Number(event.label.mfe10);g.mae5+=Number(event.label.mae5);
+      if(event.label.firstTouch==="FAVORABLE_FIRST")g.favorableFirst++;
+      else if(event.label.firstTouch==="ADVERSE_FIRST")g.adverseFirst++;
+      else if(event.label.firstTouch==="AMBIGUOUS_SAME_CANDLE")g.ambiguousSameCandle++;
+      else g.noBarrier++;
     }
   }
-  const rows=[...groups.values()].map(g=>({...g,mfe10Rate:g.mfe10/g.n,mae5Rate:g.mae5/g.n}));
+  const rows=[...groups.values()].map(g=>({...g,mfe10Rate:g.mfe10/g.n,mae5Rate:g.mae5/g.n,
+    favorableFirstRate:g.favorableFirst/g.n,adverseFirstRate:g.adverseFirst/g.n,
+    ambiguousSameCandleRate:g.ambiguousSameCandle/g.n,noBarrierRate:g.noBarrier/g.n}));
   return {asset:result.asset,sourceBars:result.sourceBars,segmentCount:result.segmentCount,
     detectorEventCount:result.detectorEventCount,contextMissing:result.contextMissing,
     outcomeMissing:result.outcomeMissing,horizonMinutes:HORIZON,
