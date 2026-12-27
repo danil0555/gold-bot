@@ -16,6 +16,7 @@ function validate(candles,decisionAt){
   if(!Array.isArray(candles)||candles.length<1)throw new TypeError("multi_horizon_requires_m1_candles");
   if(!Number.isSafeInteger(decisionAt)||decisionAt<=0||decisionAt%MINUTE!==0)
     throw new TypeError("multi_horizon_decision_at_must_be_minute_boundary");
+  let previousOpenTime=null;
   const rows=candles.map((r,i)=>{
     const c={open_time:Number(r?.open_time),open:Number(r?.open),high:Number(r?.high),
       low:Number(r?.low),close:Number(r?.close),volume:Number(r?.volume)};
@@ -23,8 +24,9 @@ function validate(candles,decisionAt){
       c.open_time<=0||c.open_time%MINUTE!==0||c.open<=0||c.close<=0||
       c.high<Math.max(c.open,c.close,c.low)||c.low>Math.min(c.open,c.close,c.high)||c.volume<0)
       throw new TypeError("multi_horizon_invalid_m1_"+i);
-    if(i&&c.open_time-rows[i-1].open_time!==MINUTE)
+    if(previousOpenTime!==null&&c.open_time-previousOpenTime!==MINUTE)
       throw new TypeError("multi_horizon_gapped_or_unsorted_m1");
+    previousOpenTime=c.open_time;
     return c;
   });
   if(rows.at(-1).open_time+MINUTE!==decisionAt)
