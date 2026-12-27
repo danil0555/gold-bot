@@ -320,6 +320,13 @@ try{
     await page.locator('.gold-tab[data-tab="stats"]').click();
     if(!(await page.locator(".forecast-summary").isVisible()))throw new Error("GOLD local directional statistics are not visible on Statistics tab");
     if(!(await page.locator("#server-forecast-count").isVisible()))throw new Error("GOLD server outcome summary is not visible on Statistics tab");
+    await page.locator('.gold-tab[data-tab="stats"]').focus();
+    await page.keyboard.press("ArrowLeft");
+    if(await page.locator('.gold-tab[data-tab="forecasts"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab ArrowLeft did not select Forecasts");
+    await page.keyboard.press("End");
+    if(await page.locator('.gold-tab[data-tab="stats"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab End key did not select Statistics");
+    await page.keyboard.press("Home");
+    if(await page.locator('.gold-tab[data-tab="market"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab Home key did not select Market");
     await page.locator('.gold-tab[data-tab="forecasts"]').click();
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
