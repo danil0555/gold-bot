@@ -890,3 +890,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Code audit confirms stale ticker/candle/depth handling, closed-candle chart structure, explicit GOLD-vs-crypto forecast separation, fail-closed GOLD entry check without PAPER_API, and truthful local SIM learning labels.
 - Detailed report: [2026-12-27 Mini App validation and integrated-screen audit checkpoint](2026-12-27-miniapp-validation-audit-checkpoint.md).
 - Next: continue targeted audit of root navigation, Signals, More/settings/control, Telegram initData boundaries and market refresh lifecycle; diagnose Cloudflare preview failure separately; keep PR #348 Draft/unmerged and do not publish Pages until explicit approval.
+
+
+## 2026-12-27 — GOLD tab keyboard accessibility
+- Integrated audit found missing keyboard support in GOLD SCALPER's ARIA tabs. Added wrapping ArrowLeft/ArrowRight and Home/End navigation; focus, selected state, roving tabindex and visible panel stay synchronized.
+- Browser smoke now asserts the keyboard behavior. Code commit `2ea8fc702c18c08cdc8690e8e7348f7be4635aa8`; test commit `3e01b4b184ae489a30ff33db12266ec8a083285f`.
+- Push browser validation #52134414966 is IN_PROGRESS; no test result claimed yet.
+- PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker/D1 mutation or trading activation.
+- [Detailed checkpoint](2026-12-27-gold-tabs-keyboard-accessibility.md).
