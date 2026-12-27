@@ -132,3 +132,10 @@ The replay used the immutable `gold-extended-m1-history` archive (487,734 M1 LAS
 - This sparse candidate rate is a measurement finding, not a reason to force alerts or loosen thresholds. The high-recall opportunity detector remains independent and must not be filtered by these candidates.
 
 Full details: `chat_history/2026-12-27-gold-strategy-candidate-archive-replay.md`.
+
+
+## Regime conflict diagnostics (2026-12-27)
+
+- When the H1/M15 classifier returns `TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME`, it now includes H1 and M15 state labels (`UP`, `DOWN`, `RANGE`, `NEUTRAL`) plus diagnostic ADX, EMA-spread/ATR and EMA-slope/ATR values.
+- These fields explain why a state was marked uncertain; they do not alter eligibility, candidate generation, event detection or alert delivery.
+- The offline archive replay groups conflicts by H1 × M15 state and by three chronological blocks. This is diagnostic only; no thresholds are tuned from the counts.
