@@ -4,7 +4,7 @@ The Worker `gold-bot-miniapp-market-proxy` is deployed at:
 
 `https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev`
 
-Deployed version: `e05dd88c-3a9f-424f-87f1-c1331b583e8f` (GitHub Actions run #50553546521, attempt 2).
+Last recorded deployment in the repository history: version `e05dd88c-3a9f-424f-87f1-c1331b583e8f` (GitHub Actions run #50553546521, attempt 2). This is a historical deployment record, not proof that this is the currently active Cloudflare version; the live version has not been re-queried in this review.
 
 ## Security / behavior
 - Public BingX market data only. No BingX credentials, Telegram bot token, account endpoints, or order endpoints.
