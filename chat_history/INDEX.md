@@ -1096,3 +1096,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - On SHA `a44d39a...`, run #52190546194 passed all checks, including Mini App mobile WebKit; independent run #52190549559 failed only Mini App mobile WebKit. Failure shows browser requestfinished and HTTP 200/matching ACAO, no requestfailed/preflight.
 - Found diagnostic filtering issue: fixture server lifecycle events lacked request URL and were dropped from filtered output. Fixed by adding URL to fulfill/finish/close/error records in commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336`.
 - Await next run for correlated response lifecycle. Failure remains intermittent/unresolved; no speculative app/CORS changes. PR remains Draft; no publish/deploy.
+
+
+### 2026-12-28 — correlated WebKit transport evidence and Fetch probe
+- Diagnostic run #52190796802 passed all checks including Mini App mobile WebKit; independent run #52190824530 failed only that scenario on the same product code. Node response lifecycle on the failing run completed (`finish`, `close`, `writableFinished=true`, `close.complete=true`), so premature server closure is not supported. The old `bytesWritten` field was actually queued `writableLength`, with 0 expected after finish.
+- Added test-only Fetch resolve/reject metadata and a simple same-origin ticker probe in commit `b4fb36057deade1dd4fa0ed4ee238309630f7dc6`; next step is to compare the probe with failing app fetches. Root cause remains unresolved; no app behavior/test weakening.
+- PR #348 remains Draft/open/unmerged; no Pages publication, Worker deployment, D1/secrets changes or trading actions. Details in [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
