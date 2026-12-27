@@ -223,6 +223,8 @@ try{
   await page.locator("#signals-active").click();
   await page.locator("#signals-history").click();
   await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.startsWith("История сигналов"),null,{timeout:10000});
+  const initialHistoryText=await page.locator("#signals-list").textContent();
+  if(initialHistoryText.includes("АКТИВЕН")||initialHistoryText.includes("ОЖИДАЕТ УРОВНЯ"))throw new Error("A stale active-signals response overwrote the selected history view");
   const moreButton=page.locator("#signals-load-more");
   await moreButton.waitFor({state:"visible",timeout:5000});
   await moreButton.click();
