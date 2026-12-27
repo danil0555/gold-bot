@@ -149,6 +149,7 @@ try{
   await page.locator('.asset-switcher [data-market="SOL"]').click();
   await page.waitForTimeout(100);
   if(await page.locator("#depth-history").textContent()!=="Снимки предыдущего рынка очищены. Ожидаем новый стакан.")throw new Error("Order-book history from the previous market was not cleared before the new snapshot arrived");
+  if(await page.locator("#depth-updated").textContent()!=="ОЖИДАНИЕ НОВОГО СНИМКА")throw new Error("Previous market's order-book timestamp remained visible after market switch");
   await page.waitForFunction(()=>document.querySelector("#overview-feed-state")?.textContent.includes("УСТАРЕЛИ"),null,{timeout:5000});
   if(await page.locator("#overview-selected-symbol").textContent()!=="SOL / USDT")throw new Error("Overview selected market did not follow global SOL selection");
   if(await page.locator("#overview-selected-price").textContent()!=="—"||await page.locator("#overview-market-state").textContent()!=="ДАННЫЕ УСТАРЕЛИ"||await page.locator("#quality-quote").textContent()!=="КОТИРОВКИ: УСТАРЕЛИ")throw new Error("A stale ticker snapshot remained visible as fresh data");
@@ -172,6 +173,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#depth-status")?.textContent==="СТАКАН НЕДОСТУПЕН",null,{timeout:5000});
   if(await page.locator("#depth-bids .depth-row").count()!==0||await page.locator("#depth-asks .depth-row").count()!==0)throw new Error("Stale order-book rows remained visible");
   if(await page.locator("#depth-spread").textContent()!=="НЕТ ДАННЫХ"||await page.locator("#depth-mid").textContent()!=="НЕТ ДАННЫХ")throw new Error("Stale spread/mid-price values remained visible");
+  if(await page.locator("#depth-updated").textContent()!=="СНИМОК НЕ АКТУАЛЕН")throw new Error("Stale order-book timestamp label remained visible");
   if(await page.locator("#quality-depth").textContent()!=="СТАКАН: НЕТ ДАННЫХ")throw new Error("Stale order-book freshness state was not disclosed");
   staleDepthUntil=0;
   await page.locator('.bottom-nav [data-tab="chart"]').click();
