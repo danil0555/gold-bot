@@ -7,7 +7,7 @@ The user approved the mobile preview design and requested continued work on the 
 - Repository: `danil0555/gold-bot`
 - Branch: `feature/unified-miniapp-shell-20261227`
 - Draft PR: https://github.com/danil0555/gold-bot/pull/348
-- Latest code HEAD at report time: `8cd35e3c973a2dffdc6378d8d9654e69f180a23d`
+- Latest code HEAD at report time: `c0971c2a122079bf7276125fdbb86613b450f5a8`
 - Base: `research/telegram-mini-app` at `c71532e65d90e8576f1a0d2daffea97daf744043`
 
 ## Implemented
@@ -23,7 +23,8 @@ The user approved the mobile preview design and requested continued work on the 
 - Updated `miniapp/browser-smoke.mjs` to navigate secondary Learning section through Ещё rather than obsolete direct bottom-nav entry.
 - Added assertions for the GOLD shared five-item nav, GOLD market switcher, root market deep link and Signals deep link.
 - Prior exact-head validation at `c1443db` failed only because the old browser test expected Learning as a primary bottom-nav item. GOLD multi-market Chromium/WebKit smoke had passed; API validation and static build passed. Test was updated to reflect approved five-tab UX.
-- Latest exact-head browser validation run #52105442234 was still in progress at report time; check latest status before any merge/publication.
+- Browser smoke on code HEAD `8cd35e3` passed in Chromium and mobile WebKit, including the updated shared navigation assertions and deep links.
+- Static/security validation then exposed an outdated assertion in `.github/workflows/miniapp-validation.yml`: it expected the old startup sequence without `syncAssetSwitcher()`. Updated the assertion to match the new intentional startup sequence. Latest validation for code HEAD `c0971c2` is running as #52105723455; do not treat it as green until complete.
 - Static artifact build run #52105448027 was queued at report time. Static build does not itself publish; publish job is approval-gated and skipped for PR builds.
 
 ## Safety / untouched systems
