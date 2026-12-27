@@ -981,3 +981,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Research note: [Trading, market microstructure and scalping — research track](../research/trading-market-microstructure-learning-plan.md). The note explicitly states that identifying course resources is not the same as completing them; no claim of completed courses or proven strategy edge is made.
 - PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deployment, D1 mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change or exchange action.
 - Detailed session report: [WebKit fixture transport refactor and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App GOLD klines WebKit diagnostic
+- #52185026999 completed FAILURE: GOLD SCALPER Chromium/WebKit and Mini App Chromium passed; Mini App mobile WebKit failed on /__api/api/v1/gold/klines. Other fixture routes (ticker/signals) showed HTTP 200 with expected ACAO/Vary; later workflow steps were skipped.
+- Added full local API response diagnostics (all /__api/* routes) to miniapp/browser-smoke.mjs; commit dfca1c25e7d37db1b5da230ccb8f214db7acc30a.
+- Exact PR-head validation #52185469556 was in progress (browser dependency installation); API #52185469551 and static preview #52185469686 queued. No pass claimed.
+- PR #348 remains OPEN/DRAFT/unmerged; no production publication. Details: 2026-12-28-webkit-fixture-transport-and-trading-research.md.
