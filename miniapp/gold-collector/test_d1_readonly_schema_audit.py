@@ -1,10 +1,11 @@
 import json
 import unittest
 import tomllib
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from d1_readonly_schema_audit import DATABASE_ID, SQL, run_audit
+from d1_readonly_schema_audit import DATABASE_ID, SQL, run_audit, compare_expected_tables
 
 
 class FakeResponse:
@@ -81,6 +82,37 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
         urlopen.return_value = FakeResponse(result)
         with self.assertRaisesRegex(RuntimeError, "duplicate table"):
             run_audit("a" * 32, DATABASE_ID, "token")
+
+
+    def test_table_inventory_comparison_detects_missing_and_unexpected_tables(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_init.sql").write_text(
+                "CREATE TABLE expected_a (id INTEGER PRIMARY KEY);"
+                "CREATE TABLE expected_b (id INTEGER PRIMARY KEY);",
+                encoding="utf-8"
+            )
+            result = compare_expected_tables([
+                {"name": "expected_a"},
+                {"name": "legacy_extra"},
+            ], root)
+        self.assertEqual(result["missing_tables"], ["expected_b"])
+        self.assertEqual(result["unexpected_tables"], ["legacy_extra"])
+        self.assertFalse(result["table_inventory_matches"])
+        self.assertEqual(result["comparison_level"], "table_inventory_only")
+        self.assertEqual(len(result["local_migrations"]), 1)
+        self.assertEqual(len(result["local_migrations"][0]["sha256"]), 64)
+
+    def test_table_inventory_match_does_not_claim_column_equivalence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_init.sql").write_text(
+                "CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT);",
+                encoding="utf-8"
+            )
+            result = compare_expected_tables([{"name": "expected_a"}], root)
+        self.assertTrue(result["table_inventory_matches"])
+        self.assertIn("Column definitions", result["limitation"])
 
     def test_database_id_matches_isolated_worker_binding(self):
         config = tomllib.loads(Path("wrangler.toml").read_text(encoding="utf-8"))
