@@ -1038,3 +1038,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR live generic proxy smoke was skipped because it is push-only. Broad crypto live ticker/klines/depth health remains unverified. No hosted isolated preview URL is available yet.
 - PR #348 remains Draft/open/unmerged; no production publish, Worker deployment, D1/secrets mutation, trading changes or real orders. Detailed report: WebKit fixture transport and trading research.
 - Read-only Render inventory returned no services or preview services in the selected workspace; no Render deployment or service creation was attempted.
+
+## 2026-12-28 — Exact PR-head validation and remaining live checks
+- PR #348 HEAD `6231c9d7230a7ee2edff5c3e1e7f25ef9d8ab31d`: OPEN/DRAFT/unmerged; mergeable=true; 282 ahead / 0 behind base.
+- Exact-head workflow #52188815828 SUCCESS: GOLD SCALPER + Mini App Chromium/mobile WebKit, syntax/tests, static/API/security checks, isolated Render preview build/API shutdown.
+- Live deployed proxy smoke skipped by PR event; direct container endpoint probing was blocked by DNS resolution failure. Neither result proves Worker health or outage.
+- Existing push-only live smoke covers crypto but not GOLD routes. GOLD live contract/klines/depth/schedule remain open; quote is schedule-dependent.
+- No deployment, publication, service creation, DB/secrets change, Telegram activation, Paper Engine activation or exchange action. Details and next gates: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
