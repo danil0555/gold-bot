@@ -59,7 +59,7 @@ const future=[...range,{...range.at(-1),open_time:slot}];
 assert.deepEqual(evaluate(future,"RANGE"),rangeResult);
 
 // Gaps and duplicate timestamps fail closed rather than being interpolated.
-const gap=range.filter((_,i)=>i!==30);
+const gap=[{...range[0],open_time:range[0].open_time-M5},...range.filter((_,i)=>i!==30)];
 assert.equal(evaluate(gap,"RANGE").reason,"M5_GAPPED_OR_DUPLICATE_HISTORY");
 const duplicate=range.map((x,i)=>i===54?{...x,open_time:range[53].open_time}:x);
 assert.equal(evaluate(duplicate,"RANGE").reason,"M5_GAPPED_OR_DUPLICATE_HISTORY");
