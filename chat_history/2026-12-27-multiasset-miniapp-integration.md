@@ -29,17 +29,14 @@ The Gold page's `gold-api` points to the existing `gold-bot-miniapp-market-proxy
 
 - PR #347: https://github.com/danil0555/gold-bot/pull/347
 - Branch: `feature/gold-multiasset-miniapp-ui-20261227`
-- Latest code head at this update: `2648dc9208a2e5ab63319c60082c819f4b74b42f`.
-- Mini App prototype validation runs #52084567686 and #52084570835: SUCCESS. Chromium and mobile WebKit passed the dedicated multi-market browser smoke and the root Mini App browser smoke.
-- Mini App read-only API/security validation run #52084570938: SUCCESS.
-- Static Pages artifact build run #52084570836: SUCCESS. Artifact assembly passed; publication was SKIPPED. This is not a Pages deployment.
-- GOLD shadow collector validation run #52084570840: SUCCESS.
-- The previous static validation failure was a stale assertion expecting the older static asset copy list. It was corrected to explicitly verify `forecast-stream.js`, `movement-detector.mjs`, and the other runtime modules. The latest GitHub Actions validations are green.
-- Separate Cloudflare GitHub App check `Workers Builds: gold-scalper-shadow-collector` failed (check run #161049043318; build ID `15c94432-4c4d-4f6b-b442-b472b574fe5b`). Its check output exposes no failure reason, only a Cloudflare dashboard link: https://dash.cloudflare.com/e117f99f700ebcf96c1d1833ac57fe72/workers/services/view/gold-scalper-shadow-collector/production/builds/15c94432-4c4d-4f6b-b442-b472b574fe5b. This PR does not modify Worker source. User-confirmed Production branch is `feature/gold-scalper-module`, while this PR head is `feature/gold-multiasset-miniapp-ui-20261227`; the failed external build is not evidence of a successful production deployment. Root cause remains unverified.
+- Latest code head at this update: `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`.
+- Previous exact-head validation runs #52084777042 (prototype), #52084776961 (API/security), #52084776979 (static artifact build), and #52084777017 (GOLD shadow collector) all completed successfully on `0ee8e7943dd12fea014034b1e13171ebe274301d`. Chromium and mobile WebKit passed both the dedicated GOLD multi-market smoke and the existing root Mini App browser suite. The static artifact build passed; its `publish` job was SKIPPED.
+- Added synthetic regression coverage for all four detector families: pre-breakout compression, impulse expansion, range breakout, and failed-breakout reversal in both directions, plus zero-volume diagnostic handling and fail-closed behavior on M1 gaps. This update is commit `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`; exact-head CI for this final test-only update is running.
+- The separate Cloudflare GitHub App check `Workers Builds: gold-scalper-shadow-collector` still fails (check run #161049043318; build ID `77dc9ba2-8456-43a4-bc5b-7941a07473ce`) and Cloudflare's PR comment explicitly reports `Not deployed`. The user-confirmed Worker Production branch is `feature/gold-scalper-module`; this PR branch is `feature/gold-multiasset-miniapp-ui-20261227`. `miniapp/gold-collector/wrangler.toml` has a D1 binding to the production database and an empty `[previews]` block. Preview D1 configuration is a plausible issue, but the actual Cloudflare build log is inaccessible here, so root cause is NOT confirmed. Do not bind preview builds to production D1 or change Worker/Cloudflare configuration without a separately approved isolated preview database.
 - PR #347 remains Draft and unmerged. No Pages publication, Worker deployment, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
 
 ## Remaining work
 
-1. Finish exact-head CI and diagnose any browser-suite failure.
-2. Add/verify an end-to-end browser test for the GOLD subpage market selector and its mocked public endpoints.
-3. Only after tests pass, request a separate explicit decision for merging/publishing. PR #347 is Draft and unmerged; the live Mini App has not changed.
+1. Finish exact-head CI for commit `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`, which adds detector edge-case tests.
+2. Resolve or explicitly waive the separate Cloudflare preview-build failure without ever sharing production D1 with a preview.
+3. Obtain explicit approval before merging PR #347 into `research/telegram-mini-app` and separately before any Pages publication. PR #347 remains Draft and unmerged; the live Mini App has not changed.
