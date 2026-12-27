@@ -1,3 +1,12 @@
+## 2026-12-27 — GOLD fixed-horizon replay integrity
+- Found and fixed a comparison flaw: the candidate replay previously accepted complete labels with different horizons. Mixed 5m/15m outcomes would make family comparisons invalid despite being reported as fixed-horizon.
+- Net labels now persist `horizonMs`, `targetExitAt`, and entry/exit capture timestamps. Replay defaults to a single 15m horizon and fails closed on mixed horizons or inconsistent target-exit timing.
+- Exact validated code head: `0fdb1c01c9922b2d68068bafc22f5dc28ea60d15`. GOLD collector validation #52114181924 SUCCESS (candidate, replay, and net-label tests passed); Mini App validation #52114181921 SUCCESS; read-only API validation #52114182025 SUCCESS; static PR preview #52114181945 SUCCESS.
+- Metrics remain overlapping fixed-horizon top-of-book markouts, not confirmed fills, portfolio PnL, drawdown or profit factor. No historical profitability result claimed.
+- Detailed report: [2026-12-27 — GOLD fixed-horizon replay integrity](2026-12-27-gold-fixed-horizon-replay-integrity.md).
+- PR #349 remains OPEN/DRAFT. No production publication, Worker/D1 mutation, Telegram activation, Paper Engine activation, exchange account connection or order operation.
+- Next: assess existing provenance-complete GOLD quote/funding coverage for the same 15m horizon; only then run chronological non-overlapping walk-forward comparisons. Missing evidence remains unresolved.
+
 ## 2026-12-27 — GOLD candidate volume context
 - Added M1/M5 relative-volume diagnostics to strategy candidate outputs. Ratios compare the current closed candle with the previous 20 positive-volume closed bars; zero current volume is shown as 0 and unavailable baselines as null.
 - Volume is diagnostic only and never suppresses a valid price-structure candidate. Test explicitly verifies a zero-volume TREND_PULLBACK remains discoverable.
