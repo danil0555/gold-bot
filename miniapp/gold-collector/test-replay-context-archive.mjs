@@ -27,6 +27,13 @@ assert.ok(impulseEvents.some(e=>e.family==="RANGE_BREAKOUT"&&e.side==="LONG"));
 for(const event of impulseEvents){
   assert.equal(event.context.decisionAt,event.detectedAt);
   assert.equal(event.context.sourceCandleOpenTime,event.detectedAt-M);
-  assert.equal(event.label.mfe10,true);
+  assert.equal(event.label.mfe10,true);\n  assert.equal(event.label.firstTouch,"FAVORABLE_FIRST");
 }
-console.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
+
+const ambiguous=impulse.map(c=>({...c}));
+ambiguous[61]={...ambiguous[61],low:100.6};
+const ambiguousReplay=replayAssetCandles({asset:"TEST-USDT",candles:ambiguous});
+const ambiguousEvents=ambiguousReplay.events.filter(e=>e.detectedAt===base+61*M);
+assert.ok(ambiguousEvents.length>0);
+for(const event of ambiguousEvents) assert.equal(event.label.firstTouch,"AMBIGUOUS_SAME_CANDLE");
+\nconsole.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
