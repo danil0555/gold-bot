@@ -48,6 +48,9 @@ if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/go
 });
 await page.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
 await page.addInitScript(()=>{
+  // Exercise the app-managed fullscreen class without entering the browser top layer in CI.
+  Object.defineProperty(HTMLElement.prototype,"requestFullscreen",{configurable:true,value:undefined});
+  Object.defineProperty(document,"exitFullscreen",{configurable:true,value:async()=>{}});
   window.Telegram={WebApp:{initData:"query_id=test&user=%7B%22id%22%3A123456%7D&auth_date=1797933600&hash=test-signature",ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){}}};
   const original=window.setInterval.bind(window);
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
