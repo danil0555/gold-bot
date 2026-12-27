@@ -348,3 +348,16 @@ The evaluator requires the exact point-in-time `gold-market-regime-v1` output fo
 Initial defaults are frozen in `STRATEGY_CANDIDATES_V1_SPEC.md`; they are implementation hypotheses, not tuned parameters or evidence of profitability. Unit tests cover all three families in both directions, regime routing, missing history, future-candle invariance, and the absence of execution fields. Collector validation workflow #52112112743 passed on code head `f8235a048858f0c0830ccee37cbe84f4662519ee`.
 
 This does not resolve the data-readiness gap: no promotion, model training, alert integration, production Worker/D1 mutation, Telegram activation, Paper Engine activation or exchange operation is permitted by this research step. The next stage is an immutable event-driven replay and cost-aware chronological evaluation against the frozen incumbent.
+
+
+### Candidate replay comparison implementation (2026-12-27)
+
+Added offline-only `strategy-replay.mjs` and `test-strategy-replay.mjs`.
+- Evaluates candidates at unique chronological five-minute decision boundaries.
+- Requires a complete `buildGoldNetReturnLabel()` output with provenance and cost coverage; LONG uses netLongBps, SHORT uses netShortBps.
+- Compares each candidate markout to the frozen incumbent `gold-shadow-ema-atr-v1` side on the same decision timestamp and same outcome window.
+- Missing fee/funding/provenance evidence remains unresolved with its reason.
+- Reports family/direction mean and median net markout, positive-markout share and matched difference versus incumbent.
+- Explicitly reports overlapping fixed-horizon top-of-book markouts, not trade PnL. It does not claim position sequencing, TP/SL, drawdown or portfolio profit factor.
+
+Collector validation #52112545280 passed on implementation head `ee6c0249609ab231aef78d70095cc9ba33ee7b1a`. This validates deterministic behavior only. The existing dataset still does not provide sufficient provenance-complete quotes and historical funding coverage to generate a meaningful profitability report.
