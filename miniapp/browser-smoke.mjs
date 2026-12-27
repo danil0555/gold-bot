@@ -234,6 +234,9 @@ try{
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
+  await page.goto(base+"/index.html?market=SOL-USDT",{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#symbol-select")?.value==="SOL-USDT"&&document.querySelector("#chart-title")?.textContent.includes("SOL"),null,{timeout:10000});
+  if(!await page.locator('[data-market="SOL"]').evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not retain the selected SOL market after route navigation");
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
