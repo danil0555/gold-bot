@@ -31,3 +31,7 @@ The audit is intentionally manual-only. It has no push, pull-request, or schedul
 ## Interpretation
 
 The report lists table names and CREATE TABLE SQL returned by D1. Compare it with local migrations 0001–0005 to establish the actual remote schema. A schema inventory does not contain market history and is not evidence that a collector is deployed or collecting. The next separate step remains an explicitly approved immutable data export; this audit does not perform it.
+
+
+## Structural comparison (offline)
+The audit now requests only schema-object metadata from `sqlite_master` (tables, indexes, views and triggers with non-null SQL). It compares object names, owning table and DDL against the schema created by applying local migrations to an ephemeral SQLite database. DDL normalization collapses whitespace only; remote DDL is never executed. SQLite-version or semantically equivalent formatting differences can be reported conservatively as mismatches. The audit remains manual-only and verifies `rows_written = 0`.
