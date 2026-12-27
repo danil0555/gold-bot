@@ -134,8 +134,9 @@ function trendPullback(m1,m5,regime,decisionAt,rules) {
   if(![fast,slow,volatility].every(Number.isFinite)||volatility<=0)return null;
   const last=m5.at(-1),metrics=shape(last),trigger=m1Trigger(m1,side,rules);
   if(!trigger||metrics.bodyFraction<rules.minPullbackBodyFraction)return null;
-  const aligned=side==="LONG"?fast>slow&&last.close>=fast&&last.low<=fast+volatility*rules.pullbackTouchAtr:
-    fast<slow&&last.close<=fast&&last.high>=fast-volatility*rules.pullbackTouchAtr;
+  const tolerance=volatility*rules.pullbackTouchAtr;
+  const aligned=side==="LONG"?fast>slow&&last.close>=fast&&last.low<=fast+tolerance&&last.low>=fast-tolerance:
+    fast<slow&&last.close<=fast&&last.high>=fast-tolerance&&last.high<=fast+tolerance;
   if(!aligned)return null;
   return candidate("TREND_PULLBACK",side,decisionAt,m1,m5,
     side==="LONG"?"M5_PULLBACK_HELD_EMA20_M1_RESUMPTION":"M5_PULLBACK_REJECTED_EMA20_M1_RESUMPTION",
@@ -153,11 +154,13 @@ function breakoutRetest(m1,m5,regime,decisionAt,rules) {
   let side=null,level=null;
   if(breakBar.close>high&&breakShape.bodyFraction>=rules.breakoutBodyFraction&&
      breakShape.closeLocation>=rules.breakoutCloseLocation&&
-     retest.low<=high+volatility*rules.retestToleranceAtr&&retest.close>=high&&
+     retest.low<=high+volatility*rules.retestToleranceAtr&&
+     retest.low>=high-volatility*rules.retestToleranceAtr&&retest.close>=high&&
      retest.close>retest.open) { side="LONG";level=high; }
   else if(breakBar.close<low&&breakShape.bodyFraction>=rules.breakoutBodyFraction&&
      breakShape.closeLocation<=1-rules.breakoutCloseLocation&&
-     retest.high>=low-volatility*rules.retestToleranceAtr&&retest.close<=low&&
+     retest.high>=low-volatility*rules.retestToleranceAtr&&
+     retest.high<=low+volatility*rules.retestToleranceAtr&&retest.close<=low&&
      retest.close<retest.open) { side="SHORT";level=low; }
   if(!side)return null;
   const trigger=m1Trigger(m1,side,rules);
