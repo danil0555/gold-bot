@@ -203,11 +203,34 @@ export function summarizeReplay(result) {
     medianChannelPosition:median(g.channelPositions),medianLastRangeVsMedian:median(g.rangeRatios),
     directionCounts:g.directions
   }));
+  const alignmentMap=new Map();
+  for(const event of dated){
+    const phase=event.detectedAt<cutoff?"FIRST_70":"LAST_30";
+    for(const [horizon,ctx] of Object.entries(event.multiHorizonContext?.horizons??{})){
+      const alignment=ctx.status!=="AVAILABLE"?"UNAVAILABLE":
+        ctx.netDirection==="FLAT"?"FLAT":
+        ((event.side==="LONG"&&ctx.netDirection==="UP")||(event.side==="SHORT"&&ctx.netDirection==="DOWN"))
+          ?"ALIGNED":"OPPOSED";
+      const id=[phase,event.family,event.side,horizon,ctx.status,alignment].join("|");
+      let g=alignmentMap.get(id);
+      if(!g)alignmentMap.set(id,g={phase,family:event.family,side:event.side,horizon,
+        status:ctx.status,alignment,n:0,mfe10:0,mae5:0,
+        symmetric5:{FAVORABLE_FIRST:0,ADVERSE_FIRST:0,AMBIGUOUS_SAME_CANDLE:0,NO_BARRIER_WITHIN_5M:0},
+        symmetric10:{FAVORABLE_FIRST:0,ADVERSE_FIRST:0,AMBIGUOUS_SAME_CANDLE:0,NO_BARRIER_WITHIN_5M:0}});
+      g.n++;g.mfe10+=Number(event.label.mfe10);g.mae5+=Number(event.label.mae5);
+      g.symmetric5[event.label.firstTouchSymmetric5]++;
+      g.symmetric10[event.label.firstTouchSymmetric10]++;
+    }
+  }
+  const multiHorizonAlignmentGroups=[...alignmentMap.values()].map(g=>({
+    ...g,mfe10Rate:g.mfe10/g.n,mae5Rate:g.mae5/g.n,
+    symmetric5:Object.fromEntries(Object.entries(g.symmetric5).map(([k,v])=>[k,v/g.n])),
+    symmetric10:Object.fromEntries(Object.entries(g.symmetric10).map(([k,v])=>[k,v/g.n]))
+  }));
   return {asset:result.asset,sourceBars:result.sourceBars,segmentCount:result.segmentCount,
-    detectorEventCount:result.detectorEventCount,contextMissing:result.contextMissing,
-    outcomeMissing:result.outcomeMissing,horizonMinutes:HORIZON,
+    detectorEventCount,contextMissing,outcomeMissing,horizonMinutes:HORIZON,
     labelType:"OVERLAPPING_LAST_PRICE_MFE_MAE_NOT_EXECUTABLE_OUTCOMES",
-    chronologicalCutoffAt:cutoff,groups:rows,multiHorizonGroups};
+    chronologicalCutoffAt:cutoff,groups:rows,multiHorizonGroups,multiHorizonAlignmentGroups};
 }
 
 function main(argv) {
