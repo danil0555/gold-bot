@@ -1,3 +1,8 @@
+## 2026-12-27 — GOLD TradFi funding final validation
+- Confirmed final browser validation #52115511064 SUCCESS: GOLD multi-market and unified Mini App browser checks passed in Chromium and mobile WebKit.
+- GOLD shadow collector validation #52115511139, read-only API #52115511019 and static preview #52115511020 also passed at code head `49f193425204f5f4fc3d2b690e689d1d10b4fd54`. Documentation-only follow-up commits updated the report and index; no application code changed after that tested head.
+- PR #349 remains OPEN/DRAFT. No production publication or trading/collector activation.
+
 ## 2026-12-27 — GOLD TradFi funding asymmetry CI checkpoint
 - The net-label builder now independently validates funding-event provenance and requires separate signed `longCostRate` / `shortCostRate` values under `TRADFI_SIDE_SPECIFIC`; generic single-rate funding is rejected. This matches BingX's statement that commodity/other non-crypto long/short funding values may differ.
 - Exact validated code head: `49f193425204f5f4fc3d2b690e689d1d10b4fd54`. GOLD collector validation #52115511139 SUCCESS (candidate, replay, net-label, funding parser suites); read-only API #52115511019 SUCCESS; static preview #52115511020 SUCCESS. Browser validation #52115511064 was still running at checkpoint; preceding baseline #52115108157 passed Chromium and mobile WebKit.
