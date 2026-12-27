@@ -995,3 +995,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Worker/API validation #52185469551 SUCCESS. Static preview build #52185469686 SUCCESS; publish job skipped. `github-pages` artifact ID `18005847146` (123,419 bytes; SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`) is an archive, not a live preview URL.
 - PR #348 remains Draft/open/unmerged. No production Pages publish, Worker deployment, D1/secret mutation, Telegram activation, Paper Engine activation or exchange action. Next: verify live read-only proxy separately, locate a verified isolated preview URL, then conduct iPhone Telegram WebView check.
 - Detailed report: [WebKit fixture transport refactor and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+- [2026-12-28 — CME liquidity and immediacy study log](../research/trading-market-microstructure-learning-plan.md): completed one focused free lesson/article review; extracted measurable spread/depth/trade-frequency requirements and execution-cost safeguards for scalping. No strategy settings changed.
