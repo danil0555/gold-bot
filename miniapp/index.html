@@ -138,7 +138,18 @@
 
 <section class="tab-view" id="view-settings" data-view="settings">
 <div class="intro"><small>НАСТРОЙКИ ТЕРМИНАЛА</small><h1>Настройки</h1><p>Параметры интерфейса и источников данных</p></div>
-<div class="settings"><b>Режим приложения</b><p>Публичные рыночные данные, только чтение. Управление стратегией и риском через Mini App пока недоступно и намеренно не подключено.</p></div>
+<div class="section">
+<div class="section-heading"><div><small>ТЕКУЩАЯ КОНФИГУРАЦИЯ</small><h2>Только чтение</h2></div><span class="control-state planned">НЕ ИЗМЕНЯЕТСЯ ИЗ MINI APP</span></div>
+<div class="metric-list">
+<div><span>Источник рынка</span><b id="settings-market-source">Публичные BingX API · только чтение</b></div>
+<div><span>Биржевой аккаунт</span><b id="settings-account-state">Не подключается к Mini App</b></div>
+<div><span>Реальные ордера</span><b id="settings-real-orders">Отключены</b></div>
+<div><span>Paper Engine</span><b id="settings-paper-engine">Отключён</b></div>
+<div><span>Telegram-доставка</span><b id="settings-telegram-delivery">Подписки выключены</b></div>
+<div><span>Личные сигналы</span><b id="settings-personal-signals">Только через Telegram Mini App</b></div>
+</div>
+<p class="data-note">Настройки стратегии, риска, подключения биржевого аккаунта и исполнения намеренно недоступны. Mini App показывает рыночные данные и аналитику; решение о сделке пользователь принимает вручную в BingX.</p>
+</div>
 </section>
 <section class="tab-view" id="view-more" data-view="more">
 <div class="intro"><small>ДОПОЛНИТЕЛЬНЫЕ РАЗДЕЛЫ</small><h1>Ещё</h1><p>История, обучение, статистика и управление информационными настройками</p></div>
