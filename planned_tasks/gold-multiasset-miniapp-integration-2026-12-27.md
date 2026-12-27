@@ -335,3 +335,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Reconcile second exact-head browser workflow #52189653419, which was still in progress at checkpoint (GOLD browser tests and Mini App Chromium passed; Mini App mobile WebKit in progress).
 - [ ] Obtain a verified isolated preview URL before requesting iPhone Telegram WebView/initData verification.
 - PR #348 remains OPEN/DRAFT/unmerged (293 ahead / 0 behind at this checkpoint). No Pages publication, Worker deploy, Render service creation/deploy, D1/secrets mutation, Telegram/Paper Engine activation, FadeHost/main.py change, private exchange API or order action.
+
+
+## 2026-12-28 — intermittent WebKit fixture failure remains open
+
+- [x] One exact-head browser run #52189656949 passed all browser and validation steps on product SHA 7669b671197cea7fa5717a84d647e678b6100d0e.
+- [x] Repeated run #52189653419 on the same product SHA failed Mini App mobile WebKit in refreshAfterResume(); GOLD Chromium/WebKit and Mini App Chromium passed. Logs show same-origin HTTP 200 responses with matching ACAO/Vary, no failed requests and no OPTIONS preflight, yet WebKit Fetch reports access-control checks. This is intermittent and unresolved.
+- [ ] Investigate local Node HTTP fixture adapter and startup/foreground event timing. Preserve test and assertions; do not skip WebKit or weaken checks.
+- [ ] Diagnose Cloudflare gold-scalper-shadow-collector build failure separately; its available check record lacks diagnostic logs.
+- [ ] Complete broader read-only live GOLD route coverage and obtain a verified isolated preview URL before iPhone Telegram WebView verification.
+- Latest documentation head at checkpoint: 48daca389d7027124e2f0ddbc9c5e827a2c8a2ae; PR #348 OPEN/DRAFT/unmerged. No production publication/deployment or trading action.
