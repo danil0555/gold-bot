@@ -7,7 +7,7 @@ The user approved the mobile preview design and requested continued work on the 
 - Repository: `danil0555/gold-bot`
 - Branch: `feature/unified-miniapp-shell-20261227`
 - Draft PR: https://github.com/danil0555/gold-bot/pull/348
-- Latest code HEAD at report time: `c0971c2a122079bf7276125fdbb86613b450f5a8`
+- Latest code HEAD at validation checkpoint: `5235c3960a7529796422fb58c4349f42aff37325`
 - Base: `research/telegram-mini-app` at `c71532e65d90e8576f1a0d2daffea97daf744043`
 
 ## Implemented
@@ -38,3 +38,15 @@ The user approved the mobile preview design and requested continued work on the 
 2. If tests pass, consider expanding browser coverage for all five primary tabs and market transitions across GOLD/BTC/ETH/SOL/SUI.
 3. Continue visual integration of GOLD's content panels into the common information architecture without changing GOLD-specific forecast semantics or crypto isolation.
 4. Only after validation, present the draft PR for review. Keep production publication separately gated.
+
+
+## Exact-head validation — 2026-12-27 12:38 UTC
+- Draft PR #348 exact code HEAD: `5235c3960a7529796422fb58c4349f42aff37325`.
+- Mini App prototype validation run #52108881701 completed SUCCESS at 12:38:48Z. Job #161126982448 passed.
+- Browser installation completed; GOLD multi-market browser smoke passed in Chromium and mobile WebKit. It verified GOLD control, SOL/SUI candidates, ETH control, and crypto forecast/Telegram isolation.
+- Unified Mini App browser smoke passed in Chromium and mobile WebKit; both report `pageErrors: []` and `consoleErrors: []`.
+- Frontend/Worker syntax and the full local test suite passed, including GOLD collector, market-regime, ML data contract/features/net labels, Worker API, scenario engine, paper ledger/execution/storage, forecast stream, performance and position monitor tests.
+- Static assets/API contract/security-boundary assertions passed. The PR event correctly skipped the push-only live deployed proxy smoke; separate read-only API validation run #52108881570 SUCCESS and static preview build #52108881681 SUCCESS.
+- No failures remain on this exact code HEAD. This establishes automated regression compatibility, not product completeness or strategy profitability.
+- No merge, production Pages publication, Worker/D1/Cron/Telegram/Paper Engine activation, exchange account connection, or exchange order/position operation. User continues to inspect signals and manually decide/execute in BingX Demo.
+- Next: continue product-level review of the unified navigation, data freshness/error states, and mobile usability; then review Signals/Chart/Analytics completeness. Keep PR #348 draft and production release separately gated.
