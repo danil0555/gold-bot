@@ -113,3 +113,26 @@ Interpretation:
 - Eligibility rules are unchanged. This adds explanation only; it does not turn uncertain states into trade candidates or suppress the independent M1 opportunity stream.
 - Regression test covers an H1-UP / M15-DOWN disagreement.
 - The next offline rerun adds a H1-state × M15-state matrix and EARLY/MIDDLE/LATE chronological counts for the existing 360-day archive. No new data collection.
+
+
+## H1 × M15 conflict matrix — 2026-12-27
+
+One-off offline replay #52129856499 succeeded and uploaded artifact #17984123144. Across the 49,227 `TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME` boundaries:
+
+| H1 state | M15 state | Count | Share of conflict rows |
+|---|---|---:|---:|
+| DOWN | NEUTRAL | 20,137 | 40.9% |
+| UP | NEUTRAL | 18,733 | 38.1% |
+| NEUTRAL | DOWN | 5,435 | 11.0% |
+| NEUTRAL | UP | 4,922 | 10.0% |
+| UP | DOWN / DOWN | UP | 0 | 0% |
+
+- In 38,870/49,227 cases (79.0%), H1 had a directional state while M15 was NEUTRAL.
+- In the remaining 10,357/49,227 cases (21.0%), M15 had a directional state while H1 was NEUTRAL.
+- There were no direct UP-vs-DOWN H1/M15 oppositions in this conflict population. The dominant reason is lack of a directional confirmation on the other timeframe, not opposite directions.
+- The composition was broadly stable across chronological thirds: EARLY_33 21,719; MIDDLE_33 13,974; LATE_33 13,534. Counts reflect available bars and gaps, not equal calendar durations.
+
+Interpretation:
+- The classifier is conservative because it requires aligned directional evidence from both timeframes; a neutral state on either timeframe is not promoted to a trend candidate.
+- This breakdown does not prove that the neutral timeframe should be ignored. It is not a basis to relax eligibility or to tune thresholds.
+- A separate descriptive TRANSITION/MIXED market-context label may be useful in the Mini App, but it must not suppress the high-recall opportunity feed or automatically become a trade candidate.
