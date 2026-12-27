@@ -93,3 +93,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - First new forecast was OBSERVATION and resolved AMBIGUOUS (entry and barrier touched within the same candle); not counted as win/loss. No new signal or Telegram outbox rows in last 24h.
 - Telegram bot token identity verified; one subscription row exists but enabled_count=0. Preserve the opt-out; do not send alerts until the user voluntarily enables subscription in Mini App.
 - D1 FK check clean; depth history 63 snapshots with zero request/response-order violations. Keep the collector under observation; this sample is too small to infer strategy performance.
+
+
+## Initial live data-quality audit
+
+- Audit #52096552711 SUCCESS (27/27 read-only checks). Since Worker version 5db60f87: 2 scheduled cycles SUCCESS, 0 failures; new M1/M5/contract/quote provenance 2 captures each.
+- New forecast gold-1798368000000 was OBSERVATION, outcome AMBIGUOUS (entry and barrier in one candle). No new SIGNAL or Telegram outbox row in last 24h. D1 has 1 Telegram subscription, 0 enabled; preserve opt-in state.
+- Telegram token verified as @ZolotoAnalitiiikBot; Worker health mode and safety fields match source. FK integrity clean; 63 historical depth snapshots have zero request/response order violations.
+- Expanded live public-proxy smoke to exercise SOL/SUI/ETH depth and 1m candles; run #52096820616 is pending.
