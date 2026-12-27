@@ -1,3 +1,11 @@
+## 2026-12-27 — GOLD SCALPER candidate replay extension
+- Added `strategy-replay.mjs`: compares regime-aware candidates to frozen incumbent `gold-shadow-ema-atr-v1` at the same five-minute decisions using complete Bid/Ask net-markout labels from `gold-net-labels.mjs`.
+- LONG/SHORT select their own net markout; missing fee/funding/provenance evidence remains unresolved. Metrics are explicitly overlapping fixed-horizon top-of-book markouts, not trade PnL; no portfolio drawdown or profit factor is claimed.
+- Added replay regression tests and CI wiring. GOLD shadow collector validation #52112545280 SUCCESS; static PR preview #52112545296 SUCCESS on code head `ee6c0249609ab231aef78d70095cc9ba33ee7b1a`.
+- PR #349 remains OPEN/DRAFT against `research/telegram-mini-app`. Latest docs-only head: `f106ba653deb10672860b07eb4adfa8110ce985c`.
+- Detailed checkpoint: [2026-12-27 — GOLD trading logic research](2026-12-27-gold-trading-logic-research.md).
+- Next: evaluate whether the current provenance/cost data can support any replay at all; do not generate a profitability report from incomplete labels. Continue with entry/exit model only after markout quality is established.
+
 ## 2026-12-27 — GOLD SCALPER trading-logic research
 - Completed the chart integrity review on the separate Mini App feature branch: strict observation timestamp, ordered/nonduplicate candle times, interval consistency, latest candle freshness, explicit gap count; Chromium/mobile WebKit and read-only API validations passed.
 - Started the agreed profitability-first logic work on isolated branch `research/gold-profitability-logic-20261227`, draft PR #349 against `research/telegram-mini-app`.
