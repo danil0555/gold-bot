@@ -1,0 +1,92 @@
+# GOLD SCALPER — regime-aware strategy candidate v1
+
+Date: 2026-12-27
+Status: offline research prototype only
+Module: `strategy-candidates.mjs`
+Test: `test-strategy-candidates.mjs`
+
+## Purpose and boundary
+
+This module evaluates three separately named setup families at a five-minute decision boundary. It consumes only closed M1/M5 candles plus an eligible, point-in-time output from `market-regime.mjs`.
+
+It emits research candidates, not trade signals. It intentionally does not calculate entry bands, TP, SL, probability, expected PnL, position size, or trade permission. The user remains responsible for manually deciding whether to enter in BingX. No account is connected and no order can be created by this module.
+
+The high-recall M1 opportunity detector remains independent. These strategy candidates must not replace it or be used to hide a movement event that does not meet a strategy setup.
+
+## Inputs and point-in-time rules
+
+- Decision time must be an exact five-minute UTC boundary.
+- M1 and M5 source rows must be closed by the decision time.
+- The latest required M1 and M5 candles must end exactly at the decision boundary.
+- M1 and M5 tails must be continuous, ordered, correctly aligned, and have valid OHLCV geometry.
+- H1/M15 context must be a successful `gold-market-regime-v1` classifier result for the exact same `decisionAt`, with finite regime features.
+- Future candles are ignored. Missing or duplicate required candles fail closed; no interpolation is performed.
+
+## Candidate families
+
+### 1. TREND_PULLBACK — primary short-horizon candidate
+
+Eligible only in `TREND_UP` or `TREND_DOWN` from the H1/M15 regime classifier.
+
+- H1/M15 regime supplies the direction context.
+- M5 EMA20/EMA50 alignment confirms local trend.
+- Latest closed M5 bar must pull back to the EMA20 area and close back on the trend side.
+- Latest closed M1 bar must resume direction by closing beyond the previous M1 candle extreme with a directional body.
+
+### 2. BREAKOUT_RETEST — second candidate
+
+Eligible in `TREND_UP`, `TREND_DOWN`, or `RANGE` regimes.
+
+- Define a prior 20-bar closed M5 range, excluding the breakout and retest bars.
+- The preceding M5 bar must close outside that range with a directional body and close location near its extreme.
+- The latest M5 bar must retest the broken boundary and close back outside it.
+- M1 must independently confirm resumption beyond the previous M1 candle extreme.
+
+### 3. RANGE_MEAN_REVERSION — conditional candidate
+
+Eligible only in `RANGE`. It is not evaluated in strong trend, high volatility, or uncertain regime.
+
+- Use the prior 20 closed M5 bars to define range edges.
+- Latest M5 bar must reach the relevant edge, reject it with a sufficiently large wick, and close back inside the range.
+- M1 must confirm the rejection direction.
+
+## Frozen v1 research defaults
+
+| Rule | Default |
+|---|---:|
+| M5 EMA pullback tolerance | 0.20 ATR |
+| Minimum M5 pullback body/range | 0.35 |
+| Minimum M1 trigger body/range | 0.40 |
+| M1 trigger close-location threshold | 0.65 |
+| Breakout body/range | 0.45 |
+| Breakout close-location threshold | 0.65 |
+| Retest tolerance | 0.20 ATR |
+| Rejection wick/range | 0.45 |
+| Range-edge proximity | 0.15 of prior channel width |
+
+These values are pre-registered starting hypotheses for implementation and replay. They are not optimized, statistically validated, or approved production thresholds. Do not tune them on a final holdout.
+
+## Output semantics
+
+Each candidate includes:
+- deterministic ID based on decision time, family and side;
+- family, LONG/SHORT side, reason and decision timestamp;
+- reference price and source M1/M5 candle open times;
+- regime and diagnostic features;
+- model version and `RESEARCH_CANDIDATE_ONLY` mode.
+
+No candidate contains TP, SL, a probability, PnL, `tradeAllowed`, or an order action. More than one family may produce a candidate at the same decision time; no family is silently discarded by a ranker.
+
+## What happens next
+
+1. Keep the incumbent `gold-shadow-ema-atr-v1` frozen and compare all challengers on identical decision timestamps.
+2. Build an event-driven replay with exact capture provenance and no look-ahead.
+3. Build executable-side markouts: LONG enters Ask/exits Bid; SHORT enters Bid/exits Ask.
+4. Subtract as-of taker fees, observed spread and evidence-calibrated slippage. Require complete funding coverage where applicable; otherwise label the observation ineligible/unresolved.
+5. Report LONG and SHORT separately, by regime and chronological fold: net expectancy, profit factor, drawdown, tail loss, turnover, frequency and uncertainty.
+6. Audit missed high-magnitude moves independently from entry-gate rejections.
+7. Do not promote candidates to alerts until a sufficient chronological out-of-sample sample demonstrates robust net performance after conservative costs.
+
+## Explicit non-goals
+
+No production Worker or D1 changes, no Telegram activation, no Paper Engine activation, no real trading, no account connection, no FadeHost/main changes, no Pages publication and no merge as part of this prototype.
