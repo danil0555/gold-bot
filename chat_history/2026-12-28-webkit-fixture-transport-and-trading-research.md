@@ -90,3 +90,30 @@ Added full response status/header capture for every local /__api/* response in m
 - Isolated static preview #52185469686: QUEUED; production publication remains not authorized.
 
 Do not infer production CORS failure from this local fixture issue. Next: inspect all-response diagnostics from the new WebKit run, isolate the GOLD klines response, then rerun the complete workflow. Do not relax or skip the failing assertion.
+
+
+## Final validation checkpoint — 2026-12-28
+
+### Exact PR-head browser/preview validation
+Workflow #52185469556: https://github.com/danil0555/gold-bot/actions/runs/52185469556
+- Job `161372622554` completed `success`.
+- Successful steps: install Chromium/WebKit; GOLD SCALPER multi-market browser smoke in Chromium and mobile WebKit; Mini App fixture smoke in Chromium and mobile WebKit; frontend and Worker JavaScript syntax; static assets/API contract/security boundaries; isolated Render preview build and API shutdown checks.
+- The isolated preview build asserts that market API origins and collector API origins are removed, the `worker` and `gold-collector` directories are absent, and the preview reports its API as disabled. It only checks Telegram `initData` presence as a boolean; this is not Telegram identity/authentication verification.
+- The `Live smoke test of deployed read-only market proxy` step was `skipped`. Therefore this run does not establish current public Worker health or live upstream connectivity.
+
+### Companion workflows
+- Worker/API validation #52185469551: https://github.com/danil0555/gold-bot/actions/runs/52185469551 — job `161372622831` SUCCESS; JavaScript syntax and read-only Worker tests passed.
+- Static preview build #52185469686: https://github.com/danil0555/gold-bot/actions/runs/52185469686 — build job `161372623775` SUCCESS; publish job `161372831110` SKIPPED.
+- Artifact `github-pages`: ID `18005847146`, size 123,419 bytes, SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`; source head `dfca1c25e7d37db1b5da230ccb8f214db7acc30a`, branch `feature/unified-miniapp-shell-20261227`. This is a build archive only, not a deployed preview URL.
+
+### What this proves / does not prove
+- The previous Mini App mobile WebKit fixture failure is now cleared on the exact PR head with the existing assertions intact; no test was weakened or skipped to obtain the browser pass.
+- The diagnostics change in `miniapp/browser-smoke.mjs` remains at commit `dfca1c25e7d37db1b5da230ccb8f214db7acc30a`.
+- Still unverified: current public Worker health (the live step was skipped), actual Telegram iPhone WebView behavior, Telegram initData server-side validation in a real user session, account-specific Personal Signals access, GOLD collector persistence/Telegram delivery, and any real deployed paper-ledger operation.
+- No production Pages publication, Worker deployment, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account API or exchange order was performed. PR #348 remains Draft/open/unmerged.
+
+### Next work
+1. Run a separate read-only live health/contract smoke against the already-deployed public Worker; do not deploy it.
+2. Obtain a verified isolated preview URL. The `github-pages` artifact must not be presented as a URL; do not direct the user to the old production Pages URL for the unpublished shell.
+3. Only after a working preview URL exists, ask for one concrete iPhone Telegram WebView check with exact steps.
+4. Continue the trading microstructure curriculum and perform a read-only public BingX trade-stream schema/continuity audit before any Delta/CVD implementation. No strategy threshold or live-trading behavior change.
