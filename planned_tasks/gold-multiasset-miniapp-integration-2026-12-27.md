@@ -84,3 +84,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Initial post-deploy HTTP 200 returned an old health payload; deployment workflow was strengthened to assert exact runtime fields with no-cache retries.
 - Re-deploy #52096383869 SUCCESS; strict health contract passed. Current version 5db60f87-9dab-4c8a-93de-ca4e2824ee5b, one-minute Cron, paper engine false, Telegram configured, dedicated D1 only, no exchange orders.
 - Follow-up task: audit first scheduled D1 capture rows and forecast cycle results. Health endpoint success alone does not prove that market-data collection is succeeding.
+
+
+## First scheduled-cycle audit result
+
+- Read-only D1 audit #52096552711 SUCCESS (27/27 steps).
+- Since Worker version 5db60f87: 2 scheduled runs, both successful, zero failures. New provenance: 2 each for M1, M5, contract specs and quotes.
+- First new forecast was OBSERVATION and resolved AMBIGUOUS (entry and barrier touched within the same candle); not counted as win/loss. No new signal or Telegram outbox rows in last 24h.
+- Telegram bot token identity verified; one subscription row exists but enabled_count=0. Preserve the opt-out; do not send alerts until the user voluntarily enables subscription in Mini App.
+- D1 FK check clean; depth history 63 snapshots with zero request/response-order violations. Keep the collector under observation; this sample is too small to infer strategy performance.
