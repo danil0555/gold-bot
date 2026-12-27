@@ -234,3 +234,13 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 2. Re-run exact-head Mini App validation until Chromium and mobile WebKit both pass; only then should downstream live proxy/static/security/build steps run.
 3. Obtain full push-triggered live crypto proxy smoke (ticker, klines, depth) separately from the already passing GOLD-only live check.
 4. Keep PR #348 Draft/unmerged and find a genuine isolated user-accessible preview URL before asking for iPhone testing.
+
+
+## Follow-up — same-origin fixture transport correction (2026-12-28)
+
+- Updated `miniapp/browser-smoke.mjs` in commit `0da6175d202c35a0b79816e9e18bc7440786d74b` (https://github.com/danil0555/gold-bot/commit/0da6175d202c35a0b79816e9e18bc7440786d74b).
+- The local Node HTTP fixture adapter now maps Playwright `contentType` into an actual `Content-Type` header, buffers the response body and supplies explicit `Content-Length` for body-bearing responses. The local API is same-origin with the test page, so its mock responses no longer advertise CORS headers; assertions now require every local API request to remain same-origin and fail if an OPTIONS preflight appears. The separately intercepted GOLD SCALPER relay retains its CORS headers because it is cross-origin.
+- This is a targeted fixture-transport hypothesis based on the prior WebKit trace (HTTP 200 + matching ACAO/Vary, no requestfailed or OPTIONS) and the adapter's omission of `contentType`/explicit body length. It is **not yet a confirmed root cause** until mobile WebKit passes on this exact commit.
+- Exact-head Actions started: Mini App push run #52188326736 and PR run #52188329832; both were still installing Chromium/WebKit at the latest observation. Read-only Worker/API run #52188329918 SUCCESS. Static GOLD build #52188329828 SUCCESS, publish SKIPPED; its live check verified active contract `NCCOGOLD2USD-USDT` and fresh M1 data. These checks do not prove generic crypto ticker/depth health or a hosted preview URL.
+- PR #348 remains OPEN / DRAFT / unmerged; latest metadata reports mergeable=true. No production Pages publish, Worker deployment, D1/secrets mutation, Paper Engine activation, FadeHost/main.py change, private account API, real order or trading-strategy change.
+- Next: wait for both browser runs and inspect the mobile WebKit step. If it passes, continue broad live crypto proxy coverage and the isolated preview URL gate; if it fails, use the new same-origin/no-preflight diagnostics and response framing to isolate the transport rather than weakening checks.
