@@ -328,6 +328,15 @@ try{
   await page.waitForFunction(()=>document.querySelector("#symbol-select")?.value==="SOL-USDT"&&document.querySelector("#chart-title")?.textContent.includes("SOL"),null,{timeout:10000});
   if(!await page.locator('[data-market="SOL"]').evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not retain the selected SOL market after route navigation");
   if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not open the requested Signals tab from a deep link");
+  const plainPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}:{})});
+  const plainPersonalSignalRequests=[];
+  plainPage.on("request",request=>{if(new URL(request.url()).pathname.includes("/api/v1/me/signals/"))plainPersonalSignalRequests.push(request.url());});
+  await plainPage.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
+  await plainPage.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"offline_fixture"})}));
+  await plainPage.goto(base+"/index.html?tab=journal",{waitUntil:"domcontentloaded"});
+  await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("Откройте Mini App через Telegram-бота."),null,{timeout:5000});
+  if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested without Telegram initData: "+plainPersonalSignalRequests.join(", "));
+  await plainPage.close();
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
