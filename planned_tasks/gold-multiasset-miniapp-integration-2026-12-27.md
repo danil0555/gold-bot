@@ -316,3 +316,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Read-only API workflow #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS. Live deployed Worker smoke was SKIPPED on PR event (push-only condition); this does not verify live proxy health. No hosted preview URL is available.
 - Next gates remain: (1) legitimate read-only live smoke for public Worker, including GOLD contract/schedule/klines/depth and schedule-aware quote; (2) obtain verified isolated preview URL without publishing production Pages; (3) only then perform Telegram iPhone WebView/initData verification. Keep tests read-only.
 - No production publish/deploy, Render service creation, D1/secrets mutation, Telegram/Paper Engine activation, FadeHost/main.py change, private exchange API or order action.
+
+
+## Live GOLD route evidence update (2026-12-28)
+
+- Separate workflow #52189056437 / build job `161384216590` did execute a live public Worker check on the PR event. It verified active `NCCOGOLD2USD-USDT` contract and 60 fresh M1 candles; logs explicitly confirm both.
+- Therefore GOLD contract + M1 klines are now verified live at that run time. Remaining live gaps: GOLD schedule, depth, quote, explicit CORS-header assertion, and broader crypto proxy smoke (the generic live smoke in #52189056418 was skipped).
+- GOLD static artifact build passed, but publish was skipped; no preview URL exists. Continue to keep production release gated.
