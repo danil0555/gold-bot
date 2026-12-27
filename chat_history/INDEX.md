@@ -1102,3 +1102,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Diagnostic run #52190796802 passed all checks including Mini App mobile WebKit; independent run #52190824530 failed only that scenario on the same product code. Node response lifecycle on the failing run completed (`finish`, `close`, `writableFinished=true`, `close.complete=true`), so premature server closure is not supported. The old `bytesWritten` field was actually queued `writableLength`, with 0 expected after finish.
 - Added test-only Fetch resolve/reject metadata and a simple same-origin ticker probe in commit `b4fb36057deade1dd4fa0ed4ee238309630f7dc6`; next step is to compare the probe with failing app fetches. Root cause remains unresolved; no app behavior/test weakening.
 - PR #348 remains Draft/open/unmerged; no Pages publication, Worker deployment, D1/secrets changes or trading actions. Details in [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+### 2026-12-28 — WebKit Fetch trace and delivery estimate
+- Run #52191111869: GOLD SCALPER both browser engines PASS; Mini App Chromium PASS; Mini App mobile WebKit FAIL. Same-origin direct Fetch probe itself resolved HTTP 200 with a full body, while pageerror still reported access-control failures; app traces show successful responses/retries. This is inconsistent and likely intermittent/timing-related, not a proven CORS root cause.
+- Test-only commit `5f5063ad6d3bd151f5e32a4ff9f1f5786164ef2d` adds browser error/unhandledrejection-time snapshots. Workflow #52191312054 is queued. See the detailed WebKit report.
+- Estimated 1–3 focused working days for a stable code-complete candidate if the remaining WebKit issue is isolated promptly. Telegram iPhone WebView auth proof, Cloudflare collector diagnosis and isolated preview remain independent release gates. PR #348 remains Draft/open/unmerged; no production publication.
