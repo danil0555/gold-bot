@@ -34,16 +34,30 @@ jobs:
           gh run download 51836199617 --repo "$GITHUB_REPOSITORY" \
             --name gold-extended-m1-history --dir /tmp/gold-archive
           test -s /tmp/gold-archive/history.json
+      - name: Download the existing high-recall M1 opportunity event archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52118615001 --repo "$GITHUB_REPOSITORY" \
+            --name gold-context-archive-replay --dir /tmp/gold-context
+          test -s /tmp/gold-context/GOLD.json
       - name: Run offline candidate coverage and LAST_PRICE excursion replay
         run: |
           node --check miniapp/gold-collector/research/replay-strategy-candidates-archive.mjs
+          node --check miniapp/gold-collector/research/compare-candidate-opportunity-overlap.mjs
           node miniapp/gold-collector/research/replay-strategy-candidates-archive.mjs \
             /tmp/gold-archive/history.json /tmp/gold-strategy-candidate-archive-replay.json
+          node miniapp/gold-collector/research/compare-candidate-opportunity-overlap.mjs \
+            /tmp/gold-strategy-candidate-archive-replay.json /tmp/gold-context/GOLD.json \
+            /tmp/gold-candidate-opportunity-overlap.json
           test -s /tmp/gold-strategy-candidate-archive-replay.json
-      - name: Upload offline research result
+          test -s /tmp/gold-candidate-opportunity-overlap.json
+      - name: Upload offline research results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gold-strategy-candidate-archive-replay
-          path: /tmp/gold-strategy-candidate-archive-replay.json
+          path: |
+            /tmp/gold-strategy-candidate-archive-replay.json
+            /tmp/gold-candidate-opportunity-overlap.json
           if-no-files-found: error
           retention-days: 30
