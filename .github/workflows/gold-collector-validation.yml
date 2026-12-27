@@ -4,7 +4,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [research/telegram-mini-app, feature/gold-telegram-alerts]
+    branches: [research/telegram-mini-app, feature/gold-telegram-alerts, research/gold-multiasset-opportunity-screen-clean-20261227]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -39,6 +39,8 @@ jobs:
           node --check miniapp/gold-collector/src/index.js
           node --check miniapp/gold-collector/research/movement-event-detector.mjs
           node miniapp/gold-collector/test-movement-event-detector.mjs
+          node --check miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
+          node miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs
           node --check miniapp/gold-collector/research/movement-coverage-audit.mjs
           node --check miniapp/gold-collector/research/replay-movement-coverage.mjs
           node --check miniapp/gold-collector/research/analyze-leading-context.mjs
@@ -55,6 +57,8 @@ jobs:
           node --check miniapp/gold-collector/research/analyze-trade-flow-endpoints.mjs
           node miniapp/gold-collector/test-analyze-trade-flow-endpoints.mjs
           node --check miniapp/gold-collector/research/probe-gold-websocket-flow.mjs
+          node --check miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs
+          node miniapp/gold-collector/research/test-capture-multiasset-forward-tape.mjs
           node miniapp/gold-collector/test-movement-coverage-audit.mjs
           node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
@@ -148,3 +152,113 @@ jobs:
           grep -q "provenance_schema_ready" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -q "command: deploy" .github/workflows/gold-collector-d1-migrate.yml
           ! grep -qiE "REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET" .github/workflows/gold-collector-deploy.yml
+
+  multiasset_screen:
+    # One-off public historical screen only for the dedicated research PR branch.
+    # This avoids requiring a workflow_dispatch file on the default branch.
+    if: github.event_name == 'pull_request' && github.event.action == 'opened' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated PR merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Run deterministic tests
+        run: node miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs
+      - name: Download and analyze public M1 history
+        run: node miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
+      - name: Upload read-only research artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-multiasset-opportunity-screen-30d
+          path: artifacts/gold-multiasset-screen/
+          if-no-files-found: warn
+          retention-days: 30
+
+  multiasset_extended_screen:
+    # Follow-up 90d public M1 screen: only the 3 strongest movement candidates plus ETH control.
+    # Sequential after the 30d universe run to avoid concurrent BingX request bursts.
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227'
+    needs: [validate, multiasset_screen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MULTIASSET_DAYS: "90"
+      MULTIASSET_SYMBOLS: "SUI-USDT,DOGE-USDT,SOL-USDT,ETH-USDT"
+      MULTIASSET_OUT: "artifacts/gold-multiasset-screen-90d"
+    steps:
+      - name: Checkout isolated PR merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Run deterministic configuration and detector tests
+        run: node miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs
+      - name: Download and analyze 90d public M1 history
+        run: node miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
+      - name: Upload 90d read-only research artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-multiasset-opportunity-screen-90d
+          path: artifacts/gold-multiasset-screen-90d/
+          if-no-files-found: warn
+          retention-days: 30
+
+  multiasset_forward_capture:
+    # One pre-registered 30-minute public-data session. Repeat only as a separate approved window.
+    if: (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'research/gold-multiasset-opportunity-screen-clean-20261227') || (github.event_name == 'push' && github.ref_name == 'research/gold-multiasset-opportunity-screen-clean-20261227')
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FORWARD_CAPTURE_MINUTES: "30"
+      FORWARD_CAPTURE_SYMBOLS: "SOL-USDT,SUI-USDT,ETH-USDT"
+    steps:
+      - name: Checkout isolated PR merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Gate capture to an explicitly numbered session commit
+        id: capture_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          message="$(gh api "repos/${{ github.repository }}/commits/$COMMIT_SHA" --jq '.commit.message')"
+          if [[ "$message" =~ ^ci\(research\):[[:space:]]start[[:space:]]forward[[:space:]]capture[[:space:]](session-(0[1-9]|10))$ ]]; then
+            session_id="${BASH_REMATCH[1]}"
+            echo "should_capture=true" >> "$GITHUB_OUTPUT"
+            echo "session_id=$session_id" >> "$GITHUB_OUTPUT"
+            echo "FORWARD_CAPTURE_SESSION=$session_id" >> "$GITHUB_ENV"
+            echo "FORWARD_CAPTURE_OUT=artifacts/gold-multiasset-forward-capture/$session_id" >> "$GITHUB_ENV"
+          else
+            echo "should_capture=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate frozen capture configuration
+        run: node miniapp/gold-collector/research/test-capture-multiasset-forward-tape.mjs
+      - name: Capture public read-only market tape for 30 minutes
+        if: steps.capture_gate.outputs.should_capture == 'true'
+        run: node miniapp/gold-collector/research/capture-multiasset-forward-tape.mjs
+      - name: Upload immutable research tape and manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-multiasset-forward-capture-${{ steps.capture_gate.outputs.session_id }}
+          path: artifacts/gold-multiasset-forward-capture/${{ steps.capture_gate.outputs.session_id }}/
+          if-no-files-found: warn
+          retention-days: 30
