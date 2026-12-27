@@ -923,3 +923,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR browser workflow #52135149230 SUCCESS; live proxy smoke skipped by PR event condition. PR read-only API #52135149261 SUCCESS. Static preview #52135149263 build/artifact SUCCESS, Pages publish SKIPPED.
 - Two earlier failed test attempts were caused by escaped-newline and assertion timing defects in test harness; fixed and transparently recorded in the detailed report.
 - Current branch HEAD after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`. PR #348 OPEN/DRAFT/unmerged, no production publish.
+
+
+## 2026-12-27 — GOLD stale-snapshot validation completed
+- Exact code/test HEAD `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7`: push prototype validation #52135141501 SUCCESS and PR prototype validation #52135149230 SUCCESS.
+- Both browser engines passed GOLD multi-market and integrated Mini App fixtures, including stale GOLD candle/depth fail-closed behavior and recovery, tab keyboard navigation and existing auth/navigation/safety checks.
+- Push live read-only proxy smoke SUCCESS; PR event skipped that step. PR read-only API #52135149261 SUCCESS; static preview #52135149263 build SUCCESS and Pages publish SKIPPED.
+- PR #348 remains OPEN/DRAFT/unmerged. Latest PR head after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`.
+- [Detailed validation and test-correction record](2026-12-27-gold-stale-test-correction.md).
