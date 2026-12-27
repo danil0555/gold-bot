@@ -1,0 +1,57 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { chromium, webkit } from "playwright";
+
+const root = resolve("miniapp/gold");
+const mime = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8" };
+const server = createServer(async (req,res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+    const file = resolve(root, "." + pathname);
+    if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    const body = await readFile(file === root ? resolve(root,"index.html") : file);
+    res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream", "Cache-Control":"no-store" });
+    res.end(body);
+  } catch { res.writeHead(404).end("not found"); }
+});
+await new Promise(resolveListen => server.listen(0,"127.0.0.1",resolveListen));
+const address = server.address();
+const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
+const browser = await engine.launch({ headless:true });
+try {
+  const page = await browser.newPage({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
+  const errors=[];
+  page.on("pageerror",error=>errors.push(String(error)));
+  await page.route("**/api/v1/**",async route=>{
+    const url=new URL(route.request().url()),path=url.pathname,now=Date.now();
+    const symbol=path.includes("/gold/")?"NCCOGOLD2USD-USDT":(url.searchParams.get("symbol")||"");
+    const makeCandles=(s)=>Array.from({length:220},(_,i)=>{const base=s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:s==="ETH-USDT"?3000:100;const open=base+i*(base*0.00002);return {time:now-(220-i)*60000,open,high:open*1.0008,low:open*0.9992,close:open*1.0002,volume:100+i};});
+    const depth=(s)=>({source:"fixture",symbol:s,observed_at:new Date(now).toISOString(),bids:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)-i*.01),String(10+i)]),asks:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)+.01+i*.01),String(12+i)])});
+    let body,status=200;
+    if(path==="/api/v1/gold/contract")body={symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:1,contract_size:1,quantity_precision:4,price_precision:2,maker_fee_rate:.0002,taker_fee_rate:.0005,min_quantity:.0006,min_notional_usdt:2,execution_metadata_ready:true};
+    else if(path==="/api/v1/gold/klines"||path==="/api/v1/klines")body={symbol,interval:url.searchParams.get("interval")||"1m",observed_at:new Date(now).toISOString(),items:makeCandles(symbol)};
+    else if(path==="/api/v1/gold/depth"||path==="/api/v1/depth")body=depth(symbol);
+    else if(path==="/api/v1/gold/quote"){const d=depth("NCCOGOLD2USD-USDT");body={symbol:"NCCOGOLD2USD-USDT",bid:Number(d.bids[0][0]),ask:Number(d.asks[0][0]),bid_size:10,ask_size:12,exchange_timestamp:now,quote_age_ms:25,timestamp_source:"fixture"};}
+    else {status=404;body={error:"fixture_route_not_found",path};}
+    await route.fulfill({status,contentType:"application/json",body:JSON.stringify(body)});
+  });
+  await page.route("**/api/forecasts**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({symbol:"NCCOGOLD2USD-USDT",items:[],total:0,next_offset:0})}));
+  await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
+  const select=page.locator("#market-select");
+  for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
+    await select.selectOption(symbol);
+    await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),label,{timeout:8000});
+    if(!(await page.locator("#quote-label").textContent()).includes("НЕ ИСПОЛНЕНИЕ"))throw new Error(symbol+" quote must be labelled as a non-executable book snapshot");
+    if(!(await page.locator("#forecast-status").textContent()).includes("ТОЛЬКО GOLD"))throw new Error(symbol+" must not inherit GOLD forecasts");
+    if(!(await page.locator(".telegram-alert-controls").isHidden()))throw new Error(symbol+" must not expose GOLD Telegram controls");
+  }
+  await select.selectOption("NCCOGOLD2USD-USDT");
+  await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:8000});
+  if(errors.length)throw new Error("Browser page errors: "+errors.join(" | "));
+  console.log("GOLD SCALPER multi-market browser smoke OK: GOLD control, SOL/SUI candidates, ETH control; crypto forecast/Telegram isolation verified.");
+} finally {
+  await browser.close();
+  await new Promise(resolveClose=>server.close(resolveClose));
+}
