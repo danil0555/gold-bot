@@ -125,6 +125,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#chart-title")?.textContent.includes("SOL")&&document.querySelectorAll("#candle-chart rect").length>=50,null,{timeout:10000});
   if(!(await page.locator("#chart-detail").textContent()).includes("120 свечей"))throw new Error("SOL chart did not load its own candle series");
   await page.locator('.asset-switcher [data-market="BTC"]').click();
+  await page.waitForFunction(()=>document.querySelector("#chart-title")?.textContent.includes("BTC")&&document.querySelector("#chart-detail")?.textContent.includes("Загружаем свечи"),null,{timeout:3000});
   if(await page.locator("#candle-chart rect").count()!==0)throw new Error("Old SOL candles remained visible immediately after switching back to BTC");
   await page.waitForFunction(()=>document.querySelector("#chart-title")?.textContent.includes("BTC")&&document.querySelectorAll("#candle-chart rect").length>=50,null,{timeout:10000});
   await page.locator('.bottom-nav [data-tab="flow"]').click();
