@@ -66,11 +66,13 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/gold/klines"){
     const interval=url.searchParams.get("interval")||"1m",ms=({"1m":60000,"5m":300000,"15m":900000,"4h":14400000})[interval]||60000,count=240;
     const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08+Math.sin(i*.22)*1.1,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
-    const observedAt=Date.now()<staleGoldCandlesUntil?Date.now()-120_000:Date.now();\n    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date(observedAt).toISOString(),items};
+    const observedAt=Date.now()<staleGoldCandlesUntil?Date.now()-120_000:Date.now();
+    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date(observedAt).toISOString(),items};
   }else if(url.pathname==="/api/v1/gold/quote"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",bid:3999.9,ask:4000.1,bid_size:2,ask_size:3,quote_age_ms:100,max_age_ms:10000,exchange_timestamp:now,observed_at:new Date().toISOString()};
   }else if(url.pathname==="/api/v1/gold/depth"){
-    const observedAt=Date.now()<staleGoldDepthUntil?Date.now()-20_000:Date.now();\n    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
+    const observedAt=Date.now()<staleGoldDepthUntil?Date.now()-20_000:Date.now();
+    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
     const stale=Date.now()<staleTickerUntil;if(stale)staleTickerRequests++;
     const observedAt=stale?Date.now()-60_000:Date.now();
