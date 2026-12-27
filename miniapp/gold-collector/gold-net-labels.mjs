@@ -76,8 +76,10 @@ export function buildGoldNetReturnLabel(input) {
   const fundingEvents=input.fundingEvents.filter(event=>
     finite(event?.eventAt)&&event.eventAt>=entry.capturedAt&&event.eventAt<=exit.capturedAt);
   for(const event of fundingEvents){
-    if(!nonBlank(event.captureId)||!finite(event.rate)||!finite(event.capturedAt)||event.capturedAt<event.eventAt)
-      return reject("FUNDING_EVENT_PROVENANCE_INVALID");
+    if(!nonBlank(event.captureId)||event.rateModel!=="TRADFI_SIDE_SPECIFIC"||
+       !finite(event.longCostRate)||!finite(event.shortCostRate)||
+       !finite(event.capturedAt)||event.capturedAt<event.eventAt)
+      return reject("TRADFI_SIDE_SPECIFIC_FUNDING_EVENT_REQUIRED");
   }
 
   const slip=scenario.slippageBpsPerSide/BPS;
@@ -89,8 +91,10 @@ export function buildGoldNetReturnLabel(input) {
   const grossShortBps=(1-exitShort/entryShort)*BPS;
   const feeLongBps=scenario.takerFeeRate*BPS*(1+exitLong/entryLong);
   const feeShortBps=scenario.takerFeeRate*BPS*(1+exitShort/entryShort);
-  const fundingLongBps=fundingEvents.reduce((sum,event)=>sum+event.rate*BPS,0);
-  const fundingShortBps=-fundingLongBps;
+  // TradFi funding can be asymmetric: positive signed cost rates are paid by that side,
+  // negative rates are credits. Never infer SHORT as the inverse of LONG for GOLD.
+  const fundingLongBps=fundingEvents.reduce((sum,event)=>sum+event.longCostRate*BPS,0);
+  const fundingShortBps=fundingEvents.reduce((sum,event)=>sum+event.shortCostRate*BPS,0);
   const netLongBps=grossLongBps-feeLongBps-fundingLongBps;
   const netShortBps=grossShortBps-feeShortBps-fundingShortBps;
 
