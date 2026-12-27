@@ -120,3 +120,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Browser smoke #52123074023 passed Chromium + mobile WebKit; live read-only API validation #52123198403 passed M1/M5/M15/H1; static PR preview #52123198379 passed.
 - A chart diagnostics collision was also fixed: data freshness/gap detail and market-structure explanation now occupy separate elements.
 - PR #348 remains OPEN/DRAFT. No production Pages publish, Worker deployment, D1 mutation, account connection, data collection or order action.
+
+
+## Current release gates — 2026-12-27
+
+- Unified shell PR #348 is OPEN/DRAFT, base research/telegram-mini-app, current head d78f81bcad618a67422b495e9ec31f1d8889278b. No merge.
+- Research PR #349 remains a separate OPEN/DRAFT branch; do not merge its research code into the UI branch automatically.
+- The multi-timeframe Analytics context panel is implemented and browser/API/static-preview checks passed. It remains a draft feature.
+- No production Pages publish. Finish the full Mini App, review all data and security boundaries, complete mobile/browser validation, then wait for explicit release approval.
