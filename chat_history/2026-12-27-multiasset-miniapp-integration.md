@@ -14,22 +14,29 @@ The Gold page's `gold-api` points to the existing `gold-bot-miniapp-market-proxy
 
 - Added market selector: GOLD (control), SOL (candidate), SUI (candidate), ETH (control).
 - GOLD continues to use its separately verified `/api/v1/gold/*` routes.
-- Crypto markets use the existing generic public `/api/v1/klines` and `/api/v1/depth` routes.
-- Crypto Bid/Ask display is labelled as an order-book snapshot, not an executable fill; the page rejects snapshots older than 10 seconds.
-- GOLD local/server forecast history and Telegram alert controls remain GOLD-only.
-- No GOLD model forecast is generated for SOL/SUI/ETH. The historical screen found incomplete detector transfer and does not establish a profitable edge.
-- Added a static integration-contract test and wired it into Mini App Worker validation.
+- Crypto markets use existing public `/api/v1/klines` and `/api/v1/depth` routes.
+- Crypto Bid/Ask is explicitly labelled as a public order-book snapshot, not an executable fill; stale snapshots older than 10 seconds are rejected.
+- GOLD local/server forecast history, Telegram alert controls, model-bias card and virtual ledger remain GOLD-only. Crypto has no transferred GOLD forecasts.
+- Added a request-generation guard to contract selection, candles, depth and quotes. Responses from an earlier selected market cannot overwrite the currently selected market after rapid switching.
+- Added a deterministic browser race test: deliberately delay SOL responses, switch to SUI, and assert that the late SOL data cannot replace SUI.
+- Added static integration-contract checks and wired them into validation.
+- Corrected the pre-existing root Mini App browser smoke test to wait for loaded GOLD data instead of matching obsolete status wording.
 
 ## Validation
 
 - PR #347: https://github.com/danil0555/gold-bot/pull/347
 - Branch: `feature/gold-multiasset-miniapp-ui-20261227`
-- Latest code/test head at report creation: `ad7826f7570f8c977dd90a345c61a2b2d2800b10`.
-- Mini App API validation passed on exact integration head `2128a66246e5d3ec546fb352aef83ed288535ea2` (run #52080425626).
-- Static Pages artifact build passed on the same head (run #52080425535); the publish job was skipped as required.
-- The dedicated GOLD subpage browser smoke passed in both Chromium and mobile WebKit on code-equivalent head `39c0fc909215279a1b62972e1c2e7aa168507c97` (run #52080353148). It switched GOLD → SOL → SUI → ETH → GOLD and verified crypto forecast/Telegram isolation, quote labelling, and hidden GOLD-only strategy/ledger panels.
-- The broader existing root Mini App browser smoke then failed at `miniapp/browser-smoke.mjs:154` waiting for its fixture. That file and the root Mini App were not modified in this PR; keep this as a separate unresolved suite failure, not evidence that the GOLD subpage test failed.
-- The final browser workflow for head `2128a66246e5d3ec546fb352aef83ed288535ea2` was still running when this report was updated. Do not claim every CI check is green until it completes.
+- Exact validated head: `5599a3078b4895b71dbd231fc2863e238470e383`.
+- Mini App prototype validation run #52081277796: SUCCESS. Chromium and mobile WebKit market-switch tests passed, including delayed SOL → SUI race case; root Mini App Chromium and WebKit smoke tests passed; JavaScript syntax and security/static checks passed.
+- Duplicate prototype validation run #52081285193 on the same head: SUCCESS.
+- Mini App read-only API validation run #52081285160: SUCCESS.
+- Static Pages artifact build run #52081285130: SUCCESS. Artifact uploaded; publish job was SKIPPED. This is not a Pages deployment.
+- No Cloudflare Worker deployment, Pages publication, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
+- Earlier failed runs were caused by stale test assertions and a Node-side test using browser `document`; both test defects were corrected. The race guard itself passed the final Chromium and WebKit suite.
+
+## Cloudflare boundary
+
+The user confirmed that the Cloudflare Worker `gold-scalper-shadow-collector` Production branch is `feature/gold-scalper-module`. This PR targets only `research/telegram-mini-app`; its feature branch is `feature/gold-multiasset-miniapp-ui-20261227`. No commit was made to the Cloudflare Production branch. The existing public market proxy is reused; no new Worker route or data collector is required.
 
 ## Remaining work
 
