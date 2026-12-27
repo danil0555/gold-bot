@@ -334,3 +334,17 @@ The first point-in-time feature builder now exists at `miniapp/gold-collector/go
 ## Cost-aware outcome label prototype
 
 Added offline gold-net-labels.mjs and parse-funding-history.mjs. The label builder uses first captured entry/exit quotes after evaluation/horizon, executable-side Bid/Ask, explicit as-of fee schedule, slippage per side, and signed settled funding. It requires verified top-of-book notional, source provenance and complete funding coverage. The funding parser reads BingX settled funding response fields but deliberately leaves coverage UNVERIFIED; it never assumes a successful response page is complete. These labels are quote-markout proxies, not fills. Current D1 has no funding-history capture, so no production/historical net-PnL labels can be built yet. BingX documents historical settled funding at /openApi/swap/v2/quote/fundingRate; premiumIndex.lastFundingRate is the latest updated rate, not an estimate of the next settlement rate. [BingX API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md).
+
+
+## Offline candidate prototype implementation (2026-12-27)
+
+An isolated research branch adds `strategy-candidates.mjs` with three deterministic candidate families:
+- `TREND_PULLBACK`: H1/M15 regime output, M5 EMA20/EMA50 pullback, M1 resumption.
+- `BREAKOUT_RETEST`: prior 20-bar M5 range, closed breakout, retest/hold, M1 confirmation.
+- `RANGE_MEAN_REVERSION`: RANGE-only M5 edge rejection with M1 confirmation.
+
+The evaluator requires the exact point-in-time `gold-market-regime-v1` output for the same five-minute decision time, continuous closed M1/M5 histories, and never emits TP/SL, probability, PnL or entry permission. LONG and SHORT are independent. High-recall M1 movement discovery remains separate and unchanged.
+
+Initial defaults are frozen in `STRATEGY_CANDIDATES_V1_SPEC.md`; they are implementation hypotheses, not tuned parameters or evidence of profitability. Unit tests cover all three families in both directions, regime routing, missing history, future-candle invariance, and the absence of execution fields. Collector validation workflow #52112112743 passed on code head `f8235a048858f0c0830ccee37cbe84f4662519ee`.
+
+This does not resolve the data-readiness gap: no promotion, model training, alert integration, production Worker/D1 mutation, Telegram activation, Paper Engine activation or exchange operation is permitted by this research step. The next stage is an immutable event-driven replay and cost-aware chronological evaluation against the frozen incumbent.
