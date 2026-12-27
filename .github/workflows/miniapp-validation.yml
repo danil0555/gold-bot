@@ -176,7 +176,7 @@ jobs:
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
           depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];"
-          startup = "renderMarkets();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
+          startup = "renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
           async_loader = "async function loadOrderBook(){"
           assert js.count(depth_state) == 1, "Order-book state must be declared exactly once"
           assert depth_state in js and js.index(depth_state) < js.index(startup), "Order-book state must be initialized before startup"
