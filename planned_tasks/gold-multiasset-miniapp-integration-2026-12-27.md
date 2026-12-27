@@ -279,3 +279,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Complete broad live crypto proxy smoke for ticker/klines/depth; GOLD-only Worker check is not sufficient.
 - [ ] Obtain actual isolated preview URL before requesting iPhone Telegram WebView test.
 - No merge, Pages publication, Worker deployment, secrets/D1 changes, trading changes, private account API, real orders or Paper Engine activation.
+
+
+## 2026-12-28 — WebKit fixture transport correction checkpoint
+- [x] Commit `0da6175d202c35a0b79816e9e18bc7440786d74b`: local Node fixture adapter emits Playwright content type and explicit content length; local API mocks are treated as same-origin (no CORS headers), with explicit assertions against cross-origin API calls and unexpected OPTIONS. Cross-origin GOLD SCALPER relay CORS remains intact.
+- [ ] Confirm the fixture correction on both exact-head browser runs: push #52188326736 and PR #52188329832 were still installing Chromium/WebKit at last observation. Do not mark WebKit fixed until the mobile WebKit step passes.
+- [x] Read-only Worker/API #52188329918 SUCCESS.
+- [x] Static GOLD build #52188329828 SUCCESS / publish SKIPPED; live active contract `NCCOGOLD2USD-USDT` and fresh M1 data verified. This is not a generic crypto ticker/depth smoke or a hosted preview URL.
+- PR #348 remains OPEN/DRAFT/unmerged; no production publication, Worker deployment, D1/secrets change, Paper Engine, private account API, real orders, strategy or main.py change.
+- Next: verify browser runs; then complete broad live crypto proxy smoke, find a genuine isolated user-accessible preview URL, and only then request iPhone Telegram WebView validation.
