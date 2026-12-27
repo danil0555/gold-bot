@@ -916,3 +916,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Push validation #52135141501 and PR validation #52135149230 are IN_PROGRESS; PR read-only API #52135149261 SUCCESS; static preview #52135149263 QUEUED.
 - Earlier failed runs are not counted as product-validation passes. Reconcile the corrected exact-head runs before proceeding.
 - [Detailed checkpoint](2026-12-27-gold-stale-test-correction.md).
+
+
+### Final validation for GOLD freshness hardening
+- Corrected test commit `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7` passed push browser workflow #52135141501: Chromium + mobile WebKit, both GOLD multi-market and full isolated Mini App fixtures, stale candle/depth rejection + recovery, JS syntax, live read-only proxy, API/security boundaries and isolated Render preview.
+- PR browser workflow #52135149230 SUCCESS; live proxy smoke skipped by PR event condition. PR read-only API #52135149261 SUCCESS. Static preview #52135149263 build/artifact SUCCESS, Pages publish SKIPPED.
+- Two earlier failed test attempts were caused by escaped-newline and assertion timing defects in test harness; fixed and transparently recorded in the detailed report.
+- Current branch HEAD after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`. PR #348 OPEN/DRAFT/unmerged, no production publish.
