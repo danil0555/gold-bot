@@ -42,7 +42,7 @@ try {
   const select=page.locator("#market-select");
   for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
     await select.selectOption(symbol);
-    await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected)&&document.querySelector("#forecast-status")?.textContent.includes("ТОЛЬКО GOLD")&&document.querySelector(".telegram-alert-controls")?.hidden===true,label,{timeout:8000});
+    await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected)&&document.querySelector("#forecast-status")?.textContent.includes("ТОЛЬКО GOLD")&&document.querySelector(".telegram-alert-controls")?.hidden===true&&document.querySelector(".bias-card")?.hidden===true&&document.querySelector(".paper-ledger-card")?.hidden===true,label,{timeout:8000});
     if(!(await page.locator("#quote-label").textContent()).includes("НЕ ИСПОЛНЕНИЕ"))throw new Error(symbol+" quote must be labelled as a non-executable book snapshot");
     if(!(await page.locator("#forecast-status").textContent()).includes("ТОЛЬКО GOLD"))throw new Error(symbol+" must not inherit GOLD forecasts");
     if(!(await page.locator(".telegram-alert-controls").isHidden()))throw new Error(symbol+" must not expose GOLD Telegram controls");
