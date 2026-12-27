@@ -51,7 +51,7 @@ const ix1=indexes(rows),ix5=indexes(m5),ix15=indexes(m15),ix60=indexes(h1);
 const counts={decisionBoundaries:0,eligibleRegimeBoundaries:0,uncertainOrInvalidRegime:0,
   highVolatilityBoundaries:0,eligibleCandidateBoundaries:0,candidateRows:0,
   unresolvedFiveMinuteExcursions:0,resolvedFiveMinuteExcursions:0};
-const regimeCounts={},regimeRejections={},familySide={},familySideRegime={},excursions={};
+const regimeCounts={},regimeRejections={},familySide={},familySideRegime={},excursions={},candidateEvents=[];
 const decisionTimes=new Set();
 function bucketFor(key){return excursions[key]??(excursions[key]={n:0,mfe5:0,mfe10:0,mae5:0,mae10:0,bothMfe10Mae5:0,mfeSum:0,maeSum:0});}
 function hasContinuousTail(arr,endIndex,n,step){
@@ -90,7 +90,8 @@ for(let decisionAt=start;decisionAt<=end;decisionAt+=M5){
     familySideRegime[regimeKey]=(familySideRegime[regimeKey]??0)+1;
     const future=rows.slice(i1+1,i1+6);
     const complete=future.length===5&&future.every((bar,i)=>bar.open_time===decisionAt+i*M1);
-    if(!complete){counts.unresolvedFiveMinuteExcursions++;continue;}
+    const event={decisionAt,family:c.family,side:c.side,regime:regime.regime,referencePrice:c.referencePrice};
+    if(!complete){counts.unresolvedFiveMinuteExcursions++;candidateEvents.push({...event,excursionStatus:"UNRESOLVED"});continue;}
     const reference=c.referencePrice;
     const favorable=c.side==="LONG"
       ?Math.max(0,Math.max(...future.map(x=>x.high))/reference-1)
@@ -104,6 +105,7 @@ for(let decisionAt=start;decisionAt<=end;decisionAt+=M5){
     if(mae>=5)summary.mae5++;if(mae>=10)summary.mae10++;
     if(mfe>=10&&mae>=5)summary.bothMfe10Mae5++;
     counts.resolvedFiveMinuteExcursions++;
+    candidateEvents.push({...event,excursionStatus:"RESOLVED",mfeBps:mfe,maeBps:mae});
   }
 }
 const gaps=[];
@@ -134,6 +136,7 @@ const output={
     runtimeMs:Date.now()-started},
   regimes:regimeCounts,regimeRejections,candidatesByFamilyAndSide:familySide,
   candidatesByFamilySideAndRegime:familySideRegime,
+  candidateEvents,
   fiveMinuteLastPriceExcursions:excursions,
   metricLimitations:[
     "This is a historical bar-close proxy; source collector receipt timestamps are absent, so exact as-of availability is not proven.",
