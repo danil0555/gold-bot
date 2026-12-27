@@ -29,4 +29,4 @@ for(const event of impulseEvents){
   assert.equal(event.context.sourceCandleOpenTime,event.detectedAt-M);
   assert.equal(event.label.mfe10,true);
 }
-\nconsole.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
+console.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
