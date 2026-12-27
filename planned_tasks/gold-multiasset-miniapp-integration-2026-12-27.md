@@ -77,3 +77,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Worker writes only to dedicated research D1; `GOLD_PAPER_ENGINE_ENABLED=false`; no exchange orders. Telegram secret installed for authenticated opt-in alerts only.
 - Scheduled GOLD-only public data collection is active. Multi-asset forward capture remains stopped. Production/main branch, FadeHost and real trading unchanged.
 - Cloudflare PR Preview settings remain unmodified; direct production Worker deployment succeeded independently.
+
+
+## Collector runtime health follow-up
+
+- Initial post-deploy HTTP 200 returned an old health payload; deployment workflow was strengthened to assert exact runtime fields with no-cache retries.
+- Re-deploy #52096383869 SUCCESS; strict health contract passed. Current version 5db60f87-9dab-4c8a-93de-ca4e2824ee5b, one-minute Cron, paper engine false, Telegram configured, dedicated D1 only, no exchange orders.
+- Follow-up task: audit first scheduled D1 capture rows and forecast cycle results. Health endpoint success alone does not prove that market-data collection is succeeding.
