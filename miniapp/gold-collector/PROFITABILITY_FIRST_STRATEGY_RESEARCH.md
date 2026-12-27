@@ -361,3 +361,8 @@ Added offline-only `strategy-replay.mjs` and `test-strategy-replay.mjs`.
 - Explicitly reports overlapping fixed-horizon top-of-book markouts, not trade PnL. It does not claim position sequencing, TP/SL, drawdown or portfolio profit factor.
 
 Collector validation #52112545280 passed on implementation head `ee6c0249609ab231aef78d70095cc9ba33ee7b1a`. This validates deterministic behavior only. The existing dataset still does not provide sufficient provenance-complete quotes and historical funding coverage to generate a meaningful profitability report.
+
+
+### Non-blocking volume context (2026-12-27)
+
+Candidate outputs now include M1/M5 relative-volume diagnostics versus the prior 20 positive-volume closed bars. Zero current volume is represented as zero; an unavailable baseline is null. Volume never suppresses a price-structure candidate. Collector validation #52112775116 passed on code head `369436306e5fc2e6159930feccfa08438c20c55b`. This is a diagnostic feature only; its incremental value must be measured in chronological net-markout replay before any use in candidate ranking or entry permission.
