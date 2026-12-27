@@ -93,6 +93,16 @@ shortRange[54]={...shortRange[54],open:rangeHigh-.20,high:rangeHigh+.05,low:rang
 assert.ok(evaluate(shortRange,"RANGE",shortM1).candidates.some(x=>x.family==="RANGE_MEAN_REVERSION"&&x.side==="SHORT"),
   "upper range rejection should produce a separate SHORT candidate");
 
+// Volume is diagnostic only: a zero-volume bar must not hide a valid price-structure event.
+const quietM1=m1.map((x,i)=>i===54?{...x,volume:0}:x);
+const quietM5=trend.map((x,i)=>i===54?{...x,volume:0}:x);
+const quietResult=evaluate(quietM5,"TREND_UP",quietM1);
+const quietCandidate=quietResult.candidates.find(x=>x.family==="TREND_PULLBACK");
+assert.ok(quietCandidate,"zero volume must not suppress a price-only candidate");
+assert.equal(quietCandidate.volumeContext.m1RelativeVolume,0);
+assert.equal(quietCandidate.volumeContext.m5RelativeVolume,0);
+assert.equal(quietCandidate.volumeContext.volumeRole,"DIAGNOSTIC_ONLY_NEVER_A_HARD_FILTER");
+
 // A candidate is not an entry permission and contains no execution levels or PnL.
 for(const c of [...trendResult.candidates,...breakoutResult.candidates,...rangeResult.candidates]){
   assert.equal(c.mode,"RESEARCH_CANDIDATE_ONLY");
