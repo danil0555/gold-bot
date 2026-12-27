@@ -93,11 +93,11 @@ for(let decisionAt=start;decisionAt<=end;decisionAt+=M5){
     if(!complete){counts.unresolvedFiveMinuteExcursions++;continue;}
     const reference=c.referencePrice;
     const favorable=c.side==="LONG"
-      ?Math.max(...future.map(x=>x.high))/reference-1
-      :1-Math.min(...future.map(x=>x.low))/reference;
+      ?Math.max(0,Math.max(...future.map(x=>x.high))/reference-1)
+      :Math.max(0,1-Math.min(...future.map(x=>x.low))/reference);
     const adverse=c.side==="LONG"
-      ?1-Math.min(...future.map(x=>x.low))/reference
-      :Math.max(...future.map(x=>x.high))/reference-1;
+      ?Math.max(0,1-Math.min(...future.map(x=>x.low))/reference)
+      :Math.max(0,Math.max(...future.map(x=>x.high))/reference-1);
     const mfe=favorable*10_000,mae=adverse*10_000,summary=bucketFor(key);
     summary.n++;summary.mfeSum+=mfe;summary.maeSum+=mae;
     if(mfe>=5)summary.mfe5++;if(mfe>=10)summary.mfe10++;
