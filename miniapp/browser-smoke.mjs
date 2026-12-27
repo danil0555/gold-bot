@@ -75,7 +75,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
-    const count=120,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=100+i*.1,close=open+(i%2?.15:-.08);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.2,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);
+    const count=120,baseTime=Math.floor(now/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=100+i*.1,close=open+(i%2?.15:-.08);return {time:baseTime-(count-i)*ms,open,high:Math.max(open,close)+.2,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),interval,observed_at:new Date().toISOString(),items};
   }else if(url.pathname==="/api/v1/me/signals/active"){
     signalFixtureRequestCount++;
@@ -124,6 +124,12 @@ try{
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
+  if(await page.locator("#context-status").textContent()!=="ЧАСТИЧНЫЕ ДАННЫЕ")throw new Error("Context should disclose the intentional M1 gap instead of presenting a complete snapshot");
+  if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
+  const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
+  if(!contextDisclaimer.includes("не прогнозирует цену")||!contextDisclaimer.includes("не разрешает вход"))throw new Error("Market context disclaimer is missing");
+
   if(await page.locator("#overview-selected-symbol").textContent()!=="BTC / USDT")throw new Error("Overview does not identify the selected market");
   if(await page.locator("#overview-selected-price").textContent()!=="$100")throw new Error("Overview did not render the selected market's live ticker price");
   if(!(await page.locator("#overview-selected-change").textContent()).includes("0.00%"))throw new Error("Overview did not render the selected market's 24h change");
