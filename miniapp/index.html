@@ -37,6 +37,20 @@
 
 <section class="tab-view" id="view-flow" data-view="flow">
 <div class="intro"><small>СТРУКТУРА РЫНКА</small><h1>Поток рынка</h1><p>Ликвидность и структура публичного стакана BingX</p></div>
+<section class="section" id="market-context">
+<div class="section-heading"><div><small>ЗАКРЫТЫЕ СВЕЧИ · M1 / M5 / M15 / H1</small><h2>Контекст цены</h2></div><span class="demo" id="context-status">ОЖИДАНИЕ</span></div>
+<article class="signal context-panel">
+<div class="context-grid">
+<div class="context-horizon"><small>M1 · 60 СВЕЧЕЙ</small><b id="context-m1-direction">—</b><span id="context-m1-detail">Нет данных</span></div>
+<div class="context-horizon"><small>M5 · 24 СВЕЧИ</small><b id="context-m5-direction">—</b><span id="context-m5-detail">Нет данных</span></div>
+<div class="context-horizon"><small>M15 · 16 СВЕЧЕЙ</small><b id="context-m15-direction">—</b><span id="context-m15-detail">Нет данных</span></div>
+<div class="context-horizon"><small>H1 · 12 СВЕЧЕЙ</small><b id="context-h1-direction">—</b><span id="context-h1-detail">Нет данных</span></div>
+</div>
+<div class="context-summary" id="context-summary" aria-live="polite">Загрузка контекста закрытых свечей…</div>
+<p class="data-note" id="context-updated">Срез ещё не получен.</p>
+<p class="context-warning">Это описание прошлых закрытых свечей. Оно не устанавливает причину движения, не прогнозирует цену и не разрешает вход в сделку.</p>
+</article>
+</section>
 <section class="section" id="orderbook"><div class="section-heading"><div><small>СТАКАН · СНИМОК</small><h2>Стакан заявок</h2></div><span class="demo" id="depth-status">ПОДКЛЮЧЕНИЕ</span></div><article class="signal depth-panel"><div class="depth-heading"><b id="depth-bias">Загрузка стакана…</b></div><div class="depth-totals"><span>Покупки <b id="depth-bid-total">—</b></span><span>Продажи <b id="depth-ask-total">—</b></span></div><div class="depth-market-metrics"><div><small>ЛУЧШИЙ BID / ASK</small><b id="depth-best-prices">— / —</b></div><div><small>СПРЕД</small><b id="depth-spread">—</b></div><div><small>СРЕДНЯЯ ЦЕНА</small><b id="depth-mid">—</b></div></div><div class="depth-meter"><i id="depth-meter-bid"></i><i id="depth-meter-ask"></i></div><div class="depth-pcts"><b class="up" id="depth-bid-pct">—</b><b class="down" id="depth-ask-pct">—</b></div><div class="depth-columns"><div><h3>ПОКУПКА</h3><div id="depth-bids"></div></div><div><h3>ПРОДАЖА</h3><div id="depth-asks"></div></div></div><p id="depth-updated" class="data-note">Ожидаем данные BingX…</p><p id="depth-history" class="data-note">История снимков стакана собирается.</p><p class="depth-warning">Это открытые лимитные заявки, а не исполненные сделки. Заявки могут быть сняты. Статический стакан не является торговым сигналом.</p></article>
 <div class="flow-roadmap"><div class="card-kicker">СЛЕДУЮЩИЕ ДАННЫЕ</div><div class="roadmap-row"><span class="roadmap-state">В РАЗРАБОТКЕ</span><b>Поток сделок и объёмный баланс</b><p>Рыночные покупки и продажи, их перевес и полнота данных.</p></div><div class="roadmap-row"><span class="roadmap-state planned">ПОСЛЕ ПРОВЕРКИ ИСТОЧНИКА</span><b>Открытый интерес · выплаты · базис</b><p>Изменение открытых позиций, ставки выплат и разница рыночной и расчётной цены.</p></div><div class="roadmap-row"><span class="roadmap-state planned">ИСТОЧНИК НЕ ПОДКЛЮЧЁН</span><b>Ликвидации</b><p>Добавим только при наличии надёжного источника с понятным охватом и временем событий.</p></div></div>
 </section>
