@@ -51,7 +51,7 @@ const ix1=indexes(rows),ix5=indexes(m5),ix15=indexes(m15),ix60=indexes(h1);
 const counts={decisionBoundaries:0,eligibleRegimeBoundaries:0,uncertainOrInvalidRegime:0,
   highVolatilityBoundaries:0,eligibleCandidateBoundaries:0,candidateRows:0,
   unresolvedFiveMinuteExcursions:0,resolvedFiveMinuteExcursions:0};
-const regimeCounts={},familySide={},familySideRegime={},excursions={};
+const regimeCounts={},regimeRejections={},familySide={},familySideRegime={},excursions={};
 const decisionTimes=new Set();
 function bucketFor(key){return excursions[key]??(excursions[key]={n:0,mfe5:0,mfe10:0,mae5:0,mae10:0,bothMfe10Mae5:0,mfeSum:0,maeSum:0});}
 function hasContinuousTail(arr,endIndex,n,step){
@@ -67,14 +67,14 @@ for(let decisionAt=start;decisionAt<=end;decisionAt+=M5){
   const i1=ix1.get(decisionAt-M1),i5=ix5.get(decisionAt-M5);
   const i15=ix15.get(Math.floor(decisionAt/M15)*M15-M15);
   const i60=ix60.get(Math.floor(decisionAt/H1)*H1-H1);
-  if(!hasContinuousTail(rows,i1,55,M1)||!hasContinuousTail(m5,i5,55,M5)||
-     !hasContinuousTail(m15,i15,120,M15)||!hasContinuousTail(h1,i60,220,H1)){
-    counts.uncertainOrInvalidRegime++;continue;
-  }
+  if(!hasContinuousTail(rows,i1,55,M1)){counts.uncertainOrInvalidRegime++;regimeRejections.M1_HISTORY_INCOMPLETE_OR_GAPPED=(regimeRejections.M1_HISTORY_INCOMPLETE_OR_GAPPED??0)+1;continue;}
+  if(!hasContinuousTail(m5,i5,55,M5)){counts.uncertainOrInvalidRegime++;regimeRejections.M5_HISTORY_INCOMPLETE_OR_GAPPED=(regimeRejections.M5_HISTORY_INCOMPLETE_OR_GAPPED??0)+1;continue;}
+  if(!hasContinuousTail(m15,i15,120,M15)){counts.uncertainOrInvalidRegime++;regimeRejections.M15_HISTORY_INCOMPLETE_OR_STALE=(regimeRejections.M15_HISTORY_INCOMPLETE_OR_STALE??0)+1;continue;}
+  if(!hasContinuousTail(h1,i60,220,H1)){counts.uncertainOrInvalidRegime++;regimeRejections.H1_HISTORY_INCOMPLETE_OR_STALE=(regimeRejections.H1_HISTORY_INCOMPLETE_OR_STALE??0)+1;continue;}
   const regime=classifyGoldMarketRegime({
     decisionAt,candlesH1:h1.slice(i60-219,i60+1),candlesM15:m15.slice(i15-119,i15+1)
   });
-  if(!regime.eligible){counts.uncertainOrInvalidRegime++;continue;}
+  if(!regime.eligible){counts.uncertainOrInvalidRegime++;regimeRejections[regime.reason]=(regimeRejections[regime.reason]??0)+1;continue;}
   counts.eligibleRegimeBoundaries++;
   regimeCounts[regime.regime]=(regimeCounts[regime.regime]??0)+1;
   if(regime.regime==="HIGH_VOLATILITY"){counts.highVolatilityBoundaries++;continue;}
@@ -127,9 +127,12 @@ const output={
     evidence:SOURCE,receiptTimestampsAvailable:false,executableBidAskAvailable:false,
     historicalFeesAndFundingComplete:false},
   coverage:{...counts,uniqueCandidateDecisionTimes:decisionTimes.size,
-    candidateRowsPerObservedHour:counts.candidateRows/((rows.at(-1).open_time-rows[0].open_time)/3_600_000),
+    observedHours:rows.length/60,
+    calendarSpanHours:(rows.at(-1).open_time-rows[0].open_time)/3_600_000,
+    candidateRowsPerObservedHour:counts.candidateRows/(rows.length/60),
+    candidateDecisionTimesPerObservedHour:decisionTimes.size/(rows.length/60),
     runtimeMs:Date.now()-started},
-  regimes:regimeCounts,candidatesByFamilyAndSide:familySide,
+  regimes:regimeCounts,regimeRejections,candidatesByFamilyAndSide:familySide,
   candidatesByFamilySideAndRegime:familySideRegime,
   fiveMinuteLastPriceExcursions:excursions,
   metricLimitations:[
