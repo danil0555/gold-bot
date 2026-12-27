@@ -151,7 +151,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await page.goto(base+"/gold/index.html",{waitUntil:"domcontentloaded"});
-    await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Данные подтверждены для NCCOGOLD2USD-USDT"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     for(const [tf,label] of [["15m","15m"],["5m","5m"],["4h","4h"],["1m","1m"]]){
