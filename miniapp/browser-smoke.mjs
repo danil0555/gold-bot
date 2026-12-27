@@ -244,7 +244,8 @@ try{
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     if(!await page.locator("#movement-events").count())throw new Error("GOLD movement event section anchor is missing");
-    const depthRequestBaseline=staleGoldDepthRequests;\n    staleGoldDepthUntil=Date.now()+60000;
+    const depthRequestBaseline=staleGoldDepthRequests;
+    staleGoldDepthUntil=Date.now()+60000;
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT"&&document.querySelector("#contract-status")?.textContent.includes("SOL-USDT"),null,{timeout:5000});
     await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
