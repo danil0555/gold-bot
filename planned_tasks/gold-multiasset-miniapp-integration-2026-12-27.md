@@ -197,3 +197,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Current app code head at report checkpoint `b8e52cd2ccbc227f1480a8f9e44e53bedef734ea`. API validation #52184247620 SUCCESS; static preview #52184247575 SUCCESS with publish skipped. Push browser validation #52184243821 failed in Mobile WebKit with access-control errors despite exact matching ACAO/Vary headers and no preflight; exact-head PR browser validation #52184247560 was IN_PROGRESS. Earlier PR browser #52184034305 failed before fixture CORS headers were added. This remains an intermittent local WebKit/Playwright fixture anomaly, not a confirmed production Worker CORS failure.
 - Release gates: real iPhone Telegram WebView visual pass; account-specific personal Signals verification through authenticated Telegram initData; operational verification of GOLD server forecast/alert endpoints; paper ledger remains deliberately disabled. No release approval requested yet.
 - Session report: `chat_history/2026-12-28-miniapp-readiness-and-validation.md`.
+
+## Follow-up — local WebKit fixture transport and trading research
+- [x] Move local `/__api/*` fixtures from Playwright route interception to the local Node HTTP server (commit `266448e578168058577da71d36dc66da57b404b3`).
+- [ ] Verify push workflow #52185026999, especially Chromium and mobile WebKit Mini App runs; inspect logs if WebKit still fails.
+- [ ] If the test passes, keep the same checks and run a second exact PR-head validation; do not infer production Worker CORS from this fixture test.
+- [ ] Continue the documented free trading/microstructure curriculum. Source map and study sequence: `research/trading-market-microstructure-learning-plan.md`. Complete and summarize lessons rather than claiming the courses are already finished.
+- [ ] After automated browser checks are green, prepare the real iPhone Telegram WebView manual gate with a verified preview URL and exact steps. Do not send the user to the old production URL for a new build that has not been published.
+- Release constraints unchanged: PR #348 stays Draft; no merge/publish/deploy, D1/secret mutation, Telegram opt-in, Paper Engine activation, FadeHost/main.py change or exchange action without explicit approval.
