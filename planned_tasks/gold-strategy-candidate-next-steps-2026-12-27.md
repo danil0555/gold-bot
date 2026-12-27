@@ -39,3 +39,13 @@ Draft PR: https://github.com/danil0555/gold-bot/pull/349
 1. Inspect the 49,227 timeframe-conflict/no-clear-regime boundaries by H1/M15 disagreement and chronological block, using existing archive data only.
 2. Keep the opportunity event stream independent and visible regardless of candidate eligibility.
 3. Do not tune, promote or connect candidate families to live forecasts until executable Bid/Ask, fees, funding, receipt-time provenance and a chronological out-of-sample net replay are available.
+
+
+## Completed regime-conflict diagnosis (2026-12-27)
+
+- 49,227 regime-conflict boundaries were split by H1 × M15 state using the existing archive.
+- 79.0% were directional H1 with NEUTRAL M15; 21.0% were directional M15 with NEUTRAL H1; no direct H1-UP/M15-DOWN or H1-DOWN/M15-UP cases were observed.
+- The mix was broadly stable across the three chronological thirds.
+- This identifies lack of cross-timeframe confirmation as the main reason for UNCERTAIN, not direct directional contradiction.
+- Do not relax regime thresholds from this result. A descriptive TRANSITION/MIXED label may be explored separately, while preserving all raw opportunity events.
+- Full details: `chat_history/2026-12-27-gold-strategy-candidate-archive-replay.md`.
