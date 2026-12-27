@@ -163,7 +163,8 @@ jobs:
             }
           }
           for (const interval of ["5m", "15m", "1h"]) {
-            const bars = await read("/api/v1/klines?symbol=SOL-USDT&interval=" + interval + "&limit=50");
+            // Request a buffer because the Worker filters malformed OHLCV rows; still require at least 50 valid bars.
+            const bars = await read("/api/v1/klines?symbol=SOL-USDT&interval=" + interval + "&limit=60");
             if (bars.__upstream_limited) {
               console.log(`SOL ${interval} candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); isolated Worker tests cover the response contract.`);
             } else if (bars.symbol !== "SOL-USDT" || bars.interval !== interval ||
