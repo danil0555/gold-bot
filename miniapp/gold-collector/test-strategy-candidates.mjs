@@ -26,7 +26,7 @@ const closeSeries=trend.map(c=>c.close);
 const k=2/21;let ema20=closeSeries.slice(0,20).reduce((a,b)=>a+b,0)/20;
 for(let i=20;i<closeSeries.length-1;i++)ema20=closeSeries[i]*k+ema20*(1-k);
 const last=trend.at(-1),pullbackClose=ema20+.05;
-trend[54]={open_time:last.open_time,open:ema20+.30,high:ema20+.38,low:ema20-.08,close:pullbackClose,volume:100};
+trend[54]={open_time:last.open_time,open:ema20+.30,high:ema20+.38,low:ema20-.04,close:pullbackClose,volume:100};
 const trendResult=evaluate(trend,"TREND_UP");
 assert.equal(trendResult.ok,true);
 assert.ok(trendResult.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="LONG"),
