@@ -62,7 +62,7 @@ function aggregateClosed(rows,intervalMinutes,decisionAt){
 function describe(bars,lookback){
   if(bars.length<lookback)return {status:"INSUFFICIENT_HISTORY",availableBars:bars.length,requiredBars:lookback};
   const window=bars.slice(-lookback);
-  let travel=0;
+  let travel=window[0].high-window[0].low;
   for(let i=1;i<window.length;i++){
     const c=window[i],p=window[i-1];
     travel+=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));
