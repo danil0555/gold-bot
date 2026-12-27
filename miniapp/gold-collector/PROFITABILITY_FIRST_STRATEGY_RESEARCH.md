@@ -334,3 +334,35 @@ The first point-in-time feature builder now exists at `miniapp/gold-collector/go
 ## Cost-aware outcome label prototype
 
 Added offline gold-net-labels.mjs and parse-funding-history.mjs. The label builder uses first captured entry/exit quotes after evaluation/horizon, executable-side Bid/Ask, explicit as-of fee schedule, slippage per side, and signed settled funding. It requires verified top-of-book notional, source provenance and complete funding coverage. The funding parser reads BingX settled funding response fields but deliberately leaves coverage UNVERIFIED; it never assumes a successful response page is complete. These labels are quote-markout proxies, not fills. Current D1 has no funding-history capture, so no production/historical net-PnL labels can be built yet. BingX documents historical settled funding at /openApi/swap/v2/quote/fundingRate; premiumIndex.lastFundingRate is the latest updated rate, not an estimate of the next settlement rate. [BingX API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md).
+
+
+## Offline candidate prototype implementation (2026-12-27)
+
+An isolated research branch adds `strategy-candidates.mjs` with three deterministic candidate families:
+- `TREND_PULLBACK`: H1/M15 regime output, M5 EMA20/EMA50 pullback, M1 resumption.
+- `BREAKOUT_RETEST`: prior 20-bar M5 range, closed breakout, retest/hold, M1 confirmation.
+- `RANGE_MEAN_REVERSION`: RANGE-only M5 edge rejection with M1 confirmation.
+
+The evaluator requires the exact point-in-time `gold-market-regime-v1` output for the same five-minute decision time, continuous closed M1/M5 histories, and never emits TP/SL, probability, PnL or entry permission. LONG and SHORT are independent. High-recall M1 movement discovery remains separate and unchanged.
+
+Initial defaults are frozen in `STRATEGY_CANDIDATES_V1_SPEC.md`; they are implementation hypotheses, not tuned parameters or evidence of profitability. Unit tests cover all three families in both directions, regime routing, missing history, future-candle invariance, and the absence of execution fields. Collector validation workflow #52112112743 passed on code head `f8235a048858f0c0830ccee37cbe84f4662519ee`.
+
+This does not resolve the data-readiness gap: no promotion, model training, alert integration, production Worker/D1 mutation, Telegram activation, Paper Engine activation or exchange operation is permitted by this research step. The next stage is an immutable event-driven replay and cost-aware chronological evaluation against the frozen incumbent.
+
+
+### Candidate replay comparison implementation (2026-12-27)
+
+Added offline-only `strategy-replay.mjs` and `test-strategy-replay.mjs`.
+- Evaluates candidates at unique chronological five-minute decision boundaries.
+- Requires a complete `buildGoldNetReturnLabel()` output with provenance and cost coverage; LONG uses netLongBps, SHORT uses netShortBps.
+- Compares each candidate markout to the frozen incumbent `gold-shadow-ema-atr-v1` side on the same decision timestamp and same outcome window.
+- Missing fee/funding/provenance evidence remains unresolved with its reason.
+- Reports family/direction mean and median net markout, positive-markout share and matched difference versus incumbent.
+- Explicitly reports overlapping fixed-horizon top-of-book markouts, not trade PnL. It does not claim position sequencing, TP/SL, drawdown or portfolio profit factor.
+
+Collector validation #52112545280 passed on implementation head `ee6c0249609ab231aef78d70095cc9ba33ee7b1a`. This validates deterministic behavior only. The existing dataset still does not provide sufficient provenance-complete quotes and historical funding coverage to generate a meaningful profitability report.
+
+
+### Non-blocking volume context (2026-12-27)
+
+Candidate outputs now include M1/M5 relative-volume diagnostics versus the prior 20 positive-volume closed bars. Zero current volume is represented as zero; an unavailable baseline is null. Volume never suppresses a price-structure candidate. Collector validation #52112775116 passed on code head `369436306e5fc2e6159930feccfa08438c20c55b`. This is a diagnostic feature only; its incremental value must be measured in chronological net-markout replay before any use in candidate ranking or entry permission.

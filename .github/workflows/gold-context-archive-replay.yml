@@ -1,0 +1,118 @@
+name: GOLD cross-asset context archive replay
+
+on:
+  push:
+    branches: [research/gold-profitability-logic-20261227]
+    paths:
+      - "miniapp/gold-collector/research/replay-context-archive.mjs"
+      - "miniapp/gold-collector/movement-context.mjs"
+      - "miniapp/gold/movement-detector.mjs"
+      - ".github/workflows/gold-context-archive-replay.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Download immutable source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/context-archive/multi /tmp/context-archive/gold results
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17942160057/zip" \
+            -o /tmp/context-archive/multi.zip
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17868128907/zip" \
+            -o /tmp/context-archive/gold.zip
+          unzip -q /tmp/context-archive/multi.zip -d /tmp/context-archive/multi
+          unzip -q /tmp/context-archive/gold.zip -d /tmp/context-archive/gold
+          test -s /tmp/context-archive/multi/candles.json.gz
+          test -s /tmp/context-archive/multi/summary.json
+          test -s /tmp/context-archive/gold/history.json
+      - name: Replay all immutable M1 archives
+        run: |
+          set -euo pipefail
+          for asset in SUI-USDT DOGE-USDT SOL-USDT ETH-USDT; do
+            node miniapp/gold-collector/research/replay-context-archive.mjs \
+              /tmp/context-archive/multi/candles.json.gz "${asset}" "results/${asset}.json"
+          done
+          node miniapp/gold-collector/research/replay-context-archive.mjs \
+            /tmp/context-archive/gold/history.json GOLD results/GOLD.json
+      - name: Compare event counts with immutable archive summaries
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const source=JSON.parse(fs.readFileSync("/tmp/context-archive/multi/summary.json","utf8"));
+          const byAsset=new Map(source.symbols.map(row=>[row.symbol,row.rawEvents]));
+          const assets=["SUI-USDT","DOGE-USDT","SOL-USDT","ETH-USDT","GOLD"];
+          const lines=["## Immutable archive replay","| Asset | Source bars | Segments | Events | Source reference | Difference |","|---|---:|---:|---:|---:|---:|"];
+          const pathStats=[];
+          for (const asset of assets) {
+            const result=JSON.parse(fs.readFileSync(`results/${asset}.json`,"utf8")).summary;
+            const expected=asset==="GOLD"?109751:byAsset.get(asset);
+            const difference=expected==null?"N/A":result.detectorEventCount-expected;
+            lines.push(`| ${asset} | ${result.sourceBars} | ${result.segmentCount} | ${result.detectorEventCount} | ${expected??"N/A"} | ${difference} |`);
+            const first=result.groups.filter(g=>g.phase==="FIRST_70"&&g.stratum==="ALL");
+            pathStats.push(first.reduce((a,g)=>({
+              asset,n:a.n+g.n,f:a.f+g.favorableFirst,ad:a.ad+g.adverseFirst,
+              amb:a.amb+g.ambiguousSameCandle,no:a.no+g.noBarrier,
+              s5f:a.s5f+g.symmetric5.FAVORABLE_FIRST*g.n,s5a:a.s5a+g.symmetric5.ADVERSE_FIRST*g.n,
+              s5amb:a.s5amb+g.symmetric5.AMBIGUOUS_SAME_CANDLE*g.n,s5no:a.s5no+g.symmetric5.NO_BARRIER_WITHIN_5M*g.n,
+              s10f:a.s10f+g.symmetric10.FAVORABLE_FIRST*g.n,s10a:a.s10a+g.symmetric10.ADVERSE_FIRST*g.n,
+              s10amb:a.s10amb+g.symmetric10.AMBIGUOUS_SAME_CANDLE*g.n,s10no:a.s10no+g.symmetric10.NO_BARRIER_WITHIN_5M*g.n
+            }),{asset,n:0,f:0,ad:0,amb:0,no:0,s5f:0,s5a:0,s5amb:0,s5no:0,s10f:0,s10a:0,s10amb:0,s10no:0}));
+          }
+          const addPathTable=(title,keys)=>{
+            lines.push("",title,"| Asset | Events | Favorable first | Adverse first | Same candle / ambiguous | Neither within 5m |","|---|---:|---:|---:|---:|---:|");
+            for(const x of pathStats){
+              const pct=v=>x.n?(100*v/x.n).toFixed(1)+"%":"N/A";
+              lines.push(`| ${x.asset} | ${x.n} | ${pct(x[keys[0]])} | ${pct(x[keys[1]])} | ${pct(x[keys[2]])} | ${pct(x[keys[3]])} |`);
+            }
+          };
+          addPathTable("## Asymmetric barriers: +10 bps favorable / -5 bps adverse (first 70%)",["f","ad","amb","no"]);
+          addPathTable("## Symmetric barriers: +5 / -5 bps (first 70%)",["s5f","s5a","s5amb","s5no"]);
+          addPathTable("## Symmetric barriers: +10 / -10 bps (first 70%)",["s10f","s10a","s10amb","s10no"]);
+          lines.push("", "## Higher-timeframe direction alignment vs event path (first 70%, symmetric ±5 bps)",
+            "| Asset | Horizon | Alignment | N | Favorable first | Adverse first | Same candle / ambiguous | Neither in 5m |",
+            "|---|---|---|---:|---:|---:|---:|---:|");
+          for(const asset of assets){
+            const result=JSON.parse(fs.readFileSync(`results/${asset}.json`,"utf8")).summary;
+            for(const horizon of ["M15","H1"]){
+              for(const alignment of ["ALIGNED","OPPOSED","FLAT"]){
+                const rows=result.multiHorizonAlignmentGroups.filter(g=>g.phase==="FIRST_70"&&g.horizon===horizon&&g.status==="AVAILABLE"&&g.alignment===alignment);
+                const n=rows.reduce((v,g)=>v+g.n,0);if(!n)continue;
+                const count=key=>rows.reduce((v,g)=>v+g.symmetric5[key]*g.n,0);
+                const pct=v=>(100*v/n).toFixed(1)+"%";
+                lines.push(`| ${asset} | ${horizon} | ${alignment} | ${n} | ${pct(count("FAVORABLE_FIRST"))} | ${pct(count("ADVERSE_FIRST"))} | ${pct(count("AMBIGUOUS_SAME_CANDLE"))} | ${pct(count("NO_BARRIER_WITHIN_5M"))} |`);
+              }
+            }
+          }
+          lines.push("", "Context is evaluated only through the event candle close. The next five candles are used only for overlapping LAST_PRICE MFE/MAE and ordered first-touch labels; same-candle double touches are ambiguous. These are not fills, win rates or PnL.");
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
+          NODE
+      - name: Upload reproducible replay outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-context-archive-replay
+          path: results/*.json
+          if-no-files-found: error
+          retention-days: 7

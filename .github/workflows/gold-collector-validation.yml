@@ -4,7 +4,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [research/telegram-mini-app, feature/gold-telegram-alerts]
+    branches: [research/telegram-mini-app, feature/gold-telegram-alerts, research/gold-profitability-logic-20261227]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -59,6 +59,20 @@ jobs:
           node --check miniapp/gold-collector/export-d1-readonly.mjs
           node --check miniapp/gold-collector/src/paper-store.js
           node --check miniapp/gold-collector/src/paper-cycle.js
+          node --check miniapp/gold-collector/movement-context.mjs
+          node miniapp/gold-collector/test-movement-context.mjs
+          node --check miniapp/gold-collector/multi-horizon-context.mjs
+          node miniapp/gold-collector/test-multi-horizon-context.mjs
+          node --check miniapp/gold-collector/research/replay-context-archive.mjs
+          node miniapp/gold-collector/test-replay-context-archive.mjs
+          node --check miniapp/gold-collector/research/replay-existing-multiasset-flow-captures.mjs
+          node miniapp/gold-collector/test-replay-existing-flow-captures.mjs
+          node --check miniapp/gold-collector/strategy-candidates.mjs
+          node miniapp/gold-collector/test-strategy-candidates.mjs
+          node --check miniapp/gold-collector/strategy-replay.mjs
+          node miniapp/gold-collector/test-strategy-replay.mjs
+          node --check miniapp/gold-collector/research/replay-strategy-candidates-archive.mjs
+          node --check miniapp/gold-collector/research/compare-candidate-opportunity-overlap.mjs
           node --check miniapp/gold-collector/src/telegram-alerts.js
           node --check miniapp/gold-collector/manual-entry-freshness.mjs
           node miniapp/gold-collector/test-manual-entry-freshness.mjs
@@ -77,6 +91,8 @@ jobs:
           node miniapp/gold-collector/test-ml-dataset-contract.mjs
           node --check miniapp/gold-collector/resample-m1.mjs
           node miniapp/gold-collector/test-resample-m1.mjs
+          node --check miniapp/gold-collector/market-regime.mjs
+          node miniapp/gold-collector/test-market-regime.mjs
           node --check miniapp/gold-collector/market-regime-readiness.mjs
           node miniapp/gold-collector/test-market-regime-readiness.mjs
           node --check miniapp/gold-collector/gold-ml-features.mjs
@@ -128,7 +144,7 @@ jobs:
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
-          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-depth.yml")'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-context-archive-replay.yml"); YAML.load_file(".github/workflows/multiasset-microstructure-replay.yml"); YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-depth.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_collector_deploy == true" .github/workflows/gold-collector-deploy.yml
           grep -q "research/telegram-mini-app" .github/workflows/gold-collector-deploy.yml

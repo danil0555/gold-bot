@@ -108,3 +108,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Run #52096820616 SUCCESS: Chromium + mobile WebKit browser tests, root Mini App smoke, syntax and static/security checks passed.
 - Live proxy: 14 tickers; BTC depth 20/20 and 120 candles; SOL/SUI/ETH each depth 20/20 and 50 valid 1m candles. No upstream rate-limit fallback.
 - Existing deployed proxy supports the newly exposed observation markets; no Worker redeploy required.
+
+
+## Follow-up — unified shell and research state (2026-12-27)
+
+- PR #347 was merged only into research/telegram-mini-app; it did not change production main.
+- The approved unified Mini App shell is under PR #348: https://github.com/danil0555/gold-bot/pull/348. Branch feature/unified-miniapp-shell-20261227, base research/telegram-mini-app, latest recorded head 9d6b4f618168cccfdd6b4f858aab74ad81ecf3de; PR remains OPEN/DRAFT/unmerged.
+- Separate research PR #349: https://github.com/danil0555/gold-bot/pull/349. Branch research/gold-profitability-logic-20261227, latest recorded head 5c103497b97f7dca1d587a76de5c0db11a96a366; PR remains OPEN/DRAFT/unmerged.
+- PR #349 now has a reproducible offline replay CLI using the exact shared detector and context modules, symmetric first-touch labels, M1/M5/M15/H1 point-in-time context and event-side alignment cohorts. It also replays the two existing SOL/SUI/ETH microstructure captures. No new capture was started.
+- Research result: generic M15/H1 direction alignment did not show a stable cross-asset improvement; trade-flow correlations varied by session; keep context/flow as explanatory read-only annotations only. No probability, ranking filter or entry permission is justified.
+- Keep PR #348 UI work and PR #349 research isolated. Do not merge either, publish Pages, deploy Worker, mutate D1, enable Telegram/Paper Engine, connect an exchange account or send orders without the separate approval gates.
+- Continue integrating a coherent Mini App in the draft branch first; only publish after complete UI, data, security and mobile browser validation and explicit release approval.

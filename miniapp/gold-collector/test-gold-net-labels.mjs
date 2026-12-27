@@ -33,8 +33,11 @@ const base={
   contractSpecs:{captureId:"contract-capture",capturedAt:evaluatedAt-60_000,contractSize:1,takerFeeRate:0.0005},
   slippageScenario:{id:"stress-1bps-per-side",slippageBpsPerSide:1,takerFeeRate:0.0005,feeSourceId:"contract-capture",feeSourceType:"PUBLIC_CONTRACT_DEFAULT",feeCapturedAt:evaluatedAt-60_000},
   fundingCoverage:{
-    complete:true,sourceId:"funding-coverage-1",
-    startAt:entryAt-1_000,endAt:exitAt+1_000,capturedAt:exitAt+2_000
+    complete:true,coverageStatus:"VERIFIED_COMPLETE",symbol:snapshot.symbol,
+    sourceId:"funding-coverage-1",verificationId:"funding-coverage-verification-1",
+    requestedStartAt:entryAt-60_000,requestedEndAt:exitAt+60_000,
+    startAt:entryAt-1_000,endAt:exitAt+1_000,capturedAt:exitAt+2_000,
+    pageCount:1,paginationComplete:true,truncated:false
   },
   fundingEvents:[]
 };
@@ -46,24 +49,46 @@ assert.equal(label.target.preferredSide,"LONG");
 assert.ok(label.outcome.netLongBps>0);
 assert.ok(label.outcome.netShortBps<0);
 assert.equal(label.outcome.costsComplete,true);
+assert.equal(label.outcome.horizonMs,horizonMs);
+assert.equal(label.outcome.decisionAt,snapshot.decisionAt);
+assert.equal(label.outcome.evaluatedAt,snapshot.evaluatedAt);
+
+assert.equal(label.outcome.targetExitAt,label.outcome.entryCapturedAt+horizonMs);
+assert.equal(label.outcome.exitCapturedAt,label.outcome.windowEndAt);
+
 assert.equal(validateGoldOutcomeLabel(snapshot,label.outcome).eligibleForTraining,true);
 assert.ok(label.outcome.sourceRefs.some(x=>x.sourceType==="FUNDING_COVERAGE"));
 
 // Positive funding means longs pay and shorts receive.
 const withFunding=buildGoldNetReturnLabel({
   ...base,
-  fundingEvents:[{captureId:"funding-1",eventAt:entryAt+5*60_000,rate:0.0001,capturedAt:exitAt+1_000}]
+  fundingEvents:[{captureId:"funding-1",eventAt:entryAt+5*60_000,rateModel:"TRADFI_SIDE_SPECIFIC",longCostRate:0.0001,shortCostRate:-0.00005,capturedAt:exitAt+1_000}]
 });
 assert.equal(withFunding.eligibleForTraining,true);
 assert.equal(withFunding.outcome.fundingLongBps,1);
-assert.equal(withFunding.outcome.fundingShortBps,-1);
+assert.equal(withFunding.outcome.fundingShortBps,-0.5);
 assert.ok(withFunding.outcome.netLongBps<label.outcome.netLongBps);
 assert.ok(withFunding.outcome.netShortBps>label.outcome.netShortBps);
+
+const genericFunding=buildGoldNetReturnLabel({
+  ...base,fundingEvents:[{captureId:"generic-funding",eventAt:entryAt+5*60_000,rate:0.0001,capturedAt:exitAt+1_000}]
+});
+assert.equal(genericFunding.eligibleForTraining,false);
+assert.ok(genericFunding.errors.includes("TRADFI_SIDE_SPECIFIC_FUNDING_EVENT_REQUIRED"));
 
 // Missing funding coverage is not silently treated as zero funding.
 const noFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,complete:false}});
 assert.equal(noFunding.eligibleForTraining,false);
-assert.ok(noFunding.errors.includes("FUNDING_COVERAGE_INCOMPLETE"));
+assert.ok(noFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const unverifiedFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,coverageStatus:"UNVERIFIED"}});
+assert.equal(unverifiedFunding.eligibleForTraining,false);
+assert.ok(unverifiedFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const truncatedFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,truncated:true}});
+assert.equal(truncatedFunding.eligibleForTraining,false);
+assert.ok(truncatedFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const wrongSymbolFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,symbol:"BTC-USDT"}});
+assert.equal(wrongSymbolFunding.eligibleForTraining,false);
+assert.ok(wrongSymbolFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
 
 // Missing exit quote, late entry, stale quote and inadequate top-book size all fail closed.
 assert.equal(buildGoldNetReturnLabel({...base,quotes:[entry]}).errors[0],"EXIT_QUOTE_MISSING");

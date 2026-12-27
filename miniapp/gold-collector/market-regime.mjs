@@ -19,6 +19,8 @@ function closedContiguousTail(rows, step, decisionAt, minimum) {
     .sort((a, b) => Number(a.open_time) - Number(b.open_time));
   if (closed.length < minimum) return null;
   const tail = closed.slice(-minimum);
+  const expectedLast = Math.floor(decisionAt / step) * step - step;
+  if (Number(tail.at(-1)?.open_time) !== expectedLast) return null;
   for (let i = 0; i < tail.length; i++) {
     if (!finiteCandle(tail[i], step)) return null;
     if (i > 0 && Number(tail[i].open_time) - Number(tail[i - 1].open_time) !== step) return null;
@@ -163,10 +165,17 @@ export function classifyGoldMarketRegime(input) {
   if (h1Up && m15Up) return { regime: "TREND_UP", eligible: true, reason: "H1_M15_TREND_ALIGNMENT", modelVersion: MODEL_VERSION, decisionAt, features: common };
   if (h1Down && m15Down) return { regime: "TREND_DOWN", eligible: true, reason: "H1_M15_TREND_ALIGNMENT", modelVersion: MODEL_VERSION, decisionAt, features: common };
 
-  if (h1f.adx <= 18 && m15f.adx <= 20 && h1f.emaSpreadAtr <= 0.35 && m15f.emaSpreadAtr <= 0.35) {
+  const h1Range = h1f.adx <= 18 && h1f.emaSpreadAtr <= 0.35;
+  const m15Range = m15f.adx <= 20 && m15f.emaSpreadAtr <= 0.35;
+  if (h1Range && m15Range) {
     return { regime: "RANGE", eligible: true, reason: "LOW_ADX_AND_COMPRESSED_EMA_SPREAD", modelVersion: MODEL_VERSION, decisionAt, features: common };
   }
-  return { regime: "UNCERTAIN", eligible: false, reason: "TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME", modelVersion: MODEL_VERSION, decisionAt, features: common };
+  const state = { h1: h1Up ? "UP" : h1Down ? "DOWN" : h1Range ? "RANGE" : "NEUTRAL",
+    m15: m15Up ? "UP" : m15Down ? "DOWN" : m15Range ? "RANGE" : "NEUTRAL" };
+  const diagnostics = { ...state, h1Adx: h1f.adx, m15Adx: m15f.adx,
+    h1EmaSpreadAtr: h1f.emaSpreadAtr, m15EmaSpreadAtr: m15f.emaSpreadAtr,
+    h1SlopeAtr: h1f.fastSlopeAtr, m15SlopeAtr: m15f.fastSlopeAtr };
+  return { regime: "UNCERTAIN", eligible: false, reason: "TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME", modelVersion: MODEL_VERSION, decisionAt, features: common, diagnostics };
 }
 
 export const GOLD_REGIME_MODEL_VERSION = MODEL_VERSION;
