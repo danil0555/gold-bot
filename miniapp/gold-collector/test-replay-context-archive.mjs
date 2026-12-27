@@ -29,6 +29,8 @@ for(const event of impulseEvents){
   assert.equal(event.context.sourceCandleOpenTime,event.detectedAt-M);
   assert.equal(event.label.mfe10,true);
   assert.equal(event.label.firstTouch,"FAVORABLE_FIRST");
+  assert.equal(event.label.firstTouchSymmetric5,"FAVORABLE_FIRST");
+  assert.equal(event.label.firstTouchSymmetric10,"FAVORABLE_FIRST");
 }
 
 const ambiguous=impulse.map(c=>({...c}));
@@ -36,6 +38,21 @@ ambiguous[61]={...ambiguous[61],low:100.6};
 const ambiguousReplay=replayAssetCandles({asset:"TEST-USDT",candles:ambiguous});
 const ambiguousEvents=ambiguousReplay.events.filter(e=>e.detectedAt===base+61*M);
 assert.ok(ambiguousEvents.length>0);
-for(const event of ambiguousEvents) assert.equal(event.label.firstTouch,"AMBIGUOUS_SAME_CANDLE");
+for(const event of ambiguousEvents) {
+  assert.equal(event.label.firstTouch,"AMBIGUOUS_SAME_CANDLE");
+  assert.equal(event.label.firstTouchSymmetric5,"AMBIGUOUS_SAME_CANDLE");
+  assert.equal(event.label.firstTouchSymmetric10,"AMBIGUOUS_SAME_CANDLE");
+}
+
+const adverseFirst=impulse.map(c=>({...c}));
+adverseFirst[61]={...adverseFirst[61],high:100.72,low:100.5,close:100.6};
+const adverseReplay=replayAssetCandles({asset:"TEST-USDT",candles:adverseFirst});
+const adverseEvents=adverseReplay.events.filter(e=>e.detectedAt===base+61*M);
+assert.ok(adverseEvents.length>0);
+for(const event of adverseEvents) {
+  assert.equal(event.label.firstTouch,"ADVERSE_FIRST");
+  assert.equal(event.label.firstTouchSymmetric5,"ADVERSE_FIRST");
+  assert.equal(event.label.firstTouchSymmetric10,"ADVERSE_FIRST");
+}
 
 console.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
