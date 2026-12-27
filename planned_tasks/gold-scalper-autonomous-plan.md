@@ -499,3 +499,16 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Actions lookup for `f728f1b...` returned no runs; CI is NOT yet verified. Do not claim tests passed.
 - No D1 read token was used; no remote query, migration, Worker deployment, Pages publication or paper-engine activation occurred.
 - Next: verify Collector Validation on exact head; correct any failures; then the manual read-only D1 audit can compare full stored schema-object DDL once the user supplies the dedicated least-privilege token.
+
+## 2026-12-28 — D1 schema audit output hardening
+- Re-read current plan, history index, D1 audit code/tests/docs and branch/PR state before work.
+- Clarified report output key from `tables` to `schema_objects`, because it includes indexes, views and triggers as well as tables.
+- Updated the D1 audit test name to describe full DDL comparison rather than table-inventory-only behavior.
+- Current branch head after code/test commits: `53cb94c494a825019f41d57656c6f3e5e1d97ee3`.
+- Commits in this slice: `10f6af59b825a52d2e9945db5be2bec2bfb76816` (report field), `53cb94c494a825019f41d57656c6f3e5e1d97ee3` (test naming).
+- Preview artifact run `52181036037` completed SUCCESS on prior code head `3fba8646e06460ac42a6f63ddbaf2562b52a177c`; it verifies live GOLD contract/M1 feed and static preview assembly, but not the final D1 audit commits.
+- Deployment run `52181036041` completed with deploy job SKIPPED. No Worker deployment.
+- No Actions runs were returned for exact head `53cb94c...`; Collector validation is NOT verified on the exact head. Do not claim tests passed.
+- Read-only D1 audit remains blocked on dedicated `CLOUDFLARE_D1_READ_TOKEN`; no remote D1 query, export, migration, Worker deployment, Pages publication or paper-engine activation occurred.
+- Branch comparison against `main` reports a large divergence (1235 ahead / 289 behind) and includes a `main.py` difference relative to main. This run did not edit `main.py`; do not attempt a broad merge/rebase or clean-up under this task.
+- Next: obtain exact-head Collector Validation evidence; then, once the dedicated D1 Read token is supplied, run the manual read-only schema audit and review its artifact before any export or migration request.
