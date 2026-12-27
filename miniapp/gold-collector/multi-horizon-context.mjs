@@ -92,10 +92,7 @@ export function buildMultiHorizonContext({candles,decisionAt}){
   const rows=validate(candles,Number(decisionAt));
   const horizons={};
   for(const spec of SPECS){
-    const aggregated=aggregateClosed(rows,spec.interval,Number(decisionAt));
-    // M1 shows the configured 60-bar local window; higher horizons retain all
-    // complete bars available in the M1 source so their own lookbacks stay visible.
-    const bars=spec.interval===1?aggregated.slice(-spec.lookback):aggregated;
+    const bars=aggregateClosed(rows,spec.interval,Number(decisionAt));
     horizons[spec.name]=describe(bars,spec.lookback);
   }
   return {
