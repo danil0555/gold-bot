@@ -334,7 +334,8 @@ function renderMarketContext(context,decisionAt){
    available++;
    direction.textContent=value.direction==="UP"?"ВВЕРХ":value.direction==="DOWN"?"ВНИЗ":"БОКОВО";
    direction.className=value.direction==="UP"?"context-up":value.direction==="DOWN"?"context-down":"context-flat";
-   const movePercent=value.netMoveBps/100;\n   const signed=(movePercent>=0?"+":"")+movePercent.toFixed(3)+"%";
+   const movePercent=value.netMoveBps/100;
+   const signed=(movePercent>=0?"+":"")+movePercent.toFixed(3)+"%";
    const efficiency=value.pathEfficiency==null?"—":Math.round(value.pathEfficiency*100)+"%";
    const channel=value.channelPosition==null?"—":Math.round(value.channelPosition*100)+"%";
    const range=value.rangeRatio==null?"—":value.rangeRatio.toFixed(2)+"×";
