@@ -74,3 +74,11 @@ These are overlapping high/low excursion diagnostics on historical LAST_PRICE ba
 - The replay output now retains the 327 individual candidate timestamps, family, side, regime and five-minute LAST_PRICE MFE/MAE labels.
 - This supports a descriptive comparison with the already-existing high-recall M1 event archive and helps verify that the opportunity and candidate layers remain independent.
 - No new market data is collected. The next one-off run reuses the same immutable 360-day M1 archive; the comparison will not tune thresholds.
+
+
+## Candidate / high-recall opportunity overlap audit
+
+- A deterministic comparison script now joins the 327 candidate timestamps with the already-existing GOLD high-recall M1 event archive (workflow run 52118615001, artifact 17979114350).
+- It reports exact same-side co-occurrence and same/opposite-side events in the next five minutes, by candidate family.
+- This is raw observation co-occurrence only; the M1 event archive contains overlapping observations, and a window can contain both directions. It is not precision, recall, hit rate or predictive accuracy.
+- The comparison reuses the same immutable historical archives. No new market data is collected.
