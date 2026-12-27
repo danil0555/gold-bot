@@ -50,7 +50,7 @@ try {
     if(!(await page.locator(".telegram-alert-controls").isHidden()))throw new Error(symbol+" must not expose GOLD Telegram controls");
   }
   await select.selectOption("NCCOGOLD2USD-USDT");
-  try { await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:8000}); }
+  try { await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Данные подтверждены для NCCOGOLD2USD-USDT"),null,{timeout:8000}); }
   catch(error) { console.error("GOLD return debug",JSON.stringify({selected:await select.inputValue(),status:await page.locator("#contract-status").textContent(),title:await page.locator("#market-title").textContent(),quote:await page.locator("#quote-label").textContent(),errors})); throw error; }
   if(errors.length)throw new Error("Browser page errors: "+errors.join(" | "));
   console.log("GOLD SCALPER multi-market browser smoke OK: GOLD control, SOL/SUI candidates, ETH control; crypto forecast/Telegram isolation verified.");
