@@ -145,3 +145,11 @@ This resolves part of the ambiguity in the earlier overlapping MFE/MAE analysis:
 By family on GOLD, +10 bps first was roughly 14–15% for range breakouts and failed-breakout reversals, about 10% for impulse expansion, and about 9% for compression. Adverse-first was about 38–42% for breakouts/reversals and 23–27% for impulse/compression. Crypto families generally had adverse-first rates around 51–60%, with favorable-first around 26–36%. Same-candle ambiguity is material, especially on SUI (about 7–9% for several families).
 
 No order is inferred within a candle; ambiguous rows are never reassigned to favorable or adverse first. No costs, fills, funding or portfolio state are modeled.
+
+## Final verification checkpoint
+- First-touch replay workflow #52119184966: SUCCESS; output artifact #17979802267, SHA-256 `f9d1635734b9536122aaff9bb4b1f168b21c5ea381c70c2f2948de0d23bc84bd`.
+- GOLD collector validation after the new barrier labels/tests: #52119245587 SUCCESS.
+- Mini App browser validation (Chromium + mobile WebKit): #52119245703 SUCCESS.
+- Read-only API validation: #52119245597 SUCCESS.
+- Static PR preview: #52119245666 SUCCESS; preview only, no production Pages release.
+- The collector test briefly failed due a literal newline escape introduced while editing the test; corrected in commit `6a7cdc8f4c6dc0ee5a01a4f06dd75240475200a7`, after which collector CI passed. No runtime or production service was changed.
