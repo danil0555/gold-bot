@@ -242,3 +242,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Validation workflow runs live public proxy smoke only for `push` events; pull-request runs skip it. The available GitHub integration exposes read operations and file updates but no workflow-dispatch action. Documentation-only commits in this session did not yield a confirmed Actions run. No live Worker health claim is made.
 - PR #348 remains OPEN / DRAFT / unmerged. No Worker deployment, Pages publication, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API or exchange order.
 - Next: obtain an authorized push-triggered live smoke without changing production; otherwise keep the live-health gate open. Separately locate a verified isolated preview URL before asking for the actual iPhone Telegram WebView check. Continue public WebSocket sample-audit design only as research; do not label REST snapshots as order flow or implement Delta/CVD before empirical validation.
+
+
+## Follow-up — GOLD live-smoke coverage gap (2026-12-28)
+
+- Reviewed the full live-smoke block in `.github/workflows/miniapp-validation.yml` and the current Worker GOLD routes.
+- The existing push-only live smoke exercises crypto ticker, BTC depth/15m candles, SOL/SUI/ETH depth/M1, and SOL M5/M15/H1. It does **not** call `/api/v1/gold/contract`, `/api/v1/gold/klines`, `/api/v1/gold/schedule`, `/api/v1/gold/quote` or `/api/v1/gold/depth`.
+- Thus even a successful historical crypto live smoke would not prove current GOLD endpoint availability. Unit tests cover GOLD contract/klines/depth and quote market-open/staleness behavior, but they are deterministic mocks, not live upstream verification.
+- Frontend source inspection confirms crypto REST depth is rejected when timestamp is invalid/future-skewed or older than 10 seconds; on failure the displayed book, derived metrics and history are cleared. This is a client-side freshness guard; the Worker route itself does not impose the same age cutoff for the generic crypto depth snapshot.
+- [ ] Extend the push-only live smoke with GOLD contract and GOLD klines schema/freshness checks. Treat GOLD quote as conditional on the published trading schedule; do not make a closed session look like a proxy outage.
+- [ ] Obtain an actual push-triggered run and record its result. The currently available GitHub integration has no workflow-dispatch action; no new run is claimed.
+- PR #348 remains OPEN / DRAFT / unmerged. No runtime, trading logic, deployment or publication changed.
