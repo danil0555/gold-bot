@@ -128,3 +128,17 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Research PR #349 remains a separate OPEN/DRAFT branch; do not merge its research code into the UI branch automatically.
 - The multi-timeframe Analytics context panel is implemented and browser/API/static-preview checks passed. It remains a draft feature.
 - No production Pages publish. Finish the full Mini App, review all data and security boundaries, complete mobile/browser validation, then wait for explicit release approval.
+
+
+## Unified Mini App shell — current follow-up (2026-12-27)
+
+- Main integration now continues in draft PR #348: https://github.com/danil0555/gold-bot/pull/348
+- Branch: `feature/unified-miniapp-shell-20261227`; base: `research/telegram-mini-app`.
+- Current validated app HEAD before documentation-only commits: `97a1d71b260767d34d1a959d272c97fbb8d8cb4a`.
+- Latest exact-head browser validation #52124757092 SUCCESS: Chromium + mobile WebKit, including delayed active-to-history signal-feed response race.
+- Read-only API validation #52124757136 SUCCESS.
+- Static preview #52124757157 SUCCESS; live GOLD contract/M1 check and artifact upload passed; Pages publish SKIPPED.
+- Signal feed now ignores stale responses when the user changes between Active and History, queues the latest selected state behind an in-flight request, and shows explicit loading/error states after refresh.
+- The previous PR #347 integration and its publication are historical. Do not treat PR #347 as the active development branch; the unified-shell follow-up is PR #348.
+- Keep PR #348 OPEN/DRAFT. No production Pages publish, merge, Worker/D1 mutation, Telegram opt-in change, Paper Engine activation, FadeHost/main.py change, exchange account connection or order operation without the relevant separate approval.
+- Next: complete end-to-end review of Overview, chart, Analytics, More/settings/control, and Telegram-authenticated Signals. Then run full validation again on the final integrated app before asking for release approval.
