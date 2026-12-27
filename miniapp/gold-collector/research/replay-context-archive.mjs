@@ -51,22 +51,30 @@ function splitSegments(candles) {
   return segments;
 }
 
-function excursion(event, future) {
-  const entry = event.priceClose;
-  if (!(entry > 0) || future.length !== HORIZON) return null;
-  let favorable=0, adverse=0;
-  let firstTouch="NO_BARRIER_WITHIN_5M";
-  for (const candle of future) {
+function firstBarrierTouch(event,future,favorableBps,adverseBps) {
+  const entry=event.priceClose;
+  const favorableLevel=event.side==="LONG"
+    ? entry*(1+favorableBps/10_000) : entry*(1-favorableBps/10_000);
+  const adverseLevel=event.side==="LONG"
+    ? entry*(1-adverseBps/10_000) : entry*(1+adverseBps/10_000);
+  for(const candle of future) {
     const favorableHit=event.side==="LONG"
-      ? candle.high>=entry*1.001 : candle.low<=entry*0.999;
+      ? candle.high>=favorableLevel : candle.low<=favorableLevel;
     const adverseHit=event.side==="LONG"
-      ? candle.low<=entry*0.9995 : candle.high>=entry*1.0005;
-    if (firstTouch==="NO_BARRIER_WITHIN_5M") {
-      if (favorableHit&&adverseHit) firstTouch="AMBIGUOUS_SAME_CANDLE";
-      else if (favorableHit) firstTouch="FAVORABLE_FIRST";
-      else if (adverseHit) firstTouch="ADVERSE_FIRST";
-    }
-    if (event.side === "LONG") {
+      ? candle.low<=adverseLevel : candle.high>=adverseLevel;
+    if(favorableHit&&adverseHit)return "AMBIGUOUS_SAME_CANDLE";
+    if(favorableHit)return "FAVORABLE_FIRST";
+    if(adverseHit)return "ADVERSE_FIRST";
+  }
+  return "NO_BARRIER_WITHIN_5M";
+}
+
+function excursion(event,future) {
+  const entry=event.priceClose;
+  if(!(entry>0)||future.length!==HORIZON)return null;
+  let favorable=0,adverse=0;
+  for(const candle of future) {
+    if(event.side==="LONG") {
       favorable=Math.max(favorable,(candle.high-entry)/entry*10_000);
       adverse=Math.max(adverse,(entry-candle.low)/entry*10_000);
     } else {
@@ -74,7 +82,12 @@ function excursion(event, future) {
       adverse=Math.max(adverse,(candle.high-entry)/entry*10_000);
     }
   }
-  return {mfeBps:favorable,maeBps:adverse,mfe10:favorable>=10,mae5:adverse>=5,firstTouch};
+  return {
+    mfeBps:favorable,maeBps:adverse,mfe10:favorable>=10,mae5:adverse>=5,
+    firstTouch:firstBarrierTouch(event,future,10,5),
+    firstTouchSymmetric5:firstBarrierTouch(event,future,5,5),
+    firstTouchSymmetric10:firstBarrierTouch(event,future,10,10)
+  };
 }
 
 export function replayAssetCandles({asset,candles}) {
