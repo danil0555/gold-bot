@@ -117,3 +117,11 @@ Only after all validation is complete, request separate explicit approval to mer
 - D1 snapshot: 5,596 collection_runs (4,030 successful historical rows), 4,503 M1 candles, 969 M5 candles, 4,030 quotes, 243 total forecasts (211 historical SIGNALs). Depth table: 63 snapshots across 63 runs; zero request/response timestamp-order violations. No FK violations.
 - Historical BingX failures include 15 instances of code 100410 and 2 of 100503; none occurred since current deployment. Two post-deploy runs were clean.
 - Expanded .github/workflows/miniapp-validation.yml live proxy smoke to check SOL, SUI and ETH read-only depth and M1 kline routes in addition to BTC. Run #52096820616 is in progress; no production code or Worker was changed by this test expansion.
+
+
+## Live multi-market proxy verification — 2026-12-27
+
+- Expanded read-only live proxy smoke run #52096820616 completed SUCCESS. Chromium and mobile WebKit multi-market browser tests passed; root Mini App Chromium/WebKit smoke passed; JavaScript syntax and static/security checks passed.
+- Existing proxy live checks passed for 14 ticker symbols and BTC (20/20 depth levels, 120 candles).
+- New direct live checks passed for SOL-USDT, SUI-USDT and ETH-USDT: each returned 20/20 depth levels and 50 valid 1m candles. No upstream rate-limit fallback was needed for these three markets.
+- This confirms the existing deployed read-only Worker supports all three crypto observation markets. No Worker redeploy was necessary; the test workflow change does not alter the published static app.
