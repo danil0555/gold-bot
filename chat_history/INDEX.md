@@ -998,3 +998,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - [2026-12-28 — CME liquidity and immediacy study log](../research/trading-market-microstructure-learning-plan.md): completed one focused free lesson/article review; extracted measurable spread/depth/trade-frequency requirements and execution-cost safeguards for scalping. No strategy settings changed.
+
+
+## 2026-12-28 — BingX public order-flow schema re-audit
+- Rechecked current BingX docs and changelog (latest page shows 2026-12-25 updates). Current WS trade fields are `t` (string trade ID), `T` (trade timestamp), `s`, `p`, `q`, `m`; `m=true` means buyer maker / seller taker. WS `@incrDepth` now documents stream-native `action=all` initialization and consecutive `lastUpdateId` handling; REST depth is still not a valid baseline for that stream.
+- Research plan commit: `b327f42c269be1c4ed81b0680c8b480f7aeb8aca`. Worker README explicitly clarifies the proxy does not consume WS trades/depth and cannot be called a Delta/CVD collector: `999ad43547d128c7b568cae675fe908c67285c85`.
+- Attempted to locate a CI run for the documentation push; GitHub returned no run for the exact commit. No live Worker smoke was performed in this turn. Do not claim proxy health.
+- PR #348 remains Draft/open/unmerged. Latest head: `999ad43547d128c7b568cae675fe908c67285c85`. No code path, deployment, secret, DB, strategy or trading setting changed.
