@@ -70,10 +70,27 @@ The user's Mini App remains read-only. The user manually decides and executes in
 - Relative volume, trade flow and depth remain explanatory evidence, never mandatory hard filters for discovery.
 - Do not infer causation from correlations or overlapping MFE/MAE.
 
+## Implemented offline context prototype
+Added `miniapp/gold-collector/movement-context.mjs` and `test-movement-context.mjs` on the isolated PR #349 branch. The evaluator produces a point-in-time description for the latest closed M1 candle:
+- regime heuristic (TREND_UP / TREND_DOWN / RANGE);
+- normalized recent channel location and short swing-structure hints;
+- current range expansion and recent compression relative to the asset's own past baseline;
+- signed 3/5-minute momentum, acceleration, candle body and close location;
+- relative-volume availability as diagnostic-only evidence;
+- supporting evidence and contradiction flags.
+
+It requires contiguous valid M1 history, rejects a decision timestamp before the latest closed candle, uses no future rows, and returns `OBSERVATION_ONLY` with `DESCRIPTIVE_NOT_CAUSAL_NOT_PREDICTIVE`. It does not claim hidden participant intent, predict a direction, estimate a probability, create TP/SL, or authorize a trade. It is an offline research module and is not wired into the live Mini App or Worker.
+
+Exact code head: `0f55f5cd6d1d5488edd30d0d90688419e5c9e64f`.
+- GOLD collector validation #52116169232 — SUCCESS; new context tests and all existing collector tests passed.
+- Mini App read-only API validation #52116169228 — SUCCESS.
+- Static PR preview build #52116169211 — SUCCESS (no production publication).
+- Mini App browser validation #52116169225 — SUCCESS (Chromium + mobile WebKit).
+
 ## Immediate next work
-1. Add an offline, deterministic, asset-agnostic `movement-context` evaluator over the existing immutable GOLD and crypto M1 archives. It must not call the network, write D1, or change live Mini App code.
-2. Produce interpretable context labels/features at each closed M1 timestamp and attach them to already detected events: regime, channel location, compression/expansion, pressure, participation availability, and contradiction flags.
-3. Run a chronological descriptive audit by asset/family/side/regime using the existing archives only. First establish which explanations distinguish continuation from failure; do not train or tune forecast probabilities yet.
+1. Load the existing immutable GOLD and crypto M1 archives into an offline evaluator; no new capture.
+2. Attach the context output to historical detector events at matching decision timestamps.
+3. Run chronological descriptive audits by asset/family/side/regime, including continuation vs failure cohorts and missing-data rates. Do not train or tune forecast probabilities yet.
 4. Compare crypto against the GOLD control. Only after stable descriptive differences are established should we test a later scenario model.
 5. Keep PR #349 and #348 isolated and draft; no production publish, Worker/D1 mutation, Telegram/Paper Engine activation, FadeHost/main changes, exchange account connection or order actions.
 
