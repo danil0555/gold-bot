@@ -150,7 +150,10 @@ try{
   if(!historyCards.join("\\n").includes("ИСТЁК"))throw new Error("Second history page was not appended");
   const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
-  await page.locator('.bottom-nav [data-tab="learning"]').click();
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  if(!await page.locator("#view-more").evaluate(el=>el.classList.contains("active")))throw new Error("More tab did not open");
+  await page.locator('[data-go="learning"]').click();
+  if(!await page.locator("#view-learning").evaluate(el=>el.classList.contains("active")))throw new Error("Learning section did not open from More");
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await page.goto(base+"/gold/index.html",{waitUntil:"domcontentloaded"});
