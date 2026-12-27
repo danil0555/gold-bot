@@ -91,3 +91,13 @@ No changes to main.py/main, FadeHost, Strategy A/B, production Worker/Cron, D1 s
 - PR #346 remains OPEN / DRAFT / unmerged; no production deployment or trading changes.
 
 - Reproducibility follow-up (2026-12-27): downloaded existing GitHub artifact #17940553812 again, decompressed raw candle payload and independently recalculated baseline metrics. Fixed small event-count transcription discrepancies (1–3 rows) in the detailed report; displayed rates and conclusions unchanged. Exact methodology/correction recorded in `chat_history/2026-12-27-gold-multiasset-archive-reuse-analysis.md`.
+
+
+## Phase 6 — 90d detector-vs-control replay and session-01 reconciliation (2026-12-27)
+- Reused the existing 90d archive #17940553812 (ZIP SHA-256 `b243a30830c644bab849d15c44c752fbd4e94270a81df1f05edf7a16df398c26`); no market-data re-download. Replayed frozen `gold-m1-movement-events-v2` against independent non-overlapping 10bps/5m episodes and fixed 20-bar breakout, 1m impulse ±8bps, 3m momentum ±10bps controls.
+- Detector early recall LONG/SHORT: SUI 16.1/16.6%, DOGE 17.1/17.7%, SOL 21.5/21.4%, ETH 22.0/21.8%. It does not dominate 1m impulse uniformly: impulse is stronger on SUI/DOGE; v2 is stronger on SOL/ETH. No tuning/promotion.
+- Unique detector candidate burden 11.59–13.06 per observed hour. v2 MFE10 rates 39.6–56.6% coexist with MAE5 rates 64.3–76.1%. Later 30d blocks often show rising MFE and rising MAE together. LAST_PRICE OHLC only; not executable outcomes.
+- Full results and exact hashes: `miniapp/gold-collector/MULTIASSET_90D_PRICE_ONLY_BASELINE_REPLAY_2026-12-27.md`.
+- Session-01 run #52023269484 is now COMPLETED/SUCCESS (not stuck); job #160852502951 and artifact #17941899542 downloaded and verified. ZIP SHA-256 `737747e034830cad4002021ec12a778ffc9dce4a5954ad7690aca9d9dcfa1b13`; 30m03.012s, all symbols/channels, 12,089 trades, 7,884 bookTicker, 2,584 depth, 90 gap-free M1 bars. 0 trade duplicates/out-of-order; 11 rejected non-monotonic active-kline updates; depth sourceBookTime absent for all 2,584.
+- Session-01 technical gate passed (1/10 windows, one UTC day). Only 10 raw non-overlapping 10bps/5m excursions (7 LONG / 3 SHORT) were observed; cross-asset dependence means effective independent count is lower. Overall minimum 30 and >=10 per direction remains unmet.
+- Next: start session-02 in a different UTC time band; do not start session-03 until session-02 artifact is fully validated. Sessions 08–10 remain chronological holdout. No criteria weakened; no production/Worker/D1/Pages/Telegram/Paper Engine/FadeHost/main/Strategy A/B/secret/risk/order changes.
