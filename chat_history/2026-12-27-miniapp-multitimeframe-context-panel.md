@@ -46,3 +46,6 @@ The chart data freshness note and the market-structure explanation previously wr
 ## Safety and release status
 No Worker deployment or code change, no D1 mutation, no new data collection, no Telegram activation, no Paper Engine activation, no exchange account connection, no private exchange API, and no orders.
 PR #348 remains OPEN/DRAFT and unmerged. Production GitHub Pages was not updated. The feature remains a draft until the complete Mini App is ready and the user explicitly approves release.
+
+## Latest full browser checkpoint
+- Mini App prototype validation #52123190852: SUCCESS on the app code at commit 98010b0993efb2b3babc9db8c99533c0f28c38aa, including Chromium and mobile WebKit. Later PR commits were documentation-only.
