@@ -119,3 +119,38 @@ Sources:
 - CME market-maker / market-taker lesson: https://www.cmegroup.com/education/courses/trading-and-analysis/market-makers-vs-market-takers
 
 Scope: one module reviewed, not the entire CME curriculum. No code, data collector, signal threshold, Strategy A/B logic, paper execution or live-trading setting was changed.
+
+
+## BingX documentation re-check — current WebSocket trade/depth schema (2026-12-28)
+
+Rechecked the current official-facing BingX API reference and its linked maintained API reference. The current schema clarifies several implementation-critical details:
+
+### Trade stream
+- Public USDT-M WebSocket endpoint: `wss://open-api-swap.bingx.com/swap-market`; subscribe to `{symbol}@trade`.
+- A message may contain an array of trade records; process every element, not just the first.
+- Current fields: `t` is the trade ID **string** (not a timestamp), `T` is trade timestamp in milliseconds, `s` symbol, `p` price string, `q` quantity string, `m` buyer-is-market-maker boolean.
+- Never convert `t` to Number/parseInt; it may exceed JavaScript safe integer range. Preserve the raw string.
+- Aggressor-side sign convention: `m=true` means buyer is maker, so seller is taker (sell-initiated); `m=false` means buyer is taker (buy-initiated). A candidate signed base-volume delta can therefore use `-q` for true and `+q` for false, only after empirical validation against captured samples.
+- REST `/openApi/swap/v2/quote/trades` currently documents `fillId` (string), `price`, `qty`, `quoteQty`, `time`/`ts`, and `isBuyerMaker`. Do not assume REST `fillId` and WS `t` are interchangeable deduplication keys across endpoints.
+
+### Incremental depth stream
+- Current USDT-M `@incrDepth` documentation describes a stream-native initialization: after subscribe/resubscribe, wait for an actual `action=all` full snapshot on that active connection; an acknowledgement or `action=update` is not sufficient.
+- Apply `action=update` in reception order; quantities are absolute replacements, and zero quantity deletes a level.
+- `lastUpdateId` is expected to advance consecutively within a healthy stream. On a gap, rollback, parse/drop error or reconnect, invalidate the local book and rebuild only after a new `action=all` snapshot arrives on the new active connection.
+- The docs explicitly state there is no checksum / previous-update range; consecutive IDs are useful continuity evidence but not cryptographic completeness proof.
+- This stream-native recovery does **not** make a REST depth snapshot a valid sequence baseline. Do not stitch REST `/depth` snapshots to `@incrDepth` deltas.
+- Limited-depth `@depthN@interval` remains a separate snapshot feed. Its top-level `ts` is message-construction time, not source-book event time or exact source age.
+
+### Connection and operational constraints
+- WebSocket frames are GZIP-compressed; decompress before UTF-8/JSON parsing.
+- Respond to server Ping with Pong.
+- Current documentation describes connection/topic/request limits; use a single multiplexed connection where practical, throttle subscription churn, and reconnect with backoff rather than opening a connection per symbol.
+- Kline stream does not expose a boolean close flag; use advancing candle-open timestamp `T` to infer the previous candle closed, and backfill/deduplicate after reconnect. Do not treat active-candle updates as closed bars.
+
+### References checked
+- Official portal/changelog (latest page shows 2026-12-25 updates): https://developers.bingx.com/ and https://developers.bingx.com/api-docs/?id=changelog&view=docs
+- Current maintained swap WebSocket reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
+- Current maintained swap REST market reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+
+### Implementation gate
+Before implementing Delta/CVD or local DOM in the bot, capture read-only samples and prove: valid decompression/heartbeat, stable symbol routing, string-ID preservation, no unexplained duplicate/reordered trade records, timestamp monotonicity within tolerance, correct `m` side semantics, measured reconnect gap behavior, depth snapshot/update continuity, and no use of stale/unsynchronized book state. Calculate both base-volume and quote-volume delta for research, but select neither as a signal feature until independently evaluated. No code, signal, strategy threshold, or live-trading behavior changed in this documentation review.
