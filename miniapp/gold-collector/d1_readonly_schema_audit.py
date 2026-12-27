@@ -182,7 +182,7 @@ def run_audit(account_id: str, database_id: str, token: str) -> dict:
             "served_by_region": meta.get("served_by_region"),
         },
         "schema_object_count": len(tables),
-        "tables": tables,
+        "schema_objects": tables,
         "safety": {
             "only_fixed_select": True,
             "rows_written_verified_zero": True,
