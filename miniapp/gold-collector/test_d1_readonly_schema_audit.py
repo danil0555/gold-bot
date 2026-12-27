@@ -111,7 +111,7 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
                 encoding="utf-8"
             )
             result = compare_expected_tables([{"type": "table", "name": "expected_a", "tbl_name": "expected_a", "sql": "CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT)"}], root)
-        self.assertTrue(result["table_inventory_matches"])
+        self.assertTrue(result["schema_matches"])
         self.assertIn("whitespace normalization", result["limitation"])
 
     def test_database_id_matches_isolated_worker_binding(self):
@@ -130,9 +130,6 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "read token"):
             run_audit("a" * 32, DATABASE_ID, "")
 
-
-if __name__ == "__main__":
-    unittest.main()
 
     def test_schema_comparison_detects_column_definition_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,3 +153,7 @@ if __name__ == "__main__":
             (root / "0001_init.sql").write_text("CREATE TABLE expected_a (label TEXT DEFAULT 'Mixed Case');", encoding="utf-8")
             result = compare_expected_tables([{"type":"table","name":"expected_a","tbl_name":"expected_a","sql":"CREATE   TABLE expected_a (label TEXT DEFAULT 'Mixed Case')"}], root)
         self.assertTrue(result["schema_matches"])
+
+
+if __name__ == "__main__":
+    unittest.main()
