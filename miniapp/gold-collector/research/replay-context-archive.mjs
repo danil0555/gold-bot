@@ -209,7 +209,7 @@ function main(argv) {
   const candles=parseArchive(filePath,asset);
   const replay=replayAssetCandles({asset,candles});
   const summary=summarizeReplay(replay);
-  const output=JSON.stringify({summary,events:replay.events},null,2)+"\n";
+  const output=JSON.stringify({summary,events:replay.events.map(({multiHorizonContext,...event})=>event)},null,2)+"\n";
   if (outputPath) fs.writeFileSync(path.resolve(outputPath),output);
   else process.stdout.write(output);
 }
