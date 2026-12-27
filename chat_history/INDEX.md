@@ -961,3 +961,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR #348 remains OPEN/DRAFT/unmerged; no production publication, Worker/D1/FadeHost/main bot changes, Telegram activation or trading actions.
 - Details: [Mini App mobile viewport and accessible navigation audit](2026-12-27-miniapp-mobile-accessibility-audit.md).
 - Next: verify exact-head CI, then Telegram WebView safe-area/resume/deep-link/focus/fullscreen behavior and remaining error/empty states.
+
+
+## 2026-12-27 — Mini App hidden polling and WebKit CORS investigation
+- Extended hidden-tab guards to chart, order book, multi-timeframe context and Learning; browser regression directly asserts hidden calls do not issue ticker/klines/depth requests. App commits `1fe158c`, `6f5abff`; tests `a76a755`, `1245d57`.
+- Responsive 320–430px and accessible selected-state tests added. Chromium passed these tests on #52139836546; Mobile WebKit failed later in the test with CORS errors.
+- Worker CORS allow-list expanded for Accept/Cache-Control/Pragma without changing allowed origins or methods; Worker test covers these headers. API validation #52140047638 SUCCESS; static preview #52140047765 SUCCESS.
+- CORS expansion alone did not resolve WebKit. Diagnostic test records OPTIONS request headers and failed requests. Current diagnostic code/test head `2f9e3c0e1a19862f2c0d87a5ed5d41d032f97aff`; PR browser #52140280954 and push browser #52140276021 IN_PROGRESS at checkpoint.
+- No WebKit PASS claimed until diagnostic run completes. PR #348 remains OPEN/DRAFT/unmerged; no production publish, Worker deployment or trading action.
+- Details: [Mini App hidden polling and WebKit CORS investigation](2026-12-27-miniapp-hidden-polling-webkit-cors.md).
