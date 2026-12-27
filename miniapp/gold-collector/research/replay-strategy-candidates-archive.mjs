@@ -51,7 +51,7 @@ const ix1=indexes(rows),ix5=indexes(m5),ix15=indexes(m15),ix60=indexes(h1);
 const counts={decisionBoundaries:0,eligibleRegimeBoundaries:0,uncertainOrInvalidRegime:0,
   highVolatilityBoundaries:0,eligibleCandidateBoundaries:0,candidateRows:0,
   unresolvedFiveMinuteExcursions:0,resolvedFiveMinuteExcursions:0};
-const regimeCounts={},regimeRejections={},familySide={},familySideRegime={},excursions={},candidateEvents=[];
+const regimeCounts={},regimeRejections={},regimeConflictMatrix={},regimeConflictChronological={},familySide={},familySideRegime={},excursions={},candidateEvents=[];
 const decisionTimes=new Set();
 function bucketFor(key){return excursions[key]??(excursions[key]={n:0,mfe5:0,mfe10:0,mae5:0,mae10:0,bothMfe10Mae5:0,mfeSum:0,maeSum:0});}
 function hasContinuousTail(arr,endIndex,n,step){
@@ -74,7 +74,17 @@ for(let decisionAt=start;decisionAt<=end;decisionAt+=M5){
   const regime=classifyGoldMarketRegime({
     decisionAt,candlesH1:h1.slice(i60-219,i60+1),candlesM15:m15.slice(i15-119,i15+1)
   });
-  if(!regime.eligible){counts.uncertainOrInvalidRegime++;regimeRejections[regime.reason]=(regimeRejections[regime.reason]??0)+1;continue;}
+  if(!regime.eligible){
+    counts.uncertainOrInvalidRegime++;regimeRejections[regime.reason]=(regimeRejections[regime.reason]??0)+1;
+    if(regime.reason==="TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME"&&regime.diagnostics){
+      const d=regime.diagnostics,key=(d.h1||"UNKNOWN")+"|"+(d.m15||"UNKNOWN");
+      regimeConflictMatrix[key]=(regimeConflictMatrix[key]??0)+1;
+      const fraction=(decisionAt-start)/Math.max(1,end-start),block=fraction<1/3?"EARLY_33":fraction<2/3?"MIDDLE_33":"LATE_33";
+      const byBlock=regimeConflictChronological[block]??(regimeConflictChronological[block]={});
+      byBlock[key]=(byBlock[key]??0)+1;
+    }
+    continue;
+  }
   counts.eligibleRegimeBoundaries++;
   regimeCounts[regime.regime]=(regimeCounts[regime.regime]??0)+1;
   if(regime.regime==="HIGH_VOLATILITY"){counts.highVolatilityBoundaries++;continue;}
@@ -134,7 +144,7 @@ const output={
     candidateRowsPerObservedHour:counts.candidateRows/(rows.length/60),
     candidateDecisionTimesPerObservedHour:decisionTimes.size/(rows.length/60),
     runtimeMs:Date.now()-started},
-  regimes:regimeCounts,regimeRejections,candidatesByFamilyAndSide:familySide,
+  regimes:regimeCounts,regimeRejections,regimeConflictMatrix,regimeConflictChronological,candidatesByFamilyAndSide:familySide,
   candidatesByFamilySideAndRegime:familySideRegime,
   candidateEvents,
   fiveMinuteLastPriceExcursions:excursions,
