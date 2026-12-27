@@ -336,8 +336,10 @@ function renderMarketContext(context,decisionAt){
  }else if(long.length===2)summary="M15 и H1 не согласованы по направлению. Единого направления по старшим горизонтам сейчас нет.";
  document.querySelector("#context-summary").textContent=summary;
  const times=MARKET_CONTEXT_SPECS.map(spec=>context[spec.key]?.lastClosedAt).filter(Number.isFinite);
- const latest=times.length?Math.max(...times):decisionAt;
- document.querySelector("#context-updated").textContent="Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU");
+ const latest=times.length?Math.max(...times):null;
+ document.querySelector("#context-updated").textContent=latest
+  ?"Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU")
+  :"Рынок "+activeSymbol+" · нет подтверждённых закрытых свечей.";
 }
 async function loadMarketContext(){
  if(!document.querySelector("#view-flow")?.classList.contains("active"))return;
