@@ -39,6 +39,8 @@ for(const event of impulseEvents){
 const replaySummary=summarizeReplay(replayed);
 assert.ok(replaySummary.multiHorizonGroups.some(g=>g.horizon==="M1"&&g.status==="AVAILABLE"));
 assert.ok(replaySummary.multiHorizonGroups.some(g=>g.horizon==="H1"&&g.status==="INSUFFICIENT_HISTORY"));
+assert.ok(replaySummary.multiHorizonAlignmentGroups.some(g=>g.horizon==="M1"&&g.alignment==="ALIGNED"));
+assert.ok(replaySummary.multiHorizonAlignmentGroups.some(g=>g.horizon==="H1"&&g.alignment==="UNAVAILABLE"));
 
 const ambiguous=impulse.map(c=>({...c}));
 ambiguous[61]={...ambiguous[61],low:100.5};
