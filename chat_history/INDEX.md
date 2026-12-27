@@ -1084,3 +1084,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added HTTP request/response lifecycle telemetry to local browser fixture on SHA `d16dc019434f35665b5fdd7fa6efcf272ad65ab8`; no product behavior/test weakening.
 - Two PR validation runs started. At latest check, both passed GOLD SCALPER Chromium and mobile WebKit; second also passed Mini App Chromium and was in Mini App mobile WebKit. Await final status and inspect fixture lifecycle events if failure occurs.
 - Cloudflare collector build failed again (ID `84325fe3-7513-427c-bc02-244d98da3525`), logs unavailable in GitHub check. No redeploy. Pages publish skipped.
+
+
+### 2026-12-28 — WebKit repeat and bounded diagnostics
+- Diagnostic run #52190333501 passed Mini App mobile WebKit and subsequent syntax/live proxy/security/isolated preview checks. Independent run #52190338837 failed only Mini App mobile WebKit; same-origin ticker and personal-signals fetch failures repeated despite HTTP 200, matching ACAO and no preflight/requestfailed.
+- First lifecycle telemetry output was too large and GitHub truncated it. Bounded the output to the last 48 events and eight responses for the two affected API paths in commit `a44d39a7694e2a518e2a9c04fb9164c38fbb542f`.
+- Await latest diagnostic validation; inspect server finish/close/error sequence. Cloudflare collector build still failing with no GitHub logs; no redeploy. PR remains Draft/open/unmerged; no production publication.
