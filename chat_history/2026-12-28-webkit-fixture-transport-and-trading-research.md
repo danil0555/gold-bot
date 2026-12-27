@@ -71,3 +71,22 @@ A first technical review of the BingX swap-market API reference identified publi
 - Real orders remain disabled; Paper Engine remains deliberately disabled.
 - Do not ask for the iPhone Telegram manual check until automated browser validation is green and a verified preview URL is available.
 - Next: inspect #52185026999. If mobile WebKit still fails, read the exact job log and isolate the failing request/transport; do not weaken the test or claim success.
+
+
+## Follow-up diagnostic — GOLD klines request
+
+Workflow #52185026999 completed with FAILURE:
+- GOLD SCALPER Chromium: SUCCESS.
+- GOLD SCALPER mobile WebKit: SUCCESS.
+- Mini App Chromium fixture smoke: SUCCESS.
+- Mini App mobile WebKit fixture smoke: FAILURE on GET /__api/api/v1/gold/klines?interval=1m&limit=240, reported as Fetch API access-control checks.
+- Ticker and personal-signals fixture requests showed HTTP 200 and matching Access-Control-Allow-Origin / Vary: Origin headers. The diagnostic capture at that time only recorded those two endpoint families, so the failing GOLD response headers were not yet visible. No failed request or OPTIONS preflight was recorded. Remaining workflow steps were skipped.
+
+Added full response status/header capture for every local /__api/* response in miniapp/browser-smoke.mjs (no app runtime or production Worker change).
+- Commit: dfca1c25e7d37db1b5da230ccb8f214db7acc30a
+- PR: https://github.com/danil0555/gold-bot/pull/348
+- Exact-head browser validation #52185469556: IN_PROGRESS at checkpoint, installing browser dependencies.
+- API validation #52185469551: QUEUED.
+- Isolated static preview #52185469686: QUEUED; production publication remains not authorized.
+
+Do not infer production CORS failure from this local fixture issue. Next: inspect all-response diagnostics from the new WebKit run, isolate the GOLD klines response, then rerun the complete workflow. Do not relax or skip the failing assertion.
