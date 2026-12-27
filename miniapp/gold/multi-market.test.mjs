@@ -23,7 +23,7 @@ assert.ok(longEvents.some(event => event.family === "IMPULSE_EXPANSION" && event
 assert.ok(longEvents.some(event => event.family === "RANGE_BREAKOUT" && event.side === "LONG"));
 assert.ok(shortEvents.some(event => event.family === "IMPULSE_EXPANSION" && event.side === "SHORT"));
 assert.ok(shortEvents.some(event => event.family === "RANGE_BREAKOUT" && event.side === "SHORT"));
-assert.ok(longEvents.every(event => event.volumeEvidence === "UNAVAILABLE"), "zero volume must remain diagnostic and must not hide price events");
+assert.ok(longEvents.every(event => event.volumeRatio === 0 && event.volumeEvidence === "OBSERVED_DIAGNOSTIC_ONLY"), "zero volume must remain diagnostic and must not hide price events");
 
 const markets = ["NCCOGOLD2USD-USDT", "SOL-USDT", "SUI-USDT", "ETH-USDT"];
 for (const symbol of markets) {
