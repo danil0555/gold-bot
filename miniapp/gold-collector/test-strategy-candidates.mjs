@@ -87,6 +87,10 @@ down[54]={open_time:downLast.open_time,open:emaDown-.30,high:emaDown+.04,low:ema
 const shortTrend=evaluate(down,"TREND_DOWN",shortM1);
 assert.ok(shortTrend.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="SHORT"),
   "downtrend pullback plus M1 resumption should produce a SHORT candidate");
+const excessiveShortPullback=down.map(x=>({...x}));
+excessiveShortPullback[54]={...excessiveShortPullback[54],high:emaDown+0.5};
+assert.equal(evaluate(excessiveShortPullback,"TREND_DOWN",shortM1).candidates.some(x=>x.family==="TREND_PULLBACK"),false,
+  "a short pullback that pierces beyond the configured EMA/ATR band must not be accepted");
 
 const shortBreakout=baseM5(),priorShort=shortBreakout.slice(-22,-2);
 const priorLow=Math.min(...priorShort.map(x=>x.low));
