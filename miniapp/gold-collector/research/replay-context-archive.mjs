@@ -228,7 +228,7 @@ export function summarizeReplay(result) {
     symmetric10:Object.fromEntries(Object.entries(g.symmetric10).map(([k,v])=>[k,v/g.n]))
   }));
   return {asset:result.asset,sourceBars:result.sourceBars,segmentCount:result.segmentCount,
-    detectorEventCount,contextMissing,outcomeMissing,horizonMinutes:HORIZON,
+    detectorEventCount:result.detectorEventCount,contextMissing:result.contextMissing,outcomeMissing:result.outcomeMissing,horizonMinutes:HORIZON,
     labelType:"OVERLAPPING_LAST_PRICE_MFE_MAE_NOT_EXECUTABLE_OUTCOMES",
     chronologicalCutoffAt:cutoff,groups:rows,multiHorizonGroups,multiHorizonAlignmentGroups};
 }
