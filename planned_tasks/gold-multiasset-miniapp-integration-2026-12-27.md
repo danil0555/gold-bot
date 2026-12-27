@@ -412,3 +412,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Keep WebKit assertion strict; isolate local fixture/event ordering and obtain repeatable green PR validation.
 - [ ] Inspect Cloudflare collector build `23a8f5e5-2b82-490b-a79c-a15ad54878cd` after completion.
 - [ ] Telegram iPhone WebView authorization and final preview acceptance remain release gates.
+
+
+## 2026-12-28 — Cloudflare collector gate update
+
+- [x] Cloudflare collector build `23a8f5e5-2b82-490b-a79c-a15ad54878cd` reached FAILURE; no logs available through GitHub check. Existing Preview audit documents missing isolated Preview D1 binding and project-pinned Wrangler as configuration gaps, but do not claim these caused this exact failure.
+- [ ] Keep Collector Preview separate from Mini App code completion. Do not create remote D1 / migrate / deploy or reuse production D1 without explicit approval.
+- [x] Mini App push validation #52191312054 fully passed, including live read-only proxy and isolated Render preview; PR-triggered WebKit validation still flaky (one failure and one pass on docs-only HEAD).
