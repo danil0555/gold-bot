@@ -115,3 +115,12 @@ This is a potentially useful descriptive location feature for further testing, b
 - No thresholds were tuned, no event families removed, no probabilities/trade permissions created.
 - No live data collection, Worker/D1 write, Telegram, Paper Engine, FadeHost/main, Strategy A/B, Pages production publication, account connection or exchange operation.
 - PR #349 remains OPEN/DRAFT on `research/gold-profitability-logic-20261227`, base `research/telegram-mini-app`.
+
+## Additional control: does channel location add information beyond event family?
+A follow-up cross-tab within each event family shows why the pooled channel-location differences must not be interpreted as a standalone feature:
+- Range-breakout events almost never fall into the countertrend edge cohort (only tens of rows in several crypto samples); they mostly occur at the trend-side edge by construction.
+- Failed-breakout reversals dominate the countertrend-edge sample (thousands of rows). Their direction and location are already encoded by the event family.
+- Within-family countertrend/trend-side cohorts are often very small or unstable across chronological blocks. For example, SUI first-70 failed-breakout reversal has N=2,832 countertrend-edge versus N=54 trend-side-edge; this imbalance is a consequence of how the event is defined, not evidence that channel position independently predicts the next move.
+- Therefore the pooled countertrend-edge advantage on crypto is primarily family-composition/definition overlap. Do not treat it as incremental alpha or add it as a new filter/ranker.
+
+The same caution applies to momentum opposition: failed-breakout reversal events are naturally often counter to the preceding short-horizon pressure. The pooled MFE difference largely reflects the event-family mix; within-family differences are small, inconsistent or based on thin cohorts. The context module currently adds explanatory descriptors, not a validated independent predictor.
