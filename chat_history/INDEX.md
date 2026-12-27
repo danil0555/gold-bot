@@ -1,3 +1,9 @@
+## 2026-12-27 — GOLD TradFi funding asymmetry correction
+- BingX's official fee schedule says long/short funding values for commodities and other non-crypto markets can differ. The previous `SHORT = -LONG` assumption was invalid for GOLD TradFi. Official source: https://bingx.com/en/support/articles/360027240173-fee-schedule (section 1.3.4). The public API changelog scopes the historical funding-rate endpoint to USDT-M perpetual contracts and describes completed settlements only: https://developers.bingx.com/api-docs/?id=changelog&view=docs.
+- Corrected the label builder to require independent signed `longCostRate` and `shortCostRate` values from a `TRADFI_SIDE_SPECIFIC` funding event. Generic one-rate funding history is rejected for GOLD. Tests cover asymmetric funding and fail-closed rejection of generic rates.
+- Code head with this correction: `cdf395ada446cb596f5eddc26611ecdfea49d830`; its CI is running. Prior complete baseline `ff4896bb71319832d1fb1bc2e45a2e01286da5b8` passed collector, API, preview and browser validations.
+- No funding data source or D1 table is implemented; no collector or production integration performed. Detailed report: [2026-12-27 — GOLD funding and historical-evidence gate](2026-12-27-gold-funding-and-evidence-gate.md).
+
 ## 2026-12-27 — GOLD funding and historical-evidence gate
 - Confirmed funding-history parser is offline-only and intentionally marks every parsed response `UNVERIFIED`; no funding-history capture/persistence table exists in the tracked D1 migrations. An empty funding-events list cannot be treated as zero funding.
 - Hardened net-return labels: now require verified-complete funding coverage for the exact GOLD symbol, explicit requested/observed bounds spanning entry-to-exit, verification/source IDs, completed pagination, and non-truncated response. Added regressions for unverified, truncated, wrong-symbol and incomplete funding coverage.
