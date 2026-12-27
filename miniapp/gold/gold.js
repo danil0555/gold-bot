@@ -272,6 +272,21 @@ function setupGoldTabs(){
     for(const [key,panel] of Object.entries(panels))panel.hidden=key!==selected;
     if(selected==="market")requestAnimationFrame(()=>draw());
   });
+  nav.addEventListener("keydown",event=>{
+    const current=event.target.closest('[role="tab"]');
+    if(!current)return;
+    const tabs=[...nav.querySelectorAll('[role="tab"]')];
+    const index=tabs.indexOf(current);
+    let nextIndex=null;
+    if(event.key==="ArrowRight")nextIndex=(index+1)%tabs.length;
+    else if(event.key==="ArrowLeft")nextIndex=(index-1+tabs.length)%tabs.length;
+    else if(event.key==="Home")nextIndex=0;
+    else if(event.key==="End")nextIndex=tabs.length-1;
+    if(nextIndex===null)return;
+    event.preventDefault();
+    tabs[nextIndex].focus();
+    tabs[nextIndex].click();
+  });
   const first=nav.querySelector('[data-tab="market"]');
   first.classList.add("active");
   main.prepend(nav);
