@@ -1,3 +1,10 @@
+## 2026-12-27 — GOLD candidate volume context
+- Added M1/M5 relative-volume diagnostics to strategy candidate outputs. Ratios compare the current closed candle with the previous 20 positive-volume closed bars; zero current volume is shown as 0 and unavailable baselines as null.
+- Volume is diagnostic only and never suppresses a valid price-structure candidate. Test explicitly verifies a zero-volume TREND_PULLBACK remains discoverable.
+- Collector validation #52112775116 SUCCESS; static PR preview #52112775062 SUCCESS on code head `369436306e5fc2e6159930feccfa08438c20c55b`.
+- Detailed report: [2026-12-27 — GOLD trading logic research](2026-12-27-gold-trading-logic-research.md).
+- Next: assess label/data readiness and design entry/exit construction only after cost-aware markout quality is established. Do not treat candidate markouts as trade PnL.
+
 ## 2026-12-27 — GOLD SCALPER candidate replay extension
 - Added `strategy-replay.mjs`: compares regime-aware candidates to frozen incumbent `gold-shadow-ema-atr-v1` at the same five-minute decisions using complete Bid/Ask net-markout labels from `gold-net-labels.mjs`.
 - LONG/SHORT select their own net markout; missing fee/funding/provenance evidence remains unresolved. Metrics are explicitly overlapping fixed-horizon top-of-book markouts, not trade PnL; no portfolio drawdown or profit factor is claimed.
