@@ -104,3 +104,8 @@ No production Worker or D1 changes, no Telegram activation, no Paper Engine acti
 - The top-of-book markout is a proxy, not a confirmed fill. The replay rejects duplicate/out-of-order decision timestamps and only accepts the exact frozen incumbent version.
 
 Regression test: `test-strategy-replay.mjs` covers matched incumbent comparison, net LONG/SHORT markout selection, incomplete funding rejection, chronological decision enforcement and the absence of portfolio-PnL claims.
+
+
+## Relative volume context
+
+Every emitted candidate also carries M1 and M5 relative-volume diagnostics against the median of the previous 20 positive-volume closed bars. A zero current volume is represented as a zero ratio; an unavailable/zero baseline is represented as null. Volume is explicitly diagnostic only and never suppresses a price-structure candidate. This preserves price-only opportunity recall while allowing later analysis of whether volume context improves net markouts.
