@@ -116,6 +116,20 @@ try{
   try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){const dom=await page.evaluate(()=>({url:location.href,title:document.title,bodyText:document.body?.innerText?.slice(0,1200),ids:[...document.querySelectorAll("[id]")].slice(0,80).map(x=>x.id),scripts:[...document.scripts].map(x=>x.src),styles:[...document.querySelectorAll("link[rel=stylesheet]")].map(x=>x.href)}));throw new Error("Ticker did not load. dom="+JSON.stringify(dom)+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; staticRequests="+JSON.stringify(staticRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
   const ticker=await page.locator("#ticker article b").first().textContent();
   if(!ticker||ticker==="—")throw new Error("Ticker UI did not render fixture price");
+  for(const width of [320,360,375,390,430]){
+    await page.setViewportSize({width,height:844});
+    const layout=await page.evaluate(()=>({
+      viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,
+      navCount:document.querySelectorAll(".bottom-nav [data-tab]").length,
+      navColumns:getComputedStyle(document.querySelector(".bottom-nav")).gridTemplateColumns.split(" ").length,
+      switcherWidth:document.querySelector(".asset-switcher").clientWidth,
+      switcherScrollWidth:document.querySelector(".asset-switcher").scrollWidth
+    }));
+    if(layout.documentWidth>layout.viewport+1||layout.bodyWidth>layout.viewport+1)throw new Error("Horizontal page overflow at "+width+"px: "+JSON.stringify(layout));
+    if(layout.navCount!==5||layout.navColumns!==5)throw new Error("Primary navigation does not retain five usable columns at "+width+"px: "+JSON.stringify(layout));
+    if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
+  }
+  await page.setViewportSize({width:390,height:844});
   const tickerRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});loadLiveMarket();});
   await page.waitForTimeout(100);
