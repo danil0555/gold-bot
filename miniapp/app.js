@@ -431,7 +431,6 @@ function refreshAfterResume(){
 }
 document.addEventListener('visibilitychange',refreshAfterResume);
 window.addEventListener('pageshow',refreshAfterResume);
-+money.format(live.price);const change=card.querySelector('em');change.textContent=(live.change>=0?'+':'')+live.change.toFixed(2)+'%';change.className=live.change>=0?'up':'down';});renderSelectedMarket();}
 function renderSelectedMarket(){
  const symbol=document.querySelector('#overview-selected-symbol'),price=document.querySelector('#overview-selected-price'),change=document.querySelector('#overview-selected-change'),state=document.querySelector('#overview-market-state'),updated=document.querySelector('#overview-selected-updated');
  if(!symbol||!price||!change||!state||!updated)return;
