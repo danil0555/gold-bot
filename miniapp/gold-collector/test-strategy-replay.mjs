@@ -20,13 +20,18 @@ const regime={eligible:true,regime:"TREND_UP",decisionAt:slot,modelVersion:"gold
   features:{h1:{emaFast:2,emaSlow:1,ema200:1,adx:25,plusDi:30,minusDi:10},
     m15:{emaFast:2,emaSlow:1,adx:22,plusDi:25,minusDi:12}}};
 const netOutcome={eligibleForTraining:true,executionModel:"TOP_OF_BOOK_MARKOUT_PROXY",
-  outcome:{status:"RESOLVED",costsComplete:true,windowStartAt:slot+30_000,windowEndAt:slot+930_000,
+  outcome:{status:"RESOLVED",costsComplete:true,windowStartAt:slot+30_000,windowEndAt:slot+930_000,horizonMs:900_000,
     netLongBps:6,netShortBps:-5,outcomeSchemaVersion:"gold-net-outcome-v1",
     sourceRefs:Array.from({length:5},(_,i)=>({sourceId:"capture-"+i,sourceType:"fixture"}))}};
 const decision={decisionAt:slot,regime,candlesM1:m1,candlesM5:m5,netOutcome,
   incumbent:{modelVersion:"gold-shadow-ema-atr-v1",decisionAt:slot,side:"SHORT"}};
 const result=replayGoldStrategyCandidates([decision]);
 assert.equal(result.metricType,"OVERLAPPING_FIXED_HORIZON_NET_MARKOUTS_NOT_TRADE_PNL");
+assert.equal(result.horizonMs,900_000);
+const mismatchedHorizon=replayGoldStrategyCandidates([{...decision,netOutcome:{...netOutcome,outcome:{...netOutcome.outcome,horizonMs:300_000}}}]);
+assert.equal(mismatchedHorizon.candidateRows.length,0);
+assert.equal(mismatchedHorizon.unresolved[0].reason,"NET_LABEL_INELIGIBLE_OR_INCOMPLETE");
+assert.throws(()=>replayGoldStrategyCandidates([decision],{horizonMs:0}),/INVALID_FIXED_HORIZON/);
 assert.equal(result.candidateRows.length,1);
 assert.equal(result.candidateRows[0].family,"TREND_PULLBACK");
 assert.equal(result.candidateRows[0].side,"LONG");
