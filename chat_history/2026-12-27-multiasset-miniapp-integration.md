@@ -43,3 +43,15 @@ Stop expanding market-data collection. Reuse the existing 90-day M1 archive and 
 ## Next step
 
 Only after all validation is complete, request separate explicit approval to merge the Draft PR into `research/telegram-mini-app). Pages publication and Worker/D1 Preview remediation remain separate decisions. The live Mini App has not yet changed.
+
+
+## Follow-up verification — 2026-12-27
+
+- Reconciled current PR head `ac6988eaca5fe56e8e14796c0404d897759553f2`: PR #347 remains OPEN, Draft, unmerged, base `research/telegram-mini-app`.
+- Exact-head Actions runs: browser prototype #52093957520 SUCCESS (Chromium + mobile WebKit; live proxy substep SKIPPED on this PR event); read-only API/security #52093957568 SUCCESS; static artifact build #52093957552 SUCCESS; collector validation #52093957573 SUCCESS. Pages `publish` job was SKIPPED.
+- Static artifact #17970140610 exists (110,984 bytes; SHA-256 `2d482714a5f8bfebf54f8e5d8d030dad4d4a581d27ac861df0feb198ddbbc415`), expires 2026-12-28 10:19:53 UTC. It is an artifact, not a deployment.
+- Cloudflare check on the same head failed; Cloudflare PR comment explicitly says `Not deployed`, with no Preview URL. Build ID `3fe3bd5c-eafc-41e7-ad56-e0d85d0f4367`.
+- Strong, unconfirmed root-directory diagnosis: the Cloudflare dashboard screenshot previously showed Root directory blank, while the connected Worker Wrangler config is nested at `miniapp/gold-collector/wrangler.toml` and there is no root-level Wrangler config. Current Cloudflare docs state Root directory controls where Workers Builds runs and explicitly recommend setting each monorepo Worker root to its project directory; the troubleshooting guide identifies a missing Wrangler config in the configured root as a build failure. Thus the likely dashboard root should be `miniapp/gold-collector`. This is not confirmed without the private build log. Sources: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/.
+- Separate Preview blocker remains: Preview D1 bindings are not inherited from Production. Do not bind Preview to production D1 or create/migrate a separate D1 database without explicit approval.
+- Publication workflow review: merging PR #347 alone does not publish Pages. `miniapp-pages.yml` requires a manual `workflow_dispatch` with `confirm_publication=true` (or its documented marker path); `gold-scalper-static-pages.yml` similarly skips publication on PR and requires the approved marker on a push to the research branch.
+- No repository code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secrets, Cron, Telegram, FadeHost or market-data capture was performed in this follow-up.
