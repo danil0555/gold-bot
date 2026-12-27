@@ -253,3 +253,18 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Extend the push-only live smoke with GOLD contract and GOLD klines schema/freshness checks. Treat GOLD quote as conditional on the published trading schedule; do not make a closed session look like a proxy outage.
 - [ ] Obtain an actual push-triggered run and record its result. The currently available GitHub integration has no workflow-dispatch action; no new run is claimed.
 - PR #348 remains OPEN / DRAFT / unmerged. No runtime, trading logic, deployment or publication changed.
+
+
+## 2026-12-28 — exact current PR-head validation and next gates
+- PR #348 current checkpoint HEAD: `bc3ed94cf1ad28ffdf93a57cf36cd0aca3d06649`; PR remains OPEN/DRAFT/unmerged.
+- [x] Browser prototype validation #52187563573 SUCCESS: GOLD Chromium/mobile WebKit; unified Mini App Chromium/mobile WebKit; syntax; static/API/security checks; isolated Render preview build and API shutdown. Generic live proxy smoke was SKIPPED on pull_request.
+- [x] Read-only Worker/API validation #52187563539 SUCCESS (syntax + Worker tests).
+- [x] Static preview build #52187563564 SUCCESS; publish SKIPPED. Artifact ID `18006213520`, 123,414 bytes, SHA-256 `6942ac19be31650f4b5a9943710426918816b57f839c2fc22263e582984f76ed`; not a live preview URL.
+- [x] The static build's live public GOLD Worker check passed: active `NCCOGOLD2USD-USDT` and 60 fresh M1 candles, via the exact Pages Origin (job `161379456194`). This does not cover crypto ticker/depth or GOLD quote/schedule/depth.
+- [x] Re-audited hidden-page guards and lifecycle: ticker, depth, context, Learning, Control and signal notification polling guard visibility; app calls Telegram `ready()` / `expand()`; no explicit Telegram viewportChanged, visualViewport, hashchange or popstate listeners. This is a manual iPhone Telegram WebView verification item, not a confirmed defect.
+- [ ] Obtain push-triggered generic live proxy smoke for crypto ticker/depth/klines; PR workflow skipped this step.
+- [ ] Continue empty/error-state and inactive-tab review for Signals, Analytics/Flow, More/Settings and all market selections.
+- [ ] Locate an actual isolated preview URL; neither the uploaded Pages artifact nor the local isolated Render build is a hosted URL.
+- [ ] Only after a working isolated URL exists, run the real iPhone Telegram WebView visual/authentication check.
+- [ ] Separately verify personal Signals server-side Telegram initData validation and GOLD collector forecast/Telegram delivery. Paper Engine remains disabled.
+- Safety: no merge, production Pages publication, Worker deployment, D1/secrets change, Telegram opt-in, Paper Engine activation, FadeHost/main.py change, private account API or exchange order without explicit approval.
