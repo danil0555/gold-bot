@@ -1,0 +1,54 @@
+# WebKit fixture transport refactor and trading research — 2026-12-28
+
+Repository: danil0555/gold-bot  
+PR: #348 — https://github.com/danil0555/gold-bot/pull/348  
+Branch: feature/unified-miniapp-shell-20261227  
+Release state: OPEN / DRAFT; no merge or production publication.
+
+## Mini App / WebKit diagnosis
+
+Previous run #52184537014 failed in the mobile WebKit Mini App browser smoke at `miniapp/browser-smoke.mjs:422`. Chromium Mini App and both GOLD SCALPER browser smoke steps passed before the WebKit Mini App step. The failure reported WebKit Fetch API access-control errors for same-local-host `/__api/api/v1/ticker` and `/__api/api/v1/me/signals/active`, even though captured Playwright response events showed HTTP 200 and exact matching `Access-Control-Allow-Origin` / `Vary: Origin`; no OPTIONS preflight was observed. This did not establish a production Worker CORS defect.
+
+## Change made
+
+The local mock API fixture transport was moved out of Playwright `page.route(...).fulfill()` and into the same Node HTTP server that serves the Mini App. The existing fixture routing logic, payloads, CORS diagnostic capture and scenario counters were retained through a small adapter. This is a targeted test-harness change to remove Playwright interception from the local API response path; it does not change application runtime code or production Worker behavior.
+
+- Commit: `266448e578168058577da71d36dc66da57b404b3`
+- Commit URL: https://github.com/danil0555/gold-bot/commit/266448e578168058577da71d36dc66da57b404b3
+- Workflow: #52185026999 — https://github.com/danil0555/gold-bot/actions/runs/52185026999
+- Last checked state: IN_PROGRESS; Node setup complete, browser installation in progress, browser test steps not yet run. No PASS claimed.
+
+## Trading / market microstructure research
+
+Created `research/trading-market-microstructure-learning-plan.md` with a free source map and a structured study sequence:
+- CME Group Introduction to Futures (18 lessons; futures mechanics, margin, ticks, volume, open interest, price discovery).
+- CME Group Things to Know Before Trading Futures (orders, exchange workflow and risk management).
+- CME lesson on liquidity and immediacy (spread and liquidity).
+- IBKR Campus free futures education.
+- Fat Cats free Primer Course (scalping, DOM, delta/CVD, sample size/review).
+- Tim Edge free order-flow lecture series.
+- Volusia free footprint / volume-profile / heatmap primer.
+- University of Tübingen and Peking University / Baruch College academic microstructure materials.
+
+Important qualification: this is a source inventory and curriculum, not evidence that every course has been completed. No claim is made that any scalping method has a durable edge. Promotional claims are not treated as empirical evidence.
+
+Engineering hypotheses recorded (not yet implemented as strategy changes):
+- Keep high-coverage opportunity detection distinct from trade admission and risk controls.
+- Do not label candle-derived approximations as true order flow/CVD/footprint.
+- Treat DOM imbalance as a transient snapshot, not proof of executable liquidity or direction.
+- Evaluate net expectancy after spread, fees, funding and slippage.
+- Keep Strategy A unchanged as a control and validate candidates out-of-sample.
+
+## Documentation updates
+
+- Added `research/trading-market-microstructure-learning-plan.md`.
+- Updated `chat_history/INDEX.md` — commit `b53fcbb039ade6016fba265a849615f5d138f6bf`.
+- Updated `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md` — commit `b3b4488876221b23490e805c532854f9d0f0d3ea`.
+
+## Safety and release boundaries
+
+- PR #348 remains Draft/unmerged.
+- No GitHub Pages publication, Worker deployment, D1 mutation, secret change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account connection or exchange order was performed.
+- Real orders remain disabled; Paper Engine remains deliberately disabled.
+- Do not ask for the iPhone Telegram manual check until automated browser validation is green and a verified preview URL is available.
+- Next: inspect #52185026999. If mobile WebKit still fails, read the exact job log and isolate the failing request/transport; do not weaken the test or claim success.
