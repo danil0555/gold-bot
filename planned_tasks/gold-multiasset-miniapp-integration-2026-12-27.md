@@ -179,3 +179,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - The latest PR-head Worker API run #52130764636 was pending. Worker source and tests are unchanged since the previous successful read-only API validation.
 - Next: final real-iPhone/Telegram visual and initData check, reconcile the pending Worker run, verify the exact GOLD contract inside BingX Demo/VST, then request explicit publication approval only after the user-facing app is complete.
 - PR #348 remains Draft/unmerged. Do not publish production or activate Telegram, Paper Engine or any exchange action.
+
+
+## Telegram authentication boundary regression — 2026-12-27
+
+- Added a browser case with no Telegram WebApp object and no `initData`.
+- Signals view must show the explicit "open through Telegram bot" message and must not issue any personal-signals API request.
+- Full push workflow #52131502534 SUCCESS, including live public market-proxy smoke; exact PR workflow #52131508937 SUCCESS in Chromium + mobile WebKit; Worker/API #52131508864 SUCCESS; static preview #52131508910 SUCCESS with production publication skipped.
+- PR #348 app-code HEAD: `c8db566709da6a625538a791701fef47bc843052`. PR remains OPEN/DRAFT.
+- Remaining user-facing gate: visual inspection on the actual iPhone Telegram client and account-specific confirmation of `NCCOGOLD2USD-USDT` inside BingX Demo/VST. No production publish until final user approval.
