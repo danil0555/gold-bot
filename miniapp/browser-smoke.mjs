@@ -75,7 +75,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
     payload={source:"BingX browser fixture",observed_at:new Date().toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
-    const count=120,baseTime=Math.floor(Date.now()/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=100+i*.1,close=open+(i%2?.15:-.08);return {time:baseTime-(count-i)*ms,open,high:Math.max(open,close)+.2,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);items.push({time:baseTime,open:112,high:112.2,low:111.9,close:112.1,volume:2000});
+    const count=120,baseTime=Math.floor(Date.now()/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=100+i*.1,close=open+(i%2?.15:-.08),high=i===117?150:Math.max(open,close)+.2;return {time:baseTime-(count-i)*ms,open,high,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);items.push({time:baseTime,open:112,high:120,low:111.9,close:112.1,volume:2000});
     payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),interval,observed_at:new Date().toISOString(),items};
   }else if(url.pathname==="/api/v1/me/signals/active"){
     signalFixtureRequestCount++;
@@ -120,6 +120,7 @@ try{
   if(!chartDetail.includes("пропуски интервалов: 1"))throw new Error("Chart did not disclose the missing candle interval: "+chartDetail);
   const structureDetail=await page.locator("#chart-structure-detail").textContent();
   if(!structureDetail?.includes("структура:")||!structureDetail.includes("это не сигнал"))throw new Error("Chart structure explanation was not kept separate from data freshness: "+structureDetail);
+  if(!structureDetail.includes("уровни: не определены"))throw new Error("An unclosed candle incorrectly confirmed a chart pivot/level: "+structureDetail);
 
   const latestVolume=await page.locator("#volume-latest").textContent();
   if(!latestVolume?.includes("ПОСЛЕДНЯЯ СВЕЧА")||latestVolume.includes("НЕТ ДАННЫХ"))throw new Error("Latest candle volume summary is missing: "+latestVolume);
