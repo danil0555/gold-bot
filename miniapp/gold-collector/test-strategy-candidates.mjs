@@ -83,7 +83,7 @@ const down=Array.from({length:55},(_,i)=>{
 const downCloses=down.map(c=>c.close);let emaDown=downCloses.slice(0,20).reduce((a,b)=>a+b,0)/20;
 for(let i=20;i<downCloses.length-1;i++)emaDown=downCloses[i]*k+emaDown*(1-k);
 const downLast=down.at(-1),downClose=emaDown-.05;
-down[54]={open_time:downLast.open_time,open:emaDown-.30,high:emaDown+.08,low:emaDown-.38,close:downClose,volume:100};
+down[54]={open_time:downLast.open_time,open:emaDown-.30,high:emaDown+.04,low:emaDown-.38,close:downClose,volume:100};
 const shortTrend=evaluate(down,"TREND_DOWN",shortM1);
 assert.ok(shortTrend.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="SHORT"),
   "downtrend pullback plus M1 resumption should produce a SHORT candidate");
