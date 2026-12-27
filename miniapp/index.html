@@ -9,6 +9,13 @@
 <section class="tab-view active" id="view-overview" data-view="overview">
 <div class="intro"><small>РЫНОК</small><h1>Обзор рынка</h1><p>Единая панель состояния рынка и Gold Bot</p></div>
 <a class="gold-module-entry" href="gold/"><span><small>НОВОЕ НАПРАВЛЕНИЕ · XAU</small><b>GOLD SCALPER</b><em>Отдельный аналитический терминал золота · горизонт 5–10 минут</em></span><strong>ОТКРЫТЬ ↗</strong></a>
+<section class="selected-market-panel" aria-label="Состояние выбранного рынка">
+<div class="selected-market-top"><div><small>ВЫБРАННЫЙ РЫНОК</small><h2 id="overview-selected-symbol">BTC / USDT</h2></div><span id="overview-market-state" class="market-state pending">ОЖИДАНИЕ ДАННЫХ</span></div>
+<div class="selected-market-price"><b id="overview-selected-price">—</b><span id="overview-selected-change">—</span></div>
+<div class="selected-market-meta"><span>Источник: <b>BingX · публичные котировки</b></span><span id="overview-selected-updated">Время снимка: —</span></div>
+<p class="data-note">Цена и изменение за 24 часа — справочная рыночная информация, не цена исполнения и не торговый сигнал.</p>
+<button type="button" class="text-button" data-go="chart">Открыть график выбранного рынка ↗</button>
+</section>
 <article class="analytics-flow" aria-label="Этапы аналитики Gold Bot">
  <div class="analytics-flow-head"><div><small>КАК УСТРОЕН АНАЛИЗ</small><b>От данных к проверке</b></div><span>СХЕМА СИСТЕМЫ</span></div>
  <svg class="analytics-flow-art" viewBox="0 0 640 116" role="img" aria-label="Четыре этапа: данные рынка, анализ, решение, проверка результата">
