@@ -942,3 +942,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Detailed report: [Mini App unified-shell regression validation and navigation audit](2026-12-27-miniapp-unified-shell-navigation-audit.md).
 - PR #348 remains OPEN/DRAFT/unmerged; latest PR HEAD at checkpoint `b826fa21cec3d9afb95065bbda322a7124dcb32b`. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot change, Telegram activation or trading action.
 - Next: continue narrow-viewport/Telegram WebView accessibility and hidden-tab refresh/polling audit, then extend regression fixtures for any confirmed defect.
+
+
+## 2026-12-27 — Mini App hidden-refresh guard
+- Runtime audit found the global ticker interval and Control readiness refresh could issue requests while the Telegram Mini App was hidden. Added document-visibility guards; the existing foreground resume handler still refreshes current data.
+- Added a browser regression asserting that an explicit ticker refresh while hidden issues no API request.
+- App commit `0d6c2677567a94339fd14340c96940d7437b69b6`; regression commit / exact tested head `0e6341dc20a02fae91e3f85c546fefcaeae9b315`.
+- PR browser #52137971248 and push browser #52137967746 were IN_PROGRESS at checkpoint (Chromium/WebKit installation); API #52137971179 and static preview #52137971232 were also in progress. No result claimed yet.
+- PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/FadeHost/Telegram/trading action.
+- Details: [Mini App hidden-refresh guard](2026-12-27-miniapp-hidden-refresh-guard.md).
