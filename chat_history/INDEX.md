@@ -1,3 +1,11 @@
+## 2026-12-27 — Cross-asset price-action interpretation
+- Recovered the original GOLD opportunity-discovery logic and its distinction from entry filtering. Four families remain separate: pre-breakout compression, impulse expansion, range breakout, failed-breakout reversal. The retrospective ~55.37% figure is early movement coverage, not forecast accuracy or profitable-trade rate.
+- Reviewed the GOLD family excursion audit: breakout had the highest next-5m 10 bps MFE (19.1%) but also 41.8% 5 bps MAE; failed-breakout reversal 17.2% / 40.0%; impulse 12.5% / 26.9%; compression 10.0% / 25.8%. LAST_PRICE overlapping excursion diagnostics only.
+- Confirmed the shared four-family closed-M1 detector is already integrated in the read-only Mini App for SOL/SUI/ETH. Existing 90d research recall: SUI 16.1/16.6%, DOGE 17.1/17.7%, SOL 21.5/21.4%, ETH control 22.0/21.8% (LONG/SHORT). MFE >=10 bps: 56.2/46.6/46.7/40.1%; overlapping MAE >=5 bps: 75.9/71.2/69.1/64.8% respectively. Crypto detector early recall is materially lower than GOLD; frozen thresholds do not transfer unchanged.
+- Added a research plan for an asset-agnostic point-in-time price-action context layer: regime, channel location, compression/expansion, directional pressure, participation availability and contradiction flags. It will describe observable evidence, not claim hidden causal intent. Later competing scenarios remain separate from observations and probabilities stay disabled until chronological OOS calibration.
+- No new market data capture; stopped multi-asset forward capture remains stopped. DOGE remains historical comparator only. No production code, Worker/D1, Telegram, Paper Engine, FadeHost or exchange action.
+- Detailed plan: [2026-12-27 — Cross-asset price-action interpretation](2026-12-27-cross-asset-price-action-interpretation.md).
+
 ## 2026-12-27 — GOLD TradFi funding final validation
 - Confirmed final browser validation #52115511064 SUCCESS: GOLD multi-market and unified Mini App browser checks passed in Chromium and mobile WebKit.
 - GOLD shadow collector validation #52115511139, read-only API #52115511019 and static preview #52115511020 also passed at code head `49f193425204f5f4fc3d2b690e689d1d10b4fd54`. Documentation-only follow-up commits updated the report and index; no application code changed after that tested head.
