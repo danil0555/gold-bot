@@ -14,4 +14,19 @@ const split=replayAssetCandles({asset:"TEST-USDT",candles:withGap});
 assert.equal(split.segmentCount,2);
 assert.equal(split.detectorEventCount,0);
 assert.equal(split.events.length,0);
-console.log("Archive replay tests passed: flat-series no-event baseline and strict gap segmentation.");
+
+const impulse=Array.from({length:90},(_,i)=>({
+  open_time:base+i*M,open:100,high:100.02,low:99.98,close:100,volume:10
+}));
+impulse[60]={...impulse[60],high:100.8,close:100.7};
+for(let i=61;i<=65;i++) impulse[i]={...impulse[i],open:100.7,high:100.9,low:100.65,close:100.85};
+const replayed=replayAssetCandles({asset:"TEST-USDT",candles:impulse});
+const impulseEvents=replayed.events.filter(e=>e.detectedAt===base+61*M);
+assert.ok(impulseEvents.some(e=>e.family==="IMPULSE_EXPANSION"&&e.side==="LONG"));
+assert.ok(impulseEvents.some(e=>e.family==="RANGE_BREAKOUT"&&e.side==="LONG"));
+for(const event of impulseEvents){
+  assert.equal(event.context.decisionAt,event.detectedAt);
+  assert.equal(event.context.sourceCandleOpenTime,event.detectedAt-M);
+  assert.equal(event.label.mfe10,true);
+}
+\nconsole.log("Archive replay tests passed: flat baseline, gap segmentation, multi-family events, exact context time and forward labels.");
