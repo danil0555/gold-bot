@@ -38,7 +38,7 @@ Exact code head after side-specific TradFi funding change and provenance-validat
 - GOLD shadow collector validation #52115511139 — SUCCESS; strategy candidate, candidate replay, net-return label and funding parser tests passed.
 - Mini App read-only API validation #52115511019 — SUCCESS.
 - GOLD SCALPER static PR preview #52115511020 — SUCCESS.
-- Mini App browser validation #52115511064 — still running at this report update; the previous fully tested baseline #52115108157 passed Chromium and mobile WebKit.
+- Mini App browser validation #52115511064 — SUCCESS; GOLD multi-market smoke and unified Mini App checks passed in Chromium and mobile WebKit.
 - GOLD shadow collector validation #52115108244 — SUCCESS. Logs confirm strategy-candidate, candidate-replay, net-return-label, ML dataset-contract and funding-parser tests passed.
 - Mini App read-only API validation #52115108154 — SUCCESS.
 - GOLD SCALPER static PR preview #52115108167 — SUCCESS.
