@@ -153,3 +153,43 @@ No order is inferred within a candle; ambiguous rows are never reassigned to fav
 - Read-only API validation: #52119245597 SUCCESS.
 - Static PR preview: #52119245666 SUCCESS; preview only, no production Pages release.
 - The collector test briefly failed due a literal newline escape introduced while editing the test; corrected in commit `6a7cdc8f4c6dc0ee5a01a4f06dd75240475200a7`, after which collector CI passed. No runtime or production service was changed.
+
+## Follow-up: first-touch ordering with symmetric barriers
+
+The original diagnostic used asymmetric barriers: +10 bps favorable and -5 bps adverse. That asymmetry can bias which side is touched first, so the replay was extended to calculate three separate first-touch definitions:
+1. Original asymmetric: +10 / -5 bps.
+2. Symmetric: +5 / -5 bps.
+3. Symmetric: +10 / -10 bps.
+
+For each future M1 candle, if both barriers lie inside that candle's high-low range, the result is marked `AMBIGUOUS_SAME_CANDLE`; OHLC cannot tell which was touched first intraminute. If neither barrier is touched during the five-candle horizon, the result is `NO_BARRIER_WITHIN_5M`.
+
+Workflow #52119633726 SUCCESS, code commit `f95199044c4e447365ea7b2bfa7900b1cfb3431e`, artifact #17979449487 (37,111,263 bytes; SHA-256 `a63d3b2e604e323a7f7940704a7f962030a389c9543ca30f5bf6d73bf64c8e97`). Detector counts remained source-equivalent; no candles were added or changed. Test coverage for favorable-first, adverse-first and same-candle ambiguity passed in Mini App validation #52119652228.
+
+First chronological 70% of event rows:
+
+| Asset (N) | Barrier definition | Favorable first | Adverse first | Same-candle ambiguous | Neither in 5m |
+|---|---|---:|---:|---:|---:|
+| GOLD (70,637) | +10 / -5 bps | 12.5% | 34.5% | 1.1% | 51.8% |
+| GOLD (70,637) | +5 / -5 bps | 28.0% | 28.9% | 3.0% | 40.2% |
+| GOLD (70,637) | +10 / -10 bps | 15.6% | 15.2% | 0.5% | 68.7% |
+| SUI (22,270) | +10 / -5 bps | 31.9% | 58.0% | 7.3% | 2.9% |
+| SUI (22,270) | +5 / -5 bps | 40.8% | 43.3% | 15.2% | 0.6% |
+| SUI (22,270) | +10 / -10 bps | 42.7% | 45.6% | 3.8% | 7.9% |
+| SOL (22,947) | +10 / -5 bps | 29.0% | 56.8% | 4.2% | 10.0% |
+| SOL (22,947) | +5 / -5 bps | 42.9% | 44.2% | 9.4% | 3.6% |
+| SOL (22,947) | +10 / -10 bps | 37.2% | 39.2% | 2.0% | 21.5% |
+| DOGE (21,648) | +10 / -5 bps | 27.6% | 58.5% | 4.6% | 9.3% |
+| DOGE (21,648) | +5 / -5 bps | 41.1% | 45.4% | 10.1% | 3.4% |
+| DOGE (21,648) | +10 / -10 bps | 36.5% | 40.1% | 2.2% | 21.3% |
+| ETH (22,723) | +10 / -5 bps | 22.8% | 52.6% | 3.9% | 20.7% |
+| ETH (22,723) | +5 / -5 bps | 38.6% | 42.4% | 8.0% | 11.1% |
+| ETH (22,723) | +10 / -10 bps | 29.8% | 31.9% | 1.8% | 36.6% |
+
+### What this does and does not show
+- The original +10/-5 definition predictably favors the smaller adverse threshold. The symmetric tests are a fairer diagnostic of direction-of-first-touch.
+- With symmetric ±5 bps, adverse-first remains slightly more frequent than favorable-first on SUI, SOL, DOGE and ETH; GOLD is nearly balanced. With symmetric ±10 bps, crypto is again modestly adverse-first, while GOLD is nearly balanced.
+- Same-candle ambiguity is material, especially at ±5 bps on crypto (8.0–15.2%). Minute OHLC cannot resolve intraminute ordering. A tick/trade replay is needed to classify these cases.
+- These are overlapping event rows, not independent trials. Multiple events may share the same candle and future five-minute path.
+- These thresholds are diagnostics only; they are not the bot's TP/SL, an optimized risk model, an execution simulation or evidence of expected profitability. Spread, fees, funding, slippage, queue position and actual fills are absent.
+
+This strengthens the reason to keep movement detection and safe-entry assessment separate. It does not justify suppressing any event or adding a direction filter.
