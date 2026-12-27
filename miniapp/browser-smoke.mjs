@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     const file=resolve(root,"."+pathname);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
-    const body=await readFile(file);
+    let body=await readFile(file);if(pathname==="/index.html")body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
     res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
   }catch{res.writeHead(404).end("not found");}
 });
@@ -22,8 +22,8 @@ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFac
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
-page.on("request",req=>{if(req.url().includes("workers.dev")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
-page.on("response",async response=>{if(response.url().includes("gold-bot-miniapp-market-proxy")&&/\/api\/v1\/(ticker|me\/signals\/active)/.test(new URL(response.url()).pathname))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
+page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
+page.on("response",async response=>{if(response.url().startsWith(base+"/__api/")&&/\/api\/v1\/(ticker|me\/signals\/active)/.test(new URL(response.url()).pathname))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
@@ -55,8 +55,8 @@ await page.addInitScript(()=>{
   const original=window.setInterval.bind(window);
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
 });
-if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
-  const url=new URL(route.request().url());let payload;
+if(process.env.LIVE_PROXY!=="1")await page.route(base+"/__api/**",async route=>{
+  const url=new URL(route.request().url());url.pathname=url.pathname.replace(/^\/__api/,"");let payload;
   if(route.request().method()==="OPTIONS"){
     await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data, Cache-Control, Pragma","Access-Control-Max-Age":"600","Vary":"Origin"}});
     return;
