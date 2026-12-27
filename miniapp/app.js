@@ -112,6 +112,7 @@ async function loadLiveChart(){if(!document.querySelector('#view-chart').classLi
 function selectSymbol(symbol){if(!marketRows.some(row=>row[0]+'-USDT'===symbol))return;activeSymbol=symbol;document.querySelector('#symbol-select').value=symbol;document.querySelector('#chart-title').textContent=symbol.replace('-',' / ');renderMarkets();syncAssetSwitcher();activateTab('chart');loadLiveChart();loadOrderBook();}
 document.querySelector('#symbol-select').innerHTML=marketRows.map(([symbol,name])=>'<option value="'+symbol+'-USDT">'+symbol+' / USDT · '+name+'</option>').join('');
 document.querySelector('#symbol-select').value=activeSymbol;
+document.querySelector('#chart-title').textContent=activeSymbol.replace('-',' / ');
 document.querySelector('#symbol-select').addEventListener('change',event=>selectSymbol(event.target.value));
 const chartRetryButton=document.querySelector('#chart-retry');if(chartRetryButton)chartRetryButton.addEventListener('click',()=>loadLiveChart());
 for(const [id,key] of [['toggle-levels','levels'],['toggle-structure','structure']]){const button=document.querySelector('#'+id);if(!button)continue;button.addEventListener('click',()=>{if(key==='levels')showChartLevels=!showChartLevels;else showChartStructure=!showChartStructure;const enabled=key==='levels'?showChartLevels:showChartStructure;button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled));if(lastCandles.length)renderCandles(lastCandles);});}
