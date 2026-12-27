@@ -48,7 +48,7 @@ try {
     await select.selectOption(symbol);
     await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),label,{timeout:8000});
     await page.waitForFunction(()=>document.querySelector("#forecast-status")?.textContent.includes("ТОЛЬКО GOLD"),null,{timeout:8000});
-    await page.waitForFunction(()=>document.querySelector(".telegram-alert-controls")?.hidden===true&&document.querySelector(".bias-card")?.hidden===true&&document.querySelector(".paper-ledger-card")?.hidden===true,null,{timeout:8000});
+    await page.waitForFunction(()=>document.querySelector(".telegram-alert-controls")?.hidden===true&&document.querySelector(".bias-card")?.hidden===true&&document.querySelector(".paper-ledger-card")?.hidden===true&&document.querySelector("#server-forecast-status")?.closest(".forecast-card")?.hidden===true&&document.querySelector("#forecast-status")?.closest(".forecast-card")?.hidden===true,null,{timeout:8000});
     const expectedSide=symbol==="SUI-USDT"?"SHORT":"LONG";
     await page.waitForFunction(side=>document.querySelectorAll(".movement-event-row."+side.toLowerCase()).length>0,expectedSide,{timeout:8000});
     if(!(await page.locator("#quote-label").textContent()).includes("НЕ ИСПОЛНЕНИЕ"))throw new Error(symbol+" quote must be labelled as a non-executable book snapshot");
