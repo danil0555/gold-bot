@@ -80,3 +80,23 @@ No thresholds were calibrated on the later block. It is not a genuine untouched 
 - Next: use multi-horizon features only as explanatory annotations and compare them within each event family/side on the same archives. If any candidate pattern is proposed later, it must be evaluated on untouched chronological data and with execution-aware labels before probabilities or trade permissions are considered.
 
 No production publication, Worker/D1 mutation, Telegram activation, Paper Engine activation, FadeHost/main changes, exchange account connection or orders.
+
+## Direction-aware channel location by event family
+
+A further diagnostic transforms channel position into event-direction coordinates: for LONG it is the ordinary channel position; for SHORT it is (1 - 	ext{channelPosition}). A value near 1 means the event is near the channel edge in its own direction; near 0 means near the opposite edge.
+
+The table reports the median of family × side bucket medians, first across each asset and then across the five assets:
+
+| Event family | M1 / 1h | M5 / 2h | M15 / 4h | H1 / 12h |
+|---|---:|---:|---:|---:|
+| Failed-breakout reversal | 0.205 | 0.331 | 0.458 | 0.495 |
+| Impulse expansion | 0.724 | 0.532 | 0.509 | 0.496 |
+| Pre-breakout compression | 0.694 | 0.524 | 0.430 | 0.414 |
+| Range breakout | 0.912 | 0.626 | 0.508 | 0.480 |
+
+This makes the detector's local price-action semantics visible:
+- Range-breakout events occur near the event-direction edge of the recent 1-hour channel, but around the middle of the 4–12 hour channels.
+- Failed-breakout reversals sit near the opposite edge of the recent 1-hour channel, consistent with the rejection/reclaim definition, while longer-horizon location is near the middle.
+- Impulse and compression events are also directionally displaced on the 1-hour channel, but that displacement largely disappears at 2–12 hours.
+
+This is not independent confirmation that the event will continue. The event family and M1 channel feature are calculated from overlapping recent price history, so part of this relationship is definitional. The safe interpretation is: these event families describe local 1-hour structure; they do not, by themselves, establish a 2–12 hour breakout or trend.
