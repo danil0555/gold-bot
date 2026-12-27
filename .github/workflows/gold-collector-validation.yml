@@ -89,6 +89,8 @@ jobs:
           node miniapp/gold-collector/test-ml-dataset-contract.mjs
           node --check miniapp/gold-collector/resample-m1.mjs
           node miniapp/gold-collector/test-resample-m1.mjs
+          node --check miniapp/gold-collector/market-regime.mjs
+          node miniapp/gold-collector/test-market-regime.mjs
           node --check miniapp/gold-collector/market-regime-readiness.mjs
           node miniapp/gold-collector/test-market-regime-readiness.mjs
           node --check miniapp/gold-collector/gold-ml-features.mjs
