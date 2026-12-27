@@ -20,6 +20,7 @@ The high-recall M1 opportunity detector remains independent. These strategy cand
 - The latest required M1 and M5 candles must end exactly at the decision boundary.
 - M1 and M5 tails must be continuous, ordered, correctly aligned, and have valid OHLCV geometry.
 - H1/M15 context must be a successful `gold-market-regime-v1` classifier result for the exact same `decisionAt`, with finite regime features.
+- The latest closed H1 and M15 candles must end exactly at the most recent completed H1/M15 boundaries for `decisionAt`; an older but otherwise continuous tail is stale and fails closed.
 - Future candles are ignored. Missing or duplicate required candles fail closed; no interpolation is performed.
 
 ## Candidate families
@@ -30,7 +31,7 @@ Eligible only in `TREND_UP` or `TREND_DOWN` from the H1/M15 regime classifier.
 
 - H1/M15 regime supplies the direction context.
 - M5 EMA20/EMA50 alignment confirms local trend.
-- Latest closed M5 bar must pull back to the EMA20 area and close back on the trend side.
+- Latest closed M5 bar must reach the EMA20 touch band within ±0.20 ATR and close back on the trend side; a deeper penetration beyond that band is not a standard pullback.
 - Latest closed M1 bar must resume direction by closing beyond the previous M1 candle extreme with a directional body.
 
 ### 2. BREAKOUT_RETEST — second candidate
@@ -39,7 +40,7 @@ Eligible in `TREND_UP`, `TREND_DOWN`, or `RANGE` regimes.
 
 - Define a prior 20-bar closed M5 range, excluding the breakout and retest bars.
 - The preceding M5 bar must close outside that range with a directional body and close location near its extreme.
-- The latest M5 bar must retest the broken boundary and close back outside it.
+- The latest M5 bar must retest the broken boundary within ±0.20 ATR on both sides and close back outside it; a deep sweep through the boundary is not labelled a standard retest.
 - M1 must independently confirm resumption beyond the previous M1 candle extreme.
 
 ### 3. RANGE_MEAN_REVERSION — conditional candidate
@@ -109,3 +110,25 @@ Regression test: `test-strategy-replay.mjs` covers matched incumbent comparison,
 ## Relative volume context
 
 Every emitted candidate also carries M1 and M5 relative-volume diagnostics against the median of the previous 20 positive-volume closed bars. A zero current volume is represented as a zero ratio; an unavailable/zero baseline is represented as null. Volume is explicitly diagnostic only and never suppresses a price-structure candidate. This preserves price-only opportunity recall while allowing later analysis of whether volume context improves net markouts.
+
+
+## Geometry and freshness hardening (2026-12-27)
+
+- TREND_PULLBACK now bounds the M5 touch on both sides of EMA20 by the frozen 0.20 ATR tolerance. LONG and SHORT use symmetric bounds.
+- BREAKOUT_RETEST now bounds penetration on both sides of the broken M5 boundary by the frozen 0.20 ATR tolerance. A deep sweep/reclaim is not silently called a standard retest.
+- The H1/M15 regime classifier rejects stale contiguous history when the latest closed candle does not match the expected last completed interval at the decision time.
+- Regression tests cover excessive LONG/SHORT pullback depth, excessive LONG/SHORT retest penetration, stale H1 history and stale M15 history.
+- The collector validation workflow now runs the market-regime classifier unit tests directly, as well as candidate/replay tests.
+
+## Existing 360-day archive candidate-coverage replay (2026-12-27)
+
+The replay used the immutable `gold-extended-m1-history` archive (487,734 M1 LAST_PRICE bars; 51 gaps; 30,666 missing minutes), without new collection.
+
+- 101,040 five-minute decision boundaries were examined; 33,039 had an eligible regime; 14,376 were HIGH_VOLATILITY.
+- 327 candidate rows at 327 unique decision times: TREND_PULLBACK LONG 102 / SHORT 145; BREAKOUT_RETEST LONG 21 / SHORT 22; RANGE_MEAN_REVERSION LONG 24 / SHORT 13.
+- Candidate frequency was 0.0402 per observed hour, about one candidate every 24.9 observed hours. Only 0.99% of eligible regime boundaries produced a candidate.
+- 49,227 boundaries were `TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME`; further exclusions were 9,072 M15, 2,289 H1, 5,603 M1 and 1,810 M5 incomplete/stale/gapped tails.
+- The next-five-M1-bar LAST_PRICE MFE/MAE diagnostics are not executable outcomes or net profitability. No receipt timestamps, Bid/Ask, fees, funding or fills are available in this archive.
+- This sparse candidate rate is a measurement finding, not a reason to force alerts or loosen thresholds. The high-recall opportunity detector remains independent and must not be filtered by these candidates.
+
+Full details: `chat_history/2026-12-27-gold-strategy-candidate-archive-replay.md`.
