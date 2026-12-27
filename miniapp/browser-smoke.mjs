@@ -225,7 +225,8 @@ try{
   if(!await page.locator("#view-learning").evaluate(el=>el.classList.contains("active")))throw new Error("Learning section did not open from More");
   await page.locator('.bottom-nav [data-tab="more"]').click();
   await page.locator('[data-go="demo"]').click();
-  if(!await page.locator("#view-demo").evaluate(el=>el.classList.contains("active"))||!(await page.locator("#view-demo").textContent()).includes("ТОЛЬКО СИМУЛЯЦИЯ"))throw new Error("Demo statistics section did not open with simulation-only disclosure");
+  const demoDisclosure=await page.locator("#view-demo").textContent();
+  if(!await page.locator("#view-demo").evaluate(el=>el.classList.contains("active"))||!demoDisclosure.includes("ТОЛЬКО СИМУЛЯЦИЯ")||!demoDisclosure.includes("не BingX Demo Trading")||!demoDisclosure.includes("не отражает фактический PnL"))throw new Error("Demo statistics section did not clearly distinguish the internal virtual ledger from BingX Demo Trading");
   await page.locator('.bottom-nav [data-tab="more"]').click();
   await page.locator('[data-go="control"]').click();
   if(!await page.locator("#view-control").evaluate(el=>el.classList.contains("active"))||!(await page.locator("#view-control").textContent()).includes("НЕ ПОДКЛЮЧЁН К LIVE DECISIONS"))throw new Error("Control section did not open with its non-live disclosure");
