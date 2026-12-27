@@ -57,3 +57,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Cloudflare Worker Preview still Failed / Not deployed on this head (build `256e3d3a-ab9f-479e-8377-d122b4d980d5`). Root-directory diagnosis is still unconfirmed; Preview must never use production D1.
 - Focused review found no confirmed critical issue in market allowlists, read-only crypto endpoints, GOLD/crypto UI isolation, stale-request guards or closed-M1 detector. No claim of complete defect-free status.
 - Next boundary: do not merge PR #347, publish Pages, alter Cloudflare/D1 or deploy Worker without separate explicit approval. Do not start new data collection.
+
+
+## User approval and merge — 2026-12-27
+
+- User explicitly approved continuing the integration, merge and publication work.
+- PR #347 squash-merged into `research/telegram-mini-app` as `f46380b7dba60825cd52ed906d78caaab5d94e2d`; production/main unchanged.
+- Exact pre-merge head `be36692b92358f91f83b965b9e0acb8e0e55634e`: browser, API/security, static artifact build and collector validation all SUCCESS.
+- Static Pages publication is being triggered via the approved `[publish-approved-miniapp]` push marker. Push path cannot run the Worker deploy job; it is restricted to manual workflow_dispatch.
+- No Worker deployment, D1 change, secrets, Cron, Telegram, FadeHost, Paper Engine, real trading or new data capture. Do not deploy the GOLD collector Worker with its one-minute Cron as part of static publication.
