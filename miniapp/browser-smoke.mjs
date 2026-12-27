@@ -24,7 +24,7 @@ page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());}
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
 page.on("request",req=>{if(req.url().includes("workers.dev")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
-page.on("pageerror",error=>pageErrors.push(error.message));
+page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
@@ -417,6 +417,6 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("Откройте Mini App через Telegram-бота."),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested without Telegram initData: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
-  if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | ")+"; failedRequests="+JSON.stringify(failedRequests)+"; corsPreflights="+JSON.stringify(corsPreflights)+"; consoleErrors="+JSON.stringify(consoleErrors));
+  if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.map(error=>error.message+" @ "+error.stack).join(" | ")+"; failedRequests="+JSON.stringify(failedRequests)+"; corsPreflights="+JSON.stringify(corsPreflights)+"; consoleErrors="+JSON.stringify(consoleErrors));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
