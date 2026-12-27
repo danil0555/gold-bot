@@ -373,3 +373,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Await validation on `a44d39a...`; inspect finish/close/error lifecycle for the two API routes. Do not weaken assertions or alter app lifecycle without a proven cause.
 - [ ] Cloudflare collector build remains failed/undocumented (build `84325fe3-7513-427c-bc02-244d98da3525`); no redeploy.
 - PR stays Draft/open/unmerged. Production publication and trading remain disabled.
+
+
+## 2026-12-28 — WebKit results and fixture event correlation
+
+- [x] On SHA `a44d39a...`, run #52190546194 passed all checks including Mini App mobile WebKit and later read-only proxy/security/isolated preview steps.
+- [x] Independent run #52190549559 failed only Mini App mobile WebKit. Logs show same two fetch errors; browser `requestfinished`, HTTP 200, exact ACAO, no requestfailed/preflight.
+- [x] Identified telemetry bug: server response lifecycle events lacked URL and were filtered out. Commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336` adds URL to fulfill/finish/close/error/handler-error events so response lifecycle can be correlated with the failing routes.
+- [ ] Await validation on `ddeec4d...`; use correlated finish/close/error records to decide if fixture server response transport completes. No speculative CORS or product lifecycle changes.
+- PR remains Draft/open/unmerged; no production publication or deployment.
