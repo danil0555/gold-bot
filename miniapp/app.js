@@ -296,8 +296,10 @@ function describeClosedInterval(payload,spec,decisionAt){
  const highest=Math.max(...window.map(c=>c.high)),lowest=Math.min(...window.map(c=>c.low));
  const channelPosition=highest>lowest?(last.close-lowest)/(highest-lowest):null;
  const rangeRatio=typical>0?lastRangeBps/typical:null;
+ const lastClosedAt=last.time+spec.intervalMs;
+ if(observedAt-lastClosedAt>spec.intervalMs*2+30_000)return {status:"STALE",availableBars:closed.length,requiredBars:spec.lookback};
  return {status:"AVAILABLE",availableBars:closed.length,requiredBars:spec.lookback,
-  lastClosedAt:last.time+spec.intervalMs,observedAt,netMoveBps,
+  lastClosedAt,observedAt,netMoveBps,
    direction:netMoveBps>0?"UP":netMoveBps<0?"DOWN":"FLAT",
   pathEfficiency,channelPosition,rangeRatio,lastRangeBps,
   location:channelPosition==null?"—":channelPosition<1/3?"НИЖНЯЯ ЧАСТЬ":channelPosition>2/3?"ВЕРХНЯЯ ЧАСТЬ":"СЕРЕДИНА",
