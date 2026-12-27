@@ -286,18 +286,20 @@ function describeClosedInterval(payload,spec,decisionAt){
   const previous=window[i-1];
   return Math.max(c.high-c.low,Math.abs(c.high-previous.close),Math.abs(c.low-previous.close));
  });
- const typical=medianNumber(ranges.slice(0,-1).filter(v=>v>0));
- const lastRange=ranges.at(-1),first=window[0],last=window.at(-1);
+ const priorRanges=window.slice(0,-1).map(c=>(c.high-c.low)/c.close*10_000).filter(v=>v>0);
+ const typical=medianNumber(priorRanges);
+ const first=window[0],last=window.at(-1);
+ const lastRangeBps=(last.high-last.low)/last.close*10_000;
  const netMoveBps=(last.close-first.open)/first.open*10_000;
  const travel=ranges.reduce((a,b)=>a+b,0);
  const pathEfficiency=travel>0?Math.abs(last.close-first.open)/travel:null;
  const highest=Math.max(...window.map(c=>c.high)),lowest=Math.min(...window.map(c=>c.low));
  const channelPosition=highest>lowest?(last.close-lowest)/(highest-lowest):null;
- const rangeRatio=typical>0?lastRange/typical:null;
+ const rangeRatio=typical>0?lastRangeBps/typical:null;
  return {status:"AVAILABLE",availableBars:closed.length,requiredBars:spec.lookback,
   lastClosedAt:last.time+spec.intervalMs,observedAt,netMoveBps,
-  direction:netMoveBps>0.5?"UP":netMoveBps<-.5?"DOWN":"FLAT",
-  pathEfficiency,channelPosition,rangeRatio,lastRangeBps:lastRange/last.close*10_000,
+   direction:netMoveBps>0?"UP":netMoveBps<0?"DOWN":"FLAT",
+  pathEfficiency,channelPosition,rangeRatio,lastRangeBps,
   location:channelPosition==null?"—":channelPosition<1/3?"НИЖНЯЯ ЧАСТЬ":channelPosition>2/3?"ВЕРХНЯЯ ЧАСТЬ":"СЕРЕДИНА",
   rangeState:rangeRatio==null?"—":rangeRatio>=1.8?"РАСШИРЕНИЕ":rangeRatio<=.65?"СЖАТИЕ":"ОБЫЧНЫЙ ДИАПАЗОН"};
 }
