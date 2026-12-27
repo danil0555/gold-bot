@@ -11,7 +11,7 @@ A deterministic offline replay was added for the three research-only GOLD strate
 - No new market data was collected.
 
 ## First replay result
-One-off workflow #52127845382 succeeded and uploaded artifact #17983890123.
+One-off workflow #52127845382 succeeded and uploaded artifact #17983890123. A coverage-corrected rerun #52128023392 succeeded and uploaded artifact #17983321753; the rerun preserved the same candidate counts and added explicit exclusion reasons and observed-hour frequency.
 
 - 101,040 five-minute decision boundaries examined.
 - 33,039 boundaries had a research-eligible regime.
@@ -20,7 +20,10 @@ One-off workflow #52127845382 succeeded and uploaded artifact #17983890123.
   - TREND_PULLBACK: LONG 102, SHORT 145.
   - BREAKOUT_RETEST: LONG 21, SHORT 22.
   - RANGE_MEAN_REVERSION: LONG 24, SHORT 13.
-- The archive contains 8,128.9 observed hours when calculated from 487,734 M1 rows; the first artifact's frequency denominator used calendar span and is superseded by the coverage-corrected rerun.
+- The archive contains 8,128.9 observed hours from 487,734 M1 rows, versus a 8,640-hour calendar span.
+- Candidate frequency: 0.0402 candidate decision times per observed hour, approximately one every 24.9 observed hours. Among the 33,039 eligible-regime boundaries, 327 were candidate boundaries (0.99%). This is far below the product's 10–15 minute opportunity-frequency measurement target; it is not a reason to force alerts or loosen thresholds without evidence.
+- The 68,001 non-eligible/invalid boundaries break down into: 49,227 `TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME`; 9,072 M15 history incomplete/stale; 2,289 H1 history incomplete/stale; 5,603 M1 history incomplete/gapped; and 1,810 M5 history incomplete/gapped.
+- Regime distribution among eligible boundaries: TREND_DOWN 9,567; TREND_UP 7,026; RANGE 2,070; HIGH_VOLATILITY 14,376.
 
 ## Five-minute LAST_PRICE excursions (descriptive only)
 The following rates use the next five closed M1 bars after the candidate decision, not the candle that generated the candidate:
@@ -40,7 +43,7 @@ These are overlapping high/low excursion diagnostics on historical LAST_PRICE ba
 - Candidate coverage is very sparse relative to the product's 10–15 minute opportunity-frequency measurement target. This is a measurement finding, not a reason to force signals or loosen thresholds to meet a quota.
 - The high-recall M1 opportunity detector remains independent and is not suppressed or replaced by these strategy candidates.
 - The 14,376 HIGH_VOLATILITY boundaries are not strategy candidates; the independent opportunity-observation layer remains responsible for surfacing strong movements in those periods.
-- The classifier's UNCERTAIN/ineligible states need reason-level breakdown. A follow-up replay adds explicit rejection reasons and calculates frequency per observed hour rather than calendar hour.
+- The coverage-corrected rerun now records exact rejection reasons and uses observed M1 hours rather than calendar span for candidate frequency. It confirms that most exclusions are caused by timeframe conflict/no clear regime (49,227 boundaries), not solely data gaps.
 
 ## Data and validation limitations
 - The archive has no collector receipt timestamps. Candle-close time is used as a historical bar-close proxy; exact as-of availability and latency are not proven.
