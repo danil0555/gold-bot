@@ -117,3 +117,13 @@ Workflow #52185469556: https://github.com/danil0555/gold-bot/actions/runs/521854
 2. Obtain a verified isolated preview URL. The `github-pages` artifact must not be presented as a URL; do not direct the user to the old production Pages URL for the unpublished shell.
 3. Only after a working preview URL exists, ask for one concrete iPhone Telegram WebView check with exact steps.
 4. Continue the trading microstructure curriculum and perform a read-only public BingX trade-stream schema/continuity audit before any Delta/CVD implementation. No strategy threshold or live-trading behavior change.
+
+
+## Trading curriculum progress — CME liquidity and immediacy
+
+Completed one focused study module (not the whole course): CME Group's `Liquidity and Immediacy` lesson and `How Traders Measure Liquidity` article.
+- Sources: https://www.cmegroup.com/education/courses/trading-and-analysis/liquidity-and-immediacy and https://www.cmegroup.com/education/articles-and-reports/how-traders-measure-liquidity
+- Technical conclusion: liquidity must be evaluated using spread, displayed depth/size and actual trade frequency together. Narrow spread alone does not guarantee executable size; displayed depth is not a fill guarantee; candle volume is not order flow.
+- Mini App requirements recorded: separate bid/ask/spread/quote-age/top size; separate resting depth from executed volume; use executable-side pricing (LONG Ask entry/Bid exit, SHORT Bid entry/Ask exit); account for fees/slippage; monitor spread/depth deterioration around impulse events without suppressing the high-coverage opportunity detector.
+- Research plan updated at commit `d414cb72f40701bed521519838a8b95791d12d5d`; index updated at `51b528eb47d15cc8363dadba111b700bf7cbfcf8`.
+- No code, strategy threshold, Strategy A/B logic, paper execution or live-trading setting changed. Course completion is partial; no profitability/edge claim.
