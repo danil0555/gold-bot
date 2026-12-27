@@ -1052,3 +1052,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Browser workflow #52189056418 SUCCESS: GOLD SCALPER + Mini App Chromium and mobile WebKit; syntax, API/security, isolated Render preview checks passed. Read-only API #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS.
 - Live Worker smoke SKIPPED on PR event; live Worker/GOLD health and hosted preview URL remain unverified. No production publish/deploy or trading action.
 - Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+### Live GOLD endpoint verification correction — 2026-12-28
+- Separate GOLD static preview build #52189056437 ran live requests against the deployed public Worker despite the generic proxy smoke being skipped on PR. Logs confirm active fixed contract `NCCOGOLD2USD-USDT` and 60 fresh M1 candles.
+- This verifies GOLD contract + M1 klines only; schedule/depth/quote and explicit CORS-header assertions remain unverified. Artifact build passed, Pages publish skipped, no preview URL.
+- Detailed scope: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
