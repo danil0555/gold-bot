@@ -1,0 +1,49 @@
+name: GOLD candidate archive replay (offline research)
+
+on:
+  push:
+    branches:
+      - research/gold-profitability-logic-20261227
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gold-candidate-archive-replay
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    if: contains(github.event.head_commit.message, '[run-gold-candidate-archive-replay]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Download the existing immutable 360-day M1 archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51836199617 --repo "$GITHUB_REPOSITORY" \
+            --name gold-extended-m1-history --dir /tmp/gold-archive
+          test -s /tmp/gold-archive/history.json
+      - name: Run offline candidate coverage and LAST_PRICE excursion replay
+        run: |
+          node --check miniapp/gold-collector/research/replay-strategy-candidates-archive.mjs
+          node miniapp/gold-collector/research/replay-strategy-candidates-archive.mjs \
+            /tmp/gold-archive/history.json /tmp/gold-strategy-candidate-archive-replay.json
+          test -s /tmp/gold-strategy-candidate-archive-replay.json
+      - name: Upload offline research result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-strategy-candidate-archive-replay
+          path: /tmp/gold-strategy-candidate-archive-replay.json
+          if-no-files-found: error
+          retention-days: 30
