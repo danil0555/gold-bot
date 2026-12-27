@@ -277,3 +277,13 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 - Companion read-only API validation #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS. No Pages publish job was run and no hosted preview URL was produced.
 - PR #348 remains OPEN / DRAFT / unmerged; latest head `9553df815f9878f393a4c9e06dc1b76bb88d8ebb`; mergeable=true at this poll. Compare against `research/telegram-mini-app`: 286 ahead / 0 behind, merge base `c71532e65d90e8576f1a0d2daffea97daf744043`.
 - Still open: real public Worker/GOLD route live smoke, verified isolated preview URL, Telegram iPhone WebView/initData end-to-end verification. No production Pages publication, Worker deployment, D1/secrets mutation, Render service creation, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account API or exchange order.
+
+
+## Correction — separate live GOLD smoke passed on PR event
+
+A final audit of `.github/workflows/gold-scalper-static-pages.yml` revealed a separate live-data check that is independent of the push-only generic proxy smoke in `miniapp-validation.yml`:
+- GOLD static preview build #52189056437, job `161384216590`, step `Verify live GOLD contract and fresh M1 data` completed SUCCESS on the PR event.
+- Job logs confirm a real HTTPS request to the deployed public Worker with `Origin: https://danil0555.github.io`, followed by validation of active fixed contract `NCCOGOLD2USD-USDT` and 60 fresh M1 candles. Log output: “Verified active GOLD contract: NCCOGOLD2USD-USDT” and “Verified GOLD M1 history: 60 bars”.
+- This is valid live evidence for the GOLD contract and M1 klines routes at the time of that run. It corrects the earlier broad statement that no live GOLD route had been tested.
+- Scope remains limited: this job does not live-test GOLD schedule, depth or quote, and does not assert the returned CORS headers. The generic multi-market live smoke step in #52189056418 remains SKIPPED. Do not generalize this result to complete Worker health or Telegram WebView/auth.
+- The build artifact was uploaded; the publish job was SKIPPED. No hosted preview URL was produced and no production publication occurred.
