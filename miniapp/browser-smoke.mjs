@@ -223,6 +223,17 @@ try{
   if(!await page.locator("#view-more").evaluate(el=>el.classList.contains("active")))throw new Error("More tab did not open");
   await page.locator('[data-go="learning"]').click();
   if(!await page.locator("#view-learning").evaluate(el=>el.classList.contains("active")))throw new Error("Learning section did not open from More");
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="demo"]').click();
+  if(!await page.locator("#view-demo").evaluate(el=>el.classList.contains("active"))||!(await page.locator("#view-demo").textContent()).includes("ТОЛЬКО СИМУЛЯЦИЯ"))throw new Error("Demo statistics section did not open with simulation-only disclosure");
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="control"]').click();
+  if(!await page.locator("#view-control").evaluate(el=>el.classList.contains("active"))||!(await page.locator("#view-control").textContent()).includes("НЕ ПОДКЛЮЧЁН К LIVE DECISIONS"))throw new Error("Control section did not open with its non-live disclosure");
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="settings"]').click();
+  if(!await page.locator("#view-settings").evaluate(el=>el.classList.contains("active")))throw new Error("Settings section did not open from More");
+  const settingsState=await page.evaluate(()=>Object.fromEntries(["settings-market-source","settings-account-state","settings-real-orders","settings-paper-engine","settings-telegram-delivery","settings-personal-signals"].map(id=>[id,document.getElementById(id)?.textContent])));
+  if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await page.goto(base+"/gold/index.html#movement-events",{waitUntil:"domcontentloaded"});
