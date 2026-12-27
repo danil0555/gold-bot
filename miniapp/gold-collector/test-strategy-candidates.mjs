@@ -9,7 +9,7 @@ const m1=Array.from({length:55},(_,i)=>{
 m1[53]={...m1[53],open:4050.10,high:4050.25,low:4050.00,close:4050.20};
 m1[54]={...m1[54],open:4050.22,high:4050.65,low:4050.18,close:4050.58};
 
-function regime(name="TREND_UP"){return {eligible:true,regime:name,decisionAt:slot,modelVersion:"fixture"};}
+function regime(name="TREND_UP"){return {eligible:name!=="UNCERTAIN",regime:name,decisionAt:slot,modelVersion:"gold-market-regime-v1",features:{h1:{emaFast:2,emaSlow:1,ema200:1,adx:25,plusDi:30,minusDi:10},m15:{emaFast:2,emaSlow:1,adx:22,plusDi:25,minusDi:12}}};}
 function baseM5(){
   return Array.from({length:55},(_,i)=>{
     const open_time=slot-(55-i)*M5,close=4000+i*.1;
@@ -63,6 +63,35 @@ const gap=range.filter((_,i)=>i!==30);
 assert.equal(evaluate(gap,"RANGE").reason,"M5_GAPPED_OR_DUPLICATE_HISTORY");
 const duplicate=range.map((x,i)=>i===54?{...x,open_time:range[53].open_time}:x);
 assert.equal(evaluate(duplicate,"RANGE").reason,"M5_GAPPED_OR_DUPLICATE_HISTORY");
+
+// SHORT direction is evaluated independently; a long setup is never relabelled as short.
+const shortM1=m1.map(x=>({...x}));
+shortM1[53]={...shortM1[53],open:4050.20,high:4050.30,low:4050.00,close:4050.05};
+shortM1[54]={...shortM1[54],open:4050.02,high:4050.05,low:4049.50,close:4049.55};
+const down=Array.from({length:55},(_,i)=>{
+  const open_time=slot-(55-i)*M5,close=4010-i*.1;
+  return {open_time,open:close+.08,high:close+.16,low:close-.16,close,volume:100};
+});
+const downCloses=down.map(c=>c.close);let emaDown=downCloses.slice(0,20).reduce((a,b)=>a+b,0)/20;
+for(let i=20;i<downCloses.length-1;i++)emaDown=downCloses[i]*k+emaDown*(1-k);
+const downLast=down.at(-1),downClose=emaDown-.05;
+down[54]={open_time:downLast.open_time,open:emaDown-.30,high:emaDown+.08,low:emaDown-.38,close:downClose,volume:100};
+const shortTrend=evaluate(down,"TREND_DOWN",shortM1);
+assert.ok(shortTrend.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="SHORT"),
+  "downtrend pullback plus M1 resumption should produce a SHORT candidate");
+
+const shortBreakout=baseM5(),priorShort=shortBreakout.slice(-22,-2);
+const priorLow=Math.min(...priorShort.map(x=>x.low));
+shortBreakout[53]={...shortBreakout[53],open:priorLow+.1,low:priorLow-1.5,high:priorLow+.2,close:priorLow-1.2};
+shortBreakout[54]={...shortBreakout[54],open:priorLow-.7,high:priorLow+.05,low:priorLow-.9,close:priorLow-.35};
+assert.ok(evaluate(shortBreakout,"RANGE",shortM1).candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side==="SHORT"),
+  "breakdown retest should produce a separate SHORT candidate");
+
+const shortRange=baseM5(),shortPrior=shortRange.slice(-21,-1);
+const rangeHigh=Math.max(...shortPrior.map(x=>x.high));
+shortRange[54]={...shortRange[54],open:rangeHigh-.20,high:rangeHigh+.05,low:rangeHigh-.38,close:rangeHigh-.30};
+assert.ok(evaluate(shortRange,"RANGE",shortM1).candidates.some(x=>x.family==="RANGE_MEAN_REVERSION"&&x.side==="SHORT"),
+  "upper range rejection should produce a separate SHORT candidate");
 
 // A candidate is not an entry permission and contains no execution levels or PnL.
 for(const c of [...trendResult.candidates,...breakoutResult.candidates,...rangeResult.candidates]){
