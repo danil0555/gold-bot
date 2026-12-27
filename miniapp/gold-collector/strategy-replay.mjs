@@ -47,8 +47,11 @@ function validNetOutcome(label,decisionAt,horizonMs){
  * The incumbent side must be produced by the frozen gold-shadow-ema-atr-v1 model
  * on the same decisionAt. No positions are opened or simulated.
  */
-export function replayGoldStrategyCandidates(decisions,overrides={}){
+export function replayGoldStrategyCandidates(decisions,options={}){
   if(!Array.isArray(decisions))throw new TypeError("DECISIONS_MUST_BE_AN_ARRAY");
+  const horizonMs=Number(options.horizonMs??15*60_000);
+  if(!Number.isSafeInteger(horizonMs)||horizonMs<=0)throw new TypeError("INVALID_FIXED_HORIZON");
+  const candidateRules=options.candidateRules??{};
   const rows=[],unresolved=[],decisionDiagnostics=[];
   let previous=-Infinity;
   for(const decision of decisions){
