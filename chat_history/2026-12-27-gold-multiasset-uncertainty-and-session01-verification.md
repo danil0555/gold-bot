@@ -58,3 +58,13 @@ Current BingX API docs expose USD-M Futures market endpoints and WebSocket marke
 No merge, deploy, Worker, D1, Pages, Telegram, Paper Engine, production runtime/DB, Strategy A/B, FadeHost, secrets, private API, risk or real orders touched. REAL_TRADING_ENABLED remains false.
 
 Next: wait for session-02, verify summary/manifest/hash/gzip/duration/symbols/channels/close/invalid frames/gaps/duplicates/out-of-order/quote and depth coverage; count only if every technical criterion passes. Do not start session-03 before that verification. Keep sessions 08–10 as chronological holdout and do not weaken the >=30 overall / >=10 per-direction episode gate.
+
+
+## 6. Session-01 causal quote-side markout diagnostic
+
+Using the finalized M1 candle's actual `finalizedAt`, the first bookTicker received at or after decision time was selected for hypothetical entry. LONG uses Ask entry and Bid exit. Only two frozen-v2 candidates existed in the 30 finalized M1 bars: SOL LONG x1 and SUI LONG x1; no ETH or SHORT candidate.
+
+- SOL: entry quote delay 47ms; Ask 60.016 / Bid 60.015; quote markout -0.167 bps at requested 1/3/5s. Actual observed exit elapsed 1.498s / 6.596s / 6.596s.
+- SUI: entry quote delay 743ms; Ask 0.5711 / Bid 0.5710; quote markout -1.751 bps at requested 1/3/5s. Actual observed exit elapsed 2.489s / 3.489s / 5.089s.
+- Best prices did not change over these intervals; both markouts equal the crossed spread. Sparse updates caused requested horizons to overshoot. n=2 is diagnostic only and cannot estimate an edge, adverse selection or fills.
+- Full addendum in `miniapp/gold-collector/MULTIASSET_90D_PAIRED_BLOCK_UNCERTAINTY_2026-12-27.md`.
