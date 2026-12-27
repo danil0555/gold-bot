@@ -8,6 +8,7 @@
 <meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
 <link rel="stylesheet" href="gold.css?v=gold-shadow-tabs-1">
+<style>.market-select-label{display:block;margin-top:12px;color:#91a2b7;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.market-head select{margin-top:6px;max-width:100%;padding:10px 12px;border:1px solid #34465b;border-radius:10px;background:#101b29;color:#e8eef6;font:inherit}.market-head select:focus{outline:2px solid #68a9e8;outline-offset:2px}</style>
 </head>
 <body>
 <header class="topbar">
@@ -17,7 +18,7 @@
 </header>
 <main>
   <section class="market-head">
-    <div><small>ЦЕЛЕВОЙ КОНТРАКТ BINGX</small><h1>GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p></div>
+    <div><small>РЫНОК · ПУБЛИЧНЫЕ ДАННЫЕ BINGX</small><h1 id="market-title">GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p><label class="market-select-label" for="market-select">Инструмент</label><select id="market-select" aria-label="Выбрать рынок"><option value="NCCOGOLD2USD-USDT">GOLD (XAU) · контроль</option><option value="SOL-USDT">SOL · кандидат</option><option value="SUI-USDT">SUI · кандидат</option><option value="ETH-USDT">ETH · контроль</option></select></div>
     <div class="last-price"><small>ЗАКРЫТИЕ ПОСЛЕДНЕЙ СВЕЧИ</small><b id="last-price">—</b><span id="price-stamp">НЕТ ДАННЫХ</span></div>
   </section>
   <div class="quality" id="quality" aria-live="polite"><span>ИСТОЧНИК: ПРОВЕРКА</span><span>СВЕЧИ: —</span><span>СТАКАН: —</span><span>РЕЖИМ: ИССЛЕДОВАНИЕ</span></div>
