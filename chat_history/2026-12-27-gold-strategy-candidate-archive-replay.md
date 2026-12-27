@@ -82,3 +82,26 @@ These are overlapping high/low excursion diagnostics on historical LAST_PRICE ba
 - It reports exact same-side co-occurrence and same/opposite-side events in the next five minutes, by candidate family.
 - This is raw observation co-occurrence only; the M1 event archive contains overlapping observations, and a window can contain both directions. It is not precision, recall, hit rate or predictive accuracy.
 - The comparison reuses the same immutable historical archives. No new market data is collected.
+
+
+## Overlap audit result — 2026-12-27
+
+One-off workflow #52129456197 succeeded and uploaded artifact #17983174472. It joined 327 candidate timestamps with 109,669 stored GOLD high-recall M1 event rows (the event artifact reports 109,751 detector events, with 82 missing context rows).
+
+- Exact same-side M1 event at the candidate decision timestamp: 138/327 (42.2%).
+- Same-side raw M1 event within the next five minutes: 198/327 (60.6%).
+- Opposite-side raw M1 event within the next five minutes: 126/327 (38.5%).
+- Both same-side and opposite-side raw events appeared in the same next-five-minute window for 78/327 (23.9%).
+- No raw M1 event of either side appeared in the next five minutes for 81/327 (24.8%).
+- At least one event of either side appeared in the next five minutes for 246/327 (75.2%).
+
+By family (counts; same-side and opposite-side categories can overlap):
+- TREND_PULLBACK: N=247; same-side 153; opposite-side 92; both sides 57; neither 59.
+- BREAKOUT_RETEST: N=43; same-side 29; opposite-side 17; both sides 14; neither 11.
+- RANGE_MEAN_REVERSION: N=37; same-side 16; opposite-side 17; both sides 7; neither 11.
+
+Interpretation:
+- This is raw observation co-occurrence, not precision, recall, hit rate or predictive accuracy. The high-recall stream contains overlapping M1 events, not independent episodes.
+- Same-side and opposite-side events can both occur in one five-minute window. The overlap therefore does not validate candidate direction.
+- The opportunity detector remains independent. These strategy candidates must not filter, suppress or replace raw movement observations.
+- No threshold tuning or production promotion follows from this audit.
