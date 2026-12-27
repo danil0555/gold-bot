@@ -32,3 +32,10 @@
 - Static preview workflow #52135149263: SUCCESS for build/artifact validation; Pages publish job SKIPPED.
 - Current branch head after chat-history documentation commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`. The app/test code under test is the unchanged `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7` plus documentation-only commits.
 - PR #348 remains OPEN, Draft, unmerged; base `research/telegram-mini-app`. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot/database change, Paper Engine activation, Telegram subscription change or real order.
+
+## Follow-on integrated-shell / private API route audit
+- Confirmed the main Mini App passes Telegram `initData` only in the `X-Telegram-Init-Data` header for personal signal endpoints; no client-supplied Telegram user ID is used.
+- Confirmed `miniapp/worker/src/index.js` has a strict private signal route allowlist (`active`, `history`, numeric signal detail/events), forwards only to configured HTTPS `FADEHOST_API_ORIGIN`, forwards the Telegram auth header, disables caching, and blocks redirects. This is separate from the public market-data proxy routes.
+- Confirmed the root shell has five primary nav controls; CSS has older historical grid overrides but the final unified-shell rule restores a five-column layout. GOLD tabs have the keyboard handling added in the earlier checkpoint.
+- Latest observed PR #348 branch head before this note: `0d7f3f42a5d6cc1965724a777e36110da276b2ef` (documentation-only commits after the code/test commit validated by Actions). PR remains Draft/Open/Unmerged.
+- Cloudflare bot's separate preview build failure for `gold-scalper-shadow-collector` is still not diagnosed from its private dashboard build logs; the status says Not deployed. It is not part of the Mini App worker or the passing browser/market-proxy validation. Do not retry or deploy the collector merely to clear the preview status.
