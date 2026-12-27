@@ -283,3 +283,5 @@ jobs:
           command: d1 execute gold-scalper-research --remote --command "SELECT dataset, COUNT(*) AS captures, SUM(row_count) AS mapped_rows, MAX(captured_at) AS latest_capture_at FROM gold_capture_provenance WHERE captured_at >= 1798368093000 GROUP BY dataset ORDER BY dataset;"
 
 
+
+# 2026-12-27: scheduled read-only continuity checkpoint after manual-trading contract clarification; no D1 writes or migrations.
