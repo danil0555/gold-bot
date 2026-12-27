@@ -4,6 +4,7 @@ const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
 const requestedMarket=new URLSearchParams(location.search).get('market');
 let liveRows=new Map(),tickerRequestRunning=false,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol=marketRows.some(row=>row[0]+'-USDT'===requestedMarket)?requestedMarket:'BTC-USDT',lastCandles=[],lastCandlesKey=null;
 let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
+let contextRequestRunning=false,contextReloadPending=false,marketContextState=null;
 let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
@@ -249,6 +250,125 @@ document.querySelector('#depth-history').textContent=depthHistory.length>1?'Сн
 }
 async function loadOrderBook(){if(!document.querySelector('#view-flow').classList.contains('active'))return;if(depthRequestRunning){depthReloadPending=true;return;}depthRequestRunning=true;depthReloadPending=false;const requestedSymbol=activeSymbol,status=document.querySelector('#depth-status');try{const data=await getJson(apiUrl('/api/v1/depth',{symbol:requestedSymbol,limit:20}));if(data.symbol!==requestedSymbol||!Array.isArray(data.bids)||!Array.isArray(data.asks))throw new Error('invalid_depth');if(requestedSymbol!==activeSymbol)return;renderDepth(data);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');}catch(error){recordEndpoint('/api/v1/depth',false,error);if(requestedSymbol===activeSymbol){status.textContent='СТАКАН НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#depth-bias').textContent='Нет достоверных данных';document.querySelector('#depth-history').textContent='Показатели не рассчитываются без актуального стакана.';document.querySelector('#depth-bids').innerHTML='';document.querySelector('#depth-asks').innerHTML='';}}finally{depthRequestRunning=false;if(depthReloadPending||requestedSymbol!==activeSymbol){depthReloadPending=false;loadOrderBook();}}}
 
+
+
+
+const MARKET_CONTEXT_SPECS=[
+ {key:"m1",interval:"1m",intervalMs:60_000,lookback:60,limit:100},
+ {key:"m5",interval:"5m",intervalMs:300_000,lookback:24,limit:50},
+ {key:"m15",interval:"15m",intervalMs:900_000,lookback:16,limit:50},
+ {key:"h1",interval:"1h",intervalMs:3_600_000,lookback:12,limit:50}
+];
+function medianNumber(values){
+ const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+ if(!sorted.length)return null;
+ const middle=Math.floor(sorted.length/2);
+ return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+}
+function describeClosedInterval(payload,spec,decisionAt){
+ const observedAt=Date.parse(payload.observed_at||"");
+ if(!Number.isFinite(observedAt)||Date.now()-observedAt>90_000||observedAt>Date.now()+5_000)
+  return {status:"STALE",availableBars:0,requiredBars:spec.lookback};
+ if(!Array.isArray(payload.items))return {status:"INVALID_DATA",availableBars:0,requiredBars:spec.lookback};
+ const rows=payload.items.map(row=>({time:Number(row.time),open:Number(row.open),high:Number(row.high),low:Number(row.low),close:Number(row.close),volume:Number(row.volume)}));
+ if(rows.some(c=>!Object.values(c).every(Number.isFinite)||!Number.isSafeInteger(c.time)||c.time%spec.intervalMs!==0||
+   c.open<=0||c.high<Math.max(c.open,c.close,c.low)||c.low>Math.min(c.open,c.close,c.high)||c.close<=0||c.volume<0))
+  return {status:"INVALID_DATA",availableBars:0,requiredBars:spec.lookback};
+ rows.sort((a,b)=>a.time-b.time);
+ for(let i=1;i<rows.length;i++)if(rows[i].time===rows[i-1].time)return {status:"DUPLICATE_CANDLES",availableBars:0,requiredBars:spec.lookback};
+ const closed=rows.filter(c=>c.time+spec.intervalMs<=decisionAt);
+ if(closed.length<spec.lookback)return {status:"INSUFFICIENT_HISTORY",availableBars:closed.length,requiredBars:spec.lookback};
+ const window=closed.slice(-spec.lookback);
+ for(let i=1;i<window.length;i++)if(window[i].time-window[i-1].time!==spec.intervalMs)
+  return {status:"GAPPED_HISTORY",availableBars:closed.length,requiredBars:spec.lookback};
+ const ranges=window.map((c,i)=>{
+  if(i===0)return c.high-c.low;
+  const previous=window[i-1];
+  return Math.max(c.high-c.low,Math.abs(c.high-previous.close),Math.abs(c.low-previous.close));
+ });
+ const typical=medianNumber(ranges.slice(0,-1).filter(v=>v>0));
+ const lastRange=ranges.at(-1),first=window[0],last=window.at(-1);
+ const netMoveBps=(last.close-first.open)/first.open*10_000;
+ const travel=ranges.reduce((a,b)=>a+b,0);
+ const pathEfficiency=travel>0?Math.abs(last.close-first.open)/travel:null;
+ const highest=Math.max(...window.map(c=>c.high)),lowest=Math.min(...window.map(c=>c.low));
+ const channelPosition=highest>lowest?(last.close-lowest)/(highest-lowest):null;
+ const rangeRatio=typical>0?lastRange/typical:null;
+ return {status:"AVAILABLE",availableBars:closed.length,requiredBars:spec.lookback,
+  lastClosedAt:last.time+spec.intervalMs,observedAt,netMoveBps,
+  direction:netMoveBps>0.5?"UP":netMoveBps<-.5?"DOWN":"FLAT",
+  pathEfficiency,channelPosition,rangeRatio,lastRangeBps:lastRange/last.close*10_000,
+  location:channelPosition==null?"—":channelPosition<1/3?"НИЖНЯЯ ЧАСТЬ":channelPosition>2/3?"ВЕРХНЯЯ ЧАСТЬ":"СЕРЕДИНА",
+  rangeState:rangeRatio==null?"—":rangeRatio>=1.8?"РАСШИРЕНИЕ":rangeRatio<=.65?"СЖАТИЕ":"ОБЫЧНЫЙ ДИАПАЗОН"};
+}
+function renderMarketContext(context,decisionAt){
+ marketContextState=context;
+ let available=0;
+ for(const spec of MARKET_CONTEXT_SPECS){
+  const value=context[spec.key],direction=document.querySelector("#context-"+spec.key+"-direction"),detail=document.querySelector("#context-"+spec.key+"-detail");
+  if(!direction||!detail)continue;
+  if(value?.status==="AVAILABLE"){
+   available++;
+   direction.textContent=value.direction==="UP"?"ВВЕРХ":value.direction==="DOWN"?"ВНИЗ":"БОКОВО";
+   direction.className=value.direction==="UP"?"context-up":value.direction==="DOWN"?"context-down":"context-flat";
+   const signed=(value.netMoveBps>=0?"+":"")+value.netMoveBps.toFixed(1)+" б.п.";
+   const efficiency=value.pathEfficiency==null?"—":Math.round(value.pathEfficiency*100)+"%";
+   const channel=value.channelPosition==null?"—":Math.round(value.channelPosition*100)+"%";
+   const range=value.rangeRatio==null?"—":value.rangeRatio.toFixed(2)+"×";
+   detail.textContent=signed+" · путь "+efficiency+" · канал "+channel+" · диапазон "+range;
+  }else{
+   direction.textContent=value?.status==="INSUFFICIENT_HISTORY"?"МАЛО ДАННЫХ":"НЕТ ДАННЫХ";
+   direction.className="context-stale";
+   detail.textContent=value?.status==="GAPPED_HISTORY"?"Разрыв в последних свечах":value?.status==="STALE"?"Снимок устарел":value?.status==="INSUFFICIENT_HISTORY"?"Доступно "+(value.availableBars??0)+" из "+spec.lookback:"Источник недоступен";
+  }
+ }
+ const status=document.querySelector("#context-status");
+ status.textContent=available===4?"СВЕЧИ АКТУАЛЬНЫ":"ЧАСТИЧНЫЕ ДАННЫЕ";
+ status.classList.toggle("good",available===4);status.classList.toggle("stale",available!==4);
+ const m1=context.m1,m5=context.m5,m15=context.m15,h1=context.h1;
+ const long=[m15,h1].filter(v=>v?.status==="AVAILABLE");
+ let summary="Направления разных горизонтов смешанные или данных недостаточно. Это только описание закрытых свечей.";
+ if(long.length===2&&long[0].direction===long[1].direction&&long[0].direction!=="FLAT"){
+  const short=[m1,m5].filter(v=>v?.status==="AVAILABLE");
+  if(short.length&&short.every(v=>v.direction!=="FLAT"&&v.direction!==long[0].direction))
+   summary="Короткие M1/M5 направлены против M15/H1. Зафиксировано расхождение горизонтов; это не прогноз разворота.";
+  else summary="M15 и H1 показывают одинаковое направление последних закрытых свечей: "+(long[0].direction==="UP"?"вверх":"вниз")+". Это описание прошлого движения, не прогноз.";
+ }else if(long.length===2)summary="M15 и H1 не согласованы по направлению. Единого направления по старшим горизонтам сейчас нет.";
+ document.querySelector("#context-summary").textContent=summary;
+ const times=MARKET_CONTEXT_SPECS.map(spec=>context[spec.key]?.lastClosedAt).filter(Number.isFinite);
+ const latest=times.length?Math.max(...times):decisionAt;
+ document.querySelector("#context-updated").textContent="Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU");
+}
+async function loadMarketContext(){
+ if(!document.querySelector("#view-flow")?.classList.contains("active"))return;
+ if(contextRequestRunning){contextReloadPending=true;return;}
+ contextRequestRunning=true;contextReloadPending=false;
+ const requestedSymbol=activeSymbol;
+ try{
+  const responses=await Promise.allSettled(MARKET_CONTEXT_SPECS.map(spec=>getJson(apiUrl("/api/v1/klines",{symbol:requestedSymbol,interval:spec.interval,limit:spec.limit}))));
+  if(requestedSymbol!==activeSymbol)return;
+  const observed=responses.filter(r=>r.status==="fulfilled").map(r=>Date.parse(r.value.observed_at||"")).filter(Number.isFinite);
+  const decisionAt=observed.length?Math.floor(Math.min(...observed)/60_000)*60_000:Math.floor(Date.now()/60_000)*60_000;
+  const context={};
+  MARKET_CONTEXT_SPECS.forEach((spec,index)=>{
+   const response=responses[index];
+   if(response.status!=="fulfilled"){context[spec.key]={status:"SOURCE_UNAVAILABLE",availableBars:0,requiredBars:spec.lookback};return;}
+   const payload=response.value;
+   if(payload.symbol!==requestedSymbol||payload.interval!==spec.interval){context[spec.key]={status:"INVALID_DATA",availableBars:0,requiredBars:spec.lookback};return;}
+   context[spec.key]=describeClosedInterval(payload,spec,decisionAt);
+  });
+  renderMarketContext(context,decisionAt);
+ }catch(error){
+  if(requestedSymbol===activeSymbol){
+   document.querySelector("#context-status").textContent="КОНТЕКСТ НЕДОСТУПЕН";
+   document.querySelector("#context-status").classList.add("stale");
+   document.querySelector("#context-summary").textContent="Не удалось получить публичные свечи. Контекст не рассчитывается без проверенных данных.";
+  }
+ }finally{
+  contextRequestRunning=false;
+  if(contextReloadPending||requestedSymbol!==activeSymbol){contextReloadPending=false;loadMarketContext();}
+ }
+}
 
 let executionRiskBusy=false;
 function setExecutionRiskState(state,label,detail){
