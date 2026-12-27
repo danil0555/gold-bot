@@ -1,3 +1,4 @@
+- `chat_history/2026-12-28-gold-scalper-d1-schema-audit-hardening.md` — report now labels all SQLite schema objects explicitly; preview succeeded on prior code head, but Collector exact-head CI remains unverified.
 - `chat_history/2026-12-28-gold-scalper-d1-structural-audit.md` — extends read-only D1 comparison to schema objects and DDL, with tests for column-definition/index drift; exact-head CI not yet verified.
 # GOLD SCALPER project history
 
