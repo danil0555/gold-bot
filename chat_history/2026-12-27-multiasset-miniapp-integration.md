@@ -55,3 +55,13 @@ Only after all validation is complete, request separate explicit approval to mer
 - Separate Preview blocker remains: Preview D1 bindings are not inherited from Production. Do not bind Preview to production D1 or create/migrate a separate D1 database without explicit approval.
 - Publication workflow review: merging PR #347 alone does not publish Pages. `miniapp-pages.yml` requires a manual `workflow_dispatch` with `confirm_publication=true` (or its documented marker path); `gold-scalper-static-pages.yml` similarly skips publication on PR and requires the approved marker on a push to the research branch.
 - No repository code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secrets, Cron, Telegram, FadeHost or market-data capture was performed in this follow-up.
+
+
+## Exact-head reconciliation and focused code review — 2026-12-27 10:30 UTC
+
+- Current PR head: `9b589dda821d262e68227304ab320bfebbc5509d`; PR #347 OPEN, Draft, unmerged, base `research/telegram-mini-app`.
+- Exact-head Actions: Mini App read-only API #52095069458 SUCCESS; GOLD static preview build #52095069459 SUCCESS; GOLD shadow collector validation #52095069451 SUCCESS; Mini App prototype/browser #52095069452 SUCCESS.
+- Static preview workflow built and uploaded artifact #17970685333 (110,986 bytes; SHA-256 `ba64240e98c40a2d84ed0240cfb16fc3e4bc6d8ce26b3a6c8da6cb7fd6be0010`). Its `build` job passed; its `publish` job was SKIPPED. This is a validated Pages artifact, not a live publication.
+- Cloudflare PR comment for this exact head reports Worker `gold-scalper-shadow-collector` Failed / Not deployed; build ID `256e3d3a-ab9f-479e-8377-d122b4d980d5`; no Preview URL. The root-directory mismatch remains a likely but unconfirmed cause. No Worker deployment occurred.
+- Focused review of `miniapp/gold/gold.js`, `miniapp/gold/movement-detector.mjs`, `miniapp/worker/src/index.js`, and `miniapp/gold-collector/wrangler.toml`: crypto symbols SOL/SUI/ETH are allowlisted in the existing public routes; candle/depth requests are read-only; UI labels crypto quotes as non-executable book snapshots; crypto GOLD-only forecast/Telegram/ledger panels are isolated; stale request generations are checked; detector uses closed M1 bars and fails closed on gaps. No critical defect was confirmed in these reviewed paths. This is a focused review, not a guarantee of zero defects.
+- No code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secret change, Telegram action, Paper Engine, real trading, or market-data capture was performed.
