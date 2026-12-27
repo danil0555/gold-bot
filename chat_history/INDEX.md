@@ -1066,3 +1066,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - GOLD static preview build #52189656956 SUCCESS; live GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 candles verified; publish skipped, no preview URL. Generic live proxy smoke skipped on PR event.
 - Cloudflare check for `gold-scalper-shadow-collector` failed (build ID `6f5f6ac7-9296-4235-aee0-c06457a5d2e9`); diagnostic cause not available from GitHub check response. Separate second browser workflow #52189653419 was still in progress at checkpoint.
 - No production publication/deployment, Render service creation, D1/secrets mutation, Telegram/Paper Engine activation or exchange action. Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App WebKit repeat-run discrepancy
+- Exact-head browser run #52189656949 passed all four browser scenarios and remaining validation; repeat #52189653419 failed only Mini App mobile WebKit in refreshAfterResume(). Diagnostics show same-origin HTTP 200 + matching CORS headers, no failed requests/preflight, despite WebKit Fetch access-control error. Treat as intermittent unresolved fixture/browser-state issue, not product Worker CORS proof.
+- Do not weaken/skip the test. Investigate fixture adapter and foreground/startup event timing. Cloudflare collector build check also failed without diagnostic details.
+- Documentation head at checkpoint: 48daca389d7027124e2f0ddbc9c5e827a2c8a2ae; PR #348 remains Draft/open/unmerged. Details: WebKit fixture transport and trading research report.
