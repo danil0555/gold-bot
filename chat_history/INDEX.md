@@ -1007,3 +1007,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR #348 remains Draft/open/unmerged. Latest head: `999ad43547d128c7b568cae675fe908c67285c85`. No code path, deployment, secret, DB, strategy or trading setting changed.
 
 - Latest task checkpoint: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md` updated at `5482dd12b96bc4334aa6f8075b4ddced8528f8a9`; tracks live Worker smoke, verified preview URL and public WS sample audit as open gates.
+
+
+## 2026-12-28 — Worker source audit and live-smoke limitation
+- Inspected current Mini App Worker routes/tests/workflow: REST-only public market proxy, fixed-upstream personal-signals relay, no WS trade/depth collector. Unit-test source covers GOLD contract/schedule/quote freshness, depth timestamps, rate-limit cooldown, CORS/allowlists and private relay; source inspection only, no new test run claimed.
+- Clarified in Worker README that `e05dd88c-3a9f-424f-87f1-c1331b583e8f` is the last recorded deployment, not confirmed current Cloudflare version (commit `f704e287a091c6757b2d63bdb7b3f5b8dc80f725`).
+- Live smoke remains open: workflow executes it only on push, available GitHub integration has no workflow-dispatch action, and no new Actions run was confirmed.
+- PR #348 remains Draft/open/unmerged. No publication, deployment, D1/secrets change, Telegram/Paper Engine activation or exchange action.
+- Task plan: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md`; latest update commit `dc1409b7c188f51552e0aa9ae4aaac67babc303f`.
+- Detailed session report: [Worker source audit and live-smoke limitation](2026-12-28-webkit-fixture-transport-and-trading-research.md).
