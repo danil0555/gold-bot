@@ -206,3 +206,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Conduct a read-only BingX public swap-trades/WebSocket schema and continuity audit before considering trade-derived Delta/CVD; preserve trade IDs as strings, verify aggressor-side semantics, reconnect gaps, duplicate handling and timestamps. Do not infer order flow from OHLCV.
 - [ ] After automated browser checks are green, prepare the real iPhone Telegram WebView manual gate with a verified preview URL and exact steps. Do not send the user to the old production URL for a new build that has not been published.
 - Release constraints unchanged: PR #348 stays Draft; no merge/publish/deploy, D1/secret mutation, Telegram opt-in, Paper Engine activation, FadeHost/main.py change or exchange action without explicit approval.
+
+
+## 2026-12-28 — Mini App WebKit GOLD klines fixture diagnosis
+- Workflow #52185026999 completed FAILURE. GOLD SCALPER Chromium/WebKit and Mini App Chromium passed; Mini App mobile WebKit failed at GET /__api/api/v1/gold/klines. Remaining syntax, live proxy, static/security and isolated preview steps were skipped.
+- Exact failure: WebKit Fetch API access-control check on local same-origin GOLD klines URL; ticker and personal-signals fixture responses returned HTTP 200 with matching ACAO/Vary headers. This is still a browser-fixture transport diagnostic, not evidence of production Worker CORS failure.
+- Added diagnostics to capture response status/headers for every local /__api/* response, not only ticker/signals. Commit dfca1c25e7d37db1b5da230ccb8f214db7acc30a.
+- Exact PR-head workflow #52185469556 started; at checkpoint it was installing Chromium/WebKit. API validation #52185469551 and static preview #52185469686 were queued. No results claimed.
+- PR #348 remains OPEN/DRAFT/unmerged. Continue with exact failing endpoint diagnosis; do not weaken checks or publish.
