@@ -30,6 +30,7 @@ jobs:
           node --check miniapp/gold/engine.js
           node --check miniapp/gold/forecast-stream.js
           node miniapp/gold/forecast-stream.test.mjs
+          node miniapp/gold/multi-market.test.mjs
           node miniapp/gold/engine.test.mjs
           node --check miniapp/worker/test.mjs
       - name: Run read-only Worker tests
