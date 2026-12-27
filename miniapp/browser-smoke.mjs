@@ -131,6 +131,9 @@ try{
   if(await page.locator("#overview-selected-price").textContent()!=="$103")throw new Error("Overview selected price did not follow SOL ticker");
   await page.locator('.asset-switcher [data-market="BTC"]').click();
 
+  const spreadText=await page.locator("#depth-spread").textContent();
+  const midText=await page.locator("#depth-mid").textContent();
+  if(!spreadText?.includes("б.п.")||midText==="—"||midText==="НЕТ ДАННЫХ")throw new Error("Order-book spread/mid-price context was not rendered from the public snapshot");
   const bids=await page.locator("#depth-bids .depth-row").count();
   if(bids<5)throw new Error("Order book UI rendered fewer than 5 bid rows");
   await page.waitForFunction(()=>window.Telegram?.WebApp?.initData, null, {timeout:3000});
