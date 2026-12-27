@@ -222,7 +222,7 @@ main{max-width:1320px;padding:clamp(14px,2.4vw,30px)}
 /* Shared five-section mobile navigation on the GOLD route. */
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .gold-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #26344a;background:rgba(9,14,24,.96);backdrop-filter:blur(16px)}
-.gold-bottom-nav a,.gold-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:#91a0b7;text-decoration:none;font:700 9px/1.2 inherit;white-space:nowrap}
+.gold-bottom-nav a,.gold-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:#91a0b7;text-decoration:none;font-family:inherit;font-size:9px;line-height:1.2;font-weight:700;white-space:nowrap}
 .gold-bottom-nav a span,.gold-bottom-nav button span{font-size:17px;line-height:1.1}
 .gold-bottom-nav .active{color:#e5b95c;background:#172235}
 @media(min-width:700px){.gold-bottom-nav{left:50%;right:auto;width:min(100%,760px);transform:translateX(-50%);border:1px solid #26344a;border-bottom:0;border-radius:14px 14px 0 0}}
