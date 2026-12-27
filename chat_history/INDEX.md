@@ -1,3 +1,10 @@
+## 2026-12-27 — GOLD replay decision-time provenance
+- Found another replay integrity risk: a complete net-return label could be paired with a different candidate decision slot. Labels now carry `decisionAt` and `evaluatedAt`; replay requires exact decision-time equality and a post-decision label window beginning at the recorded evaluation time.
+- Fixed-horizon integrity remains enforced: one 15m horizon, exact target exit relative to captured entry quote, exit at/after target, and recorded window end matching the captured exit quote.
+- Exact validated code head: `eda1308102680f3545225dd7039d2fe1cf65491c`. GOLD collector validation #52114517793 SUCCESS; read-only API validation #52114517802 SUCCESS; static PR preview #52114517800 SUCCESS. Mini App browser suites on #52114517791 completed Chromium/WebKit, market switching, syntax and security checks successfully; post-job cleanup was finishing at checkpoint.
+- Detailed report: [2026-12-27 — GOLD replay decision-time provenance](2026-12-27-gold-replay-decision-time-provenance.md).
+- PR #349 remains OPEN/DRAFT. No production publish, Worker/D1 mutation, Telegram/Paper Engine activation, FadeHost/main change, account connection or order operation.
+
 ## 2026-12-27 — GOLD fixed-horizon replay integrity
 - Found and fixed a comparison flaw: the candidate replay previously accepted complete labels with different horizons. Mixed 5m/15m outcomes would make family comparisons invalid despite being reported as fixed-horizon.
 - Net labels now persist `horizonMs`, `targetExitAt`, and entry/exit capture timestamps. Replay defaults to a single 15m horizon and fails closed on mixed horizons or inconsistent target-exit timing.
