@@ -160,6 +160,13 @@ try{
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
+    const globalMarkets=page.locator("[data-global-market]");
+    if(await globalMarkets.count()!==6)throw new Error("GOLD page is missing the shared six-option market selector");
+    await page.locator('[data-global-market="SOL"]').click();
+    if(await page.locator("#market-select").inputValue()!=="SOL-USDT")throw new Error("Shared selector did not switch GOLD module to SOL");
+    await page.locator('[data-global-market="GOLD"]').click();
+    if(await page.locator("#market-select").inputValue()!=="NCCOGOLD2USD-USDT")throw new Error("Shared selector did not return to GOLD");
+
     for(const [tf,label] of [["15m","15m"],["5m","5m"],["4h","4h"],["1m","1m"]]){
       await page.locator('[data-interval="'+tf+'"]').click();
       await page.waitForFunction(expected=>document.querySelector("#chart-meta")?.textContent.includes("свечей · "+expected+" ·"),label,{timeout:5000});
