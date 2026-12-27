@@ -31,6 +31,10 @@ const trendResult=evaluate(trend,"TREND_UP");
 assert.equal(trendResult.ok,true);
 assert.ok(trendResult.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="LONG"),
   "aligned trend pullback plus M1 continuation should be discovered");
+const excessivePullback=trend.map(x=>({...x}));
+excessivePullback[54]={...excessivePullback[54],low:ema20-0.5};
+assert.equal(evaluate(excessivePullback,"TREND_UP").candidates.some(x=>x.family==="TREND_PULLBACK"),false,
+  "a pullback that pierces beyond the configured EMA/ATR band must not be accepted");
 
 // A closed breakout followed by a successful retest is a distinct setup family.
 const breakout=baseM5();
@@ -40,6 +44,10 @@ breakout[54]={...breakout[54],open:priorHigh+.10,low:priorHigh-.05,high:priorHig
 const breakoutResult=evaluate(breakout,"RANGE");
 assert.ok(breakoutResult.candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side==="LONG"),
   "breakout then retest should be discovered independently");
+const deepLongRetest=breakout.map(x=>({...x}));
+deepLongRetest[54]={...deepLongRetest[54],low:priorHigh-0.5};
+assert.equal(evaluate(deepLongRetest,"RANGE").candidates.some(x=>x.family==="BREAKOUT_RETEST"),false,
+  "a deep sweep through the broken level must not be labelled a standard long retest");
 
 // Range mean reversion only runs when the regime classifier reports RANGE.
 const range=baseM5(),priorRange=range.slice(-21,-1),rangeLow=Math.min(...priorRange.map(x=>x.low));
@@ -86,6 +94,10 @@ shortBreakout[53]={...shortBreakout[53],open:priorLow+.1,low:priorLow-1.5,high:p
 shortBreakout[54]={...shortBreakout[54],open:priorLow-.35,high:priorLow+.05,low:priorLow-.9,close:priorLow-.70};
 assert.ok(evaluate(shortBreakout,"RANGE",shortM1).candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side==="SHORT"),
   "breakdown retest should produce a separate SHORT candidate");
+const deepShortRetest=shortBreakout.map(x=>({...x}));
+deepShortRetest[54]={...deepShortRetest[54],high:priorLow+0.5};
+assert.equal(evaluate(deepShortRetest,"RANGE",shortM1).candidates.some(x=>x.family==="BREAKOUT_RETEST"),false,
+  "a deep reclaim through the broken level must not be labelled a standard short retest");
 
 const shortRange=baseM5(),shortPrior=shortRange.slice(-21,-1);
 const rangeHigh=Math.max(...shortPrior.map(x=>x.high));
