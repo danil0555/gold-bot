@@ -142,3 +142,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - The previous PR #347 integration and its publication are historical. Do not treat PR #347 as the active development branch; the unified-shell follow-up is PR #348.
 - Keep PR #348 OPEN/DRAFT. No production Pages publish, merge, Worker/D1 mutation, Telegram opt-in change, Paper Engine activation, FadeHost/main.py change, exchange account connection or order operation without the relevant separate approval.
 - Next: complete end-to-end review of Overview, chart, Analytics, More/settings/control, and Telegram-authenticated Signals. Then run full validation again on the final integrated app before asking for release approval.
+
+
+## Chart closed-candle structure check — 2026-12-27
+
+- Current shared chart still displays the latest forming candle, but structure/pivots/support/resistance are now calculated only from fully closed candles.
+- Browser fixture injects a forming-candle spike that would falsely confirm a pivot if the current candle were included.
+- Exact validated app PR HEAD: `e5f84548bc1f2f58cf6c24b728c807f3060146f8`.
+- Chromium + mobile WebKit regression passed (#52127152227); read-only API #52127152209 passed; static preview #52127152225 passed with publication skipped.
+- PR #348 remains Draft/unmerged. Continue the remaining Overview/Analytics/More user scenarios and then the separate trading-logic review. Do not publish production.
