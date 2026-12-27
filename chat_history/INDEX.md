@@ -1090,3 +1090,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Diagnostic run #52190333501 passed Mini App mobile WebKit and subsequent syntax/live proxy/security/isolated preview checks. Independent run #52190338837 failed only Mini App mobile WebKit; same-origin ticker and personal-signals fetch failures repeated despite HTTP 200, matching ACAO and no preflight/requestfailed.
 - First lifecycle telemetry output was too large and GitHub truncated it. Bounded the output to the last 48 events and eight responses for the two affected API paths in commit `a44d39a7694e2a518e2a9c04fb9164c38fbb542f`.
 - Await latest diagnostic validation; inspect server finish/close/error sequence. Cloudflare collector build still failing with no GitHub logs; no redeploy. PR remains Draft/open/unmerged; no production publication.
+
+
+### 2026-12-28 — WebKit run outcomes and fixture telemetry correction
+- On SHA `a44d39a...`, run #52190546194 passed all checks, including Mini App mobile WebKit; independent run #52190549559 failed only Mini App mobile WebKit. Failure shows browser requestfinished and HTTP 200/matching ACAO, no requestfailed/preflight.
+- Found diagnostic filtering issue: fixture server lifecycle events lacked request URL and were dropped from filtered output. Fixed by adding URL to fulfill/finish/close/error records in commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336`.
+- Await next run for correlated response lifecycle. Failure remains intermittent/unresolved; no speculative app/CORS changes. PR remains Draft; no publish/deploy.
