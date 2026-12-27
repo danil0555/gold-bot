@@ -37,3 +37,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Crypto shows public observations only; all GOLD-specific forecast/Telegram/ledger panels are hidden.
 - Event discovery remains broad, past-only and independent of LONG/SHORT; gaps are not synthesized and volume does not filter candidates.
 - No production deployment or market-data collection is triggered.
+
+
+## Follow-up — current status (2026-12-27)
+
+- Current PR head `ac6988eaca5fe56e8e14796c0404d897759553f2`; PR remains Draft/open/unmerged.
+- Exact-head browser, API/security, static artifact build and collector validation all SUCCESS (#52093957520, #52093957568, #52093957552, #52093957573). Browser live-proxy substep was skipped for this PR event; Pages publish was skipped.
+- Cloudflare Worker Preview check failed and explicitly reports Not deployed (build `3fe3bd5c-eafc-41e7-ad56-e0d85d0f4367`). Likely root-directory mismatch: dashboard screenshot showed blank root while Wrangler config is in `miniapp/gold-collector/`. Cloudflare docs require the monorepo Worker root directory to point to the folder containing its Wrangler config. This is a strong diagnosis, not confirmed from private logs. See https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/.
+- Preview D1 isolation is a separate blocker. Never use production D1 for Preview; separate database creation/migration and dashboard edits need approval.
+- Merge alone does not publish Pages; publication has a separate manual confirmation gate. Do not merge, publish, or deploy without the respective approval.
+- No new market capture. No production changes.
