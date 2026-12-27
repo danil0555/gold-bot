@@ -41,6 +41,8 @@ try {
   await page.route("**/api/forecasts**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({symbol:"NCCOGOLD2USD-USDT",items:[],total:0,next_offset:0})}));
   await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
+  const eventPanel=await page.locator(".movement-events-card").evaluate(el=>el.closest(".gold-tab-panel")?.dataset.panel);
+  if(eventPanel!=="market")throw new Error("Movement event observations must remain inside the Market tab");
   const select=page.locator("#market-select");
   for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
     await select.selectOption(symbol);
