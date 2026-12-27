@@ -231,3 +231,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Obtain a GitHub Actions run that executes the read-only live Worker smoke step on a push event; the workflow lookup for docs commit `999ad43547d128c7b568cae675fe908c67285c85` returned no run. Do not claim current public Worker health until a live smoke result is available.
 - [ ] Locate a verified isolated preview URL, then conduct iPhone Telegram WebView test. Pages artifact is not a URL; production Pages URL remains old build.
 - [ ] Design/capture a separate read-only BingX public trade/depth sample audit before implementing any CVD/DOM features.
+
+
+
+## Follow-up — Worker source audit and live-verification blocker (2026-12-28)
+
+- Reviewed the current PR-branch Worker source, unit tests, README and validation workflow. The Worker exposes REST ticker, klines and depth routes plus a separate fixed-upstream personal-signals relay. The market-data routes remain read-only; the Worker contains no BingX private account/order path and does not subscribe to public WebSocket trade/depth channels.
+- Unit-test source covers fixed GOLD contract validation, market schedule gating, quote freshness, depth timestamps, rate-limit cooldown, CORS/origin rejection, input allowlists and personal-signal forwarding/no-store behavior. This is source inspection, not a new test execution; the previous successful Worker/API workflow remains #52185469551.
+- Found a documentation precision issue: README called version `e05dd88c-3a9f-424f-87f1-c1331b583e8f` the deployed version without clearly identifying it as historical. Updated wording to “last recorded deployment”; current Cloudflare version remains unverified. README commit: `f704e287a091c6757b2d63bdb7b3f5b8dc80f725`.
+- Validation workflow runs live public proxy smoke only for `push` events; pull-request runs skip it. The available GitHub integration exposes read operations and file updates but no workflow-dispatch action. Documentation-only commits in this session did not yield a confirmed Actions run. No live Worker health claim is made.
+- PR #348 remains OPEN / DRAFT / unmerged. No Worker deployment, Pages publication, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API or exchange order.
+- Next: obtain an authorized push-triggered live smoke without changing production; otherwise keep the live-health gate open. Separately locate a verified isolated preview URL before asking for the actual iPhone Telegram WebView check. Continue public WebSocket sample-audit design only as research; do not label REST snapshots as order flow or implement Delta/CVD before empirical validation.
