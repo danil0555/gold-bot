@@ -260,7 +260,7 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 ## Exact current PR-head validation — 2026-12-28 late checkpoint
 
 - Current PR head: `6231c9d7230a7ee2edff5c3e1e7f25ef9d8ab31d`.
-- PR #348 metadata recheck: OPEN, DRAFT, merged=false, mergeable=true. Base `research/telegram-mini-app` at `c71532e65d90e8576f1a0d2daae97daf744043`; compare reports ahead_by=282, behind_by=0, status=ahead. The previously observed mergeable=false was transient; no conflict is currently reported.
+- PR #348 metadata recheck: OPEN, DRAFT, merged=false, mergeable=true. Base `research/telegram-mini-app` at `c71532e65d90e8576f1a0d2daffea97daf744043`; compare reports ahead_by=282, behind_by=0, status=ahead. The previously observed mergeable=false was transient; no conflict is currently reported.
 - Exact-head PR validation #52188815828: SUCCESS (job `161383418668`). GOLD SCALPER Chromium/mobile WebKit, Mini App Chromium/mobile WebKit, JS syntax/unit tests, static assets/API/security-boundary checks, and isolated Render preview/API-shutdown assertions all passed.
 - The workflow's deployed live-proxy smoke step was SKIPPED because this was a pull_request event; the workflow condition is `github.event_name == 'push'`. The workflow also has path filters, so documentation-only pushes do not trigger this validation workflow. No workflow_dispatch entry exists in this validation workflow.
 - Attempted direct read-only endpoint probing from the available container runtime, but outbound DNS resolution failed (`Temporary failure in name resolution`) for workers.dev. This is an environment limitation, not evidence that the Worker is down. No live endpoint result is claimed.
