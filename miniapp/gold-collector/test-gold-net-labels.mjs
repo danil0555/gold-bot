@@ -46,6 +46,7 @@ assert.equal(label.target.preferredSide,"LONG");
 assert.ok(label.outcome.netLongBps>0);
 assert.ok(label.outcome.netShortBps<0);
 assert.equal(label.outcome.costsComplete,true);
+assert.equal(label.outcome.horizonMs,horizonMs);
 assert.equal(validateGoldOutcomeLabel(snapshot,label.outcome).eligibleForTraining,true);
 assert.ok(label.outcome.sourceRefs.some(x=>x.sourceType==="FUNDING_COVERAGE"));
 
