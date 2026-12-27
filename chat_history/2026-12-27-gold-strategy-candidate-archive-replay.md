@@ -67,3 +67,10 @@ These are overlapping high/low excursion diagnostics on historical LAST_PRICE ba
 - Static preview build #52128549911 — SUCCESS; `publish` job SKIPPED.
 - Offline candidate archive replay #52128023392 — SUCCESS; result artifact #17983321753.
 - PR #349 remains OPEN / DRAFT and unmerged.
+
+
+## Follow-up overlap audit preparation
+
+- The replay output now retains the 327 individual candidate timestamps, family, side, regime and five-minute LAST_PRICE MFE/MAE labels.
+- This supports a descriptive comparison with the already-existing high-recall M1 event archive and helps verify that the opportunity and candidate layers remain independent.
+- No new market data is collected. The next one-off run reuses the same immutable 360-day M1 archive; the comparison will not tune thresholds.
