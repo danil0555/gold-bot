@@ -85,3 +85,12 @@ Only after all validation is complete, request separate explicit approval to mer
 - Deployed Worker `gold-scalper-shadow-collector`, version `05918b3c-240b-45a9-a768-4c675a0dd524`, URL `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`, Cron `* * * * *` (once per minute). Health endpoint check passed. Worker is bound to the dedicated `gold-scalper-research` D1. `GOLD_PAPER_ENGINE_ENABLED=false`; deployment output explicitly reports separate D1 research writes and no exchange orders. The Telegram bot token secret was installed for the authenticated, opt-in notification path; delivery is limited to enabled subscriptions/outbox items and does not create exchange orders.
 - The deployment did not run D1 migrations, modify main/FadeHost runtime, enable Paper Engine, enable real trading, or collect multi-asset forward tapes. The scheduled GOLD public-data collector is now active; unlike the previous paused state, it will collect GOLD-only market data every minute into the dedicated research D1.
 - Cloudflare GitHub App PR Preview failure is no longer a blocker to the production collector deployment: the direct approved Wrangler deployment succeeded. No change was made to Cloudflare Workers Builds Root directory or Preview D1 configuration; Preview remains a separate concern.
+
+
+## Collector health-version reconciliation — 2026-12-27
+
+- The first post-deploy health check returned HTTP 200 but exposed an older payload shape/mode. This was treated as a version-propagation/serving mismatch, not accepted as full runtime verification.
+- Updated .github/workflows/gold-collector-deploy.yml to validate the exact health contract, with no-cache retries: service name, mode scheduled-read-only-forecast, symbol NCCOGOLD2USD-USDT, paper_engine_enabled=false, telegram_delivery_configured=true, and dedicated-D1-only write scope.
+- Re-deployment run #52096383869 SUCCESS. The exact runtime health assertion passed: “Collector runtime verified: paper engine disabled; Telegram path configured; dedicated D1 only; no exchange orders.”
+- Current deployed Worker version: 5db60f87-9dab-4c8a-93de-ca4e2824ee5b; endpoint https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev; Cron * * * * *.
+- Thus the initial discrepancy is resolved by a subsequent deployment and strict health verification. The collector's actual D1 row growth/forecast yield still requires a separate post-deploy data-quality audit; health success alone does not establish that each scheduled collection succeeds.
