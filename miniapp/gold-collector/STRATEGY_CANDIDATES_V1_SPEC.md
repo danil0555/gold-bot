@@ -90,3 +90,17 @@ No candidate contains TP, SL, a probability, PnL, `tradeAllowed`, or an order ac
 ## Explicit non-goals
 
 No production Worker or D1 changes, no Telegram activation, no Paper Engine activation, no real trading, no account connection, no FadeHost/main changes, no Pages publication and no merge as part of this prototype.
+
+
+## Offline replay comparison
+
+`strategy-replay.mjs` evaluates all eligible candidate events at chronological five-minute decision boundaries and joins a precomputed, complete output from `buildGoldNetReturnLabel()`. It also accepts the frozen incumbent's side/version at the same decision time and computes a matched markout comparison.
+
+- Candidate and incumbent use the same fixed-horizon outcome window and same captured Bid/Ask, fee, slippage and funding evidence.
+- Missing or incomplete cost/provenance/funding labels remain unresolved with their reason; they are never converted to zero-cost outcomes.
+- LONG reads `netLongBps`; SHORT reads `netShortBps`.
+- Reports mean/median net markout, positive-markout share and difference from the incumbent for each candidate family and direction.
+- The metric is explicitly `OVERLAPPING_FIXED_HORIZON_NET_MARKOUTS_NOT_TRADE_PNL`. It does not simulate positions, position concurrency, TP/SL, trade sequencing, portfolio PnL, drawdown or profit factor. Those metrics require a separate validated trade-construction and execution model.
+- The top-of-book markout is a proxy, not a confirmed fill. The replay rejects duplicate/out-of-order decision timestamps and only accepts the exact frozen incumbent version.
+
+Regression test: `test-strategy-replay.mjs` covers matched incumbent comparison, net LONG/SHORT markout selection, incomplete funding rejection, chronological decision enforcement and the absence of portfolio-PnL claims.
