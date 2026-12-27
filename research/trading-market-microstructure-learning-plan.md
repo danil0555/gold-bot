@@ -94,3 +94,28 @@ This is a promising route to *measured* aggressor-side trade delta and CVD on Bi
 - No claim is made that any scalping method has a durable edge.
 - No new trading filters, thresholds, or live execution settings are authorized by this research plan.
 - Next: complete CME futures mechanics and liquidity lessons; then microstructure/order-book foundations; then scalping/order-flow lectures; record each module's definitions, limitations and testable implications in follow-up research notes.
+
+
+## Study log — CME liquidity and immediacy (2026-12-28)
+
+Completed a focused review of CME Group's free `Liquidity and Immediacy` lesson and its companion article `How Traders Measure Liquidity`.
+
+Core takeaways:
+- Liquidity is multi-dimensional: tight bid/ask spread, available size/depth, and the frequency/continuity of executed trades matter together. Candle volume by itself does not establish that a scalper can enter and exit at a reasonable price.
+- The spread is an immediate execution cost for a taker. A wider spread increases the round-trip hurdle before fees and slippage; a thin book can add market impact even when the best spread looks narrow.
+- Displayed depth is a snapshot of resting interest, not a promise that size will remain when the order arrives. For a live system, depth freshness and persistence must be measured, and depth must not be conflated with executed volume.
+- CME describes liquidity formation through demand for immediacy and supply of immediacy. Under volatility stress, liquidity providers may withdraw or widen quotes; therefore, a fixed spread threshold alone is insufficient to describe execution risk.
+
+Engineering implications for Mini App / GOLD SCALPER (research requirements only; no strategy changes):
+1. Show bid, ask, absolute and relative spread, quote age, and top-of-book size separately; mark the panel stale when quote age exceeds the configured freshness budget.
+2. Show book depth separately from executed trade volume. Do not label book imbalance as buyer/seller pressure without trade-side evidence.
+3. For each candidate setup, estimate executable entry/exit prices using Ask-to-Bid for LONG and Bid-to-Ask for SHORT; include fees and conservative slippage before calculating net TP/SL geometry.
+4. Track spread/depth deterioration around impulse events as a potential adverse-selection/liquidity-withdrawal warning, but keep this warning separate from the high-coverage opportunity detector so it does not erase the event itself.
+5. Any future spread/depth admission threshold must be calibrated from instrument- and time-of-day-specific observations and evaluated out of sample; no arbitrary threshold is introduced here.
+
+Sources:
+- CME lesson: https://www.cmegroup.com/education/courses/trading-and-analysis/liquidity-and-immediacy
+- CME article: https://www.cmegroup.com/education/articles-and-reports/how-traders-measure-liquidity
+- CME market-maker / market-taker lesson: https://www.cmegroup.com/education/courses/trading-and-analysis/market-makers-vs-market-takers
+
+Scope: one module reviewed, not the entire CME curriculum. No code, data collector, signal threshold, Strategy A/B logic, paper execution or live-trading setting was changed.
