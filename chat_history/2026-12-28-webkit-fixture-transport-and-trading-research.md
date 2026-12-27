@@ -192,3 +192,29 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 - No code or workflow changes were made in this review; this is a documented coverage gap, not a confirmed runtime defect.
 - Next: extend push-only live smoke for GOLD contract + klines, with session-aware handling for quote; obtain a real push-triggered run. Current GitHub integration has no workflow-dispatch action, and no new Actions result is claimed.
 - PR #348 remains Draft/open/unmerged. No Pages publication, Worker deployment, D1/secrets mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API or exchange order.
+
+
+## Follow-up — exact current PR-head validation and lifecycle audit (2026-12-28)
+
+### Exact-head Actions
+- PR #348 HEAD at validation: `bc3ed94cf1ad28ffdf93a57cf36cd0aca3d06649` (this HEAD's commit is documentation-only; application code was unchanged from the previously tested source).
+- Mini App prototype validation #52187563573: SUCCESS — GOLD Chromium + mobile WebKit; unified Mini App Chromium + mobile WebKit; JavaScript syntax; static assets/API/security assertions; isolated Render preview build and API shutdown checks. The live generic proxy smoke step was SKIPPED because this was a pull_request event.
+- Read-only Worker/API validation #52187563539: SUCCESS — Worker JavaScript syntax and read-only Worker unit tests.
+- Static preview workflow #52187563564: build SUCCESS, publish SKIPPED. Artifact `github-pages` ID `18006213520`, 123,414 bytes, SHA-256 `6942ac19be31650f4b5a9943710426918816b57f839c2fc22263e582984f76ed`. It is an artifact, not a hosted preview URL.
+- Importantly, the static preview build's live verification step did call the configured production GOLD public Worker with the exact Pages Origin. It verified active contract `NCCOGOLD2USD-USDT` and 60 fresh M1 bars (at least 55 required; observed timestamp <=120 seconds old). Logs: job `161379456194`, outputs `Verified active GOLD contract: NCCOGOLD2USD-USDT` and `Verified GOLD M1 history: 60 bars`. This is a successful live check of GOLD contract + M1 klines on the public Worker, not a full check of crypto ticker/depth, GOLD quote/schedule/depth, or every route.
+
+### Targeted lifecycle / navigation review
+- Re-read `miniapp/app.js` on this branch. Hidden-page guards are present in ticker refresh, order book, market context, Learning, Control readiness and personal-signal notification polling; resume refresh is wired to `visibilitychange` and `pageshow`.
+- Telegram WebApp `ready()` and `expand()` are called on startup. No explicit `Telegram.WebApp.viewportChanged`, `window.visualViewport`, `hashchange` or `popstate` listeners were found. Tab navigation is in-memory; initial `?tab=` / `?market=` query parameters are parsed on page load. No concrete defect is established from source inspection alone; validate viewport resizing, keyboard/safe-area behavior, Back navigation and deep links in the real iPhone Telegram client before adding lifecycle handlers.
+- `loadLearningData()`, `loadExecutionReadiness()` and `pollSignalNotifications()` each enforce visible-page guards internally, so their periodic timers do not by themselves establish hidden-page network activity.
+
+### Current release / verification boundary
+- PR #348 remains OPEN / DRAFT / unmerged; no production Pages publication or Worker deployment.
+- Live GOLD contract + M1 candles are now verified at the Worker for this build checkpoint. Generic live crypto proxy smoke remains unverified by #52187563573 because its live step was skipped. Actual iPhone Telegram WebView, account-specific Personal Signals auth, GOLD collector forecast persistence/Telegram delivery and virtual ledger operation remain unverified; Paper Engine stays disabled.
+- No code, trading logic, Strategy A/B, risk parameters, D1, secrets, Telegram opt-in, FadeHost/main.py, private account API or exchange order changed.
+
+### Next
+1. Keep PR #348 Draft and unmerged. Continue the user-facing empty/error-state review across Signals, Analytics/Flow, More/Settings and all markets.
+2. Obtain an authorized push-triggered generic live proxy smoke (the available GitHub integration exposes no workflow-dispatch action); do not infer crypto endpoint health from the GOLD-only live check.
+3. Locate a verified isolated user-accessible preview URL. The artifact above and isolated Render build are not URLs; do not send the user to the old production Pages build for this draft shell.
+4. Only after a real preview URL exists, request one concrete iPhone Telegram WebView check.
