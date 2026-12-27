@@ -345,3 +345,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Diagnose Cloudflare gold-scalper-shadow-collector build failure separately; its available check record lacks diagnostic logs.
 - [ ] Complete broader read-only live GOLD route coverage and obtain a verified isolated preview URL before iPhone Telegram WebView verification.
 - Latest documentation head at checkpoint: 48daca389d7027124e2f0ddbc9c5e827a2c8a2ae; PR #348 OPEN/DRAFT/unmerged. No production publication/deployment or trading action.
+
+
+## 2026-12-28 follow-up — evidence and next diagnostic steps
+
+- [x] Re-read failing job 161386103565 and passing job 161386115034. The failing WebKit Fetches are same-origin requests to local `/__api`; HTTP 200 and matching ACAO/Vary headers are present, with no requestfailed event and no preflight. WebKit still reports access-control checks. Root cause remains unproven.
+- [ ] Instrument a diagnostic-only run to record request/response lifecycle and server-side socket/response completion for the two exact endpoints; compare with the passing run. Do not change app lifecycle, relax CORS assertions, or skip WebKit.
+- [ ] Cloudflare collector failure remains unresolved. GitHub check has dashboard build link but no logs; inspect existing Cloudflare build detail only if an authorized session is available. Do not redeploy or alter secrets.
+- [ ] Keep read-only GOLD route coverage (schedule, depth, schedule-aware quote, intervals) and verified isolated preview URL outstanding.
+- Current PR #348 remains OPEN/DRAFT/unmerged. Latest pre-addendum head: 70958334d8863998a03c5f91ec9cc3039ed1aa38. No production publication/deployment or trading action.
