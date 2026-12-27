@@ -298,3 +298,4 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Locate a verified isolated user-accessible preview URL. Isolated Render preview build success is not a hosted URL; GitHub Pages artifact is not a hosted URL.
 - [ ] After a working isolated URL exists, perform actual iPhone Telegram WebView visual and initData authentication checks.
 - PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deploy, D1/secrets mutation, Paper Engine activation, private account API, real orders, strategy/main.py/runtime changes.
+- [x] Read-only Render inventory check found no existing services or preview services in the selected workspace. No deployment/service creation was attempted.
