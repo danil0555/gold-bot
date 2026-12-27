@@ -43,6 +43,7 @@ jobs:
           grep -q 'class="gold-module-entry" href="gold/"' _site/index.html
           test -s _site/gold/index.html
           test -s _site/gold/gold.js
+          test -s _site/gold/movement-detector.mjs
           test ! -e _site/worker
           test ! -e _site/gold-collector
           ! find _site -name '*.test.mjs' | grep -q .
