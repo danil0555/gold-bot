@@ -931,3 +931,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Push live read-only proxy smoke SUCCESS; PR event skipped that step. PR read-only API #52135149261 SUCCESS; static preview #52135149263 build SUCCESS and Pages publish SKIPPED.
 - PR #348 remains OPEN/DRAFT/unmerged. Latest PR head after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`.
 - [Detailed validation and test-correction record](2026-12-27-gold-stale-test-correction.md).
+
+- Follow-on audit confirms the Telegram personal-signal route in the Worker uses strict path allowlisting, fixed HTTPS FadeHost upstream, forwarded Telegram initData, no-store responses and redirect blocking; root navigation resolves to five columns. Separate Cloudflare collector preview failure remains Not deployed and is not diagnosed; no collector deployment was attempted.
