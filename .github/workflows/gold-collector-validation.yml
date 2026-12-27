@@ -138,7 +138,7 @@ jobs:
           ! grep -RqiE "trading_bot_v9|REAL_TRADING_ENABLED|/trade/order" miniapp/gold-collector/
       - name: Validate manual deployment workflow syntax and safety gates
         run: |
-          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-context-archive-replay.yml"); YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-depth.yml")'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/gold-context-archive-replay.yml"); YAML.load_file(".github/workflows/multiasset-microstructure-replay.yml"); YAML.load_file(".github/workflows/gold-collector-deploy.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-forecast-lineage.yml"); YAML.load_file(".github/workflows/gold-collector-d1-migrate-depth.yml")'
           grep -q "workflow_dispatch:" .github/workflows/gold-collector-deploy.yml
           grep -q "confirm_gold_collector_deploy == true" .github/workflows/gold-collector-deploy.yml
           grep -q "research/telegram-mini-app" .github/workflows/gold-collector-deploy.yml
