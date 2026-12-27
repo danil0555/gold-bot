@@ -268,3 +268,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Only after a working isolated URL exists, run the real iPhone Telegram WebView visual/authentication check.
 - [ ] Separately verify personal Signals server-side Telegram initData validation and GOLD collector forecast/Telegram delivery. Paper Engine remains disabled.
 - Safety: no merge, production Pages publication, Worker deployment, D1/secrets change, Telegram opt-in, Paper Engine activation, FadeHost/main.py change, private account API or exchange order without explicit approval.
+
+
+## 2026-12-28 — latest validation checkpoint
+- PR #348 HEAD `8703aac28fa8d0b32f1883818ea9d9abedd2b3c5`; OPEN/DRAFT/unmerged; GitHub currently reports `mergeable=true`.
+- [x] Worker/API #52187847875 SUCCESS.
+- [x] Static GOLD preview build #52187847894 SUCCESS / publish SKIPPED; live active contract `NCCOGOLD2USD-USDT` and 60 fresh M1 candles verified.
+- [ ] Mini App validation #52187847960 failed at mobile WebKit fixture step. Chromium tests passed; WebKit reports a fetch access-control error in `refreshAfterResume` ticker request despite captured HTTP 200 + matching ACAO + Vary headers, with no failed request or OPTIONS preflight. Later checks skipped. Investigate fixture transport/lifecycle race; do not weaken checks or infer production CORS failure.
+- [ ] Fix and deterministically regression-test the fixture transport/race, then rerun exact-head validation.
+- [ ] Complete broad live crypto proxy smoke for ticker/klines/depth; GOLD-only Worker check is not sufficient.
+- [ ] Obtain actual isolated preview URL before requesting iPhone Telegram WebView test.
+- No merge, Pages publication, Worker deployment, secrets/D1 changes, trading changes, private account API, real orders or Paper Engine activation.
