@@ -47,6 +47,9 @@ assert.ok(label.outcome.netLongBps>0);
 assert.ok(label.outcome.netShortBps<0);
 assert.equal(label.outcome.costsComplete,true);
 assert.equal(label.outcome.horizonMs,horizonMs);
+assert.equal(label.outcome.decisionAt,snapshot.decisionAt);
+assert.equal(label.outcome.evaluatedAt,snapshot.evaluatedAt);
+
 assert.equal(label.outcome.targetExitAt,label.outcome.entryCapturedAt+horizonMs);
 assert.equal(label.outcome.exitCapturedAt,label.outcome.windowEndAt);
 
