@@ -1058,3 +1058,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Separate GOLD static preview build #52189056437 ran live requests against the deployed public Worker despite the generic proxy smoke being skipped on PR. Logs confirm active fixed contract `NCCOGOLD2USD-USDT` and 60 fresh M1 candles.
 - This verifies GOLD contract + M1 klines only; schedule/depth/quote and explicit CORS-header assertions remain unverified. Artifact build passed, Pages publish skipped, no preview URL.
 - Detailed scope: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App exact-head browser validation after fixture CORS correction
+- HEAD `7669b671197cea7fa5717a84d647e678b6100d0e`; PR #348 OPEN/DRAFT/unmerged, mergeable=true, 293 ahead / 0 behind base.
+- Browser workflow #52189656949 SUCCESS: GOLD SCALPER and Mini App Chromium/mobile WebKit all passed; syntax, API/security checks and isolated Render preview/API shutdown passed. Read-only API #52189656961 SUCCESS.
+- GOLD static preview build #52189656956 SUCCESS; live GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 candles verified; publish skipped, no preview URL. Generic live proxy smoke skipped on PR event.
+- Cloudflare check for `gold-scalper-shadow-collector` failed (build ID `6f5f6ac7-9296-4235-aee0-c06457a5d2e9`); diagnostic cause not available from GitHub check response. Separate second browser workflow #52189653419 was still in progress at checkpoint.
+- No production publication/deployment, Render service creation, D1/secrets mutation, Telegram/Paper Engine activation or exchange action. Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
