@@ -156,3 +156,26 @@ The public API is sufficient to prototype an empirical trade-delta/CVD research 
 - PR #348 latest head at this checkpoint: `999ad43547d128c7b568cae675fe908c67285c85`, still Draft/open/unmerged. The GitHub workflow lookup returned no run for this documentation push; no new CI result is claimed.
 - Live Worker endpoint was not verifiable from the available web fetch (tool could not access the workers.dev root) and no workflow live smoke was run. Public Worker health remains unverified in this turn.
 - No production deployment, Pages publication, secrets/DB changes, Telegram activation, Paper Engine activation, strategy/threshold change, private account API, or exchange order occurred.
+
+
+## Follow-up — Worker source and test audit (2026-12-28)
+
+### Source inspection
+Reviewed `miniapp/worker/src/index.js`, `miniapp/worker/test.mjs`, `miniapp/worker/README.md` and `.github/workflows/miniapp-validation.yml` at PR #348 branch head `23d2ea7fa7b9457c7ca88d9bd39b7c154587c09e`.
+
+- Worker market-data routes are REST-only (ticker, klines, depth, plus fixed GOLD contract/schedule/quote endpoints). There is no WebSocket subscription or trade tape ingestion in this Worker.
+- A separate personal-signals relay uses a fixed HTTPS upstream, strict path allowlist, manual redirect handling, forwards only the explicit auth headers and sets `no-store, private`. This is a relay boundary, not proof that the upstream validates Telegram initData correctly.
+- Unit-test source covers fixed GOLD contract and trading-schedule checks, quote freshness, exchange depth timestamp validation, rate-limit cooldown, CORS/origin restrictions, symbol/interval/limit validation, and personal-signal relay behavior. These tests were inspected, not newly executed in this session. The last independently recorded successful Worker/API workflow remains #52185469551.
+- The Worker must not be described as a Delta/CVD collector or synchronized incremental order book. REST depth snapshots have no stream sequence baseline.
+
+### Live smoke trigger limitation
+- `.github/workflows/miniapp-validation.yml` runs the live deployed proxy smoke only when `github.event_name == 'push'`; pull-request runs skip it.
+- The available GitHub integration in this session supports reading workflow runs/jobs and repository file updates, but no workflow-dispatch action was exposed. Documentation commits did not produce a confirmed Actions run during this session.
+- Therefore current live Worker health and active Cloudflare version remain unverified. A failed web fetch of the Worker root is not evidence that the Worker is down.
+- Corrected README wording so version `e05dd88c-3a9f-424f-87f1-c1331b583e8f` is explicitly the last recorded deployment, not asserted as the currently active version. Commit: `f704e287a091c6757b2d63bdb7b3f5b8dc80f725`.
+
+### Repository checkpoint
+- Task plan update: `dc1409b7c188f51552e0aa9ae4aaac67babc303f`.
+- PR #348 remains OPEN / DRAFT / unmerged; no new CI result is claimed for these documentation-only commits.
+- No Pages publication, Worker deployment, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account API or order action.
+- Next: obtain a legitimate push-triggered read-only live smoke; locate a verified isolated preview URL before requesting iPhone Telegram WebView verification; continue public WebSocket sample-audit design without implementing or integrating unvalidated Delta/CVD.
