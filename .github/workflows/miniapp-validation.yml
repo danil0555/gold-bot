@@ -127,19 +127,40 @@ jobs:
             }
           }
           const depth = await read("/api/v1/depth?symbol=BTC-USDT&limit=20");
-          if (depth.symbol !== "BTC-USDT" || !Array.isArray(depth.bids) ||
-              !Array.isArray(depth.asks) || depth.bids.length < 5 || depth.asks.length < 5 ||
-              !Number.isFinite(Date.parse(depth.observed_at))) {
+          if (depth.__upstream_limited) {
+            console.log(`Live BTC depth endpoint reachable but upstream temporarily rate-limited (retry_after=${depth.retry_after_seconds}s).`);
+          } else if (depth.symbol !== "BTC-USDT" || !Array.isArray(depth.bids) ||
+                     !Array.isArray(depth.asks) || depth.bids.length < 5 || depth.asks.length < 5 ||
+                     !Number.isFinite(Date.parse(depth.observed_at))) {
             throw new Error("Live BTC depth response failed schema/freshness checks");
           }
           const klines = await read("/api/v1/klines?symbol=BTC-USDT&interval=15m&limit=120");
           if (klines.__upstream_limited) {
-            console.log(`Live proxy reachable; BingX candle feed temporarily rate-limited (retry_after=${klines.retry_after_seconds}s, source=${klines.source}). OHLCV response shape is covered by isolated Worker tests.`);
+            console.log(`Live BTC candle feed temporarily rate-limited (retry_after=${klines.retry_after_seconds}s). OHLCV response shape is covered by isolated Worker tests.`);
           } else if (klines.symbol !== "BTC-USDT" || klines.interval !== "15m" ||
                      !Array.isArray(klines.items) || klines.items.length < 50) {
             throw new Error("Live BTC 15m candles failed schema checks");
           } else {
-            console.log(`Live proxy OK: ticker=${ticker.items.length} symbols; BTC depth=${depth.bids.length}/${depth.asks.length} levels; BTC klines=${klines.items.length}; source=${ticker.source}`);
+            console.log(`Live proxy OK: ticker=${ticker.items.length} symbols; BTC depth=${depth.bids?.length ?? 0}/${depth.asks?.length ?? 0} levels; BTC klines=${klines.items.length}; source=${ticker.source}`);
+          }
+
+          // Validate every newly exposed Mini App observation market against the already-deployed read-only proxy.
+          for (const symbol of ["SOL-USDT", "SUI-USDT", "ETH-USDT"]) {
+            const book = await read("/api/v1/depth?symbol=" + symbol + "&limit=20");
+            if (book.__upstream_limited) {
+              console.log(`${symbol} depth temporarily rate-limited (retry_after=${book.retry_after_seconds}s); route and schema are covered by isolated Worker tests.`);
+            } else if (book.symbol !== symbol || !Array.isArray(book.bids) || !Array.isArray(book.asks) ||
+                       book.bids.length < 5 || book.asks.length < 5 || !Number.isFinite(Date.parse(book.observed_at))) {
+              throw new Error(`Live ${symbol} depth response failed schema/freshness checks`);
+            }
+            const bars = await read("/api/v1/klines?symbol=" + symbol + "&interval=1m&limit=50");
+            if (bars.__upstream_limited) {
+              console.log(`${symbol} M1 candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); OHLCV schema is covered by isolated Worker tests.`);
+            } else if (bars.symbol !== symbol || bars.interval !== "1m" || !Array.isArray(bars.items) || bars.items.length < 50) {
+              throw new Error(`Live ${symbol} M1 candles failed schema checks`);
+            } else {
+              console.log(`Live ${symbol} proxy OK: depth=${book.bids?.length ?? 0}/${book.asks?.length ?? 0}; M1 candles=${bars.items.length}`);
+            }
           }
           JS
       - name: Validate static assets, API contract and security boundaries
