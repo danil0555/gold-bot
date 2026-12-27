@@ -170,3 +170,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Control panel explicitly remains a design/readiness view, not connected to live decisions.
 - Browser navigation and disclosure tests passed Chromium + mobile WebKit (#52130486937); static preview build #52130486899 passed and publish was skipped.
 - PR #348 remains Draft/unmerged; no production publication or trading activation.
+
+
+## Integrated Mini App validation checkpoint — 2026-12-27
+
+- Current PR #348 HEAD `c5f4746ed73c225403e854ca3579707b6f008d71`; latest application-code commit `0b64d1b2ca78e03e2c9d58b9c2d31958ef0b4ee4`.
+- Full Chromium + mobile WebKit prototype validation #52130764640 SUCCESS; live push smoke #52130481056 SUCCESS; static artifact #52130749909 SUCCESS with production publish skipped.
+- The latest PR-head Worker API run #52130764636 was pending. Worker source and tests are unchanged since the previous successful read-only API validation.
+- Next: final real-iPhone/Telegram visual and initData check, reconcile the pending Worker run, verify the exact GOLD contract inside BingX Demo/VST, then request explicit publication approval only after the user-facing app is complete.
+- PR #348 remains Draft/unmerged. Do not publish production or activate Telegram, Paper Engine or any exchange action.
