@@ -1,3 +1,9 @@
+## 2026-12-27 — Asset-neutral price-action context prototype
+- Added offline `movement-context.mjs` + tests to PR #349. Describes latest closed M1 state: regime, channel location, swing structure, volatility expansion/compression, signed short-horizon pressure/acceleration, volume availability and contradiction flags. It is descriptive, not causal/predictive, and has no live Mini App/Worker wiring.
+- Exact code head `0f55f5cd6d1d5488edd30d0d90688419e5c9e64f`: collector validation #52116169232 SUCCESS; read-only API #52116169228 SUCCESS; static preview build #52116169211 SUCCESS (not published); browser validation #52116169225 SUCCESS (Chromium + mobile WebKit).
+- Next: run this context layer against existing immutable GOLD/crypto archives only, join to existing movement events, and measure continuation/failure cohorts chronologically by asset/family/side/regime. No new market capture, no tuning/prediction probability yet.
+- Detailed design and metrics: [2026-12-27 — Cross-asset price-action interpretation](2026-12-27-cross-asset-price-action-interpretation.md).
+
 ## 2026-12-27 — Cross-asset price-action interpretation
 - Recovered the original GOLD opportunity-discovery logic and its distinction from entry filtering. Four families remain separate: pre-breakout compression, impulse expansion, range breakout, failed-breakout reversal. The retrospective ~55.37% figure is early movement coverage, not forecast accuracy or profitable-trade rate.
 - Reviewed the GOLD family excursion audit: breakout had the highest next-5m 10 bps MFE (19.1%) but also 41.8% 5 bps MAE; failed-breakout reversal 17.2% / 40.0%; impulse 12.5% / 26.9%; compression 10.0% / 25.8%. LAST_PRICE overlapping excursion diagnostics only.
