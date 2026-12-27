@@ -517,7 +517,7 @@ Replay performance reports gross profit factor before fees, net profit factor af
 ## 2026-12-28 — D1 schema audit follow-up
 - Corrected `miniapp/gold-collector/D1_READ_ONLY_SCHEMA_AUDIT.md` Interpretation text to describe all compared schema objects (tables, indexes, views, triggers) and DDL, rather than only table names/CREATE TABLE SQL.
 - Implementation already returns `schema_objects` and compares local ephemeral SQLite schema against remote fixed-SELECT metadata for all supported object types; no remote DDL is executed.
-- Exact current-head push lookup before this documentation follow-up returned preview run `52181139225` SUCCESS and guarded deployment run `52181139211` SKIPPED; pull_request lookup returned no runs. Neither is Collector Validation evidence.
-- The Collector Validation workflow has a manual `workflow_dispatch` trigger and feature-branch push path filter, but no workflow-dispatch tool is exposed in this session. Wait for a doc-triggered exact-head run; do not claim tests passed without it.
+- Collector Validation run `52183565563` SUCCESS on exact documentation/code-containing commit `588a603c27b0f21315f22030c0c679c317723b1a`; all seven validation steps passed, including source/regression tests, D1 migration/paper-ledger checks, read-only audit safety and deployment gates. Preview artifact `52183565551` SUCCESS; guarded Worker deployment `52183565616` SKIPPED.
+- Mini App prototype validation `52183565567` was still IN_PROGRESS at last check. Later plan/index/log-only commits do not modify collector code.
 - Dedicated `CLOUDFLARE_D1_READ_TOKEN` is still absent; remote schema audit/export/migration and deployment remain blocked. No secrets, production systems, main.py, Pages publication or paper-engine activation changed.
 - Session detail: `chat_history/2026-12-28-gold-scalper-d1-schema-audit-followup.md`.
