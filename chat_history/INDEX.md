@@ -988,3 +988,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Added full local API response diagnostics (all /__api/* routes) to miniapp/browser-smoke.mjs; commit dfca1c25e7d37db1b5da230ccb8f214db7acc30a.
 - Exact PR-head validation #52185469556 was in progress (browser dependency installation); API #52185469551 and static preview #52185469686 queued. No pass claimed.
 - PR #348 remains OPEN/DRAFT/unmerged; no production publication. Details: 2026-12-28-webkit-fixture-transport-and-trading-research.md.
+
+
+## 2026-12-28 — exact PR-head validation completed
+- Exact PR-head workflow #52185469556 SUCCESS: GOLD SCALPER and Mini App Chromium/mobile WebKit, JS syntax, static/API/security checks, isolated Render preview build and API shutdown verification all passed. Live deployed Worker smoke was skipped.
+- Worker/API validation #52185469551 SUCCESS. Static preview build #52185469686 SUCCESS; publish job skipped. `github-pages` artifact ID `18005847146` (123,419 bytes; SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`) is an archive, not a live preview URL.
+- PR #348 remains Draft/open/unmerged. No production Pages publish, Worker deployment, D1/secret mutation, Telegram activation, Paper Engine activation or exchange action. Next: verify live read-only proxy separately, locate a verified isolated preview URL, then conduct iPhone Telegram WebView check.
+- Detailed report: [WebKit fixture transport refactor and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
