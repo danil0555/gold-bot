@@ -188,7 +188,7 @@ async function loadBotSignals(reset=true){
  if(status)status.textContent='Проверяем защищённое подключение…';
  try{
   const initData=window.Telegram?.WebApp?.initData||'';
-  if(!initData){const error=new Error('Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.');recordEndpoint('/api/v1/me/signals/'+requestedState,false,error);if(requestId===signalRequestId&&requestedState===signalState)status.textContent=error.message;return;}
+  if(!initData)throw new Error('Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.');
   if(!API_BASE)throw new Error('proxy_not_configured');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
   let response;
@@ -200,7 +200,7 @@ async function loadBotSignals(reset=true){
   const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
   recordEndpoint('/api/v1/me/signals/'+signalState,true,null);
   announceNewSignals(payload.items);renderBotSignals(payload.items,!reset);signalNextBeforeId=Number.isSafeInteger(Number(payload.next_before_id))?Number(payload.next_before_id):null;signalHasMore=payload.has_more===true&&signalNextBeforeId!==null;if(signalMoreButton)signalMoreButton.hidden=!signalHasMore;const shown=host?.querySelectorAll('.terminal-card').length||payload.items.length;status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · показано '+shown+' · личный защищённый доступ';
- }catch(error){if(requestId===signalRequestId&&requestedState===signalState){recordEndpoint('/api/v1/me/signals/'+requestedState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&!host.children.length){const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}}
+ }catch(error){if(requestId===signalRequestId&&requestedState===signalState){recordEndpoint('/api/v1/me/signals/'+requestedState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&(reset||!host.children.length)){host.replaceChildren();const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}}
  finally{signalBusy=false;if(signalPendingRequest){const pending=signalPendingRequest;signalPendingRequest=null;if(pending.state===signalState)loadBotSignals(pending.reset);}}
 }
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',()=>loadBotSignals(true));
