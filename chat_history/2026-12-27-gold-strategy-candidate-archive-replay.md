@@ -136,3 +136,15 @@ Interpretation:
 - The classifier is conservative because it requires aligned directional evidence from both timeframes; a neutral state on either timeframe is not promoted to a trend candidate.
 - This breakdown does not prove that the neutral timeframe should be ignored. It is not a basis to relax eligibility or to tune thresholds.
 - A separate descriptive TRANSITION/MIXED market-context label may be useful in the Mini App, but it must not suppress the high-recall opportunity feed or automatically become a trade candidate.
+
+
+## Final diagnostic-code validation
+
+- Validated research code HEAD: `90b5d7be` (H1/M15 state diagnostics, stale-tail rejection, candidate geometry bounds and offline replay).
+- GOLD shadow collector validation #52129905559 — SUCCESS.
+- Mini App prototype browser validation #52129905544 — SUCCESS (Chromium + mobile WebKit).
+- Read-only API validation #52129905900 — SUCCESS.
+- Static preview #52129862240 — SUCCESS; production Pages publish SKIPPED.
+- H1 × M15 conflict replay #52129856499 — SUCCESS; artifact #17984123144.
+- Candidate/high-recall overlap audit #52129456197 — SUCCESS; artifact #17983174472.
+- PR #349 remains OPEN / DRAFT; subsequent PR commits are documentation-only. No merge or production wiring.
