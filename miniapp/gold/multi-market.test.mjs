@@ -25,6 +25,45 @@ assert.ok(shortEvents.some(event => event.family === "IMPULSE_EXPANSION" && even
 assert.ok(shortEvents.some(event => event.family === "RANGE_BREAKOUT" && event.side === "SHORT"));
 assert.ok(longEvents.every(event => event.volumeRatio === 0 && event.volumeEvidence === "OBSERVED_DIAGNOSTIC_ONLY"), "zero volume must remain diagnostic and must not hide price events");
 
+function flatCandles() {
+  return Array.from({ length: 60 }, (_, i) => ({
+    open_time: minute + i * 60_000, open: 100, high: 100.5,
+    low: 99.5, close: 100, volume: 10
+  }));
+}
+const failedUp = flatCandles();
+failedUp[59] = { open_time: minute + 59 * 60_000, open: 100, high: 101.2, low: 99.5, close: 100.4, volume: 10 };
+assert.ok(detectMovementCandidates(failedUp).some(event =>
+  event.family === "FAILED_BREAKOUT_REVERSAL" && event.side === "SHORT"
+), "rejected upper breakout must remain visible as a SHORT observation");
+
+const failedDown = flatCandles();
+failedDown[59] = { open_time: minute + 59 * 60_000, open: 100, high: 100.5, low: 98.8, close: 99.6, volume: 10 };
+assert.ok(detectMovementCandidates(failedDown).some(event =>
+  event.family === "FAILED_BREAKOUT_REVERSAL" && event.side === "LONG"
+), "reclaimed lower breakout must remain visible as a LONG observation");
+
+const compressed = flatCandles();
+for (let i = 54; i <= 58; i++) {
+  const close = 100.35 + (i - 54) * 0.01;
+  compressed[i] = {
+    open_time: minute + i * 60_000, open: close - 0.02,
+    high: 100.5, low: 100.3, close, volume: 10
+  };
+}
+compressed[59] = {
+  open_time: minute + 59 * 60_000, open: 100.42,
+  high: 100.49, low: 100.35, close: 100.45, volume: 10
+};
+assert.ok(detectMovementCandidates(compressed).some(event =>
+  event.family === "PRE_BREAKOUT_COMPRESSION" && event.side === "LONG"
+), "compressed price action pressing the upper boundary must remain visible");
+
+assert.throws(() => detectMovementCandidates([
+  ...flatCandles().slice(0, 30),
+  { ...flatCandles()[30], open_time: minute + 31 * 60_000 }
+]), /gapped_or_unsorted/, "detector must fail closed on missing M1 minutes");
+
 const markets = ["NCCOGOLD2USD-USDT", "SOL-USDT", "SUI-USDT", "ETH-USDT"];
 for (const symbol of markets) {
   assert.ok(html.includes('value="' + symbol + '"'), "market selector missing " + symbol);
