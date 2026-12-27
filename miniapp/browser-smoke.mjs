@@ -13,7 +13,7 @@ const server=createServer(async(req,res)=>{
       if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
       await apiFixtureRouteHandler({
         request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
-        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{})};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);res.writeHead(options.status||200,headers);res.end(body);}
+        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Vary":"Origin"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);res.writeHead(options.status||200,headers);res.end(body);}
       });
       return;
     }
