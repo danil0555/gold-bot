@@ -105,3 +105,11 @@ Interpretation:
 - Same-side and opposite-side events can both occur in one five-minute window. The overlap therefore does not validate candidate direction.
 - The opportunity detector remains independent. These strategy candidates must not filter, suppress or replace raw movement observations.
 - No threshold tuning or production promotion follows from this audit.
+
+
+## Regime-conflict diagnostics follow-up
+
+- The regime classifier now exposes H1/M15 state labels and diagnostic ADX/EMA-spread/slope values for `TIMEFRAME_CONFLICT_OR_NO_CLEAR_REGIME` cases.
+- Eligibility rules are unchanged. This adds explanation only; it does not turn uncertain states into trade candidates or suppress the independent M1 opportunity stream.
+- Regression test covers an H1-UP / M15-DOWN disagreement.
+- The next offline rerun adds a H1-state × M15-state matrix and EARLY/MIDDLE/LATE chronological counts for the existing 360-day archive. No new data collection.
