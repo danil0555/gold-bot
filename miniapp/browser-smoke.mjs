@@ -26,7 +26,7 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -72,7 +72,8 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/gold/depth"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
-    const observedAt=Date.now()<staleTickerUntil?Date.now()-60_000:Date.now();
+    const stale=Date.now()<staleTickerUntil;if(stale)staleTickerRequests++;
+    const observedAt=stale?Date.now()-60_000:Date.now();
     payload={source:"BingX browser fixture",observed_at:new Date(observedAt).toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
@@ -145,14 +146,15 @@ try{
   if(!(await page.locator("#overview-selected-change").textContent()).includes("0.00%"))throw new Error("Overview did not render the selected market's 24h change");
   if(!(await page.locator("#overview-market-state").textContent()).includes("АКТУАЛЬНА"))throw new Error("Overview did not label the selected quote as fresh");
   delayNextDepth=true;
-  staleTickerUntil=Date.now()+5000;
+  staleTickerUntil=Date.now()+15000;
   await page.locator('.asset-switcher [data-market="SOL"]').click();
   await page.waitForTimeout(100);
   if(await page.locator("#depth-history").textContent()!=="Снимки предыдущего рынка очищены. Ожидаем новый стакан.")throw new Error("Order-book history from the previous market was not cleared before the new snapshot arrived");
   if(await page.locator("#depth-updated").textContent()!=="ОЖИДАНИЕ НОВОГО СНИМКА")throw new Error("Previous market's order-book timestamp remained visible after market switch");
   await page.waitForFunction(()=>document.querySelector("#overview-feed-state")?.textContent.includes("УСТАРЕЛИ"),null,{timeout:5000});
   if(await page.locator("#overview-selected-symbol").textContent()!=="SOL / USDT")throw new Error("Overview selected market did not follow global SOL selection");
-  if(await page.locator("#overview-selected-price").textContent()!=="—"||await page.locator("#overview-market-state").textContent()!=="ДАННЫЕ УСТАРЕЛИ"||await page.locator("#quality-quote").textContent()!=="КОТИРОВКИ: УСТАРЕЛИ")throw new Error("A stale ticker snapshot remained visible as fresh data");
+  const staleQuoteState=await page.evaluate(()=>({feed:document.querySelector("#overview-feed-state")?.textContent,price:document.querySelector("#overview-selected-price")?.textContent,state:document.querySelector("#overview-market-state")?.textContent,quality:document.querySelector("#quality-quote")?.textContent}));
+  if(staleTickerRequests===0||staleQuoteState.price!=="—"||staleQuoteState.state!=="ДАННЫЕ УСТАРЕЛИ"||staleQuoteState.quality!=="КОТИРОВКИ: УСТАРЕЛИ")throw new Error("Stale ticker did not fail closed: "+JSON.stringify({staleTickerRequests,staleQuoteState}));
   staleTickerUntil=0;
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("SOL-USDT"),null,{timeout:10000});
   if((await page.locator("#context-updated").textContent()).includes("BTC-USDT"))throw new Error("BTC context leaked into the selected SOL market");
