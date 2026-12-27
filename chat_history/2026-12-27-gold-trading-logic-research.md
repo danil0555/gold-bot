@@ -79,3 +79,13 @@ The existing `gold-net-labels.mjs` can construct Bid/Ask top-of-book markout pro
 - PR static preview #52112545296 — SUCCESS on the same code head. This is a read-only PR validation artifact, not production Pages publication.
 - Latest branch head after documentation: `f106ba653deb10672860b07eb4adfa8110ce985c`. No strategy code changed after the passing code checkpoint.
 - PR #349 remains OPEN/DRAFT against `research/telegram-mini-app`.
+
+
+## Third implementation step — non-blocking volume context
+- Each strategy candidate now includes M1/M5 relative-volume diagnostics against the previous 20 positive-volume closed bars.
+- Zero current volume is reported as ratio 0; unavailable baseline is null. Volume never suppresses a price-structure candidate, preserving the agreed high-recall discovery principle.
+- Regression test verifies a valid TREND_PULLBACK candidate still appears when current M1/M5 volume is zero.
+- GOLD shadow collector validation #52112775116 — SUCCESS on code head `369436306e5fc2e6159930feccfa08438c20c55b`.
+- PR static preview #52112775062 — SUCCESS on the same code head.
+- Latest branch head after docs-only commits: `8ca5d8e078324c3eb1caec7f135fb949b0052dae`.
+- PR #349 remains OPEN/DRAFT. No deployment, merge or production changes.
