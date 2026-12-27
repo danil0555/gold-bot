@@ -125,7 +125,7 @@ One-off offline replay #52129856499 succeeded and uploaded artifact #17984123144
 | UP | NEUTRAL | 18,733 | 38.1% |
 | NEUTRAL | DOWN | 5,435 | 11.0% |
 | NEUTRAL | UP | 4,922 | 10.0% |
-| UP | DOWN / DOWN | UP | 0 | 0% |
+| UP | DOWN | 0 | 0% |\n| DOWN | UP | 0 | 0% |
 
 - In 38,870/49,227 cases (79.0%), H1 had a directional state while M15 was NEUTRAL.
 - In the remaining 10,357/49,227 cases (21.0%), M15 had a directional state while H1 was NEUTRAL.
