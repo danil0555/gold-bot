@@ -382,3 +382,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [x] Identified telemetry bug: server response lifecycle events lacked URL and were filtered out. Commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336` adds URL to fulfill/finish/close/error/handler-error events so response lifecycle can be correlated with the failing routes.
 - [ ] Await validation on `ddeec4d...`; use correlated finish/close/error records to decide if fixture server response transport completes. No speculative CORS or product lifecycle changes.
 - PR remains Draft/open/unmerged; no production publication or deployment.
+
+
+## 2026-12-28 — response transport ruled out; Fetch-level probe added
+
+- [x] Diagnostic run #52190796802 on `ddeec4d...` passed all browser and later validation steps, including Mini App mobile WebKit.
+- [x] Independent run #52190824530 on docs-only SHA `e5d25f8...` failed only Mini App mobile WebKit with the same ticker/Personal Signals Fetch access-control messages.
+- [x] Correlated Node lifecycle shows `finish` + `close`, `writableFinished=true`, `close.complete=true`; no evidence of premature server response closure. The former `bytesWritten` metric was actually `writableLength`, i.e. pending bytes at finish; zero is expected, not a transmitted-byte count.
+- [x] Added test-only Fetch outcome tracing and a same-origin direct-fetch probe in `b4fb36057deade1dd4fa0ed4ee238309630f7dc6`; renamed the queue metric to `writableLengthAtFinish`. No app behavior/assertions changed.
+- [ ] Inspect the next workflow's Fetch trace and direct probe to separate request-specific issue from WebKit/local same-origin fetch behavior.
+- [ ] Keep Cloudflare collector build diagnosis, broader live GOLD schedule/depth/quote coverage, and verified isolated preview URL outstanding. Do not deploy/publish or change secrets/D1.
+- PR #348 remains OPEN/DRAFT/unmerged; no real trading or production changes.
