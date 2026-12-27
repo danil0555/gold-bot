@@ -108,3 +108,15 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Run #52096820616 SUCCESS: Chromium + mobile WebKit browser tests, root Mini App smoke, syntax and static/security checks passed.
 - Live proxy: 14 tickers; BTC depth 20/20 and 120 candles; SOL/SUI/ETH each depth 20/20 and 50 valid 1m candles. No upstream rate-limit fallback.
 - Existing deployed proxy supports the newly exposed observation markets; no Worker redeploy required.
+
+
+## Mini App Analytics context panel — 2026-12-27
+
+- Added a read-only "Контекст цены" card to the unified root Mini App Analytics view for the selected crypto market.
+- It requests only public closed-candle data through the existing read-only proxy: M1 100, M5/M15/H1 50. It computes descriptive direction, net move, path straightness, channel location and range expansion for lookbacks M1=60, M5=24, M15=16, H1=12.
+- Decision timestamp is floored from the earliest API observation time; every candle must close at or before it. Recent gaps, stale snapshots, invalid OHLCV, duplicates/unsorted rows and insufficient history fail closed. No interpolation or stale-symbol carryover.
+- Context is cleared immediately on market change; old in-flight responses are discarded. Refresh runs only when Analytics is active and the app is visible.
+- UI copy explicitly states that context is descriptive, not causal, not a price forecast and not an entry approval. No trade-flow/quote-size/depth inference is made from candle data.
+- Browser smoke #52123074023 passed Chromium + mobile WebKit; live read-only API validation #52123198403 passed M1/M5/M15/H1; static PR preview #52123198379 passed.
+- A chart diagnostics collision was also fixed: data freshness/gap detail and market-structure explanation now occupy separate elements.
+- PR #348 remains OPEN/DRAFT. No production Pages publish, Worker deployment, D1 mutation, account connection, data collection or order action.
