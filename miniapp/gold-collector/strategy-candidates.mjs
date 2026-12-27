@@ -71,6 +71,25 @@ function atr(rows, period=14) {
   return ranges.slice(-period).reduce((a,b)=>a+b,0)/period;
 }
 
+function median(values){
+  const sorted=[...values].filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length)return null;
+  const mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+}
+
+function volumeContext(m1,m5){
+  const m1Baseline=median(m1.slice(-21,-1).map(c=>c.volume).filter(v=>v>0));
+  const m5Baseline=median(m5.slice(-21,-1).map(c=>c.volume).filter(v=>v>0));
+  return {
+    m1RelativeVolume:m1Baseline>0?m1.at(-1).volume/m1Baseline:null,
+    m5RelativeVolume:m5Baseline>0?m5.at(-1).volume/m5Baseline:null,
+    m1BaselineVolume:m1Baseline,
+    m5BaselineVolume:m5Baseline,
+    volumeRole:"DIAGNOSTIC_ONLY_NEVER_A_HARD_FILTER"
+  };
+}
+
 function shape(c) {
   const range=c.high-c.low;
   if(!(range>0))return {range:0,bodyFraction:0,closeLocation:0,upperWickFraction:0,lowerWickFraction:0};
@@ -92,7 +111,8 @@ function candidate(family, side, decisionAt, m1, m5, reason, features) {
     sourceM5OpenTime:m5.at(-1).open_time,
     modelVersion:GOLD_STRATEGY_CANDIDATE_VERSION,
     mode:"RESEARCH_CANDIDATE_ONLY",
-    features
+    features,
+    volumeContext:volumeContext(m1,m5)
   };
 }
 
