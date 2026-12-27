@@ -19,13 +19,18 @@ from pathlib import Path
 
 DATABASE_ID = "8f2c116c-6342-4e90-b34f-70d162207d00"
 SQL = (
-    "SELECT name, type, sql FROM sqlite_master "
-    "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    "SELECT type, name, tbl_name, sql FROM sqlite_master "
+    "WHERE type IN ('table', 'index', 'view', 'trigger') AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY type, name"
 )
 
 
+def _normalize_ddl(sql: str) -> str:
+    """Normalize whitespace only; preserve identifiers and string literals."""
+    return re.sub(r"\\s+", " ", sql.strip()).rstrip(";").strip()
+
+
 def compare_expected_tables(remote_tables: list[dict], migrations_dir: Path) -> dict:
-    """Compare table inventory only; never execute remote DDL from the API response."""
+    """Compare schema objects and DDL without executing remote DDL."""
     db = sqlite3.connect(":memory:")
     migration_files = sorted(migrations_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     if not migration_files:
@@ -35,27 +40,43 @@ def compare_expected_tables(remote_tables: list[dict], migrations_dir: Path) -> 
         for path in migration_files:
             sql = path.read_text(encoding="utf-8")
             db.executescript(sql)
-            fingerprints.append({
-                "file": path.name,
-                "sha256": hashlib.sha256(sql.encode("utf-8")).hexdigest()
-            })
-        expected = {
-            row[0] for row in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-            )
-        }
+            fingerprints.append({"file": path.name, "sha256": hashlib.sha256(sql.encode("utf-8")).hexdigest()})
+        expected_rows = db.execute(
+            "SELECT type, name, tbl_name, sql FROM sqlite_master "
+            "WHERE type IN ('table', 'index', 'view', 'trigger') "
+            "AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL"
+        ).fetchall()
     finally:
         db.close()
-    observed = {row["name"] for row in remote_tables}
+
+    def object_map(rows):
+        result = {}
+        for kind, name, table_name, ddl in rows:
+            key = f"{kind}:{name}"
+            if key in result:
+                raise RuntimeError("duplicate schema object in comparison input")
+            if not all(isinstance(v, str) and v for v in (kind, name, table_name, ddl)):
+                raise RuntimeError("invalid schema object in comparison input")
+            result[key] = {"type": kind, "name": name, "table": table_name, "normalized_sql": _normalize_ddl(ddl)}
+        return result
+
+    expected = object_map(expected_rows)
+    observed = object_map([
+        (row["type"], row["name"], row.get("tbl_name") or row["name"], row["sql"])
+        for row in remote_tables
+    ])
+    ek, ok = set(expected), set(observed)
+    mismatches = sorted(k for k in ek & ok if expected[k] != observed[k])
     return {
-        "comparison_level": "table_inventory_only",
-        "expected_table_count": len(expected),
-        "observed_table_count": len(observed),
-        "missing_tables": sorted(expected - observed),
-        "unexpected_tables": sorted(observed - expected),
-        "table_inventory_matches": expected == observed,
+        "comparison_level": "sqlite_schema_objects_and_ddl",
+        "expected_object_count": len(expected),
+        "observed_object_count": len(observed),
+        "missing_objects": sorted(ek - ok),
+        "unexpected_objects": sorted(ok - ek),
+        "definition_mismatches": mismatches,
+        "schema_matches": expected == observed,
         "local_migrations": fingerprints,
-        "limitation": "Column definitions and constraints are not compared; remote DDL is reported but never executed."
+        "limitation": "DDL is compared after whitespace normalization only. SQLite-version or semantically equivalent formatting differences may be reported as mismatches; remote DDL is never executed."
     }
 
 
@@ -130,18 +151,20 @@ def run_audit(account_id: str, database_id: str, token: str) -> dict:
     for row in rows:
         if not isinstance(row, dict):
             raise RuntimeError("unexpected schema row shape")
-        name = row.get("name")
+        name, kind, table_name, ddl = row.get("name"), row.get("type"), row.get("tbl_name"), row.get("sql")
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_]+", name):
-            raise RuntimeError("unexpected table identifier in schema response")
-        if name in seen:
-            raise RuntimeError("duplicate table identifier in schema response")
-        seen.add(name)
-        if row.get("type") != "table":
-            raise RuntimeError("schema query returned a non-table object")
-        ddl = row.get("sql")
-        if ddl is not None and not isinstance(ddl, str):
-            raise RuntimeError("unexpected table DDL type")
-        tables.append({"name": name, "type": "table", "sql": (ddl or "")[:12000]})
+            raise RuntimeError("unexpected schema object identifier")
+        key = f"{kind}:{name}"
+        if key in seen:
+            raise RuntimeError("duplicate schema object in response")
+        seen.add(key)
+        if kind not in {"table", "index", "view", "trigger"}:
+            raise RuntimeError("schema query returned an unsupported object")
+        if not isinstance(table_name, str) or not isinstance(ddl, str):
+            raise RuntimeError("schema object is missing table name or DDL")
+        if len(ddl) > 12000:
+            raise RuntimeError("schema object DDL exceeds safety limit")
+        tables.append({"name": name, "type": kind, "tbl_name": table_name, "sql": ddl})
 
     comparison = compare_expected_tables(
         tables, Path(__file__).resolve().parent / "migrations"
@@ -158,7 +181,7 @@ def run_audit(account_id: str, database_id: str, token: str) -> dict:
             "duration_ms": meta.get("duration"),
             "served_by_region": meta.get("served_by_region"),
         },
-        "table_count": len(tables),
+        "schema_object_count": len(tables),
         "tables": tables,
         "safety": {
             "only_fixed_select": True,
