@@ -34,7 +34,7 @@ for(const event of impulseEvents){
 }
 
 const ambiguous=impulse.map(c=>({...c}));
-ambiguous[61]={...ambiguous[61],low:100.6};
+ambiguous[61]={...ambiguous[61],low:100.5};
 const ambiguousReplay=replayAssetCandles({asset:"TEST-USDT",candles:ambiguous});
 const ambiguousEvents=ambiguousReplay.events.filter(e=>e.detectedAt===base+61*M);
 assert.ok(ambiguousEvents.length>0);
