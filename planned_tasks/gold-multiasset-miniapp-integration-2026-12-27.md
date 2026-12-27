@@ -393,3 +393,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Inspect the next workflow's Fetch trace and direct probe to separate request-specific issue from WebKit/local same-origin fetch behavior.
 - [ ] Keep Cloudflare collector build diagnosis, broader live GOLD schedule/depth/quote coverage, and verified isolated preview URL outstanding. Do not deploy/publish or change secrets/D1.
 - PR #348 remains OPEN/DRAFT/unmerged; no real trading or production changes.
+
+
+## 2026-12-28 — Fetch error-time capture and completion estimate
+
+- [x] Run #52191111869: GOLD SCALPER Chromium + mobile WebKit PASS; Mini App Chromium PASS; Mini App mobile WebKit FAIL. Subsequent checks skipped.
+- [x] Same-origin direct ticker probe succeeded with HTTP 200/basic response and full body. App Fetch trace also showed successful retries, while pageerror still reported access-control failures. The result is contradictory and likely timing/intermittency; no root cause claim.
+- [x] Added browser-side error/unhandledrejection snapshots to capture Fetch state at error time in test-only commit `5f5063ad6d3bd151f5e32a4ff9f1f5786164ef2d`.
+- [ ] Inspect workflow #52191312054 / job 161391445522 and its mobile WebKit snapshots.
+- [ ] After WebKit stability, complete Telegram iPhone WebView Personal Signals authorization proof, diagnose Cloudflare shadow collector build failure, and produce/verify an isolated preview before release approval.
+- Planning estimate: 1–3 focused working days for a stable code-complete candidate if no new major blockers; production/release readiness may take longer due to independent auth, collector, and preview gates. No publication or deployment without explicit approval.
