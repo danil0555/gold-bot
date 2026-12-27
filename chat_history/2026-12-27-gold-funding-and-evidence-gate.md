@@ -34,7 +34,11 @@ Regression tests now reject unverified coverage, truncated responses, wrong-symb
 A newly added read-only D1 coverage workflow (#52114930639) failed before a runner was allocated (job had runner_id=0 and no steps/logs). It did not execute a D1 query or mutate anything. Therefore this checkpoint does not claim a fresh live-D1 result; the counts above are explicitly the last previously verified baseline.
 
 ## Validation
-Exact code head after side-specific TradFi funding change: `cdf395ada446cb596f5eddc26611ecdfea49d830`. The preceding fully validated code head was `ff4896bb71319832d1fb1bc2e45a2e01286da5b8`; the side-specific funding change is awaiting its own CI result.
+Exact code head after side-specific TradFi funding change and provenance-validation refinement: `49f193425204f5f4fc3d2b690e689d1d10b4fd54`.
+- GOLD shadow collector validation #52115511139 — SUCCESS; strategy candidate, candidate replay, net-return label and funding parser tests passed.
+- Mini App read-only API validation #52115511019 — SUCCESS.
+- GOLD SCALPER static PR preview #52115511020 — SUCCESS.
+- Mini App browser validation #52115511064 — still running at this report update; the previous fully tested baseline #52115108157 passed Chromium and mobile WebKit.
 - GOLD shadow collector validation #52115108244 — SUCCESS. Logs confirm strategy-candidate, candidate-replay, net-return-label, ML dataset-contract and funding-parser tests passed.
 - Mini App read-only API validation #52115108154 — SUCCESS.
 - GOLD SCALPER static PR preview #52115108167 — SUCCESS.
