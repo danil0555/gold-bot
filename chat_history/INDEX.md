@@ -1005,3 +1005,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Research plan commit: `b327f42c269be1c4ed81b0680c8b480f7aeb8aca`. Worker README explicitly clarifies the proxy does not consume WS trades/depth and cannot be called a Delta/CVD collector: `999ad43547d128c7b568cae675fe908c67285c85`.
 - Attempted to locate a CI run for the documentation push; GitHub returned no run for the exact commit. No live Worker smoke was performed in this turn. Do not claim proxy health.
 - PR #348 remains Draft/open/unmerged. Latest head: `999ad43547d128c7b568cae675fe908c67285c85`. No code path, deployment, secret, DB, strategy or trading setting changed.
+
+- Latest task checkpoint: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md` updated at `5482dd12b96bc4334aa6f8075b4ddced8528f8a9`; tracks live Worker smoke, verified preview URL and public WS sample audit as open gates.
