@@ -185,7 +185,7 @@ try{
   if(!toastText?.includes("ETH-USDT")||!toastText.includes("LONG"))throw new Error("New signal toast did not expose symbol and futures side: "+toastText);
   await page.locator("#signal-toast").waitFor({state:"visible",timeout:5000});
   await page.locator("#signal-toast").click();
-  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=2,null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card .signal-levels").length>=2,null,{timeout:5000});
   const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
   const joinedSignals=signalCards.join("\\n");
   if(!joinedSignals.includes("Risk / Reward: —"))throw new Error("Missing risk/reward was rendered as a numeric value: "+joinedSignals);
@@ -213,7 +213,7 @@ try{
   const moreButton=page.locator("#signals-load-more");
   await moreButton.waitFor({state:"visible",timeout:5000});
   await moreButton.click();
-  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card").length>=3,null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card .signal-levels").length>=3,null,{timeout:5000});
   if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
   const historyCards=await page.locator("#signals-list .terminal-card").allTextContents();
   if(!historyCards.join("\\n").includes("ИСТЁК"))throw new Error("Second history page was not appended");
