@@ -2,29 +2,38 @@
 
 ## Priority
 
-Complete integration in the existing Mini App before collecting any additional market data.
+Finish integrating existing research into the working Mini App before collecting any more market data.
 
 ## Current implementation
 
 PR #347: https://github.com/danil0555/gold-bot/pull/347  
 Branch: `feature/gold-multiasset-miniapp-ui-20261227`  
 Base: `research/telegram-mini-app`  
-Cloudflare Production branch remains `feature/gold-scalper-module`; do not commit to it or deploy without explicit approval.
+Cloudflare Worker Production branch: `feature/gold-scalper-module`
 
-GOLD / SOL / SUI / ETH selector is implemented. GOLD-specific contract verification, forecast history, Telegram alerts, model-bias panel and virtual ledger remain isolated. Crypto uses existing public read-only klines and depth routes; GOLD forecasts are not transferred. A shared past-only M1 event detector now feeds a separate observation panel for both LONG and SHORT movement events. It only uses closed candles and the latest contiguous segment; missing bars are not filled and volume is diagnostic, not a filter.
+GOLD / SOL / SUI / ETH selector is implemented. GOLD forecast, Telegram, model-bias and virtual-ledger panels remain GOLD-only. Crypto uses public candles and order-book snapshots only. Shared past-only detector shows compression, impulse, breakout and failed-breakout observations independently for LONG and SHORT. No crypto forecasts, trade authorization, hard filters or PnL claims.
 
-## Current validated state\n\n- Exact code head: `68c76e34b0381d54c8f9e63ff74310261a29256f`.\n- Prototype validation #52082592155 and duplicate #52082587689: SUCCESS (Chromium + mobile WebKit, rapid-switch race, event stream, root browser smoke).\n- API validation #52082592061: SUCCESS, including synthetic LONG/SHORT detector tests.\n- GOLD shadow collector validation #52082592086: SUCCESS.\n- Static artifact build #52082592115: SUCCESS; detector module included, publish skipped.\n\n## Next steps
+## Exact-head validation
 
-1. Exact-head validation is green on `5599a3078b4895b71dbd231fc2863e238470e383`: prototype (Chromium + WebKit), API and static artifact build all passed. Keep the final checks green as the branch evolves.
-2. Keep the dedicated Chromium + mobile WebKit browser smoke green, including delayed SOL → SUI response race, both LONG/SHORT event families, and event panel placement inside the Market tab. Request-generation guards protect contract, candles, depth and quote responses.
-3. Keep the existing 90-day M1 archive and two forward-capture sessions as the current evidence. Do not trigger new capture sessions.
-4. Investigate the Cloudflare preview failure separately. The Worker has a production D1 binding and an empty `[previews]` block; do not make a preview use production D1. The dashboard check says `Not deployed`; actual root cause remains unconfirmed.
-4. After validation, ask the user for explicit approval before merge or Pages publication. Never deploy the Worker, change D1, or touch Production as part of this task.
+Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 
-## Current validated state\n\n- Exact head: `5599a3078b4895b71dbd231fc2863e238470e383`.\n- Prototype validation #52081277796 and duplicate #52081285193: SUCCESS.\n- API validation #52081285160: SUCCESS.\n- Static artifact build #52081285130: SUCCESS; publish skipped, no deployment.\n\n## Acceptance\n\n- M1 event panel shows only closed-candle, past-only movement observations; it does not claim win probability, executable fills or PnL.\n- LONG and SHORT observations remain independent; missing M1 intervals are never synthesized and zero volume does not suppress price events.
+- Browser + root Mini App + live read-only proxy smoke #52093730380: SUCCESS (Chromium + mobile WebKit).
+- API/security #52093732213: SUCCESS.
+- Static Pages artifact build #52093732312: SUCCESS; publish SKIPPED.
+- GOLD shadow collector validation #52093732224: SUCCESS; no capture job run.
+- Synthetic detector tests cover all four event families, both reversal directions, zero volume and M1 gaps.
 
-- Chromium and mobile WebKit market-switch tests pass.
-- Existing Worker tests and static integration contract test pass.
-- GOLD behavior remains unchanged when GOLD is selected.
-- Crypto displays only public market observations and descriptive analysis, not a purported probability, signal, fill or PnL.
+## Remaining work
+
+1. Reconcile the asynchronous Cloudflare Worker build check. It is not a successful deployment. Its Wrangler config has an empty `[previews]` block despite a production D1 binding; official Cloudflare docs require Preview-safe resource bindings. The actual build log is inaccessible, so the cause remains unconfirmed.
+2. Do not bind a Preview to production D1. Creating a separate remote Preview database, applying migrations, or changing Cloudflare settings requires separate explicit approval.
+3. Keep the existing 90-day M1 archive and two forward-capture sessions as the current evidence. Do not trigger new captures.
+4. Ask for explicit approval before merging PR #347 into the research Mini App branch. Ask separately before Pages publication or any Worker/D1 deployment.
+
+## Acceptance
+
+- Chromium and mobile WebKit tests pass for GOLD → SOL → SUI → ETH → GOLD.
+- Delayed response races cannot cross-contaminate market views.
+- Crypto shows public observations only; all GOLD-specific forecast/Telegram/ledger panels are hidden.
+- Event discovery remains broad, past-only and independent of LONG/SHORT; gaps are not synthesized and volume does not filter candidates.
 - No production deployment or market-data collection is triggered.

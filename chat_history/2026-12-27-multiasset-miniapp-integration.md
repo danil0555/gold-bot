@@ -2,41 +2,44 @@
 
 ## Decision
 
-Stop expanding market-data collection and reuse the already-available 90-day M1 archive plus the existing public BingX market proxy. Integrate SOL and SUI into the existing GOLD SCALPER interface as observation markets; keep ETH as a control and GOLD as the existing control.
+Stop expanding market-data collection. Reuse the existing 90-day M1 archive and already-deployed public BingX market proxy. Integrate SOL and SUI as observation markets, ETH as a control, and retain GOLD as the existing control.
 
-## Cloudflare boundary
+## Implementation
 
-The user confirmed that the Cloudflare Worker `gold-scalper-shadow-collector` Production branch is `feature/gold-scalper-module`. The Mini App integration is isolated on `feature/gold-multiasset-miniapp-ui-20261227`, with PR #347 targeting only `research/telegram-mini-app`. No commit was made to the Cloudflare Production branch. No Worker deployment, Pages publication, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
-
-The Gold page's `gold-api` points to the existing `gold-bot-miniapp-market-proxy`. Its source already exposes read-only `/api/v1/klines` and `/api/v1/depth` routes with a fixed 14-symbol allowlist including SOL, SUI and ETH. No new data collector or Worker route is required for this UI increment.
-
-## Implemented
-
-- Added market selector: GOLD (control), SOL (candidate), SUI (candidate), ETH (control).
-- GOLD continues to use its separately verified `/api/v1/gold/*` routes.
-- Crypto markets use existing public `/api/v1/klines` and `/api/v1/depth` routes.
-- Crypto Bid/Ask is explicitly labelled as a public order-book snapshot, not an executable fill; stale snapshots older than 10 seconds are rejected.
-- GOLD local/server forecast history, Telegram alert controls, model-bias card and virtual ledger remain GOLD-only. Crypto has no transferred GOLD forecasts.
-- Added request-generation guards to contract selection, candles, depth and quotes. Responses from a previously selected market cannot overwrite the currently selected market after rapid switching.
-- Added a shared, pure M1 movement-event detector to the read-only Mini App. Research collector now re-exports the same module to avoid divergent detector implementations.
-- Added a separate observation-only event panel for pre-breakout compression, impulse expansion, range breakout and failed-breakout reversal. It uses only closed M1 bars, past-only baselines, independent LONG/SHORT events and the latest contiguous data segment. Missing minutes are not filled; volume is diagnostic and never a hard event filter.
-- The event panel is not a forecast, trade entry, probability estimate or trade-approval filter. It is labelled as observation only.
-- Static Pages artifact explicitly includes `movement-detector.mjs`; no collector/Worker source is copied into the artifact.
-- Added static integration and synthetic detector tests plus Chromium/mobile WebKit browser tests for market switching, delayed SOL→SUI response races, LONG/SHORT event display and GOLD-only feature isolation.
-- Corrected root browser smoke test MIME handling for `.mjs` and isolated CSS fullscreen testing from the browser's native fullscreen top layer.
+- Added market selector: GOLD, SOL, SUI, ETH.
+- GOLD keeps its verified `/api/v1/gold/*` contract, quote, forecast, Telegram and virtual-ledger paths.
+- SOL/SUI/ETH use existing read-only `/api/v1/klines` and `/api/v1/depth` endpoints. No new Worker endpoint or collector was added.
+- Crypto Bid/Ask is explicitly a public order-book snapshot, not an executable fill; snapshots older than 10 seconds are rejected.
+- Crypto has no transferred GOLD forecasts. GOLD-only forecast cards, Telegram controls, model-bias card and virtual ledger are hidden while a crypto market is selected.
+- Added request-generation guards for contract, candles, depth and quote fetches. Old responses from a previously selected market cannot overwrite the current selection.
+- Extracted the frozen past-only M1 movement detector into a shared pure module used by both the Mini App and research collector.
+- Added observation-only events for pre-breakout compression, impulse expansion, range breakout and failed-breakout reversal. It uses closed M1 bars, prior-only baselines, independent LONG/SHORT events and the latest contiguous segment. Missing minutes are never filled; volume is diagnostic only.
+- Events are not forecasts, trade entries, probabilities, execution approvals or PnL. The UI does not hard-filter candidates.
+- Static Pages artifact includes only the detector runtime module, not Worker/collector source or test files.
 
 ## Validation
 
-- PR #347: https://github.com/danil0555/gold-bot/pull/347
+- PR: https://github.com/danil0555/gold-bot/pull/347
 - Branch: `feature/gold-multiasset-miniapp-ui-20261227`
-- Latest code head at this update: `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`.
-- Previous exact-head validation runs #52084777042 (prototype), #52084776961 (API/security), #52084776979 (static artifact build), and #52084777017 (GOLD shadow collector) all completed successfully on `0ee8e7943dd12fea014034b1e13171ebe274301d`. Chromium and mobile WebKit passed both the dedicated GOLD multi-market smoke and the existing root Mini App browser suite. The static artifact build passed; its `publish` job was SKIPPED.
-- Added synthetic regression coverage for all four detector families: pre-breakout compression, impulse expansion, range breakout, and failed-breakout reversal in both directions, plus zero-volume diagnostic handling and fail-closed behavior on M1 gaps. This update is commit `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`; exact-head CI for this final test-only update is running.
-- The separate Cloudflare GitHub App check `Workers Builds: gold-scalper-shadow-collector` still fails (check run #161049043318; build ID `77dc9ba2-8456-43a4-bc5b-7941a07473ce`) and Cloudflare's PR comment explicitly reports `Not deployed`. The user-confirmed Worker Production branch is `feature/gold-scalper-module`; this PR branch is `feature/gold-multiasset-miniapp-ui-20261227`. `miniapp/gold-collector/wrangler.toml` has a D1 binding to the production database and an empty `[previews]` block. Preview D1 configuration is a plausible issue, but the actual Cloudflare build log is inaccessible here, so root cause is NOT confirmed. Do not bind preview builds to production D1 or change Worker/Cloudflare configuration without a separately approved isolated preview database.
-- PR #347 remains Draft and unmerged. No Pages publication, Worker deployment, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
+- Exact tested code head: `a334e37d1c13df7a15719d4099abe08dcc0010f6`.
+- Prototype/browser run #52093730380: SUCCESS. Chromium and mobile WebKit passed the dedicated multi-market test and the existing root Mini App smoke test; the live read-only market-proxy smoke test and static/security checks also passed.
+- API/security run #52093732213: SUCCESS.
+- Static artifact build run #52093732312: SUCCESS; the publication job was SKIPPED. This is not a Pages deployment.
+- GOLD shadow collector validation run #52093732224: SUCCESS; no collection job was started.
+- Synthetic detector tests cover compression, impulse, breakout, failed-breakout in both directions, zero-volume diagnostic handling, and fail-closed behavior on M1 gaps.
+- The exact-head browser test verifies GOLD → SOL → SUI → ETH, crypto-only observations, GOLD-only panels hidden on crypto, and a delayed SOL response not overwriting the newer SUI selection.
+- The separate Cloudflare Workers Builds check for this Worker is asynchronous and has repeatedly failed with status `Not deployed` on earlier commits. At the latest check for head `a334e37`, it was still `in_progress`; no deployment URL was reported. Do not treat this as a successful Worker preview or production deployment.
+- The Worker config `miniapp/gold-collector/wrangler.toml` contains a production D1 binding and an empty `[previews]` block. Cloudflare's current documentation says Preview settings do not inherit production bindings and D1 Previews must bind to a Preview-safe database. This is a concrete configuration gap, but the inaccessible build log means it is not confirmed as the build's root cause. Official docs: https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/previews/resources/.
+- Do not point Preview at production D1, create or migrate a remote D1 database, or change Cloudflare settings without separate explicit approval.
 
-## Remaining work
+## Safety / deployment boundary
 
-1. Finish exact-head CI for commit `b0a2a66ba353c23ced2c1756e324a58a90ace9bd`, which adds detector edge-case tests.
-2. Resolve or explicitly waive the separate Cloudflare preview-build failure without ever sharing production D1 with a preview.
-3. Obtain explicit approval before merging PR #347 into `research/telegram-mini-app` and separately before any Pages publication. PR #347 remains Draft and unmerged; the live Mini App has not changed.
+- Cloudflare Worker Production branch confirmed by user: `feature/gold-scalper-module`.
+- PR branch: `feature/gold-multiasset-miniapp-ui-20261227`; PR base: `research/telegram-mini-app`.
+- PR #347 remains Draft and unmerged.
+- No Pages publication, Worker deployment, D1 access/migration/write, secrets, Cron, Telegram, FadeHost, Paper Engine, real trading or production-branch changes.
+- No additional market-data collection was triggered. The recurring capture automation remains disabled.
+
+## Next step
+
+Only after all validation is complete, request separate explicit approval to merge the Draft PR into `research/telegram-mini-app). Pages publication and Worker/D1 Preview remediation remain separate decisions. The live Mini App has not yet changed.
