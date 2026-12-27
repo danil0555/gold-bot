@@ -39,3 +39,12 @@
 ## Safety
 - No merge, production GitHub Pages publication, Worker deployment, D1 mutation, Telegram opt-in, Paper Engine activation, FadeHost/main.py change, exchange-account connection or order operation.
 - PR #348 and PR #349 remain separate drafts. The user manually decides and executes any demo trade in BingX; the Mini App is read-only signal assistance.
+
+
+## Final reconciliation after the initial checkpoint
+
+- Read-only Worker validation #52130764636 — SUCCESS on PR HEAD `c5f4746e`.
+- Read-only Worker validation #52131219586 — SUCCESS on the documentation checkpoint HEAD `442593e0`.
+- Static preview build #52131219359 — SUCCESS; production publish SKIPPED.
+- Full browser validation #52130764640 — SUCCESS on PR HEAD `c5f4746e`.
+- A documentation-only checkpoint rerun #52131219367 was still in progress at the time of this addendum; no application code changed after the already-successful browser run.
