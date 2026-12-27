@@ -57,6 +57,28 @@ Build a technically grounded understanding of how markets form prices and how sh
 - Backtest hygiene: point-in-time data, closed candles, no look-ahead, no survivorship bias, train/validation/test separation, walk-forward, out-of-sample and realistic execution assumptions.
 - Deliverable: repeatable strategy evaluation report; no strategy is accepted on a few examples or a high in-sample win rate.
 
+## BingX-specific public data capability — preliminary documentation review
+
+The current BingX swap-market API reference documents public, unauthenticated market-data routes for perpetual swaps, including:
+- REST depth: `GET /openApi/swap/v2/quote/depth`.
+- REST recent trades: `GET /openApi/swap/v2/quote/trades`; trade records include price, base quantity, quote turnover, timestamp and `isBuyerMaker`. In this endpoint's documented semantics, `isBuyerMaker=true` means the buyer was maker and seller was taker; `false` means buyer was taker.
+- WebSocket trades: `{symbol}@trade`; each record includes trade price, quantity, trade timestamp and `m` (whether buyer is market maker).
+- WebSocket depth and book ticker streams are also documented.
+
+References:
+- BingX developer portal: https://developers.bingx.com/
+- BingX-API market-data reference (swap REST): https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md
+- BingX-API swap WebSocket reference: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md
+
+Important data-handling constraints found in the reference:
+- Preserve trade IDs as strings; the WebSocket trade ID can exceed JavaScript's safe integer range.
+- The swap WebSocket feed is GZIP-compressed and requires Ping/Pong handling.
+- The limited-depth WebSocket message timestamp is a server message-construction timestamp, not proof of the underlying order book's exact source age.
+- The REST depth snapshot does not provide a sequence baseline for the incremental depth stream; do not combine them as though they were a synchronized book.
+- Recent-trades REST `limit` may not be reliably enforced according to the reference's reported production observation; do not assume count completeness.
+
+This is a promising route to *measured* aggressor-side trade delta and CVD on BingX perpetuals, rather than trying to infer order flow from OHLCV alone. It is not yet implemented or empirically verified in our collector. Before using it in signals, perform a read-only live schema/latency/continuity audit, validate side semantics on captured samples, handle duplicate/reordered records and reconnect gaps, and compare trade-derived delta with price response. The public market data feed does not grant access to private account data or trading permissions.
+
 ## Initial engineering implications (hypotheses, not yet strategy changes)
 
 - Keep high-coverage opportunity detection (impulse, range expansion, breakout, failed breakout/reversal) separate from the stricter trade-admission/risk layer. This avoids turning every new filter into another reason to miss strong moves.
