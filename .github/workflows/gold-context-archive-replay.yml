@@ -1,0 +1,82 @@
+name: GOLD cross-asset context archive replay
+
+on:
+  push:
+    branches: [research/gold-profitability-logic-20261227]
+    paths:
+      - "miniapp/gold-collector/research/replay-context-archive.mjs"
+      - "miniapp/gold-collector/movement-context.mjs"
+      - "miniapp/gold/movement-detector.mjs"
+      - ".github/workflows/gold-context-archive-replay.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Download immutable source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/context-archive/multi /tmp/context-archive/gold results
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17942160057/zip" \
+            -o /tmp/context-archive/multi.zip
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17868128907/zip" \
+            -o /tmp/context-archive/gold.zip
+          unzip -q /tmp/context-archive/multi.zip -d /tmp/context-archive/multi
+          unzip -q /tmp/context-archive/gold.zip -d /tmp/context-archive/gold
+          test -s /tmp/context-archive/multi/candles.json.gz
+          test -s /tmp/context-archive/multi/summary.json
+          test -s /tmp/context-archive/gold/history.json
+      - name: Replay all immutable M1 archives
+        run: |
+          set -euo pipefail
+          for asset in SUI-USDT DOGE-USDT SOL-USDT ETH-USDT; do
+            node miniapp/gold-collector/research/replay-context-archive.mjs \
+              /tmp/context-archive/multi/candles.json.gz "${asset}" "results/${asset}.json"
+          done
+          node miniapp/gold-collector/research/replay-context-archive.mjs \
+            /tmp/context-archive/gold/history.json GOLD results/GOLD.json
+      - name: Compare event counts with immutable archive summaries
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const source=JSON.parse(fs.readFileSync("/tmp/context-archive/multi/summary.json","utf8"));
+          const byAsset=new Map(source.symbols.map(row=>[row.symbol,row.rawEvents]));
+          const lines=["## Immutable archive replay","| Asset | Source bars | Segments | Events | Source reference | Difference |","|---|---:|---:|---:|---:|---:|"];
+          for (const asset of ["SUI-USDT","DOGE-USDT","SOL-USDT","ETH-USDT","GOLD"]) {
+            const result=JSON.parse(fs.readFileSync(`results/${asset}.json`,"utf8")).summary;
+            const expected=asset==="GOLD"?109751:byAsset.get(asset);
+            const difference=expected==null?"N/A":result.detectorEventCount-expected;
+            lines.push(`| ${asset} | ${result.sourceBars} | ${result.segmentCount} | ${result.detectorEventCount} | ${expected??"N/A"} | ${difference} |`);
+          }
+          lines.push("", "Context is evaluated only through the event candle close. The next five candles are used only for overlapping LAST_PRICE MFE/MAE labels; these are not fills, win rates or PnL.");
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
+          NODE
+      - name: Upload reproducible replay outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gold-context-archive-replay
+          path: results/*.json
+          if-no-files-found: error
+          retention-days: 7
