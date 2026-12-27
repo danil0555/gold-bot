@@ -161,3 +161,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Browser regression covers 60-second-old ticker, 20-second-old depth, delayed depth on market switch, plus recovery on fresh response.
 - Exact validated code HEAD: `d36ffbad8ebdcbf4715e90a09907df76b4bd03a5`; Chromium + mobile WebKit passed (#52129536617), API #52129536722 passed, static preview #52129536619 passed with publish skipped.
 - PR #348 remains Draft/unmerged. Continue the remaining integrated screen review; do not publish production.
+
+
+## More / Settings / Demo semantics — 2026-12-27
+
+- Settings now reports current read-only safety configuration rather than a blank placeholder: public BingX endpoints only; no exchange-account connection; real orders disabled; Paper Engine disabled; Telegram delivery subscriptions off; personal signals require Telegram Mini App context.
+- Demo Statistics explicitly identifies itself as an internal virtual Mini App ledger, not BingX Demo Trading/VST, not BingX demo-order history and not actual demo/live PnL.
+- Control panel explicitly remains a design/readiness view, not connected to live decisions.
+- Browser navigation and disclosure tests passed Chromium + mobile WebKit (#52130486937); static preview build #52130486899 passed and publish was skipped.
+- PR #348 remains Draft/unmerged; no production publication or trading activation.
