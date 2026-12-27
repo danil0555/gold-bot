@@ -364,6 +364,7 @@ function formatGoldPrice(value){
   return Number.isFinite(n)?n.toFixed(2):"—";
 }
 async function checkEntryForecast(forecastId,notionalInput,button,status){
+  if(!PAPER_API){status.className="entry-check-result warn";status.textContent="Проверка недоступна: серверный GOLD API отключён в изолированном предпросмотре.";return;}
   const checkRun=String((Number(status.dataset.checkRun)||0)+1);
   status.dataset.checkRun=checkRun;
   button.disabled=true;
