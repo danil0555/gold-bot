@@ -218,3 +218,19 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 2. Obtain an authorized push-triggered generic live proxy smoke (the available GitHub integration exposes no workflow-dispatch action); do not infer crypto endpoint health from the GOLD-only live check.
 3. Locate a verified isolated user-accessible preview URL. The artifact above and isolated Render build are not URLs; do not send the user to the old production Pages build for this draft shell.
 4. Only after a real preview URL exists, request one concrete iPhone Telegram WebView check.
+
+
+## Follow-up — latest push-triggered checkpoint and WebKit fixture recurrence (2026-12-28)
+
+- PR #348 current HEAD remains `8703aac28fa8d0b32f1883818ea9d9abedd2b3c5`; PR is OPEN / DRAFT / unmerged. Latest GitHub PR metadata now reports `mergeable=true` (the prior checkpoint's `mergeable=false` was transient/stale and must not be repeated as current status).
+- Push-triggered Mini App validation #52187847960: FAILURE in mobile WebKit fixture step (job `161380321057`). GOLD Chromium + mobile WebKit and Mini App Chromium passed. Failure is the recurring local fixture fetch access-control error during `refreshAfterResume` ticker request. The captured response for that ticker request was HTTP 200 with `Access-Control-Allow-Origin: http://127.0.0.1:36823` and `Vary: Origin`; no failed request and no OPTIONS preflight were recorded. This is a local Playwright/WebKit fixture transport/race symptom, not evidence of a deployed Worker CORS defect. Subsequent syntax/live proxy/static/security/isolated preview steps were skipped due to fail-fast ordering.
+- Read-only Worker/API run #52187847875: SUCCESS (syntax + Worker tests).
+- Static GOLD preview build #52187847894: SUCCESS; publish job SKIPPED. It repeated the live public GOLD check successfully: active contract `NCCOGOLD2USD-USDT`, 60 fresh M1 bars. This is GOLD contract/M1 only; no broad crypto ticker/depth smoke.
+- Reviewed lifecycle code: `refreshAfterResume()` is bound to both `visibilitychange` and `pageshow`; it coalesces resume events within five seconds, refreshes the active public panel, and polls personal signals only when the Journal is not actively displaying the active-signal list. The recurring WebKit failure stack points to this resume refresh path. Do not mask the error or weaken browser checks; isolate whether the fixture server / WebKit fetch transport or duplicate lifecycle event is responsible.
+- No production change, Worker deployment, merge or Pages publication. No trading logic, account APIs, real orders, Paper Engine, D1, secrets, Telegram opt-in or main.py changes.
+
+### Next
+1. Fix the fixture transport/race deterministically and add a focused regression; preserve strict console/page-error checks.
+2. Re-run exact-head Mini App validation until Chromium and mobile WebKit both pass; only then should downstream live proxy/static/security/build steps run.
+3. Obtain full push-triggered live crypto proxy smoke (ticker, klines, depth) separately from the already passing GOLD-only live check.
+4. Keep PR #348 Draft/unmerged and find a genuine isolated user-accessible preview URL before asking for iPhone testing.
