@@ -403,3 +403,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Inspect workflow #52191312054 / job 161391445522 and its mobile WebKit snapshots.
 - [ ] After WebKit stability, complete Telegram iPhone WebView Personal Signals authorization proof, diagnose Cloudflare shadow collector build failure, and produce/verify an isolated preview before release approval.
 - Planning estimate: 1–3 focused working days for a stable code-complete candidate if no new major blockers; production/release readiness may take longer due to independent auth, collector, and preview gates. No publication or deployment without explicit approval.
+
+
+## 2026-12-28 — Duplicate CI trigger results
+
+- [x] Push run #52191312054 passed every validation step, including Mini App mobile WebKit, live read-only market proxy, API/security, and isolated Render preview.
+- [x] On the docs-only PR HEAD `a01a687...`, PR validate run #52191350215 failed again at Mini App mobile WebKit, while separate push validate run #52191350041 passed. Failure snapshots remained empty; fetch traces/direct probe resolved HTTP 200; no preflight or failedRequests. Treat as intermittent CI/fixture issue, not established product CORS defect.
+- [ ] Keep WebKit assertion strict; isolate local fixture/event ordering and obtain repeatable green PR validation.
+- [ ] Inspect Cloudflare collector build `23a8f5e5-2b82-490b-a79c-a15ad54878cd` after completion.
+- [ ] Telegram iPhone WebView authorization and final preview acceptance remain release gates.
