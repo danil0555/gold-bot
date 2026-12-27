@@ -43,7 +43,7 @@ assert.ok(breakoutResult.candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side
 
 // Range mean reversion only runs when the regime classifier reports RANGE.
 const range=baseM5(),priorRange=range.slice(-21,-1),rangeLow=Math.min(...priorRange.map(x=>x.low));
-range[54]={...range[54],open:rangeLow+.35,low:rangeLow-.05,high:rangeLow+.38,close:rangeLow+.30};
+range[54]={...range[54],open:rangeLow+.20,low:rangeLow-.05,high:rangeLow+.38,close:rangeLow+.30};
 const rangeResult=evaluate(range,"RANGE");
 assert.ok(rangeResult.candidates.some(x=>x.family==="RANGE_MEAN_REVERSION"&&x.side==="LONG"),
   "range-edge rejection plus M1 confirmation should be discovered");
