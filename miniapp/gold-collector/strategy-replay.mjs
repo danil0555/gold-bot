@@ -28,10 +28,10 @@ function summarize(rows){
   };
 }
 
-function validNetOutcome(label,decisionAt){
+function validNetOutcome(label,decisionAt,horizonMs){
   const outcome=label?.outcome;
   if(label?.eligibleForTraining!==true||label.executionModel!=="TOP_OF_BOOK_MARKOUT_PROXY"||
-     outcome?.status!=="RESOLVED"||outcome.costsComplete!==true||
+     outcome?.status!=="RESOLVED"||outcome.costsComplete!==true||outcome.horizonMs!==horizonMs||
      !Number.isFinite(outcome.windowStartAt)||outcome.windowStartAt<decisionAt||
      !Number.isFinite(outcome.windowEndAt)||outcome.windowEndAt<=outcome.windowStartAt||
      !Number.isFinite(outcome.netLongBps)||!Number.isFinite(outcome.netShortBps)||
@@ -56,11 +56,11 @@ export function replayGoldStrategyCandidates(decisions,overrides={}){
     if(!Number.isSafeInteger(decisionAt)||decisionAt<=previous||decisionAt%FIVE_MINUTES!==0)
       throw new TypeError("DECISION_TIMES_MUST_BE_UNIQUE_CHRONOLOGICAL_5M_BOUNDARIES");
     previous=decisionAt;
-    const evaluated=evaluateGoldStrategyCandidates(decision,overrides);
+    const evaluated=evaluateGoldStrategyCandidates(decision,candidateRules);
     decisionDiagnostics.push({decisionAt,ok:evaluated.ok,reason:evaluated.reason??null,
       regime:evaluated.regime??null,candidateCount:evaluated.candidates?.length??0});
     if(!evaluated.ok)continue;
-    const label=validNetOutcome(decision.netOutcome,decisionAt);
+    const label=validNetOutcome(decision.netOutcome,decisionAt,horizonMs);
     for(const candidate of evaluated.candidates){
       if(!label.ok){
         unresolved.push({decisionAt,candidateId:candidate.id,family:candidate.family,
@@ -93,6 +93,7 @@ export function replayGoldStrategyCandidates(decisions,overrides={}){
   }
   return {
     modelVersion:"gold-strategy-candidate-replay-v1",
+    horizonMs,
     metricType:"OVERLAPPING_FIXED_HORIZON_NET_MARKOUTS_NOT_TRADE_PNL",
     executionEvidence:"TOP_OF_BOOK_MARKOUT_PROXY_NOT_CONFIRMED_FILLS",
     decisions:decisionDiagnostics,
