@@ -188,3 +188,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Full push workflow #52131502534 SUCCESS, including live public market-proxy smoke; exact PR workflow #52131508937 SUCCESS in Chromium + mobile WebKit; Worker/API #52131508864 SUCCESS; static preview #52131508910 SUCCESS with production publication skipped.
 - PR #348 app-code HEAD: `c8db566709da6a625538a791701fef47bc843052`. PR remains OPEN/DRAFT.
 - Remaining user-facing gate: visual inspection on the actual iPhone Telegram client and account-specific confirmation of `NCCOGOLD2USD-USDT` inside BingX Demo/VST. No production publish until final user approval.
+
+
+## 2026-12-28 — Mini App readiness review and CI hardening
+- PR #348 remains isolated OPEN/DRAFT on `feature/unified-miniapp-shell-20261227`; no merge or production Pages publication.
+- Live proxy smoke now requests 60 SOL M5/M15/H1 rows while retaining >=50 valid OHLCV rows, preventing a false failure when one malformed upstream row is filtered. Push validation #52183871522 SUCCESS across Chromium/WebKit, live proxy, syntax, static/security and isolated preview checks.
+- Fixed local browser fixture CORS: mock API responses now include the exact local `Access-Control-Allow-Origin` and `Vary: Origin`; added an assertion for the observed ticker/signal fixture responses. Added static regression guard for request limit 60 and minimum valid row count 50.
+- Current app head at report checkpoint `b8e52cd2ccbc227f1480a8f9e44e53bedef734ea`. Exact-head API validation #52184247620 SUCCESS; static preview #52184247575 SUCCESS with publish skipped; browser validation #52184247560 and push validation #52184243821 were still running. Earlier PR browser #52184034305 failed due to missing fixture CORS headers; do not treat it as a production Worker CORS failure.
+- Release gates: real iPhone Telegram WebView visual pass; account-specific personal Signals verification through authenticated Telegram initData; operational verification of GOLD server forecast/alert endpoints; paper ledger remains deliberately disabled. No release approval requested yet.
+- Session report: `chat_history/2026-12-28-miniapp-readiness-and-validation.md`.
