@@ -101,6 +101,7 @@ export function buildGoldNetReturnLabel(input) {
     status:"RESOLVED",
     windowStartAt:snapshot.evaluatedAt,
     windowEndAt:exit.capturedAt,
+    horizonMs,
     netLongBps,netShortBps,
     grossLongBps,grossShortBps,
     feeLongBps,feeShortBps,
