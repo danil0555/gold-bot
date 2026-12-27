@@ -4,10 +4,19 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 
 const root=resolve("miniapp");
+let apiFixtureRouteHandler;
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"};
 const server=createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
+    if(pathname.startsWith("/__api/")){
+      if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
+      await apiFixtureRouteHandler({
+        request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
+        fulfill:async options=>{res.writeHead(options.status||200,options.headers||{});res.end(options.body??"");}
+      });
+      return;
+    }
     const file=resolve(root,"."+pathname);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
@@ -55,7 +64,7 @@ await page.addInitScript(()=>{
   const original=window.setInterval.bind(window);
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
 });
-if(process.env.LIVE_PROXY!=="1")await page.route(base+"/__api/**",async route=>{
+if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   const url=new URL(route.request().url());url.pathname=url.pathname.replace(/^\/__api/,"");let payload;
   if(route.request().method()==="OPTIONS"){
     await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data, Cache-Control, Pragma","Access-Control-Max-Age":"600","Vary":"Origin"}});
@@ -94,7 +103,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route(base+"/__api/**",async route=>{
     const crossed=Date.now()<crossedDepthUntil;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:"not found"});return;}
   await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
-});
+};
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());
   if(route.request().method()==="OPTIONS"){
