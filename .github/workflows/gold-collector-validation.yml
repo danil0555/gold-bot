@@ -4,7 +4,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [research/telegram-mini-app, feature/gold-telegram-alerts]
+    branches: [research/telegram-mini-app, feature/gold-telegram-alerts, research/gold-profitability-logic-20261227]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
