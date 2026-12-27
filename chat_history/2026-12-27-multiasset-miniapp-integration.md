@@ -25,9 +25,11 @@ The Gold page's `gold-api` points to the existing `gold-bot-miniapp-market-proxy
 - PR #347: https://github.com/danil0555/gold-bot/pull/347
 - Branch: `feature/gold-multiasset-miniapp-ui-20261227`
 - Latest code/test head at report creation: `ad7826f7570f8c977dd90a345c61a2b2d2800b10`.
-- On prior exact head `1e10e3057e984120e8bbb2a96a7422b9b44c8579`, Mini App API validation passed and static Pages artifact build passed; its publish job was skipped.
-- Latest exact-head browser and API validations were still running when this report was written. Do not mark the integration fully validated until those checks finish.
-- An earlier Chromium run on an intermediate commit failed at `miniapp/browser-smoke.mjs:154` waiting for the root Mini App fixture. That test exercises the existing main Mini App page, not the GOLD subpage; treat it as an unresolved browser-suite failure until an exact-head rerun passes. Do not attribute it to the multi-market code without evidence.
+- Mini App API validation passed on exact integration head `2128a66246e5d3ec546fb352aef83ed288535ea2` (run #52080425626).
+- Static Pages artifact build passed on the same head (run #52080425535); the publish job was skipped as required.
+- The dedicated GOLD subpage browser smoke passed in both Chromium and mobile WebKit on code-equivalent head `39c0fc909215279a1b62972e1c2e7aa168507c97` (run #52080353148). It switched GOLD → SOL → SUI → ETH → GOLD and verified crypto forecast/Telegram isolation, quote labelling, and hidden GOLD-only strategy/ledger panels.
+- The broader existing root Mini App browser smoke then failed at `miniapp/browser-smoke.mjs:154` waiting for its fixture. That file and the root Mini App were not modified in this PR; keep this as a separate unresolved suite failure, not evidence that the GOLD subpage test failed.
+- The final browser workflow for head `2128a66246e5d3ec546fb352aef83ed288535ea2` was still running when this report was updated. Do not claim every CI check is green until it completes.
 
 ## Remaining work
 
