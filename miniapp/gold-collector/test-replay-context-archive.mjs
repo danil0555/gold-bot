@@ -27,11 +27,18 @@ assert.ok(impulseEvents.some(e=>e.family==="RANGE_BREAKOUT"&&e.side==="LONG"));
 for(const event of impulseEvents){
   assert.equal(event.context.decisionAt,event.detectedAt);
   assert.equal(event.context.sourceCandleOpenTime,event.detectedAt-M);
+  assert.equal(event.multiHorizonContext.decisionAt,event.detectedAt);
+  assert.equal(event.multiHorizonContext.horizons.M1.status,"AVAILABLE");
+  assert.equal(event.multiHorizonContext.horizons.M5.status,"INSUFFICIENT_HISTORY");
   assert.equal(event.label.mfe10,true);
   assert.equal(event.label.firstTouch,"FAVORABLE_FIRST");
   assert.equal(event.label.firstTouchSymmetric5,"FAVORABLE_FIRST");
   assert.equal(event.label.firstTouchSymmetric10,"FAVORABLE_FIRST");
 }
+
+const replaySummary=summarizeReplay(replayed);
+assert.ok(replaySummary.multiHorizonGroups.some(g=>g.horizon==="M1"&&g.status==="AVAILABLE"));
+assert.ok(replaySummary.multiHorizonGroups.some(g=>g.horizon==="H1"&&g.status==="INSUFFICIENT_HISTORY"));
 
 const ambiguous=impulse.map(c=>({...c}));
 ambiguous[61]={...ambiguous[61],low:100.5};
