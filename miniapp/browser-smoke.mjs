@@ -117,6 +117,9 @@ try{
   if(volumeBars<50){const hasVolumeSummary=await page.locator("#volume-latest").count();const volumeLatest=hasVolumeSummary?await page.locator("#volume-latest").textContent():"<missing #volume-latest>";const chartDetail=await page.locator("#chart-detail").textContent();throw new Error("Volume histogram rendered fewer than 50 bars: "+volumeBars+"; hasVolumeSummary="+Boolean(hasVolumeSummary)+"; volumeLatest="+volumeLatest+"; chartDetail="+chartDetail+"; liveKlineDiagnostics="+JSON.stringify(liveKlineDiagnostics));}
   const chartDetail=await page.locator("#chart-detail").textContent();
   if(!chartDetail.includes("пропуски интервалов: 1"))throw new Error("Chart did not disclose the missing candle interval: "+chartDetail);
+  const structureDetail=await page.locator("#chart-structure-detail").textContent();
+  if(!structureDetail?.includes("структура:")||!structureDetail.includes("это не сигнал"))throw new Error("Chart structure explanation was not kept separate from data freshness: "+structureDetail);
+
   const latestVolume=await page.locator("#volume-latest").textContent();
   if(!latestVolume?.includes("ПОСЛЕДНЯЯ СВЕЧА")||latestVolume.includes("НЕТ ДАННЫХ"))throw new Error("Latest candle volume summary is missing: "+latestVolume);
   const volumeTooltip=await page.locator("#volume-chart rect title").first().textContent();
