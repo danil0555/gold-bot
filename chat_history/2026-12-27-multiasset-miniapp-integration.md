@@ -106,3 +106,14 @@ Only after all validation is complete, request separate explicit approval to mer
 - Telegram API token verified active and identifies `@ZolotoAnalitiiikBot`. D1 has one subscription row but enabled_count=0; do not override the opt-out. Telegram delivery path is configured but currently has no enabled subscribers.
 - Historical order-book depth table has 63 snapshots across 63 collection runs, with zero request/response ordering violations; two new scheduled cycles completed after deployment.
 - Conclusion: the collector is now demonstrably executing and persisting public GOLD data to the isolated research D1. Two cycles are only an initial smoke sample, not proof of long-term uptime or a strategy edge. Continue monitoring; do not tune strategy from this tiny sample.
+
+
+## Post-deploy data-quality findings and crypto proxy smoke expansion — 2026-12-27
+
+- Read-only D1 audit #52096552711 completed SUCCESS (27/27 steps). Worker API token active; token resolves to target Worker; Telegram token resolves to @ZolotoAnalitiiikBot; deployed /health reports mode scheduled-read-only-forecast, paper_engine_enabled=false, telegram_delivery_configured=true. Forecast API returned the expected GOLD schema.
+- Since version 5db60f87: 2 scheduled runs, both successful, 0 failures. New provenance captures: candlesM1 2, candlesM5 2, contractSpecs 2, quotes 2; 2 mapped rows for each dataset.
+- Latest new forecast gold-1798368000000 is OBSERVATION and was resolved AMBIGUOUS (ENTRY_AND_BARRIER_IN_SAME_CANDLE). This is correctly excluded from signal win/loss statistics. Only 1 forecast row was created in the last 24h; 0 were SIGNAL; Telegram outbox had 0 new rows.
+- Telegram subscription state: 1 row, 0 enabled. Token is valid, but no user has an enabled subscription. Preserve this state; no opt-in was forced.
+- D1 snapshot: 5,596 collection_runs (4,030 successful historical rows), 4,503 M1 candles, 969 M5 candles, 4,030 quotes, 243 total forecasts (211 historical SIGNALs). Depth table: 63 snapshots across 63 runs; zero request/response timestamp-order violations. No FK violations.
+- Historical BingX failures include 15 instances of code 100410 and 2 of 100503; none occurred since current deployment. Two post-deploy runs were clean.
+- Expanded .github/workflows/miniapp-validation.yml live proxy smoke to check SOL, SUI and ETH read-only depth and M1 kline routes in addition to BTC. Run #52096820616 is in progress; no production code or Worker was changed by this test expansion.
