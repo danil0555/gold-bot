@@ -160,6 +160,14 @@ try{
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
+    const unifiedNav=page.locator(".gold-bottom-nav");
+    if(await unifiedNav.locator("a,button").count()!==5)throw new Error("GOLD page does not expose the shared five-item primary navigation");
+    if(!(await unifiedNav.locator('a[href="../?tab=journal"]').count())||!(await unifiedNav.locator('a[href="../?tab=more"]').count()))throw new Error("GOLD shared navigation is missing Signals/More deep links");
+    await unifiedNav.locator('[data-gold-nav="analytics"]').click();
+    if(!await unifiedNav.locator('[data-gold-nav="analytics"]').evaluate(el=>el.classList.contains("active")))throw new Error("GOLD Analytics navigation did not activate");
+    await unifiedNav.locator('[data-gold-nav="chart"]').click();
+    if(!await unifiedNav.locator('[data-gold-nav="chart"]').evaluate(el=>el.classList.contains("active")))throw new Error("GOLD Chart navigation did not activate");
+
     const globalMarkets=page.locator("[data-global-market]");
     if(await globalMarkets.count()!==6)throw new Error("GOLD page is missing the shared six-option market selector");
     await page.locator('[data-global-market="SOL"]').click();
@@ -234,9 +242,10 @@ try{
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
-  await page.goto(base+"/index.html?market=SOL-USDT",{waitUntil:"domcontentloaded"});
+  await page.goto(base+"/index.html?market=SOL-USDT&tab=journal",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#symbol-select")?.value==="SOL-USDT"&&document.querySelector("#chart-title")?.textContent.includes("SOL"),null,{timeout:10000});
   if(!await page.locator('[data-market="SOL"]').evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not retain the selected SOL market after route navigation");
+  if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not open the requested Signals tab from a deep link");
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.join(" | "));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
