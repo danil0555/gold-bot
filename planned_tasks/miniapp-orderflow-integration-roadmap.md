@@ -78,3 +78,16 @@
 - Five-tab terminal shell PR #213 merged into the isolated Mini App research branch. Merge commit: `5cc865317fdef09abeadf77ed3e0e1fa739bf597`.
 - Final head validation before merge: Mini App prototype run #50643306758 passed; read-only API validation run #50643306753 passed.
 - Approved to publish the static frontend and redeploy the unchanged read-only market Worker using the existing publication workflows. No private credentials or trading endpoints are included in the static site.
+
+
+## Research update — 2026-12-27 (existing captures only)
+
+- Replayed the two existing 30-minute multiasset sessions for SOL/SUI/ETH. Combined: 24,504 public trades, 15,686 best bid/ask snapshots, 5,139 depth snapshots, 180 closed M1 candles and 484 15-second flow anchors. No new capture was started.
+- Past five-minute aggressor imbalance vs the next five-minute LAST_PRICE endpoint had pooled Pearson correlations: SOL -0.113, SUI -0.267, ETH -0.054. Session-level signs/magnitudes varied; only 8–10 non-overlapping five-minute anchors per asset. This is insufficient to establish a predictive edge.
+- Best-quote size imbalance was weak/inconsistent. Spread showed some association with absolute movement (especially ETH), more consistent with a volatility/liquidity-state descriptor than a directional predictor.
+- Depth snapshots were not joined to exchange-time anchors because their capture metadata lacks an authoritative source-book timestamp; local construct/receive times can introduce alignment ambiguity.
+- The broader immutable M1 replay also compared M15/H1 context direction with event side. Aligned/opposed outcome differences were small and changed by asset/horizon. Keep multi-horizon context descriptive only.
+- Symmetric ±5/±10 bps first-touch diagnostics are close to balanced on crypto, with same-candle ambiguity up to 15.2%. They are LAST_PRICE path labels, not fills or PnL.
+- Full results: chat_history/2026-12-27-ordered-barrier-and-microstructure-findings.md and chat_history/2026-12-27-verified-cross-asset-context-replay.md.
+- Product implication: a read-only analytics panel may show past aggressor imbalance, best-quote size imbalance, spread and their freshness/coverage as observations. Do not label them as "buyers controlling the market", "liquidity support", causal explanations, predictions or entry approvals. Keep trade-flow, best-quote size imbalance and depth imbalance as separate concepts.
+- No new capture, no live stream enablement, no account connection and no trading actions. The user explicitly paused new multiasset capture.
