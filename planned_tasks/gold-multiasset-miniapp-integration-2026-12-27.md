@@ -1,0 +1,59 @@
+# Planned task — finish multi-market Mini App integration (2026-12-27)
+
+## Priority
+
+Finish integrating existing research into the working Mini App before collecting any more market data.
+
+## Current implementation
+
+PR #347: https://github.com/danil0555/gold-bot/pull/347  
+Branch: `feature/gold-multiasset-miniapp-ui-20261227`  
+Base: `research/telegram-mini-app`  
+Cloudflare Worker Production branch: `feature/gold-scalper-module`
+
+GOLD / SOL / SUI / ETH selector is implemented. GOLD forecast, Telegram, model-bias and virtual-ledger panels remain GOLD-only. Crypto uses public candles and order-book snapshots only. Shared past-only detector shows compression, impulse, breakout and failed-breakout observations independently for LONG and SHORT. No crypto forecasts, trade authorization, hard filters or PnL claims.
+
+## Exact-head validation
+
+Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
+
+- Browser + root Mini App + live read-only proxy smoke #52093730380: SUCCESS (Chromium + mobile WebKit).
+- API/security #52093732213: SUCCESS.
+- Static Pages artifact build #52093732312: SUCCESS; publish SKIPPED.
+- GOLD shadow collector validation #52093732224: SUCCESS; no capture job run.
+- Synthetic detector tests cover all four event families, both reversal directions, zero volume and M1 gaps.
+
+## Remaining work
+
+1. Reconcile the asynchronous Cloudflare Worker build check. It is not a successful deployment. Its Wrangler config has an empty `[previews]` block despite a production D1 binding; official Cloudflare docs require Preview-safe resource bindings. The actual build log is inaccessible, so the cause remains unconfirmed.
+2. Do not bind a Preview to production D1. Creating a separate remote Preview database, applying migrations, or changing Cloudflare settings requires separate explicit approval.
+3. Keep the existing 90-day M1 archive and two forward-capture sessions as the current evidence. Do not trigger new captures.
+4. Ask for explicit approval before merging PR #347 into the research Mini App branch. Ask separately before Pages publication or any Worker/D1 deployment.
+
+## Acceptance
+
+- Chromium and mobile WebKit tests pass for GOLD → SOL → SUI → ETH → GOLD.
+- Delayed response races cannot cross-contaminate market views.
+- Crypto shows public observations only; all GOLD-specific forecast/Telegram/ledger panels are hidden.
+- Event discovery remains broad, past-only and independent of LONG/SHORT; gaps are not synthesized and volume does not filter candidates.
+- No production deployment or market-data collection is triggered.
+
+
+## Follow-up — current status (2026-12-27)
+
+- Current PR head `ac6988eaca5fe56e8e14796c0404d897759553f2`; PR remains Draft/open/unmerged.
+- Exact-head browser, API/security, static artifact build and collector validation all SUCCESS (#52093957520, #52093957568, #52093957552, #52093957573). Browser live-proxy substep was skipped for this PR event; Pages publish was skipped.
+- Cloudflare Worker Preview check failed and explicitly reports Not deployed (build `3fe3bd5c-eafc-41e7-ad56-e0d85d0f4367`). Likely root-directory mismatch: dashboard screenshot showed blank root while Wrangler config is in `miniapp/gold-collector/`. Cloudflare docs require the monorepo Worker root directory to point to the folder containing its Wrangler config. This is a strong diagnosis, not confirmed from private logs. See https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/.
+- Preview D1 isolation is a separate blocker. Never use production D1 for Preview; separate database creation/migration and dashboard edits need approval.
+- Merge alone does not publish Pages; publication has a separate manual confirmation gate. Do not merge, publish, or deploy without the respective approval.
+- No new market capture. No production changes.
+
+
+## Exact-head check and focused review — 2026-12-27 10:30 UTC
+
+- Current head `9b589dda821d262e68227304ab320bfebbc5509d`; PR #347 remains OPEN / Draft / unmerged.
+- Exact-head checks: browser #52095069452, API/security #52095069458, static artifact build #52095069459 and collector validation #52095069451 all SUCCESS.
+- Static artifact #17970685333, 110,986 bytes, SHA-256 `ba64240e98c40a2d84ed0240cfb16fc3e4bc6d8ce26b3a6c8da6cb7fd6be0010`. Build/upload passed; publish job SKIPPED. No live Pages update.
+- Cloudflare Worker Preview still Failed / Not deployed on this head (build `256e3d3a-ab9f-479e-8377-d122b4d980d5`). Root-directory diagnosis is still unconfirmed; Preview must never use production D1.
+- Focused review found no confirmed critical issue in market allowlists, read-only crypto endpoints, GOLD/crypto UI isolation, stale-request guards or closed-M1 detector. No claim of complete defect-free status.
+- Next boundary: do not merge PR #347, publish Pages, alter Cloudflare/D1 or deploy Worker without separate explicit approval. Do not start new data collection.

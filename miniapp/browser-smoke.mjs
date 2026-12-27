@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 
 const root=resolve("miniapp");
-const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"};
+const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"};
 const server=createServer(async(req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
@@ -48,6 +48,9 @@ if(process.env.LIVE_PROXY==="1")await page.route("https://danil0555.github.io/go
 });
 await page.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
 await page.addInitScript(()=>{
+  // Exercise the app-managed fullscreen class without entering the browser top layer in CI.
+  Object.defineProperty(HTMLElement.prototype,"requestFullscreen",{configurable:true,value:undefined});
+  Object.defineProperty(document,"exitFullscreen",{configurable:true,value:async()=>{}});
   window.Telegram={WebApp:{initData:"query_id=test&user=%7B%22id%22%3A123456%7D&auth_date=1797933600&hash=test-signature",ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){}}};
   const original=window.setInterval.bind(window);
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
@@ -151,7 +154,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await page.goto(base+"/gold/index.html",{waitUntil:"domcontentloaded"});
-    await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт подтверждён"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     for(const [tf,label] of [["15m","15m"],["5m","5m"],["4h","4h"],["1m","1m"]]){
@@ -205,7 +208,7 @@ try{
     await page.locator("#fullscreen").click();
     await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
     await page.locator("#exit-fullscreen").click();
-    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
+    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active")&&document.fullscreenElement===null,null,{timeout:5000});
     const goldContract=await page.locator("#contract-status").textContent();
     if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
     await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:5000});

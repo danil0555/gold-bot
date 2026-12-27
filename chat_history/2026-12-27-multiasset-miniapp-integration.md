@@ -1,0 +1,67 @@
+# Multi-market GOLD SCALPER Mini App integration — 2026-12-27
+
+## Decision
+
+Stop expanding market-data collection. Reuse the existing 90-day M1 archive and already-deployed public BingX market proxy. Integrate SOL and SUI as observation markets, ETH as a control, and retain GOLD as the existing control.
+
+## Implementation
+
+- Added market selector: GOLD, SOL, SUI, ETH.
+- GOLD keeps its verified `/api/v1/gold/*` contract, quote, forecast, Telegram and virtual-ledger paths.
+- SOL/SUI/ETH use existing read-only `/api/v1/klines` and `/api/v1/depth` endpoints. No new Worker endpoint or collector was added.
+- Crypto Bid/Ask is explicitly a public order-book snapshot, not an executable fill; snapshots older than 10 seconds are rejected.
+- Crypto has no transferred GOLD forecasts. GOLD-only forecast cards, Telegram controls, model-bias card and virtual ledger are hidden while a crypto market is selected.
+- Added request-generation guards for contract, candles, depth and quote fetches. Old responses from a previously selected market cannot overwrite the current selection.
+- Extracted the frozen past-only M1 movement detector into a shared pure module used by both the Mini App and research collector.
+- Added observation-only events for pre-breakout compression, impulse expansion, range breakout and failed-breakout reversal. It uses closed M1 bars, prior-only baselines, independent LONG/SHORT events and the latest contiguous segment. Missing minutes are never filled; volume is diagnostic only.
+- Events are not forecasts, trade entries, probabilities, execution approvals or PnL. The UI does not hard-filter candidates.
+- Static Pages artifact includes only the detector runtime module, not Worker/collector source or test files.
+
+## Validation
+
+- PR: https://github.com/danil0555/gold-bot/pull/347
+- Branch: `feature/gold-multiasset-miniapp-ui-20261227`
+- Exact tested code head: `a334e37d1c13df7a15719d4099abe08dcc0010f6`.
+- Prototype/browser run #52093730380: SUCCESS. Chromium and mobile WebKit passed the dedicated multi-market test and the existing root Mini App smoke test; the live read-only market-proxy smoke test and static/security checks also passed.
+- API/security run #52093732213: SUCCESS.
+- Static artifact build run #52093732312: SUCCESS; the publication job was SKIPPED. This is not a Pages deployment.
+- GOLD shadow collector validation run #52093732224: SUCCESS; no collection job was started.
+- Synthetic detector tests cover compression, impulse, breakout, failed-breakout in both directions, zero-volume diagnostic handling, and fail-closed behavior on M1 gaps.
+- The exact-head browser test verifies GOLD → SOL → SUI → ETH, crypto-only observations, GOLD-only panels hidden on crypto, and a delayed SOL response not overwriting the newer SUI selection.
+- The separate Cloudflare Workers Builds check for this Worker is asynchronous and has repeatedly failed with status `Not deployed` on earlier commits. For head `a334e37`, the Cloudflare check later completed `failure` (build ID `fb6294d7-6d54-448d-a927-53df87d01484`); Cloudflare reports no deployment URL. The failure reason is not exposed in the GitHub check. Do not treat this as a successful Worker preview or production deployment.
+- The Worker config `miniapp/gold-collector/wrangler.toml` contains a production D1 binding and an empty `[previews]` block. Cloudflare's current documentation says Preview settings do not inherit production bindings and D1 Previews must bind to a Preview-safe database. This is a concrete configuration gap, but the inaccessible build log means it is not confirmed as the build's root cause. Official docs: https://developers.cloudflare.com/workers/previews/configuration/ and https://developers.cloudflare.com/workers/previews/resources/.
+- Do not point Preview at production D1, create or migrate a remote D1 database, or change Cloudflare settings without separate explicit approval.
+
+## Safety / deployment boundary
+
+- Cloudflare Worker Production branch confirmed by user: `feature/gold-scalper-module`.
+- PR branch: `feature/gold-multiasset-miniapp-ui-20261227`; PR base: `research/telegram-mini-app`.
+- PR #347 remains Draft and unmerged.
+- No Pages publication, Worker deployment, D1 access/migration/write, secrets, Cron, Telegram, FadeHost, Paper Engine, real trading or production-branch changes.
+- No additional market-data collection was triggered. The recurring capture automation remains disabled.
+
+## Next step
+
+Only after all validation is complete, request separate explicit approval to merge the Draft PR into `research/telegram-mini-app). Pages publication and Worker/D1 Preview remediation remain separate decisions. The live Mini App has not yet changed.
+
+
+## Follow-up verification — 2026-12-27
+
+- Reconciled current PR head `ac6988eaca5fe56e8e14796c0404d897759553f2`: PR #347 remains OPEN, Draft, unmerged, base `research/telegram-mini-app`.
+- Exact-head Actions runs: browser prototype #52093957520 SUCCESS (Chromium + mobile WebKit; live proxy substep SKIPPED on this PR event); read-only API/security #52093957568 SUCCESS; static artifact build #52093957552 SUCCESS; collector validation #52093957573 SUCCESS. Pages `publish` job was SKIPPED.
+- Static artifact #17970140610 exists (110,984 bytes; SHA-256 `2d482714a5f8bfebf54f8e5d8d030dad4d4a581d27ac861df0feb198ddbbc415`), expires 2026-12-28 10:19:53 UTC. It is an artifact, not a deployment.
+- Cloudflare check on the same head failed; Cloudflare PR comment explicitly says `Not deployed`, with no Preview URL. Build ID `3fe3bd5c-eafc-41e7-ad56-e0d85d0f4367`.
+- Strong, unconfirmed root-directory diagnosis: the Cloudflare dashboard screenshot previously showed Root directory blank, while the connected Worker Wrangler config is nested at `miniapp/gold-collector/wrangler.toml` and there is no root-level Wrangler config. Current Cloudflare docs state Root directory controls where Workers Builds runs and explicitly recommend setting each monorepo Worker root to its project directory; the troubleshooting guide identifies a missing Wrangler config in the configured root as a build failure. Thus the likely dashboard root should be `miniapp/gold-collector`. This is not confirmed without the private build log. Sources: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ and https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/.
+- Separate Preview blocker remains: Preview D1 bindings are not inherited from Production. Do not bind Preview to production D1 or create/migrate a separate D1 database without explicit approval.
+- Publication workflow review: merging PR #347 alone does not publish Pages. `miniapp-pages.yml` requires a manual `workflow_dispatch` with `confirm_publication=true` (or its documented marker path); `gold-scalper-static-pages.yml` similarly skips publication on PR and requires the approved marker on a push to the research branch.
+- No repository code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secrets, Cron, Telegram, FadeHost or market-data capture was performed in this follow-up.
+
+
+## Exact-head reconciliation and focused code review — 2026-12-27 10:30 UTC
+
+- Current PR head: `9b589dda821d262e68227304ab320bfebbc5509d`; PR #347 OPEN, Draft, unmerged, base `research/telegram-mini-app`.
+- Exact-head Actions: Mini App read-only API #52095069458 SUCCESS; GOLD static preview build #52095069459 SUCCESS; GOLD shadow collector validation #52095069451 SUCCESS; Mini App prototype/browser #52095069452 SUCCESS.
+- Static preview workflow built and uploaded artifact #17970685333 (110,986 bytes; SHA-256 `ba64240e98c40a2d84ed0240cfb16fc3e4bc6d8ce26b3a6c8da6cb7fd6be0010`). Its `build` job passed; its `publish` job was SKIPPED. This is a validated Pages artifact, not a live publication.
+- Cloudflare PR comment for this exact head reports Worker `gold-scalper-shadow-collector` Failed / Not deployed; build ID `256e3d3a-ab9f-479e-8377-d122b4d980d5`; no Preview URL. The root-directory mismatch remains a likely but unconfirmed cause. No Worker deployment occurred.
+- Focused review of `miniapp/gold/gold.js`, `miniapp/gold/movement-detector.mjs`, `miniapp/worker/src/index.js`, and `miniapp/gold-collector/wrangler.toml`: crypto symbols SOL/SUI/ETH are allowlisted in the existing public routes; candle/depth requests are read-only; UI labels crypto quotes as non-executable book snapshots; crypto GOLD-only forecast/Telegram/ledger panels are isolated; stale request generations are checked; detector uses closed M1 bars and fails closed on gaps. No critical defect was confirmed in these reviewed paths. This is a focused review, not a guarantee of zero defects.
+- No code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secret change, Telegram action, Paper Engine, real trading, or market-data capture was performed.

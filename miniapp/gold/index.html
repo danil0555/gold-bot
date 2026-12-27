@@ -8,16 +8,17 @@
 <meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
 <link rel="stylesheet" href="gold.css?v=gold-shadow-tabs-1">
+<style>.market-select-label{display:block;margin-top:12px;color:#91a2b7;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.market-head select{margin-top:6px;max-width:100%;padding:10px 12px;border:1px solid #34465b;border-radius:10px;background:#101b29;color:#e8eef6;font:inherit}.market-head select:focus{outline:2px solid #68a9e8;outline-offset:2px}</style>
 </head>
 <body>
 <header class="topbar">
   <a class="back" href="../index.html" aria-label="Вернуться в Gold Bot">←</a>
-  <div class="brand"><b>GOLD SCALPER</b><small>ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
+  <div class="brand"><b>GOLD SCALPER</b><small id="market-subtitle">ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
   <span class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ</span>
 </header>
 <main>
   <section class="market-head">
-    <div><small>ЦЕЛЕВОЙ КОНТРАКТ BINGX</small><h1>GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p></div>
+    <div><small>РЫНОК · ПУБЛИЧНЫЕ ДАННЫЕ BINGX</small><h1 id="market-title">GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p><label class="market-select-label" for="market-select">Инструмент</label><select id="market-select" aria-label="Выбрать рынок"><option value="NCCOGOLD2USD-USDT">GOLD (XAU) · контроль</option><option value="SOL-USDT">SOL · кандидат</option><option value="SUI-USDT">SUI · кандидат</option><option value="ETH-USDT">ETH · контроль</option></select></div>
     <div class="last-price"><small>ЗАКРЫТИЕ ПОСЛЕДНЕЙ СВЕЧИ</small><b id="last-price">—</b><span id="price-stamp">НЕТ ДАННЫХ</span></div>
   </section>
   <div class="quality" id="quality" aria-live="polite"><span>ИСТОЧНИК: ПРОВЕРКА</span><span>СВЕЧИ: —</span><span>СТАКАН: —</span><span>РЕЖИМ: ИССЛЕДОВАНИЕ</span></div>
@@ -41,7 +42,7 @@
     <div class="chart-foot"><span id="chart-meta">—</span><button id="exit-fullscreen" hidden>Закрыть график ✕</button></div>
   </section>
   <section class="card quote-card" aria-live="polite">
-    <div class="card-title"><small>ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX</small><span id="quote-status" class="tag warn">ОЖИДАНИЕ</span></div>
+    <div class="card-title"><small id="quote-label">ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX</small><span id="quote-status" class="tag warn">ОЖИДАНИЕ</span></div>
     <div class="quote-grid">
       <div><small>BEST BID · ПРОДАЖА</small><b id="quote-bid">—</b></div>
       <div><small>BEST ASK · ПОКУПКА</small><b id="quote-ask">—</b></div>
@@ -49,6 +50,11 @@
       <div><small>ВОЗРАСТ СНИМКА</small><b id="quote-age">—</b></div>
     </div>
     <p id="quote-note">Котировка будет показана только после проверки точного контракта и свежести биржевого снимка. Это данные рынка, не исполнение сделки.</p>
+  </section>
+  <section class="card movement-events-card" aria-live="polite">
+    <div class="card-title"><small>ОБНАРУЖЕНИЕ РЫНОЧНЫХ СОБЫТИЙ · НЕ СИГНАЛЫ</small><span id="movement-event-status" class="tag warn">ОЖИДАНИЕ ЗАКРЫТЫХ M1</span></div>
+    <div id="movement-event-list" class="movement-event-list"><p>События появятся после получения непрерывной истории закрытых минутных свечей.</p></div>
+    <p class="forecast-note">Показываются независимые LONG и SHORT события: сжатие у границы, импульс, пробой и возврат после ложного пробоя. Это слой обнаружения движения, а не прогноз вероятности, допуск к сделке или обещание доходности. События не удаляются торговыми фильтрами.</p>
   </section>
   <section class="grid">
     <article class="card">
@@ -94,9 +100,9 @@
     <div class="paper-history" id="paper-history"><p>Виртуальный журнал не активирован. Это не ошибка подключения и не потеря данных.</p></div>
     <p class="forecast-note">Виртуальный движок и отдельный журнал сделок выключены. Никакие сделки, баланс или PnL не рассчитываются. Серверные прогнозы и Telegram-уведомления работают независимо.</p>
   </section>
-  <section class="card disclaimer">
+  <section class="card disclaimer" id="market-disclaimer-card">
     <b>Статус разработки</b>
-    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
+    <p id="market-disclaimer">Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
   </section>
   <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>СЕРВЕРНЫЕ GOLD-ПРОГНОЗЫ</small><span id="server-forecast-status" class="tag warn">ОЖИДАНИЕ СЕРВЕРА</span></div>
@@ -134,5 +140,5 @@
   </section>
 </main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script type="module" src="gold.js?v=gold-tabs-1"></script>
+<script type="module" src="gold.js?v=gold-multiasset-1"></script>
 </body></html>
