@@ -85,3 +85,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `miniapp/gold-collector/D1_READ_ONLY_SCHEMA_AUDIT.md` — exact Cloudflare D1 Read-only token setup and manual workflow run instructions; no remote query is made until the dedicated secret is supplied.
 
 - `chat_history/2026-12-26-gold-scalper-read-only-d1-schema-audit.md` — follow-up: Mini App live smoke had a false failure when GOLD M1 returned BingX 100410; corrected the GOLD-specific degraded-upstream handling in CI at `6616de5...`; run 51989892744 pending at checkpoint.
+
+- `chat_history/2026-12-27-gold-scalper-d1-inventory-comparison.md` — read-only D1 schema audit now compares table inventory with local migrations 0001–0005 using offline SQLite, fingerprints migration files, reports missing/extra tables and clearly disclaims column/constraint equivalence; exact-head CI pending.
