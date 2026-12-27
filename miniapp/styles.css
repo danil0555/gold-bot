@@ -502,3 +502,18 @@ header{border-bottom-color:var(--line)}
 .gold-observation-link small{font-size:11px;color:var(--muted);line-height:1.45}
 .gold-observation-link strong{flex:0 0 auto;font-size:10px;letter-spacing:.06em;color:#e5b95c}
 .gold-observation-link:focus-visible{outline:2px solid #e5b95c;outline-offset:3px}
+
+/* Selected market overview: live values only, with explicit freshness state. */
+.selected-market-panel{margin:18px 0;padding:19px;border:1px solid rgba(213,182,107,.25);border-radius:18px;background:linear-gradient(145deg,rgba(213,182,107,.09),rgba(17,26,41,.92));}
+.selected-market-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.selected-market-top small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em}
+.selected-market-top h2{margin:5px 0 0;font-size:19px}
+.market-state{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;font-size:9px;letter-spacing:.07em;border:1px solid rgba(255,255,255,.12)}
+.market-state.good{color:#69d8a5;border-color:rgba(105,216,165,.28);background:rgba(53,217,154,.08)}
+.market-state.stale,.market-state.pending{color:#e5b95c;border-color:rgba(229,185,92,.24);background:rgba(229,185,92,.07)}
+.selected-market-price{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin:20px 0 10px}
+.selected-market-price>b{font-size:clamp(28px,7vw,42px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.selected-market-price>span{font-size:13px;font-weight:700}
+.selected-market-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.selected-market-meta b{color:#d8dce5;font-weight:600}
+.selected-market-panel>.data-note{margin:14px 0 8px}
