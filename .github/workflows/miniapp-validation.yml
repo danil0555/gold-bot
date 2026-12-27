@@ -153,13 +153,23 @@ jobs:
                        book.bids.length < 5 || book.asks.length < 5 || !Number.isFinite(Date.parse(book.observed_at))) {
               throw new Error(`Live ${symbol} depth response failed schema/freshness checks`);
             }
-            const bars = await read("/api/v1/klines?symbol=" + symbol + "&interval=1m&limit=50");
+            const bars = await read("/api/v1/klines?symbol=" + symbol + "&interval=1m&limit=100");
             if (bars.__upstream_limited) {
               console.log(`${symbol} M1 candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); OHLCV schema is covered by isolated Worker tests.`);
             } else if (bars.symbol !== symbol || bars.interval !== "1m" || !Array.isArray(bars.items) || bars.items.length < 50) {
               throw new Error(`Live ${symbol} M1 candles failed schema checks`);
             } else {
               console.log(`Live ${symbol} proxy OK: depth=${book.bids?.length ?? 0}/${book.asks?.length ?? 0}; M1 candles=${bars.items.length}`);
+            }
+          }
+          for (const interval of ["5m", "15m", "1h"]) {
+            const bars = await read("/api/v1/klines?symbol=SOL-USDT&interval=" + interval + "&limit=50");
+            if (bars.__upstream_limited) {
+              console.log(`SOL ${interval} candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); isolated Worker tests cover the response contract.`);
+            } else if (bars.symbol !== "SOL-USDT" || bars.interval !== interval ||
+                       !Array.isArray(bars.items) || bars.items.length < 50 ||
+                       !Number.isFinite(Date.parse(bars.observed_at))) {
+              throw new Error(`Live SOL ${interval} candles failed schema/freshness checks`);
             }
           }
           JS
