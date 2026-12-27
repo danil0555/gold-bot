@@ -338,9 +338,15 @@ function renderMarketContext(context,decisionAt){
  let summary="Направления разных горизонтов смешанные или данных недостаточно. Это только описание закрытых свечей.";
  if(long.length===2&&long[0].direction===long[1].direction&&long[0].direction!=="FLAT"){
   const short=[m1,m5].filter(v=>v?.status==="AVAILABLE");
-  if(short.length&&short.every(v=>v.direction!=="FLAT"&&v.direction!==long[0].direction))
+  const opposite=short.filter(v=>v.direction!=="FLAT"&&v.direction!==long[0].direction);
+  const same=short.filter(v=>v.direction===long[0].direction);
+  if(short.length&&opposite.length===short.length)
    summary="Короткие M1/M5 направлены против M15/H1. Зафиксировано расхождение горизонтов; это не прогноз разворота.";
-  else summary="M15 и H1 показывают одинаковое направление последних закрытых свечей: "+(long[0].direction==="UP"?"вверх":"вниз")+". Это описание прошлого движения, не прогноз.";
+  else if(opposite.length&&same.length)
+   summary="M1/M5 не согласованы между собой относительно направления M15/H1. Контекст смешанный, это не прогноз.";
+  else if(short.length&&same.length===short.length)
+   summary="M1/M5/M15/H1 показывают одинаковое направление последних закрытых свечей: "+(long[0].direction==="UP"?"вверх":"вниз")+". Это описание прошлого движения, не прогноз.";
+  else summary="M15 и H1 показывают одинаковое направление, но короткие горизонты нейтральны или недоступны.";
  }else if(long.length===2)summary="M15 и H1 не согласованы по направлению. Единого направления по старшим горизонтам сейчас нет.";
  document.querySelector("#context-summary").textContent=summary;
  const times=MARKET_CONTEXT_SPECS.map(spec=>context[spec.key]?.lastClosedAt).filter(Number.isFinite);
