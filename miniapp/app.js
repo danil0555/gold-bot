@@ -228,7 +228,7 @@ function syncAssetSwitcher(){document.querySelectorAll('.asset-switcher [data-ma
 document.querySelectorAll('.asset-switcher [data-market]').forEach(button=>button.addEventListener('click',()=>{const market=button.dataset.market;if(market==='GOLD'){window.location.href='gold/';return;}if(market==='ALL'){activateTab('overview');document.querySelector('#markets')?.scrollIntoView({behavior:'smooth',block:'start'});return;}selectSymbol(market+'-USDT',false);}));
 
 
-renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
+renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
 
 function renderDepth(data){
 lastDepthAt=Number.isFinite(Date.parse(data.observed_at))?Date.parse(data.observed_at):null;updateDataQuality();
