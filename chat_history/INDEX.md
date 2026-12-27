@@ -1,3 +1,8 @@
+## 2026-12-27 — GOLD TradFi funding asymmetry CI checkpoint
+- The net-label builder now independently validates funding-event provenance and requires separate signed `longCostRate` / `shortCostRate` values under `TRADFI_SIDE_SPECIFIC`; generic single-rate funding is rejected. This matches BingX's statement that commodity/other non-crypto long/short funding values may differ.
+- Exact validated code head: `49f193425204f5f4fc3d2b690e689d1d10b4fd54`. GOLD collector validation #52115511139 SUCCESS (candidate, replay, net-label, funding parser suites); read-only API #52115511019 SUCCESS; static preview #52115511020 SUCCESS. Browser validation #52115511064 was still running at checkpoint; preceding baseline #52115108157 passed Chromium and mobile WebKit.
+- No funding data source/table has been implemented and no D1 migration or Worker deployment was performed. Full evidence limitations remain in the funding/evidence report.
+
 ## 2026-12-27 — GOLD TradFi funding asymmetry correction
 - BingX's official fee schedule says long/short funding values for commodities and other non-crypto markets can differ. The previous `SHORT = -LONG` assumption was invalid for GOLD TradFi. Official source: https://bingx.com/en/support/articles/360027240173-fee-schedule (section 1.3.4). The public API changelog scopes the historical funding-rate endpoint to USDT-M perpetual contracts and describes completed settlements only: https://developers.bingx.com/api-docs/?id=changelog&view=docs.
 - Corrected the label builder to require independent signed `longCostRate` and `shortCostRate` values from a `TRADFI_SIDE_SPECIFIC` funding event. Generic one-rate funding history is rejected for GOLD. Tests cover asymmetric funding and fail-closed rejection of generic rates.
