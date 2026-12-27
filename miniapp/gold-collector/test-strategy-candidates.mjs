@@ -36,7 +36,7 @@ assert.ok(trendResult.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="
 const breakout=baseM5();
 const prior=breakout.slice(-22,-2),priorHigh=Math.max(...prior.map(x=>x.high));
 breakout[53]={...breakout[53],open:priorHigh-.1,low:priorHigh-.2,high:priorHigh+1.5,close:priorHigh+1.2};
-breakout[54]={...breakout[54],open:priorHigh+.7,low:priorHigh-.05,high:priorHigh+.9,close:priorHigh+.35};
+breakout[54]={...breakout[54],open:priorHigh+.10,low:priorHigh-.05,high:priorHigh+.9,close:priorHigh+.35};
 const breakoutResult=evaluate(breakout,"RANGE");
 assert.ok(breakoutResult.candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side==="LONG"),
   "breakout then retest should be discovered independently");
@@ -83,7 +83,7 @@ assert.ok(shortTrend.candidates.some(x=>x.family==="TREND_PULLBACK"&&x.side==="S
 const shortBreakout=baseM5(),priorShort=shortBreakout.slice(-22,-2);
 const priorLow=Math.min(...priorShort.map(x=>x.low));
 shortBreakout[53]={...shortBreakout[53],open:priorLow+.1,low:priorLow-1.5,high:priorLow+.2,close:priorLow-1.2};
-shortBreakout[54]={...shortBreakout[54],open:priorLow-.7,high:priorLow+.05,low:priorLow-.9,close:priorLow-.35};
+shortBreakout[54]={...shortBreakout[54],open:priorLow-.35,high:priorLow+.05,low:priorLow-.9,close:priorLow-.70};
 assert.ok(evaluate(shortBreakout,"RANGE",shortM1).candidates.some(x=>x.family==="BREAKOUT_RETEST"&&x.side==="SHORT"),
   "breakdown retest should produce a separate SHORT candidate");
 
