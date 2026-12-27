@@ -1016,3 +1016,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR #348 remains Draft/open/unmerged. No publication, deployment, D1/secrets change, Telegram/Paper Engine activation or exchange action.
 - Task plan: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md`; latest update commit `dc1409b7c188f51552e0aa9ae4aaac67babc303f`.
 - Detailed session report: [Worker source audit and live-smoke limitation](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — GOLD live-smoke coverage gap
+- Audited the full push-only live-smoke block: it tests crypto ticker, BTC depth/M15, SOL/SUI/ETH depth/M1, SOL M5/M15/H1; it does not call any `/api/v1/gold/*` route. Prior crypto smoke cannot establish GOLD endpoint health.
+- Worker unit tests cover GOLD routes using deterministic mocks; live GOLD contract/klines remain unverified. Quote is schedule-dependent and should not be treated as an always-open health probe.
+- Frontend generic depth acceptance requires valid source timestamp, max 5s future skew and max 10s age; on failure the book/derived values/history are cleared. Worker generic depth validates timestamp presence but does not impose that client freshness budget itself.
+- No code or runtime change. Task plan updated at `9fec2ba40d45411a134e09f60850809b413dfccf`; detailed report: [GOLD live-smoke coverage gap](2026-12-28-webkit-fixture-transport-and-trading-research.md).
