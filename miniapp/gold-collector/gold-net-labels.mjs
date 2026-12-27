@@ -76,9 +76,10 @@ export function buildGoldNetReturnLabel(input) {
   const fundingEvents=input.fundingEvents.filter(event=>
     finite(event?.eventAt)&&event.eventAt>=entry.capturedAt&&event.eventAt<=exit.capturedAt);
   for(const event of fundingEvents){
-    if(!nonBlank(event.captureId)||event.rateModel!=="TRADFI_SIDE_SPECIFIC"||
-       !finite(event.longCostRate)||!finite(event.shortCostRate)||
-       !finite(event.capturedAt)||event.capturedAt<event.eventAt)
+    if(!nonBlank(event.captureId)||!finite(event.capturedAt)||event.capturedAt<event.eventAt)
+      return reject("FUNDING_EVENT_PROVENANCE_INVALID");
+    if(event.rateModel!=="TRADFI_SIDE_SPECIFIC"||
+       !finite(event.longCostRate)||!finite(event.shortCostRate))
       return reject("TRADFI_SIDE_SPECIFIC_FUNDING_EVENT_REQUIRED");
   }
 
