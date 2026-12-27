@@ -94,3 +94,15 @@ Only after all validation is complete, request separate explicit approval to mer
 - Re-deployment run #52096383869 SUCCESS. The exact runtime health assertion passed: “Collector runtime verified: paper engine disabled; Telegram path configured; dedicated D1 only; no exchange orders.”
 - Current deployed Worker version: 5db60f87-9dab-4c8a-93de-ca4e2824ee5b; endpoint https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev; Cron * * * * *.
 - Thus the initial discrepancy is resolved by a subsequent deployment and strict health verification. The collector's actual D1 row growth/forecast yield still requires a separate post-deploy data-quality audit; health success alone does not establish that each scheduled collection succeeds.
+
+
+## First scheduled D1 capture audit — 2026-12-27
+
+- Read-only audit workflow #52096552711 completed SUCCESS. All 27 audit steps passed, including remote migration listing, Worker token verification, Telegram bot identity, Worker health/API, schema/DDL, FK integrity, data freshness, failure attribution, forecast/outcome reconciliation, Telegram subscription/outbox and depth-history checks.
+- Since deployed Worker version 5db60f87 (deployment timestamp 1798368093000): 2 scheduled collection runs, 2 SUCCESS, 0 ERROR. Latest completed at 1798368168153.
+- New provenance since deployment: candlesM1 2 captures / 2 mapped rows; candlesM5 2 / 2; contractSpecs 2 / 2; quotes 2 / 2. Latest capture timestamps are approximately 10:42:48 UTC. D1 reads reported changed_db=false and rows_written=0 during this audit.
+- Overall D1 snapshot at audit time: collection_runs 5,596 rows (4,030 successful historical rows); gold_candles M1 4,503 rows; M5 969; gold_quotes 4,030; gold_forecasts 243 (211 SIGNAL overall, historical population). Historical errors include BingX 100410 and 100503, but no failures since current deployment.
+- One new forecast in the last 24h: `gold-1798368000000`, class OBSERVATION, later resolved AMBIGUOUS with reason ENTRY_AND_BARRIER_IN_SAME_CANDLE. It is not a trade signal and is excluded from hit-rate win/loss. No new signal forecasts and no Telegram outbox rows in the last 24h.
+- Telegram API token verified active and identifies `@ZolotoAnalitiiikBot`. D1 has one subscription row but enabled_count=0; do not override the opt-out. Telegram delivery path is configured but currently has no enabled subscribers.
+- Historical order-book depth table has 63 snapshots across 63 collection runs, with zero request/response ordering violations; two new scheduled cycles completed after deployment.
+- Conclusion: the collector is now demonstrably executing and persisting public GOLD data to the isolated research D1. Two cycles are only an initial smoke sample, not proof of long-term uptime or a strategy edge. Continue monitoring; do not tune strategy from this tiny sample.
