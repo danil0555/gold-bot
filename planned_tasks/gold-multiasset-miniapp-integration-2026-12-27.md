@@ -16,7 +16,7 @@ GOLD / SOL / SUI / ETH selector is implemented. GOLD-specific contract verificat
 ## Next steps
 
 1. Wait for exact-head Actions results and fix failures.
-2. Add a dedicated browser smoke test for the GOLD SCALPER page: switch among GOLD, SOL, SUI and ETH; assert symbol-specific candles/depth; assert no GOLD forecast or Telegram controls are exposed as crypto functionality.
+2. Keep the dedicated Chromium + mobile WebKit browser smoke test green for GOLD → SOL → SUI → ETH → GOLD, including symbol-specific data and GOLD-only forecast/Telegram/strategy isolation. This test currently passes on code-equivalent head 39c0fc9.
 3. Keep the existing 90-day M1 archive and two forward-capture sessions as the current evidence. Do not trigger new capture sessions.
 4. After validation, ask the user for explicit approval before merge or Pages publication. Never deploy the Worker, change D1, or touch Production as part of this task.
 
