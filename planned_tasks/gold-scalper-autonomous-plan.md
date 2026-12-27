@@ -487,3 +487,15 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head GOLD shadow collector validation [51828408905](https://github.com/danil0555/gold-bot/actions/runs/51828408905): SUCCESS, including collector source tests, D1 schema/paper-ledger validation and deployment safety assertions.
 - Exact-head Mini App validation [51828408964](https://github.com/danil0555/gold-bot/actions/runs/51828408964): still in progress at the time of this documentation update; not required to validate the collector retry implementation. Preview artifact [51828408929](https://github.com/danil0555/gold-bot/actions/runs/51828408929): status to be checked separately. Guarded deploy [51828408932](https://github.com/danil0555/gold-bot/actions/runs/51828408932): SKIPPED.
 - Collector CI proved the new unit/regression suite passes on the exact code/test SHA. It did not exercise a live BingX 100410 response or a deployed Worker/D1. No deployment/migration was done.
+
+
+## 2026-12-28 — read-only D1 structural audit
+- Extended `d1_readonly_schema_audit.py` from table-name inventory to fixed `sqlite_master` metadata for tables, indexes, views and triggers with non-null SQL.
+- Local expected objects are produced by applying migrations only to an ephemeral SQLite database. Remote DDL is never executed.
+- Comparison includes object type/name/owning table and DDL normalized by whitespace only; string literals and identifier case are preserved. Formatting/version differences may produce conservative mismatches.
+- Regression tests cover missing/extra objects, changed column type, missing index, whitespace normalization, zero-write verification and duplicate object rejection.
+- Files changed: `miniapp/gold-collector/d1_readonly_schema_audit.py`, `test_d1_readonly_schema_audit.py`, `D1_READ_ONLY_SCHEMA_AUDIT.md`.
+- Commits in sequence: implementation `756738e6ce7247c7a747884d0411e9bfdb8dac18`; first tests `ba8c9b6c99a973db0c3935c8374829a726e1a4ba`; audit guide `a1cbb75ff1d3697a6c8f8ee9397bcbc57fbc01b0`; corrected test placement `661a7bced02ddbbf9efaef418a3112776f49305c`; DDL whitespace normalizer fix / current reported head `f728f1bb042eb2479a618ed7531547dda004339e`.
+- Exact-head Actions lookup for `f728f1b...` returned no runs; CI is NOT yet verified. Do not claim tests passed.
+- No D1 read token was used; no remote query, migration, Worker deployment, Pages publication or paper-engine activation occurred.
+- Next: verify Collector Validation on exact head; correct any failures; then the manual read-only D1 audit can compare full stored schema-object DDL once the user supplies the dedicated least-privilege token.
