@@ -92,8 +92,8 @@ if(process.env.LIVE_PROXY!=="1")await page.route(base+"/__api/**",async route=>{
     if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=Date.now()<staleDepthUntil?Date.now()-20_000:Date.now();
     const crossed=Date.now()<crossedDepthUntil;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+i*.1,2+i])};
-  }else{await route.fulfill({status:404,body:"not found"});return;}
-  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
+  }else{await route.fulfill({status:404,headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:"not found"});return;}
+  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
 });
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());
@@ -417,6 +417,8 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("Откройте Mini App через Telegram-бота."),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested without Telegram initData: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
+  const missingCors=corsResponses.filter(response=>response.headers["access-control-allow-origin"]!==base);
+  if(missingCors.length)throw new Error("Local API fixtures omitted the exact CORS origin: "+JSON.stringify(missingCors));
   if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.map(error=>error.message+" @ "+error.stack).join(" | ")+"; origin="+await page.evaluate(()=>location.origin)+"; failedRequests="+JSON.stringify(failedRequests)+"; corsPreflights="+JSON.stringify(corsPreflights)+"; corsResponses="+JSON.stringify(corsResponses)+"; consoleErrors="+JSON.stringify(consoleErrors));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
