@@ -140,12 +140,12 @@ function main(argv) {
   const candles=parseArchive(filePath,asset);
   const replay=replayAssetCandles({asset,candles});
   const summary=summarizeReplay(replay);
-  const output=JSON.stringify({summary,events:replay.events},null,2)+"\\n";
+  const output=JSON.stringify({summary,events:replay.events},null,2)+"\n";
   if (outputPath) fs.writeFileSync(path.resolve(outputPath),output);
   else process.stdout.write(output);
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href) {
   try { main(process.argv.slice(2)); }
-  catch (error) { process.stderr.write(String(error?.stack??error)+"\\n"); process.exitCode=1; }
+  catch (error) { process.stderr.write(String(error?.stack??error)+"\n"); process.exitCode=1; }
 }
