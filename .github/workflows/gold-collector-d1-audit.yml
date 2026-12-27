@@ -264,4 +264,22 @@ jobs:
           workingDirectory: miniapp/gold-collector
           command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS depth_snapshots, MIN(exchange_time) AS first_exchange_time, MAX(exchange_time) AS latest_exchange_time, MAX(captured_at) AS latest_capture_time, SUM(CASE WHEN response_received_at < request_started_at THEN 1 ELSE 0 END) AS invalid_request_order, COUNT(DISTINCT run_id) AS distinct_collection_runs FROM gold_depth_snapshots;"
 
+      - name: Verify scheduled collector runs since version 5db60f87 (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT COUNT(*) AS runs_since_version, SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successful_runs, SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed_runs, MAX(completed_at) AS latest_completed_at FROM collection_runs WHERE started_at >= 1798368093000;"
+
+      - name: Verify new capture provenance since version 5db60f87 (read-only)
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: miniapp/gold-collector
+          command: d1 execute gold-scalper-research --remote --command "SELECT dataset, COUNT(*) AS captures, SUM(row_count) AS mapped_rows, MAX(captured_at) AS latest_capture_at FROM gold_capture_provenance WHERE captured_at >= 1798368093000 GROUP BY dataset ORDER BY dataset;"
+
 
