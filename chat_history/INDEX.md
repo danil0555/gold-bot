@@ -85,6 +85,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-27 — Mini App stale market-data handling](2026-12-27-miniapp-stale-market-data-hardening.md): PR #348 HEAD `d36ffbad`; stale ticker/depth snapshots rejected; old order-book data cleared on market switch; delayed/stale browser fixtures passed Chromium + mobile WebKit; API and static preview passed; production publish skipped.
+
 - [2026-12-27 — Mini App chart closed-candle structure hardening](2026-12-27-miniapp-chart-closed-candle-hardening.md): PR #348 HEAD `e5f84548`; current forming candle remains visible but cannot confirm pivots/levels; regression passed Chromium + mobile WebKit; API and static preview passed; Pages publish skipped; PR remains Draft.
 
 - [2026-12-27 — Mini App signal-feed race and recovery hardening](2026-12-27-miniapp-signal-feed-race-hardening.md): PR #348 HEAD `97a1d71b260767d34d1a959d272c97fbb8d8cb4a`; active/history request races and stale error states fixed; delayed-response browser regression passed Chromium + mobile WebKit; API/security and static preview workflows passed; Pages publish skipped; PR remains Draft/unmerged.
