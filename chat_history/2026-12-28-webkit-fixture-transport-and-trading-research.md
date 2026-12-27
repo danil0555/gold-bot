@@ -368,3 +368,11 @@ A second workflow on the same product code/test SHA completed with FAILURE, so t
 - New workflow #52191312054 queued (job/check 161391445522) to validate this diagnostic. Inspect its mobile WebKit result and snapshots.
 - Estimate: the existing Mini App implementation is substantially present; remaining work is not a blank-slate coding task. A realistic estimate for a stable, reviewed code-complete candidate is about 1–3 focused working days if this WebKit issue is isolated quickly and no major UI/auth scope changes emerge. A Telegram iPhone WebView authorization proof, Cloudflare collector build diagnosis, and a real isolated preview remain separate release-readiness gates; therefore no honest fixed production-ready date can be promised yet.
 - PR #348 remains OPEN/DRAFT/unmerged. No Pages publish, Worker deployment, D1/secrets changes, Render deployment, Telegram activation, or real trading.
+
+
+## 2026-12-28 — Intermittent WebKit reproduced across duplicate CI triggers
+
+- Push validation #52191312054 (source code SHA `5f5063ad...`) completed SUCCESS: GOLD SCALPER Chromium/WebKit, Mini App Chromium/WebKit, JavaScript syntax, live read-only market proxy smoke, static/API/security checks, and isolated Render preview/API shutdown all passed.
+- The PR-triggered validation on the later docs-only HEAD `a01a687...` failed at Mini App mobile WebKit with the same generic access-control pageerror. At the same time, a separate push-triggered validate run on that docs-only HEAD succeeded (#52191350041). The failing run's browser-error snapshot array was empty; wrapped app fetches and direct same-origin probe still resolved HTTP 200/basic. Fixture response lifecycle completed; failedRequests and preflights remained empty.
+- This confirms a nondeterministic WebKit CI failure, not a deterministic product regression and not a proven CORS misconfiguration. Do not mark the suite reliably green yet; retain the strict test and continue isolating the local browser fixture / event timing. No runtime workaround or assertion weakening.
+- PR #348 remains OPEN/DRAFT/unmerged. The collector check for build `23a8f5e5-2b82-490b-a79c-a15ad54878cd` is still in progress at the time of this note; inspect terminal result separately.
