@@ -7,7 +7,7 @@ const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const DEPTH_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
-function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Content-Type, X-Telegram-Init-Data, Authorization";}return headers;}
+function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Accept, Content-Type, X-Telegram-Init-Data, Authorization, Cache-Control, Pragma";}return headers;}
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});}
 const RATE_LIMIT_COOLDOWN_SECONDS=30;
 async function rateLimitCooldown(cache,cacheKey,headers,source){
