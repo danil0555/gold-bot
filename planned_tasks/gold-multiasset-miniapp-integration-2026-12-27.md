@@ -151,3 +151,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Exact validated app PR HEAD: `e5f84548bc1f2f58cf6c24b728c807f3060146f8`.
 - Chromium + mobile WebKit regression passed (#52127152227); read-only API #52127152209 passed; static preview #52127152225 passed with publication skipped.
 - PR #348 remains Draft/unmerged. Continue the remaining Overview/Analytics/More user scenarios and then the separate trading-logic review. Do not publish production.
+
+
+## Stale market data and order-book isolation — 2026-12-27
+
+- Ticker observations require valid `observed_at` (max age 30s; max future skew 5s). On failure the selected quote is immediately marked stale and its price is not presented as live.
+- Order-book snapshots require valid `observed_at` (max age 10s; max future skew 5s). Stale responses clear all derived values and history.
+- Switching market clears previous depth rows, spread/mid, imbalance, timestamp and history before the new snapshot arrives.
+- Browser regression covers 60-second-old ticker, 20-second-old depth, delayed depth on market switch, plus recovery on fresh response.
+- Exact validated code HEAD: `d36ffbad8ebdcbf4715e90a09907df76b4bd03a5`; Chromium + mobile WebKit passed (#52129536617), API #52129536722 passed, static preview #52129536619 passed with publish skipped.
+- PR #348 remains Draft/unmerged. Continue the remaining integrated screen review; do not publish production.
