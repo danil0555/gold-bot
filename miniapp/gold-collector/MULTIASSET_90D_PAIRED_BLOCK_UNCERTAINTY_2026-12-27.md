@@ -58,3 +58,19 @@ Difference is frozen-v2 early recall minus 1m impulse early recall, in percentag
 ## Safety
 
 Research-only. No detector thresholds, production runtime, Strategy A/B, risk, Paper Engine, Worker, D1, Pages, Telegram, FadeHost, secrets, private endpoints or real orders changed.
+
+
+## Forward session-01: preliminary causal quote-side join (not a performance estimate)
+
+The verified session-01 tape contains only two frozen-v2 candidates after the 21-bar warm-up: one SOL LONG and one SUI LONG; no ETH candidate and no SHORT candidate. Each candidate was joined using the actual finalized candle timestamp, then the first bookTicker received at or after that time as the hypothetical entry observation. LONG uses Ask entry and Bid exit. Exit uses the first quote received at or after the requested elapsed horizon from entry receive time.
+
+| Symbol | Side | Candidate | Entry receive delay | Entry Ask / Bid | Requested horizon | Actual observed elapsed | Exit Bid | Quote markout |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| SOL | LONG | 1 | 47 ms | 60.016 / 60.015 | 1s | 1.498s | 60.015 | -0.167 bps |
+| SOL | LONG | 1 | 47 ms | 60.016 / 60.015 | 3s | 6.596s | 60.015 | -0.167 bps |
+| SOL | LONG | 1 | 47 ms | 60.016 / 60.015 | 5s | 6.596s | 60.015 | -0.167 bps |
+| SUI | LONG | 1 | 743 ms | 0.5711 / 0.5710 | 1s | 2.489s | 0.5710 | -1.751 bps |
+| SUI | LONG | 1 | 743 ms | 0.5711 / 0.5710 | 3s | 3.489s | 0.5710 | -1.751 bps |
+| SUI | LONG | 1 | 743 ms | 0.5711 / 0.5710 | 5s | 5.089s | 0.5710 | -1.751 bps |
+
+Both observed markouts equal the crossed spread because the sampled best prices did not change over the measured interval. SOL's 3s/5s exits were delayed to the same next quote 6.596s after entry, demonstrating that requested horizons cannot be assumed exact when quotes are sparse. SUI's entry observation arrived 743ms after the candle was finalized. This is only two candidate observations, both LONG, with no meaningful statistical power; it cannot estimate an edge or adverse selection. It is not a fill simulation. Preserve the 10-session protocol and collect all sessions; do not infer that the absence of a price change in this quiet 30-minute sample generalizes.
