@@ -1025,3 +1025,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Worker unit tests cover GOLD routes using deterministic mocks; live GOLD contract/klines remain unverified. Quote is schedule-dependent and should not be treated as an always-open health probe.
 - Frontend generic depth acceptance requires valid source timestamp, max 5s future skew and max 10s age; on failure the book/derived values/history are cleared. Worker generic depth validates timestamp presence but does not impose that client freshness budget itself.
 - No code or runtime change. Task plan updated at `9fec2ba40d45411a134e09f60850809b413dfccf`; detailed report: [GOLD live-smoke coverage gap](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — WebKit fixture same-origin transport correction
+- Updated `miniapp/browser-smoke.mjs` in `0da6175d202c35a0b79816e9e18bc7440786d74b`: explicit Content-Type/Content-Length in local HTTP fixture; same-origin API fixtures no longer carry CORS headers and now assert same-origin/no OPTIONS. Cross-origin GOLD SCALPER relay CORS retained.
+- Browser runs #52188326736 (push) and #52188329832 (PR) were in progress at last check (browser install). Worker/API #52188329918 SUCCESS. Static GOLD build #52188329828 SUCCESS / publish SKIPPED; active GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 verified.
+- This is not yet a proven WebKit fix; await mobile WebKit result. PR #348 remains Draft/open/unmerged. Detailed record: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
