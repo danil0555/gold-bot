@@ -898,3 +898,13 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Push browser validation #52134414966 is IN_PROGRESS; no test result claimed yet.
 - PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker/D1 mutation or trading activation.
 - [Detailed checkpoint](2026-12-27-gold-tabs-keyboard-accessibility.md).
+
+
+## 2026-12-27 — GOLD stale-snapshot hardening
+- Fixed GOLD candle validation: strict fresh `observed_at`, OHLCV/schema checks, chronological interval alignment, latest-candle freshness and minimum closed-candle history; invalid snapshots clear displayed price/chart.
+- Fixed GOLD depth validation: max age 10s, future skew 5s, at least five valid levels each side, positive finite levels and non-crossed best quotes; stale depth clears spread.
+- Browser smoke now injects stale GOLD candle/depth responses and verifies fail-closed behavior and recovery.
+- Code commit `5f573e88c24078c1eab2e6d931b33289cb3d61c2`; regression commit `f067bbb2cf843af2894a5406684613cdac650a0b`.
+- Exact-head validation #52134655621 and push #52134649862 are IN_PROGRESS; API #52134655604 and static preview #52134655620 are QUEUED.
+- PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/trading changes.
+- [Detailed checkpoint](2026-12-27-gold-stale-snapshot-hardening.md).
