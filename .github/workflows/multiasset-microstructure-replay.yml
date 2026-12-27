@@ -1,0 +1,76 @@
+name: Existing multiasset microstructure replay
+
+on:
+  push:
+    branches: [research/gold-profitability-logic-20261227]
+    paths:
+      - "miniapp/gold-collector/research/replay-existing-multiasset-flow-captures.mjs"
+      - "miniapp/gold-collector/research/analyze-trade-flow-endpoints.mjs"
+      - ".github/workflows/multiasset-microstructure-replay.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Download two existing immutable capture artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/microstructure/session-01 /tmp/microstructure/session-02 results
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17941899542/zip" \
+            -o /tmp/microstructure/session-01.zip
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17959874627/zip" \
+            -o /tmp/microstructure/session-02.zip
+          unzip -q /tmp/microstructure/session-01.zip -d /tmp/microstructure/session-01
+          unzip -q /tmp/microstructure/session-02.zip -d /tmp/microstructure/session-02
+          test -s /tmp/microstructure/session-01/market-tape.json.gz
+          test -s /tmp/microstructure/session-02/market-tape.json.gz
+      - name: Replay past-only trade flow and prior book quotes
+        run: |
+          set -euo pipefail
+          node miniapp/gold-collector/research/replay-existing-multiasset-flow-captures.mjs \
+            /tmp/microstructure/session-01 /tmp/microstructure/session-02 results/microstructure.json
+      - name: Summarize capture/session stability
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const d=JSON.parse(fs.readFileSync("results/microstructure.json","utf8"));
+          const lines=["## Existing multiasset microstructure replay",
+            "Two pre-existing 30-minute sessions only; 15-second anchors overlap heavily and are not independent samples.",
+            "| Asset | Session-01 5m flow Pearson | Session-02 5m flow Pearson | Pooled 5m Pearson / Spearman | Non-overlap 5m N |",
+            "|---|---:|---:|---:|---:|"];
+          for(const [asset,x] of Object.entries(d.assets)){
+            const p=x.flowEndpointAnalysis.perCapture;
+            const a=p[0].horizons["5m"],b=p[1].horizons["5m"],pooled=x.flowEndpointAnalysis.pooled["5m"];
+            lines.push(`| ${asset} | ${a.pearson?.toFixed(3)??"N/A"} | ${b.pearson?.toFixed(3)??"N/A"} | ${pooled.pearson?.toFixed(3)??"N/A"} / ${pooled.spearman?.toFixed(3)??"N/A"} | ${x.flowEndpointAnalysis.pooledNonOverlappingFiveMinute.n} |`);
+          }
+          lines.push("", "Quote-size imbalance and spread are also reported in the JSON artifact. All outcomes are LAST_PRICE endpoints, not fills or PnL. Capture-level sign changes and the small number of non-overlapping windows prohibit a predictive-edge claim.");
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
+          NODE
+      - name: Upload microstructure replay output
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: multiasset-microstructure-replay
+          path: results/microstructure.json
+          if-no-files-found: error
+          retention-days: 7
