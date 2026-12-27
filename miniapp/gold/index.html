@@ -13,7 +13,7 @@
 <body>
 <header class="topbar">
   <a class="back" href="../index.html" aria-label="Вернуться в Gold Bot">←</a>
-  <div class="brand"><b>GOLD SCALPER</b><small>ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
+  <div class="brand"><b>GOLD SCALPER</b><small id="market-subtitle">ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
   <span class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ</span>
 </header>
 <main>
@@ -95,9 +95,9 @@
     <div class="paper-history" id="paper-history"><p>Виртуальный журнал не активирован. Это не ошибка подключения и не потеря данных.</p></div>
     <p class="forecast-note">Виртуальный движок и отдельный журнал сделок выключены. Никакие сделки, баланс или PnL не рассчитываются. Серверные прогнозы и Telegram-уведомления работают независимо.</p>
   </section>
-  <section class="card disclaimer">
+  <section class="card disclaimer" id="market-disclaimer-card">
     <b>Статус разработки</b>
-    <p>Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
+    <p id="market-disclaimer">Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Ожидаемый горизонт будущего сценария ограничен 5, 7 или 10 минутами. Экспериментальные LONG / SHORT shadow-сигналы выдаются для наблюдения. OOS-преимущество не подтверждено; сигналы не являются рекомендацией к сделке.</p>
   </section>
   <section class="card forecast-card" aria-live="polite">
     <div class="card-title"><small>СЕРВЕРНЫЕ GOLD-ПРОГНОЗЫ</small><span id="server-forecast-status" class="tag warn">ОЖИДАНИЕ СЕРВЕРА</span></div>
