@@ -153,11 +153,10 @@ try{
   if(await page.locator("#overview-selected-symbol").textContent()!=="SOL / USDT")throw new Error("Overview selected market did not follow global SOL selection");
   if(await page.locator("#overview-selected-price").textContent()!=="—"||await page.locator("#overview-market-state").textContent()!=="ДАННЫЕ УСТАРЕЛИ"||await page.locator("#quality-quote").textContent()!=="КОТИРОВКИ: УСТАРЕЛИ")throw new Error("A stale ticker snapshot remained visible as fresh data");
   staleTickerUntil=0;
-  await page.locator('.asset-switcher [data-market="BTC"]').click();
-  await page.waitForFunction(()=>document.querySelector("#overview-selected-price")?.textContent==="$100"&&document.querySelector("#overview-market-state")?.textContent==="КОТИРОВКА АКТУАЛЬНА",null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("SOL-USDT"),null,{timeout:10000});
   if((await page.locator("#context-updated").textContent()).includes("BTC-USDT"))throw new Error("BTC context leaked into the selected SOL market");
   await page.locator('.asset-switcher [data-market="BTC"]').click();
+  await page.waitForFunction(()=>document.querySelector("#overview-selected-price")?.textContent==="$100"&&document.querySelector("#overview-market-state")?.textContent==="КОТИРОВКА АКТУАЛЬНА",null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
   if((await page.locator("#context-updated").textContent()).includes("SOL-USDT"))throw new Error("SOL context leaked into the selected BTC market");
 
