@@ -199,7 +199,8 @@ async function loadBotSignals(reset=true){
   if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
   if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
   const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
-  recordEndpoint('/api/v1/me/signals/'+signalState,true,null);
+  if(requestId!==signalRequestId||requestedState!==signalState)return;
+  recordEndpoint('/api/v1/me/signals/'+requestedState,true,null);
   announceNewSignals(payload.items);renderBotSignals(payload.items,!reset);signalNextBeforeId=Number.isSafeInteger(Number(payload.next_before_id))?Number(payload.next_before_id):null;signalHasMore=payload.has_more===true&&signalNextBeforeId!==null;if(signalMoreButton)signalMoreButton.hidden=!signalHasMore;const shown=host?.querySelectorAll('.terminal-card').length||payload.items.length;status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · показано '+shown+' · личный защищённый доступ';
  }catch(error){if(requestId===signalRequestId&&requestedState===signalState){recordEndpoint('/api/v1/me/signals/'+requestedState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&(reset||!host.children.length)){host.replaceChildren();const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}}
  finally{signalBusy=false;if(signalPendingRequest){const pending=signalPendingRequest;signalPendingRequest=null;if(pending.state===signalState)loadBotSignals(pending.reset);}}
