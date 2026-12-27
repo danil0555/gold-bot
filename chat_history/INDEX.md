@@ -908,3 +908,11 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Exact-head validation #52134655621 and push #52134649862 are IN_PROGRESS; API #52134655604 and static preview #52134655620 are QUEUED.
 - PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/trading changes.
 - [Detailed checkpoint](2026-12-27-gold-stale-snapshot-hardening.md).
+
+
+## 2026-12-27 — GOLD stale-snapshot test correction
+- Initial runs exposed test-harness issues only: a literal escaped newline, then an assertion that observed the loading state before the stale fixture response completed. Both were corrected; the test now tracks actual stale fixture requests and waits for the explicit no-data UI state.
+- Corrected test head `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7`.
+- Push validation #52135141501 and PR validation #52135149230 are IN_PROGRESS; PR read-only API #52135149261 SUCCESS; static preview #52135149263 QUEUED.
+- Earlier failed runs are not counted as product-validation passes. Reconcile the corrected exact-head runs before proceeding.
+- [Detailed checkpoint](2026-12-27-gold-stale-test-correction.md).
