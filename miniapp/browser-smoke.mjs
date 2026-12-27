@@ -144,6 +144,13 @@ try{
   await page.waitForTimeout(100);
   const tickerRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
+  const chartRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
+  const depthRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
+  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");loadLiveChart();loadOrderBook();});
+  await page.waitForTimeout(100);
+  const chartRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
+  const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
+  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden)throw new Error("Chart/depth refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden}));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
