@@ -24,8 +24,9 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
    - Added exact local-origin CORS headers to mocked JSON and 404 responses, plus an explicit assertion that observed ticker/signal fixture responses carry the exact allowed origin.
    - Static smoke guard added to require the buffered 60-row request and unchanged 50-valid-row threshold.
    - Commits: `c0c424c9e2573a2a3471889083cc64694284bdaa` (guard); `b8e52cd2ccbc227f1480a8f9e44e53bedef734ea` (fixture CORS correction).
-   - Earlier PR browser run #52184034305 failed on the missing fixture CORS header; it is not evidence of a production Worker CORS failure.
-   - Latest exact-head runs at `b8e52cd2...`: PR browser validation #52184247560 IN_PROGRESS at checkpoint; push validation #52184243821 IN_PROGRESS. API validation #52184247620 SUCCESS. Static preview #52184247575 SUCCESS; publish job SKIPPED.
+   - Earlier PR browser run #52184034305 failed on missing fixture CORS headers; it is not evidence of a production Worker CORS failure.
+   - Follow-up push run #52184243821 still failed in Mobile WebKit with access-control errors even though captured HTTP 200 responses carried the exact matching ACAO and Vary headers; no OPTIONS preflight was observed. This is consistent with the previously documented intermittent WebKit/Playwright fixture anomaly, not a confirmed production Worker CORS defect. The additional header assertion passed before the browser error.
+   - Exact-head PR browser validation #52184247560 remained IN_PROGRESS at checkpoint. API validation #52184247620 SUCCESS. Static preview #52184247575 SUCCESS; publish job SKIPPED.
    - No exact-head browser PASS is claimed until #52184247560 completes successfully.
 
 ## Release gates still open
