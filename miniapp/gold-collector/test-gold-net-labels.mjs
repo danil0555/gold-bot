@@ -33,8 +33,11 @@ const base={
   contractSpecs:{captureId:"contract-capture",capturedAt:evaluatedAt-60_000,contractSize:1,takerFeeRate:0.0005},
   slippageScenario:{id:"stress-1bps-per-side",slippageBpsPerSide:1,takerFeeRate:0.0005,feeSourceId:"contract-capture",feeSourceType:"PUBLIC_CONTRACT_DEFAULT",feeCapturedAt:evaluatedAt-60_000},
   fundingCoverage:{
-    complete:true,sourceId:"funding-coverage-1",
-    startAt:entryAt-1_000,endAt:exitAt+1_000,capturedAt:exitAt+2_000
+    complete:true,coverageStatus:"VERIFIED_COMPLETE",symbol:snapshot.symbol,
+    sourceId:"funding-coverage-1",verificationId:"funding-coverage-verification-1",
+    requestedStartAt:entryAt-60_000,requestedEndAt:exitAt+60_000,
+    startAt:entryAt-1_000,endAt:exitAt+1_000,capturedAt:exitAt+2_000,
+    pageCount:1,paginationComplete:true,truncated:false
   },
   fundingEvents:[]
 };
@@ -70,7 +73,16 @@ assert.ok(withFunding.outcome.netShortBps>label.outcome.netShortBps);
 // Missing funding coverage is not silently treated as zero funding.
 const noFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,complete:false}});
 assert.equal(noFunding.eligibleForTraining,false);
-assert.ok(noFunding.errors.includes("FUNDING_COVERAGE_INCOMPLETE"));
+assert.ok(noFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const unverifiedFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,coverageStatus:"UNVERIFIED"}});
+assert.equal(unverifiedFunding.eligibleForTraining,false);
+assert.ok(unverifiedFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const truncatedFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,truncated:true}});
+assert.equal(truncatedFunding.eligibleForTraining,false);
+assert.ok(truncatedFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
+const wrongSymbolFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,symbol:"BTC-USDT"}});
+assert.equal(wrongSymbolFunding.eligibleForTraining,false);
+assert.ok(wrongSymbolFunding.errors.includes("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE"));
 
 // Missing exit quote, late entry, stale quote and inadequate top-book size all fail closed.
 assert.equal(buildGoldNetReturnLabel({...base,quotes:[entry]}).errors[0],"EXIT_QUOTE_MISSING");
