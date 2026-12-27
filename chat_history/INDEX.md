@@ -1078,3 +1078,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Full failing/passing job-log comparison confirms Mini App WebKit failure is a same-origin local fixture fetch rejected by WebKit despite HTTP 200 + matching ACAO/Vary and no failedRequests/preflight. Stack paths: ticker `getJson/loadLiveMarket` and personal signals `pollSignalNotifications`, both called from `refreshAfterResume`. The successful same-SHA run passed; root cause remains unproven. Do not weaken tests or remove lifecycle refresh.
 - Cloudflare collector check failure has an exact dashboard build URL but no diagnostics in GitHub output; runtime/deployment status remains unknown. No redeploy.
 - Diagnostic plan: capture server-side response/socket completion and browser request/response lifecycle for the two same-origin paths. Keep GOLD live route coverage and isolated preview URL outstanding. PR remains Draft/open/unmerged; no publication, deployment, D1/secrets change, or trading action.
+
+
+### 2026-12-28 — diagnostic telemetry run
+- Added HTTP request/response lifecycle telemetry to local browser fixture on SHA `d16dc019434f35665b5fdd7fa6efcf272ad65ab8`; no product behavior/test weakening.
+- Two PR validation runs started. At latest check, both passed GOLD SCALPER Chromium and mobile WebKit; second also passed Mini App Chromium and was in Mini App mobile WebKit. Await final status and inspect fixture lifecycle events if failure occurs.
+- Cloudflare collector build failed again (ID `84325fe3-7513-427c-bc02-244d98da3525`), logs unavailable in GitHub check. No redeploy. Pages publish skipped.
