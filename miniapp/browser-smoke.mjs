@@ -139,6 +139,12 @@ try{
   }
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
+  const goldObservation=page.locator(".gold-observation-entry");
+  if(!(await goldObservation.isVisible()))throw new Error("Unified Signals page is missing the separate GOLD observation stream");
+  const goldObservationText=await goldObservation.textContent();
+  if(!goldObservationText.includes("SHADOW")||!goldObservationText.includes("не означают, что открыта сделка"))throw new Error("GOLD observations are not clearly distinguished from personal Telegram signals");
+  if(await goldObservation.locator('a[href="gold/#movement-events"]').count()!==1)throw new Error("GOLD observation CTA does not link to the movement event section");
+
   await page.locator("#signals-history").click();
   await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.startsWith("История сигналов"),null,{timeout:10000});
   const moreButton=page.locator("#signals-load-more");
@@ -156,10 +162,11 @@ try{
   if(!await page.locator("#view-learning").evaluate(el=>el.classList.contains("active")))throw new Error("Learning section did not open from More");
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
-    await page.goto(base+"/gold/index.html",{waitUntil:"domcontentloaded"});
+    await page.goto(base+"/gold/index.html#movement-events",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
+    if(!await page.locator("#movement-events").count())throw new Error("GOLD movement event section anchor is missing");
     const unifiedNav=page.locator(".gold-bottom-nav");
     if(await unifiedNav.locator("a,button").count()!==5)throw new Error("GOLD page does not expose the shared five-item primary navigation");
     if(!(await unifiedNav.locator('a[href="../?tab=journal"]').count())||!(await unifiedNav.locator('a[href="../?tab=more"]').count()))throw new Error("GOLD shared navigation is missing Signals/More deep links");
