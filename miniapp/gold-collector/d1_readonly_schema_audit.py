@@ -26,7 +26,7 @@ SQL = (
 
 def _normalize_ddl(sql: str) -> str:
     """Normalize whitespace only; preserve identifiers and string literals."""
-    return re.sub(r"\\s+", " ", sql.strip()).rstrip(";").strip()
+    return re.sub(r"\s+", " ", sql.strip()).rstrip(";").strip()
 
 
 def compare_expected_tables(remote_tables: list[dict], migrations_dir: Path) -> dict:
