@@ -205,7 +205,7 @@ try{
     await page.locator("#fullscreen").click();
     await page.waitForFunction(()=>document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
     await page.locator("#exit-fullscreen").click();
-    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active"),null,{timeout:3000});
+    await page.waitForFunction(()=>!document.querySelector("#chart-card")?.classList.contains("fullscreen-active")&&document.fullscreenElement===null,null,{timeout:5000});
     const goldContract=await page.locator("#contract-status").textContent();
     if(!goldContract.includes("NCCOGOLD2USD-USDT"))throw new Error("GOLD API contract symbol was not displayed");
     await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:5000});
