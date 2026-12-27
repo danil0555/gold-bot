@@ -139,7 +139,11 @@ try{
   await page.locator('.asset-switcher [data-market="SOL"]').click();
   if(await page.locator("#overview-selected-symbol").textContent()!=="SOL / USDT")throw new Error("Overview selected market did not follow global SOL selection");
   if(await page.locator("#overview-selected-price").textContent()!=="$103")throw new Error("Overview selected price did not follow SOL ticker");
+  if(!(await page.locator("#context-summary").textContent()).includes("предыдущей монеты скрыты"))throw new Error("Previous market context was not cleared synchronously on SOL selection");
+  await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("SOL-USDT"),null,{timeout:10000});
   await page.locator('.asset-switcher [data-market="BTC"]').click();
+  if(!(await page.locator("#context-summary").textContent()).includes("предыдущей монеты скрыты"))throw new Error("Previous SOL context was not cleared synchronously on BTC selection");
+  await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
 
   const spreadText=await page.locator("#depth-spread").textContent();
   const midText=await page.locator("#depth-mid").textContent();
