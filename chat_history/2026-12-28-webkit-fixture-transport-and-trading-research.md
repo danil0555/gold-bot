@@ -336,3 +336,13 @@ A second workflow on the same product code/test SHA completed with FAILURE, so t
 - Corrected diagnostic output in commit `a44d39a7694e2a518e2a9c04fb9164c38fbb542f`: restricts response details and lifecycle events to the two failing API paths and bounds the event count. This should make the Node response `finish/close/error` timeline visible in GitHub logs.
 - Cloudflare collector check for diagnostic SHA `d16dc019...` failed again (build `84325fe3-7513-427c-bc02-244d98da3525`); no logs exposed by GitHub. Not evidence of runtime outage. No redeployment.
 - Current PR HEAD has since advanced through documentation-only commits to `85627f0aa47aab75de41e806b24532f9cb585f1e`; latest code-only diagnostic correction is `a44d39a...`. PR remains OPEN/DRAFT/unmerged. Pages publish skipped; no production deployment, D1/secrets mutation, or trading action.
+
+
+## 2026-12-28 — bounded telemetry findings and correlation fix
+
+- On SHA `a44d39a7694e2a518e2a9c04fb9164c38fbb542f`, run #52190546194 completed SUCCESS including Mini App mobile WebKit, live read-only market proxy smoke, static/API/security checks, and isolated Render preview/API shutdown. Independent run #52190549559 failed only at Mini App mobile WebKit; all preceding browser stages passed.
+- Failure log confirms ticker and active personal-signals fetch errors in `refreshAfterResume`. Browser emitted `requestfinished` for both routes; observed HTTP 200 responses with exact matching ACAO, `fromServiceWorker=false`; no browser requestfailed or CORS preflight. Node incoming request headers show `Origin: null` (normal for same-origin GET requests; not evidence of cross-origin request).
+- Found a defect in the diagnostic filter, not yet in product code: request events carried `url`, but server `fulfill/finish/close/error` events carried only request ID. The route filter therefore discarded all server response lifecycle events, making the timeline incomplete.
+- Fixed event correlation in commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336` by adding the originating request URL to fulfill, finish, close, response-error, and handler-error records. No app runtime change and no assertion weakening. Await next run to establish actual server-side completion sequence.
+- One passing and one failing independent run demonstrate nondeterministic WebKit failure remains unresolved. Do not call this fixed and do not change CORS/app lifecycle speculatively.
+- PR remains Draft/open/unmerged. Pages publish skipped. No Worker deployment, D1/secrets mutation, Render deployment, Telegram activation, or trading action.
