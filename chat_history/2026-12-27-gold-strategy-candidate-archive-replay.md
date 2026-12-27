@@ -56,3 +56,14 @@ These are overlapping high/low excursion diagnostics on historical LAST_PRICE ba
 - `research/replay-strategy-candidates-archive.mjs` performs the offline replay using the exact candidate and regime modules.
 - Output is explicitly labelled `HISTORICAL_LAST_PRICE_BAR_CLOSE_PROXY_NO_RECEIPT_LINEAGE`.
 - PR #349 remains OPEN/DRAFT. No merge, deployment, D1 mutation, Telegram activation, Paper Engine activation, FadeHost/main change, exchange account connection or order operation occurred.
+
+
+## Final validation on PR #349 HEAD
+
+- Final documentation/spec HEAD: `8557f8de65756e30dfaaefbd0eadc9b13696c049`.
+- GOLD shadow collector validation #52128549943 — SUCCESS (includes market-regime classifier unit tests, candidate geometry tests, strategy replay tests and archive-replay syntax check).
+- Mini App read-only API validation #52128549949 — SUCCESS.
+- Mini App prototype browser validation #52128549895 — SUCCESS (Chromium + mobile WebKit).
+- Static preview build #52128549911 — SUCCESS; `publish` job SKIPPED.
+- Offline candidate archive replay #52128023392 — SUCCESS; result artifact #17983321753.
+- PR #349 remains OPEN / DRAFT and unmerged.
