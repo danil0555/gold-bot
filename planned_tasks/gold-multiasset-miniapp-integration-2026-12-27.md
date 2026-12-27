@@ -47,3 +47,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Preview D1 isolation is a separate blocker. Never use production D1 for Preview; separate database creation/migration and dashboard edits need approval.
 - Merge alone does not publish Pages; publication has a separate manual confirmation gate. Do not merge, publish, or deploy without the respective approval.
 - No new market capture. No production changes.
+
+
+## Exact-head check and focused review — 2026-12-27 10:30 UTC
+
+- Current head `9b589dda821d262e68227304ab320bfebbc5509d`; PR #347 remains OPEN / Draft / unmerged.
+- Exact-head checks: browser #52095069452, API/security #52095069458, static artifact build #52095069459 and collector validation #52095069451 all SUCCESS.
+- Static artifact #17970685333, 110,986 bytes, SHA-256 `ba64240e98c40a2d84ed0240cfb16fc3e4bc6d8ce26b3a6c8da6cb7fd6be0010`. Build/upload passed; publish job SKIPPED. No live Pages update.
+- Cloudflare Worker Preview still Failed / Not deployed on this head (build `256e3d3a-ab9f-479e-8377-d122b4d980d5`). Root-directory diagnosis is still unconfirmed; Preview must never use production D1.
+- Focused review found no confirmed critical issue in market allowlists, read-only crypto endpoints, GOLD/crypto UI isolation, stale-request guards or closed-M1 detector. No claim of complete defect-free status.
+- Next boundary: do not merge PR #347, publish Pages, alter Cloudflare/D1 or deploy Worker without separate explicit approval. Do not start new data collection.
