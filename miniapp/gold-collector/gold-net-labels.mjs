@@ -62,11 +62,16 @@ export function buildGoldNetReturnLabel(input) {
     return reject("TOP_OF_BOOK_SIZE_BELOW_TARGET_NOTIONAL");
 
   const funding=input.fundingCoverage;
-  if(!funding||funding.complete!==true||!nonBlank(funding.sourceId)||
-     !finite(funding.startAt)||!finite(funding.endAt)||!finite(funding.capturedAt)||
+  if(!funding||funding.complete!==true||funding.coverageStatus!=="VERIFIED_COMPLETE"||
+     funding.symbol!==snapshot.symbol||!nonBlank(funding.sourceId)||
+     !nonBlank(funding.verificationId)||!finite(funding.startAt)||!finite(funding.endAt)||
+     !finite(funding.requestedStartAt)||!finite(funding.requestedEndAt)||
+     !finite(funding.capturedAt)||!Number.isInteger(funding.pageCount)||funding.pageCount<1||
+     funding.paginationComplete!==true||funding.truncated!==false||
      funding.startAt>entry.capturedAt||funding.endAt<exit.capturedAt||
+     funding.requestedStartAt>entry.capturedAt||funding.requestedEndAt<exit.capturedAt||
      funding.capturedAt<exit.capturedAt||!Array.isArray(input.fundingEvents))
-    return reject("FUNDING_COVERAGE_INCOMPLETE");
+    return reject("FUNDING_COVERAGE_UNVERIFIED_OR_INCOMPLETE");
 
   const fundingEvents=input.fundingEvents.filter(event=>
     finite(event?.eventAt)&&event.eventAt>=entry.capturedAt&&event.eventAt<=exit.capturedAt);
