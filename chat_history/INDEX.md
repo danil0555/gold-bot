@@ -1,3 +1,4 @@
+- `chat_history/2026-12-28-gold-scalper-d1-structural-audit.md` — extends read-only D1 comparison to schema objects and DDL, with tests for column-definition/index drift; exact-head CI not yet verified.
 # GOLD SCALPER project history
 
 - `chat_history/2026-12-25-gold-scalper-bingx-100410-classification.md` — distinguishes instant 100410 throttling from timed endpoint blocks, exact Retry-After persistence, bounded jittered retries, regression tests and pending exact-head CI.
