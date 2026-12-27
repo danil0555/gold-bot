@@ -85,6 +85,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-27 — Mini App chart closed-candle structure hardening](2026-12-27-miniapp-chart-closed-candle-hardening.md): PR #348 HEAD `e5f84548`; current forming candle remains visible but cannot confirm pivots/levels; regression passed Chromium + mobile WebKit; API and static preview passed; Pages publish skipped; PR remains Draft.
+
 - [2026-12-27 — Mini App signal-feed race and recovery hardening](2026-12-27-miniapp-signal-feed-race-hardening.md): PR #348 HEAD `97a1d71b260767d34d1a959d272c97fbb8d8cb4a`; active/history request races and stale error states fixed; delayed-response browser regression passed Chromium + mobile WebKit; API/security and static preview workflows passed; Pages publish skipped; PR remains Draft/unmerged.
 
 - [2026-12-25 — seven-day GOLD movement coverage results](../miniapp/gold-collector/HISTORICAL_MOVEMENT_COVERAGE_2026-12-25.md): 10,080 M1 candles, 2,403 raw candidate events; 10 bps/5m audit: 44.7% early, 25.3% same-minute ambiguous, 1.6% late, 28.4% missed. LAST_PRICE only; no executable PnL claim.
