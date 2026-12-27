@@ -36,6 +36,14 @@ jobs:
       # Pull requests validate the candidate code against deterministic fixtures.
       # Feature-branch pushes validate browser UI against deterministic fixtures; research pushes also validate deployed proxy.
       # This avoids running both browser suites twice for the same change.
+      - name: Run GOLD SCALPER multi-market browser smoke in Chromium
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
+        run: node miniapp/gold/multi-market-browser-smoke.mjs
+      - name: Run GOLD SCALPER multi-market browser smoke in mobile WebKit
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
+        env:
+          BROWSER_ENGINE: webkit
+        run: node miniapp/gold/multi-market-browser-smoke.mjs
       - name: Run Mini App in Chromium with isolated fixtures
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/research/telegram-mini-app' || startsWith(github.ref, 'refs/heads/feature/')
         env:
