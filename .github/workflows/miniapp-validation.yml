@@ -313,6 +313,7 @@ jobs:
           assert "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in main and "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in gold
           assert "initData.length" in main and "значение не читается и не отправляется" in main
           assert "preview_api_disabled" in app and "preview_api_disabled" in gold_js
+          assert 'if(!PAPER_API){status.className="entry-check-result warn";status.textContent="Проверка недоступна: серверный GOLD API отключён в изолированном предпросмотре.";return;}' in gold_js
           assert "gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev" not in main + gold
           assert "gold-scalper-shadow-collector.bespalovdanil21.workers.dev" not in main + gold
           assert not (root / "worker").exists() and not (root / "gold-collector").exists()
