@@ -132,4 +132,4 @@ The earlier stale status has resolved. Run [#52023269484](https://github.com/dan
 
 ## Safety
 
-Research-only. No Worker, Pages, D1, Telegram, Paper Engine, FadeHost, production DB/runtime, Strategy A/B, secrets, account/private endpoints, trading parameters, risk settings or real orders changed. `REAL_TRADING_ENABLED=False`.
+Research-only. No Worker, Pages, D1, Telegram, Paper Engine, FadeHost, production DB/runtime, Strategy A/B, secrets, account/private endpoints, trading parameters, risk settings or real orders changed. the real-order switch remains disabled.
