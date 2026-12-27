@@ -200,11 +200,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 
 ## Follow-up — local WebKit fixture transport and trading research
 - [x] Move local `/__api/*` fixtures from Playwright route interception to the local Node HTTP server (commit `266448e578168058577da71d36dc66da57b404b3`).
-- [ ] Verify push workflow #52185026999, especially Chromium and mobile WebKit Mini App runs; inspect logs if WebKit still fails.
-- [ ] If the test passes, keep the same checks and run a second exact PR-head validation; do not infer production Worker CORS from this fixture test.
+- [x] Verify push workflow #52185026999 and isolate the failing Mini App mobile WebKit GOLD klines fixture request.
+- [x] Keep all checks intact and run exact PR-head validation #52185469556; Mini App mobile WebKit, syntax, static/security checks and isolated Render preview all passed. Live deployed Worker smoke was explicitly skipped; no production Worker CORS conclusion.
 - [ ] Continue the documented free trading/microstructure curriculum. Source map and study sequence: `research/trading-market-microstructure-learning-plan.md`. Complete and summarize lessons rather than claiming the courses are already finished.
 - [ ] Conduct a read-only BingX public swap-trades/WebSocket schema and continuity audit before considering trade-derived Delta/CVD; preserve trade IDs as strings, verify aggressor-side semantics, reconnect gaps, duplicate handling and timestamps. Do not infer order flow from OHLCV.
-- [ ] After automated browser checks are green, prepare the real iPhone Telegram WebView manual gate with a verified preview URL and exact steps. Do not send the user to the old production URL for a new build that has not been published.
+- [ ] Locate a verified, user-accessible isolated preview URL (none confirmed by these runs; the Pages artifact is not a deployed URL). Only then prepare the real iPhone Telegram WebView manual gate.
 - Release constraints unchanged: PR #348 stays Draft; no merge/publish/deploy, D1/secret mutation, Telegram opt-in, Paper Engine activation, FadeHost/main.py change or exchange action without explicit approval.
 
 
@@ -214,3 +214,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Added diagnostics to capture response status/headers for every local /__api/* response, not only ticker/signals. Commit dfca1c25e7d37db1b5da230ccb8f214db7acc30a.
 - Exact PR-head workflow #52185469556 started; at checkpoint it was installing Chromium/WebKit. API validation #52185469551 and static preview #52185469686 were queued. No results claimed.
 - PR #348 remains OPEN/DRAFT/unmerged. Continue with exact failing endpoint diagnosis; do not weaken checks or publish.
+
+
+## 2026-12-28 — exact PR-head validation completed
+- [x] Workflow #52185469556: job `161372622554` completed SUCCESS. GOLD SCALPER Chromium/WebKit, Mini App Chromium/WebKit, frontend/Worker syntax, static assets/API/security checks and isolated Render preview build/API shutdown checks passed.
+- [x] Workflow #52185469551: job `161372622831` completed SUCCESS; JavaScript syntax and read-only Worker tests passed.
+- [x] Workflow #52185469686: build job `161372623775` completed SUCCESS; publish job `161372831110` was SKIPPED. Artifact `github-pages` ID `18005847146`, 123,419 bytes, SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`. Artifact is not a live preview URL.
+- Remaining gates: live deployed Worker smoke was skipped in #52185469556; verify public proxy health separately. No verified iPhone-accessible preview URL yet. Actual Telegram WebView, Personal Signals auth and GOLD collector operational verification remain open.
+- Release constraints unchanged: PR #348 remains Draft/unmerged; no Pages publication, Worker deployment, D1/secret mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change or exchange action.
