@@ -122,6 +122,15 @@ try{
   const chartStatus=await page.locator("#chart-status").textContent();
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  if(await page.locator("#overview-selected-symbol").textContent()!=="BTC / USDT")throw new Error("Overview does not identify the selected market");
+  if(await page.locator("#overview-selected-price").textContent()!=="$100")throw new Error("Overview did not render the selected market's live ticker price");
+  if(!(await page.locator("#overview-selected-change").textContent()).includes("0.00%"))throw new Error("Overview did not render the selected market's 24h change");
+  if(!(await page.locator("#overview-market-state").textContent()).includes("АКТУАЛЬНА"))throw new Error("Overview did not label the selected quote as fresh");
+  await page.locator('.asset-switcher [data-market="SOL"]').click();
+  if(await page.locator("#overview-selected-symbol").textContent()!=="SOL / USDT")throw new Error("Overview selected market did not follow global SOL selection");
+  if(await page.locator("#overview-selected-price").textContent()!=="$103")throw new Error("Overview selected price did not follow SOL ticker");
+  await page.locator('.asset-switcher [data-market="BTC"]').click();
+
   const bids=await page.locator("#depth-bids .depth-row").count();
   if(bids<5)throw new Error("Order book UI rendered fewer than 5 bid rows");
   await page.waitForFunction(()=>window.Telegram?.WebApp?.initData, null, {timeout:3000});
