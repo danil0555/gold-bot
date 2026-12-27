@@ -1,3 +1,12 @@
+## 2026-12-27 — Mini App chart integrity and trading-logic audit
+- Chart data validation now requires a fresh `observed_at`, strict chronological candle timestamps, no duplicates, interval-consistent deltas, valid OHLCV and a fresh latest candle. Missing intervals are counted and shown instead of hidden; malformed/stale payloads fail closed.
+- Exact validated code head: `b9b037ef59d776506d2712aa7625b956c55244dd`. Prototype validation #52111472090 and #52111479625 SUCCESS (Chromium + mobile WebKit); read-only API validation #52111479611 SUCCESS; PR static preview #52111479620 SUCCESS.
+- Started read-only trading logic audit. Incumbent `gold-shadow-ema-atr-v1` remains M1 EMA9/21 + EMA50 + 30-bar breakout score; M5 is currently only a continuity gate, no H1/M15 direction context. The current score/ATR levels and five-tick spread ceiling do not establish positive net expectancy after all costs.
+- Existing M1 opportunity detector (compression, impulse, breakout, failed-breakout reversal) remains a separate observation layer, not connected to server alerts. Local browser shadow forecasts are separate from server forecasts and are not calibrated.
+- Agreed research direction: preserve incumbent; add separate high-recall discovery and separate entry permission; regime-aware TREND_PULLBACK / BREAKOUT_RETEST / RANGE_MEAN_REVERSION candidates; 15m primary horizon; optimize net expectancy/drawdown after costs; keep LONG/SHORT and long-horizon metrics separate; no forced signal quota.
+- Detailed audit: [2026-12-27 — Mini App chart and trading logic audit](2026-12-27-miniapp-chart-and-trading-logic-audit.md).
+- Next: build offline-only deterministic strategy candidates and tests on a separate research branch; do not modify/deploy production Worker or activate Paper Engine/Telegram/orders.
+
 ## 2026-12-27 — Mini App chart stale-candle isolation
 - Product review found a mixed-market chart risk: after switching market/timeframe, a previous OHLCV series could remain visible while the selected ticker changed.
 - Fixed in `miniapp/app.js`: candle cache is keyed by `symbol|interval`; market/timeframe changes clear prior candles, volume and readouts; quote refresh only re-renders a matching series; failed requests clear the cache.
