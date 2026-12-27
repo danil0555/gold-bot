@@ -91,6 +91,21 @@ jobs:
           addPathTable("## Asymmetric barriers: +10 bps favorable / -5 bps adverse (first 70%)",["f","ad","amb","no"]);
           addPathTable("## Symmetric barriers: +5 / -5 bps (first 70%)",["s5f","s5a","s5amb","s5no"]);
           addPathTable("## Symmetric barriers: +10 / -10 bps (first 70%)",["s10f","s10a","s10amb","s10no"]);
+          lines.push("", "## Higher-timeframe direction alignment vs event path (first 70%, symmetric ±5 bps)",
+            "| Asset | Horizon | Alignment | N | Favorable first | Adverse first | Same candle / ambiguous | Neither in 5m |",
+            "|---|---|---|---:|---:|---:|---:|---:|");
+          for(const asset of assets){
+            const result=JSON.parse(fs.readFileSync(`results/${asset}.json`,"utf8")).summary;
+            for(const horizon of ["M15","H1"]){
+              for(const alignment of ["ALIGNED","OPPOSED","FLAT"]){
+                const rows=result.multiHorizonAlignmentGroups.filter(g=>g.phase==="FIRST_70"&&g.horizon===horizon&&g.status==="AVAILABLE"&&g.alignment===alignment);
+                const n=rows.reduce((v,g)=>v+g.n,0);if(!n)continue;
+                const count=key=>rows.reduce((v,g)=>v+g.symmetric5[key]*g.n,0);
+                const pct=v=>(100*v/n).toFixed(1)+"%";
+                lines.push(`| ${asset} | ${horizon} | ${alignment} | ${n} | ${pct(count("FAVORABLE_FIRST"))} | ${pct(count("ADVERSE_FIRST"))} | ${pct(count("AMBIGUOUS_SAME_CANDLE"))} | ${pct(count("NO_BARRIER_WITHIN_5M"))} |`);
+              }
+            }
+          }
           lines.push("", "Context is evaluated only through the event candle close. The next five candles are used only for overlapping LAST_PRICE MFE/MAE and ordered first-touch labels; same-candle double touches are ambiguous. These are not fills, win rates or PnL.");
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
           NODE
