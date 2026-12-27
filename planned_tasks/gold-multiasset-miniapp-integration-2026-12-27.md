@@ -288,3 +288,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [x] Static GOLD build #52188329828 SUCCESS / publish SKIPPED; live active contract `NCCOGOLD2USD-USDT` and fresh M1 data verified. This is not a generic crypto ticker/depth smoke or a hosted preview URL.
 - PR #348 remains OPEN/DRAFT/unmerged; no production publication, Worker deployment, D1/secrets change, Paper Engine, private account API, real orders, strategy or main.py change.
 - Next: verify browser runs; then complete broad live crypto proxy smoke, find a genuine isolated user-accessible preview URL, and only then request iPhone Telegram WebView validation.
+
+## 2026-12-28 — WebKit fixture correction confirmed
+- [x] Exact PR-head Mini App validation #52188458147 SUCCESS on HEAD 91adec37f1fecbb84546f18af366b2f3a0b22104, job 161382279896: GOLD SCALPER Chromium/mobile WebKit; Mini App Chromium/mobile WebKit; JS syntax; static/API/security checks; isolated Render preview build and API shutdown assertions.
+- [x] Same-origin fixture correction in 0da6175d202c35a0b79816e9e18bc7440786d74b passes the previously failing mobile WebKit scenario. This is not proof of a unique browser/network root cause or production CORS validation.
+- [x] Worker/API #52188458115 SUCCESS.
+- [x] Static GOLD build #52188457993 SUCCESS / publish SKIPPED; artifact github-pages ID 18005564850 (123,419 bytes), not a hosted URL.
+- [ ] Broad live public proxy smoke remains open: PR run skipped the push-only live step. Need an authorized push-triggered run for crypto ticker, klines and depth.
+- [ ] Locate a verified isolated user-accessible preview URL. Isolated Render preview build success is not a hosted URL; GitHub Pages artifact is not a hosted URL.
+- [ ] After a working isolated URL exists, perform actual iPhone Telegram WebView visual and initData authentication checks.
+- PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deploy, D1/secrets mutation, Paper Engine activation, private account API, real orders, strategy/main.py/runtime changes.
