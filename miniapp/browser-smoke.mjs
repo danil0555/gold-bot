@@ -58,7 +58,7 @@ await page.addInitScript(()=>{
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());let payload;
   if(route.request().method()==="OPTIONS"){
-    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data","Access-Control-Max-Age":"600","Vary":"Origin"}});
+    await route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, X-Telegram-Init-Data, Cache-Control, Pragma","Access-Control-Max-Age":"600","Vary":"Origin"}});
     return;
   }
   if(url.pathname==="/api/v1/gold/contract"){
