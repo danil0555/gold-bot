@@ -101,3 +101,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - New forecast gold-1798368000000 was OBSERVATION, outcome AMBIGUOUS (entry and barrier in one candle). No new SIGNAL or Telegram outbox row in last 24h. D1 has 1 Telegram subscription, 0 enabled; preserve opt-in state.
 - Telegram token verified as @ZolotoAnalitiiikBot; Worker health mode and safety fields match source. FK integrity clean; 63 historical depth snapshots have zero request/response order violations.
 - Expanded live public-proxy smoke to exercise SOL/SUI/ETH depth and 1m candles; run #52096820616 is pending.
+
+
+## Live multi-market proxy verification complete
+
+- Run #52096820616 SUCCESS: Chromium + mobile WebKit browser tests, root Mini App smoke, syntax and static/security checks passed.
+- Live proxy: 14 tickers; BTC depth 20/20 and 120 candles; SOL/SUI/ETH each depth 20/20 and 50 valid 1m candles. No upstream rate-limit fallback.
+- Existing deployed proxy supports the newly exposed observation markets; no Worker redeploy required.
