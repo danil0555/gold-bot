@@ -32,6 +32,8 @@ function validNetOutcome(label,decisionAt,horizonMs){
   const outcome=label?.outcome;
   if(label?.eligibleForTraining!==true||label.executionModel!=="TOP_OF_BOOK_MARKOUT_PROXY"||
      outcome?.status!=="RESOLVED"||outcome.costsComplete!==true||outcome.horizonMs!==horizonMs||
+     outcome.decisionAt!==decisionAt||!Number.isFinite(outcome.evaluatedAt)||
+     outcome.evaluatedAt<decisionAt||outcome.windowStartAt!==outcome.evaluatedAt||
      !Number.isFinite(outcome.windowStartAt)||outcome.windowStartAt<decisionAt||
      !Number.isFinite(outcome.windowEndAt)||outcome.windowEndAt<=outcome.windowStartAt||
      outcome.outcomeSchemaVersion!=="gold-net-outcome-v1"||
