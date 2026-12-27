@@ -124,3 +124,24 @@ A follow-up cross-tab within each event family shows why the pooled channel-loca
 - Therefore the pooled countertrend-edge advantage on crypto is primarily family-composition/definition overlap. Do not treat it as incremental alpha or add it as a new filter/ranker.
 
 The same caution applies to momentum opposition: failed-breakout reversal events are naturally often counter to the preceding short-horizon pressure. The pooled MFE difference largely reflects the event-family mix; within-family differences are small, inconsistent or based on thin cohorts. The context module currently adds explanatory descriptors, not a validated independent predictor.
+
+## Ordered barrier-touch diagnostic — first 70% chronology
+The replay now also records which directional price threshold was touched first in the five candles after an event:
+- favorable threshold: +10 bps in the event direction;
+- adverse threshold: -5 bps against the event direction;
+- if both thresholds are inside the same M1 candle's high/low, the result is `AMBIGUOUS_SAME_CANDLE` because OHLC does not reveal the order within that candle;
+- if neither is reached within five minutes, `NO_BARRIER_WITHIN_5M`.
+
+| Asset | N | +10 bps first | -5 bps first | Same candle / ambiguous | Neither within 5m |
+|---|---:|---:|---:|---:|---:|
+| GOLD | 70,576 | 12.5% | 34.5% | 1.1% | 51.8% |
+| SUI | 22,270 | 31.9% | 58.0% | 7.3% | 2.9% |
+| SOL | 22,947 | 29.0% | 56.8% | 4.2% | 10.0% |
+| DOGE | 21,648 | 27.6% | 58.5% | 4.6% | 9.3% |
+| ETH | 22,723 | 22.8% | 52.6% | 3.9% | 20.7% |
+
+This resolves part of the ambiguity in the earlier overlapping MFE/MAE analysis: although many crypto event rows eventually reached +10 bps MFE, more than half touched the smaller -5 bps adverse threshold first. GOLD frequently reached neither threshold within five minutes. This is a useful price-path diagnostic, not a strategy win rate: the barriers are intentionally asymmetric, and the inputs are LAST_PRICE candle highs/lows, not executable Bid/Ask fills.
+
+By family on GOLD, +10 bps first was roughly 14–15% for range breakouts and failed-breakout reversals, about 10% for impulse expansion, and about 9% for compression. Adverse-first was about 38–42% for breakouts/reversals and 23–27% for impulse/compression. Crypto families generally had adverse-first rates around 51–60%, with favorable-first around 26–36%. Same-candle ambiguity is material, especially on SUI (about 7–9% for several families).
+
+No order is inferred within a candle; ambiguous rows are never reassigned to favorable or adverse first. No costs, fills, funding or portfolio state are modeled.
