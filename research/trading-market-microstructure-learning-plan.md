@@ -1,0 +1,74 @@
+# Trading, market microstructure and scalping — research track
+
+Updated: 2026-12-28
+Status: source map and study framework created; courses have NOT yet been fully completed. This document distinguishes reviewed source descriptions from conclusions that still require study and empirical validation.
+
+## Objective
+
+Build a technically grounded understanding of how markets form prices and how short-horizon trading behaves, then use that understanding to evaluate (not blindly add) features in GOLD BOT and GOLD SCALPER. The aim is not to collect indicator recipes or promise profitable signals.
+
+## Free learning sources identified
+
+1. **CME Group — Introduction to Futures** (free course, 18 lessons, about 1 h 58 min): contract specifications, tick size, notional value, mark-to-market, margin, price discovery, volume, open interest, settlement and the roles of hedgers/speculators.
+   - https://www.cmegroup.com/education/courses/introduction-to-futures
+   - Use for standardized futures mechanics. CME listed futures are not identical to perpetual crypto swaps; do not transfer contract-specific rules uncritically.
+2. **CME Group — Things to Know Before Trading CME Group Futures** (free course, 6 lessons, about 46 min): broker/FCM workflow, order submission, order types, exchange processing, position and risk management, closing positions.
+   - https://www.cmegroup.com/education/courses/things-to-know-before-trading-cme-futures
+3. **CME Group — Trading and Analysis: Liquidity and Immediacy**: spread, liquidity and trading hours as market-quality considerations.
+   - https://www.cmegroup.com/education/courses/trading-and-analysis/liquidity-and-immediacy
+4. **IBKR Campus — Free Futures Trading Education**: free videos, webinars, podcasts and courses covering futures mechanics, basis, contango/backwardation, margin and contract handling.
+   - https://www.interactivebrokers.com/campus/futures-education/
+   - Secondary navigation/catalog, not a claim that every item is a standalone course: https://www.interactivebrokers.com/campus/traders-academy/futures/
+5. **Fat Cats of Wall Street — Primer Course** (listed as Free): scalping concepts, trade tagging, sample size/review, DOM, delta and cumulative volume delta. Treat instructor explanations as hypotheses and cross-check definitions/data limitations independently.
+   - https://fatcatsofwallstreet.com/courses/day-trading-introduction/
+6. **Tim Edge — Free Order Flow Education**: free lecture series on market mechanics, auction market theory, volume profile, DOM/heatmaps, delta, CVD and footprint.
+   - https://timedge.in/education
+7. **Volusia Trading — Free Footprint / Volume Profile / Heatmap course**: introductory material on order flow displays, footprint, volume profile and heatmaps. Its promotional performance language is not evidence of predictive accuracy; use for terminology and platform concepts only.
+   - https://www.volusiatrading.com/en/e-book-gratuito-footprint-trading-footprint-orderflow
+8. **Academic foundation — Financial Market Microstructure, University of Tübingen**: market types, limit order books, order types, price formation, liquidity provision and high-frequency data / microstructure noise.
+   - https://uni-tuebingen.de/en/60393
+9. **Academic lecture notes — Topics in Market Microstructure Models, Peking University / Baruch College**: market mechanisms, order-book models and empirical properties of order books.
+   - https://nsd.pku.edu.cn/attachments/6c6c38570cb5453aae4fd4afa8c157e2.pdf
+
+## Study sequence and deliverables
+
+### A. How a market actually executes
+- Limit order book, bid/ask, spread, tick size, market/limit/stop orders, matching priority, maker/taker, partial fills, cancellations and queue position.
+- Liquidity is not just displayed depth: distinguish displayed size, executed volume, replenishment, cancellations and effective spread.
+- Deliverable: glossary + examples from exchange market data; map available BingX endpoints and identify missing fields.
+
+### B. Price formation and market regimes
+- Auction / price discovery, balance vs imbalance, trend vs range, volatility expansion/contraction, gaps/jumps, liquidity sweeps, failed auctions and breakouts.
+- Separate observable facts from interpretations. A wick or large candle alone does not prove a stop hunt, absorption or manipulation.
+- Deliverable: regime taxonomy with measurable definitions and falsifiable labels.
+
+### C. Order flow and scalping
+- Aggressive buyer/seller initiated trades, trade delta, CVD, footprint, volume profile, DOM and heatmaps.
+- Understand data caveats: trade-side inference, exchange-specific volume, aggregation interval, spoofing/cancelled liquidity, hidden/iceberg orders, wash-trading risk and cross-venue fragmentation.
+- Deliverable: determine which measurements can actually be computed from the public BingX feeds and which cannot. Do not invent CVD or footprint from OHLCV candles.
+
+### D. Trading costs and execution
+- Spread, maker/taker fees, funding, slippage, latency, market impact, partial fills and adverse selection.
+- Evaluate net expectancy after all costs, not gross chart movement.
+- Deliverable: cost model for each supported instrument and timeframe; block any setup whose expected move is not robustly larger than estimated round-trip cost.
+
+### E. Risk, statistics and validation
+- Position sizing, leverage, liquidation distance, risk of ruin, drawdown, expectancy, win rate vs payoff ratio, sample size, confidence intervals and serial dependence.
+- Backtest hygiene: point-in-time data, closed candles, no look-ahead, no survivorship bias, train/validation/test separation, walk-forward, out-of-sample and realistic execution assumptions.
+- Deliverable: repeatable strategy evaluation report; no strategy is accepted on a few examples or a high in-sample win rate.
+
+## Initial engineering implications (hypotheses, not yet strategy changes)
+
+- Keep high-coverage opportunity detection (impulse, range expansion, breakout, failed breakout/reversal) separate from the stricter trade-admission/risk layer. This avoids turning every new filter into another reason to miss strong moves.
+- A candle-only proxy must not be labelled order flow. CVD/footprint require trade-level aggressor-side data or a clearly documented approximation.
+- DOM imbalance is a snapshot, not proof of executable liquidity or future direction; test persistence/replenishment and compare with executed trades.
+- Signals should be evaluated net of actual instrument fees, spread, funding where applicable, and slippage.
+- Keep Strategy A unchanged as a control; compare candidate changes against it using out-of-sample data and identical cost assumptions.
+- Do not enable real trading. Paper/virtual results must not be described as live fills.
+
+## What is not yet complete
+
+- The listed courses and lecture series have not all been watched/read end-to-end.
+- No claim is made that any scalping method has a durable edge.
+- No new trading filters, thresholds, or live execution settings are authorized by this research plan.
+- Next: complete CME futures mechanics and liquidity lessons; then microstructure/order-book foundations; then scalping/order-flow lectures; record each module's definitions, limitations and testable implications in follow-up research notes.
