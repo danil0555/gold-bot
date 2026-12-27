@@ -34,6 +34,11 @@ function validNetOutcome(label,decisionAt,horizonMs){
      outcome?.status!=="RESOLVED"||outcome.costsComplete!==true||outcome.horizonMs!==horizonMs||
      !Number.isFinite(outcome.windowStartAt)||outcome.windowStartAt<decisionAt||
      !Number.isFinite(outcome.windowEndAt)||outcome.windowEndAt<=outcome.windowStartAt||
+     outcome.outcomeSchemaVersion!=="gold-net-outcome-v1"||
+     !Number.isFinite(outcome.entryCapturedAt)||outcome.entryCapturedAt<=decisionAt||
+     !Number.isFinite(outcome.targetExitAt)||outcome.targetExitAt!==outcome.entryCapturedAt+horizonMs||
+     !Number.isFinite(outcome.exitCapturedAt)||outcome.exitCapturedAt<outcome.targetExitAt||
+     outcome.windowEndAt!==outcome.exitCapturedAt||
      !Number.isFinite(outcome.netLongBps)||!Number.isFinite(outcome.netShortBps)||
      !Array.isArray(outcome.sourceRefs)||outcome.sourceRefs.length<5){
     return {ok:false,reason:Array.isArray(label?.errors)&&label.errors.length?label.errors.join("|"):"NET_LABEL_INELIGIBLE_OR_INCOMPLETE"};
