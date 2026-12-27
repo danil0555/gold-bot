@@ -212,3 +212,9 @@ main{max-width:1320px;padding:clamp(14px,2.4vw,30px)}
 .movement-event-meta{display:grid;gap:3px;text-align:right;font-variant-numeric:tabular-nums}
 .movement-event-meta b{font-size:11px;color:#e5edf6}
 @media(max-width:480px){.movement-event-row{grid-template-columns:48px minmax(0,1fr) auto;gap:7px;padding:9px}.movement-event-detail b{font-size:10px}}
+
+/* Shared market selector matching the root Mini App navigation. */
+.gold-global-switcher{margin:0 auto 12px;max-width:1180px;padding:8px 14px;border:0}
+.gold-global-switcher button{flex:0 0 auto;min-height:34px;padding:7px 12px;border:1px solid #26344a;border-radius:10px;background:#111a29;color:#91a0b7;font-size:10px;font-weight:750;white-space:nowrap}
+.gold-global-switcher button.active{background:#e5b95c;border-color:#e5b95c;color:#171208}
+@media(min-width:650px){.gold-global-switcher{padding-left:24px;padding-right:24px}}
