@@ -302,10 +302,13 @@ function describeClosedInterval(payload,spec,decisionAt){
 }
 function renderMarketContext(context,decisionAt){
  marketContextState=context;
+ document.querySelector("#market-context").dataset.decisionAt=String(decisionAt);
  let available=0;
  for(const spec of MARKET_CONTEXT_SPECS){
   const value=context[spec.key],direction=document.querySelector("#context-"+spec.key+"-direction"),detail=document.querySelector("#context-"+spec.key+"-detail");
   if(!direction||!detail)continue;
+  const card=direction.closest(".context-horizon");
+  if(card){card.dataset.status=value?.status??"UNAVAILABLE";card.dataset.lastClosedAt=Number.isFinite(value?.lastClosedAt)?String(value.lastClosedAt):"";}
   if(value?.status==="AVAILABLE"){
    available++;
    direction.textContent=value.direction==="UP"?"ВВЕРХ":value.direction==="DOWN"?"ВНИЗ":"БОКОВО";
