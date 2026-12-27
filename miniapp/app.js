@@ -379,7 +379,7 @@ function renderMarketContext(context,decisionAt){
   :"Рынок "+activeSymbol+" · нет подтверждённых закрытых свечей.";
 }
 async function loadMarketContext(){
- if(!document.querySelector("#view-flow")?.classList.contains("active"))return;
+ if(document.visibilityState!=='visible'||!document.querySelector("#view-flow")?.classList.contains("active"))return;
  if(contextRequestRunning){contextReloadPending=true;return;}
  contextRequestRunning=true;contextReloadPending=false;
  const requestedSymbol=activeSymbol;
@@ -467,7 +467,7 @@ function renderLearning(){
  host.innerHTML=rows.slice().reverse().slice(0,40).map(x=>'<div class="learn-row"><div><b>'+x.symbol+'</b><small>'+x.horizon+'ч · '+new Date(x.createdAt).toLocaleString('ru-RU')+'</small></div><strong class="'+(x.direction==='LONG'?'up':x.direction==='SHORT'?'down':'')+'">'+(x.direction==='LONG'?'ПОКУПКА':x.direction==='SHORT'?'ПРОДАЖА':'ПРОПУСК')+'</strong><span class="learn-state">'+(x.status==='resolved'?(x.direction==='ABSTAIN'?'ПРОПУСК':x.hit?'ПОПАДАНИЕ':'ОШИБКА'):'ОЖИДАЕТ')+'</span><small>'+(x.status==='resolved'?(x.realizedPct>=0?'+':'')+x.realizedPct.toFixed(3)+'%':'до '+new Date(x.expiresAt).toLocaleString('ru-RU'))+'</small></div>').join('')||'<p class="data-note">Пока нет прогнозов. Откройте вкладку «Обучение» — начнём сбор контрольных прогнозов.</p>';
 }
 async function loadLearningData(){
- if(learningBusy||!document.querySelector('#view-learning').classList.contains('active'))return;
+ if(document.visibilityState!=='visible'||learningBusy||!document.querySelector('#view-learning').classList.contains('active'))return;
  learningBusy=true;const status=document.querySelector('#learn-status');
  try{
   const payload=await getJson(apiUrl('/api/v1/klines',{symbol:activeSymbol,interval:'1h',limit:120}));
