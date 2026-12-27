@@ -61,6 +61,8 @@ jobs:
           node --check miniapp/gold-collector/src/paper-cycle.js
           node --check miniapp/gold-collector/movement-context.mjs
           node miniapp/gold-collector/test-movement-context.mjs
+          node --check miniapp/gold-collector/research/replay-context-archive.mjs
+          node miniapp/gold-collector/test-replay-context-archive.mjs
           node --check miniapp/gold-collector/strategy-candidates.mjs
           node miniapp/gold-collector/test-strategy-candidates.mjs
           node --check miniapp/gold-collector/strategy-replay.mjs
