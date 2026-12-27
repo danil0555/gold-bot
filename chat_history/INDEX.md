@@ -1072,3 +1072,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Exact-head browser run #52189656949 passed all four browser scenarios and remaining validation; repeat #52189653419 failed only Mini App mobile WebKit in refreshAfterResume(). Diagnostics show same-origin HTTP 200 + matching CORS headers, no failed requests/preflight, despite WebKit Fetch access-control error. Treat as intermittent unresolved fixture/browser-state issue, not product Worker CORS proof.
 - Do not weaken/skip the test. Investigate fixture adapter and foreground/startup event timing. Cloudflare collector build check also failed without diagnostic details.
 - Documentation head at checkpoint: 48daca389d7027124e2f0ddbc9c5e827a2c8a2ae; PR #348 remains Draft/open/unmerged. Details: WebKit fixture transport and trading research report.
+
+
+### 2026-12-28 — follow-up on WebKit transport evidence
+- Full failing/passing job-log comparison confirms Mini App WebKit failure is a same-origin local fixture fetch rejected by WebKit despite HTTP 200 + matching ACAO/Vary and no failedRequests/preflight. Stack paths: ticker `getJson/loadLiveMarket` and personal signals `pollSignalNotifications`, both called from `refreshAfterResume`. The successful same-SHA run passed; root cause remains unproven. Do not weaken tests or remove lifecycle refresh.
+- Cloudflare collector check failure has an exact dashboard build URL but no diagnostics in GitHub output; runtime/deployment status remains unknown. No redeploy.
+- Diagnostic plan: capture server-side response/socket completion and browser request/response lifecycle for the two same-origin paths. Keep GOLD live route coverage and isolated preview URL outstanding. PR remains Draft/open/unmerged; no publication, deployment, D1/secrets change, or trading action.
