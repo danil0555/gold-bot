@@ -933,3 +933,12 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - [Detailed validation and test-correction record](2026-12-27-gold-stale-test-correction.md).
 
 - Follow-on audit confirms the Telegram personal-signal route in the Worker uses strict path allowlisting, fixed HTTPS FadeHost upstream, forwarded Telegram initData, no-store responses and redirect blocking; root navigation resolves to five columns. Separate Cloudflare collector preview failure remains Not deployed and is not diagnosed; no collector deployment was attempted.
+
+
+## 2026-12-27 — Mini App unified-shell regression validation and navigation audit
+- PR #348 code/test commit `3ec0ee7757098b54605c1d953cf7f0ff3d7ebf0e`: PR browser validation #52136263632 SUCCESS; Chromium and mobile WebKit GOLD + Mini App fixtures passed, including delayed Active → History race regression; API/security and isolated Render preview passed. Live proxy smoke was skipped for PR event.
+- Push browser validation #52136259987 SUCCESS on the same code/test commit; both browser engines passed and live deployed read-only market proxy smoke SUCCESS. PR read-only API #52136263684 SUCCESS; static preview #52136263635 SUCCESS (Pages publication not performed).
+- Scoped audit covered protected personal signals/initData, pagination and notification behavior, market switching and per-market context/depth isolation, More routes, settings disclosures and control diagnostics. No new confirmed product defect found in these audited paths.
+- Detailed report: [Mini App unified-shell regression validation and navigation audit](2026-12-27-miniapp-unified-shell-navigation-audit.md).
+- PR #348 remains OPEN/DRAFT/unmerged; latest PR HEAD at checkpoint `b826fa21cec3d9afb95065bbda322a7124dcb32b`. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot change, Telegram activation or trading action.
+- Next: continue narrow-viewport/Telegram WebView accessibility and hidden-tab refresh/polling audit, then extend regression fixtures for any confirmed defect.
