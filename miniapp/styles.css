@@ -464,3 +464,31 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 .more-gold-link{display:block;padding:14px;border:1px solid #735b28;border-radius:12px;color:var(--gold);font-size:11px;font-weight:750;text-decoration:none;background:#15130d}
 @media(min-width:650px){.more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.asset-switcher button{padding:7px 10px;font-size:9px}.bottom-nav button{font-size:8px}}
+
+/* Approved unified preview visual language: midnight navy, warm gold, rounded cards. */
+:root{--bg:#090e18;--panel:#111a29;--panel2:#172235;--line:#26344a;--line2:#1d2b40;--text:#edf3fc;--muted:#91a0b7;--gold:#e5b95c;--green:#42c99a;--red:#f07878;--radius:14px;color-scheme:dark}
+html,body{background:radial-gradient(ellipse at 50% -18%,#1d2b42 0,transparent 52%),var(--bg);color:var(--text)}
+.shell{background:transparent}
+header{border-bottom-color:var(--line)}
+.logo{border-color:#806735;color:var(--gold);background:#151d2b;border-radius:9px}
+.demo,.read-only{border-color:var(--line);border-radius:8px}
+.data-quality-bar{background:#101a29;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.asset-switcher{border-bottom-color:transparent}
+.asset-switcher button{background:var(--panel);border-color:var(--line);border-radius:11px;color:var(--muted)}
+.asset-switcher button.active{background:var(--gold);border-color:var(--gold);color:#171208}
+.ticker{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.ticker article{background:transparent}
+.overview-grid,.chart-info-grid,.strategy-grid{border:0;gap:10px}
+.terminal-card,.flow-roadmap,.strategy-status,.notice-card,.settings{background:linear-gradient(145deg,#141f31,#101827);border:1px solid var(--line);border-radius:14px;padding:14px}
+.overview-grid .terminal-card+.terminal-card{border-left:1px solid var(--line)}
+.panel,.diagnostics-card,.session-study,.depth-panel{background:linear-gradient(145deg,#141f31,#101827);border:1px solid var(--line);border-radius:16px}
+.notice-card{background:#111a29;border-color:#806735}
+.notice-card>b{color:var(--gold)}
+.text-button{border-color:#806735;color:var(--gold);border-radius:9px}
+.market{border-radius:0}
+.bottom-nav{background:#0b1220ed;border-top-color:var(--line)}
+.bottom-nav button.active{color:var(--gold)}
+.more-link{background:linear-gradient(145deg,#141f31,#101827);border-color:var(--line);border-radius:14px}
+.more-gold-link{border-radius:13px}
+.control-banner{border-color:#806735;background:#171c25;border-radius:13px}
+@media(max-width:420px){.terminal-card,.panel,.diagnostics-card,.notice-card{border-radius:13px}.overview-grid{gap:8px}.overview-grid .terminal-card+.terminal-card{border-left:1px solid var(--line)}}
