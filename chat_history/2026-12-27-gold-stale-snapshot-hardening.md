@@ -22,3 +22,13 @@
 - No new test result is claimed until these runs complete.
 - PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot/database change, Paper Engine activation, Telegram subscription change or real order.
 - Next: reconcile all exact-head workflows. If browser tests fail, inspect their logs and repair the actual regression before proceeding.
+
+## Final test reconciliation (2026-12-27)
+- First two attempts exposed test-harness defects, not application failures: run #52134841254 had a literal escaped newline in the test source; after that was corrected, the stale-fixture assertion could observe the UI state before the relevant request had actually completed. Both were corrected in the smoke fixture. These failures are retained in the audit trail rather than represented as passing runs.
+- Final corrected commit: `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7`.
+- Push browser workflow #52135141501: SUCCESS, including Chromium and mobile WebKit GOLD multi-market smoke, Chromium and mobile WebKit isolated Mini App fixtures (including stale candle/depth rejection and recovery), JS syntax, live read-only market proxy smoke, static/API/security checks and isolated Render preview/API shutdown.
+- Pull-request browser workflow #52135149230: SUCCESS; live proxy smoke was SKIPPED by the pull_request event condition (the push run above executed it and passed).
+- Pull-request read-only API validation #52135149261: SUCCESS.
+- Static preview workflow #52135149263: SUCCESS for build/artifact validation; Pages publish job SKIPPED.
+- Current branch head after chat-history documentation commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`. The app/test code under test is the unchanged `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7` plus documentation-only commits.
+- PR #348 remains OPEN, Draft, unmerged; base `research/telegram-mini-app`. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot/database change, Paper Engine activation, Telegram subscription change or real order.
