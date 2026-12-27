@@ -292,3 +292,30 @@ jobs:
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
           print("Mini App and read-only proxy static checks passed.")
           PY
+      - name: Build isolated Render preview and verify API shutdown
+        run: |
+          set -euo pipefail
+          cd miniapp
+          bash preview/render-build.sh
+          node --check dist/app.js
+          node --check dist/gold/gold.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("dist")
+          main = (root / "index.html").read_text()
+          gold = (root / "gold/index.html").read_text()
+          app = (root / "app.js").read_text()
+          gold_js = (root / "gold/gold.js").read_text()
+          assert re.search(r'<meta name="gold-bot-market-api" content="">', main)
+          assert re.search(r'<meta name="gold-api" content="">', gold)
+          assert re.search(r'<meta name="gold-paper-api" content="">', gold)
+          assert "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in main and "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in gold
+          assert "initData.length" in main and "значение не читается и не отправляется" in main
+          assert "preview_api_disabled" in app and "preview_api_disabled" in gold_js
+          assert "gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev" not in main + gold
+          assert "gold-scalper-shadow-collector.bespalovdanil21.workers.dev" not in main + gold
+          assert not (root / "worker").exists() and not (root / "gold-collector").exists()
+          assert not list(root.rglob("*.test.mjs"))
+          print("Isolated Render preview built: all API origins removed; Telegram initData is checked only as a boolean presence signal.")
+          PY
