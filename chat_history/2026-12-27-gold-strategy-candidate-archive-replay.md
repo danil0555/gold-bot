@@ -149,3 +149,13 @@ Interpretation:
 - H1 × M15 conflict replay #52129856499 — SUCCESS; artifact #17984123144.
 - Candidate/high-recall overlap audit #52129456197 — SUCCESS; artifact #17983174472.
 - PR #349 remains OPEN / DRAFT; subsequent PR commits are documentation-only. No merge or production wiring.
+
+
+## Current PR checkpoint — 2026-12-27
+
+- Current PR #349 HEAD: `aff3c5d5ba5fb2efc2a22a3bbf431b85d5f3f4bd` (documentation-only correction after validated research code HEAD `90b5d7be`).
+- GOLD shadow collector validation #52130547499 — SUCCESS.
+- Mini App prototype browser validation #52130547454 — SUCCESS (Chromium + mobile WebKit).
+- Read-only API validation #52130547496 — SUCCESS.
+- Static preview build #52130547483 — SUCCESS; production Pages publish SKIPPED.
+- PR #349 remains OPEN / DRAFT and unmerged.
