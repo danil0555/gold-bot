@@ -26,7 +26,7 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -66,11 +66,11 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/gold/klines"){
     const interval=url.searchParams.get("interval")||"1m",ms=({"1m":60000,"5m":300000,"15m":900000,"4h":14400000})[interval]||60000,count=240;
     const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08+Math.sin(i*.22)*1.1,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
-    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date().toISOString(),items};
+    const observedAt=Date.now()<staleGoldCandlesUntil?Date.now()-120_000:Date.now();\n    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date(observedAt).toISOString(),items};
   }else if(url.pathname==="/api/v1/gold/quote"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",bid:3999.9,ask:4000.1,bid_size:2,ask_size:3,quote_age_ms:100,max_age_ms:10000,exchange_timestamp:now,observed_at:new Date().toISOString()};
   }else if(url.pathname==="/api/v1/gold/depth"){
-    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date().toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
+    const observedAt=Date.now()<staleGoldDepthUntil?Date.now()-20_000:Date.now();\n    payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
     const stale=Date.now()<staleTickerUntil;if(stale)staleTickerRequests++;
     const observedAt=stale?Date.now()-60_000:Date.now();
@@ -242,6 +242,24 @@ try{
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     if(!await page.locator("#movement-events").count())throw new Error("GOLD movement event section anchor is missing");
+    staleGoldDepthUntil=Date.now()+12000;
+    await page.locator("#market-select").selectOption("SOL-USDT");
+    await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT"&&document.querySelector("#contract-status")?.textContent.includes("SOL-USDT"),null,{timeout:5000});
+    await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
+    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СТАКАН: НЕТ ДАННЫХ"),null,{timeout:5000});
+    if(await page.locator("#spread").textContent()!=="—")throw new Error("Stale GOLD depth snapshot left a spread value visible");
+    staleGoldDepthUntil=0;
+    staleGoldCandlesUntil=Date.now()+12000;
+    await page.locator("#market-select").selectOption("SOL-USDT");
+    await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT",null,{timeout:5000});
+    await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
+    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===false&&document.querySelector("#last-price")?.textContent==="—",null,{timeout:5000});
+    if(await page.locator("#quality").textContent().then(x=>!x.includes("СВЕЧИ: НЕТ ДАННЫХ")))throw new Error("Stale GOLD candle snapshot was not disclosed");
+    staleGoldCandlesUntil=0;
+    await page.locator("#market-select").selectOption("SOL-USDT");
+    await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT",null,{timeout:5000});
+    await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
+    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true&&document.querySelector("#last-price")?.textContent!=="—",null,{timeout:5000});
     const unifiedNav=page.locator(".gold-bottom-nav");
     if(await unifiedNav.locator("a,button").count()!==5)throw new Error("GOLD page does not expose the shared five-item primary navigation");
     if(!(await unifiedNav.locator('a[href="../?tab=journal"]').count())||!(await unifiedNav.locator('a[href="../?tab=more"]').count()))throw new Error("GOLD shared navigation is missing Signals/More deep links");
