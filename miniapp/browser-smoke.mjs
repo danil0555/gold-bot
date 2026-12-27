@@ -5,15 +5,22 @@ import { extname, resolve, sep } from "node:path";
 
 const root=resolve("miniapp");
 let apiFixtureRouteHandler;
+let fixtureRequestSequence=0;
+const fixtureHttpEvents=[];
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8"};
 const server=createServer(async(req,res)=>{
+  const fixtureId=++fixtureRequestSequence;
+  fixtureHttpEvents.push({event:"request",id:fixtureId,method:req.method,url:req.url,headers:{origin:req.headers.origin||null,host:req.headers.host||null,connection:req.headers.connection||null,accept:req.headers.accept||null}});
+  res.on("finish",()=>fixtureHttpEvents.push({event:"finish",id:fixtureId,status:res.statusCode,bytesWritten:res.writableLength,headersSent:res.headersSent,writableEnded:res.writableEnded}));
+  res.on("close",()=>fixtureHttpEvents.push({event:"close",id:fixtureId,status:res.statusCode,complete:res.writableFinished,headersSent:res.headersSent,writableEnded:res.writableEnded}));
+  res.on("error",error=>fixtureHttpEvents.push({event:"response-error",id:fixtureId,error:String(error)}));
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     if(pathname.startsWith("/__api/")){
       if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
       await apiFixtureRouteHandler({
         request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
-        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Vary":"Origin"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);res.writeHead(options.status||200,headers);res.end(body);}
+        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Vary":"Origin"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
       });
       return;
     }
@@ -21,7 +28,7 @@ const server=createServer(async(req,res)=>{
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
     res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
-  }catch{res.writeHead(404).end("not found");}
+  }catch(error){fixtureHttpEvents.push({event:"handler-error",id:fixtureId,error:String(error)});if(!res.headersSent)res.writeHead(404).end("not found");else res.destroy(error);}
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const address=server.address(),base=`http://127.0.0.1:${address.port}`;
@@ -32,7 +39,8 @@ const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],staticRequ
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
 page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
-page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
+page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureHttpEvents.push({event:"browser-requestfinished",url:req.url(),method:req.method()});});
+page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
 let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
@@ -429,6 +437,6 @@ try{
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
   if(corsPreflights.length)throw new Error("Same-origin API fixture unexpectedly issued CORS preflights: "+JSON.stringify(corsPreflights));
-  if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.map(error=>error.message+" @ "+error.stack).join(" | ")+"; origin="+await page.evaluate(()=>location.origin)+"; failedRequests="+JSON.stringify(failedRequests)+"; corsPreflights="+JSON.stringify(corsPreflights)+"; corsResponses="+JSON.stringify(corsResponses)+"; consoleErrors="+JSON.stringify(consoleErrors));
+  if(pageErrors.length)throw new Error("Browser JavaScript errors: "+pageErrors.map(error=>error.message+" @ "+error.stack).join(" | ")+"; origin="+await page.evaluate(()=>location.origin)+"; failedRequests="+JSON.stringify(failedRequests)+"; corsPreflights="+JSON.stringify(corsPreflights)+"; corsResponses="+JSON.stringify(corsResponses)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; fixtureHttpEvents="+JSON.stringify(fixtureHttpEvents));
   console.log(JSON.stringify({result:"PASS",engine:process.env.BROWSER_ENGINE||"chromium",proxyMode:process.env.LIVE_PROXY==="1"?"live":"fixtures",ticker,candleBodies:candles,chartStatus,bidRows:bids,signalFixtureRequests:signalFixtureRequestCount,signalCards:signalCards.length,toastText,pageErrors,consoleErrors,apiRequests,liveKlineDiagnostics},null,2));
 }finally{await browser.close();server.close();}
