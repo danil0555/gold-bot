@@ -299,3 +299,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] After a working isolated URL exists, perform actual iPhone Telegram WebView visual and initData authentication checks.
 - PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deploy, D1/secrets mutation, Paper Engine activation, private account API, real orders, strategy/main.py/runtime changes.
 - [x] Read-only Render inventory check found no existing services or preview services in the selected workspace. No deployment/service creation was attempted.
+
+## 2026-12-28 late validation checkpoint
+
+- PR #348 current head `6231c9d7230a7ee2edff5c3e1e7f25ef9d8ab31d`; PR OPEN/DRAFT/unmerged, mergeable=true. Base comparison: 282 commits ahead, 0 behind.
+- Exact-head PR browser/contract workflow #52188815828 SUCCESS: both Chromium and mobile WebKit for GOLD SCALPER and Mini App; syntax/unit checks; static/API/security checks; isolated Render preview build and API shutdown assertions.
+- Push-only deployed proxy smoke was skipped on the PR event. Documentation-only commits do not match the workflow's path filter. Direct container probe was blocked by outbound DNS resolution failure; do not infer Worker health.
+- Existing live-smoke scope is crypto-only and omits GOLD-specific routes. Open validation gap: live GOLD contract, klines, depth, schedule; quote is conditional on market being open. The Worker currently exposes fixed GOLD symbol `NCCOGOLD2USD-USDT`.
+- Next gates: (1) safe read-only live smoke with a legitimate trigger and explicit GOLD route coverage; (2) verified isolated preview URL; (3) iPhone Telegram WebView/initData real-session verification only after preview exists. Do not deploy Worker, publish Pages, create Render service, or merge PR without explicit approval.
