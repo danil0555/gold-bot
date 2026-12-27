@@ -274,8 +274,7 @@ function describeClosedInterval(payload,spec,decisionAt){
  if(rows.some(c=>!Object.values(c).every(Number.isFinite)||!Number.isSafeInteger(c.time)||c.time%spec.intervalMs!==0||
    c.open<=0||c.high<Math.max(c.open,c.close,c.low)||c.low>Math.min(c.open,c.close,c.high)||c.close<=0||c.volume<0))
   return {status:"INVALID_DATA",availableBars:0,requiredBars:spec.lookback};
- rows.sort((a,b)=>a.time-b.time);
- for(let i=1;i<rows.length;i++)if(rows[i].time===rows[i-1].time)return {status:"DUPLICATE_CANDLES",availableBars:0,requiredBars:spec.lookback};
+ for(let i=1;i<rows.length;i++)if(rows[i].time<=rows[i-1].time)return {status:"UNSORTED_OR_DUPLICATE_CANDLES",availableBars:0,requiredBars:spec.lookback};
  const closed=rows.filter(c=>c.time+spec.intervalMs<=decisionAt);
  if(closed.length<spec.lookback)return {status:"INSUFFICIENT_HISTORY",availableBars:closed.length,requiredBars:spec.lookback};
  const window=closed.slice(-spec.lookback);
@@ -315,7 +314,8 @@ function renderMarketContext(context,decisionAt){
    const efficiency=value.pathEfficiency==null?"—":Math.round(value.pathEfficiency*100)+"%";
    const channel=value.channelPosition==null?"—":Math.round(value.channelPosition*100)+"%";
    const range=value.rangeRatio==null?"—":value.rangeRatio.toFixed(2)+"×";
-   detail.textContent=signed+" · путь "+efficiency+" · канал "+channel+" · диапазон "+range;
+   const closedAt=new Date(value.lastClosedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+   detail.textContent=signed+" · путь "+efficiency+" · канал "+channel+" · диапазон "+range+" · свеча до "+closedAt;
   }else{
    direction.textContent=value?.status==="INSUFFICIENT_HISTORY"?"МАЛО ДАННЫХ":"НЕТ ДАННЫХ";
    direction.className="context-stale";
