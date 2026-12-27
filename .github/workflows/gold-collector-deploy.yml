@@ -96,15 +96,34 @@ jobs:
         env:
           GOLD_TELEGRAM_BOT_TOKEN: ${{ secrets.GOLD_TELEGRAM_BOT_TOKEN }}
 
-      - name: Verify collector health endpoint
+      - name: Verify collector health endpoint and deployed runtime mode
         run: |
-          for attempt in 1 2 3 4 5; do
-            if curl --fail --silent --show-error https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health; then
-              exit 0
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent --show-error -H "Cache-Control: no-cache" \
+              https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health \
+              -o /tmp/gold-collector-health.json; then
+              if node -e '
+                const fs = require("node:fs");
+                const x = JSON.parse(fs.readFileSync("/tmp/gold-collector-health.json", "utf8"));
+                const expected = x.service === "gold-scalper-shadow-collector" &&
+                  x.mode === "scheduled-read-only-forecast" &&
+                  x.symbol === "NCCOGOLD2USD-USDT" &&
+                  x.paper_engine_enabled === false &&
+                  x.telegram_delivery_configured === true &&
+                  x.writes === "separate D1 research database only";
+                if (!expected) {
+                  console.error("Unexpected deployed collector health payload:", JSON.stringify(x));
+                  process.exit(1);
+                }
+                console.log("Collector runtime verified: paper engine disabled; Telegram path configured; dedicated D1 only; no exchange orders.");
+              '; then
+                exit 0
+              fi
             fi
-            sleep 5
+            sleep 3
           done
-          echo "::error::Collector health endpoint did not respond successfully"
+          echo "::error::Collector health endpoint did not report the expected deployed runtime after retries"
           exit 1
 
 # User explicitly approved migration 0006 and this isolated Worker deployment on 2026-12-26.
