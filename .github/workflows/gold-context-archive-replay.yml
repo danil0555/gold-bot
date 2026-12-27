@@ -63,23 +63,27 @@ jobs:
           import fs from "node:fs";
           const source=JSON.parse(fs.readFileSync("/tmp/context-archive/multi/summary.json","utf8"));
           const byAsset=new Map(source.symbols.map(row=>[row.symbol,row.rawEvents]));
+          const assets=["SUI-USDT","DOGE-USDT","SOL-USDT","ETH-USDT","GOLD"];
           const lines=["## Immutable archive replay","| Asset | Source bars | Segments | Events | Source reference | Difference |","|---|---:|---:|---:|---:|---:|"];
-          for (const asset of ["SUI-USDT","DOGE-USDT","SOL-USDT","ETH-USDT","GOLD"]) {
+          const pathStats=[];
+          for (const asset of assets) {
             const result=JSON.parse(fs.readFileSync(`results/${asset}.json`,"utf8")).summary;
             const expected=asset==="GOLD"?109751:byAsset.get(asset);
             const difference=expected==null?"N/A":result.detectorEventCount-expected;
             lines.push(`| ${asset} | ${result.sourceBars} | ${result.segmentCount} | ${result.detectorEventCount} | ${expected??"N/A"} | ${difference} |`);
             const first=result.groups.filter(g=>g.phase==="FIRST_70"&&g.stratum==="ALL");
-            const totals=first.reduce((a,g)=>({
-              n:a.n+g.n,f:a.f+g.favorableFirst,ad:a.ad+g.adverseFirst,
+            pathStats.push(first.reduce((a,g)=>({
+              asset,n:a.n+g.n,f:a.f+g.favorableFirst,ad:a.ad+g.adverseFirst,
               amb:a.amb+g.ambiguousSameCandle,no:a.no+g.noBarrier
-            }),{n:0,f:0,ad:0,amb:0,no:0});
-            const pct=x=>totals.n?(100*x/totals.n).toFixed(1)+"%":"N/A";
-            lines.push(`| ${asset} | ${totals.n} | ${pct(totals.f)} | ${pct(totals.ad)} | ${pct(totals.amb)} | ${pct(totals.no)} |`);
+            }),{asset,n:0,f:0,ad:0,amb:0,no:0}));
           }
           lines.push("", "## First-touch price-path diagnostic (first 70%)",
             "| Asset | Events | +10 bps first | -5 bps first | Both in same candle (ambiguous) | Neither within 5m |",
             "|---|---:|---:|---:|---:|---:|");
+          for (const x of pathStats) {
+            const pct=v=>x.n?(100*v/x.n).toFixed(1)+"%":"N/A";
+            lines.push(`| ${x.asset} | ${x.n} | ${pct(x.f)} | ${pct(x.ad)} | ${pct(x.amb)} | ${pct(x.no)} |`);
+          }
           lines.push("", "Context is evaluated only through the event candle close. The next five candles are used only for overlapping LAST_PRICE MFE/MAE and ordered first-touch labels; same-candle double touches are ambiguous. These are not fills, win rates or PnL.");
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
           NODE
