@@ -65,3 +65,12 @@ Only after all validation is complete, request separate explicit approval to mer
 - Cloudflare PR comment for this exact head reports Worker `gold-scalper-shadow-collector` Failed / Not deployed; build ID `256e3d3a-ab9f-479e-8377-d122b4d980d5`; no Preview URL. The root-directory mismatch remains a likely but unconfirmed cause. No Worker deployment occurred.
 - Focused review of `miniapp/gold/gold.js`, `miniapp/gold/movement-detector.mjs`, `miniapp/worker/src/index.js`, and `miniapp/gold-collector/wrangler.toml`: crypto symbols SOL/SUI/ETH are allowlisted in the existing public routes; candle/depth requests are read-only; UI labels crypto quotes as non-executable book snapshots; crypto GOLD-only forecast/Telegram/ledger panels are isolated; stale request generations are checked; detector uses closed M1 bars and fails closed on gaps. No critical defect was confirmed in these reviewed paths. This is a focused review, not a guarantee of zero defects.
 - No code/runtime change, merge, Pages publication, Worker deployment, D1 access/migration/write, secret change, Telegram action, Paper Engine, real trading, or market-data capture was performed.
+
+
+## User approval and integration merge — 2026-12-27
+
+- User explicitly authorized continuing the previously gated integration, merge and publication work.
+- PR #347 was marked Ready for review; current head `be36692b92358f91f83b965b9e0acb8e0e55634e` passed all four exact-head Actions: browser #52095817653, API/security #52095817660, static preview build #52095817655 and collector validation #52095817651.
+- PR #347 squash-merged into `research/telegram-mini-app`. Merge commit: `f46380b7dba60825cd52ed906d78caaab5d94e2d`. Production/main branch was not changed.
+- User authorized proceeding with Pages publication. Triggering the explicitly gated static Mini App publication via the `[publish-approved-miniapp]` push marker. The push-triggered workflow's Worker deploy job is guarded to run only on manual workflow_dispatch; this path publishes static Pages only.
+- No Worker deployment, D1 access/migration/write, secrets, Telegram, FadeHost, Paper Engine, real trading or market-data capture performed. Gold collector Cron in `miniapp/gold-collector/wrangler.toml` remains untouched and not deployed.
