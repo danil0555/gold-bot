@@ -115,6 +115,15 @@ try{
   await page.goto(process.env.LIVE_PROXY==="1"?"https://danil0555.github.io/gold-bot/":base+"/index.html",{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){const dom=await page.evaluate(()=>({url:location.href,title:document.title,bodyText:document.body?.innerText?.slice(0,1200),ids:[...document.querySelectorAll("[id]")].slice(0,80).map(x=>x.id),scripts:[...document.scripts].map(x=>x.src),styles:[...document.querySelectorAll("link[rel=stylesheet]")].map(x=>x.href)}));throw new Error("Ticker did not load. dom="+JSON.stringify(dom)+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; staticRequests="+JSON.stringify(staticRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
   const ticker=await page.locator("#ticker article b").first().textContent();
+  const initialNavigation=await page.locator(".bottom-nav [aria-current='page']").getAttribute("data-tab");
+  const initialMarket=await page.locator(".asset-switcher [aria-pressed='true']").getAttribute("data-market");
+  if(initialNavigation!=="overview"||initialMarket!=="BTC")throw new Error("Initial tab/market selection is not exposed to assistive technology: "+JSON.stringify({initialNavigation,initialMarket}));
+  await page.locator('.bottom-nav [data-tab="chart"]').click();
+  if(await page.locator(".bottom-nav [aria-current='page']").getAttribute("data-tab")!=="chart")throw new Error("Primary tab selection was not updated through aria-current");
+  await page.locator('.asset-switcher [data-market="SOL"]').click();
+  if(await page.locator(".asset-switcher [aria-pressed='true']").getAttribute("data-market")!=="SOL")throw new Error("Market selection was not updated through aria-pressed");
+  await page.locator('.asset-switcher [data-market="BTC"]').click();
+  await page.locator('.bottom-nav [data-tab="overview"]').click();
   if(!ticker||ticker==="—")throw new Error("Ticker UI did not render fixture price");
   for(const width of [320,360,375,390,430]){
     await page.setViewportSize({width,height:844});
