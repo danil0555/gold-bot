@@ -30,7 +30,7 @@ The audit is intentionally manual-only. It has no push, pull-request, or schedul
 
 ## Interpretation
 
-The report lists table names and CREATE TABLE SQL returned by D1. Compare it with local migrations 0001–0005 to establish the actual remote schema. A schema inventory does not contain market history and is not evidence that a collector is deployed or collecting. The next separate step remains an explicitly approved immutable data export; this audit does not perform it.
+The report lists tables, indexes, views and triggers returned by D1, including each object's owning table and stored DDL. It compares those objects with the schema produced locally by migrations 0001–0005. A matching schema does not establish that market-history rows exist, that a collector is deployed, or that collection is healthy. The next separate step remains an explicitly approved immutable data export; this audit does not perform it.
 
 
 ## Structural comparison (offline)
