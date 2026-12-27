@@ -127,3 +127,32 @@ Completed one focused study module (not the whole course): CME Group's `Liquidit
 - Mini App requirements recorded: separate bid/ask/spread/quote-age/top size; separate resting depth from executed volume; use executable-side pricing (LONG Ask entry/Bid exit, SHORT Bid entry/Ask exit); account for fees/slippage; monitor spread/depth deterioration around impulse events without suppressing the high-coverage opportunity detector.
 - Research plan updated at commit `d414cb72f40701bed521519838a8b95791d12d5d`; index updated at `51b528eb47d15cc8363dadba111b700bf7cbfcf8`.
 - No code, strategy threshold, Strategy A/B logic, paper execution or live-trading setting changed. Course completion is partial; no profitability/edge claim.
+
+
+## BingX public order-flow schema re-audit — 2026-12-28
+
+Reviewed current BingX developer portal/changelog and current maintained REST + WebSocket market-data references. The portal changelog includes updates dated 2026-12-25, so the prior preliminary schema notes were rechecked rather than assumed current.
+
+### Confirmed current fields and semantics
+- WS `{symbol}@trade` messages can contain an array; process every item. Each item documents `t` (string trade ID, **not** timestamp), `T` (trade timestamp ms), `s`, `p`, `q`, `m` (buyer-is-market-maker).
+- `m=true`: buyer maker, therefore seller taker / sell-initiated. `m=false`: buyer taker / buy-initiated. A research signed base-volume delta could be `-q` / `+q` respectively, but only after validating samples against price response and trade semantics.
+- REST `/openApi/swap/v2/quote/trades` documents `fillId` string, `price`, `qty`, `quoteQty`, `time`/`ts`, `isBuyerMaker`. Do not assume REST `fillId` and WS `t` are interchangeable across streams.
+- WS frames are GZIP compressed; respond to Ping with Pong. Do not numeric-convert WS `t`.
+
+### Depth protocol clarification
+- Current USDT-M `@incrDepth` documentation specifies waiting for a real `action=all` snapshot on the active subscription connection before initializing. A subscription acknowledgement or `action=update` is insufficient.
+- Apply `action=update` in reception order. Quantities are absolute replacement quantities; zero deletes a price level.
+- Require consecutive `lastUpdateId` while the stream remains healthy. On gap, rollback, dropped/unparseable messages or reconnect, invalidate the local book; rebuild only after a new `action=all` on the new active connection.
+- The docs state no checksum/previous-update range is supplied, so sequence continuity is evidence but not checksum-level proof. REST `/depth` has no matching sequence baseline and must not be stitched to incremental updates.
+- Limited-depth `@depthN@interval` uses a top-level `ts` assigned at message construction, not matching-engine/source-book event time. It cannot alone prove source-book age.
+
+### Engineering conclusion
+The public API is sufficient to prototype an empirical trade-delta/CVD research collector and a stream-native local-book experiment, but it does not mean either is already running. The current Mini App Worker remains a REST proxy and does not subscribe to these WebSocket channels. Its ticker/depth/OHLCV output must not be labelled order flow. Any collector remains a separate read-only component and must pass decompression, heartbeat, string-ID, side-semantics, duplicate/gap/reconnect, timestamp and depth invalidation tests before signal integration.
+
+### Repo updates and validation status
+- Research plan updated: `b327f42c269be1c4ed81b0680c8b480f7aeb8aca`.
+- Worker README updated with explicit data-boundary statement: `999ad43547d128c7b568cae675fe908c67285c85`.
+- Index updated: `ee508b9853afdd495356bfd34454a9a3d542f094`.
+- PR #348 latest head at this checkpoint: `999ad43547d128c7b568cae675fe908c67285c85`, still Draft/open/unmerged. The GitHub workflow lookup returned no run for this documentation push; no new CI result is claimed.
+- Live Worker endpoint was not verifiable from the available web fetch (tool could not access the workers.dev root) and no workflow live smoke was run. Public Worker health remains unverified in this turn.
+- No production deployment, Pages publication, secrets/DB changes, Telegram activation, Paper Engine activation, strategy/threshold change, private account API, or exchange order occurred.
