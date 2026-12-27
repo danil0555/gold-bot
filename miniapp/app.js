@@ -334,12 +334,12 @@ function renderMarketContext(context,decisionAt){
    available++;
    direction.textContent=value.direction==="UP"?"ВВЕРХ":value.direction==="DOWN"?"ВНИЗ":"БОКОВО";
    direction.className=value.direction==="UP"?"context-up":value.direction==="DOWN"?"context-down":"context-flat";
-   const signed=(value.netMoveBps>=0?"+":"")+value.netMoveBps.toFixed(1)+" б.п.";
+   const movePercent=value.netMoveBps/100;\n   const signed=(movePercent>=0?"+":"")+movePercent.toFixed(3)+"%";
    const efficiency=value.pathEfficiency==null?"—":Math.round(value.pathEfficiency*100)+"%";
    const channel=value.channelPosition==null?"—":Math.round(value.channelPosition*100)+"%";
    const range=value.rangeRatio==null?"—":value.rangeRatio.toFixed(2)+"×";
    const closedAt=new Date(value.lastClosedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-   detail.textContent=signed+" · путь "+efficiency+" · канал "+channel+" · диапазон "+range+" · свеча до "+closedAt;
+   detail.textContent="ход "+signed+" · прямота "+efficiency+" · позиция "+channel+" · диапазон "+range+" · свеча до "+closedAt;
   }else{
    direction.textContent=value?.status==="INSUFFICIENT_HISTORY"?"МАЛО ДАННЫХ":"НЕТ ДАННЫХ";
    direction.className="context-stale";
