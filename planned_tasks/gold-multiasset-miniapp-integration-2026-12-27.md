@@ -323,3 +323,15 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Separate workflow #52189056437 / build job `161384216590` did execute a live public Worker check on the PR event. It verified active `NCCOGOLD2USD-USDT` contract and 60 fresh M1 candles; logs explicitly confirm both.
 - Therefore GOLD contract + M1 klines are now verified live at that run time. Remaining live gaps: GOLD schedule, depth, quote, explicit CORS-header assertion, and broader crypto proxy smoke (the generic live smoke in #52189056418 was skipped).
 - GOLD static artifact build passed, but publish was skipped; no preview URL exists. Continue to keep production release gated.
+
+
+## 2026-12-28 late — exact-head fixture correction verified
+
+- [x] On HEAD `7669b671197cea7fa5717a84d647e678b6100d0e`, browser workflow #52189656949 SUCCESS: GOLD SCALPER Chromium + mobile WebKit; Mini App Chromium + mobile WebKit; syntax; static/API/security checks; isolated Render preview build and API shutdown.
+- [x] Read-only API validation #52189656961 SUCCESS.
+- [x] GOLD static artifact build #52189656956 SUCCESS; live check verified fixed contract `NCCOGOLD2USD-USDT` and fresh M1 candles. Publish job skipped; no hosted preview URL.
+- [ ] Generic live proxy smoke remains skipped on PR event (push-only). Extend read-only live coverage for GOLD schedule/depth and schedule-aware quote; do not deploy Worker to perform the check.
+- [ ] Investigate Cloudflare check failure for `gold-scalper-shadow-collector` (build ID `6f5f6ac7-9296-4235-aee0-c06457a5d2e9`). Diagnostic output unavailable in current GitHub check response; do not claim deployment/runtime status.
+- [ ] Reconcile second exact-head browser workflow #52189653419, which was still in progress at checkpoint (GOLD browser tests and Mini App Chromium passed; Mini App mobile WebKit in progress).
+- [ ] Obtain a verified isolated preview URL before requesting iPhone Telegram WebView/initData verification.
+- PR #348 remains OPEN/DRAFT/unmerged (293 ahead / 0 behind at this checkpoint). No Pages publication, Worker deploy, Render service creation/deploy, D1/secrets mutation, Telegram/Paper Engine activation, FadeHost/main.py change, private exchange API or order action.
