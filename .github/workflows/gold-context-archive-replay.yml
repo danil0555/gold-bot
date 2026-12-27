@@ -74,16 +74,23 @@ jobs:
             const first=result.groups.filter(g=>g.phase==="FIRST_70"&&g.stratum==="ALL");
             pathStats.push(first.reduce((a,g)=>({
               asset,n:a.n+g.n,f:a.f+g.favorableFirst,ad:a.ad+g.adverseFirst,
-              amb:a.amb+g.ambiguousSameCandle,no:a.no+g.noBarrier
-            }),{asset,n:0,f:0,ad:0,amb:0,no:0}));
+              amb:a.amb+g.ambiguousSameCandle,no:a.no+g.noBarrier,
+              s5f:a.s5f+g.symmetric5.FAVORABLE_FIRST*g.n,s5a:a.s5a+g.symmetric5.ADVERSE_FIRST*g.n,
+              s5amb:a.s5amb+g.symmetric5.AMBIGUOUS_SAME_CANDLE*g.n,s5no:a.s5no+g.symmetric5.NO_BARRIER_WITHIN_5M*g.n,
+              s10f:a.s10f+g.symmetric10.FAVORABLE_FIRST*g.n,s10a:a.s10a+g.symmetric10.ADVERSE_FIRST*g.n,
+              s10amb:a.s10amb+g.symmetric10.AMBIGUOUS_SAME_CANDLE*g.n,s10no:a.s10no+g.symmetric10.NO_BARRIER_WITHIN_5M*g.n
+            }),{asset,n:0,f:0,ad:0,amb:0,no:0,s5f:0,s5a:0,s5amb:0,s5no:0,s10f:0,s10a:0,s10amb:0,s10no:0}));
           }
-          lines.push("", "## First-touch price-path diagnostic (first 70%)",
-            "| Asset | Events | +10 bps first | -5 bps first | Both in same candle (ambiguous) | Neither within 5m |",
-            "|---|---:|---:|---:|---:|---:|");
-          for (const x of pathStats) {
-            const pct=v=>x.n?(100*v/x.n).toFixed(1)+"%":"N/A";
-            lines.push(`| ${x.asset} | ${x.n} | ${pct(x.f)} | ${pct(x.ad)} | ${pct(x.amb)} | ${pct(x.no)} |`);
-          }
+          const addPathTable=(title,keys)=>{
+            lines.push("",title,"| Asset | Events | Favorable first | Adverse first | Same candle / ambiguous | Neither within 5m |","|---|---:|---:|---:|---:|---:|");
+            for(const x of pathStats){
+              const pct=v=>x.n?(100*v/x.n).toFixed(1)+"%":"N/A";
+              lines.push(`| ${x.asset} | ${x.n} | ${pct(x[keys[0]])} | ${pct(x[keys[1]])} | ${pct(x[keys[2]])} | ${pct(x[keys[3]])} |`);
+            }
+          };
+          addPathTable("## Asymmetric barriers: +10 bps favorable / -5 bps adverse (first 70%)",["f","ad","amb","no"]);
+          addPathTable("## Symmetric barriers: +5 / -5 bps (first 70%)",["s5f","s5a","s5amb","s5no"]);
+          addPathTable("## Symmetric barriers: +10 / -10 bps (first 70%)",["s10f","s10a","s10amb","s10no"]);
           lines.push("", "Context is evaluated only through the event candle close. The next five candles are used only for overlapping LAST_PRICE MFE/MAE and ordered first-touch labels; same-candle double touches are ambiguous. These are not fills, win rates or PnL.");
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
           NODE
