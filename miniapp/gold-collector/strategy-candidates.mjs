@@ -179,7 +179,12 @@ export function evaluateGoldStrategyCandidates(input, overrides={}) {
   const decisionAt=Number(input?.decisionAt),regime=input?.regime;
   if(!Number.isSafeInteger(decisionAt)||decisionAt<=0||decisionAt%M5!==0)
     return reject("INVALID_DECISION_BOUNDARY");
-  if(!regime||regime.decisionAt!==decisionAt||regime.eligible!==true)
+  const h1=regime?.features?.h1,m15=regime?.features?.m15;
+  const regimeFeatures=[h1?.emaFast,h1?.emaSlow,h1?.ema200,h1?.adx,h1?.plusDi,h1?.minusDi,
+    m15?.emaFast,m15?.emaSlow,m15?.adx,m15?.plusDi,m15?.minusDi];
+  if(!regime||regime.modelVersion!=="gold-market-regime-v1"||regime.decisionAt!==decisionAt||
+     regime.eligible!==true||!["TREND_UP","TREND_DOWN","RANGE","HIGH_VOLATILITY"].includes(regime.regime)||
+     !regimeFeatures.every(Number.isFinite))
     return reject("REGIME_NOT_ELIGIBLE_OR_NOT_POINT_IN_TIME",{regime:regime?.regime??"UNCERTAIN"});
   const rules={...DEFAULT_GOLD_CANDIDATE_RULES,...overrides};
   for(const [key,value] of Object.entries(rules)){
