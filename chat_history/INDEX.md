@@ -1031,3 +1031,9 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Updated `miniapp/browser-smoke.mjs` in `0da6175d202c35a0b79816e9e18bc7440786d74b`: explicit Content-Type/Content-Length in local HTTP fixture; same-origin API fixtures no longer carry CORS headers and now assert same-origin/no OPTIONS. Cross-origin GOLD SCALPER relay CORS retained.
 - Browser runs #52188326736 (push) and #52188329832 (PR) were in progress at last check (browser install). Worker/API #52188329918 SUCCESS. Static GOLD build #52188329828 SUCCESS / publish SKIPPED; active GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 verified.
 - This is not yet a proven WebKit fix; await mobile WebKit result. PR #348 remains Draft/open/unmerged. Detailed record: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+## 2026-12-28 — Mini App mobile WebKit correction confirmed
+- Exact PR HEAD 91adec37f1fecbb84546f18af366b2f3a0b22104: Mini App prototype validation #52188458147 SUCCESS (job 161382279896), including Chromium + mobile WebKit for Mini App and GOLD SCALPER, syntax, static/API/security checks, isolated Render preview build and API shutdown assertions.
+- Worker/API #52188458115 SUCCESS. Static GOLD build #52188457993 SUCCESS / publish SKIPPED; artifact ID 18005564850 (123,419 bytes), not a hosted preview URL.
+- PR live generic proxy smoke was skipped because it is push-only. Broad crypto live ticker/klines/depth health remains unverified. No hosted isolated preview URL is available yet.
+- PR #348 remains Draft/open/unmerged; no production publish, Worker deployment, D1/secrets mutation, trading changes or real orders. Detailed report: WebKit fixture transport and trading research.
