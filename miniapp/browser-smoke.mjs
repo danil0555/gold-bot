@@ -26,7 +26,7 @@ page.on("request",req=>{if(req.url().includes("workers.dev"))apiRequests.push(re
 page.on("response",async response=>{if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push(error.message));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,staleDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:"2026-12-22T10:00:00Z",entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -244,14 +244,14 @@ try{
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
     if(await page.locator("#chart-empty").isVisible())throw new Error("GOLD loading overlay remained visible after candles loaded");
     if(!await page.locator("#movement-events").count())throw new Error("GOLD movement event section anchor is missing");
-    staleGoldDepthUntil=Date.now()+12000;
+    const depthRequestBaseline=staleGoldDepthRequests;\n    staleGoldDepthUntil=Date.now()+60000;
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT"&&document.querySelector("#contract-status")?.textContent.includes("SOL-USDT"),null,{timeout:5000});
     await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
-    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СТАКАН: НЕТ ДАННЫХ"),null,{timeout:5000});
+    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СТАКАН: НЕТ ДАННЫХ"),null,{timeout:5000});\n    if(staleGoldDepthRequests<=depthRequestBaseline)throw new Error("Stale GOLD depth fixture was not requested");
     if(await page.locator("#spread").textContent()!=="—")throw new Error("Stale GOLD depth snapshot left a spread value visible");
     staleGoldDepthUntil=0;
-    staleGoldCandlesUntil=Date.now()+12000;
+    const candleRequestBaseline=staleGoldCandleRequests;\n    staleGoldCandlesUntil=Date.now()+60000;
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT",null,{timeout:5000});
     await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
