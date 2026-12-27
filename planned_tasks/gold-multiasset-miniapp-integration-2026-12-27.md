@@ -363,3 +363,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] If Mini App WebKit fails, inspect emitted `fixtureHttpEvents` and compare request/response completion with browser errors; if it passes, repeat to establish stability.
 - [ ] Cloudflare collector build failed again (build `84325fe3-7513-427c-bc02-244d98da3525`); GitHub provides no diagnostic logs. Inspect via existing authorized Cloudflare session only; no redeploy.
 - PR remains Draft/open/unmerged. Pages publish skipped; no production deployment or trading action.
+
+
+## 2026-12-28 — repeat WebKit failure and bounded telemetry
+
+- [x] Run #52190333501 passed Mini App mobile WebKit and all later checks, including read-only proxy smoke, static/API/security validation, and isolated preview build.
+- [x] Independent run #52190338837 failed only Mini App mobile WebKit after GOLD SCALPER Chromium/WebKit and Mini App Chromium passed. Same-origin ticker and personal-signals Fetch failures recur; HTTP 200, ACAO matches origin, no preflight/requestfailed, service worker not involved.
+- [x] Corrected oversized diagnostic output: commit `a44d39a7694e2a518e2a9c04fb9164c38fbb542f` now emits bounded lifecycle events only for ticker and personal-signals paths, so the timeline is not swallowed by GitHub log truncation.
+- [ ] Await validation on `a44d39a...`; inspect finish/close/error lifecycle for the two API routes. Do not weaken assertions or alter app lifecycle without a proven cause.
+- [ ] Cloudflare collector build remains failed/undocumented (build `84325fe3-7513-427c-bc02-244d98da3525`); no redeploy.
+- PR stays Draft/open/unmerged. Production publication and trading remain disabled.
