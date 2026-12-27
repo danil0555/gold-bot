@@ -19,6 +19,8 @@ function closedContiguousTail(rows, step, decisionAt, minimum) {
     .sort((a, b) => Number(a.open_time) - Number(b.open_time));
   if (closed.length < minimum) return null;
   const tail = closed.slice(-minimum);
+  const expectedLast = Math.floor(decisionAt / step) * step - step;
+  if (Number(tail.at(-1)?.open_time) !== expectedLast) return null;
   for (let i = 0; i < tail.length; i++) {
     if (!finiteCandle(tail[i], step)) return null;
     if (i > 0 && Number(tail[i].open_time) - Number(tail[i - 1].open_time) !== step) return null;
