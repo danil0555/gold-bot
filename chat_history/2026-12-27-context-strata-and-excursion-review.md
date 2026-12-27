@@ -10,11 +10,11 @@ First 70% of the archive, all families pooled:
 
 | Asset | MFE >=10 bps | MAE >=5 bps | Both in same 5m window |
 |---|---:|---:|---:|
-| GOLD | 18.0% | 38.3% | 6.7% |
-| SUI | 56.0% | 75.4% | 34.8% |
-| SOL | 44.6% | 68.3% | 22.8% |
-| ETH | 36.3% | 62.0% | 17.6% |
-| DOGE | 44.1% | 69.3% | 23.1% |
+| GOLD | 17.5% | 37.5% | 6.7% |
+| SUI | 56.0% | 75.6% | 34.5% |
+| SOL | 44.8% | 67.6% | 22.3% |
+| ETH | 35.4% | 61.0% | 17.1% |
+| DOGE | 43.9% | 69.5% | 22.7% |
 
 The high crypto MFE rates cannot be read as a high success rate: in a large share of the same event windows price also moved at least 5 bps against the event direction. OHLC does not reveal which excursion happened first, and these labels ignore spread, fees, funding, slippage and fills.
 
