@@ -206,7 +206,7 @@ function setupGoldTabs(){
   const byId=id=>document.getElementById(id);
   const marketNodes=[
     main.querySelector(".market-head"),byId("quality"),byId("chart-card"),
-    main.querySelector(".quote-card"),...main.querySelectorAll(".grid"),
+    main.querySelector(".quote-card"),main.querySelector(".movement-events-card"),...main.querySelectorAll(".grid"),
     byId("paper-status")?.closest(".paper-ledger-card"),
     main.querySelector(".disclaimer")
   ].filter(Boolean);
