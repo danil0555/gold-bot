@@ -11,6 +11,8 @@ import json
 import os
 import re
 import sys
+import sqlite3
+import hashlib
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -20,6 +22,41 @@ SQL = (
     "SELECT name, type, sql FROM sqlite_master "
     "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
 )
+
+
+def compare_expected_tables(remote_tables: list[dict], migrations_dir: Path) -> dict:
+    """Compare table inventory only; never execute remote DDL from the API response."""
+    db = sqlite3.connect(":memory:")
+    migration_files = sorted(migrations_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    if not migration_files:
+        raise RuntimeError("local migration set is missing")
+    fingerprints = []
+    try:
+        for path in migration_files:
+            sql = path.read_text(encoding="utf-8")
+            db.executescript(sql)
+            fingerprints.append({
+                "file": path.name,
+                "sha256": hashlib.sha256(sql.encode("utf-8")).hexdigest()
+            })
+        expected = {
+            row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+    finally:
+        db.close()
+    observed = {row["name"] for row in remote_tables}
+    return {
+        "comparison_level": "table_inventory_only",
+        "expected_table_count": len(expected),
+        "observed_table_count": len(observed),
+        "missing_tables": sorted(expected - observed),
+        "unexpected_tables": sorted(observed - expected),
+        "table_inventory_matches": expected == observed,
+        "local_migrations": fingerprints,
+        "limitation": "Column definitions and constraints are not compared; remote DDL is reported but never executed."
+    }
 
 
 def run_audit(account_id: str, database_id: str, token: str) -> dict:
@@ -106,9 +143,13 @@ def run_audit(account_id: str, database_id: str, token: str) -> dict:
             raise RuntimeError("unexpected table DDL type")
         tables.append({"name": name, "type": "table", "sql": (ddl or "")[:12000]})
 
+    comparison = compare_expected_tables(
+        tables, Path(__file__).resolve().parent / "migrations"
+    )
     return {
         "status": "success",
         "database_id": database_id,
+        "schema_comparison": comparison,
         "query_kind": "fixed_select_sqlite_master",
         "sql": SQL,
         "meta": {
