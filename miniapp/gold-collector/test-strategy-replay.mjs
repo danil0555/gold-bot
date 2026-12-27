@@ -15,7 +15,7 @@ const m5=Array.from({length:55},(_,i)=>{
 const k=2/21,closes=m5.map(x=>x.close);let ema20=closes.slice(0,20).reduce((a,b)=>a+b,0)/20;
 for(let i=20;i<closes.length-1;i++)ema20=closes[i]*k+ema20*(1-k);
 const last=m5.at(-1);
-m5[54]={open_time:last.open_time,open:ema20+.30,high:ema20+.38,low:ema20-.08,close:ema20+.05,volume:100};
+m5[54]={open_time:last.open_time,open:ema20+.30,high:ema20+.38,low:ema20-.04,close:ema20+.05,volume:100};
 const regime={eligible:true,regime:"TREND_UP",decisionAt:slot,modelVersion:"gold-market-regime-v1",
   features:{h1:{emaFast:2,emaSlow:1,ema200:1,adx:25,plusDi:30,minusDi:10},
     m15:{emaFast:2,emaSlow:1,adx:22,plusDi:25,minusDi:12}}};
