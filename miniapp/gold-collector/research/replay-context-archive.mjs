@@ -146,17 +146,23 @@ export function summarizeReplay(result) {
       const id=key.join("|");
       let g=groups.get(id);
       if (!g) groups.set(id,g={phase,family:event.family,side:event.side,stratum:key[3],n:0,mfe10:0,mae5:0,
-        favorableFirst:0,adverseFirst:0,ambiguousSameCandle:0,noBarrier:0});
+        favorableFirst:0,adverseFirst:0,ambiguousSameCandle:0,noBarrier:0,
+        symmetric5:{FAVORABLE_FIRST:0,ADVERSE_FIRST:0,AMBIGUOUS_SAME_CANDLE:0,NO_BARRIER_WITHIN_5M:0},
+        symmetric10:{FAVORABLE_FIRST:0,ADVERSE_FIRST:0,AMBIGUOUS_SAME_CANDLE:0,NO_BARRIER_WITHIN_5M:0}});
       g.n++;g.mfe10+=Number(event.label.mfe10);g.mae5+=Number(event.label.mae5);
       if(event.label.firstTouch==="FAVORABLE_FIRST")g.favorableFirst++;
       else if(event.label.firstTouch==="ADVERSE_FIRST")g.adverseFirst++;
       else if(event.label.firstTouch==="AMBIGUOUS_SAME_CANDLE")g.ambiguousSameCandle++;
       else g.noBarrier++;
+      g.symmetric5[event.label.firstTouchSymmetric5]++;
+      g.symmetric10[event.label.firstTouchSymmetric10]++;
     }
   }
   const rows=[...groups.values()].map(g=>({...g,mfe10Rate:g.mfe10/g.n,mae5Rate:g.mae5/g.n,
     favorableFirstRate:g.favorableFirst/g.n,adverseFirstRate:g.adverseFirst/g.n,
-    ambiguousSameCandleRate:g.ambiguousSameCandle/g.n,noBarrierRate:g.noBarrier/g.n}));
+    ambiguousSameCandleRate:g.ambiguousSameCandle/g.n,noBarrierRate:g.noBarrier/g.n,
+    symmetric5:Object.fromEntries(Object.entries(g.symmetric5).map(([k,v])=>[k,v/g.n])),
+    symmetric10:Object.fromEntries(Object.entries(g.symmetric10).map(([k,v])=>[k,v/g.n]))}));
   return {asset:result.asset,sourceBars:result.sourceBars,segmentCount:result.segmentCount,
     detectorEventCount:result.detectorEventCount,contextMissing:result.contextMissing,
     outcomeMissing:result.outcomeMissing,horizonMinutes:HORIZON,
