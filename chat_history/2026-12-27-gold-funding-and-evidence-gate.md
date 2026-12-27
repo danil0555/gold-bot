@@ -4,13 +4,17 @@
 Audited the prerequisites for honest net-return comparison of the new GOLD setup families. Work remained offline/read-only except for research-branch code and documentation commits.
 
 ## Funding coverage finding
+- BingX's official fee schedule explicitly distinguishes standard futures from non-crypto markets such as commodities: funding rates for long and short orders can differ. The previous implementation's assumption `fundingShortBps = -fundingLongBps` was therefore not valid for GOLD TradFi. See official [BingX Fee Schedule](https://bingx.com/en/support/articles/360027240173-fee-schedule), section 1.3.4.
+- The official API changelog describes `/openApi/swap/v2/quote/fundingRate` as completed historical funding settlements for USDT-M perpetual contracts; that alone does not establish a side-specific GOLD TradFi feed. See [BingX API documentation changelog](https://developers.bingx.com/api-docs/?id=changelog&view=docs).
 - The repository contains `parse-funding-history.mjs`, but it is a parser only; it does not fetch or persist funding history.
 - The parser deliberately returns `coverageStatus: UNVERIFIED` and `coverageComplete: false`, even when the response parses successfully. A response at the page limit is marked potentially truncated.
 - The current tracked D1 migrations define candles, quotes, contract specifications, provenance, forecast history and depth history; there is no funding-history table or funding capture provenance table in those migrations.
 - Therefore there is currently no basis to treat an empty funding-event array as zero funding or to mark a historical net-return label complete.
 
 ## Code hardening
-The net-return label builder previously trusted a caller-provided `fundingCoverage.complete === true`. It now additionally requires:
+- Fixed an additional instrument-specific modeling error: the net-return label builder no longer assumes SHORT funding is the exact inverse of LONG funding. Each GOLD funding event must now carry `rateModel: TRADFI_SIDE_SPECIFIC` and independently sourced signed `longCostRate` and `shortCostRate`. Positive values are costs; negative values are credits. Generic single-rate funding records are rejected for GOLD labels.
+- Regression tests now cover asymmetric long/short funding and reject generic one-rate events.
+- The net-return label builder previously trusted a caller-provided `fundingCoverage.complete === true`. It now additionally requires:
 - `coverageStatus === VERIFIED_COMPLETE`;
 - exact symbol match to the feature snapshot;
 - non-empty source and verification IDs;
@@ -30,7 +34,7 @@ Regression tests now reject unverified coverage, truncated responses, wrong-symb
 A newly added read-only D1 coverage workflow (#52114930639) failed before a runner was allocated (job had runner_id=0 and no steps/logs). It did not execute a D1 query or mutate anything. Therefore this checkpoint does not claim a fresh live-D1 result; the counts above are explicitly the last previously verified baseline.
 
 ## Validation
-Exact code head: `ff4896bb71319832d1fb1bc2e45a2e01286da5b8`.
+Exact code head after side-specific TradFi funding change: `cdf395ada446cb596f5eddc26611ecdfea49d830`. The preceding fully validated code head was `ff4896bb71319832d1fb1bc2e45a2e01286da5b8`; the side-specific funding change is awaiting its own CI result.
 - GOLD shadow collector validation #52115108244 — SUCCESS. Logs confirm strategy-candidate, candidate-replay, net-return-label, ML dataset-contract and funding-parser tests passed.
 - Mini App read-only API validation #52115108154 — SUCCESS.
 - GOLD SCALPER static PR preview #52115108167 — SUCCESS.
