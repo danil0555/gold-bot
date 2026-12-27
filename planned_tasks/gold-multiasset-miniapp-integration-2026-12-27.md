@@ -66,3 +66,14 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Exact pre-merge head `be36692b92358f91f83b965b9e0acb8e0e55634e`: browser, API/security, static artifact build and collector validation all SUCCESS.
 - Static Pages publication is being triggered via the approved `[publish-approved-miniapp]` push marker. Push path cannot run the Worker deploy job; it is restricted to manual workflow_dispatch.
 - No Worker deployment, D1 change, secrets, Cron, Telegram, FadeHost, Paper Engine, real trading or new data capture. Do not deploy the GOLD collector Worker with its one-minute Cron as part of static publication.
+
+
+## Deployment result — 2026-12-27
+
+- PR #347 merged into `research/telegram-mini-app` as `f46380b7dba60825cd52ed906d78caaab5d94e2d`.
+- Pages publication succeeded in run #52096044576; URL `https://danil0555.github.io/gold-bot/`. Static package excludes Worker and collector source.
+- Post-merge browser validation #52095986206 succeeded in Chromium and mobile WebKit; live public proxy smoke returned 14 ticker symbols, 20/20 BTC depth levels and 120 BTC 15m candles.
+- GOLD shadow collector deployment #52096149465 succeeded; deployed version `05918b3c-240b-45a9-a768-4c675a0dd524`; health check passed; one-minute Cron active. Remote schema and FK checks passed before deploy; no migration executed.
+- Worker writes only to dedicated research D1; `GOLD_PAPER_ENGINE_ENABLED=false`; no exchange orders. Telegram secret installed for authenticated opt-in alerts only.
+- Scheduled GOLD-only public data collection is active. Multi-asset forward capture remains stopped. Production/main branch, FadeHost and real trading unchanged.
+- Cloudflare PR Preview settings remain unmodified; direct production Worker deployment succeeded independently.
