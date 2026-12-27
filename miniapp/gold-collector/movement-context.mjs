@@ -38,8 +38,8 @@ export function interpretM1PriceAction(input) {
   const asset=String(input?.asset??"UNKNOWN").toUpperCase();
   const decisionAt=Number(input?.decisionAt);
   const current=rows.at(-1);
-  if(!Number.isSafeInteger(decisionAt)||decisionAt<current.open_time+MINUTE)
-    throw new TypeError("context_decision_time_precedes_latest_closed_candle");
+  if(!Number.isSafeInteger(decisionAt)||decisionAt!==current.open_time+MINUTE)
+    throw new TypeError("context_decision_time_must_equal_latest_closed_candle_close");
   const prior=rows.slice(-31,-1), priorTr=prior.slice(1).map((c,i)=>tr(c,prior[i]));
   const typicalRange=median(priorTr.filter(x=>x>0));
   const recentTr=rows.slice(-6,-1).slice(1).map((c,i)=>tr(c,rows.slice(-6,-1)[i]));
