@@ -45,3 +45,9 @@ This confirms the deployed Worker can retrieve current public BingX ticker data 
 - PR #243 merged as `92fcf6c68564c1bd8937fa6cbce412632b0bcbcd`.
 - Worker tests cover BingX `100410`, HTTP `429`, cooldown caching, and no repeated upstream calls. Both Mini App and Worker/API PR validations passed.
 - Redeploy the read-only Worker and publish the frontend after this merge using the existing approved workflow marker.
+
+
+## Public market-data research boundary — 2026-12-28
+The current BingX public USDT-M WebSocket reference documents trade records with string trade ID `t`, trade timestamp `T`, price `p`, quantity `q`, and buyer-maker flag `m`; it also documents stream-native `@incrDepth` initialization/recovery using an `action=all` snapshot and consecutive `lastUpdateId` values. These streams are **not consumed by this Worker**. The Worker remains a REST read-only market proxy. Do not infer live Delta/CVD or a synchronized local order book from its ticker, REST depth, or OHLCV responses. Any future stream collector must be separately designed, empirically audited, and tested for GZIP/Ping-Pong, duplicates, gaps, reconnect invalidation, and timestamp semantics before its outputs can affect signals.
+
+Reference reviewed: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md (checked 2026-12-28).
