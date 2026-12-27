@@ -93,7 +93,7 @@ if(process.env.LIVE_PROXY!=="1")await page.route(base+"/__api/**",async route=>{
     const observedAt=Date.now()<staleDepthUntil?Date.now()-20_000:Date.now();
     const crossed=Date.now()<crossedDepthUntil;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
-  await route.fulfill({status:200,contentType:"application/json",headers:{"Access-Control-Allow-Origin":base,"Vary":"Origin"},body:JSON.stringify(payload)});
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
 });
 if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/**",async route=>{
   const url=new URL(route.request().url());
