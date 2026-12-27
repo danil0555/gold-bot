@@ -66,12 +66,12 @@ if(process.env.LIVE_PROXY!=="1")await page.route("https://gold-bot-miniapp-marke
   }else if(url.pathname==="/api/v1/gold/klines"){
     const interval=url.searchParams.get("interval")||"1m",ms=({"1m":60000,"5m":300000,"15m":900000,"4h":14400000})[interval]||60000,count=240;
     const items=Array.from({length:count},(_,i)=>{const open=4000+i*.08+Math.sin(i*.22)*1.1,close=open+(i%3===0?-.12:.18);return {time:now-(count-i)*ms,open,high:Math.max(open,close)+.25,low:Math.min(open,close)-.25,close,volume:150+i*2};});
-    const observedAt=Date.now()<staleGoldCandlesUntil?Date.now()-120_000:Date.now();
+    const stale=Date.now()<staleGoldCandlesUntil;if(stale)staleGoldCandleRequests++;const observedAt=stale?Date.now()-120_000:Date.now();
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",interval,observed_at:new Date(observedAt).toISOString(),items};
   }else if(url.pathname==="/api/v1/gold/quote"){
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",bid:3999.9,ask:4000.1,bid_size:2,ask_size:3,quote_age_ms:100,max_age_ms:10000,exchange_timestamp:now,observed_at:new Date().toISOString()};
   }else if(url.pathname==="/api/v1/gold/depth"){
-    const observedAt=Date.now()<staleGoldDepthUntil?Date.now()-20_000:Date.now();
+    const stale=Date.now()<staleGoldDepthUntil;if(stale)staleGoldDepthRequests++;const observedAt=stale?Date.now()-20_000:Date.now();
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
     const stale=Date.now()<staleTickerUntil;if(stale)staleTickerRequests++;
@@ -248,15 +248,18 @@ try{
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT"&&document.querySelector("#contract-status")?.textContent.includes("SOL-USDT"),null,{timeout:5000});
     await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
-    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СТАКАН: НЕТ ДАННЫХ"),null,{timeout:5000});\n    if(staleGoldDepthRequests<=depthRequestBaseline)throw new Error("Stale GOLD depth fixture was not requested");
+    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СТАКАН: НЕТ ДАННЫХ"),null,{timeout:5000});
+    if(staleGoldDepthRequests<=depthRequestBaseline)throw new Error("Stale GOLD depth fixture was not requested");
     if(await page.locator("#spread").textContent()!=="—")throw new Error("Stale GOLD depth snapshot left a spread value visible");
     staleGoldDepthUntil=0;
-    const candleRequestBaseline=staleGoldCandleRequests;\n    staleGoldCandlesUntil=Date.now()+60000;
+    const candleRequestBaseline=staleGoldCandleRequests;
+    staleGoldCandlesUntil=Date.now()+60000;
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT",null,{timeout:5000});
     await page.locator("#market-select").selectOption("NCCOGOLD2USD-USDT");
-    await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===false&&document.querySelector("#last-price")?.textContent==="—",null,{timeout:5000});
-    if(await page.locator("#quality").textContent().then(x=>!x.includes("СВЕЧИ: НЕТ ДАННЫХ")))throw new Error("Stale GOLD candle snapshot was not disclosed");
+    await page.waitForFunction(()=>document.querySelector("#quality")?.textContent.includes("СВЕЧИ: НЕТ ДАННЫХ"),null,{timeout:5000});
+    if(staleGoldCandleRequests<=candleRequestBaseline)throw new Error("Stale GOLD candle fixture was not requested");
+    if(await page.locator("#chart-empty").isHidden()||await page.locator("#last-price").textContent()!=="—")throw new Error("Stale GOLD candles remained visible after freshness rejection");
     staleGoldCandlesUntil=0;
     await page.locator("#market-select").selectOption("SOL-USDT");
     await page.waitForFunction(()=>document.querySelector("#market-select")?.value==="SOL-USDT",null,{timeout:5000});
