@@ -267,3 +267,13 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 - The currently configured live smoke covers 14-symbol crypto ticker, BTC depth/M15, SOL/SUI/ETH depth/M1, and SOL M5/M15/H1. It does not cover GOLD routes. Worker source confirms GOLD endpoints: contract, schedule, quote, depth, and klines for fixed symbol `NCCOGOLD2USD-USDT`; live quote is schedule-dependent and must not be used as an always-open health assertion.
 - Current PR remains Draft/open/unmerged. No Pages publication, Worker deployment, Render service creation/deployment, D1 mutation, secrets change, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API, or exchange order occurred.
 - Next: find a legitimate, already-authorized way to run a read-only live smoke (ideally a narrowly scoped manual validation workflow, but do not modify workflows or push code solely to force it without user approval); separately extend coverage to GOLD contract/klines/depth and conditional schedule/quote. Continue locating an isolated preview URL without publishing production Pages or creating Render services.
+
+
+## Final PR-head browser validation — 2026-12-28 (late checkpoint)
+
+- Exact PR HEAD: `9553df815f9878f393a4c9e06dc1b76bb88d8ebb`.
+- Browser workflow #52189056418 completed SUCCESS (job `161384176840`). Chromium and mobile WebKit passed for both GOLD SCALPER multi-market smoke and Mini App isolated-fixture smoke. JavaScript syntax, static assets/API contract/security boundaries, and isolated Render preview/API shutdown checks also passed.
+- The deployed read-only market proxy live-smoke step completed as SKIPPED because this was a pull-request event and the workflow gates that step to push events. No live Worker health claim is made.
+- Companion read-only API validation #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS. No Pages publish job was run and no hosted preview URL was produced.
+- PR #348 remains OPEN / DRAFT / unmerged; latest head `9553df815f9878f393a4c9e06dc1b76bb88d8ebb`; mergeable=true at this poll. Compare against `research/telegram-mini-app`: 286 ahead / 0 behind, merge base `c71532e65d90e8576f1a0d2daffea97daf744043`.
+- Still open: real public Worker/GOLD route live smoke, verified isolated preview URL, Telegram iPhone WebView/initData end-to-end verification. No production Pages publication, Worker deployment, D1/secrets mutation, Render service creation, Telegram activation, Paper Engine activation, FadeHost/main.py change, private exchange account API or exchange order.
