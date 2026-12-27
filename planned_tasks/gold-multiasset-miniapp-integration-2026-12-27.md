@@ -222,3 +222,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [x] Workflow #52185469686: build job `161372623775` completed SUCCESS; publish job `161372831110` was SKIPPED. Artifact `github-pages` ID `18005847146`, 123,419 bytes, SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`. Artifact is not a live preview URL.
 - Remaining gates: live deployed Worker smoke was skipped in #52185469556; verify public proxy health separately. No verified iPhone-accessible preview URL yet. Actual Telegram WebView, Personal Signals auth and GOLD collector operational verification remain open.
 - Release constraints unchanged: PR #348 remains Draft/unmerged; no Pages publication, Worker deployment, D1/secret mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change or exchange action.
+
+
+## 2026-12-28 — BingX schema audit / outstanding Mini App gates
+- [x] Recheck current official-facing BingX docs and changelog (latest page shows 2026-12-25 updates): WS trade ID `t` is a string distinct from timestamp `T`; `m` encodes buyer-maker; process every trade in message arrays. REST trades use `fillId`; do not conflate IDs.
+- [x] Document `@incrDepth` stream-only initialization/recovery: require `action=all` on active connection; apply absolute quantity updates; invalidate on sequence gap/reconnect and rebuild from a new full snapshot. Never stitch REST depth to this stream.
+- [x] Clarify in Worker README that the deployed Mini App Worker is REST-only and is not a Delta/CVD collector.
+- [ ] Obtain a GitHub Actions run that executes the read-only live Worker smoke step on a push event; the workflow lookup for docs commit `999ad43547d128c7b568cae675fe908c67285c85` returned no run. Do not claim current public Worker health until a live smoke result is available.
+- [ ] Locate a verified isolated preview URL, then conduct iPhone Telegram WebView test. Pages artifact is not a URL; production Pages URL remains old build.
+- [ ] Design/capture a separate read-only BingX public trade/depth sample audit before implementing any CVD/DOM features.
