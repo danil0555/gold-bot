@@ -11,16 +11,16 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
 const server=createServer(async(req,res)=>{
   const fixtureId=++fixtureRequestSequence;
   fixtureHttpEvents.push({event:"request",id:fixtureId,method:req.method,url:req.url,headers:{origin:req.headers.origin||null,host:req.headers.host||null,connection:req.headers.connection||null,accept:req.headers.accept||null}});
-  res.on("finish",()=>fixtureHttpEvents.push({event:"finish",id:fixtureId,status:res.statusCode,bytesWritten:res.writableLength,headersSent:res.headersSent,writableEnded:res.writableEnded}));
-  res.on("close",()=>fixtureHttpEvents.push({event:"close",id:fixtureId,status:res.statusCode,complete:res.writableFinished,headersSent:res.headersSent,writableEnded:res.writableEnded}));
-  res.on("error",error=>fixtureHttpEvents.push({event:"response-error",id:fixtureId,error:String(error)}));
+  res.on("finish",()=>fixtureHttpEvents.push({event:"finish",id:fixtureId,url:req.url,status:res.statusCode,bytesWritten:res.writableLength,headersSent:res.headersSent,writableEnded:res.writableEnded}));
+  res.on("close",()=>fixtureHttpEvents.push({event:"close",id:fixtureId,url:req.url,status:res.statusCode,complete:res.writableFinished,headersSent:res.headersSent,writableEnded:res.writableEnded}));
+  res.on("error",error=>fixtureHttpEvents.push({event:"response-error",id:fixtureId,url:req.url,error:String(error)}));
   try{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     if(pathname.startsWith("/__api/")){
       if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
       await apiFixtureRouteHandler({
         request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
-        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Vary":"Origin"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
+        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),"Access-Control-Allow-Origin":base,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept, Content-Type","Vary":"Origin"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,url:req.url,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
       });
       return;
     }
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
     res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
-  }catch(error){fixtureHttpEvents.push({event:"handler-error",id:fixtureId,error:String(error)});if(!res.headersSent)res.writeHead(404).end("not found");else res.destroy(error);}
+  }catch(error){fixtureHttpEvents.push({event:"handler-error",id:fixtureId,url:req.url,error:String(error)});if(!res.headersSent)res.writeHead(404).end("not found");else res.destroy(error);}
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const address=server.address(),base=`http://127.0.0.1:${address.port}`;
