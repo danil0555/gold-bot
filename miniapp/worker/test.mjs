@@ -96,5 +96,5 @@ response=await worker.fetch(req("/api/v1/ticker?symbols=BTC-USDT,UNKNOWN-USDT"),
 cacheEntries.clear();globalThis.fetch=async()=>new Response("blocked",{status:403});
 response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.upstream_status,403);
 response=await worker.fetch(req("/api/v1/ticker",origin,"POST"),env,ctx);assert.equal(response.status,404);
-response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");
+response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");const allowedHeaders=response.headers.get("Access-Control-Allow-Headers").toLowerCase();assert(allowedHeaders.includes("cache-control"));assert(allowedHeaders.includes("pragma"));assert(allowedHeaders.includes("x-telegram-init-data"));
 console.log("Worker tests passed: ticker, OHLCV intervals, depth timestamps, fixed-symbol GOLD contract/klines/depth, 100410/418/429 cooldown, cache, CORS and validation.");
