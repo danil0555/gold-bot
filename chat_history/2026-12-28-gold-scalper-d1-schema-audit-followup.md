@@ -9,7 +9,9 @@ Branch: feature/gold-scalper-module
 - Confirmed the report now exposes `schema_objects` and compares table/index/view/trigger metadata plus stored DDL against local migrations 0001–0005 using an ephemeral SQLite database.
 - Found and corrected stale wording in the guide's Interpretation section: it previously described only table names and CREATE TABLE SQL, which understated the actual structural comparison.
 - Collector Validation workflow is configured for workflow_dispatch, feature-branch pushes touching `miniapp/gold-collector/**`, and pull requests. The available GitHub integration exposes no workflow-dispatch action, so this session did not fabricate or manually trigger a run.
-- Exact current-head push lookup returned only preview run 52181139225 (SUCCESS) and guarded deploy run 52181139211 (SKIPPED); exact-head pull_request lookup returned no runs. These are not Collector Validation evidence.
+- The documentation correction commit `588a603c27b0f21315f22030c0c679c317723b1a` triggered exact-commit Collector Validation run [52183565563](https://github.com/danil0555/gold-bot/actions/runs/52183565563): SUCCESS. Its `validate` job completed every step successfully, including collector source tests, D1 migrations/paper-ledger checks, read-only audit workflow safety checks, and manual deployment safety gates.
+- Preview artifact run [52183565551](https://github.com/danil0555/gold-bot/actions/runs/52183565551): SUCCESS. Guarded Worker deployment run [52183565616](https://github.com/danil0555/gold-bot/actions/runs/52183565616): SKIPPED. Mini App prototype validation [52183565567](https://github.com/danil0555/gold-bot/actions/runs/52183565567) was still IN_PROGRESS at last check.
+- The plan/index commits after the tested commit are documentation-only and do not change collector code. Current branch head is recorded separately in the plan.
 
 ## Safety
 - No remote D1 query/export/migration, Worker deployment, Pages publication, secret change, paper-engine activation or exchange order.
