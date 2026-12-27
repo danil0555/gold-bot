@@ -139,6 +139,12 @@ try{
   }
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
+  await page.locator('.asset-switcher [data-market="SOL"]').click();
+  if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Changing market from Signals unexpectedly navigated away from the current section");
+  if(await page.locator("#symbol-select").inputValue()!=="SOL-USDT")throw new Error("Global market switcher did not update the selected chart contract");
+  await page.locator('.asset-switcher [data-market="BTC"]').click();
+  if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Returning to BTC changed the current section");
+
   const goldObservation=page.locator(".gold-observation-entry");
   if(!(await goldObservation.isVisible()))throw new Error("Unified Signals page is missing the separate GOLD observation stream");
   const goldObservationText=await goldObservation.textContent();
