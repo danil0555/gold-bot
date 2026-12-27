@@ -8,6 +8,7 @@ import { gunzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { detectMovementCandidates } from "../../gold/movement-detector.mjs";
 import { interpretM1PriceAction } from "../movement-context.mjs";
+import { buildMultiHorizonContext } from "../multi-horizon-context.mjs";
 
 const MINUTE = 60_000;
 const HORIZON = 5;
@@ -94,6 +95,7 @@ export function replayAssetCandles({asset,candles}) {
   const segments=splitSegments(candles);
   const events=[];
   let detectorEventCount=0, contextMissing=0, outcomeMissing=0;
+  const multiHorizonCache=new Map();
   for (const segment of segments) {
     if (segment.length < 22) continue;
     const detected=detectMovementCandidates(segment);
@@ -105,13 +107,20 @@ export function replayAssetCandles({asset,candles}) {
       const context=interpretM1PriceAction({
         asset,candles:segment.slice(index-31,index+1),decisionAt:event.detectedAt
       });
+      let multiHorizonContext=multiHorizonCache.get(event.detectedAt);
+      if(!multiHorizonContext){
+        multiHorizonContext=buildMultiHorizonContext({
+          candles:segment.slice(Math.max(0,index-779),index+1),decisionAt:event.detectedAt
+        });
+        multiHorizonCache.set(event.detectedAt,multiHorizonContext);
+      }
       const future=segment.slice(index+1,index+1+HORIZON);
       const label=excursion(event,future);
       if (!label) outcomeMissing++;
       events.push({
         asset,eventId:event.eventId,family:event.family,side:event.side,
         detectedAt:event.detectedAt,priceClose:event.priceClose,
-        context,label
+        context,multiHorizonContext,label
       });
     }
   }
@@ -163,11 +172,35 @@ export function summarizeReplay(result) {
     ambiguousSameCandleRate:g.ambiguousSameCandle/g.n,noBarrierRate:g.noBarrier/g.n,
     symmetric5:Object.fromEntries(Object.entries(g.symmetric5).map(([k,v])=>[k,v/g.n])),
     symmetric10:Object.fromEntries(Object.entries(g.symmetric10).map(([k,v])=>[k,v/g.n]))}));
+  const multiGroups=new Map();
+  for(const event of dated){
+    const phase=event.detectedAt<cutoff?"FIRST_70":"LAST_30";
+    for(const [horizon,ctx] of Object.entries(event.multiHorizonContext?.horizons??{})){
+      const id=[phase,event.family,event.side,horizon,ctx.status].join("|");
+      let g=multiGroups.get(id);
+      if(!g)multiGroups.set(id,g={phase,family:event.family,side:event.side,horizon,status:ctx.status,
+        n:0,netMoves:[],efficiencies:[],channelPositions:[],rangeRatios:[],directions:{UP:0,DOWN:0,FLAT:0}});
+      g.n++;
+      if(ctx.status==="AVAILABLE"){
+        g.netMoves.push(ctx.netMoveBps);
+        g.efficiencies.push(ctx.pathEfficiency);
+        g.channelPositions.push(ctx.channelPosition);
+        if(Number.isFinite(ctx.lastRangeVsMedian))g.rangeRatios.push(ctx.lastRangeVsMedian);
+        g.directions[ctx.netDirection]++;
+      }
+    }
+  }
+  const multiHorizonGroups=[...multiGroups.values()].map(g=>({
+    phase:g.phase,family:g.family,side:g.side,horizon:g.horizon,status:g.status,n:g.n,
+    medianNetMoveBps:median(g.netMoves),medianPathEfficiency:median(g.efficiencies),
+    medianChannelPosition:median(g.channelPositions),medianLastRangeVsMedian:median(g.rangeRatios),
+    directionCounts:g.directions
+  }));
   return {asset:result.asset,sourceBars:result.sourceBars,segmentCount:result.segmentCount,
     detectorEventCount:result.detectorEventCount,contextMissing:result.contextMissing,
     outcomeMissing:result.outcomeMissing,horizonMinutes:HORIZON,
     labelType:"OVERLAPPING_LAST_PRICE_MFE_MAE_NOT_EXECUTABLE_OUTCOMES",
-    chronologicalCutoffAt:cutoff,groups:rows};
+    chronologicalCutoffAt:cutoff,groups:rows,multiHorizonGroups};
 }
 
 function main(argv) {
