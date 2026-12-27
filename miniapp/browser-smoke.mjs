@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{
     const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     const file=resolve(root,"."+pathname);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
-    let body=await readFile(file);if(pathname==="/index.html")body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
+    let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
     res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
   }catch{res.writeHead(404).end("not found");}
 });
