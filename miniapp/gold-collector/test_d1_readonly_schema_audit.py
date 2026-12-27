@@ -29,9 +29,9 @@ def payload(rows_written=0):
             "success": True,
             "meta": {"rows_read": 4, "rows_written": rows_written, "duration": 1},
             "results": [
-                {"name": "collection_runs", "type": "table",
+                {"name": "collection_runs", "type": "table", "tbl_name": "collection_runs",
                  "sql": "CREATE TABLE collection_runs (run_id TEXT)"},
-                {"name": "gold_candles", "type": "table",
+                {"name": "gold_candles", "type": "table", "tbl_name": "gold_candles",
                  "sql": "CREATE TABLE gold_candles (symbol TEXT)"},
             ],
         }],
@@ -43,7 +43,7 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
     def test_fixed_select_and_zero_write_metric_are_verified(self, urlopen):
         urlopen.return_value = FakeResponse(payload())
         report = run_audit("a" * 32, DATABASE_ID, "read-only-token")
-        self.assertEqual(report["table_count"], 2)
+        self.assertEqual(report["schema_object_count"], 2)
         self.assertEqual(report["meta"]["rows_written"], 0)
         self.assertTrue(report["safety"]["rows_written_verified_zero"])
         request = urlopen.call_args.args[0]
@@ -80,7 +80,7 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
         result = payload()
         result["result"][0]["results"].append(result["result"][0]["results"][0])
         urlopen.return_value = FakeResponse(result)
-        with self.assertRaisesRegex(RuntimeError, "duplicate table"):
+        with self.assertRaisesRegex(RuntimeError, "duplicate schema object"):
             run_audit("a" * 32, DATABASE_ID, "token")
 
 
@@ -93,13 +93,13 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
                 encoding="utf-8"
             )
             result = compare_expected_tables([
-                {"name": "expected_a"},
-                {"name": "legacy_extra"},
+                {"type": "table", "name": "expected_a", "tbl_name": "expected_a", "sql": "CREATE TABLE expected_a (id INTEGER PRIMARY KEY)"},
+                {"type": "table", "name": "legacy_extra", "tbl_name": "legacy_extra", "sql": "CREATE TABLE legacy_extra (id INTEGER PRIMARY KEY)"},
             ], root)
-        self.assertEqual(result["missing_tables"], ["expected_b"])
-        self.assertEqual(result["unexpected_tables"], ["legacy_extra"])
-        self.assertFalse(result["table_inventory_matches"])
-        self.assertEqual(result["comparison_level"], "table_inventory_only")
+        self.assertEqual(result["missing_objects"], ["table:expected_b"])
+        self.assertEqual(result["unexpected_objects"], ["table:legacy_extra"])
+        self.assertFalse(result["schema_matches"])
+        self.assertEqual(result["comparison_level"], "sqlite_schema_objects_and_ddl")
         self.assertEqual(len(result["local_migrations"]), 1)
         self.assertEqual(len(result["local_migrations"][0]["sha256"]), 64)
 
@@ -110,9 +110,9 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
                 "CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT);",
                 encoding="utf-8"
             )
-            result = compare_expected_tables([{"name": "expected_a"}], root)
+            result = compare_expected_tables([{"type": "table", "name": "expected_a", "tbl_name": "expected_a", "sql": "CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT)"}], root)
         self.assertTrue(result["table_inventory_matches"])
-        self.assertIn("Column definitions", result["limitation"])
+        self.assertIn("whitespace normalization", result["limitation"])
 
     def test_database_id_matches_isolated_worker_binding(self):
         config = tomllib.loads(Path("wrangler.toml").read_text(encoding="utf-8"))
@@ -133,3 +133,26 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_schema_comparison_detects_column_definition_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_init.sql").write_text("CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT);", encoding="utf-8")
+            result = compare_expected_tables([{"type":"table","name":"expected_a","tbl_name":"expected_a","sql":"CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value INTEGER)"}], root)
+        self.assertFalse(result["schema_matches"])
+        self.assertEqual(result["definition_mismatches"], ["table:expected_a"])
+
+    def test_schema_comparison_detects_missing_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_init.sql").write_text("CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT); CREATE INDEX idx_expected_a_value ON expected_a(value);", encoding="utf-8")
+            result = compare_expected_tables([{"type":"table","name":"expected_a","tbl_name":"expected_a","sql":"CREATE TABLE expected_a (id INTEGER PRIMARY KEY, value TEXT)"}], root)
+        self.assertEqual(result["missing_objects"], ["index:idx_expected_a_value"])
+        self.assertFalse(result["schema_matches"])
+
+    def test_schema_comparison_normalizes_whitespace_and_preserves_literals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_init.sql").write_text("CREATE TABLE expected_a (label TEXT DEFAULT 'Mixed Case');", encoding="utf-8")
+            result = compare_expected_tables([{"type":"table","name":"expected_a","tbl_name":"expected_a","sql":"CREATE   TABLE expected_a (label TEXT DEFAULT 'Mixed Case')"}], root)
+        self.assertTrue(result["schema_matches"])
