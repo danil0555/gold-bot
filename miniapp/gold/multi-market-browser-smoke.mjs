@@ -57,7 +57,8 @@ try {
   await select.selectOption("SUI-USDT");
   await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("SUI-USDT")&&Number((document.querySelector("#last-price")?.textContent||"").replace(/,/g,""))<10&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:8000});
   await page.waitForTimeout(450);
-  if(!document.querySelector("#contract-status")?.textContent.includes("SUI-USDT")||Number((await page.locator("#last-price").textContent()).replace(/,/g,""))>=10)throw new Error("A delayed SOL response overwrote the latest SUI market selection");
+  const finalStatus=await page.locator("#contract-status").textContent(),finalPrice=Number((await page.locator("#last-price").textContent()).replace(/,/g,""));
+  if(!finalStatus?.includes("SUI-USDT")||!Number.isFinite(finalPrice)||finalPrice>=10)throw new Error("A delayed SOL response overwrote the latest SUI market selection: "+JSON.stringify({finalStatus,finalPrice}));
   await select.selectOption("NCCOGOLD2USD-USDT");
   try { await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:8000}); }
   catch(error) { console.error("GOLD return debug",JSON.stringify({selected:await select.inputValue(),status:await page.locator("#contract-status").textContent(),title:await page.locator("#market-title").textContent(),quote:await page.locator("#quote-label").textContent(),errors})); throw error; }
