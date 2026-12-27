@@ -1045,3 +1045,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Live deployed proxy smoke skipped by PR event; direct container endpoint probing was blocked by DNS resolution failure. Neither result proves Worker health or outage.
 - Existing push-only live smoke covers crypto but not GOLD routes. GOLD live contract/klines/depth/schedule remain open; quote is schedule-dependent.
 - No deployment, publication, service creation, DB/secrets change, Telegram activation, Paper Engine activation or exchange action. Details and next gates: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Final PR-head Mini App browser validation
+- Exact PR HEAD `9553df815f9878f393a4c9e06dc1b76bb88d8ebb`; PR #348 OPEN/DRAFT/unmerged, 286 ahead / 0 behind base.
+- Browser workflow #52189056418 SUCCESS: GOLD SCALPER + Mini App Chromium and mobile WebKit; syntax, API/security, isolated Render preview checks passed. Read-only API #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS.
+- Live Worker smoke SKIPPED on PR event; live Worker/GOLD health and hosted preview URL remain unverified. No production publish/deploy or trading action.
+- Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
