@@ -67,3 +67,15 @@ The existing `gold-net-labels.mjs` can construct Bid/Ask top-of-book markout pro
 - Continue with an immutable event-driven replay that compares each candidate and the frozen incumbent on identical decision timestamps, joins exact provenance and cost-aware quote labels, and reports LONG/SHORT/family/regime breakdowns.
 - If the required provenance or funding/fee inputs are missing, mark observations ineligible/unresolved. Do not synthesize missing prices/costs.
 - Only after a sufficient chronological sample and untouched holdout should any candidate be considered for later alert integration. Manual user decision remains final.
+
+
+## Second implementation step — candidate markout replay
+- Added `strategy-replay.mjs`: evaluates chronological candidate decisions, joins a complete `buildGoldNetReturnLabel()` output, and compares each candidate with the frozen incumbent side on the same decision time and outcome window.
+- Uses LONG netLongBps / SHORT netShortBps from the cost-aware Bid/Ask label. Missing cost/funding/provenance coverage is kept unresolved, never converted to zero.
+- Reports candidate family/direction mean and median net markout, positive-markout share and matched difference versus incumbent.
+- Explicit metric type: `OVERLAPPING_FIXED_HORIZON_NET_MARKOUTS_NOT_TRADE_PNL`. It intentionally does not calculate portfolio PnL, drawdown or profit factor because overlapping markouts are not a position-level execution simulation.
+- Added `test-strategy-replay.mjs` and wired it into Collector CI.
+- GOLD shadow collector validation #52112545280 — SUCCESS on code head `ee6c0249609ab231aef78d70095cc9ba33ee7b1a`.
+- PR static preview #52112545296 — SUCCESS on the same code head. This is a read-only PR validation artifact, not production Pages publication.
+- Latest branch head after documentation: `f106ba653deb10672860b07eb4adfa8110ce985c`. No strategy code changed after the passing code checkpoint.
+- PR #349 remains OPEN/DRAFT against `research/telegram-mini-app`.
