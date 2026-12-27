@@ -193,3 +193,27 @@ First chronological 70% of event rows:
 - These thresholds are diagnostics only; they are not the bot's TP/SL, an optimized risk model, an execution simulation or evidence of expected profitability. Spread, fees, funding, slippage, queue position and actual fills are absent.
 
 This strengthens the reason to keep movement detection and safe-entry assessment separate. It does not justify suppressing any event or adding a direction filter.
+
+## Multi-horizon context alignment audit
+The replay was extended to calculate a past-only M1/M5/M15/H1 context at every event close, then compare the event side with the net direction of the prior M15 and H1 windows. This is a descriptive alignment check, not a forecast.
+
+First 70% of the chronology, available contexts only:
+
+| Asset | Horizon | Direction aligned N / MFE10 / MAE5 | Direction opposed N / MFE10 / MAE5 |
+|---|---|---:|---:|
+| GOLD | M15 | 34,185 / 17.7% / 37.8% | 34,142 / 16.1% / 35.5% |
+| GOLD | H1 | 32,057 / 16.7% / 35.6% | 31,432 / 15.8% / 35.3% |
+| SUI | M15 | 10,942 / 55.8% / 77.2% | 11,176 / 56.1% / 74.0% |
+| SUI | H1 | 10,942 / 55.9% / 75.5% | 11,143 / 55.8% / 75.5% |
+| SOL | M15 | 11,341 / 45.0% / 68.3% | 11,554 / 44.4% / 66.9% |
+| SOL | H1 | 11,111 / 44.2% / 68.7% | 11,617 / 45.1% / 66.5% |
+| DOGE | M15 | 10,525 / 43.8% / 70.7% | 10,939 / 43.8% / 68.4% |
+| DOGE | H1 | 10,437 / 43.7% / 70.3% | 10,964 / 43.8% / 68.6% |
+| ETH | M15 | 10,930 / 36.7% / 63.2% | 11,706 / 34.2% / 58.8% |
+| ETH | H1 | 10,888 / 35.7% / 61.7% | 11,662 / 35.1% / 60.1% |
+
+The symmetric ±5 bps first-touch distributions are similarly close between aligned and opposed groups. Small differences change direction by asset/horizon; no consistent improvement appears. The current higher-timeframe direction label therefore belongs in explanatory context, not in a hard filter, ranker or forecast probability.
+
+Context availability is high in crypto (about 99% for H1) and lower in GOLD due to its 52 historical continuous segments and warm-up after gaps. GOLD H1 context is available for about 90% of first-70 event rows. Missing context is reported, not imputed.
+
+Replay workflow #52120988576 SUCCESS on commit `e85046ac5cef0b567e0270740943c050ea66e52a`; output artifact #17979963727, SHA-256 `c2625b3b780ddfdbd8611514cb6864ffd7dc4bd2c8f27b98c6a85b4cdf5dee2c`. GOLD collector validation #52120988552 SUCCESS, including the multi-horizon alignment regression test.
