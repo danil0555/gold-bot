@@ -62,13 +62,19 @@ assert.ok(label.outcome.sourceRefs.some(x=>x.sourceType==="FUNDING_COVERAGE"));
 // Positive funding means longs pay and shorts receive.
 const withFunding=buildGoldNetReturnLabel({
   ...base,
-  fundingEvents:[{captureId:"funding-1",eventAt:entryAt+5*60_000,rate:0.0001,capturedAt:exitAt+1_000}]
+  fundingEvents:[{captureId:"funding-1",eventAt:entryAt+5*60_000,rateModel:"TRADFI_SIDE_SPECIFIC",longCostRate:0.0001,shortCostRate:-0.00005,capturedAt:exitAt+1_000}]
 });
 assert.equal(withFunding.eligibleForTraining,true);
 assert.equal(withFunding.outcome.fundingLongBps,1);
-assert.equal(withFunding.outcome.fundingShortBps,-1);
+assert.equal(withFunding.outcome.fundingShortBps,-0.5);
 assert.ok(withFunding.outcome.netLongBps<label.outcome.netLongBps);
 assert.ok(withFunding.outcome.netShortBps>label.outcome.netShortBps);
+
+const genericFunding=buildGoldNetReturnLabel({
+  ...base,fundingEvents:[{captureId:"generic-funding",eventAt:entryAt+5*60_000,rate:0.0001,capturedAt:exitAt+1_000}]
+});
+assert.equal(genericFunding.eligibleForTraining,false);
+assert.ok(genericFunding.errors.includes("TRADFI_SIDE_SPECIFIC_FUNDING_EVENT_REQUIRED"));
 
 // Missing funding coverage is not silently treated as zero funding.
 const noFunding=buildGoldNetReturnLabel({...base,fundingCoverage:{...base.fundingCoverage,complete:false}});
