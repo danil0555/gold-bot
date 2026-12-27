@@ -232,6 +232,10 @@ function renderDepth(data){
 lastDepthAt=Number.isFinite(Date.parse(data.observed_at))?Date.parse(data.observed_at):null;updateDataQuality();
 const parse=rows=>rows.map(([p,q])=>({price:Number(p),qty:Number(q),usd:Number(p)*Number(q)})).filter(x=>Number.isFinite(x.price)&&x.price>0&&Number.isFinite(x.qty)&&x.qty>0);
 const bids=parse(data.bids),asks=parse(data.asks),bidUsd=bids.reduce((s,x)=>s+x.usd,0),askUsd=asks.reduce((s,x)=>s+x.usd,0),total=bidUsd+askUsd,pct=total?bidUsd/total*100:50,max=Math.max(1,...bids.concat(asks).map(x=>x.usd));
+const bestBid=bids.length?Math.max(...bids.map(x=>x.price)):null,bestAsk=asks.length?Math.min(...asks.map(x=>x.price)):null,mid=bestBid!==null&&bestAsk!==null?(bestBid+bestAsk)/2:null,spread=mid!==null?bestAsk-bestBid:null,spreadBps=mid>0?spread/mid*10000:null;
+document.querySelector('#depth-best-prices').textContent=bestBid!==null&&bestAsk!==null?money.format(bestBid)+' / '+money.format(bestAsk):'НЕТ ДАННЫХ';
+document.querySelector('#depth-spread').textContent=spreadBps!==null&&spread>=0?money.format(spread)+' · '+spreadBps.toFixed(2)+' б.п.':'НЕТ ДАННЫХ';
+document.querySelector('#depth-mid').textContent=mid!==null?money.format(mid):'НЕТ ДАННЫХ';
 const side=(items,cls)=>items.slice(0,10).map(x=>'<div class="depth-row '+cls+'"><span>'+money.format(x.price)+'</span><span class="depth-bar"><i style="width:'+Math.max(2,x.usd/max*100).toFixed(1)+'%"></i></span><b>'+money.format(x.usd)+'</b></div>').join('');
 document.querySelector('#depth-bids').innerHTML=side(bids,'bid');document.querySelector('#depth-asks').innerHTML=side(asks,'ask');
 document.querySelector('#depth-bid-total').textContent='$'+money.format(bidUsd);document.querySelector('#depth-ask-total').textContent='$'+money.format(askUsd);
