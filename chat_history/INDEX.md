@@ -1108,3 +1108,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Run #52191111869: GOLD SCALPER both browser engines PASS; Mini App Chromium PASS; Mini App mobile WebKit FAIL. Same-origin direct Fetch probe itself resolved HTTP 200 with a full body, while pageerror still reported access-control failures; app traces show successful responses/retries. This is inconsistent and likely intermittent/timing-related, not a proven CORS root cause.
 - Test-only commit `5f5063ad6d3bd151f5e32a4ff9f1f5786164ef2d` adds browser error/unhandledrejection-time snapshots. Workflow #52191312054 is queued. See the detailed WebKit report.
 - Estimated 1–3 focused working days for a stable code-complete candidate if the remaining WebKit issue is isolated promptly. Telegram iPhone WebView auth proof, Cloudflare collector diagnosis and isolated preview remain independent release gates. PR #348 remains Draft/open/unmerged; no production publication.
+
+
+### 2026-12-28 — Full push validation passed; PR WebKit remains flaky
+- Push validation #52191312054 passed all browser, syntax, live read-only proxy, static/API/security and isolated Render preview checks. However, docs-only PR HEAD #52191350215 failed Mini App mobile WebKit while separate push validation #52191350041 on the same docs-only HEAD passed. Failure remains intermittent; Fetch traces/direct same-origin probe resolve HTTP 200, no failedRequests/preflight, so root cause remains unproven. Keep strict assertions.
+- Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd was still in progress at report time. PR #348 remains Draft/open/unmerged. See detailed report and plan.
