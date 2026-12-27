@@ -103,7 +103,7 @@ class ReadOnlyD1AuditTests(unittest.TestCase):
         self.assertEqual(len(result["local_migrations"]), 1)
         self.assertEqual(len(result["local_migrations"][0]["sha256"]), 64)
 
-    def test_table_inventory_match_does_not_claim_column_equivalence(self):
+    def test_full_ddl_comparison_confirms_matching_column_definitions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "0001_init.sql").write_text(
