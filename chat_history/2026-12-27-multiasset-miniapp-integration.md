@@ -29,14 +29,14 @@ The Gold page's `gold-api` points to the existing `gold-bot-miniapp-market-proxy
 
 - PR #347: https://github.com/danil0555/gold-bot/pull/347
 - Branch: `feature/gold-multiasset-miniapp-ui-20261227`
-- Exact validated code head: `68c76e34b0381d54c8f9e63ff74310261a29256f`.
-- Mini App prototype validation run #52082592155: SUCCESS. Chromium and mobile WebKit passed the dedicated multi-market test (including delayed SOL→SUI race and separate LONG/SHORT event observations) and root Mini App browser smoke tests; syntax and static security checks passed.
-- Duplicate prototype validation run #52082587689: SUCCESS.
-- Mini App read-only API validation run #52082592061: SUCCESS, including synthetic LONG/SHORT detector checks.
-- GOLD shadow collector validation run #52082592086: SUCCESS; the existing research detector tests continue to pass through the shared-module re-export.
-- Static Pages artifact build run #52082592115: SUCCESS. The artifact includes the detector module; upload succeeded and the publish job was SKIPPED. This is not a Pages deployment.
-- No Cloudflare Worker deployment, Pages publication, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
-- Earlier failed runs were due to stale assertions, Node/browser test-context mistakes, missing `.mjs` MIME in the test server, and the test harness entering native browser fullscreen. These were corrected; the final exact-code-head suite passed.
+- Latest code head at this update: `2648dc9208a2e5ab63319c60082c819f4b74b42f`.
+- Mini App prototype validation runs #52084567686 and #52084570835: SUCCESS. Chromium and mobile WebKit passed the dedicated multi-market browser smoke and the root Mini App browser smoke.
+- Mini App read-only API/security validation run #52084570938: SUCCESS.
+- Static Pages artifact build run #52084570836: SUCCESS. Artifact assembly passed; publication was SKIPPED. This is not a Pages deployment.
+- GOLD shadow collector validation run #52084570840: SUCCESS.
+- The previous static validation failure was a stale assertion expecting the older static asset copy list. It was corrected to explicitly verify `forecast-stream.js`, `movement-detector.mjs`, and the other runtime modules. The latest GitHub Actions validations are green.
+- Separate Cloudflare GitHub App check `Workers Builds: gold-scalper-shadow-collector` failed (check run #161049043318; build ID `15c94432-4c4d-4f6b-b442-b472b574fe5b`). Its check output exposes no failure reason, only a Cloudflare dashboard link: https://dash.cloudflare.com/e117f99f700ebcf96c1d1833ac57fe72/workers/services/view/gold-scalper-shadow-collector/production/builds/15c94432-4c4d-4f6b-b442-b472b574fe5b. This PR does not modify Worker source. User-confirmed Production branch is `feature/gold-scalper-module`, while this PR head is `feature/gold-multiasset-miniapp-ui-20261227`; the failed external build is not evidence of a successful production deployment. Root cause remains unverified.
+- PR #347 remains Draft and unmerged. No Pages publication, Worker deployment, D1 access/migration/write, secret change, Cron change, Telegram change, FadeHost change, Paper Engine activation, or real order was performed.
 
 ## Remaining work
 
