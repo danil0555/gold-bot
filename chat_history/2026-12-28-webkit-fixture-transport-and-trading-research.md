@@ -255,3 +255,4 @@ Inspected the complete `.github/workflows/miniapp-validation.yml` live-smoke blo
 - Isolated Render preview build and API shutdown assertions passed: preview API origins are removed and preview API is disabled. This is a build/test result, not a hosted Render URL.
 - No production Pages publish, Worker deployment, D1/secrets mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change, private account API, real order or trading-strategy change.
 - Next: find a verifiable isolated user-accessible preview URL; obtain an authorized push-triggered broad live proxy smoke (the available GitHub integration has no workflow-dispatch action); then verify real iPhone Telegram WebView/initData. Keep PR Draft/unmerged.
+- Read-only Render account inventory check: the selected workspace returned no services, including preview services. Therefore there is no existing Render-hosted preview URL to reuse; no service was created or deployed.
