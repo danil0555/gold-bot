@@ -85,6 +85,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-27 — Mini App More, Settings and Demo disclosures](2026-12-27-miniapp-more-settings-safety-disclosures.md): Settings now states read-only/public API, no exchange connection, real orders and Paper Engine disabled, Telegram subscriptions off; Demo tab explicitly says internal virtual ledger, not BingX Demo/VST or BingX PnL; Chromium + mobile WebKit navigation checks passed; preview publish skipped.
+
 - [2026-12-27 — Mini App stale market-data handling](2026-12-27-miniapp-stale-market-data-hardening.md): PR #348 HEAD `d36ffbad`; stale ticker/depth snapshots rejected; old order-book data cleared on market switch; delayed/stale browser fixtures passed Chromium + mobile WebKit; API and static preview passed; production publish skipped.
 
 - [2026-12-27 — Mini App chart closed-candle structure hardening](2026-12-27-miniapp-chart-closed-candle-hardening.md): PR #348 HEAD `e5f84548`; current forming candle remains visible but cannot confirm pivots/levels; regression passed Chromium + mobile WebKit; API and static preview passed; Pages publish skipped; PR remains Draft.
