@@ -26,3 +26,16 @@ Draft PR: https://github.com/danil0555/gold-bot/pull/349
 - Candidate evaluators remain offline-only and are not wired into the live forecast/Telegram path.
 - The incumbent `gold-shadow-ema-atr-v1` remains frozen.
 - No Worker deployment, D1 mutation, Telegram activation, Paper Engine activation, FadeHost/main changes, exchange account connection, order operation, merge or production Pages publication.
+
+
+## Completed follow-up — opportunity overlap (2026-12-27)
+
+- Joined the 327 candidate timestamps against the existing GOLD high-recall M1 event archive; no new data capture.
+- Same-side raw event within the next five minutes: 198/327 (60.6%); opposite-side raw event: 126/327 (38.5%); both sides in the same window: 78/327 (23.9%); neither: 81/327 (24.8%).
+- These are overlapping event co-occurrence counts, not precision, recall or predictive accuracy. Do not rank families or tune thresholds from them.
+- Full report and limitations: `chat_history/2026-12-27-gold-strategy-candidate-archive-replay.md`.
+
+## Next
+1. Inspect the 49,227 timeframe-conflict/no-clear-regime boundaries by H1/M15 disagreement and chronological block, using existing archive data only.
+2. Keep the opportunity event stream independent and visible regardless of candidate eligibility.
+3. Do not tune, promote or connect candidate families to live forecasts until executable Bid/Ask, fees, funding, receipt-time provenance and a chronological out-of-sample net replay are available.
