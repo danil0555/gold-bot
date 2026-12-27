@@ -354,3 +354,12 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Cloudflare collector failure remains unresolved. GitHub check has dashboard build link but no logs; inspect existing Cloudflare build detail only if an authorized session is available. Do not redeploy or alter secrets.
 - [ ] Keep read-only GOLD route coverage (schedule, depth, schedule-aware quote, intervals) and verified isolated preview URL outstanding.
 - Current PR #348 remains OPEN/DRAFT/unmerged. Latest pre-addendum head: 70958334d8863998a03c5f91ec9cc3039ed1aa38. No production publication/deployment or trading action.
+
+
+## 2026-12-28 — diagnostic instrumentation and pending run
+
+- [x] Added diagnostic-only HTTP lifecycle telemetry to `miniapp/browser-smoke.mjs` (request IDs/headers, fulfill byte counts and Content-Length, response finish/close/error, browser requestfinished, response service-worker metadata). No test assertions weakened and no product lifecycle changes.
+- [ ] Await terminal results of PR validation runs #52190333501 and #52190338837 on SHA `d16dc019434f35665b5fdd7fa6efcf272ad65ab8`. At last check both passed GOLD SCALPER Chromium/mobile WebKit; run #52190338837 additionally passed Mini App Chromium and was in Mini App mobile WebKit.
+- [ ] If Mini App WebKit fails, inspect emitted `fixtureHttpEvents` and compare request/response completion with browser errors; if it passes, repeat to establish stability.
+- [ ] Cloudflare collector build failed again (build `84325fe3-7513-427c-bc02-244d98da3525`); GitHub provides no diagnostic logs. Inspect via existing authorized Cloudflare session only; no redeploy.
+- PR remains Draft/open/unmerged. Pages publish skipped; no production deployment or trading action.
