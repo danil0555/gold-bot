@@ -159,6 +159,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#overview-selected-price")?.textContent==="$100"&&document.querySelector("#overview-market-state")?.textContent==="КОТИРОВКА АКТУАЛЬНА",null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
   if((await page.locator("#context-updated").textContent()).includes("SOL-USDT"))throw new Error("SOL context leaked into the selected BTC market");
+  await page.waitForFunction(()=>document.querySelector("#depth-spread")?.textContent.includes("б.п.")&&document.querySelector("#depth-mid")?.textContent!=="НЕТ ДАННЫХ",null,{timeout:5000});
 
   const spreadText=await page.locator("#depth-spread").textContent();
   const midText=await page.locator("#depth-mid").textContent();
