@@ -1118,3 +1118,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ### 2026-12-28 — Collector build and Mini App readiness
 - Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd failed; no diagnostic logs exposed. Existing preview audit notes missing isolated Preview D1 binding and pinned Wrangler dependency, but causal link to this build is unconfirmed. Do not create D1, migrate, deploy, or reuse production DB without approval.
 - Mini App push validation #52191312054 passed all steps, including mobile WebKit, live read-only proxy, security checks and isolated Render preview. PR validation on docs-only HEAD remained nondeterministic: one mobile WebKit failure and one pass. PR #348 remains Draft/open/unmerged.
+
+
+### 2026-12-28 — Personal Signals integration gate clarified
+- Mini App frontend sends Telegram initData through a strict Worker relay, but PR #348 base runtime has no scripts/signal_api.py and does not start the protected API in main.py. The default branch contains a separate HMAC/freshness-protected read-only API, but it is not present in this PR base. Personal Signals are therefore not end-to-end connected or iPhone-WebView verified. Do not modify main.py/FadeHost/production DB or expose SQLite; require a separately approved isolated integration path.
+- Latest PR HEAD 22af4417...: both Mini App validation jobs PASS, static artifact build PASS, Pages publish SKIPPED. Cloudflare collector build e5030680-0ac9-4fbc-9e1c-7b514055e6da FAILED; logs unavailable. PR #348 remains Draft/open/unmerged.
