@@ -184,3 +184,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - No changes are present in `main.py`, production bot runtime modules, production database/schema/migrations, FadeHost deployment configuration, exchange execution/order code, or Cloudflare secrets. This confirms the PR file scope is consistent with the agreed isolation boundary; it is not a substitute for runtime authorization testing.
 - Latest PR HEAD at this audit: `65717fea6992fc3371e95c90759017935a763819`; last successful full product/workflow validation remains run #52242361812 on code/workflow HEAD `29dc669ae1ba1a13ec8037b62af3dc34271769eb`. The intervening commits are documentation-only. GitHub combined commit status endpoint returns no legacy status contexts for latest docs SHA; Actions run evidence is recorded separately above.
 - PR remains OPEN/DRAFT/unmerged. No formal review, hosted isolated preview, or Telegram iPhone WebView proof has appeared. No production action was taken.
+
+
+## Personal Signals upstream architecture decision — 2026-12-28
+
+- Reviewed the default-branch `scripts/signal_api.py`, its synthetic-database tests, `main.py` startup gate, feature-branch Worker relay, and Mini App client.
+- Confirmed the existing API is read-only/query-only, validates Telegram initData HMAC/freshness, requires an active user, scopes signal reads to successful per-recipient Telegram outbox deliveries, rejects undelivered rows, and suppresses legacy outcome claims. It is started from `main.py` only when `ENABLE_SIGNAL_API` is truthy (default false) and uses the configured bot DB path.
+- Important boundary: enabling this existing API is still a production runtime change and a read-only connection to the production SQLite file. “Read-only” does not make it isolated. No runtime/env/DB action is authorized or performed.
+- Documented two possible future bridges: (A) explicitly approved narrow read-only API in the existing bot process; (B) explicitly approved sanitized snapshot export to a separate isolated API service. Rejected putting personal data into the public market Worker/D1.
+- Added `planned_tasks/personal-signals-isolated-upstream-decision-2026-12-28.md` with security requirements, trade-offs, acceptance gates, and rollback criteria.
+- No production DB was opened/copied/exported/queried; no `ENABLE_SIGNAL_API`, `main.py`, FadeHost, Worker, D1, secrets, Render, Pages, Telegram or trading changes were made. Personal Signals remain unavailable/fail-closed until the user separately approves a narrowly scoped data bridge.
