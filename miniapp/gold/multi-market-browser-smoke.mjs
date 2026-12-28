@@ -62,6 +62,12 @@ try {
   const keyboardFocus=await page.evaluate(()=>({tag:document.activeElement?.tagName,outline:getComputedStyle(document.activeElement).outlineStyle,width:getComputedStyle(document.activeElement).outlineWidth}));
   if(keyboardFocus.tag!=="A"||keyboardFocus.outline==="none"||parseFloat(keyboardFocus.width)<2)throw new Error("Keyboard navigation lacks a visible focus indicator on the first GOLD SCALPER control: "+JSON.stringify(keyboardFocus));
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
+  for(const width of [320,360,375,390,430]){
+    await page.setViewportSize({width,height:844});
+    const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth}));
+    if(layout.documentWidth>layout.viewport+1||layout.bodyWidth>layout.viewport+1)throw new Error("GOLD SCALPER horizontal page overflow at "+width+"px: "+JSON.stringify(layout));
+  }
+  await page.setViewportSize({width:390,height:844});
   await firstForecastRequest;
   await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:8000});
   const beforeOffline={...marketRequestCounts};
