@@ -1192,3 +1192,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - **2026-12-28 — GOLD contract-failure market identity guard validated:** report `chat_history/2026-12-28-miniapp-readiness-and-validation.md`; full Mini App run #52261565566 SUCCESS on test SHA `9daa0c7`; PR #348 remains Draft/open/unmerged with protected Personal Signals, hosted iPhone WebView and independent review gates outstanding.
 
 - **2026-12-28 — GOLD SCALPER background polling guard validated:** report `chat_history/2026-12-28-miniapp-readiness-and-validation.md`; implementation `e39c474`, browser regression `e00ea8c`, full run #52267190442 SUCCESS in Chromium and mobile WebKit. PR #348 remains Draft/open/unmerged; Personal Signals, hosted iPhone WebView and independent review gates remain.
+
+- **2026-12-28 — Offline/reconnect lifecycle hardening (validation pending):** main Mini App and GOLD SCALPER now fail closed on offline and force refresh on reconnect; deterministic tests added. Report records commits `e704d1e`, `219669c`, `9e71692`, `e5f95ec`; await full workflow success on exact test SHA `e5f95ec` before marking complete.
