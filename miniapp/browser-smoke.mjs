@@ -222,9 +222,14 @@ try{
   if(switchedChart.symbol!=="SOL-USDT"||switchedChart.key!=="SOL-USDT|15m"||switchedChart.firstOpen<200)throw new Error("A delayed prior-market candle response leaked into the newly selected SOL chart: "+JSON.stringify(switchedChart));
   await page.locator('.asset-switcher [data-market="BTC"]').click();
   await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
+  // The cache assertion above can resolve before loadLiveChart() reaches its finally block.
+  // Drain all prior fetches before arming the one-shot delayed fixture, otherwise this test
+  // can accidentally attach to an already-running chart request and test the wrong response.
+  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
+  await page.waitForTimeout(50);
   const chartBaseline=await page.evaluate(()=>lastCandles[0].open);
   delayNextLifecycleKline=true;
-  const delayedChart=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="15m");
+  const delayedChart=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="15m"&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT");
   await page.evaluate(()=>loadLiveChart());await delayedChart;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForTimeout(800);
