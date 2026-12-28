@@ -214,7 +214,7 @@ try{
   const chartStatus=await page.locator("#chart-status").textContent();
   // Hold an in-flight BTC chart response, switch to SOL, then verify the stale BTC payload is discarded.
   delayKlineSymbol="BTC-USDT";delayKlineMs=650;
-  await page.evaluate(()=>loadLiveChart());
+  await page.evaluate(()=>{void loadLiveChart();});
   await page.waitForTimeout(100);
   await page.locator('.asset-switcher [data-market="SOL"]').click();
   await page.waitForFunction(()=>activeSymbol==="SOL-USDT"&&lastCandlesKey==="SOL-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
