@@ -163,8 +163,11 @@ try{
     if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
   }
   await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  // Drain any ticker fetch that began before the document was hidden before taking the baseline.
+  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const tickerRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});loadLiveMarket();});
+  await page.evaluate(()=>{loadLiveMarket();});
   await page.waitForTimeout(100);
   const tickerRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
