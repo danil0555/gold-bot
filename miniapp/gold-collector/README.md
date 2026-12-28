@@ -82,4 +82,3 @@ Paper Engine остаётся выключенным. Optional paper-ledger sche
 
 Main bot multi-symbol alerts остаются отдельными от GOLD-only forecast history.
 
-<!-- Cloudflare branch-control verification checkpoint: 2026-12-28 -->
