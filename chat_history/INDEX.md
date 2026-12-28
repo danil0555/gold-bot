@@ -1132,3 +1132,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 ### 2026-12-28 — Personal Signals integration gate clarified
 - Mini App frontend sends Telegram initData through a strict Worker relay, but PR #348 base runtime has no scripts/signal_api.py and does not start the protected API in main.py. The default branch contains a separate HMAC/freshness-protected read-only API, but it is not present in this PR base. Personal Signals are therefore not end-to-end connected or iPhone-WebView verified. Do not modify main.py/FadeHost/production DB or expose SQLite; require a separately approved isolated integration path.
 - Latest PR HEAD 22af4417...: both Mini App validation jobs PASS, static artifact build PASS, Pages publish SKIPPED. Cloudflare collector build e5030680-0ac9-4fbc-9e1c-7b514055e6da FAILED; logs unavailable. PR #348 remains Draft/open/unmerged.
+
+
+### 2026-12-28 — Personal Signals upstream contract audit
+- Default `main` contains a tested read-only, Telegram-authenticated recipient-scoped API and synthetic SQLite contract tests; the API starts only behind `ENABLE_SIGNAL_API` (default false).
+- PR base and feature branch still lack that module and startup wiring. Worker relay/frontend are fail-closed but cannot provide end-to-end Personal Signals without a protected upstream.
+- Tests demonstrate a safe synthetic-fixture validation pattern; no production DB/runtime/API was touched. Do not copy to FadeHost or enable the API without separate approval.
+- PR #348 remains OPEN/DRAFT/unmerged. Gates: protected upstream, hosted isolated preview + Telegram iPhone WebView verification, independent review. Detailed evidence: `2026-12-28-miniapp-readiness-and-validation.md`.
