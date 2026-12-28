@@ -1139,3 +1139,10 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - PR base and feature branch still lack that module and startup wiring. Worker relay/frontend are fail-closed but cannot provide end-to-end Personal Signals without a protected upstream.
 - Tests demonstrate a safe synthetic-fixture validation pattern; no production DB/runtime/API was touched. Do not copy to FadeHost or enable the API without separate approval.
 - PR #348 remains OPEN/DRAFT/unmerged. Gates: protected upstream, hosted isolated preview + Telegram iPhone WebView verification, independent review. Detailed evidence: `2026-12-28-miniapp-readiness-and-validation.md`.
+
+
+### 2026-12-28 — Personal Signals UI/API contract audit
+- API and Mini App field contracts align for side, entry mode/levels, status, confirmation, reasons, pagination and fail-closed outcome handling.
+- Fixed a presentation mismatch: numeric `delivered_at` Unix seconds were shown raw. Mini App now formats epoch and ISO timestamps; browser smoke includes a numeric-epoch regression case.
+- Commits `888350c` (fix) and `86235a6` (test). Full push validation #52241658489 was in progress at report update; no pass claimed yet.
+- Detailed report: `2026-12-28-miniapp-readiness-and-validation.md`. PR remains Draft/unmerged; no production changes.
