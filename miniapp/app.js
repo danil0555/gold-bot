@@ -193,13 +193,13 @@ async function loadBotSignals(reset=true){
   if(!initData)throw new Error('Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.');
   if(!API_BASE)throw new Error('proxy_not_configured');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
-  let response;
-  try{const query={limit:20};if(!reset&&signalNextBeforeId)query.before_id=signalNextBeforeId;response=await fetch(apiUrl('/api/v1/me/signals/'+requestedState,query).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
+  let response,payload;
+  try{const query={limit:20};if(!reset&&signalNextBeforeId)query.before_id=signalNextBeforeId;response=await fetch(apiUrl('/api/v1/me/signals/'+requestedState,query).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});payload=await response.json();}
   finally{clearTimeout(timeout);}
   if(response.status===401)throw new Error('Telegram-подпись устарела или не прошла проверку. Закройте Mini App и откройте его снова из бота.');
   if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
   if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
-  const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
+  if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
   if(requestId!==signalRequestId||requestedState!==signalState)return;
   recordEndpoint('/api/v1/me/signals/'+requestedState,true,null);
   announceNewSignals(payload.items);renderBotSignals(payload.items,!reset);signalNextBeforeId=Number.isSafeInteger(Number(payload.next_before_id))?Number(payload.next_before_id):null;signalHasMore=payload.has_more===true&&signalNextBeforeId!==null;if(signalMoreButton)signalMoreButton.hidden=!signalHasMore;const shown=host?.querySelectorAll('.terminal-card').length||payload.items.length;status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · показано '+shown+' · личный защищённый доступ';
