@@ -25,6 +25,7 @@ const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
 const browser = await engine.launch({ headless:true });
 try {
   const page = await browser.newPage({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
+  await page.addInitScript(()=>{window.__GOLD_TEST_PAPER_API=location.origin;});
   const errors=[];
   let delaySolResponses=false, delayedSolCount=0,delayFirstForecast=true,forecastRequests=0;
   page.on("pageerror",error=>errors.push(String(error)));
