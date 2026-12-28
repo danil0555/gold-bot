@@ -68,3 +68,32 @@ After the Cloudflare settings update, create/observe one documentation-only feat
 - At the latest poll: static build job #52237394264 SUCCESS and Pages publish SKIPPED; one validation job #52237394305 SUCCESS; remaining validation jobs #52237394335, #52237394297 and #52237389796 were still in progress. No Cloudflare Worker build was created for the test commit.
 - PR #348 remains OPEN/DRAFT/unmerged. Latest test commit is `035cf47c2197b6412783cf49e1e36157d3391492`; mergeability was true at last poll.
 - Keep the PR Draft and do not merge yet: protected Personal Signals upstream, iPhone Telegram WebView/initData verification and verified isolated preview URL are still outstanding. Broader live GOLD schedule/depth/conditional quote coverage is also incomplete.
+
+
+## Final validation checkpoint on documentation-cleaned feature head
+
+- Latest code/docs cleanup commit: `d37c2ab99a0f80bc3efdd002b69836afddb024b0`. It removes the temporary Cloudflare test marker from `miniapp/gold-collector/README.md`; no Worker code or runtime config changed.
+- PR #348 remains OPEN, DRAFT, unmerged, mergeable; base `research/telegram-mini-app`. GitHub reports 343 commits, 43 changed files, 3,046 additions and 87 deletions. The history consists of many small, narrowly scoped implementation/test/documentation commits from the Mini App work. There are no submitted PR reviews or review comments. Prefer squash merge if/when all release gates are satisfied, to avoid importing 343 granular commits into the target branch.
+- Push workflow #52237663998: SUCCESS. It completed GOLD SCALPER Chromium and mobile WebKit, Mini App Chromium and mobile WebKit, syntax, live market-proxy smoke, static/API/security checks, and isolated Render build.
+- PR workflows on the same head:
+  - #52237670259 Mini App prototype validation: SUCCESS.
+  - #52237670205 Mini App read-only API validation: SUCCESS.
+  - #52237670269 GOLD shadow collector validation: SUCCESS.
+  - #52237670268 GOLD SCALPER static preview build/artifact: SUCCESS; publish job SKIPPED.
+- Live read-only crypto proxy evidence from push run #52237663998:
+  - All 14 approved ticker symbols returned with valid price/change fields and expected CORS.
+  - BTC depth returned 20/20 levels; BTC 15m candles returned 120.
+  - SOL, SUI and ETH each returned 20/20 depth and 100 M1 candles.
+  - SOL M5/M15/H1 requests passed the live validation loop.
+- Live GOLD evidence from static preview build #52237670268:
+  - Public Worker verified active fixed contract `NCCOGOLD2USD-USDT`.
+  - Public Worker returned 60 fresh M1 candles with valid timestamp and freshness (under 120 seconds).
+  - This is a read-only live check; the Pages artifact was uploaded but the publish job was skipped. No production Pages publication occurred.
+- GOLD collector validation #52237670269 passed: source and tests, Telegram notification migration safety, isolated optional paper-ledger schema, D1 provenance/lineage/depth schema tests, and manual deploy/migration workflow safety checks. No D1 migration or Worker deploy was run.
+- Cloudflare branch isolation: on test commit `035cf47c...`, and again after removal of the temporary marker on `d37c2ab...`, GitHub check-runs showed normal repository workflows but no `Workers Builds: gold-scalper-shadow-collector` check. Together with the user-confirmed settings (`Production branch=main`, Preview branch builds disabled), this is positive evidence feature pushes no longer trigger Cloudflare Preview builds. The only Cloudflare bot comment still references the pre-change failure on `66cc1d3...`, whose decoded status explicitly says `deployment_state=Not deployed`.
+- GOLD movement-event detector audit: the UI uses the independent closed-M1 `movement-detector.mjs` to surface pre-breakout compression, impulse expansion, range breakout and failed-breakout reversal. Unit tests cover LONG/SHORT impulses and breakouts, failed breakouts in both directions, compression, zero-volume diagnostic behavior, and gap rejection. This is opportunity detection, not entry authorization or a calibrated forecast.
+- Remaining blockers are unchanged:
+  1. Personal Signals upstream is not started in the PR base runtime; keep the feature fail-closed and do not claim end-to-end availability.
+  2. No verified isolated preview URL exists for the user to test Telegram iPhone WebView/initData.
+  3. No PR reviews have been submitted; a final code/release review is still required.
+- Do not mark PR ready or merge yet. Keep Draft until the protected Personal Signals integration decision, preview/WebView verification, and review are resolved. No production Pages publish, Worker deployment, D1 migration, secrets change, Render service creation, FadeHost/main.py change, Paper Engine activation, or real trading.
