@@ -230,3 +230,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 
 /* Consistent keyboard focus for every interactive GOLD SCALPER control. */
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #8fc5ff;outline-offset:3px}
+
+/* Keep the movement detector's long status label inside narrow cards. */
+.movement-events-card .card-title{flex-wrap:wrap;align-items:flex-start;min-width:0}
+.movement-events-card #movement-event-status{max-width:100%;white-space:normal;overflow-wrap:anywhere}
