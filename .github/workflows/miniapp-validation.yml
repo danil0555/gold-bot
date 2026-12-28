@@ -159,6 +159,7 @@ jobs:
             }
           }
           JS
+          node miniapp/worker/live-gold-smoke.mjs
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
