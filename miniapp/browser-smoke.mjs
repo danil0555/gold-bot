@@ -43,7 +43,7 @@ page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureH
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayKlineSymbol=null,delayKlineMs=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -99,9 +99,11 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     const stale=Date.now()<staleGoldDepthUntil;if(stale)staleGoldDepthRequests++;const observedAt=stale?Date.now()-20_000:Date.now();
     payload={source:"BingX GOLD browser fixture",symbol:"NCCOGOLD2USD-USDT",observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[4000-i*.1,1+i]),asks:Array.from({length:20},(_,i)=>[4000.1+i*.1,1+i])};
   }else if(url.pathname==="/api/v1/ticker"){
+    tickerFixtureRequestCount++;
+    const delayed=delayNextTicker;if(delayed){delayNextTicker=false;await new Promise(resolve=>setTimeout(resolve,700));}
     const stale=Date.now()<staleTickerUntil;if(stale)staleTickerRequests++;
-    const observedAt=stale?Date.now()-60_000:Date.now();
-    payload={source:"BingX browser fixture",observed_at:new Date(observedAt).toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
+    const observedAt=stale?Date.now()-60_000:Date.now(),priceOffset=delayed?5000:0;
+    payload={source:"BingX browser fixture",observed_at:new Date(observedAt).toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i+priceOffset,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const symbol=url.searchParams.get("symbol"),interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
     if(delayKlineSymbol===symbol){const delay=delayKlineMs;delayKlineSymbol=null;delayKlineMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
@@ -141,13 +143,18 @@ try{
   await page.goto(process.env.LIVE_PROXY==="1"?"https://danil0555.github.io/gold-bot/":base+"/index.html",{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX"),null,{timeout:10000});}catch(error){const dom=await page.evaluate(()=>({url:location.href,title:document.title,bodyText:document.body?.innerText?.slice(0,1200),ids:[...document.querySelectorAll("[id]")].slice(0,80).map(x=>x.id),scripts:[...document.scripts].map(x=>x.src),styles:[...document.querySelectorAll("link[rel=stylesheet]")].map(x=>x.href)}));throw new Error("Ticker did not load. dom="+JSON.stringify(dom)+"; pageErrors="+JSON.stringify(pageErrors)+"; consoleErrors="+JSON.stringify(consoleErrors)+"; failedRequests="+JSON.stringify(failedRequests)+"; staticRequests="+JSON.stringify(staticRequests)+"; apiRequests="+JSON.stringify(apiRequests)+"; cause="+error.message);}
   const tickerBeforeOffline=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
+  delayNextTicker=true;
+  const delayedTickerRequest=page.waitForRequest(request=>request.url().includes("/api/v1/ticker"));
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await delayedTickerRequest;
   await page.evaluate(()=>window.__setTestNetworkOnline(false));
   if(!(await page.locator("#data-status").textContent()).includes("НЕТ СЕТИ"))throw new Error("Offline event did not mark the market feed unavailable");
   if((await page.locator("#overview-selected-price").textContent()).trim()!=="—")throw new Error("Offline event left a live selected-market price visible");
   await page.evaluate(()=>window.__setTestNetworkOnline(true));
   await page.waitForFunction(()=>document.querySelector("#data-status")?.textContent.includes("BINGX")&&document.querySelector("#overview-selected-price")?.textContent.trim()!=="—",null,{timeout:8000});
-  if(apiRequests.filter(url=>url.includes("/api/v1/ticker")).length<=tickerBeforeOffline)throw new Error("Main Mini App did not request fresh tickers after reconnect");
+  if(apiRequests.filter(url=>url.includes("/api/v1/ticker")).length<tickerBeforeOffline+2)throw new Error("Main Mini App did not queue a fresh ticker request after reconnect while the previous request was in flight");
   const ticker=await page.locator("#ticker article b").first().textContent();
+  if(ticker!=="$100")throw new Error("A delayed ticker response from before offline state overwrote the fresh reconnect data: "+ticker);
   const initialNavigation=await page.locator(".bottom-nav [aria-current='page']").getAttribute("data-tab");
   const initialMarket=await page.locator(".asset-switcher [aria-pressed='true']").getAttribute("data-market");
   if(initialNavigation!=="overview"||initialMarket!=="BTC")throw new Error("Initial tab/market selection is not exposed to assistive technology: "+JSON.stringify({initialNavigation,initialMarket}));
