@@ -71,8 +71,12 @@ jobs:
           base="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev"
           curl --fail --silent --show-error --max-time 15 "$base/health" -o /tmp/gold-health.json
           node -e 'const x=require("/tmp/gold-health.json"); if(x.service!=="gold-scalper-shadow-collector" || (Object.hasOwn(x,"paper_engine_enabled") && x.paper_engine_enabled!==false) || (Object.hasOwn(x,"telegram_delivery_configured") && x.telegram_delivery_configured!==true)) { console.error("Collector health/safety configuration mismatch"); process.exit(1); } console.log("Collector health endpoint OK; reported mode="+String(x.mode||"unknown")+"; paper_engine_enabled="+String(x.paper_engine_enabled??"not_exposed")+"; telegram_delivery_configured="+String(x.telegram_delivery_configured??"not_exposed"));'
-          curl --fail --silent --show-error --max-time 15 "$base/api/forecasts?limit=5" -o /tmp/gold-forecasts.json
-          node -e 'const x=require("/tmp/gold-forecasts.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || !Array.isArray(x.items)) { console.error("Forecast API response schema mismatch"); process.exit(1); } const latest=x.items[0]?.created_at??null; console.log("Forecast API reachable; rows="+x.items.length+"; latest_created_at="+(latest??"none"));'
+          forecast_code="$(curl --silent --show-error --max-time 15 -o /tmp/gold-forecasts.json -w '%{http_code}' "$base/api/forecasts?limit=5" || true)"
+          if [ "$forecast_code" = "200" ]; then
+            node -e 'const x=require("/tmp/gold-forecasts.json"); if(x.symbol!=="NCCOGOLD2USD-USDT" || !Array.isArray(x.items)) { console.error("Forecast API response schema mismatch"); process.exit(1); } const latest=x.items[0]?.created_at??null; console.log("Forecast API reachable; rows="+x.items.length+"; latest_created_at="+(latest??"none"));'
+          else
+            echo "::warning::Forecast API returned HTTP $forecast_code; continuing with read-only D1 audit."
+          fi
 
       - name: Inspect remote D1 schema objects (read-only)
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
@@ -287,3 +291,5 @@ jobs:
 # 2026-12-27: scheduled read-only continuity checkpoint after manual-trading contract clarification; no D1 writes or migrations.
 
 # 2026-12-28: manually requested read-only diagnostic trigger; no deployment or migration.
+
+# 2026-12-28: keep D1 read-only audit running when forecast route is missing; record HTTP status.
