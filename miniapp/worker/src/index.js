@@ -7,6 +7,7 @@ const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const DEPTH_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
+const TRADES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/trades";
 function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Accept, Content-Type, X-Telegram-Init-Data, Authorization, Cache-Control, Pragma";}return headers;}
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});}
 const RATE_LIMIT_COOLDOWN_SECONDS=30;
@@ -135,6 +136,25 @@ ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Conte
 return json(result,200,{...headers,"Cache-Control":"public, max-age=1, s-maxage=1","X-Data-Cache":"MISS"});
 }catch(error){return json({error:error&&error.name==="AbortError"?"upstream_timeout":"upstream_unavailable"},502,headers);}finally{clearTimeout(timeout);}
 }
+if(url.pathname==="/api/v1/trades"){
+const symbol=(url.searchParams.get("symbol")||"").trim().toUpperCase(),limit=Number(url.searchParams.get("limit")||"100");
+if(!ALLOWED.has(symbol)||![50,100,250,500].includes(limit))return json({error:"invalid_trade_parameters"},400,headers);
+const cacheUrl=new URL(request.url);cacheUrl.search="?symbol="+symbol+"&limit="+limit;const key=new Request(cacheUrl.toString());
+return cachedFetch(TRADES_UPSTREAM+"?symbol="+encodeURIComponent(symbol)+"&limit="+limit,key,headers,ctx,payload=>{
+if(!Array.isArray(payload.data))return {error:"invalid_trade_payload"};
+const items=payload.data.map(row=>{
+if(!row||typeof row!=="object")return null;
+const price=Number(row.price),qty=Number(row.qty),time=Number(row.time),rawBuyerMaker=row.isBuyerMaker??row.buyerMaker;
+if(!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0||!Number.isFinite(time)||time<=0||typeof rawBuyerMaker!=="boolean")return null;
+const rawQuoteQty=Number(row.quoteQty),quoteQty=Number.isFinite(rawQuoteQty)&&rawQuoteQty>0?rawQuoteQty:price*qty;
+if(!Number.isFinite(quoteQty)||quoteQty<=0)return null;
+return {id:String(row.id??""),price,qty,quote_qty:quoteQty,time,aggressor_side:rawBuyerMaker?"SELL":"BUY"};
+}).filter(Boolean);
+if(!items.length)return {error:"no_valid_recent_trades"};
+items.sort((a,b)=>a.time-b.time);
+const recent=items.slice(-limit);
+return {source:"BingX public USDⓢ-M recent trades",symbol,observed_at:new Date().toISOString(),latest_trade_at:recent[recent.length-1].time,items:recent};
+});}
 if(url.pathname==="/api/v1/ticker"){const requested=(url.searchParams.get("symbols")||[...ALLOWED].join(",")).split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),symbols=[...new Set(requested)];if(symbols.length!==ALLOWED.size||symbols.some(x=>!ALLOWED.has(x))||[...ALLOWED].some(x=>!symbols.includes(x)))return json({error:"invalid_symbols"},400,headers);const cacheUrl=new URL(request.url);cacheUrl.search="?symbols="+symbols.slice().sort().join(",");return cachedFetch(TICKER_UPSTREAM,new Request(cacheUrl.toString(),{method:"GET"}),headers,ctx,payload=>{const rows=Array.isArray(payload.data)?payload.data:(payload.data&&typeof payload.data==="object"?[payload.data]:[]),wanted=new Set(symbols),items=rows.filter(row=>row&&wanted.has(row.symbol)).map(row=>({symbol:row.symbol,last_price:Number(row.lastPrice),change_24h_pct:Number(row.priceChangePercent),bid_price:Number(row.bidPrice),ask_price:Number(row.askPrice)})).filter(row=>Number.isFinite(row.last_price)&&row.last_price>0&&Number.isFinite(row.change_24h_pct));if(items.length!==symbols.length)return {error:"incomplete_upstream_data",received:items.length,requested:symbols.length};return {source:"BingX public USDⓢ-M ticker",observed_at:new Date().toISOString(),items};});}
 if(url.pathname==="/api/v1/depth"){
 const symbol=(url.searchParams.get("symbol")||"").trim().toUpperCase(),limit=Number(url.searchParams.get("limit")||"20");
