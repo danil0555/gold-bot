@@ -20,14 +20,14 @@ const server=createServer(async(req,res)=>{
       if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
       await apiFixtureRouteHandler({
         request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
-        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{})};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,url:req.url,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
+        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),Connection:"close"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,url:req.url,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
       });
       return;
     }
     const file=resolve(root,"."+pathname);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
-    res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
+    res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store","Connection":"close"});res.end(body);
   }catch(error){fixtureHttpEvents.push({event:"handler-error",id:fixtureId,url:req.url,error:String(error)});if(!res.headersSent)res.writeHead(404).end("not found");else res.destroy(error);}
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
