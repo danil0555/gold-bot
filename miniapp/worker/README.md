@@ -35,6 +35,16 @@ GitHub Actions run #50554338101 successfully called the deployed Worker using th
 This confirms the deployed Worker can retrieve current public BingX ticker data from the CI runner and return it with the configured CORS origin. Telegram WebView/browser rendering and BotFather menu-button configuration remain separate, not-yet-verified steps.
 
 
+## Public recent-trades feed — 2026-12-29
+- Added a GET-only, allowlisted `/api/v1/trades?symbol=BTC-USDT&limit=100` route for the Mini App's read-only market-flow panel.
+- Upstream: `GET /openApi/swap/v2/quote/trades`; no API key or signature. Current response schema uses `fillId`, `price`, `qty`, `quoteQty`, `time`, and `isBuyerMaker`. The Worker deliberately does not rely on the older `id` / `buyerMaker` field names.
+- `isBuyerMaker=true` means the buyer is maker and seller is taker (aggressor); `false` means buyer is taker. The API response is normalized to `aggressor_side=SELL|BUY`.
+- Cache TTL remains 10 seconds. Requested limit is bounded to 50/100/250/500, but the upstream may ignore the requested count; the UI describes this as a recent returned-record window, not a complete trade history or full-market CVD.
+- UI freshness gate: latest exchange trade must be no more than 60 seconds old. Missing, malformed, or stale data is shown as unavailable; no synthetic values are substituted.
+- Regression tests cover schema, aggressor-side mapping, invalid rows, symbol/limit allowlists, and cache reuse. No WebSocket collector, persistent tape, trade execution, or order endpoint is added.
+- Reference: [BingX-API official swap market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md).
+
+
 ## 2026-12-22 execution-readiness integration
 - The Mini App Control tab consumes the depth snapshot timestamp to show FRESH / DEGRADED / UNRELIABLE status.
 - Worker PR #242 added fail-closed timestamp validation and a regression test; merged as `ed453fcbc1c0f59299952e03c04cc093be59ffad`.
