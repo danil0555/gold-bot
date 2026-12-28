@@ -10,11 +10,14 @@ on:
       - feature/**
     paths:
       - "miniapp/**"
+      - "!miniapp/worker/**"
+      - "!miniapp/gold-collector/**"
       - ".github/workflows/miniapp-validation.yml"
       - ".github/workflows/miniapp-pages.yml"
       - ".github/workflows/miniapp-worker-deploy.yml"
       - ".github/workflows/gold-scalper-static-pages.yml"
   pull_request:
+    types: [opened, reopened]
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"

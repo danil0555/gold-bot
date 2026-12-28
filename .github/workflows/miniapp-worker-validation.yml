@@ -1,7 +1,15 @@
 name: Mini App read-only API validation
 
 on:
+  push:
+    branches:
+      - research/telegram-mini-app
+      - "feature/**"
+    paths:
+      - "miniapp/worker/**"
+      - ".github/workflows/miniapp-worker-validation.yml"
   pull_request:
+    types: [opened, reopened]
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-worker-validation.yml"

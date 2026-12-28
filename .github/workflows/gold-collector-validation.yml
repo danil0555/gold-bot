@@ -4,7 +4,7 @@ name: GOLD shadow collector validation
 
 on:
   push:
-    branches: [research/telegram-mini-app, feature/gold-telegram-alerts]
+    branches: [research/telegram-mini-app, "feature/**"]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
@@ -12,6 +12,7 @@ on:
       - ".github/workflows/gold-collector-d1-migrate.yml"
       - ".github/workflows/gold-collector-d1-migrate-depth.yml"
   pull_request:
+    types: [opened, reopened]
     paths:
       - "miniapp/gold-collector/**"
       - ".github/workflows/gold-collector-validation.yml"
