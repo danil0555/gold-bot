@@ -43,7 +43,7 @@ page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureH
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -117,8 +117,8 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     const before=url.searchParams.get("before_id");
     payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
   }else if(url.pathname==="/api/v1/depth"){
-    let lifecycleDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
-    const observedAt=Date.now()<staleDepthUntil?Date.now()-20_000:Date.now();
+    depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
+    const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
     const crossed=Date.now()<crossedDepthUntil,offset=lifecycleDelay?50:0;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100+offset-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+offset+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
@@ -265,6 +265,43 @@ try{
   if(contextAfterHidden!==contextBaseline)throw new Error("A delayed market-context response mutated the context panel after WebView backgrounding");
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
+    // Control-panel depth and learning OHLCV requests must be discarded after backgrounding.
+    await page.waitForFunction(()=>window.__activeFetchCount===0&&!executionRiskBusy&&!learningBusy,null,{timeout:10000});
+    await page.evaluate(()=>{document.querySelector("#view-control").classList.add("active");loadExecutionReadiness();});
+    await page.waitForFunction(()=>document.querySelector("#execution-risk-status")?.textContent!=="ПЛАН"&&!executionRiskBusy,null,{timeout:10000});
+    const executionBaseline=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
+    const executionGenerationBefore=await page.evaluate(()=>executionRiskRequestId);
+    delayNextExecutionDepth=true;
+    const delayedExecutionRequest=page.waitForRequest(request=>request.url().includes("/api/v1/depth")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT");
+    const delayedExecutionResponse=page.waitForResponse(response=>response.url().includes("/api/v1/depth")&&new URL(response.url()).searchParams.get("symbol")==="BTC-USDT");
+    await page.evaluate(()=>loadExecutionReadiness());
+    await delayedExecutionRequest;
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+    const hiddenExecution=await page.evaluate(()=>({visibility:document.visibilityState,generation:executionRiskRequestId}));
+    if(hiddenExecution.visibility!=="hidden"||hiddenExecution.generation<=executionGenerationBefore)throw new Error("Background transition did not invalidate execution-readiness request");
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+    await delayedExecutionResponse;
+    await page.waitForFunction(()=>!executionRiskBusy,null,{timeout:10000});
+    const executionAfter=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
+    if(executionAfter.status!==executionBaseline.status||executionAfter.detail!==executionBaseline.detail||executionAfter.age!==executionBaseline.age)throw new Error("A stale execution-readiness depth response mutated the control panel after backgrounding: "+JSON.stringify({executionBaseline,executionAfter,hiddenExecution}));
+
+    await page.waitForFunction(()=>window.__activeFetchCount===0&&!learningBusy,null,{timeout:10000});
+    await page.evaluate(()=>{document.querySelector("#view-learning").classList.add("active");});
+    const learningBaseline=await page.evaluate(()=>localStorage.getItem("goldbot.forecast-ledger.v1")||"[]"),learningGenerationBefore=await page.evaluate(()=>learningRequestId);
+    delayNextLifecycleKline=true;
+    const delayedLearningRequest=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="1h");
+    const delayedLearningResponse=page.waitForResponse(response=>response.url().includes("/api/v1/klines")&&new URL(response.url()).searchParams.get("interval")==="1h");
+    await page.evaluate(()=>loadLearningData());
+    await delayedLearningRequest;
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+    const hiddenLearning=await page.evaluate(()=>({visibility:document.visibilityState,generation:learningRequestId}));
+    if(hiddenLearning.visibility!=="hidden"||hiddenLearning.generation<=learningGenerationBefore)throw new Error("Background transition did not invalidate learning-data request");
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+    await delayedLearningResponse;
+    await page.waitForFunction(()=>!learningBusy&&window.__activeFetchCount===0,null,{timeout:10000});
+    const learningAfter=await page.evaluate(()=>localStorage.getItem("goldbot.forecast-ledger.v1")||"[]");
+    if(learningAfter!==learningBaseline)throw new Error("A stale learning OHLCV response mutated the local forecast ledger after WebView backgrounding");
+
     const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
   if(!contextDisclaimer.includes("не прогнозирует цену")||!contextDisclaimer.includes("не разрешает вход"))throw new Error("Market context disclaimer is missing");
 
