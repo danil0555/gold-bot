@@ -1,0 +1,64 @@
+name: GOLD collector active Worker config audit (read-only)
+
+on:
+  push:
+    branches: [research/telegram-mini-app]
+    paths:
+      - ".github/workflows/gold-collector-worker-config-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: miniapp-worker-production
+    steps:
+      - name: Checkout isolated GOLD research branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: research/telegram-mini-app
+
+      - name: Inspect active Worker config and code (Cloudflare GET only)
+        env:
+          CF_WORKER_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_WORKER_TOKEN"
+          test -n "$CF_ACCOUNT"
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT"
+          curl --fail --silent --show-error --max-time 20 "$base/workers/scripts/gold-scalper-shadow-collector/deployments" -H "Authorization: Bearer $CF_WORKER_TOKEN" -o /tmp/deployments.json
+          VERSION_ID="$(node -e 'const x=require("/tmp/deployments.json");if(!x.success)process.exit(2);const v=x.result?.deployments?.[0]?.versions?.find(v=>v.percentage>0);if(!v?.version_id)process.exit(3);process.stdout.write(v.version_id)')"
+          curl --fail --silent --show-error --max-time 30 "$base/workers/workers/gold-scalper-shadow-collector/versions/$VERSION_ID?include=modules" -H "Authorization: Bearer $CF_WORKER_TOKEN" -o /tmp/version.json
+          node <<'NODE'
+          const x=require('/tmp/version.json');
+          if(!x.success || !x.result) throw new Error('Unable to retrieve active Worker version');
+          const v=x.result;
+          console.log('Active version: '+JSON.stringify({id:v.id,number:v.number,created_on:v.created_on,main_module:v.main_module}));
+          console.log('Bindings (secret values withheld):');
+          for(const b of (v.bindings||[])) {
+            const row={name:b.name,type:b.type};
+            if(b.name==='GOLD_PAPER_ENGINE_ENABLED' && b.type==='plain_text') row.value=b.text??null;
+            if(b.name==='GOLD_RESEARCH_DB' && b.type==='d1') row.database_id=b.database_id??b.id??null;
+            console.log(JSON.stringify(row));
+          }
+          for(const m of (v.modules||[])) {
+            if(!m.content_base64) continue;
+            const source=Buffer.from(m.content_base64,'base64').toString('utf8');
+            const lines=source.split(/\r?\n/);
+            console.log('Published route handlers:');
+            for(let i=0;i<lines.length;i++) if(/url\.pathname\s*===/.test(lines[i])) console.log(JSON.stringify({line:i+1,source:lines[i].trim().slice(0,400)}));
+            console.log('Published Paper Engine gates and scheduled entrypoint:');
+            for(let i=0;i<lines.length;i++) if(/isPaperEngineEnabled|runShadowEngine|async scheduled|runScheduledCycle/.test(lines[i])) {
+              console.log(JSON.stringify({line:i+1,context:lines.slice(Math.max(0,i-1),Math.min(lines.length,i+3)).join('\n').slice(0,900)}));
+            }
+          }
+          NODE
+          curl --fail --silent --show-error --max-time 15 "https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/health" -o /tmp/health.json
+          node -e 'const x=require("/tmp/health.json");console.log("Live /health: "+JSON.stringify({service:x.service,mode:x.mode,paper_engine_enabled:x.paper_engine_enabled??"not_exposed",telegram_delivery_configured:x.telegram_delivery_configured??"not_exposed"}));'
+          code="$(curl --silent --show-error --max-time 15 -o /tmp/forecasts.json -w '%{http_code}' "https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/api/forecasts?limit=1" || true)"
+          echo "Live GET /api/forecasts HTTP status: $code"
