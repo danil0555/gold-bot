@@ -28,7 +28,7 @@ function renderMarkets(){
 function renderTicker(){const fresh=quoteIsFresh();document.querySelectorAll('#ticker [data-symbol]').forEach(card=>{const live=fresh?liveRows.get(card.dataset.symbol):null;if(!live){card.querySelector('b').textContent='—';card.querySelector('em').textContent='КОТИРОВКА УСТАРЕЛА';card.querySelector('em').className='stale-text';return;}card.querySelector('b').textContent='$'+money.format(live.price);const change=card.querySelector('em');change.textContent=(live.change>=0?'+':'')+live.change.toFixed(2)+'%';change.className=live.change>=0?'up':'down';});renderSelectedMarket();}
 function unpackTicker(payload){const body=Array.isArray(payload?.items)?payload.items:(payload&&payload.data!==undefined?payload.data:payload);const rows=Array.isArray(body)?body:(body&&typeof body==='object'?[body]:[]),result=new Map();for(const row of rows){if(!row||typeof row.symbol!=='string')continue;const price=Number(row.last_price??row.lastPrice),change=Number(row.change_24h_pct??row.priceChangePercent);if(Number.isFinite(price)&&price>0&&Number.isFinite(change))result.set(row.symbol,{price,change});}return result;}
 async function loadLiveMarket(){
- if(document.visibilityState!=='visible')return;
+ if(document.visibilityState!=='visible'||navigator.onLine===false)return;
  if(tickerRequestRunning){tickerReloadPending=true;return;}
  tickerRequestRunning=true;
  const requestId=++tickerRequestId,status=document.querySelector('#data-status');
@@ -52,7 +52,7 @@ async function loadLiveMarket(){
   document.querySelector('#market-updated').textContent='Не удалось обновить котировки. Демо-значения не используются.';renderSelectedMarket();
  }finally{
   tickerRequestRunning=false;
-  if(tickerReloadPending&&document.visibilityState==='visible'&&navigator.onLine!==false){tickerReloadPending=false;loadLiveMarket();}
+  if(tickerReloadPending){const shouldReload=document.visibilityState==='visible'&&navigator.onLine!==false;tickerReloadPending=false;if(shouldReload)loadLiveMarket();}
  }
 }
 
