@@ -58,3 +58,13 @@ This resolved the intermittent WebKit access-control/pageerror failure in two in
 ## Next action
 
 After the Cloudflare settings update, create/observe one documentation-only feature-branch push. Confirm that GitHub Actions pass and that Cloudflare does not create a new Worker build from the feature branch. If it does, stop and inspect Cloudflare branch-control settings before any further pushes or merge.
+
+
+## Post-change feature-branch trigger test
+
+- User confirmed Preview branch builds were disabled and saved after Production branch was set to `main`.
+- Created a harmless documentation-only change inside the Worker root, `miniapp/gold-collector/README.md`, commit `035cf47c2197b6412783cf49e1e36157d3391492`. No Worker source, Wrangler config, D1, secrets or runtime settings changed.
+- On this commit, GitHub created normal repository validation/build checks, but no Cloudflare `Workers Builds: gold-scalper-shadow-collector` check appeared. This is positive evidence that disabling Preview branch builds stopped the feature-branch Worker build trigger. It is not proof about future production-branch deployments; those remain attached to `main`.
+- At the latest poll: static build job #52237394264 SUCCESS and Pages publish SKIPPED; one validation job #52237394305 SUCCESS; remaining validation jobs #52237394335, #52237394297 and #52237389796 were still in progress. No Cloudflare Worker build was created for the test commit.
+- PR #348 remains OPEN/DRAFT/unmerged. Latest test commit is `035cf47c2197b6412783cf49e1e36157d3391492`; mergeability was true at last poll.
+- Keep the PR Draft and do not merge yet: protected Personal Signals upstream, iPhone Telegram WebView/initData verification and verified isolated preview URL are still outstanding. Broader live GOLD schedule/depth/conditional quote coverage is also incomplete.
