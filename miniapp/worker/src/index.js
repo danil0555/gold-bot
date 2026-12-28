@@ -144,11 +144,11 @@ return cachedFetch(TRADES_UPSTREAM+"?symbol="+encodeURIComponent(symbol)+"&limit
 if(!Array.isArray(payload.data))return {error:"invalid_trade_payload"};
 const items=payload.data.map(row=>{
 if(!row||typeof row!=="object")return null;
-const price=Number(row.price),qty=Number(row.qty),time=Number(row.time),rawBuyerMaker=row.isBuyerMaker;
-if(!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0||!Number.isFinite(time)||time<=0||typeof rawBuyerMaker!=="boolean")return null;
+const id=String(row.fillId??"").trim(),price=Number(row.price),qty=Number(row.qty),time=Number(row.time),rawBuyerMaker=row.isBuyerMaker;
+if(!id||!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0||!Number.isFinite(time)||time<=0||typeof rawBuyerMaker!=="boolean")return null;
 const rawQuoteQty=Number(row.quoteQty),quoteQty=Number.isFinite(rawQuoteQty)&&rawQuoteQty>0?rawQuoteQty:price*qty;
 if(!Number.isFinite(quoteQty)||quoteQty<=0)return null;
-return {id:String(row.fillId??""),price,qty,quote_qty:quoteQty,time,aggressor_side:rawBuyerMaker?"SELL":"BUY"};
+return {id,price,qty,quote_qty:quoteQty,time,aggressor_side:rawBuyerMaker?"SELL":"BUY"};
 }).filter(Boolean);
 if(!items.length)return {error:"no_valid_recent_trades"};
 items.sort((a,b)=>a.time-b.time);
