@@ -427,3 +427,13 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [ ] Keep Personal Signals labeled unavailable/unverified until a separately approved integration plan can provide a protected upstream. No public SQLite, no production main.py or FadeHost changes, no secrets changes.
 - [x] Latest PR HEAD 22af4417...: both validate jobs PASS; static artifact build PASS; Pages publish SKIPPED. Collector build e5030680-0ac9-4fbc-9e1c-7b514055e6da FAILED; logs unavailable.
 - [ ] Telegram iPhone WebView test remains blocked until protected API upstream exists; it cannot be substituted by ordinary browser checks.
+
+
+## 2026-12-28 — Cloudflare feature-branch build isolation checkpoint
+
+- User confirmed Cloudflare Worker `gold-scalper-shadow-collector` settings saved: Production branch=`main`; Builds for Preview branches disabled; Disable builds remains off; deploy command remains `npx wrangler deploy`; root directory remains `miniapp/gold-collector`.
+- This should stop feature-branch Preview builds while retaining production builds from `main`. No Worker deploy, D1 migration, secret/runtime change or Pages publication was performed.
+- PR #348 HEAD before this docs checkpoint: `66cc1d3f1af39f6af5ea17a9b88d428af606900d`, OPEN/DRAFT, mergeable. Push validation #52234631968, PR validation #52234637344, API validation #52234637294 and static build #52234637386 all SUCCESS; Pages publish skipped. Mobile WebKit passed after fetch-drain/navigation fixture fix.
+- Cloudflare check on that SHA failed at 05:50 UTC, before the user saved the branch-control settings. It is stale and must not be interpreted as a post-change result.
+- Next: observe a fresh docs-only feature-branch push and confirm no new Cloudflare Worker build/check appears. Stop if a new build is created, especially under production. Keep PR Draft and do not merge until isolation is demonstrated.
+- Other gates remain: protected Personal Signals upstream and Telegram iPhone WebView verification; verified isolated preview URL; broader read-only GOLD schedule/depth/schedule-aware quote coverage. No production Pages publish, Worker deployment, D1/secrets mutation, Render service, FadeHost/main.py change, Paper Engine, or real trading.
