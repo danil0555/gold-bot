@@ -214,7 +214,7 @@ try{
   const chartStatus=await page.locator("#chart-status").textContent();
   // Hold an in-flight BTC chart response, switch to SOL, then verify the stale BTC payload is discarded.
   delayKlineSymbol="BTC-USDT";delayKlineMs=650;
-  await page.evaluate(()=>{void loadLiveChart();});
+  await page.evaluate(()=>loadLiveChart());
   await page.waitForTimeout(100);
   await page.locator('.asset-switcher [data-market="SOL"]').click();
   await page.waitForFunction(()=>activeSymbol==="SOL-USDT"&&lastCandlesKey==="SOL-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
@@ -234,7 +234,7 @@ try{
   // Register the response observer before triggering the fetch, so even a fast fixture response cannot be missed.
   const delayedChartResponsePromise=page.waitForResponse(response=>isTargetChartRequest(response.request()),{timeout:10000});
   const delayedChartRequestPromise=page.waitForRequest(isTargetChartRequest,{timeout:10000});
-  await page.evaluate(()=>loadLiveChart());
+  await page.evaluate(()=>{void loadLiveChart();});
   const delayedChartRequest=await delayedChartRequestPromise;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   const hiddenLifecycle=await page.evaluate(()=>({visibility:document.visibilityState,requestId:chartRequestId}));
