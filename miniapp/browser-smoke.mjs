@@ -116,6 +116,14 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   }else if(url.pathname==="/api/v1/me/signals/history"){
     const before=url.searchParams.get("before_id");
     payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
+  }else if(url.pathname==="/api/v1/trades"){
+    const stamp=Date.now(),symbol=url.searchParams.get("symbol");
+    payload={source:"BingX public recent-trades fixture",symbol,observed_at:new Date(stamp).toISOString(),latest_trade_at:stamp-1000,items:[
+      {id:"b1",price:100,qty:2,quote_qty:200,time:stamp-4000,aggressor_side:"BUY"},
+      {id:"s1",price:100.5,qty:1.5,quote_qty:150.75,time:stamp-3000,aggressor_side:"SELL"},
+      {id:"b2",price:101,qty:1,quote_qty:101,time:stamp-2000,aggressor_side:"BUY"},
+      {id:"s2",price:100,qty:0.5,quote_qty:50,time:stamp-1000,aggressor_side:"SELL"}
+    ]};
   }else if(url.pathname==="/api/v1/depth"){
     depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,1800));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
@@ -189,11 +197,13 @@ try{
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
   const chartRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadLearningData();});
+  const tradeRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadRecentTrades();loadLearningData();});
   await page.waitForTimeout(100);
   const chartRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden)throw new Error("Chart/depth refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden}));
+  const tradeRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden||tradeRequestsWhileHidden!==tradeRequestsBeforeHidden)throw new Error("Chart/depth/trade-flow refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden,tradeRequestsBeforeHidden,tradeRequestsWhileHidden}));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
@@ -247,6 +257,12 @@ try{
   await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelectorAll("#trade-tape .trade-row").length===4,null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Aggressive buy notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-sell").textContent()).includes("200.75"))throw new Error("Aggressive sell notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-net").textContent()).includes("100.25"))throw new Error("Net aggressor-flow difference was not rendered");
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
+
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
   if(await page.locator("#context-status").textContent()!=="ЧАСТИЧНЫЕ ДАННЫЕ")throw new Error("Context should disclose the intentional M1 gap instead of presenting a complete snapshot");
   if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
