@@ -385,7 +385,7 @@ function renderServerForecastSummary(data){
       " · вход не сработал "+Number(summary.NOT_TRIGGERED||0)+
       " · ожидают "+Number(summary.PENDING||0)+
       " · неоднозначные/пропуски "+(Number(summary.AMBIGUOUS||0)+Number(summary.DATA_GAP||0))+
-      ". Результаты считаются по закрытым M1 OHLC; неоднозначные случаи не засчитываются как победа или убыток.";
+      ". Список обновляется автоматически каждые 30 секунд. Результаты считаются по закрытым M1 OHLC; неоднозначные случаи не засчитываются как победа или убыток.";
   }
   if(more)more.hidden=serverForecastOffset>=serverForecastTotal;
 }
@@ -661,4 +661,4 @@ function syncGlobalMarket(){globalMarketButtons.forEach(button=>button.classList
 globalMarketButtons.forEach(button=>button.addEventListener("click",()=>{const market=button.dataset.globalMarket;if(market==="ALL"){location.href="../";return;}if(market==="BTC"){location.href="../?market=BTC-USDT&tab=chart";return;}const symbol=market==="GOLD"?CONTRACT_SYMBOL:market+"-USDT";if(!MARKET_OPTIONS.some(x=>x.symbol===symbol))return;if(marketSelect){marketSelect.value=symbol;marketSelect.dispatchEvent(new Event("change"));syncGlobalMarket();}}));
 syncGlobalMarket();
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
-setInterval(()=>{if(isGoldMarket())refreshServerForecastSummary();},30000);loadContract();setupTelegramAlerts();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
+setInterval(()=>{if(isGoldMarket()){loadServerForecasts(false);refreshServerForecastSummary();}},30000);loadContract();setupTelegramAlerts();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);
