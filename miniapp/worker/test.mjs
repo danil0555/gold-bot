@@ -26,9 +26,9 @@ globalThis.fetch=async url=>{
   assert.equal(parsed.searchParams.get("limit"),"100");
   const base=Date.now();
   return new Response(JSON.stringify({code:0,data:[
-    {id:"3",price:"102",qty:"2",quoteQty:"204",time:base,isBuyerMaker:false},
-    {id:"1",price:"100",qty:"1",quoteQty:"100",time:base-2000,isBuyerMaker:true},
-    {id:"2",price:"101",qty:"1.5",quoteQty:"151.5",time:base-1000,isBuyerMaker:false},
+    {fillId:"3",price:"102",qty:"2",quoteQty:"204",time:base,isBuyerMaker:false},
+    {fillId:"1",price:"100",qty:"1",quoteQty:"100",time:base-2000,isBuyerMaker:true},
+    {fillId:"2",price:"101",qty:"1.5",quoteQty:"151.5",time:base-1000,isBuyerMaker:false},
     {id:"bad",price:"0",qty:"1",quoteQty:"0",time:base,isBuyerMaker:false}
   ]}),{status:200});
 };
@@ -37,14 +37,14 @@ assert.equal(response.status,200);body=await response.json();
 assert.equal(body.symbol,"BTC-USDT");assert.equal(body.items.length,3);
 assert.deepEqual(body.items.map(x=>x.id),["1","2","3"]);
 assert.deepEqual(body.items.map(x=>x.aggressor_side),["SELL","BUY","BUY"]);
-assert.equal(body.items[0].quote_qty,100);
+assert.equal(body.items[0].quote_qty,100);assert.equal(body.items[0].id,"1");
 assert.equal(body.latest_trade_at,body.items[2].time);
 response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
 assert.equal(response.status,200);assert.equal(tradeCalls,1,"recent-trades cache should suppress duplicate upstream calls");
 response=await worker.fetch(req("/api/v1/trades?symbol=UNKNOWN-USDT&limit=100"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=999"),env,ctx);assert.equal(response.status,400);
 cacheEntries.clear();
-globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{id:"bad",price:"100",qty:"1",time:Date.now(),isBuyerMaker:"false"}]}),{status:200});
+globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{fillId:"bad",price:"100",qty:"1",time:Date.now(),isBuyerMaker:"false"}]}),{status:200});
 response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
 assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"no_valid_recent_trades");
 globalThis.fetch=successfulFetch;
