@@ -10,7 +10,11 @@ const server = createServer(async (req,res) => {
     const pathname = decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);
     const file = resolve(root, "." + pathname);
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-    const body = await readFile(file === root ? resolve(root,"index.html") : file);
+    let body = await readFile(file === root ? resolve(root,"index.html") : file);
+    if(pathname==="/index.html"){
+      const localApi="http://127.0.0.1:"+address.port;
+      body=Buffer.from(body.toString("utf8").replace(/<meta name="gold-paper-api" content="[^"]*">/, '<meta name="gold-paper-api" content="'+localApi+'">'));
+    }
     res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream", "Cache-Control":"no-store" });
     res.end(body);
   } catch { res.writeHead(404).end("not found"); }
