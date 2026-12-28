@@ -22,7 +22,7 @@ const browser = await engine.launch({ headless:true });
 try {
   const page = await browser.newPage({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
   const errors=[];
-  let delaySolResponses=false, delayedSolCount=0;
+  let delaySolResponses=false, delayedSolCount=0,delayFirstForecast=true,forecastRequests=0;
   page.on("pageerror",error=>errors.push(String(error)));
   await page.route("**/api/v1/**",async route=>{
     const url=new URL(route.request().url()),path=url.pathname,now=Date.now();
@@ -38,12 +38,28 @@ try {
     else {status=404;body={error:"fixture_route_not_found",path};}
     await route.fulfill({status,contentType:"application/json",body:JSON.stringify(body)});
   });
-  await page.route("**/api/forecasts**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({symbol:"NCCOGOLD2USD-USDT",items:[],total:0,next_offset:0})}));
+  await page.route("**/api/forecasts**",async route=>{
+    forecastRequests++;
+    if(delayFirstForecast){delayFirstForecast=false;await new Promise(resolveDelay=>setTimeout(resolveDelay,650));}
+    const item={forecast_id:"fixture-gold-forecast",side:"LONG",payload_json:JSON.stringify({referencePrice:4000}),created_at:Date.now(),expires_at:Date.now()+60000,model_version:"fixture",status:"SIGNAL",outcome_status:"PENDING"};
+    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({symbol:"NCCOGOLD2USD-USDT",items:[item],total:1,next_offset:1})});
+  });
+  const firstForecastRequest=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/forecasts"&&new URL(request.url()).searchParams.get("limit")==="20");
   await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
+  await firstForecastRequest;
+  // A delayed GOLD forecast-history response must not render into a crypto selection.
+  await selectMarket("SOL-USDT");
+  await page.waitForFunction(()=>document.querySelector("#server-forecast-status")?.closest(".forecast-card")?.hidden===true,null,{timeout:8000});
+  await page.waitForTimeout(100);
+  await selectMarket("NCCOGOLD2USD-USDT");
+  await page.waitForFunction(()=>document.querySelectorAll("#server-forecast-history .forecast-row").length===1,null,{timeout:8000});
+  if(forecastRequests<2)throw new Error("Returning to GOLD while an older forecast request was pending did not schedule a fresh history request");
+  if((await page.locator("#server-forecast-history").textContent()).includes("fixture-gold-forecast"))throw new Error("Internal forecast identifier leaked into the rendered history");
   const eventPanel=await page.locator(".movement-events-card").evaluate(el=>el.closest(".gold-tab-panel")?.dataset.panel);
   if(eventPanel!=="market")throw new Error("Movement event observations must remain inside the Market tab");
   const select=page.locator("#market-select");
+  const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#market-title")?.textContent.includes(expected),symbol==="NCCOGOLD2USD-USDT"?"GOLD":symbol,{timeout:8000});};
   for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
     await select.selectOption(symbol);
     await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),label,{timeout:8000});
