@@ -48,6 +48,8 @@ try {
     const item={forecast_id:"fixture-gold-forecast",side:"LONG",payload_json:JSON.stringify({referencePrice:4000}),created_at:Date.now(),expires_at:Date.now()+60000,model_version:"fixture",status:"SIGNAL",outcome_status:"PENDING"};
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({symbol:"NCCOGOLD2USD-USDT",items:[item],total:1,next_offset:1})});
   });
+  const select=page.locator("#market-select");
+  const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),symbol,{timeout:8000});};
   const firstForecastRequest=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/forecasts"&&new URL(request.url()).searchParams.get("limit")==="20");
   await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
@@ -62,8 +64,6 @@ try {
   if((await page.locator("#server-forecast-history").textContent()).includes("fixture-gold-forecast"))throw new Error("Internal forecast identifier leaked into the rendered history");
   const eventPanel=await page.locator(".movement-events-card").evaluate(el=>el.closest(".gold-tab-panel")?.dataset.panel);
   if(eventPanel!=="market")throw new Error("Movement event observations must remain inside the Market tab");
-  const select=page.locator("#market-select");
-  const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),symbol,{timeout:8000});};
   for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
     await select.selectOption(symbol);
     await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),label,{timeout:8000});
