@@ -169,3 +169,10 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - GOLD page code continues to use the fixed `NCCOGOLD2USD-USDT` contract and read-only public market endpoints. Crypto market options remain SOL/SUI/ETH observation-only; GOLD model panels are hidden on crypto selection. No account API or order route was found in the reviewed paths.
 - No confirmed new code defect was established in this focused pass; no application code was changed. The full browser + live endpoint result remains tied to code/workflow HEAD `29dc669ae1ba1a13ec8037b62af3dc34271769eb`; current PR HEAD `ea8658439ff690005dad662eb9ee107efca44a27` is four documentation-only commits ahead and has no code delta relative to that validated head.
 - PR #348 remains OPEN/DRAFT/unmerged. Remaining blockers are external/integration gates, not a failing local test: (1) separately approved isolated protected Personal Signals upstream, (2) hosted isolated preview and actual Telegram iPhone WebView initData verification, and (3) independent formal review. No Pages publication, Worker deployment, D1/secrets/runtime change, Render service creation, FadeHost/main.py/main/production DB change, Telegram subscription action, Paper Engine activation, or exchange order action occurred.
+
+
+## PR metadata recheck after audit notes — 2026-12-28
+
+- Latest branch/PR HEAD: `50797b9703a48eaf7ba414175d17c608ced98a0b`; 379 commits, 47 changed files. New commits in this continuation modify only the readiness report and index.
+- PR #348 remains OPEN, DRAFT, unmerged. The normalized PR metadata endpoint returned `mergeable=false`, but a direct GitHub REST pull-request read for the same HEAD returned `mergeable=true`, `mergeable_state=clean`, `rebaseable=false`. Treat the normalized false as inconsistent/stale and use the direct REST snapshot as the stronger mergeability evidence; no merge was attempted.
+- Submitted reviews and inline review threads remain zero. Release gates remain unchanged.
