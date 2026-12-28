@@ -437,3 +437,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Cloudflare check on that SHA failed at 05:50 UTC, before the user saved the branch-control settings. It is stale and must not be interpreted as a post-change result.
 - Next: observe a fresh docs-only feature-branch push and confirm no new Cloudflare Worker build/check appears. Stop if a new build is created, especially under production. Keep PR Draft and do not merge until isolation is demonstrated.
 - Other gates remain: protected Personal Signals upstream and Telegram iPhone WebView verification; verified isolated preview URL; broader read-only GOLD schedule/depth/schedule-aware quote coverage. No production Pages publish, Worker deployment, D1/secrets mutation, Render service, FadeHost/main.py change, Paper Engine, or real trading.
+
+
+## 2026-12-28 — Feature-branch Cloudflare trigger test result
+
+- After the user saved Production branch=`main` and disabled Builds for Preview branches, a documentation-only change was made inside `miniapp/gold-collector/README.md` at commit `035cf47c2197b6412783cf49e1e36157d3391492`.
+- Normal GitHub Actions validation/build checks were created; no Cloudflare Workers Builds check appeared. This is positive evidence that Preview branch builds are disabled for the feature branch. The static build passed; Pages publish was skipped. One validation job passed and three remained in progress at the last poll.
+- No Worker deployment, D1 change, secret change or production publication occurred.
+- PR #348 remains OPEN/DRAFT/unmerged. Do not merge until the protected Personal Signals upstream, isolated preview URL and Telegram iPhone WebView/initData verification are resolved. Continue read-only GOLD route coverage.
