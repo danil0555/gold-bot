@@ -137,3 +137,14 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 ### PR mergeability status reconciliation — 2026-12-28
 - The normalized PR connector briefly returned `mergeable=false` immediately after the documentation commits. A direct GitHub REST pull-request read returned `mergeable=true`, `mergeable_state=clean`, and `rebaseable=false` for the same current head `9b2a0a03aaa110c7759f305c3b59bf9f3d11b5a6`. Treat the transient normalized false as a stale/inconsistent status response, not a confirmed merge conflict.
 - Current PR remains OPEN/DRAFT/unmerged. The REST result indicates no merge conflict at the time of this check, but this does not satisfy release gates or authorize merge. No formal reviews or inline review threads are recorded.
+
+
+## GOLD public endpoint smoke expansion — in progress (2026-12-28)
+
+- Added `miniapp/worker/live-gold-smoke.mjs` to validate the already-deployed public read-only Worker from GitHub Actions using the configured Pages Origin.
+- The smoke covers fixed contract identity/status, trading schedule and recognized market states, depth levels/exchange timestamp, best Bid/Ask plus exchange event timestamp (or expected market-closed response), and GOLD klines at 1m/3m/5m/15m/4h.
+- Public BingX rate-limit cooldown responses are reported as degraded rather than misclassified as schema failures. Contract and schedule identity/status remain required for a passing run.
+- Wired the smoke into the existing Mini App prototype validation workflow's push-only live-proxy step. It does not deploy Worker/Pages, change secrets, access private account endpoints, write D1, or place orders.
+- Commits: smoke script `7f15bfd302a469f0fb902e397f697bfd72d0c418`; workflow integration `29dc669ae1ba1a13ec8037b62af3dc34271769eb`.
+- Dedicated Worker/API validation run #52242349918 completed SUCCESS on script-addition commit `7f15bfd`; this runs the deterministic Worker tests and syntax checks. The full Mini App validation run #52242361812 is still in progress on `29dc669`; no result is claimed yet.
+- Follow-up needed after Actions completes: inspect the new live GOLD smoke output, classify any upstream cooldown/closed-session conditions, then update this report and the index with the exact result.
