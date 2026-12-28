@@ -176,3 +176,11 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Latest branch/PR HEAD: `50797b9703a48eaf7ba414175d17c608ced98a0b`; 379 commits, 47 changed files. New commits in this continuation modify only the readiness report and index.
 - PR #348 remains OPEN, DRAFT, unmerged. The normalized PR metadata endpoint returned `mergeable=false`, but a direct GitHub REST pull-request read for the same HEAD returned `mergeable=true`, `mergeable_state=clean`, `rebaseable=false`. Treat the normalized false as inconsistent/stale and use the direct REST snapshot as the stronger mergeability evidence; no merge was attempted.
 - Submitted reviews and inline review threads remain zero. Release gates remain unchanged.
+
+
+## Final changed-file scope audit — 2026-12-28
+
+- Re-read the complete current PR #348 changed-file list: 47 files. Changes are confined to Mini App frontend/GOLD module/Worker source and tests, Mini App validation workflows, research-learning documentation, planned-task documentation, and chat-history reports/index.
+- No changes are present in `main.py`, production bot runtime modules, production database/schema/migrations, FadeHost deployment configuration, exchange execution/order code, or Cloudflare secrets. This confirms the PR file scope is consistent with the agreed isolation boundary; it is not a substitute for runtime authorization testing.
+- Latest PR HEAD at this audit: `65717fea6992fc3371e95c90759017935a763819`; last successful full product/workflow validation remains run #52242361812 on code/workflow HEAD `29dc669ae1ba1a13ec8037b62af3dc34271769eb`. The intervening commits are documentation-only. GitHub combined commit status endpoint returns no legacy status contexts for latest docs SHA; Actions run evidence is recorded separately above.
+- PR remains OPEN/DRAFT/unmerged. No formal review, hosted isolated preview, or Telegram iPhone WebView proof has appeared. No production action was taken.
