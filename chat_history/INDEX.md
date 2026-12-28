@@ -1154,3 +1154,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **GOLD endpoint live-smoke expansion in progress:** added `miniapp/worker/live-gold-smoke.mjs` and wired it into the push-only live proxy check. It covers contract, schedule, depth, quote, and GOLD candle intervals 1m/3m/5m/15m/4h, without deploying or mutating production. Dedicated Worker test run #52242349918 SUCCESS on `7f15bfd`; full validation #52242361812 on `29dc669` still running. See [detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **2026-12-28 — GOLD live endpoint smoke completed:** full push validation #52242361812 SUCCESS on workflow HEAD `29dc669`; both GOLD SCALPER and Mini App passed Chromium + mobile WebKit. Live public GOLD Worker passed contract, open schedule, 20/20 depth, quote age 107 ms and 60 bars on 1m/3m/5m/15m/4h. GOLD engine/ledger/execution/storage/forecast/performance/position-monitor tests passed. Isolated preview is CI-local only, not hosted. PR #348 remains OPEN/DRAFT/unmerged; Personal Signals upstream, hosted preview + Telegram iPhone WebView verification and independent review remain gates. No production deployment or trading. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
