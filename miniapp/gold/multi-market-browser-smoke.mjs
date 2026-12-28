@@ -95,7 +95,7 @@ try {
   await select.selectOption("NCCOGOLD2USD-USDT");
   await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт не подтверждён"),null,{timeout:8000});
   const staleValues=await page.evaluate(()=>({price:document.querySelector("#last-price")?.textContent,bid:document.querySelector("#quote-bid")?.textContent,ask:document.querySelector("#quote-ask")?.textContent,quoteStatus:document.querySelector("#quote-status")?.textContent,chartEmpty:document.querySelector("#chart-empty")?.hidden}));
-  if(staleValues.price!=="—"||staleValues.bid!=="—"||staleValues.ask!=="—"||staleValues.quoteStatus!=="ПРОВЕРКА РЫНКА"||staleValues.chartEmpty)throw new Error("Previous market values remained visible after contract validation failed: "+JSON.stringify(staleValues));
+  if(staleValues.price!=="—"||staleValues.bid!=="—"||staleValues.ask!=="—"||staleValues.quoteStatus!=="КОНТРАКТ НЕ ПРОВЕРЕН"||staleValues.chartEmpty)throw new Error("Previous market values remained visible after contract validation failed: "+JSON.stringify(staleValues));
   if(errors.length)throw new Error("Browser page errors: "+errors.join(" | "));
   console.log("GOLD SCALPER multi-market browser smoke OK: GOLD control, SOL/SUI candidates, ETH control; crypto forecast/Telegram isolation verified.");
 } finally {
