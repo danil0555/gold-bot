@@ -32,13 +32,15 @@ if(upstreamBase.protocol!=="https:"||upstreamBase.username||upstreamBase.passwor
 const upstreamUrl=new URL(url.pathname+url.search,upstreamBase);
 const forwardedHeaders=new Headers({"Accept":"application/json"});
 for(const name of ["X-Telegram-Init-Data","Authorization"]){const value=request.headers.get(name);if(value)forwardedHeaders.set(name,value);}
+const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
 try{
-const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwardedHeaders,redirect:"manual",cache:"no-store"});
+const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwardedHeaders,redirect:"manual",cache:"no-store",signal:controller.signal});
 if(upstream.status>=300&&upstream.status<400)return json({error:"signal_api_redirect_blocked"},502,{...headers,"Cache-Control":"no-store, private"});
 const responseHeaders={...headers,"Cache-Control":"no-store, private","Pragma":"no-cache","X-Content-Type-Options":"nosniff"};
 const contentType=upstream.headers.get("Content-Type");if(contentType)responseHeaders["Content-Type"]=contentType;
 return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
-}catch(_){return json({error:"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+}catch(error){return json({error:error&&error.name==="AbortError"?"signal_api_timeout":"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+finally{clearTimeout(timeout);}
 }
 // Isolated GOLD(XAU) research routes. Fixed contract symbol; no arbitrary upstream proxy.
 if(url.pathname==="/api/v1/gold/contract"){
