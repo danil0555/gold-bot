@@ -97,3 +97,13 @@ After the Cloudflare settings update, create/observe one documentation-only feat
   2. No verified isolated preview URL exists for the user to test Telegram iPhone WebView/initData.
   3. No PR reviews have been submitted; a final code/release review is still required.
 - Do not mark PR ready or merge yet. Keep Draft until the protected Personal Signals integration decision, preview/WebView verification, and review are resolved. No production Pages publish, Worker deployment, D1 migration, secrets change, Render service creation, FadeHost/main.py change, Paper Engine activation, or real trading.
+
+
+## 2026-12-28 — follow-up: hidden-document smoke-test race
+
+- On feature head `58e0caadbe255ac9f00676d63c1f95a6df0bf586`, all three validation workflows completed except the Mini App mobile WebKit job, which failed at `miniapp/browser-smoke.mjs:170`: a ticker request was observed after the test marked the document hidden.
+- The application already guards `loadLiveMarket()` with `document.visibilityState==='visible'`. The smoke test took its ticker-request baseline before draining fetches already in flight. A request begun while visible could therefore complete/be observed after the baseline and be misattributed to a hidden-state refresh. This is a test synchronization race, not evidence that the app's hidden-state guard failed.
+- Corrected the test ordering: mark the document hidden first, wait for `window.__activeFetchCount===0`, then take the ticker-request baseline and explicitly invoke `loadLiveMarket()`. This mirrors the existing active-fetch drain discipline used before deliberate navigation and does not weaken the assertion.
+- Fix commit: `881582cf51c885d2bcec821ec2cffd624500525c`.
+- On the new head: static build SUCCESS, publish SKIPPED, read-only Worker tests SUCCESS. Browser smoke and collector validation were still in progress at the last poll; do not call the full validation green until they finish.
+- Cloudflare Workers Builds check remains absent on the new feature commit; no Worker deployment or Pages publication occurred.
