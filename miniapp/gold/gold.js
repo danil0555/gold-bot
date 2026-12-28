@@ -627,6 +627,10 @@ function refreshVisibleMarketData(){
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="hidden"){
   candleRequestId++;depthRequestId++;quoteRequestId++;
+  $("#quote-status").textContent="ПАУЗА · WEBVIEW СКРЫТ";$("#quote-status").className="tag warn";
+  $("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";
+  $("#quote-note").textContent="Telegram WebView находится в фоне. Последняя котировка скрыта до получения нового проверенного снимка.";
+  $("#price-stamp").textContent="ПАУЗА · КОТИРОВКА НЕ АКТУАЛЬНА";
   return;
  }
  refreshVisibleMarketData();
