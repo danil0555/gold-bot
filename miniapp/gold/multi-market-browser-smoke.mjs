@@ -59,7 +59,7 @@ try {
   const eventPanel=await page.locator(".movement-events-card").evaluate(el=>el.closest(".gold-tab-panel")?.dataset.panel);
   if(eventPanel!=="market")throw new Error("Movement event observations must remain inside the Market tab");
   const select=page.locator("#market-select");
-  const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#market-title")?.textContent.includes(expected),symbol==="NCCOGOLD2USD-USDT"?"GOLD":symbol,{timeout:8000});};
+  const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),symbol,{timeout:8000});};
   for(const [symbol,label] of [["SOL-USDT","SOL"],["SUI-USDT","SUI"],["ETH-USDT","ETH"]]){
     await select.selectOption(symbol);
     await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),label,{timeout:8000});
