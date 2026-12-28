@@ -25,13 +25,17 @@ const engine = process.env.BROWSER_ENGINE === "webkit" ? webkit : chromium;
 const browser = await engine.launch({ headless:true });
 try {
   const page = await browser.newPage({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
-  await page.addInitScript(()=>{window.__GOLD_TEST_PAPER_API=location.origin;});
+  await page.addInitScript(()=>{window.__GOLD_TEST_PAPER_API=location.origin;let visibility="visible";Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>visibility});window.__setGoldTestVisibility=next=>{visibility=next;document.dispatchEvent(new Event("visibilitychange"));};});
   const errors=[];
   let delaySolResponses=false, delayedSolCount=0,delayFirstForecast=true,forecastRequests=0,failGoldContract=false;
+  const marketRequestCounts={candles:0,depth:0,quote:0};
   page.on("pageerror",error=>errors.push(String(error)));
   await page.route("**/api/v1/**",async route=>{
     const url=new URL(route.request().url()),path=url.pathname,now=Date.now();
     const symbol=path.includes("/gold/")?"NCCOGOLD2USD-USDT":(url.searchParams.get("symbol")||"");
+    if(path==="/api/v1/gold/klines"||path==="/api/v1/klines")marketRequestCounts.candles++;
+    if(path==="/api/v1/gold/depth"||path==="/api/v1/depth")marketRequestCounts.depth++;
+    if(path==="/api/v1/gold/quote")marketRequestCounts.quote++;
     if(delaySolResponses&&symbol==="SOL-USDT"&&delayedSolCount<3){delayedSolCount++;await new Promise(resolveDelay=>setTimeout(resolveDelay,350));}
     const makeCandles=(s)=>{const base=s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:s==="ETH-USDT"?3000:100,minuteNow=Math.floor(now/60000)*60000;const rows=Array.from({length:220},(_,i)=>{const open=base+i*(base*0.00002);return {time:minuteNow-(220-i)*60000,open,high:open*1.0008,low:open*0.9992,close:open*1.0002,volume:100+i};});rows[rows.length-1]=s==="SUI-USDT"?{time:minuteNow-60000,open:base,high:base*1.005,low:base*.96,close:base*.962,volume:0}:{time:minuteNow-60000,open:base,high:base*1.04,low:base*.995,close:base*1.038,volume:1000};return rows;};
     const depth=(s)=>({source:"fixture",symbol:s,observed_at:new Date(now).toISOString(),bids:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)-i*.01),String(10+i)]),asks:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)+.01+i*.01),String(12+i)])});
@@ -56,6 +60,15 @@ try {
   await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
   await firstForecastRequest;
+  await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:8000});
+  const beforeHidden={...marketRequestCounts};
+  await page.evaluate(()=>window.__setGoldTestVisibility("hidden"));
+  await page.waitForTimeout(5200);
+  if(marketRequestCounts.candles!==beforeHidden.candles||marketRequestCounts.depth!==beforeHidden.depth||marketRequestCounts.quote!==beforeHidden.quote)throw new Error("GOLD market polling continued while the WebView was hidden: "+JSON.stringify({beforeHidden,afterHidden:marketRequestCounts}));
+  await page.evaluate(()=>window.__setGoldTestVisibility("visible"));
+  const resumeDeadline=Date.now()+5000;
+  while(Date.now()<resumeDeadline&&(marketRequestCounts.candles<=beforeHidden.candles||marketRequestCounts.depth<=beforeHidden.depth||marketRequestCounts.quote<=beforeHidden.quote))await new Promise(resolveWait=>setTimeout(resolveWait,25));
+  if(marketRequestCounts.candles<=beforeHidden.candles||marketRequestCounts.depth<=beforeHidden.depth||marketRequestCounts.quote<=beforeHidden.quote)throw new Error("GOLD market polling did not resume after the WebView became visible: "+JSON.stringify({beforeHidden,afterResume:marketRequestCounts}));
   // A delayed GOLD forecast-history response must not render into a crypto selection.
   await selectMarket("SOL-USDT");
   await page.waitForFunction(()=>document.querySelector("#server-forecast-status")?.closest(".forecast-card")?.hidden===true,null,{timeout:8000});
