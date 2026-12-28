@@ -3,7 +3,7 @@ import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts
 import {detectMovementCandidates} from "./movement-detector.mjs";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
 const IS_LOCAL_PREVIEW=["localhost","127.0.0.1"].includes(location.hostname);
-const PAPER_API=IS_LOCAL_PREVIEW?"":(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
+const PAPER_API=IS_LOCAL_PREVIEW?(window.__GOLD_TEST_PAPER_API||""):(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT";
 const MARKET_OPTIONS=[{symbol:CONTRACT_SYMBOL,label:"GOLD (XAU) · контроль"},{symbol:"SOL-USDT",label:"SOL · кандидат"},{symbol:"SUI-USDT",label:"SUI · кандидат"},{symbol:"ETH-USDT",label:"ETH · контроль"}];
 let activeSymbol=CONTRACT_SYMBOL;
