@@ -437,7 +437,7 @@ async function loadMarketContext(){
  }
 }
 
-let executionRiskBusy=false;
+let executionRiskBusy=false,executionRiskRequestId=0,executionRiskReloadPending=false;
 function setExecutionRiskState(state,label,detail){
  const badge=document.querySelector('#execution-risk-status');
  badge.textContent=label;badge.classList.remove('planned','ready','degraded','unreliable');badge.classList.add(state);
@@ -449,11 +449,12 @@ function clearExecutionRisk(){
  document.querySelector('#execution-imbalance').textContent='—';
 }
 async function loadExecutionReadiness(){
- if(document.visibilityState!=='visible'||executionRiskBusy||!document.querySelector('#view-control').classList.contains('active'))return;
- executionRiskBusy=true;const symbol=activeSymbol;
+ if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-control').classList.contains('active'))return;
+ if(executionRiskBusy){executionRiskReloadPending=true;return;}
+ executionRiskBusy=true;executionRiskReloadPending=false;const requestId=++executionRiskRequestId,symbol=activeSymbol;
  try{
   const data=await getJson(apiUrl('/api/v1/depth',{symbol,limit:20}));
-  if(symbol!==activeSymbol)return;
+  if(requestId!==executionRiskRequestId||document.visibilityState!=='visible'||navigator.onLine===false||symbol!==activeSymbol)return;
   if(data.symbol!==symbol||!Array.isArray(data.bids)||!Array.isArray(data.asks)||data.bids.length<5||data.asks.length<5)throw new Error('invalid_book_snapshot');
   const observedAt=Date.parse(data.observed_at),now=Date.now();
   if(!Number.isFinite(observedAt))throw new Error('missing_exchange_timestamp');
@@ -478,12 +479,12 @@ async function loadExecutionReadiness(){
   if(ageSec<=5)setExecutionRiskState('ready','АКТУАЛЬНО · ПРОСМОТР',detail);
   else setExecutionRiskState('degraded','УХУДШЕНИЕ',detail+' · возраст снимка выше целевого порога 5 секунд.');
  }catch(error){
-  if(symbol===activeSymbol){clearExecutionRisk();setExecutionRiskState('unreliable','НЕНАДЁЖНО','Нет валидного актуального стакана для '+symbol+'. Диагностика не использует последнее известное значение.');}
- }finally{executionRiskBusy=false;}
+  if(requestId===executionRiskRequestId&&document.visibilityState==='visible'&&navigator.onLine!==false&&symbol===activeSymbol){clearExecutionRisk();setExecutionRiskState('unreliable','НЕНАДЁЖНО','Нет валидного актуального стакана для '+symbol+'. Диагностика не использует последнее известное значение.');}
+ }finally{executionRiskBusy=false;if(executionRiskReloadPending||symbol!==activeSymbol){const retry=executionRiskReloadPending||symbol!==activeSymbol;executionRiskReloadPending=false;if(retry&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();}}
 }
 
 const LEARN_KEY='goldbot.forecast-ledger.v1';
-let learningBusy=false;
+let learningBusy=false,learningRequestId=0,learningReloadPending=false;
 function readLearning(){try{const rows=JSON.parse(localStorage.getItem(LEARN_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
 function writeLearning(rows){try{localStorage.setItem(LEARN_KEY,JSON.stringify(rows.slice(-1000)));return true;}catch(_){return false;}}
 function renderLearning(){
@@ -495,11 +496,13 @@ function renderLearning(){
  host.innerHTML=rows.slice().reverse().slice(0,40).map(x=>'<div class="learn-row"><div><b>'+x.symbol+'</b><small>'+x.horizon+'ч · '+new Date(x.createdAt).toLocaleString('ru-RU')+'</small></div><strong class="'+(x.direction==='LONG'?'up':x.direction==='SHORT'?'down':'')+'">'+(x.direction==='LONG'?'ПОКУПКА':x.direction==='SHORT'?'ПРОДАЖА':'ПРОПУСК')+'</strong><span class="learn-state">'+(x.status==='resolved'?(x.direction==='ABSTAIN'?'ПРОПУСК':x.hit?'ПОПАДАНИЕ':'ОШИБКА'):'ОЖИДАЕТ')+'</span><small>'+(x.status==='resolved'?(x.realizedPct>=0?'+':'')+x.realizedPct.toFixed(3)+'%':'до '+new Date(x.expiresAt).toLocaleString('ru-RU'))+'</small></div>').join('')||'<p class="data-note">Пока нет прогнозов. Откройте вкладку «Обучение» — начнём сбор контрольных прогнозов.</p>';
 }
 async function loadLearningData(){
- if(document.visibilityState!=='visible'||learningBusy||!document.querySelector('#view-learning').classList.contains('active'))return;
- learningBusy=true;const status=document.querySelector('#learn-status');
+ if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-learning').classList.contains('active'))return;
+ if(learningBusy){learningReloadPending=true;return;}
+ learningBusy=true;learningReloadPending=false;const requestId=++learningRequestId,symbol=activeSymbol,status=document.querySelector('#learn-status');
  try{
-  const payload=await getJson(apiUrl('/api/v1/klines',{symbol:activeSymbol,interval:'1h',limit:120}));
-  if(payload.symbol!==activeSymbol||payload.interval!=='1h'||!Array.isArray(payload.items)||payload.items.length<30)throw new Error('invalid_hourly_data');
+  const payload=await getJson(apiUrl('/api/v1/klines',{symbol,interval:'1h',limit:120}));
+  if(requestId!==learningRequestId||document.visibilityState!=='visible'||navigator.onLine===false||symbol!==activeSymbol)return;
+  if(payload.symbol!==symbol||payload.interval!=='1h'||!Array.isArray(payload.items)||payload.items.length<30)throw new Error('invalid_hourly_data');
   const observedAt=Date.parse(payload.observed_at);
   if(!Number.isFinite(observedAt))throw new Error('missing_observation_time');
   const hour=3600000;
@@ -507,10 +510,10 @@ async function loadLearningData(){
   // Only score candles whose full one-hour interval ended at least 60 seconds before the API observation.
   const closedCandles=candles.filter(c=>c.time+hour<=observedAt-60000);
   if(closedCandles.length<26)throw new Error('insufficient_closed_candles');
-  const rows=readLearning(),quote=liveRows.get(activeSymbol);
+  const rows=readLearning(),quote=liveRows.get(symbol);
   // Resolution uses the first fully closed hourly candle whose close is at/after forecast expiry.
   for(const row of rows){
-   if(row.status!=='pending'||row.symbol!==activeSymbol)continue;
+   if(row.status!=='pending'||row.symbol!==symbol)continue;
    const targetOpen=Math.floor(row.expiresAt/hour)*hour;
    const outcome=closedCandles.find(c=>c.time===targetOpen);
    if(outcome){
@@ -529,15 +532,15 @@ async function loadLearningData(){
    const move=(latest.close/prior.close-1)*100;
    const direction=move>0.15?'LONG':move< -0.15?'SHORT':'ABSTAIN';
    const createdAt=observedAt,expiresAt=createdAt+h*hour;
-   const key=activeSymbol+'|'+h+'|'+Math.floor(createdAt/hour);
-   if(!rows.some(x=>x.key===key))rows.push({key,symbol:activeSymbol,horizon:h,createdAt,expiresAt,referencePrice:quote.price,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending',targetRule:'first_completed_1h_close_at_or_after_expiry_v1'});
+   const key=symbol+'|'+h+'|'+Math.floor(createdAt/hour);
+   if(!rows.some(x=>x.key===key))rows.push({key,symbol,horizon:h,createdAt,expiresAt,referencePrice:quote.price,lookbackReturnPct:move,direction,model:'hourly_momentum_baseline_v1',status:'pending',targetRule:'first_completed_1h_close_at_or_after_expiry_v1'});
   }
   if(!writeLearning(rows))throw new Error('local_storage_unavailable');
-  document.querySelector('#learn-symbol').textContent=activeSymbol+' · 1H';
+  document.querySelector('#learn-symbol').textContent=symbol+' · 1H';
   document.querySelector('#learn-updated').textContent='BingX OHLCV · '+closedCandles.length+' закрытых часовых свечей · обновлено '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · журнал на этом устройстве';
   status.textContent='СБОР АКТИВЕН';status.classList.add('live');status.classList.remove('stale');renderLearning();
- }catch(error){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Нет проверяемой пары закрытых свечей и актуальной цены. Новые прогнозы не создавались.';renderLearning();}
- finally{learningBusy=false;}
+ }catch(error){if(requestId===learningRequestId&&document.visibilityState==='visible'&&navigator.onLine!==false&&symbol===activeSymbol){status.textContent='НЕТ ДАННЫХ';status.classList.remove('live');status.classList.add('stale');document.querySelector('#learn-updated').textContent='Нет проверяемой пары закрытых свечей и актуальной цены. Новые прогнозы не создавались.';renderLearning();}}
+ finally{learningBusy=false;if(learningReloadPending||symbol!==activeSymbol){const retry=learningReloadPending||symbol!==activeSymbol;learningReloadPending=false;if(retry&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-learning').classList.contains('active'))loadLearningData();}}
 }
 function downloadLearningExport(kind){const rows=readLearning(),stamp=new Date().toISOString().replace(/[:.]/g,'-');let body,type,name;if(kind==='json'){body=JSON.stringify({schema:'goldbot-local-hourly-momentum-v1',exported_at:new Date().toISOString(),mode:'SIM',model:'hourly_momentum_baseline_v1',note:'Не является Стратегией Б; точность не является win rate стратегии или вероятностью прибыли.',records:rows},null,2);type='application/json;charset=utf-8';name='goldbot-learning-'+stamp+'.json';}else{const cols=['key','symbol','horizon','createdAt','expiresAt','referencePrice','exitPrice','lookbackReturnPct','realizedPct','direction','status','hit','model','resolutionRule'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';body=[cols.join(','),...rows.map(row=>cols.map(key=>quote(row[key])).join(','))].join('\r\n');type='text/csv;charset=utf-8';name='goldbot-learning-'+stamp+'.csv';}const blob=new Blob(['\ufeff',body],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 document.querySelector('#learn-export-json').addEventListener('click',()=>downloadLearningExport('json'));
@@ -621,11 +624,11 @@ function refreshAfterResume(force=false){
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;return;}refreshAfterResume();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume();});
 window.addEventListener('pageshow',refreshAfterResume);
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
- tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;
+ tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
  quoteWasFresh=false;
  renderMarkets();renderTicker();
  const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
