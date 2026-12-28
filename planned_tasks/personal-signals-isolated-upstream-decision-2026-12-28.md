@@ -55,3 +55,8 @@ The feature-branch Worker already has a fixed route allowlist and forwards only 
 ## Recommended next step
 
 Keep Personal Signals unavailable in the Mini App until the user separately approves one of the two narrow data-bridge options. If no production-data bridge is approved, retain the current fail-closed behavior; do not substitute demo rows or an empty feed.
+
+
+## Implementation hardening follow-up — 2026-12-28
+
+The feature-branch Worker relay now applies an 8-second AbortController deadline through the complete response transfer: it awaits `upstream.arrayBuffer()` before returning and clearing the timer. This prevents a stalled streaming body from outliving the timeout. The deterministic Worker validation passed on commit `3c91681c8c53a3b8b3aca0a9f81273fd56991dcd` (run #52251903722). This does not enable or deploy the upstream.
