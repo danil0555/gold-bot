@@ -74,7 +74,7 @@ await page.addInitScript(()=>{
   Object.defineProperty(document,"exitFullscreen",{configurable:true,value:async()=>{}});
   window.Telegram={WebApp:{initData:"query_id=test&user=%7B%22id%22%3A123456%7D&auth_date=1797933600&hash=test-signature",ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){}}};
   const original=window.setInterval.bind(window);
-  window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:(delay===3000?60000:delay),...args);
+  window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?3000:(delay===3000?60000:delay),...args);
 });
 async function suspendAndDrainBeforeNavigation(){
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
