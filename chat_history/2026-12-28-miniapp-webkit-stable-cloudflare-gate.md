@@ -1,0 +1,60 @@
+# Mini App WebKit stability and Cloudflare build isolation — 2026-12-28
+
+Repository: `danil0555/gold-bot`
+PR: #348 — https://github.com/danil0555/gold-bot/pull/348
+Feature branch: `feature/unified-miniapp-shell-20261227`
+Base: `research/telegram-mini-app`
+Validated code HEAD before this documentation checkpoint: `66cc1d3f1af39f6af5ea17a9b88d428af606900d`
+
+## Cloudflare branch/build isolation
+
+The user confirmed that the Cloudflare Worker `gold-scalper-shadow-collector` Build settings were saved with:
+- Git repository: `danil0555/gold-bot`
+- Production branch: `main`
+- `Builds for Preview branches`: disabled
+- `Disable builds`: off (builds are not globally disabled)
+- Build command: none
+- Deploy command: `npx wrangler deploy`
+- Root directory: `miniapp/gold-collector`
+
+This is intended to restrict production builds to `main` and prevent Preview builds from feature branches. The setting change was user-reported; it is not independently readable through the connected GitHub integration. No Worker deployment, D1 migration, secret change, or Cloudflare runtime change was performed.
+
+The existing Cloudflare check on SHA `66cc1d3...` is stale relative to this settings change: it started at 2026-12-28 05:50:25 UTC and failed at 05:50:58 UTC, before the user changed/saved the settings. It is not evidence that the new configuration failed. A fresh feature-branch push is required to observe whether the Cloudflare app still creates a build/check. Treat any new `production/builds` execution as a stop condition; do not merge.
+
+## Exact PR state checked
+
+At 2026-12-28 09:10 Europe/Berlin:
+- PR #348: OPEN, DRAFT, not merged, `mergeable=true`.
+- Head SHA: `66cc1d3f1af39f6af5ea17a9b88d428af606900d`.
+- Base branch: `research/telegram-mini-app`.
+- Exact-head GitHub Actions:
+  - Push validation #52234631968: SUCCESS.
+  - PR prototype validation #52234637344: SUCCESS.
+  - PR read-only API validation #52234637294: SUCCESS.
+  - PR static preview build #52234637386: SUCCESS; publish job was SKIPPED.
+- Cloudflare Workers Builds check ID `161530147945`: FAILURE, but its timestamp predates the Cloudflare setting change.
+- The GitHub Actions checks include Chromium and mobile WebKit, syntax, static/API/security checks, and isolated Render build. These checks do not prove Telegram iPhone WebView authorization or a deployed preview URL.
+
+## WebKit fixture fix
+
+Latest code commit `66cc1d3f1af39f6af5ea17a9b88d428af606900d` changed only the browser smoke fixture/navigation coordination:
+- Track active fetch count.
+- Before deliberate document navigation, mark the old document hidden and wait for in-flight fetches to drain.
+- Do not weaken assertions or change application behavior.
+
+This resolved the intermittent WebKit access-control/pageerror failure in two independent complete runs (#52234631968 and #52234637344). All browser and downstream validation steps passed.
+
+## Remaining release/integration gates
+
+- Observe a fresh feature-branch push after the Cloudflare settings change. Do not merge if Cloudflare still initiates a production build or if the isolation is unclear.
+- Keep PR #348 Draft until final review and required checks are clear.
+- No GitHub Pages production publication.
+- No Cloudflare Worker deploy, D1 migration, secret change, Render service creation/deploy, FadeHost or `main.py` change.
+- Personal Signals remain unavailable/unverified end-to-end: PR base runtime does not start the protected FadeHost signal API. Do not expose SQLite or bypass Telegram WebApp initData authentication.
+- Obtain a verified isolated preview URL before requesting iPhone Telegram WebView/initData verification.
+- Expand read-only GOLD live endpoint coverage (schedule, depth, schedule-aware quote, intervals); current live evidence covers fixed contract `NCCOGOLD2USD-USDT` and fresh M1 klines only.
+- Keep `GOLD_PAPER_ENGINE_ENABLED=false`, Paper Engine/virtual ledger disabled, and real orders disabled.
+
+## Next action
+
+After the Cloudflare settings update, create/observe one documentation-only feature-branch push. Confirm that GitHub Actions pass and that Cloudflare does not create a new Worker build from the feature branch. If it does, stop and inspect Cloudflare branch-control settings before any further pushes or merge.
