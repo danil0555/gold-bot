@@ -80,6 +80,39 @@ jobs:
           }
           NODE
 
+      - name: Inspect exact active Worker version bindings and route implementation (read-only)
+        env:
+          CF_WORKER_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/gold-scalper-shadow-collector"
+          curl --fail --silent --show-error --max-time 20 "$base/versions?per_page=100" -H "Authorization: Bearer $CF_WORKER_TOKEN" -o /tmp/gold-worker-version-list.json
+          curl --fail --silent --show-error --max-time 20 "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/gold-scalper-shadow-collector/deployments" -H "Authorization: Bearer $CF_WORKER_TOKEN" -o /tmp/gold-worker-deployments-current.json
+          VERSION_ID="$(node -e 'const d=require("/tmp/gold-worker-deployments-current.json");const x=d.result?.deployments?.[0]?.versions?.find(v=>v.percentage>0);if(!x?.version_id)process.exit(2);process.stdout.write(x.version_id)')"
+          curl --fail --silent --show-error --max-time 30 "$base/versions/$VERSION_ID?include=modules" -H "Authorization: Bearer $CF_WORKER_TOKEN" -o /tmp/gold-worker-active-version.json
+          node <<'NODE'
+          const x=require('/tmp/gold-worker-active-version.json');
+          if(!x.success || !x.result) throw new Error('Unable to retrieve active Worker version');
+          const v=x.result;
+          console.log('Exact active Worker version: '+JSON.stringify({id:v.id,number:v.number,created_on:v.created_on,source:v.source,main_module:v.main_module,compatibility_date:v.compatibility_date}));
+          console.log('Active version binding names/types (values withheld):');
+          for(const b of (v.bindings||[])) console.log(JSON.stringify({name:b.name,type:b.type,namespace_id:b.namespace_id??undefined}));
+          console.log('Active version module names: '+JSON.stringify((v.modules||[]).map(m=>m.name)));
+          for(const m of (v.modules||[])) {
+            if(!/index\.js|worker|router/i.test(m.name)||!m.content_base64) continue;
+            const source=Buffer.from(m.content_base64,'base64').toString('utf8');
+            const lines=source.split(/\r?\n/);
+            const hits=[];
+            for(let i=0;i<lines.length;i++) if(/api\/forecasts|forecasts|GOLD_RESEARCH_DB|scheduled-shadow-paper-only|scheduled-read-only-forecast/i.test(lines[i])) {
+              const from=Math.max(0,i-2),to=Math.min(lines.length,i+3);
+              hits.push({line:i+1,excerpt:lines.slice(from,to).join('\n').slice(0,700)});
+            }
+            console.log('Relevant route/source excerpts from '+m.name+':');
+            for(const h of hits.slice(0,30)) console.log(JSON.stringify(h));
+          }
+          NODE
+
       - name: Verify configured Telegram bot token identity (read-only)
         env:
           GOLD_TELEGRAM_BOT_TOKEN: ${{ secrets.GOLD_TELEGRAM_BOT_TOKEN }}
