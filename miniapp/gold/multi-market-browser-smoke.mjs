@@ -61,6 +61,16 @@ try {
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
   await firstForecastRequest;
   await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:8000});
+  const beforeOffline={...marketRequestCounts};
+  await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
+  if((await page.locator("#quote-status").textContent())!=="НЕТ СЕТИ")throw new Error("GOLD quote status did not show offline state");
+  if((await page.locator("#quote-bid").textContent())!=="—"||(await page.locator("#quote-ask").textContent())!=="—")throw new Error("GOLD executable quote remained visible while offline");
+  const afterOffline={...marketRequestCounts};
+  if(JSON.stringify(beforeOffline)!==JSON.stringify(afterOffline))throw new Error("GOLD issued requests synchronously on offline event");
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  const onlineDeadline=Date.now()+5000;
+  while(Date.now()<onlineDeadline&&(marketRequestCounts.candles<=afterOffline.candles||marketRequestCounts.depth<=afterOffline.depth||marketRequestCounts.quote<=afterOffline.quote))await new Promise(resolveWait=>setTimeout(resolveWait,25));
+  if(marketRequestCounts.candles<=afterOffline.candles||marketRequestCounts.depth<=afterOffline.depth||marketRequestCounts.quote<=afterOffline.quote)throw new Error("GOLD market requests did not resume immediately after online event");
   const beforeHidden={...marketRequestCounts};
   await page.evaluate(()=>window.__setGoldTestVisibility("hidden"));
   await page.waitForTimeout(5200);
