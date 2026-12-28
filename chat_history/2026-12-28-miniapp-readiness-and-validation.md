@@ -386,3 +386,28 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - The deployed Worker source still contains the pre-existing strict GET-only, fixed-origin Personal Signals relay at `/api/v1/me/signals/*`, forwarding only Telegram initData / Authorization, blocking redirects and using private no-store responses. The configured upstream origin is the FadeHost host above. This does **not** prove that upstream API is live or that Personal Signals work; the published static UI explicitly does not request these routes.
 - This is evidence of the version Wrangler deployed at that time, not an independent Cloudflare control-plane query of the currently active version after subsequent events. No Cloudflare API/version-list permission was available in the connected tools, and no direct live endpoint request is claimed here. The exact deployed version ID is now recovered from the authoritative deploy log.
 - No Worker rollback, redeploy, secret edit, route/binding edit, D1 operation or production database/runtime mutation was performed during this inspection.
+
+## 2026-12-28 — Server forecast auto-refresh and live GOLD market verification
+
+- Created PR #350: https://github.com/danil0555/gold-bot/pull/350
+  - Feature branch: `feature/gold-server-signal-refresh-20261228`
+  - Code HEAD: `148f45e2f4cb17ba233db301dde96027d3387d92`
+  - Single-file scope: `miniapp/gold/gold.js` only (2 additions, 2 deletions).
+  - GOLD server forecast history now reloads every 30 seconds while GOLD is the selected market; previously the 30-second timer refreshed only the summary count, leaving the visible list stale until a manual reload.
+  - No strategy thresholds, collector, Worker, D1, Telegram credentials, Paper Engine, real trading, FadeHost or main bot changes.
+- Exact feature HEAD validation:
+  - Mini App prototype validation #52294699081 SUCCESS: GOLD Chromium + mobile WebKit, Mini App Chromium + mobile WebKit, syntax, static/API/security checks and isolated Render build/API-shutdown checks all passed. The PR-triggered live market-proxy smoke step was SKIPPED by design.
+  - Mini App read-only API validation #52294699124 SUCCESS.
+  - Static preview build #52294699139 SUCCESS; artifact uploaded, publication job SKIPPED. This is not a production Pages deployment.
+  - Separate push validation #52294683755 SUCCESS, including live public market-proxy smoke.
+- Live smoke log evidence from #52294683755:
+  - Public crypto proxy: ticker for 14 symbols; BTC depth 20/20 and 120 candles; SOL/SUI/ETH depth 20/20 and 100 M1 candles each.
+  - GOLD contract `NCCOGOLD2USD-USDT`; schedule reported open; depth 20/20; quote age 79 ms; 60 candles each on 1m/3m/5m/15m/4h.
+  - This verifies public market-data reachability and response shape at test time, not signal profitability or persistent collector health.
+- Collector boundary recheck:
+  - The collector source is a separate scheduled read-only Worker (one-minute Cron) writing only to dedicated D1 `gold-scalper-research`; Paper Engine remains false. Its forecast-only cycle records `SIGNAL` vs `OBSERVATION` and does not open paper positions when disabled.
+  - Current collector deployment workflow requires a separate explicit deploy approval and read-only checks of the remote schema/FK integrity; the Dec 28 push workflow #52291932897 was SKIPPED. No collector deploy or D1 migration was initiated in this session.
+  - Current network could not retrieve the collector `/health` or `/api/forecasts` endpoints (web fetch inaccessible; container DNS unavailable). Therefore current live collector health and current forecast rows remain UNVERIFIED. Do not treat historical README export counts as current live state.
+  - The current collector code expects provenance/evaluation lineage tables and the deployment workflow requires all expected schema checks before deployment. Do not bypass these gates or activate a new collector deployment without separate explicit approval.
+- Research note: Binance Academy's day-trading guide stresses liquidity, slippage and position sizing for scalping; BingX's official TradFi FAQ confirms gold availability can be subject to temporary market-data/holiday suspensions; academic studies find technical-rule results are highly sensitive to transaction costs and out-of-sample controls. References: https://www.binance.com/en-PH/academy/articles/a-beginners-guide-to-day-trading-cryptocurrency ; https://bingxservice.zendesk.com/hc/en-001/articles/15673825908239-BingX-TradFi-FAQs ; https://www.sciencedirect.com/science/article/pii/S1059056024003010 ; https://www.frontiersin.org/journals/blockchain/articles/10.3389/fbloc.2026.1811716/full
+- Release state: PR #350 is OPEN and unmerged. No production Pages publish, collector deploy, Worker deploy, D1 mutation, Telegram activation, Paper Engine activation or exchange order. Keep the static auto-refresh change isolated until the user separately confirms merge/publication; existing static interface remains available.
