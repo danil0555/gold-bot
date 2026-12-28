@@ -142,6 +142,7 @@ function announceNewSignals(items){
  if(toast){toast.textContent='Новый сигнал: '+signalText(first.symbol,'монета')+' · '+signalSideLabel(first.side)+' · '+fresh.length+' новых';toast.hidden=false;}
 }
 function signalText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
+function signalTimestamp(value){if(value===null||value===undefined||value==='')return '—';const raw=typeof value==='string'?value.trim():value;const numeric=typeof raw==='number'||(typeof raw==='string'&&/^[+-]?\d+(?:\.\d+)?$/.test(raw))?Number(raw):NaN;const date=Number.isFinite(numeric)?new Date(Math.abs(numeric)<1e12?numeric*1000:numeric):new Date(raw);if(!Number.isFinite(date.getTime()))return String(value);return new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(date);}
 function normalizeSignalSide(value){const side=String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'_');if(['LONG','BUY','PURCHASE','ПОКУПКА'].includes(side))return 'LONG';if(['SHORT','SELL','SALE','ПРОДАЖА'].includes(side))return 'SHORT';return null;}
 function signalSideLabel(value){const side=normalizeSignalSide(value);return side==='LONG'?'LONG · ПОКУПКА':side==='SHORT'?'SHORT · ПРОДАЖА':'НАПРАВЛЕНИЕ НЕ УКАЗАНО';}
 function signalNumber(value){if(value===null||value===undefined||value==='')return '—';const n=Number(value);return Number.isFinite(n)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n):'—';}
@@ -156,7 +157,7 @@ function renderBotSignals(items,append=false){
   head.append(name,side);card.append(head);
   const entryMode=String(item.entry_mode||'').trim().toLowerCase();
   const entryModeLabel=entryMode==='level'?'ПО УРОВНЮ':entryMode==='market'?'РЫНОЧНЫЙ':'НЕ УКАЗАН';
-  const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Режим входа: '+entryModeLabel+' · Доставлен: '+signalText(item.delivered_at||item.created_at);card.append(meta);
+  const meta=document.createElement('p');const stateLabels={ACTIVE:'АКТИВЕН',WAITING_LEVEL:'ОЖИДАЕТ УРОВНЯ',NEW:'НОВЫЙ',CLOSED:'ЗАКРЫТ',CANCELLED:'ОТМЕНЁН',EXPIRED:'ИСТЁК'};meta.textContent='Стратегия: '+signalText(item.strategy_version)+' · Статус: '+signalText(stateLabels[String(item.status||'').toUpperCase()],signalText(item.status))+' · Режим входа: '+entryModeLabel+' · Доставлен: '+signalTimestamp(item.delivered_at||item.created_at);card.append(meta);
   if(entryMode==='level'){const confirmation=document.createElement('p');confirmation.className='data-note';confirmation.textContent='Подтверждение входа: '+signalText(item.confirmation_rule,'дождитесь подтверждения по правилам сигнала');card.append(confirmation);}
   const levels=document.createElement('div');levels.className='signal-levels';
   const rawLevel=value=>{if(value===null||value===undefined||value==='')return null;const raw=String(value).trim();return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)?raw:null;};
