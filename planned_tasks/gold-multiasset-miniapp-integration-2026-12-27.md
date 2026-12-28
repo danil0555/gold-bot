@@ -459,3 +459,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - PR #348 remains OPEN/DRAFT, 343 commits / 43 changed files / 3,046 additions / 87 deletions; no submitted reviews. Prefer squash merge later to condense granular history, but do not merge now.
 - Release gates: protected Personal Signals upstream is absent from PR base runtime; no verified isolated preview URL or Telegram iPhone WebView/initData proof; no final review. Keep fail-closed and Draft.
 - No production Pages publication, Worker deploy, D1 migration, secrets change, Render service creation, FadeHost/main.py change, Paper Engine activation or real trading.
+
+
+## 2026-12-28 — Hidden-state WebKit smoke race follow-up
+
+- Mini App mobile WebKit failed on head `58e0caad...` because a ticker request already in flight before the test hid the document was counted after the baseline. App code has a visibility guard; the test ordering was race-prone.
+- Fixed in `881582cf51c885d2bcec821ec2cffd624500525c`: hide document, wait for active fetch count to reach zero, then baseline and assert hidden refresh issues no request. Assertion retained.
+- New head static build and read-only Worker tests passed; full browser/collector workflows still in progress at checkpoint. Keep Draft; no deploy/publish.
