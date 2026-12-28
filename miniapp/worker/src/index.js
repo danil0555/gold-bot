@@ -38,7 +38,8 @@ const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwarde
 if(upstream.status>=300&&upstream.status<400)return json({error:"signal_api_redirect_blocked"},502,{...headers,"Cache-Control":"no-store, private"});
 const responseHeaders={...headers,"Cache-Control":"no-store, private","Pragma":"no-cache","X-Content-Type-Options":"nosniff"};
 const contentType=upstream.headers.get("Content-Type");if(contentType)responseHeaders["Content-Type"]=contentType;
-return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+const body=await upstream.arrayBuffer();
+return new Response(body,{status:upstream.status,headers:responseHeaders});
 }catch(error){return json({error:error&&error.name==="AbortError"?"signal_api_timeout":"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
 finally{clearTimeout(timeout);}
 }
