@@ -205,7 +205,6 @@ function renderBotSignals(items,append=false){
   host.append(card);
  }
 }
-let signalState='active';
 function loadBotSignals(){
  const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list'),more=document.querySelector('#signals-load-more');
  if(status)status.textContent='ВРЕМЕННО НЕДОСТУПНО · ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН';
