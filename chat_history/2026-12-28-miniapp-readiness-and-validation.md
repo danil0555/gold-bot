@@ -333,3 +333,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 
 
 - Cache-key follow-up exact SHA `f66753d1ccf5618c105d33ded94476879e2e4ca6` also passed full validation run #52271512529: https://github.com/danil0555/gold-bot/actions/runs/52271512529. All primary steps SUCCESS, including GOLD SCALPER and main Mini App Chromium/mobile WebKit, syntax, live read-only market proxy, static/API/security and isolated preview checks. Thus the current stylesheet cache key and narrow-screen correction are validated together.
+
+
+## GOLD background stale-quote suppression — validated (2026-12-28)
+
+- Long-idle/foreground review found that GOLD SCALPER stopped background polling and refreshed on resume, but the last executable Bid/Ask snapshot could remain visibly labelled LIVE while the WebView was suspended, until the next quote response arrived.
+- On `visibilitychange` to hidden, the module now invalidates in-flight market requests, clears Bid/Ask/spread/age, changes quote status to `ПАУЗА · WEBVIEW СКРЫТ`, and marks the price stamp as non-current. On return to visible, existing foreground refresh immediately requests candles, depth and quote; the quote is restored only after the normal freshness and contract checks pass.
+- Implementation commit `a65117364f9cc0fb25b4da4727e1a86670cb319d`; deterministic browser test commit `dfb7896656c40d95efa0021834783d23f9a13d2d` asserts quote fields are cleared immediately on hide, polling is paused during the hidden interval, and a fresh LIVE quote returns after resume. GOLD JS cache-key bump `dc448e511a2997649a0777ff25a680e95ec7936c` ensures clients fetch the corrected module.
+- Full workflow #52272110999 completed SUCCESS on exact SHA `dc448e511a2997649a0777ff25a680e95ec7936c`: https://github.com/danil0555/gold-bot/actions/runs/52272110999. All 12 primary steps passed, including GOLD SCALPER Chromium/mobile WebKit with the new hide/resume quote assertions, main Mini App Chromium/mobile WebKit, syntax, live read-only market proxy, static/API/security checks and isolated preview build/API-shutdown assertions.
+- The full run on the cache-key HEAD is the authoritative result; earlier component/test commits also triggered redundant intermediate full runs. No failures remain on the exact final code/test SHA.
+- PR #348 remains OPEN/DRAFT/unmerged; Personal Signals isolated upstream approval, hosted isolated preview plus actual Telegram iPhone WebView/initData verification, and independent formal review remain release gates. No production deploy/runtime/DB/secrets/trading action occurred.
