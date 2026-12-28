@@ -225,15 +225,17 @@ try{
   // The cache assertion above can resolve before loadLiveChart() reaches its finally block.
   // Drain all prior fetches before arming the one-shot delayed fixture, otherwise this test
   // can accidentally attach to an already-running chart request and test the wrong response.
-  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
+  await page.waitForFunction(()=>window.__activeFetchCount===0&&!chartRequestRunning,null,{timeout:5000});
   await page.waitForTimeout(50);
   const chartBaseline=await page.evaluate(()=>lastCandles[0].open);
   const chartGenerationBefore=await page.evaluate(()=>chartRequestId);
   delayNextLifecycleKline=true;
-  const delayedChartRequestPromise=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="15m"&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT");
+  const isTargetChartRequest=request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="15m"&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT";
+  // Register the response observer before triggering the fetch, so even a fast fixture response cannot be missed.
+  const delayedChartResponsePromise=page.waitForResponse(response=>isTargetChartRequest(response.request()),{timeout:10000});
+  const delayedChartRequestPromise=page.waitForRequest(isTargetChartRequest,{timeout:10000});
   await page.evaluate(()=>loadLiveChart());
   const delayedChartRequest=await delayedChartRequestPromise;
-  const delayedChartResponsePromise=page.waitForResponse(response=>response.request()===delayedChartRequest);
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   const hiddenLifecycle=await page.evaluate(()=>({visibility:document.visibilityState,requestId:chartRequestId}));
   if(hiddenLifecycle.visibility!=="hidden"||hiddenLifecycle.requestId<=chartGenerationBefore)throw new Error("Background transition did not invalidate the in-flight chart generation: "+JSON.stringify({chartGenerationBefore,...hiddenLifecycle}));
