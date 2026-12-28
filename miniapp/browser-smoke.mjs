@@ -20,14 +20,14 @@ const server=createServer(async(req,res)=>{
       if(!apiFixtureRouteHandler){res.writeHead(503,{"Cache-Control":"no-store"}).end("API fixture handler not ready");return;}
       await apiFixtureRouteHandler({
         request:()=>({url:()=>new URL(req.url,"http://"+req.headers.host).href,method:()=>req.method}),
-        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{}),Connection:"close"};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,url:req.url,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
+        fulfill:async options=>{const body=Buffer.isBuffer(options.body)?options.body:Buffer.from(options.body??"");const headers={...(options.headers||{})};if(options.contentType&&!Object.keys(headers).some(name=>name.toLowerCase()==="content-type"))headers["Content-Type"]=options.contentType;if(!Object.keys(headers).some(name=>name.toLowerCase()==="content-length")&&![204,304].includes(options.status||200))headers["Content-Length"]=String(body.length);fixtureHttpEvents.push({event:"fulfill",id:fixtureId,url:req.url,status:options.status||200,bodyBytes:body.length,contentLength:headers["Content-Length"]||headers["content-length"]||null,origin:headers["Access-Control-Allow-Origin"]||null});res.writeHead(options.status||200,headers);res.end(body);}
       });
       return;
     }
     const file=resolve(root,"."+pathname);
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
     let body=await readFile(file);if(pathname.endsWith(".html"))body=Buffer.from(body.toString("utf8").replace("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev",base+"/__api"));
-    res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store","Connection":"close"});res.end(body);
+    res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(body);
   }catch(error){fixtureHttpEvents.push({event:"handler-error",id:fixtureId,url:req.url,error:String(error)});if(!res.headersSent)res.writeHead(404).end("not found");else res.destroy(error);}
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -67,7 +67,7 @@ await page.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fu
 await page.addInitScript(()=>{
   // Capture Fetch outcomes without changing request options or response handling.
   const nativeFetch=window.fetch.bind(window);window.__fetchDiagnostics=[];window.__browserErrorSnapshots=[];const captureBrowserError=(kind,message)=>window.__browserErrorSnapshots.push({kind,message:String(message||""),at:performance.now(),origin:location.origin,pageUrl:location.href,visibilityState:document.visibilityState,readyState:document.readyState,fetchDiagnostics:window.__fetchDiagnostics.slice(-24)});window.addEventListener("error",event=>captureBrowserError("error",event.message));window.addEventListener("unhandledrejection",event=>captureBrowserError("unhandledrejection",event.reason?.message||event.reason));
-  window.fetch=(input,init)=>{const url=typeof input==="string"?input:(input?.url||String(input));const details={url,origin:location.origin,pageUrl:location.href,mode:init?.mode||"default",credentials:init?.credentials||"same-origin",visibilityState:document.visibilityState,readyState:document.readyState,startedAt:performance.now()};return nativeFetch(input,init).then(response=>{window.__fetchDiagnostics.push({...details,outcome:"resolved",status:response.status,type:response.type,redirected:response.redirected});return response;},error=>{window.__fetchDiagnostics.push({...details,outcome:"rejected",errorName:error?.name||null,errorMessage:String(error?.message||error),stack:error?.stack||null});throw error;});};
+  window.__activeFetchCount=0;window.fetch=(input,init)=>{const url=typeof input==="string"?input:(input?.url||String(input));const details={url,origin:location.origin,pageUrl:location.href,mode:init?.mode||"default",credentials:init?.credentials||"same-origin",visibilityState:document.visibilityState,readyState:document.readyState,startedAt:performance.now()};const pending=nativeFetch(input,init);window.__activeFetchCount++;return pending.then(response=>{window.__fetchDiagnostics.push({...details,outcome:"resolved",status:response.status,type:response.type,redirected:response.redirected});return response;},error=>{window.__fetchDiagnostics.push({...details,outcome:"rejected",errorName:error?.name||null,errorMessage:String(error?.message||error),stack:error?.stack||null});throw error;}).finally(()=>{window.__activeFetchCount=Math.max(0,window.__activeFetchCount-1);});};
   // Exercise the app-managed fullscreen class without entering the browser top layer in CI.
   Object.defineProperty(HTMLElement.prototype,"requestFullscreen",{configurable:true,value:undefined});
   Object.defineProperty(document,"exitFullscreen",{configurable:true,value:async()=>{}});
@@ -75,6 +75,10 @@ await page.addInitScript(()=>{
   const original=window.setInterval.bind(window);
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?300:delay,...args);
 });
+async function suspendAndDrainBeforeNavigation(){
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
+}
 if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   const url=new URL(route.request().url());url.pathname=url.pathname.replace(/^\/__api/,"");let payload;
   if(route.request().method()==="OPTIONS"){
@@ -308,6 +312,7 @@ try{
   if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
+    await suspendAndDrainBeforeNavigation();
     await page.goto(base+"/gold/index.html#movement-events",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:10000});
     await page.waitForFunction(()=>document.querySelector("#chart-empty")?.hidden===true,null,{timeout:5000});
@@ -424,6 +429,7 @@ try{
     const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
     if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
   }
+  await suspendAndDrainBeforeNavigation();
   await page.goto(base+"/index.html?market=SOL-USDT&tab=journal",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#symbol-select")?.value==="SOL-USDT"&&document.querySelector("#chart-title")?.textContent.includes("SOL"),null,{timeout:10000});
   if(!await page.locator('[data-market="SOL"]').evaluate(el=>el.classList.contains("active")))throw new Error("Root Mini App did not retain the selected SOL market after route navigation");
