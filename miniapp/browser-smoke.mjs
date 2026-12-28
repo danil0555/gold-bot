@@ -239,7 +239,20 @@ try{
   if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
   const contextTiming=await page.locator("#market-context").evaluate(el=>({decisionAt:Number(el.dataset.decisionAt),bars:[...el.querySelectorAll(".context-horizon")].map(card=>({status:card.dataset.status,lastClosedAt:Number(card.dataset.lastClosedAt)}))}));
   if(!Number.isFinite(contextTiming.decisionAt)||contextTiming.bars.some(bar=>bar.status==="AVAILABLE"&&(!Number.isFinite(bar.lastClosedAt)||bar.lastClosedAt>contextTiming.decisionAt)))throw new Error("Market context included a candle that was not closed at its decision timestamp: "+JSON.stringify(contextTiming));
-  const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
+  const depthBaseline=await page.locator("#depth-mid").textContent(),contextBaseline=await page.locator("#market-context").getAttribute("data-decision-at");
+  delayNextLifecycleDepth=true;delayNextLifecycleKline=true;
+  const delayedDepthRequest=page.waitForRequest(request=>request.url().includes("/api/v1/depth"));
+  const delayedContextRequest=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="1m");
+  await page.evaluate(()=>{loadOrderBook();loadMarketContext();});
+  await Promise.all([delayedDepthRequest,delayedContextRequest]);
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForTimeout(800);
+  const depthAfterHidden=await page.locator("#depth-mid").textContent(),contextAfterHidden=await page.locator("#market-context").getAttribute("data-decision-at");
+  if(depthAfterHidden!==depthBaseline)throw new Error("A delayed order-book response mutated the depth panel after WebView backgrounding");
+  if(contextAfterHidden!==contextBaseline)throw new Error("A delayed market-context response mutated the context panel after WebView backgrounding");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
+    const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
   if(!contextDisclaimer.includes("не прогнозирует цену")||!contextDisclaimer.includes("не разрешает вход"))throw new Error("Market context disclaimer is missing");
 
   if(await page.locator("#overview-selected-symbol").textContent()!=="BTC / USDT")throw new Error("Overview does not identify the selected market");
