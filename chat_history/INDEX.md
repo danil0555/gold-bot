@@ -1196,3 +1196,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - **2026-12-28 — Offline/reconnect lifecycle hardening (validation pending):** main Mini App and GOLD SCALPER now fail closed on offline and force refresh on reconnect; deterministic tests added. Report records commits `e704d1e`, `219669c`, `9e71692`, `e5f95ec`; await full workflow success on exact test SHA `e5f95ec` before marking complete.
 
 - **2026-12-28 — Offline/reconnect full validation passed; GOLD keyboard focus improvement awaiting validation:** full run #52267954477 SUCCESS on `e5f95ec`; GOLD global keyboard focus style + first-Tab browser assertion in `0d8aec8` / `07e102f`, CSS cache key `b000677`; runs #52268412789 and #52268418133 pending at report update. See readiness report.
+
+- **2026-12-28 — GOLD keyboard focus passed; narrow-width overflow test pending:** full run #52268457838 SUCCESS on `b000677`, including visible first-Tab focus in Chromium/mobile WebKit. Added GOLD overflow regression at 320–430 px in `d500a95`; run #52269321179 queued. See readiness report.
