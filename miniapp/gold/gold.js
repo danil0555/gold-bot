@@ -632,6 +632,14 @@ document.addEventListener("visibilitychange",()=>{
  refreshVisibleMarketData();
 });
 window.addEventListener("pageshow",refreshVisibleMarketData);
+window.addEventListener("offline",()=>{
+ candleRequestId++;depthRequestId++;quoteRequestId++;
+ $("#quote-status").textContent="НЕТ СЕТИ";$("#quote-status").className="tag warn";
+ $("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";
+ $("#quote-note").textContent="Соединение отсутствует. Последняя исполняемая котировка скрыта до получения нового снимка BingX.";
+ $("#price-stamp").textContent="НЕТ СЕТИ · ПОСЛЕДНИЙ СНИМОК УСТАРЕВАЕТ";
+});
+window.addEventListener("online",refreshVisibleMarketData);
 setupGoldTabs();
 const goldBottomNav=document.querySelector(".gold-bottom-nav");
 if(goldBottomNav){
