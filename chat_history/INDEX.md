@@ -1172,3 +1172,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **Personal Signals relay timeout hardening:** private Worker upstream fetch now has an 8-second AbortController timeout and distinct generic timeout error; test asserts AbortSignal is passed. Commits `6e347b21` / `c289fa2c`. Worker validation #52251744769 is queued; implementation-only run #52251736773 was cancelled by the subsequent test commit. Upstream remains inactive pending separately approved data bridge. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Personal Signals timeout follow-up:** found and fixed a streaming edge case: relay now buffers the compact JSON response body before clearing the 8-second abort timer, so the timeout covers headers and body. Commit `3c91681c`; Worker validation #52251903722 SUCCESS on exact SHA. PR #348 remains OPEN/DRAFT/unmerged; formal review and upstream/iPhone gates remain outstanding. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
