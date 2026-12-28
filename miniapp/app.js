@@ -583,9 +583,9 @@ function initSessionStudy(){
 }
 /* Refresh public read-only panels after Telegram/iOS WebView returns to foreground. */
 let lastResumeRefreshAt=0;
-function refreshAfterResume(){
+function refreshAfterResume(force=false){
  if(document.visibilityState==='hidden')return;
- const now=Date.now();if(now-lastResumeRefreshAt<5000)return;lastResumeRefreshAt=now;
+ const now=Date.now();if(!force&&now-lastResumeRefreshAt<5000)return;lastResumeRefreshAt=now;
  loadLiveMarket();
  if(document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();
  if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();}
@@ -596,6 +596,16 @@ function refreshAfterResume(){
 }
 document.addEventListener('visibilitychange',refreshAfterResume);
 window.addEventListener('pageshow',refreshAfterResume);
+window.addEventListener('online',()=>refreshAfterResume(true));
+window.addEventListener('offline',()=>{
+ quoteWasFresh=false;
+ renderMarkets();renderTicker();
+ const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
+ document.querySelector('#overview-feed-state').textContent='НЕТ СЕТИ · ДАННЫЕ НЕ ОБНОВЛЯЮТСЯ';
+ document.querySelector('#price-source').textContent='НЕТ СЕТИ · ПОСЛЕДНЯЯ ЦЕНА СКРЫТА';
+ document.querySelector('#price-source').classList.add('stale-text');
+ renderSelectedMarket();updateDataQuality();
+});
 function renderSelectedMarket(){
  const symbol=document.querySelector('#overview-selected-symbol'),price=document.querySelector('#overview-selected-price'),change=document.querySelector('#overview-selected-change'),state=document.querySelector('#overview-market-state'),updated=document.querySelector('#overview-selected-updated');
  if(!symbol||!price||!change||!state||!updated)return;
