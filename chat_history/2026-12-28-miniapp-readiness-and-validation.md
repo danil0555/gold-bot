@@ -119,3 +119,16 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Commits: app fix `888350caeb654883299b2cb4db9bca2430ea94c6`; browser regression test `86235a67a18d6929011ca6be0bcae71872f93838`.
 - Full Mini App push validation run #52241658489 started on test HEAD `86235a6`; browser dependency installation was still in progress at report update. No PASS is claimed until Chromium, mobile WebKit, syntax, read-only proxy smoke, static/security and isolated build steps complete.
 - No production API/runtime/DB, secrets, Worker, D1, Render service, Pages publication, Telegram activation, Paper Engine or exchange actions were performed. PR #348 remains OPEN/DRAFT/unmerged; release gates unchanged.
+
+
+## 2026-12-28 — Personal Signals timestamp regression validation completed
+
+- Push workflow run #52241658489 completed SUCCESS on test commit `86235a67a18d6929011ca6be0bcae71872f93838` (job `161552291968`).
+- All 12 primary steps passed: browser dependency installation; GOLD SCALPER Chromium and mobile WebKit; Mini App Chromium and mobile WebKit; frontend/Worker syntax; live read-only market-proxy smoke; static assets/API/security checks; isolated Render preview build and API-shutdown assertions.
+- This validates the Unix-seconds `delivered_at` formatting fix and its numeric-epoch browser regression fixture. Scope is the code/test HEAD `86235a6`; subsequent report/index-only commits are not represented as a separate workflow run.
+- Audited the current PR snapshot: #348 remains OPEN, DRAFT, unmerged, mergeable=true; HEAD `b16bd11bda2d4e207979468f0cb51b620f8b0d48`; 367 commits and 46 changed files.
+- Rechecked GOLD live-smoke scope: existing generic push smoke covers crypto markets, not the GOLD-specific `/api/v1/gold/*` routes. Existing GOLD static preview build previously verified fixed contract `NCCOGOLD2USD-USDT` and fresh M1 candles only; schedule, quote, depth and non-M1 GOLD klines remain without a fresh confirmed live smoke in this checkpoint.
+- Attempted direct read-only inspection of the public Worker endpoints (`contract`, `schedule`, `quote`, `depth`, `klines`) through the available web retrieval path; the host rejected the Worker URLs as inaccessible. This is a tooling limitation, not evidence that the Worker is down. No alternate direct network probe was available, so no endpoint health claim is made.
+- Source inspection confirms the fixed GOLD route handlers exist in `miniapp/worker/src/index.js`; deterministic collector unit tests cover contract parsing, schedule-dependent entry-check, quote/depth validation and candle windows. Source/unit coverage does not substitute for a fresh deployed endpoint smoke.
+- No code, workflow, runtime, secrets, Cloudflare Worker, D1, Render service, Pages publication, FadeHost/main.py/main/production DB, Telegram activation, Paper Engine or exchange action was performed in this checkpoint.
+- Release gates remain: protected Personal Signals upstream in PR base, hosted isolated preview plus actual Telegram iPhone WebView/initData verification, and independent formal review. PR stays Draft/open/unmerged.
