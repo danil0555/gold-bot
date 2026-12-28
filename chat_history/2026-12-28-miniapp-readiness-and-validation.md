@@ -204,3 +204,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Commits: implementation `6e347b21bf5f5650b6dfafce64ff00518aba86f6`; test `c289fa2c558618aedf4acafbaba69efc30aeba49`.
 - Worker validation run #52251744769 was created for latest HEAD `c289fa2`; at checkpoint it was QUEUED (job 161584399317). Prior run #52251736773 on implementation-only SHA was cancelled by the subsequent push; do not treat it as a failure. Await #52251744769 before claiming validation.
 - This hardening does not activate the upstream. `ENABLE_SIGNAL_API` remains false by default; no production DB/runtime/FadeHost/Worker deployment/D1/secrets/Render/Pages/Telegram/Paper Engine/trading change occurred. Personal Signals remain unavailable until a separately approved data bridge exists.
+
+
+## Follow-up verification: timeout covers the full response body — 2026-12-28
+
+- A second-pass review found an important streaming edge case in the first timeout patch: clearing the timer immediately after receiving response headers would leave a stalled response body unbounded.
+- Updated the private relay to read the bounded upstream response body with `await upstream.arrayBuffer()` before returning it. The same 8-second AbortController therefore remains active through body transfer; the timer is cleared only after completion or error. This API returns compact JSON signal records, so bounded buffering is appropriate. Redirect blocking, private no-store headers, and generic error handling remain intact.
+- Commit: `3c91681c8c53a3b8b3aca0a9f81273fd56991dcd`.
+- Worker validation run #52251903722 completed SUCCESS on this exact SHA. Syntax check and deterministic read-only Worker tests both passed. The preceding test-only run #52251744769 also completed SUCCESS on `c289fa2`.
+- Latest PR REST snapshot: OPEN, DRAFT, unmerged; head `3c91681c`; 390 commits / 48 changed files; `mergeable=true`, `mergeable_state=clean`. Formal submitted reviews and inline review threads remain zero. Mergeability does not waive release gates.
+- Personal Signals upstream is still not enabled. No production DB/runtime/FadeHost/Worker deployment/D1/secrets/Render/Pages/Telegram/Paper Engine/trading change occurred.
