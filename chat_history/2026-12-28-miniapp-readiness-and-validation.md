@@ -194,3 +194,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Documented two possible future bridges: (A) explicitly approved narrow read-only API in the existing bot process; (B) explicitly approved sanitized snapshot export to a separate isolated API service. Rejected putting personal data into the public market Worker/D1.
 - Added `planned_tasks/personal-signals-isolated-upstream-decision-2026-12-28.md` with security requirements, trade-offs, acceptance gates, and rollback criteria.
 - No production DB was opened/copied/exported/queried; no `ENABLE_SIGNAL_API`, `main.py`, FadeHost, Worker, D1, secrets, Render, Pages, Telegram or trading changes were made. Personal Signals remain unavailable/fail-closed until the user separately approves a narrowly scoped data bridge.
+
+
+## Personal Signals relay timeout hardening — 2026-12-28
+
+- Focused review found the private Worker relay had no explicit upstream timeout, unlike public market-data fetches (8 seconds). A stalled protected upstream could therefore hold a browser request indefinitely.
+- Added an 8-second AbortController timeout to the fixed Personal Signals relay; timeout now returns a generic `signal_api_timeout` 502 while other failures remain `signal_api_unavailable`. Redirect blocking, GET-only routing, fixed HTTPS upstream, raw initData/Authorization forwarding, and no-store/private response headers are unchanged.
+- Added a deterministic Worker test assertion that the upstream request receives an AbortSignal. No production endpoint was contacted by this unit test.
+- Commits: implementation `6e347b21bf5f5650b6dfafce64ff00518aba86f6`; test `c289fa2c558618aedf4acafbaba69efc30aeba49`.
+- Worker validation run #52251744769 was created for latest HEAD `c289fa2`; at checkpoint it was QUEUED (job 161584399317). Prior run #52251736773 on implementation-only SHA was cancelled by the subsequent push; do not treat it as a failure. Await #52251744769 before claiming validation.
+- This hardening does not activate the upstream. `ENABLE_SIGNAL_API` remains false by default; no production DB/runtime/FadeHost/Worker deployment/D1/secrets/Render/Pages/Telegram/Paper Engine/trading change occurred. Personal Signals remain unavailable until a separately approved data bridge exists.
