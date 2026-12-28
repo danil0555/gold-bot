@@ -1181,3 +1181,8 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **GOLD forecast-history race:** fixed stale server forecast-history and periodic summary responses after market switches; queued a fresh history request when returning to GOLD during an in-flight request. Added delayed-response browser regression for GOLD → SOL → GOLD. Commits `36509beb`, `882fab1b`, `31183e59`. Validation runs #52252454270, #52252481590, #52252495642 were pending at report time. Earlier chart race test run #52252208249 passed all checks. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **GOLD forecast-history race and timeout audit:** fixed stale forecast-history success/error rendering and queued a fresh GOLD reload after a market round-trip; added an isolated local forecast fixture for the delayed-response browser test. Personal Signals 9-second timeout now covers the full response body. Workflow #52260444466 SUCCESS on dc888054, including Chromium + mobile WebKit. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **Stale market values after contract failure:** market switch now clears prior chart, price, quote and analysis values before validating the next contract; a deterministic test forces GOLD contract HTTP 503 after a valid crypto market and asserts fail-closed UI. Workflow #52260567267 SUCCESS on 87dccb98. Final wording/assertion follow-up 024e8dbf / 51edb2d is being revalidated by #52260799583; do not treat that final SHA as green until the run completes. PR #348 remains OPEN/DRAFT/unmerged, no formal review recorded. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
