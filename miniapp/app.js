@@ -459,7 +459,9 @@ async function loadExecutionReadiness(){
   if(data.symbol!==symbol||!Array.isArray(data.bids)||!Array.isArray(data.asks)||data.bids.length<5||data.asks.length<5)throw new Error('invalid_book_snapshot');
   const observedAt=Date.parse(data.observed_at),now=Date.now();
   if(!Number.isFinite(observedAt))throw new Error('missing_exchange_timestamp');
-  const lastObservedAt=lastExecutionRiskObservedAtBySymbol.get(symbol)||0;\n  if(observedAt<=lastObservedAt)return;\n  const ageMs=now-observedAt;
+  const lastObservedAt=lastExecutionRiskObservedAtBySymbol.get(symbol)||0;
+  if(observedAt<=lastObservedAt)return;
+  const ageMs=now-observedAt;
   if(ageMs< -2000)throw new Error('future_exchange_timestamp');
   if(ageMs>10000){
    clearExecutionRisk();
@@ -472,7 +474,8 @@ async function loadExecutionReadiness(){
   const mid=(bids[0].price+asks[0].price)/2,spreadBps=(asks[0].price-bids[0].price)/mid*10000;
   const bidUsd=bids.slice(0,20).reduce((sum,x)=>sum+x.price*x.qty,0),askUsd=asks.slice(0,20).reduce((sum,x)=>sum+x.price*x.qty,0),total=bidUsd+askUsd;
   if(!Number.isFinite(spreadBps)||spreadBps<0||!Number.isFinite(total)||total<=0)throw new Error('invalid_book_metrics');
-  const imbalancePct=(bidUsd-askUsd)/total*100,ageSec=Math.max(0,ageMs)/1000;\n  lastExecutionRiskObservedAtBySymbol.set(symbol,observedAt);
+  const imbalancePct=(bidUsd-askUsd)/total*100,ageSec=Math.max(0,ageMs)/1000;
+  lastExecutionRiskObservedAtBySymbol.set(symbol,observedAt);
   document.querySelector('#execution-book-age').textContent=ageSec.toFixed(1)+' s';
   document.querySelector('#execution-spread').textContent=spreadBps.toFixed(2);
   document.querySelector('#execution-imbalance').textContent=(imbalancePct>=0?'+':'')+imbalancePct.toFixed(1)+'%';
