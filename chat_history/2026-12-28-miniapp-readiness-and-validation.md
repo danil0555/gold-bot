@@ -132,3 +132,8 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Source inspection confirms the fixed GOLD route handlers exist in `miniapp/worker/src/index.js`; deterministic collector unit tests cover contract parsing, schedule-dependent entry-check, quote/depth validation and candle windows. Source/unit coverage does not substitute for a fresh deployed endpoint smoke.
 - No code, workflow, runtime, secrets, Cloudflare Worker, D1, Render service, Pages publication, FadeHost/main.py/main/production DB, Telegram activation, Paper Engine or exchange action was performed in this checkpoint.
 - Release gates remain: protected Personal Signals upstream in PR base, hosted isolated preview plus actual Telegram iPhone WebView/initData verification, and independent formal review. PR stays Draft/open/unmerged.
+
+
+### PR mergeability status reconciliation — 2026-12-28
+- The normalized PR connector briefly returned `mergeable=false` immediately after the documentation commits. A direct GitHub REST pull-request read returned `mergeable=true`, `mergeable_state=clean`, and `rebaseable=false` for the same current head `9b2a0a03aaa110c7759f305c3b59bf9f3d11b5a6`. Treat the transient normalized false as a stale/inconsistent status response, not a confirmed merge conflict.
+- Current PR remains OPEN/DRAFT/unmerged. The REST result indicates no merge conflict at the time of this check, but this does not satisfy release gates or authorize merge. No formal reviews or inline review threads are recorded.
