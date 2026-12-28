@@ -148,3 +148,15 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Commits: smoke script `7f15bfd302a469f0fb902e397f697bfd72d0c418`; workflow integration `29dc669ae1ba1a13ec8037b62af3dc34271769eb`.
 - Dedicated Worker/API validation run #52242349918 completed SUCCESS on script-addition commit `7f15bfd`; this runs the deterministic Worker tests and syntax checks. The full Mini App validation run #52242361812 is still in progress on `29dc669`; no result is claimed yet.
 - Follow-up needed after Actions completes: inspect the new live GOLD smoke output, classify any upstream cooldown/closed-session conditions, then update this report and the index with the exact result.
+
+
+## GOLD public endpoint smoke — completed successfully (2026-12-28)
+
+- Full push validation run #52242361812 completed SUCCESS on workflow-integration HEAD `29dc669ae1ba1a13ec8037b62af3dc34271769eb`; job `161554542392`. All 12 primary steps passed: dependency installation, GOLD SCALPER Chromium/mobile WebKit, Mini App Chromium/mobile WebKit, frontend/Worker syntax, live read-only market proxy smoke, static/API/security checks, and isolated Render preview/API-shutdown assertions.
+- Browser smoke output: GOLD SCALPER Chromium and mobile WebKit both passed; verified GOLD control, SOL/SUI candidates, ETH control, and crypto forecast/Telegram isolation.
+- Live deployed GOLD Worker checks all passed against fixed contract `NCCOGOLD2USD-USDT`: schedule `market_status=open` (UTC+08:00), depth 20/20, live bid/ask quote age 107 ms, and 60 candles each for 1m, 3m, 5m, 15m and 4h (5/5 intervals). No rate-limit degradation or market-closed fallback was reported in the extracted smoke output.
+- GOLD research engine, paper-ledger, paper-execution, paper-storage, scenario engine, forecast-stream, paper-performance and position-monitor deterministic tests all passed. Single-active-virtual-trade and opposite-forecast queue invariants remain covered. This is test coverage only; Paper Engine remains disabled in the Mini App and no real orders were placed.
+- Isolated Render preview was built locally in CI only; API origins were removed, Telegram initData was checked only as boolean presence, and Worker/collector directories were absent. This is not a hosted preview and does not satisfy the iPhone Telegram WebView integration gate.
+- Run URL: https://github.com/danil0555/gold-bot/actions/runs/52242361812
+- This workflow ran on `29dc669`; it does not represent later documentation-only commits. No Pages publication, Worker deployment, D1/secrets/runtime change, Render service creation, FadeHost/main.py/main/production DB change, Telegram activation, or exchange action occurred.
+- PR #348 remains OPEN/DRAFT/unmerged. Release gates remain: protected Personal Signals upstream in PR base, hosted isolated preview plus actual Telegram iPhone WebView/initData verification, and independent formal review. No formal review is recorded.
