@@ -1166,3 +1166,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **PR #348 scope audit:** all 47 changed files are limited to Mini App/GOLD/Worker frontend and tests, scoped validation workflows, and research/planning/history docs. No `main.py`, production runtime/DB/schema, FadeHost config, exchange order code or secrets changed. PR remains OPEN/DRAFT/unmerged; full product validation remains #52242361812 on code/workflow HEAD `29dc669`. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Personal Signals upstream architecture decision:** reviewed existing HMAC/freshness/recipient-scoped read-only API and `main.py` gate (default disabled). Enabling it would still touch production runtime and the production SQLite file; documented two separately approved bridge options (narrow read-only API or sanitized snapshot export) and rejected public Worker/D1 storage. No runtime/data/deployment change. [Decision and gates](../planned_tasks/personal-signals-isolated-upstream-decision-2026-12-28.md); [readiness report](2026-12-28-miniapp-readiness-and-validation.md).
