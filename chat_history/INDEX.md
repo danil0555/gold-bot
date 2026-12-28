@@ -1163,3 +1163,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **PR #348 metadata recheck:** HEAD now `50797b9703a48eaf7ba414175d17c608ced98a0b` (documentation-only updates); direct REST reports `mergeable=true`, state `clean`, `rebaseable=false`, while normalized metadata disagrees. PR remains OPEN/DRAFT/unmerged; no reviews or threads. No merge attempted. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **PR #348 scope audit:** all 47 changed files are limited to Mini App/GOLD/Worker frontend and tests, scoped validation workflows, and research/planning/history docs. No `main.py`, production runtime/DB/schema, FadeHost config, exchange order code or secrets changed. PR remains OPEN/DRAFT/unmerged; full product validation remains #52242361812 on code/workflow HEAD `29dc669`. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
