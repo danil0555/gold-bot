@@ -367,7 +367,7 @@ function describeServerForecastReason(reason) {
   const key=String(reason||"");
   return SERVER_FORECAST_REASONS[key]||"условия допуска не выполнены";
 }
-let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false;
+let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false,serverForecastReloadPending=false;
 function renderServerForecastSummary(data){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
@@ -390,9 +390,11 @@ function renderServerForecastSummary(data){
 }
 async function refreshServerForecastSummary(){
   if(!isGoldMarket()||!PAPER_API||serverForecastBusy)return;
+  const requestMarketId=marketRequestId;
   try{
     const response=await fetch(PAPER_API+"/api/forecasts?limit=1&offset=0",{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
+    if(requestMarketId!==marketRequestId||!isGoldMarket())return;
     if(!response.ok||data.error||data.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Number(data.total)))return;
     renderServerForecastSummary(data);
   }catch(_){/* Keep the already-rendered history intact during transient refresh errors. */}
@@ -506,7 +508,9 @@ async function loadServerForecasts(append=false){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   if(!isGoldMarket()){if(status){status.textContent="ТОЛЬКО GOLD";status.className="tag warn";}if(history)history.textContent="Серверные GOLD-прогнозы не относятся к выбранному крипторынку.";return;}
   const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
-  if(!status||!history||serverForecastBusy)return;
+  if(!status||!history)return;
+   if(serverForecastBusy){serverForecastReloadPending=true;return;}
+   const requestMarketId=marketRequestId,requestedSymbol=activeSymbol;
   if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
   if(!append)serverForecastOffset=0;
   serverForecastBusy=true;
