@@ -437,7 +437,8 @@ async function loadMarketContext(){
  }
 }
 
-let executionRiskBusy=false,executionRiskRequestId=0,executionRiskReloadPending=false;\nconst lastExecutionRiskObservedAtBySymbol=new Map();
+let executionRiskBusy=false,executionRiskRequestId=0,executionRiskReloadPending=false;
+const lastExecutionRiskObservedAtBySymbol=new Map();
 function setExecutionRiskState(state,label,detail){
  const badge=document.querySelector('#execution-risk-status');
  badge.textContent=label;badge.classList.remove('planned','ready','degraded','unreliable');badge.classList.add(state);
