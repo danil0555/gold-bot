@@ -37,3 +37,19 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 
 ## User action
 - No user action requested at this checkpoint. The iPhone/Telegram manual check will be requested only after exact-head automated browser validation is green, with a direct URL and step-by-step instructions.
+
+
+## 2026-12-28 — exact-head validation complete; preview and Personal Signals audit
+
+- Exact feature HEAD `6e27877fa0f8c6533aa6c9e76ce0dce8d8dbc2ca` completed all five GitHub check-runs successfully:
+  - Static build SUCCESS; Pages publish SKIPPED.
+  - Read-only Worker/API validation SUCCESS.
+  - GOLD collector validation SUCCESS.
+  - Mini App browser validation SUCCESS: GOLD Chromium, GOLD mobile WebKit, Mini App Chromium and Mini App mobile WebKit all passed; JS syntax, static/API/security checks and isolated Render build/API-shutdown verification passed.
+  - The PR-triggered live deployed market-proxy smoke step was SKIPPED by workflow design; do not interpret this as a fresh live smoke pass. Earlier separate push run #52237663998 did pass public crypto proxy checks; separate static artifact build #52237670268 verified the fixed GOLD contract and fresh M1 candles only.
+- Browser validation job #161541640723 completed SUCCESS. Run #52238288532. The prior hidden-document WebKit race fix is therefore confirmed on this exact HEAD.
+- Read-only Render inventory for workspace `tea-dc4n7bl6e07s73fu1u00` with previews included returned an empty list. No Render service, preview service or hosted URL exists in the connected workspace. The workflow step named “Build isolated Render preview and verify API shutdown” only builds `miniapp/preview/render-build.sh` into a local `dist/` artifact and asserts API origins are blank, preview labels are present, Telegram initData is not transmitted, and worker/collector directories are absent. It does not deploy or host the preview. Do not present the build as a public preview URL.
+- Rechecked `scripts/signal_api.py`: GitHub returns 404 on both `research/telegram-mini-app` and the feature branch. The base `main.py` inspected on `research/telegram-mini-app` contains no protected signal API startup integration. The feature Worker does contain a strict fixed-upstream relay for `/api/v1/me/signals/*`, forwarding Telegram initData/Authorization without caching or redirects, but this relay has no functioning upstream API on the PR base runtime. Personal Signals remain unavailable end-to-end and must fail closed.
+- PR #348 remains OPEN/DRAFT, mergeable, unmerged; no submitted reviews or review threads. No production Pages publish, Worker deployment, Render service creation/deploy, D1/secrets changes, FadeHost/main.py changes, Paper Engine activation, Telegram activation or exchange action.
+- Release gates still open: (1) separately approved protected Personal Signals upstream integration; (2) verified isolated hosted preview and actual Telegram iPhone WebView/initData test; (3) formal review. The user authorized merges in principle, but these gates are not met. Keep Draft; do not merge.
+- No user action is required at this checkpoint. Continue isolated code/release review; ask for explicit approval before creating/deploying any hosted preview service or changing protected runtime infrastructure.
