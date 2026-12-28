@@ -79,3 +79,12 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - The workflow-file change itself correctly triggered the main validation once on the new HEAD #52240346881. At report checkpoint this run was still installing Chromium/WebKit; do not claim the new HEAD green until it completes. The previous HEAD `f75b4b2` had all three runs successful.
 - No production publish/deploy, Worker/D1/secrets/runtime change, Render service creation, FadeHost/main.py/main/production DB change, Paper Engine activation, Telegram activation or exchange order occurred.
 - PR #348 remains OPEN/DRAFT/unmerged. Outstanding release gates are unchanged: protected Personal Signals upstream in the PR base, hosted isolated preview plus actual Telegram iPhone WebView/initData verification, and independent formal review.
+
+
+## 2026-12-28 — CI reduction verified on code/workflow HEAD
+
+- Main Mini App validation run #52240346881 completed SUCCESS on code/workflow commit `611c77d901e6dcdb57d2cff0e8d89a79e737076c` (job #161548140404). All steps passed: GOLD SCALPER Chromium + mobile WebKit; Mini App Chromium + mobile WebKit; frontend/Worker syntax; live read-only market-proxy smoke; static/API/security contract checks; isolated Render preview build and API-shutdown assertions.
+- The 18 duplicate Worker/Collector commands removed from the main workflow did not reduce their dedicated coverage: the dedicated Worker/API and GOLD Collector push workflows had already passed on preceding component-code HEAD `f75b4b2cba9eb5ecce11e593d4b6f79ccb2eaf0b` (#52240097906 and #52240097912); the main workflow passed on `611c77d`. The main workflow's full browser matrix remains intact.
+- Documentation-only HEAD `9dc97decba21f45c0d8f4967555088a6ee79e0e2` has no Actions check-runs, as expected from the workflow path filters. The successful main run is tied to `611c77d`, not a separate run on the docs-only commit; the intervening changes are limited to `chat_history/` reporting.
+- PR #348 rechecked: OPEN, DRAFT, unmerged, mergeable=true; 357 commits and 46 changed files at this checkpoint. Keep it Draft/unmerged: Personal Signals still lacks a functioning protected upstream on the PR base, no hosted isolated preview URL exists for the Telegram iPhone WebView/initData test, and no independent formal review is recorded.
+- No production Pages publish, Cloudflare Worker deploy, Render service creation/deploy, D1/secrets/runtime mutation, FadeHost/main.py/main/production DB change, Paper Engine activation, Telegram activation or exchange order occurred.
