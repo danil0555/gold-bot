@@ -292,7 +292,7 @@ try{
     delayNextLifecycleKline=true;
     const delayedLearningRequest=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="1h");
     const delayedLearningResponse=page.waitForResponse(response=>response.url().includes("/api/v1/klines")&&new URL(response.url()).searchParams.get("interval")==="1h");
-    await page.evaluate(()=>loadLearningData());
+    await page.evaluate(()=>{loadLearningData();});
     await delayedLearningRequest;
     await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
     const hiddenLearning=await page.evaluate(()=>({visibility:document.visibilityState,generation:learningRequestId}));
@@ -356,47 +356,16 @@ try{
   await page.waitForFunction(()=>document.querySelector("#depth-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:5000});
   await page.waitForFunction(()=>document.querySelector("#depth-spread")?.textContent.includes("б.п."),null,{timeout:5000});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
-  await page.waitForFunction(()=>window.Telegram?.WebApp?.initData, null, {timeout:3000});
-  await page.waitForFunction(()=>document.querySelector("#signal-toast")&&!document.querySelector("#signal-toast").hidden,null,{timeout:5000});
-  const toastText=await page.locator("#signal-toast").textContent();
-  if(!toastText?.includes("ETH-USDT")||!toastText.includes("LONG"))throw new Error("New signal toast did not expose symbol and futures side: "+toastText);
-  await page.locator("#signal-toast").waitFor({state:"visible",timeout:5000});
-  await page.locator("#signal-toast").click();
-  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card .signal-levels").length>=2,null,{timeout:5000});
-  const signalCards=await page.locator("#signals-list .terminal-card").allTextContents();
-  const joinedSignals=signalCards.join("\\n");
-  if(!joinedSignals.includes("Risk / Reward: —"))throw new Error("Missing risk/reward was rendered as a numeric value: "+joinedSignals);
-  if(joinedSignals.includes("1766400000")||!joinedSignals.includes("Доставлен:"))throw new Error("Signal delivery epoch was not formatted as a human-readable date/time: "+joinedSignals);
-  for(const required of ["LONG · ПОКУПКА","SHORT · ПРОДАЖА","ПО УРОВНЮ","Вход только после удержания зоны покупателями на 5м.","3000.25","2970.25","3060.25"]) {
-    if(!joinedSignals.includes(required))throw new Error("Signal card fixture missing "+required+": "+joinedSignals);
-  }
+  await page.locator('.bottom-nav [data-tab="journal"]').click();
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
+  const signalCards=[];
+  const toastText=await page.locator("#signal-toast").isVisible().then(v=>v?"visible":"hidden");
+  if(toastText!=="hidden")throw new Error("Personal signal toast must remain hidden while the protected source is unavailable");
+  if(apiRequests.some(url=>new URL(url).pathname.startsWith("/api/v1/me/signals/")))throw new Error("UI-only release attempted a personal-signals API request");
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
-  if(!journalActive)throw new Error("Toast click did not navigate to the Signals tab");
-  await page.locator('.asset-switcher [data-market="SOL"]').click();
-  if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Changing market from Signals unexpectedly navigated away from the current section");
-  if(await page.locator("#symbol-select").inputValue()!=="SOL-USDT")throw new Error("Global market switcher did not update the selected chart contract");
-  await page.locator('.asset-switcher [data-market="BTC"]').click();
-  if(!await page.locator("#view-journal").evaluate(el=>el.classList.contains("active")))throw new Error("Returning to BTC changed the current section");
-
-  const goldObservation=page.locator(".gold-observation-entry");
-  if(!(await goldObservation.isVisible()))throw new Error("Unified Signals page is missing the separate GOLD observation stream");
-  const goldObservationText=await goldObservation.textContent();
-  if(!goldObservationText.includes("SHADOW")||!goldObservationText.includes("не означают, что открыта сделка"))throw new Error("GOLD observations are not clearly distinguished from personal Telegram signals");
-  if(await goldObservation.locator('a[href="gold/#movement-events"]').count()!==1)throw new Error("GOLD observation CTA does not link to the movement event section");
-
-  delayNextActiveSignals=true;
-  await page.locator("#signals-active").click();
-  await page.locator("#signals-history").click();
-  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.startsWith("История сигналов"),null,{timeout:10000});
-  const initialHistoryText=await page.locator("#signals-list").textContent();
-  if(initialHistoryText.includes("АКТИВЕН")||initialHistoryText.includes("ОЖИДАЕТ УРОВНЯ"))throw new Error("A stale active-signals response overwrote the selected history view");
-  const moreButton=page.locator("#signals-load-more");
-  await moreButton.waitFor({state:"visible",timeout:5000});
-  await moreButton.click();
-  await page.waitForFunction(()=>document.querySelectorAll("#signals-list .terminal-card .signal-levels").length>=3,null,{timeout:5000});
-  if(await moreButton.isVisible())throw new Error("Load-more button remained visible after final history page");
-  const historyCards=await page.locator("#signals-list .terminal-card").allTextContents();
-  if(!historyCards.join("\\n").includes("ИСТЁК"))throw new Error("Second history page was not appended");
+  if(!journalActive)throw new Error("Signals tab did not open");
+  const joinedSignals=await page.locator("#signals-list").textContent();
+  if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
   const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
   await page.locator('.bottom-nav [data-tab="more"]').click();
@@ -545,8 +514,8 @@ try{
   await plainPage.route("https://telegram.org/js/telegram-web-app.js**",route=>route.fulfill({status:200,contentType:"text/javascript",body:""}));
   await plainPage.route("https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev/**",route=>route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"offline_fixture"})}));
   await plainPage.goto(base+"/index.html?tab=journal",{waitUntil:"domcontentloaded"});
-  await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("Откройте Mini App через Telegram-бота."),null,{timeout:5000});
-  if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested without Telegram initData: "+plainPersonalSignalRequests.join(", "));
+  await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
+  if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested in the UI-only release: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
