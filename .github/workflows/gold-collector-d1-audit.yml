@@ -285,3 +285,5 @@ jobs:
 
 
 # 2026-12-27: scheduled read-only continuity checkpoint after manual-trading contract clarification; no D1 writes or migrations.
+
+# 2026-12-28: manually requested read-only diagnostic trigger; no deployment or migration.
