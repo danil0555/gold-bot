@@ -57,3 +57,12 @@ No Worker deployment, D1 migration/write, Telegram activation, Paper Engine acti
 ## Next step
 
 The technical fix is to deploy the current isolated forecast-only Collector source to the existing `gold-scalper-shadow-collector` Worker, preserving `GOLD_PAPER_ENGINE_ENABLED=false`, with no migrations and no Telegram activation. This is a production Worker deployment and remains blocked pending explicit approval. Before deployment, re-run the required read-only schema/FK preflight after the D1 daily quota resets; do not bypass the deployment workflow's safety gate.
+
+
+## Follow-up after the audit
+
+- Rechecked GitHub Actions after the report was indexed. Latest history/index commit `60659339dbe5180c7743d5d569a2cf993bb2bb3e` triggered static preview build #52318466164 (SUCCESS; publish SKIPPED), Collector deploy #52318466125 (SKIPPED), and Mini App/GOLD publication #52318466481 (SKIPPED). No production action occurred.
+- Reviewed the current deployment workflow. It requires a separately approved deployment dispatch or explicit `[deploy-approved-gold-collector]` marker, runs collector regression tests, checks remote schema and FK integrity, then deploys. It expects the post-deploy health payload to report `scheduled-read-only-forecast`, `paper_engine_enabled=false`, and the dedicated D1 target.
+- The current D1 audit workflow is unusually expensive: it runs many independent remote SELECT statements, including full-table aggregates and repeated timeline/outcome queries. Do not rerun this full audit after quota reset. A minimal deployment preflight should check only the exact required schema sentinel and FK check, then stop; no extra historical scans.
+- Cloudflare's current documentation confirms Free-tier D1 row-read/write limits reset at 00:00 UTC and queries fail until reset once a daily limit is reached. See https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/ and https://developers.cloudflare.com/d1/platform/pricing/.
+- User's latest message was “Продолжай”; it does not explicitly authorize a production Worker deployment. Do not infer approval. Wait for a clear separate approval before any deployment.
