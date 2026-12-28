@@ -1201,3 +1201,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **2026-12-28 — GOLD SCALPER narrow-screen overflow fixed and full validation passed:** diagnostic run exposed 409 px document width at 320 px; fixed movement-event card heading/status wrapping. Full run #52271499671 SUCCESS on `24c690c` across GOLD + main Mini App Chromium/mobile WebKit, syntax, live proxy, security and isolated preview checks. Cache-key follow-up `f66753d` is still validating at this point. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — GOLD narrow-screen fix and CSS cache key fully validated:** exact HEAD `f66753d` passed full run #52271512529; both GOLD SCALPER and main Mini App passed Chromium/mobile WebKit, plus syntax, live proxy, security and isolated preview checks. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
