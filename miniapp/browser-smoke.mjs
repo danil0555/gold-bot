@@ -43,7 +43,7 @@ page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureH
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -106,8 +106,8 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     payload={source:"BingX browser fixture",observed_at:new Date(observedAt).toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i+priceOffset,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const symbol=url.searchParams.get("symbol"),interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
-    if(delayKlineSymbol===symbol){const delay=delayKlineMs;delayKlineSymbol=null;delayKlineMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
-    const base=symbol==="SOL-USDT"?200:100,count=120,baseTime=Math.floor(Date.now()/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=base+i*.1,close=open+(i%2?.15:-.08),high=i===117?base+50:Math.max(open,close)+.2;return {time:baseTime-(count-i)*ms,open,high,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);items.push({time:baseTime,open:base+12,high:base+20,low:base+11.9,close:base+12.1,volume:2000});
+    let lifecycleDelay=false;if(delayNextLifecycleKline){delayNextLifecycleKline=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayKlineSymbol===symbol){const delay=delayKlineMs;delayKlineSymbol=null;delayKlineMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
+    const base=(symbol==="SOL-USDT"?200:100)+(lifecycleDelay?5000:0),count=120,baseTime=Math.floor(Date.now()/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=base+i*.1,close=open+(i%2?.15:-.08),high=i===117?base+50:Math.max(open,close)+.2;return {time:baseTime-(count-i)*ms,open,high,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);items.push({time:baseTime,open:base+12,high:base+20,low:base+11.9,close:base+12.1,volume:2000});
     payload={source:"BingX browser fixture",symbol,interval,observed_at:new Date().toISOString(),items};
   }else if(url.pathname==="/api/v1/me/signals/active"){
     signalFixtureRequestCount++;
@@ -117,9 +117,9 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     const before=url.searchParams.get("before_id");
     payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
   }else if(url.pathname==="/api/v1/depth"){
-    if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
+    let lifecycleDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=Date.now()<staleDepthUntil?Date.now()-20_000:Date.now();
-    const crossed=Date.now()<crossedDepthUntil;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+i*.1,2+i])};
+    const crossed=Date.now()<crossedDepthUntil,offset=lifecycleDelay?50:0;payload={source:"BingX browser fixture",symbol:url.searchParams.get("symbol"),observed_at:new Date(observedAt).toISOString(),bids:Array.from({length:20},(_,i)=>[crossed?101-i*.1:100+offset-i*.1,2+i]),asks:Array.from({length:20},(_,i)=>[crossed?100.9+i*.1:100.1+offset+i*.1,2+i])};
   }else{await route.fulfill({status:404,body:"not found"});return;}
   await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(payload)});
 };
@@ -221,6 +221,16 @@ try{
   const switchedChart=await page.evaluate(()=>({symbol:activeSymbol,key:lastCandlesKey,firstOpen:lastCandles[0]?.open,selected:document.querySelector("#chart-title")?.textContent}));
   if(switchedChart.symbol!=="SOL-USDT"||switchedChart.key!=="SOL-USDT|15m"||switchedChart.firstOpen<200)throw new Error("A delayed prior-market candle response leaked into the newly selected SOL chart: "+JSON.stringify(switchedChart));
   await page.locator('.asset-switcher [data-market="BTC"]').click();
+  await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
+  const chartBaseline=await page.evaluate(()=>lastCandles[0].open);
+  delayNextLifecycleKline=true;
+  const delayedChart=page.waitForRequest(request=>request.url().includes("/api/v1/klines")&&new URL(request.url()).searchParams.get("interval")==="15m");
+  await page.evaluate(()=>loadLiveChart());await delayedChart;
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForTimeout(800);
+  const chartAfterHidden=await page.evaluate(()=>lastCandles[0].open);
+  if(chartAfterHidden!==chartBaseline)throw new Error("A delayed chart response mutated the candle cache after WebView backgrounding");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
