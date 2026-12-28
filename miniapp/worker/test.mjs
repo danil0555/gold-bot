@@ -57,7 +57,7 @@ const signalEnv={...env,FADEHOST_API_ORIGIN:"https://gold-bot.fadehost.app"};
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/history?limit=10",{headers:{Origin:origin,"X-Telegram-Init-Data":"signed-init-data"}}),signalEnv,ctx);
 assert.equal(response.status,200);assert.equal(response.headers.get("Cache-Control"),"no-store, private");assert.equal(response.headers.get("Pragma"),"no-cache");
 assert.equal(signalForwarded.url,"https://gold-bot.fadehost.app/api/v1/me/signals/history?limit=10");
-assert.equal(signalForwarded.options.headers.get("X-Telegram-Init-Data"),"signed-init-data");assert.equal(signalForwarded.options.redirect,"manual");assert.equal(signalCalls,1);
+assert.equal(signalForwarded.options.headers.get("X-Telegram-Init-Data"),"signed-init-data");assert.equal(signalForwarded.options.redirect,"manual");assert.ok(signalForwarded.options.signal instanceof AbortSignal);assert.equal(signalCalls,1);
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7",{headers:{Origin:origin}}),signalEnv,ctx);
 assert.equal(response.status,200);assert.equal(signalForwarded.options.headers.has("X-Telegram-Init-Data"),false);
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7/extra",{headers:{Origin:origin}}),signalEnv,ctx);assert.equal(response.status,404);
