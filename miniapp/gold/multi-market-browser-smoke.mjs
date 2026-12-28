@@ -27,7 +27,7 @@ try {
   const page = await browser.newPage({ viewport:{width:390,height:844}, deviceScaleFactor:1 });
   await page.addInitScript(()=>{window.__GOLD_TEST_PAPER_API=location.origin;});
   const errors=[];
-  let delaySolResponses=false, delayedSolCount=0,delayFirstForecast=true,forecastRequests=0;
+  let delaySolResponses=false, delayedSolCount=0,delayFirstForecast=true,forecastRequests=0,failGoldContract=false;
   page.on("pageerror",error=>errors.push(String(error)));
   await page.route("**/api/v1/**",async route=>{
     const url=new URL(route.request().url()),path=url.pathname,now=Date.now();
@@ -36,7 +36,8 @@ try {
     const makeCandles=(s)=>{const base=s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:s==="ETH-USDT"?3000:100,minuteNow=Math.floor(now/60000)*60000;const rows=Array.from({length:220},(_,i)=>{const open=base+i*(base*0.00002);return {time:minuteNow-(220-i)*60000,open,high:open*1.0008,low:open*0.9992,close:open*1.0002,volume:100+i};});rows[rows.length-1]=s==="SUI-USDT"?{time:minuteNow-60000,open:base,high:base*1.005,low:base*.96,close:base*.962,volume:0}:{time:minuteNow-60000,open:base,high:base*1.04,low:base*.995,close:base*1.038,volume:1000};return rows;};
     const depth=(s)=>({source:"fixture",symbol:s,observed_at:new Date(now).toISOString(),bids:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)-i*.01),String(10+i)]),asks:Array.from({length:20},(_,i)=>[String((s==="NCCOGOLD2USD-USDT"?4000:s==="SOL-USDT"?150:s==="SUI-USDT"?2:3000)+.01+i*.01),String(12+i)])});
     let body,status=200;
-    if(path==="/api/v1/gold/contract")body={symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:1,contract_size:1,quantity_precision:4,price_precision:2,maker_fee_rate:.0002,taker_fee_rate:.0005,min_quantity:.0006,min_notional_usdt:2,execution_metadata_ready:true};
+    if(path==="/api/v1/gold/contract"&&failGoldContract){status=503;body={error:"fixture_gold_contract_unavailable"};}
+    else if(path==="/api/v1/gold/contract")body={symbol:"NCCOGOLD2USD-USDT",display_name:"GOLD(XAU)-USDT",status:1,contract_size:1,quantity_precision:4,price_precision:2,maker_fee_rate:.0002,taker_fee_rate:.0005,min_quantity:.0006,min_notional_usdt:2,execution_metadata_ready:true};
     else if(path==="/api/v1/gold/klines"||path==="/api/v1/klines")body={symbol,interval:url.searchParams.get("interval")||"1m",observed_at:new Date(now).toISOString(),items:makeCandles(symbol)};
     else if(path==="/api/v1/gold/depth"||path==="/api/v1/depth")body=depth(symbol);
     else if(path==="/api/v1/gold/quote"){const d=depth("NCCOGOLD2USD-USDT");body={symbol:"NCCOGOLD2USD-USDT",bid:Number(d.bids[0][0]),ask:Number(d.asks[0][0]),bid_size:10,ask_size:12,exchange_timestamp:now,quote_age_ms:25,timestamp_source:"fixture"};}
@@ -88,6 +89,13 @@ try {
   await select.selectOption("NCCOGOLD2USD-USDT");
   try { await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("NCCOGOLD2USD-USDT")&&document.querySelector("#last-price")?.textContent!=="—"&&document.querySelector("#chart-empty")?.hidden===true,null,{timeout:8000}); }
   catch(error) { console.error("GOLD return debug",JSON.stringify({selected:await select.inputValue(),status:await page.locator("#contract-status").textContent(),title:await page.locator("#market-title").textContent(),quote:await page.locator("#quote-label").textContent(),errors})); throw error; }
+  await selectMarket("SOL-USDT");
+  await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:8000});
+  failGoldContract=true;
+  await select.selectOption("NCCOGOLD2USD-USDT");
+  await page.waitForFunction(()=>document.querySelector("#contract-status")?.textContent.includes("Контракт не подтверждён"),null,{timeout:8000});
+  const staleValues=await page.evaluate(()=>({price:document.querySelector("#last-price")?.textContent,bid:document.querySelector("#quote-bid")?.textContent,ask:document.querySelector("#quote-ask")?.textContent,quoteStatus:document.querySelector("#quote-status")?.textContent,chartEmpty:document.querySelector("#chart-empty")?.hidden}));
+  if(staleValues.price!=="—"||staleValues.bid!=="—"||staleValues.ask!=="—"||staleValues.quoteStatus!=="ПРОВЕРКА РЫНКА"||staleValues.chartEmpty)throw new Error("Previous market values remained visible after contract validation failed: "+JSON.stringify(staleValues));
   if(errors.length)throw new Error("Browser page errors: "+errors.join(" | "));
   console.log("GOLD SCALPER multi-market browser smoke OK: GOLD control, SOL/SUI candidates, ETH control; crypto forecast/Telegram isolation verified.");
 } finally {
