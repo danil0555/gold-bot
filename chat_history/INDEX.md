@@ -1178,3 +1178,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **Market-switch race regression:** added a delayed BTC Kline fixture and a browser test that switches to SOL before the BTC response returns, verifies only SOL candle data is rendered, then switches back to BTC. Test commits `c4e507ec` and `f371a16d`. Full validation #52252208249 is still running at the last checkpoint; do not claim success yet. No application runtime code change or production action. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **GOLD forecast-history race:** fixed stale server forecast-history and periodic summary responses after market switches; queued a fresh history request when returning to GOLD during an in-flight request. Added delayed-response browser regression for GOLD → SOL → GOLD. Commits `36509beb`, `882fab1b`, `31183e59`. Validation runs #52252454270, #52252481590, #52252495642 were pending at report time. Earlier chart race test run #52252208249 passed all checks. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
