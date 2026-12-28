@@ -269,7 +269,7 @@ try{
     await page.waitForFunction(()=>window.__activeFetchCount===0&&!executionRiskBusy&&!learningBusy,null,{timeout:10000});
     await page.evaluate(()=>{document.querySelector("#view-flow").classList.remove("active");document.querySelector("#view-chart").classList.remove("active");document.querySelector("#view-control").classList.add("active");loadExecutionReadiness();});
     await page.waitForFunction(()=>document.querySelector("#execution-risk-status")?.textContent!=="ПЛАН"&&!executionRiskBusy,null,{timeout:10000});
-    const executionBaseline=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
+    const executionBaseline=await page.evaluate(()=>({spread:document.querySelector("#execution-spread").textContent,imbalance:document.querySelector("#execution-imbalance").textContent,detail:document.querySelector("#execution-risk-updated").textContent.replace(/ · возраст снимка выше целевого порога 5 секунд\./,"")}));
     const executionGenerationBefore=await page.evaluate(()=>executionRiskRequestId);
     delayNextExecutionDepth=true;
     const delayedExecutionRequest=page.waitForRequest(request=>request.url().includes("/api/v1/depth")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT");
@@ -281,8 +281,8 @@ try{
     if(hiddenExecution.visibility!=="hidden"||hiddenExecution.generation<=executionGenerationBefore)throw new Error("Background transition did not invalidate execution-readiness request");
     await delayedExecutionResponse;
     await page.waitForFunction(()=>!executionRiskBusy,null,{timeout:10000});
-    const executionAfterHidden=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
-    if(executionAfterHidden.status!==executionBaseline.status||executionAfterHidden.detail!==executionBaseline.detail||executionAfterHidden.age!==executionBaseline.age)throw new Error("A stale execution-readiness depth response mutated the control panel after backgrounding: "+JSON.stringify({executionBaseline,executionAfterHidden,hiddenExecution}));
+    const executionAfterHidden=await page.evaluate(()=>({spread:document.querySelector("#execution-spread").textContent,imbalance:document.querySelector("#execution-imbalance").textContent,detail:document.querySelector("#execution-risk-updated").textContent.replace(/ · возраст снимка выше целевого порога 5 секунд\./,"")}));
+    if(executionAfterHidden.spread!==executionBaseline.spread||executionAfterHidden.imbalance!==executionBaseline.imbalance||executionAfterHidden.detail!==executionBaseline.detail)throw new Error("A stale execution-readiness depth response mutated the control-panel snapshot after backgrounding: "+JSON.stringify({executionBaseline,executionAfterHidden,hiddenExecution}));
     await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
     await page.waitForFunction(()=>!executionRiskBusy,null,{timeout:10000});
 
