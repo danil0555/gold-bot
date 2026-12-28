@@ -82,12 +82,15 @@ try {
   if(marketRequestCounts.candles<=afterOffline.candles||marketRequestCounts.depth<=afterOffline.depth||marketRequestCounts.quote<=afterOffline.quote)throw new Error("GOLD market requests did not resume immediately after online event");
   const beforeHidden={...marketRequestCounts};
   await page.evaluate(()=>window.__setGoldTestVisibility("hidden"));
+  const hiddenQuote=await page.evaluate(()=>({status:document.querySelector("#quote-status")?.textContent,bid:document.querySelector("#quote-bid")?.textContent,ask:document.querySelector("#quote-ask")?.textContent,stamp:document.querySelector("#price-stamp")?.textContent}));
+  if(hiddenQuote.status!=="ПАУЗА · WEBVIEW СКРЫТ"||hiddenQuote.bid!=="—"||hiddenQuote.ask!=="—"||!hiddenQuote.stamp?.includes("КОТИРОВКА НЕ АКТУАЛЬНА"))throw new Error("GOLD kept a stale executable quote visible after WebView backgrounding: "+JSON.stringify(hiddenQuote));
   await page.waitForTimeout(5200);
   if(marketRequestCounts.candles!==beforeHidden.candles||marketRequestCounts.depth!==beforeHidden.depth||marketRequestCounts.quote!==beforeHidden.quote)throw new Error("GOLD market polling continued while the WebView was hidden: "+JSON.stringify({beforeHidden,afterHidden:marketRequestCounts}));
   await page.evaluate(()=>window.__setGoldTestVisibility("visible"));
   const resumeDeadline=Date.now()+5000;
   while(Date.now()<resumeDeadline&&(marketRequestCounts.candles<=beforeHidden.candles||marketRequestCounts.depth<=beforeHidden.depth||marketRequestCounts.quote<=beforeHidden.quote))await new Promise(resolveWait=>setTimeout(resolveWait,25));
   if(marketRequestCounts.candles<=beforeHidden.candles||marketRequestCounts.depth<=beforeHidden.depth||marketRequestCounts.quote<=beforeHidden.quote)throw new Error("GOLD market polling did not resume after the WebView became visible: "+JSON.stringify({beforeHidden,afterResume:marketRequestCounts}));
+  await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent==="LIVE · СВЕЖАЯ"&&document.querySelector("#quote-bid")?.textContent!=="—"&&document.querySelector("#quote-ask")?.textContent!=="—",null,{timeout:5000});
   // A delayed GOLD forecast-history response must not render into a crypto selection.
   await selectMarket("SOL-USDT");
   await page.waitForFunction(()=>document.querySelector("#server-forecast-status")?.closest(".forecast-card")?.hidden===true,null,{timeout:8000});
