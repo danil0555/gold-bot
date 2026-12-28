@@ -2,7 +2,7 @@ const marketRows=[['BTC','Bitcoin'],['ETH','Ethereum'],['BNB','BNB'],['SOL','Sol
 const intervals=[['1m','1М'],['5m','5М'],['15m','15М'],['30m','30М'],['1h','1Ч'],['4h','4Ч'],['1d','1Д'],['1w','1Н']];
 const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
 const requestedMarket=new URLSearchParams(location.search).get('market');
-let liveRows=new Map(),tickerRequestRunning=false,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastDepthErrorAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol=marketRows.some(row=>row[0]+'-USDT'===requestedMarket)?requestedMarket:'BTC-USDT',lastCandles=[],lastClosedCandles=[],lastCandlesKey=null;
+let liveRows=new Map(),tickerRequestRunning=false,tickerReloadPending=false,tickerRequestId=0,chartRequestRunning=false,chartReloadPending=false,lastLiveAt=null,lastDepthAt=null,lastDepthErrorAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol=marketRows.some(row=>row[0]+'-USDT'===requestedMarket)?requestedMarket:'BTC-USDT',lastCandles=[],lastClosedCandles=[],lastCandlesKey=null;
 let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];
 let contextRequestRunning=false,contextReloadPending=false,marketContextState=null;
 let showChartLevels=true,showChartStructure=true;
@@ -27,7 +27,34 @@ function renderMarkets(){
 }
 function renderTicker(){const fresh=quoteIsFresh();document.querySelectorAll('#ticker [data-symbol]').forEach(card=>{const live=fresh?liveRows.get(card.dataset.symbol):null;if(!live){card.querySelector('b').textContent='—';card.querySelector('em').textContent='КОТИРОВКА УСТАРЕЛА';card.querySelector('em').className='stale-text';return;}card.querySelector('b').textContent='$'+money.format(live.price);const change=card.querySelector('em');change.textContent=(live.change>=0?'+':'')+live.change.toFixed(2)+'%';change.className=live.change>=0?'up':'down';});renderSelectedMarket();}
 function unpackTicker(payload){const body=Array.isArray(payload?.items)?payload.items:(payload&&payload.data!==undefined?payload.data:payload);const rows=Array.isArray(body)?body:(body&&typeof body==='object'?[body]:[]),result=new Map();for(const row of rows){if(!row||typeof row.symbol!=='string')continue;const price=Number(row.last_price??row.lastPrice),change=Number(row.change_24h_pct??row.priceChangePercent);if(Number.isFinite(price)&&price>0&&Number.isFinite(change))result.set(row.symbol,{price,change});}return result;}
-async function loadLiveMarket(){if(document.visibilityState!=='visible'||tickerRequestRunning)return;tickerRequestRunning=true;const status=document.querySelector('#data-status');try{if(!API_BASE)throw new Error('proxy_not_configured');const payload=await getJson(apiUrl('/api/v1/ticker',{symbols:marketRows.map(x=>x[0]+'-USDT').join(',')})),parsed=unpackTicker(payload);if(parsed.size!==marketRows.length||marketRows.some(row=>!parsed.has(row[0]+'-USDT')))throw new Error('incomplete_ticker');const observedAt=Date.parse(payload.observed_at||'');if(!Number.isFinite(observedAt)||observedAt>Date.now()+5_000||Date.now()-observedAt>30_000)throw new Error('stale_ticker');liveRows=parsed;lastLiveAt=new Date(observedAt);quoteWasFresh=true;renderMarkets();renderTicker();if(lastCandles.length&&lastCandlesKey===activeSymbol+'|'+activeInterval)renderCandles(lastCandles,lastClosedCandles);document.querySelector('#overview-feed-state').textContent='ДАННЫЕ · BINGX';status.textContent='● ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');document.querySelector('#market-updated').textContent='Котировки BingX · '+lastLiveAt.toLocaleTimeString('ru-RU')+' · обновление 15 сек.';renderSelectedMarket();}catch(error){recordEndpoint('/api/v1/ticker',false,error);quoteWasFresh=false;updateDataQuality();renderMarkets();renderTicker();document.querySelector('#overview-feed-state').textContent=lastLiveAt?'УСТАРЕЛИ · ПОСЛЕДНЯЯ ЦЕНА':'НЕТ ДАННЫХ';status.textContent=lastLiveAt?'● STALE · НЕТ ОБНОВЛЕНИЯ':'● LIVE НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#price-source').textContent=lastLiveAt?'УСТАРЕЛИ · ПОСЛЕДНЯЯ ЦЕНА':'НЕТ ЦЕНЫ';document.querySelector('#price-source').classList.add('stale-text');document.querySelector('#market-updated').textContent='Не удалось обновить котировки. Демо-значения не используются.';renderSelectedMarket();}finally{tickerRequestRunning=false;}}
+async function loadLiveMarket(){
+ if(document.visibilityState!=='visible')return;
+ if(tickerRequestRunning){tickerReloadPending=true;return;}
+ tickerRequestRunning=true;
+ const requestId=++tickerRequestId,status=document.querySelector('#data-status');
+ try{
+  if(!API_BASE)throw new Error('proxy_not_configured');
+  const payload=await getJson(apiUrl('/api/v1/ticker',{symbols:marketRows.map(x=>x[0]+'-USDT').join(',')})),parsed=unpackTicker(payload);
+  if(requestId!==tickerRequestId||document.visibilityState!=='visible'||navigator.onLine===false)return;
+  if(parsed.size!==marketRows.length||marketRows.some(row=>!parsed.has(row[0]+'-USDT')))throw new Error('incomplete_ticker');
+  const observedAt=Date.parse(payload.observed_at||'');
+  if(!Number.isFinite(observedAt)||observedAt>Date.now()+5_000||Date.now()-observedAt>30_000)throw new Error('stale_ticker');
+  liveRows=parsed;lastLiveAt=new Date(observedAt);quoteWasFresh=true;renderMarkets();renderTicker();
+  if(lastCandles.length&&lastCandlesKey===activeSymbol+'|'+activeInterval)renderCandles(lastCandles,lastClosedCandles);
+  document.querySelector('#overview-feed-state').textContent='ДАННЫЕ · BINGX';status.textContent='● ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');
+  document.querySelector('#market-updated').textContent='Котировки BingX · '+lastLiveAt.toLocaleTimeString('ru-RU')+' · обновление 15 сек.';renderSelectedMarket();
+ }catch(error){
+  if(requestId!==tickerRequestId||document.visibilityState!=='visible')return;
+  recordEndpoint('/api/v1/ticker',false,error);quoteWasFresh=false;updateDataQuality();renderMarkets();renderTicker();
+  document.querySelector('#overview-feed-state').textContent=lastLiveAt?'УСТАРЕЛИ · ПОСЛЕДНЯЯ ЦЕНА':'НЕТ ДАННЫХ';
+  status.textContent=lastLiveAt?'● STALE · НЕТ ОБНОВЛЕНИЯ':'● LIVE НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
+  document.querySelector('#price-source').textContent=lastLiveAt?'УСТАРЕЛИ · ПОСЛЕДНЯЯ ЦЕНА':'НЕТ ЦЕНЫ';document.querySelector('#price-source').classList.add('stale-text');
+  document.querySelector('#market-updated').textContent='Не удалось обновить котировки. Демо-значения не используются.';renderSelectedMarket();
+ }finally{
+  tickerRequestRunning=false;
+  if(tickerReloadPending&&document.visibilityState==='visible'&&navigator.onLine!==false){tickerReloadPending=false;loadLiveMarket();}
+ }
+}
 
 function updateDataQuality(){
  const now=Date.now(),worker=document.querySelector('#quality-worker'),quote=document.querySelector('#quality-quote'),depth=document.querySelector('#quality-depth');if(!worker)return;
@@ -594,10 +621,11 @@ function refreshAfterResume(force=false){
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-document.addEventListener('visibilitychange',refreshAfterResume);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;return;}refreshAfterResume();});
 window.addEventListener('pageshow',refreshAfterResume);
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
+ tickerRequestId++;tickerReloadPending=false;
  quoteWasFresh=false;
  renderMarkets();renderTicker();
  const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
