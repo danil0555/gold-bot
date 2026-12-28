@@ -214,3 +214,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Worker validation run #52251903722 completed SUCCESS on this exact SHA. Syntax check and deterministic read-only Worker tests both passed. The preceding test-only run #52251744769 also completed SUCCESS on `c289fa2`.
 - Latest PR REST snapshot: OPEN, DRAFT, unmerged; head `3c91681c`; 390 commits / 48 changed files; `mergeable=true`, `mergeable_state=clean`. Formal submitted reviews and inline review threads remain zero. Mergeability does not waive release gates.
 - Personal Signals upstream is still not enabled. No production DB/runtime/FadeHost/Worker deployment/D1/secrets/Render/Pages/Telegram/Paper Engine/trading change occurred.
+
+
+## Market-switch stale-response regression coverage — 2026-12-28
+
+- Audited Mini App market-switch request guards. Chart requests capture symbol + interval, discard responses when either no longer matches current selection, and schedule a reload after an in-flight request. Depth and multi-interval market-context requests likewise capture the requested symbol and discard mismatched results; their pending reload flags cover selection changes during a request. No confirmed frontend defect was found in those guards in this pass.
+- Added deterministic browser regression coverage: hold an in-flight BTC 15m candles response for 650 ms, switch the selected market to SOL while BTC is pending, then assert the final chart cache key is `SOL-USDT|15m` and the rendered fixture candles are from the SOL-specific price range. Then switch back to BTC and wait for its own keyed candle set. This directly exercises the stale-response race rather than only testing sequential market changes.
+- Updated browser fixture to use distinct BTC/SOL price ranges and a controllable delayed Kline response. Corrected the test control to set fixture delay in the Node route-handler scope (not the browser page scope).
+- Test commit `c4e507ec28c2731e838b7e8ae1765fc8e7ec5ed5`; fixture-scope correction commit `f371a16d7f4f1c3336cdd438bc542d27a8accd14`.
+- Full Mini App validation run #52252208249 was created for exact HEAD `f371a16` and was still in progress at report time (Chromium/WebKit install step running; browser tests had not started). Earlier run #52252157209 on the preceding draft test commit was also in progress and may be superseded. Do not treat either as passed until a completed SUCCESS result is observed.
+- No production code change was necessary in this pass; only deterministic browser-test coverage changed. No Pages publish, Worker deployment, Render service creation/deploy, production runtime/DB/schema/secrets change, Telegram activation, Paper Engine activation, or trading action occurred.
