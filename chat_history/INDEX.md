@@ -1146,3 +1146,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Fixed a presentation mismatch: numeric `delivered_at` Unix seconds were shown raw. Mini App now formats epoch and ISO timestamps; browser smoke includes a numeric-epoch regression case.
 - Commits `888350c` (fix) and `86235a6` (test). Full push validation #52241658489 was in progress at report update; no pass claimed yet.
 - Detailed report: `2026-12-28-miniapp-readiness-and-validation.md`. PR remains Draft/unmerged; no production changes.
+
+
+- **2026-12-28 — Personal Signals timestamp fix validated:** push run #52241658489 SUCCESS on test HEAD `86235a6`; GOLD SCALPER and Mini App Chromium/mobile WebKit, syntax, read-only proxy smoke, API/security checks and isolated preview/API-shutdown checks all passed. PR #348 remains OPEN/DRAFT/unmerged at `b16bd11`. GOLD-specific live schedule/quote/depth and non-M1 endpoint smoke remain unverified; direct Worker retrieval was unavailable and is not evidence of outage. Personal Signals upstream, hosted isolated preview/iPhone Telegram WebView verification and independent review remain release gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
