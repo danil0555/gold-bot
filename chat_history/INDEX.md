@@ -1160,3 +1160,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **2026-12-28 — Focused release-boundary audit:** confirmed Personal Signals UI/Worker relay are fail-closed but still lack protected upstream in PR base; GOLD virtual ledger UI is disabled/local-only (no ledger request or trade); separate server forecast GET and explicit user-click POST controls were not invoked. No new code defect confirmed. Current PR HEAD `ea865843` is four docs-only commits beyond validated code/workflow HEAD `29dc669`. PR #348 remains OPEN/DRAFT/unmerged; hosted iPhone Telegram WebView verification and independent review remain gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **PR #348 metadata recheck:** HEAD now `50797b9703a48eaf7ba414175d17c608ced98a0b` (documentation-only updates); direct REST reports `mergeable=true`, state `clean`, `rebaseable=false`, while normalized metadata disagrees. PR remains OPEN/DRAFT/unmerged; no reviews or threads. No merge attempted. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
