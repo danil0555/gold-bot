@@ -65,7 +65,7 @@ try {
   for(const width of [320,360,375,390,430]){
     await page.setViewportSize({width,height:844});
     const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth}));
-    if(layout.documentWidth>layout.viewport+1||layout.bodyWidth>layout.viewport+1)throw new Error("GOLD SCALPER horizontal page overflow at "+width+"px: "+JSON.stringify(layout));
+    if(layout.documentWidth>layout.viewport+1||layout.bodyWidth>layout.viewport+1){const offenders=await page.evaluate(()=>Array.from(document.querySelectorAll("body *")).map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {tag:el.tagName,cls:typeof el.className==="string"?el.className:"",id:el.id,left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,overflowX:s.overflowX,text:(el.innerText||"").slice(0,70)}}).filter(x=>x.width>0&&(x.left< -1||x.right>innerWidth+1||x.scrollWidth>x.width+2)).sort((a,b)=>b.right-a.right).slice(0,18));throw new Error("GOLD SCALPER horizontal page overflow at "+width+"px: "+JSON.stringify({layout,offenders}));}
   }
   await page.setViewportSize({width:390,height:844});
   await firstForecastRequest;
