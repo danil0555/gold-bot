@@ -226,3 +226,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .gold-bottom-nav a span,.gold-bottom-nav button span{font-size:17px;line-height:1.1}
 .gold-bottom-nav .active{color:#e5b95c;background:#172235}
 @media(min-width:700px){.gold-bottom-nav{left:50%;right:auto;width:min(100%,760px);transform:translateX(-50%);border:1px solid #26344a;border-bottom:0;border-radius:14px 14px 0 0}}
+
+
+/* Consistent keyboard focus for every interactive GOLD SCALPER control. */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #8fc5ff;outline-offset:3px}
