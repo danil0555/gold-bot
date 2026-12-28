@@ -172,7 +172,7 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
-          depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];"
+          depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];"
           startup = "renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
           async_loader = "async function loadOrderBook(){"
           assert js.count(depth_state) == 1, "Order-book state must be declared exactly once"
