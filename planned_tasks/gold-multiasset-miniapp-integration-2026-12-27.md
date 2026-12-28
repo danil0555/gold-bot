@@ -445,3 +445,17 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Normal GitHub Actions validation/build checks were created; no Cloudflare Workers Builds check appeared. This is positive evidence that Preview branch builds are disabled for the feature branch. The static build passed; Pages publish was skipped. One validation job passed and three remained in progress at the last poll.
 - No Worker deployment, D1 change, secret change or production publication occurred.
 - PR #348 remains OPEN/DRAFT/unmerged. Do not merge until the protected Personal Signals upstream, isolated preview URL and Telegram iPhone WebView/initData verification are resolved. Continue read-only GOLD route coverage.
+
+
+## 2026-12-28 — Integrated validation completed; release gates remain
+
+- Feature head `d37c2ab99a0f80bc3efdd002b69836afddb024b0`.
+- Push workflow #52237663998 SUCCESS: GOLD SCALPER Chromium/WebKit, Mini App Chromium/WebKit, syntax, live public market proxy, static/API/security and isolated Render build.
+- PR workflows: Mini App #52237670259 SUCCESS; read-only API #52237670205 SUCCESS; GOLD collector #52237670269 SUCCESS; static GOLD preview #52237670268 build/artifact SUCCESS, publish SKIPPED.
+- Live public proxy smoke: 14 approved ticker symbols; BTC depth 20x20 and 120 M15 candles; SOL/SUI/ETH each depth 20x20 and 100 M1 candles; SOL M5/M15/H1 validated.
+- Live GOLD static-preview check: fixed contract `NCCOGOLD2USD-USDT` active; 60 fresh M1 candles. No Pages publish.
+- Cloudflare Preview isolation positive: no Worker Builds check on feature-branch test pushes after Production branch=`main` and Preview builds disabled. Old check was pre-change and explicitly Not deployed.
+- Movement detector audit confirms independent closed-M1 event discovery for compression, impulse, breakout and failed-breakout reversal, including LONG/SHORT tests and gap rejection. It does not authorize entries.
+- PR #348 remains OPEN/DRAFT, 343 commits / 43 changed files / 3,046 additions / 87 deletions; no submitted reviews. Prefer squash merge later to condense granular history, but do not merge now.
+- Release gates: protected Personal Signals upstream is absent from PR base runtime; no verified isolated preview URL or Telegram iPhone WebView/initData proof; no final review. Keep fail-closed and Draft.
+- No production Pages publication, Worker deploy, D1 migration, secrets change, Render service creation, FadeHost/main.py change, Paper Engine activation or real trading.
