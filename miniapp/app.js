@@ -75,7 +75,7 @@ function renderEndpointDiagnostics(){
  const signals=document.querySelector('#diag-signals');if(signals){
   const active=endpointHealth.get('/api/v1/me/signals/active'),history=endpointHealth.get('/api/v1/me/signals/history');
   const latest=[active,history].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
-  if(!latest){signals.textContent='ОТКРОЙТЕ ВКЛАДКУ «СИГНАЛЫ»';signals.className='diag-state pending';}
+  if(!latest){signals.textContent='ВРЕМЕННО НЕДОСТУПЕН';signals.className='diag-state pending';}
   else if(!latest.ok){signals.textContent='СБОЙ · '+latest.error;signals.className='diag-state bad';}
   else if(now-latest.at>90000){signals.textContent='УСТАРЕЛО · '+Math.floor((now-latest.at)/1000)+' С';signals.className='diag-state warn';}
   else{signals.textContent='ЗАЩИЩЁННЫЙ API · РАБОТАЕТ';signals.className='diag-state good';}
@@ -205,55 +205,33 @@ function renderBotSignals(items,append=false){
   host.append(card);
  }
 }
-let signalNextBeforeId=null,signalHasMore=false,signalRequestId=0,signalPendingRequest=null;
-const signalMoreButton=document.querySelector('#signals-load-more');
-async function loadBotSignals(reset=true){
- const requestedState=signalState,requestId=++signalRequestId;
- if(signalBusy){signalPendingRequest={state:requestedState,reset};return;}
- signalBusy=true;
- if(reset){signalNextBeforeId=null;signalHasMore=false;if(signalMoreButton)signalMoreButton.hidden=true;}
- const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list');
- if(reset&&host){host.replaceChildren();const loading=document.createElement('article');loading.className='terminal-card';loading.textContent='Загружаем '+(requestedState==='active'?'активные сигналы':'историю')+'…';host.append(loading);}
- if(status)status.textContent='Проверяем защищённое подключение…';
- try{
-  const initData=window.Telegram?.WebApp?.initData||'';
-  if(!initData)throw new Error('Откройте Mini App через Telegram-бота. В обычном браузере персональные сигналы недоступны.');
-  if(!API_BASE)throw new Error('proxy_not_configured');
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
-  let response,payload;
-  try{const query={limit:20};if(!reset&&signalNextBeforeId)query.before_id=signalNextBeforeId;response=await fetch(apiUrl('/api/v1/me/signals/'+requestedState,query).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});payload=await response.json();}
-  finally{clearTimeout(timeout);}
-  if(response.status===401)throw new Error('Telegram-подпись устарела или не прошла проверку. Закройте Mini App и откройте его снова из бота.');
-  if(response.status===403)throw new Error('Нет доступа: Telegram-пользователь не активен или не зарегистрирован в боте.');
-  if(!response.ok)throw new Error('Сервер сигналов временно недоступен (HTTP '+response.status+').');
-  if(!payload||!Array.isArray(payload.items))throw new Error('Сервер вернул неполный список сигналов.');
-  if(requestId!==signalRequestId||requestedState!==signalState)return;
-  recordEndpoint('/api/v1/me/signals/'+requestedState,true,null);
-  announceNewSignals(payload.items);renderBotSignals(payload.items,!reset);signalNextBeforeId=Number.isSafeInteger(Number(payload.next_before_id))?Number(payload.next_before_id):null;signalHasMore=payload.has_more===true&&signalNextBeforeId!==null;if(signalMoreButton)signalMoreButton.hidden=!signalHasMore;const shown=host?.querySelectorAll('.terminal-card').length||payload.items.length;status.textContent=(signalState==='active'?'Активные сигналы':'История сигналов')+' · показано '+shown+' · личный защищённый доступ';
- }catch(error){if(requestId===signalRequestId&&requestedState===signalState){recordEndpoint('/api/v1/me/signals/'+requestedState,false,error);status.textContent=error?.name==='AbortError'?'Превышено время ожидания API сигналов.':String(error?.message||'Ошибка подключения');if(host&&(reset||!host.children.length)){host.replaceChildren();const empty=document.createElement('article');empty.className='terminal-card';const b=document.createElement('b');b.textContent='Сигналы не загружены';const p=document.createElement('p');p.textContent=status.textContent;empty.append(b,p);host.append(empty);}}}
- finally{signalBusy=false;if(signalPendingRequest){const pending=signalPendingRequest;signalPendingRequest=null;if(pending.state===signalState)loadBotSignals(pending.reset);}}
+let signalState='active';
+function loadBotSignals(){
+ const status=document.querySelector('#signals-status'),host=document.querySelector('#signals-list'),more=document.querySelector('#signals-load-more');
+ if(status)status.textContent='ВРЕМЕННО НЕДОСТУПНО · ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН';
+ if(host){
+  host.replaceChildren();
+  const card=document.createElement('article');card.className='terminal-card';
+  const heading=document.createElement('b');heading.textContent='Персональные сигналы пока недоступны';
+  const note=document.createElement('p');note.textContent='Этот раздел появится после отдельного подключения и проверки защищённого источника. Сейчас личные данные и сигналы не запрашиваются.';
+  card.append(heading,note);host.append(card);
+ }
+ if(more)more.hidden=true;
+ const toast=document.querySelector('#signal-toast');if(toast)toast.hidden=true;
 }
-const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',()=>loadBotSignals(true));
-if(signalMoreButton)signalMoreButton.addEventListener('click',()=>{if(signalHasMore)loadBotSignals(false);});
-const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.addEventListener('click',()=>{unreadSignalIds.clear();renderSignalUnread();signalToast.hidden=true;activateTab('journal');});
-let signalNotificationBusy=false;
-async function pollSignalNotifications(){
- if(document.visibilityState!=='visible'||signalNotificationBusy)return;
- const initData=window.Telegram?.WebApp?.initData||'';if(!initData||!API_BASE)return;
- signalNotificationBusy=true;
- try{
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);let response;
-  try{response=await fetch(apiUrl('/api/v1/me/signals/active',{limit:20}).toString(),{method:'GET',headers:{Accept:'application/json','X-Telegram-Init-Data':initData},cache:'no-store',signal:controller.signal});}
-  finally{clearTimeout(timeout);}
-  if(!response.ok)throw new Error(response.status===401?'Telegram-подпись устарела':'HTTP '+response.status);
-  const payload=await response.json();if(!payload||!Array.isArray(payload.items))throw new Error('invalid_signal_payload');
-  recordEndpoint('/api/v1/me/signals/active',true,null);
-  const previousState=signalState;signalState='active';try{announceNewSignals(payload.items);}finally{signalState=previousState;}
- }catch(error){recordEndpoint('/api/v1/me/signals/active',false,error);}
- finally{signalNotificationBusy=false;}
+function pollSignalNotifications(){return;}
+for(const [id,state] of [['signals-active','active'],['signals-history','history']]){
+ const button=document.querySelector('#'+id);
+ if(button)button.addEventListener('click',()=>{
+  signalState=state;
+  document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));
+  document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));
+  loadBotSignals();
+ });
 }
-setInterval(()=>{if(document.visibilityState!=='visible')return;if(document.querySelector('#view-journal')?.classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();},15000);
-for(const [id,state] of [['signals-active','active'],['signals-history','history']]){const button=document.querySelector('#'+id);if(button)button.addEventListener('click',()=>{signalState=state;document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));loadBotSignals(true);});}
+const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
+const signalMoreButton=document.querySelector('#signals-load-more');if(signalMoreButton)signalMoreButton.hidden=true;
+const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.hidden=true;
 function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();}if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
