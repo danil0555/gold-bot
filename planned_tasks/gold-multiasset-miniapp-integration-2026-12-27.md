@@ -419,3 +419,11 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - [x] Cloudflare collector build `23a8f5e5-2b82-490b-a79c-a15ad54878cd` reached FAILURE; no logs available through GitHub check. Existing Preview audit documents missing isolated Preview D1 binding and project-pinned Wrangler as configuration gaps, but do not claim these caused this exact failure.
 - [ ] Keep Collector Preview separate from Mini App code completion. Do not create remote D1 / migrate / deploy or reuse production D1 without explicit approval.
 - [x] Mini App push validation #52191312054 fully passed, including live read-only proxy and isolated Render preview; PR-triggered WebKit validation still flaky (one failure and one pass on docs-only HEAD).
+
+
+## 2026-12-28 — Newly confirmed Personal Signals release blocker
+
+- [x] Confirmed Worker private relay and frontend initData client are present, but PR #348 base runtime lacks scripts/signal_api.py and does not start the protected API from main.py. The default branch has a separate HMAC/freshness-protected, read-only API implementation, but it is not in this PR's base.
+- [ ] Keep Personal Signals labeled unavailable/unverified until a separately approved integration plan can provide a protected upstream. No public SQLite, no production main.py or FadeHost changes, no secrets changes.
+- [x] Latest PR HEAD 22af4417...: both validate jobs PASS; static artifact build PASS; Pages publish SKIPPED. Collector build e5030680-0ac9-4fbc-9e1c-7b514055e6da FAILED; logs unavailable.
+- [ ] Telegram iPhone WebView test remains blocked until protected API upstream exists; it cannot be substituted by ordinary browser checks.
