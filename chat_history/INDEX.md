@@ -1149,3 +1149,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **2026-12-28 — Personal Signals timestamp fix validated:** push run #52241658489 SUCCESS on test HEAD `86235a6`; GOLD SCALPER and Mini App Chromium/mobile WebKit, syntax, read-only proxy smoke, API/security checks and isolated preview/API-shutdown checks all passed. PR #348 remains OPEN/DRAFT/unmerged at `b16bd11`. GOLD-specific live schedule/quote/depth and non-M1 endpoint smoke remain unverified; direct Worker retrieval was unavailable and is not evidence of outage. Personal Signals upstream, hosted isolated preview/iPhone Telegram WebView verification and independent review remain release gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **PR mergeability status reconciled:** normalized connector briefly reported `mergeable=false`; direct GitHub REST read for HEAD `9b2a0a0` returned `mergeable=true`, `mergeable_state=clean` (not merged). PR remains Draft; formal review and integration gates still block release. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
