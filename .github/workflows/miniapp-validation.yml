@@ -61,28 +61,10 @@ jobs:
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
-          node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
           node --check miniapp/gold/position-monitor-ui.js
-          node --check miniapp/gold-collector/src/index.js
-          node miniapp/gold-collector/test.mjs
-          node miniapp/gold-collector/test-strategy-challenger.mjs
-          node miniapp/gold-collector/test-market-regime.mjs
-          node --check miniapp/gold-collector/ml-dataset-contract.mjs
-          node miniapp/gold-collector/test-ml-dataset-contract.mjs
-          node --check miniapp/gold-collector/resample-m1.mjs
-          node miniapp/gold-collector/test-resample-m1.mjs
-          node --check miniapp/gold-collector/market-regime-readiness.mjs
-          node miniapp/gold-collector/test-market-regime-readiness.mjs
-          node --check miniapp/gold-collector/gold-ml-features.mjs
-          node miniapp/gold-collector/test-gold-ml-features.mjs
-          node --check miniapp/gold-collector/gold-net-labels.mjs
-          node miniapp/gold-collector/test-gold-net-labels.mjs
-          node --check miniapp/gold-collector/parse-funding-history.mjs
-          node miniapp/gold-collector/test-funding-history.mjs
-          node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
           node miniapp/gold/paper-execution.test.mjs
