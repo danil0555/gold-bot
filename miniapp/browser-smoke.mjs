@@ -279,11 +279,12 @@ try{
     await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
     const hiddenExecution=await page.evaluate(()=>({visibility:document.visibilityState,generation:executionRiskRequestId}));
     if(hiddenExecution.visibility!=="hidden"||hiddenExecution.generation<=executionGenerationBefore)throw new Error("Background transition did not invalidate execution-readiness request");
-    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
     await delayedExecutionResponse;
     await page.waitForFunction(()=>!executionRiskBusy,null,{timeout:10000});
-    const executionAfter=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
-    if(executionAfter.status!==executionBaseline.status||executionAfter.detail!==executionBaseline.detail||executionAfter.age!==executionBaseline.age)throw new Error("A stale execution-readiness depth response mutated the control panel after backgrounding: "+JSON.stringify({executionBaseline,executionAfter,hiddenExecution}));
+    const executionAfterHidden=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
+    if(executionAfterHidden.status!==executionBaseline.status||executionAfterHidden.detail!==executionBaseline.detail||executionAfterHidden.age!==executionBaseline.age)throw new Error("A stale execution-readiness depth response mutated the control panel after backgrounding: "+JSON.stringify({executionBaseline,executionAfterHidden,hiddenExecution}));
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+    await page.waitForFunction(()=>!executionRiskBusy,null,{timeout:10000});
 
     await page.waitForFunction(()=>window.__activeFetchCount===0&&!learningBusy,null,{timeout:10000});
     await page.evaluate(()=>{document.querySelector("#view-learning").classList.add("active");});
@@ -296,11 +297,12 @@ try{
     await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
     const hiddenLearning=await page.evaluate(()=>({visibility:document.visibilityState,generation:learningRequestId}));
     if(hiddenLearning.visibility!=="hidden"||hiddenLearning.generation<=learningGenerationBefore)throw new Error("Background transition did not invalidate learning-data request");
-    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
     await delayedLearningResponse;
+    await page.waitForFunction(()=>!learningBusy,null,{timeout:10000});
+    const learningAfterHidden=await page.evaluate(()=>localStorage.getItem("goldbot.forecast-ledger.v1")||"[]");
+    if(learningAfterHidden!==learningBaseline)throw new Error("A stale learning OHLCV response mutated the local forecast ledger after WebView backgrounding");
+    await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
     await page.waitForFunction(()=>!learningBusy&&window.__activeFetchCount===0,null,{timeout:10000});
-    const learningAfter=await page.evaluate(()=>localStorage.getItem("goldbot.forecast-ledger.v1")||"[]");
-    if(learningAfter!==learningBaseline)throw new Error("A stale learning OHLCV response mutated the local forecast ledger after WebView backgrounding");
 
     const contextDisclaimer=await page.locator("#market-context .context-warning").textContent();
   if(!contextDisclaimer.includes("не прогнозирует цену")||!contextDisclaimer.includes("не разрешает вход"))throw new Error("Market context disclaimer is missing");
