@@ -267,7 +267,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#context-updated")?.textContent.includes("BTC-USDT"),null,{timeout:10000});
     // Control-panel depth and learning OHLCV requests must be discarded after backgrounding.
     await page.waitForFunction(()=>window.__activeFetchCount===0&&!executionRiskBusy&&!learningBusy,null,{timeout:10000});
-    await page.evaluate(()=>{document.querySelector("#view-control").classList.add("active");loadExecutionReadiness();});
+    await page.evaluate(()=>{document.querySelector("#view-flow").classList.remove("active");document.querySelector("#view-chart").classList.remove("active");document.querySelector("#view-control").classList.add("active");loadExecutionReadiness();});
     await page.waitForFunction(()=>document.querySelector("#execution-risk-status")?.textContent!=="ПЛАН"&&!executionRiskBusy,null,{timeout:10000});
     const executionBaseline=await page.evaluate(()=>({status:document.querySelector("#execution-risk-status").textContent,detail:document.querySelector("#execution-risk-updated").textContent,age:document.querySelector("#execution-book-age").textContent}));
     const executionGenerationBefore=await page.evaluate(()=>executionRiskRequestId);
