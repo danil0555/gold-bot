@@ -96,8 +96,10 @@ jobs:
           if(!x.success || !x.result) throw new Error('Unable to retrieve active Worker version');
           const v=x.result;
           console.log('Exact active Worker version: '+JSON.stringify({id:v.id,number:v.number,created_on:v.created_on,source:v.source,main_module:v.main_module,compatibility_date:v.compatibility_date}));
-          console.log('Active version binding names/types (values withheld):');
+          console.log('Active version binding names/types (secret values withheld):');
           for(const b of (v.bindings||[])) console.log(JSON.stringify({name:b.name,type:b.type,namespace_id:b.namespace_id??undefined}));
+          const paperFlag=(v.bindings||[]).find(b=>b.name==='GOLD_PAPER_ENGINE_ENABLED');
+          console.log('Active GOLD_PAPER_ENGINE_ENABLED plain-text value: '+(paperFlag?.type==='plain_text'?JSON.stringify(paperFlag.text??null):'missing_or_unreadable'));
           console.log('Active version module names: '+JSON.stringify((v.modules||[]).map(m=>m.name)));
           for(const m of (v.modules||[])) {
             if(!/index\.js|worker|router/i.test(m.name)||!m.content_base64) continue;
@@ -110,6 +112,8 @@ jobs:
             }
             console.log('Relevant route/source excerpts from '+m.name+':');
             for(const h of hits.slice(0,30)) console.log(JSON.stringify(h));
+            console.log('Active Worker route and scheduled-engine gates:');
+            for(let i=0;i<lines.length;i++) if(/url\\.pathname\\s*===|url\\.pathname\\s*!==|async scheduled|isPaperEngineEnabled|runShadowEngine|runScheduledCycle/.test(lines[i])) console.log(JSON.stringify({line:i+1,source:lines[i].trim().slice(0,500)}));
           }
           NODE
 
