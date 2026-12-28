@@ -1194,3 +1194,5 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - **2026-12-28 — GOLD SCALPER background polling guard validated:** report `chat_history/2026-12-28-miniapp-readiness-and-validation.md`; implementation `e39c474`, browser regression `e00ea8c`, full run #52267190442 SUCCESS in Chromium and mobile WebKit. PR #348 remains Draft/open/unmerged; Personal Signals, hosted iPhone WebView and independent review gates remain.
 
 - **2026-12-28 — Offline/reconnect lifecycle hardening (validation pending):** main Mini App and GOLD SCALPER now fail closed on offline and force refresh on reconnect; deterministic tests added. Report records commits `e704d1e`, `219669c`, `9e71692`, `e5f95ec`; await full workflow success on exact test SHA `e5f95ec` before marking complete.
+
+- **2026-12-28 — Offline/reconnect full validation passed; GOLD keyboard focus improvement awaiting validation:** full run #52267954477 SUCCESS on `e5f95ec`; GOLD global keyboard focus style + first-Tab browser assertion in `0d8aec8` / `07e102f`, CSS cache key `b000677`; runs #52268412789 and #52268418133 pending at report update. See readiness report.
