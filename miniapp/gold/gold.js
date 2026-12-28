@@ -518,6 +518,7 @@ async function loadServerForecasts(append=false){
   try{
     const response=await fetch(PAPER_API+"/api/forecasts?limit=20&offset="+serverForecastOffset,{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
+    if(requestMarketId!==marketRequestId||requestedSymbol!==activeSymbol||!isGoldMarket())return;
     if(!response.ok||data.error)throw new Error(data.error||"HTTP_"+response.status);
     if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new Error("INVALID_SERVER_FORECAST_RESPONSE");
     if(!append)history.replaceChildren();
@@ -568,6 +569,7 @@ async function loadServerForecasts(append=false){
     if(!data.items.length&&serverForecastOffset===0)history.textContent="Сервер ещё не записал ни одного прогноза.";
     renderServerForecastSummary(data);
   }catch(error){
+    if(requestMarketId!==marketRequestId||requestedSymbol!==activeSymbol||!isGoldMarket())return;
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
     status.className="tag warn";
     if(!append)history.textContent="Серверная история пока недоступна: "+error.message;
@@ -575,6 +577,10 @@ async function loadServerForecasts(append=false){
   }finally{
     serverForecastBusy=false;
     if(more)more.disabled=false;
+    if(serverForecastReloadPending){
+      serverForecastReloadPending=false;
+      if(isGoldMarket())queueMicrotask(()=>loadServerForecasts(false));
+    }
   }
 }
 $("#server-forecast-load-more")?.addEventListener("click",()=>loadServerForecasts(true));
