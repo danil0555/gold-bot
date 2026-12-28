@@ -57,7 +57,7 @@ const signalEnv={...env,FADEHOST_API_ORIGIN:"https://gold-bot.fadehost.app"};
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/history?limit=10",{headers:{Origin:origin,"X-Telegram-Init-Data":"signed-init-data"}}),signalEnv,ctx);
 assert.equal(response.status,200);assert.equal(response.headers.get("Cache-Control"),"no-store, private");assert.equal(response.headers.get("Pragma"),"no-cache");
 assert.equal(signalForwarded.url,"https://gold-bot.fadehost.app/api/v1/me/signals/history?limit=10");
-assert.equal(signalForwarded.options.headers.get("X-Telegram-Init-Data"),"signed-init-data");assert.equal(signalForwarded.options.redirect,"manual");assert.equal(signalCalls,1);
+assert.equal(signalForwarded.options.headers.get("X-Telegram-Init-Data"),"signed-init-data");assert.equal(signalForwarded.options.redirect,"manual");assert.ok(signalForwarded.options.signal instanceof AbortSignal);assert.equal(signalCalls,1);
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7",{headers:{Origin:origin}}),signalEnv,ctx);
 assert.equal(response.status,200);assert.equal(signalForwarded.options.headers.has("X-Telegram-Init-Data"),false);
 response=await worker.fetch(new Request("https://worker.example/api/v1/me/signals/7/extra",{headers:{Origin:origin}}),signalEnv,ctx);assert.equal(response.status,404);
@@ -96,5 +96,5 @@ response=await worker.fetch(req("/api/v1/ticker?symbols=BTC-USDT,UNKNOWN-USDT"),
 cacheEntries.clear();globalThis.fetch=async()=>new Response("blocked",{status:403});
 response=await worker.fetch(req("/api/v1/ticker?symbols="+symbols.join(",")),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.upstream_status,403);
 response=await worker.fetch(req("/api/v1/ticker",origin,"POST"),env,ctx);assert.equal(response.status,404);
-response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");
+response=await worker.fetch(req("/api/v1/ticker",origin,"OPTIONS"),env,ctx);assert.equal(response.status,204);assert.equal(response.headers.get("Access-Control-Allow-Methods"),"GET, OPTIONS");const allowedHeaders=response.headers.get("Access-Control-Allow-Headers").toLowerCase();assert(allowedHeaders.includes("cache-control"));assert(allowedHeaders.includes("pragma"));assert(allowedHeaders.includes("x-telegram-init-data"));
 console.log("Worker tests passed: ticker, OHLCV intervals, depth timestamps, fixed-symbol GOLD contract/klines/depth, 100410/418/429 cooldown, cache, CORS and validation.");

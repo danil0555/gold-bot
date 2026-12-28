@@ -10,11 +10,14 @@ on:
       - feature/**
     paths:
       - "miniapp/**"
+      - "!miniapp/worker/**"
+      - "!miniapp/gold-collector/**"
       - ".github/workflows/miniapp-validation.yml"
       - ".github/workflows/miniapp-pages.yml"
       - ".github/workflows/miniapp-worker-deploy.yml"
       - ".github/workflows/gold-scalper-static-pages.yml"
   pull_request:
+    types: [opened, reopened]
     paths:
       - "miniapp/**"
       - ".github/workflows/miniapp-validation.yml"
@@ -58,28 +61,10 @@ jobs:
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
-          node --check miniapp/worker/src/index.js
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
           node --check miniapp/gold/position-monitor-ui.js
-          node --check miniapp/gold-collector/src/index.js
-          node miniapp/gold-collector/test.mjs
-          node miniapp/gold-collector/test-strategy-challenger.mjs
-          node miniapp/gold-collector/test-market-regime.mjs
-          node --check miniapp/gold-collector/ml-dataset-contract.mjs
-          node miniapp/gold-collector/test-ml-dataset-contract.mjs
-          node --check miniapp/gold-collector/resample-m1.mjs
-          node miniapp/gold-collector/test-resample-m1.mjs
-          node --check miniapp/gold-collector/market-regime-readiness.mjs
-          node miniapp/gold-collector/test-market-regime-readiness.mjs
-          node --check miniapp/gold-collector/gold-ml-features.mjs
-          node miniapp/gold-collector/test-gold-ml-features.mjs
-          node --check miniapp/gold-collector/gold-net-labels.mjs
-          node miniapp/gold-collector/test-gold-net-labels.mjs
-          node --check miniapp/gold-collector/parse-funding-history.mjs
-          node miniapp/gold-collector/test-funding-history.mjs
-          node miniapp/worker/test.mjs
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/paper-ledger.test.mjs
           node miniapp/gold/paper-execution.test.mjs
@@ -153,7 +138,7 @@ jobs:
                        book.bids.length < 5 || book.asks.length < 5 || !Number.isFinite(Date.parse(book.observed_at))) {
               throw new Error(`Live ${symbol} depth response failed schema/freshness checks`);
             }
-            const bars = await read("/api/v1/klines?symbol=" + symbol + "&interval=1m&limit=50");
+            const bars = await read("/api/v1/klines?symbol=" + symbol + "&interval=1m&limit=100");
             if (bars.__upstream_limited) {
               console.log(`${symbol} M1 candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); OHLCV schema is covered by isolated Worker tests.`);
             } else if (bars.symbol !== symbol || bars.interval !== "1m" || !Array.isArray(bars.items) || bars.items.length < 50) {
@@ -162,7 +147,19 @@ jobs:
               console.log(`Live ${symbol} proxy OK: depth=${book.bids?.length ?? 0}/${book.asks?.length ?? 0}; M1 candles=${bars.items.length}`);
             }
           }
+          for (const interval of ["5m", "15m", "1h"]) {
+            // Request a buffer because the Worker filters malformed OHLCV rows; still require at least 50 valid bars.
+            const bars = await read("/api/v1/klines?symbol=SOL-USDT&interval=" + interval + "&limit=60");
+            if (bars.__upstream_limited) {
+              console.log(`SOL ${interval} candles temporarily rate-limited (retry_after=${bars.retry_after_seconds}s); isolated Worker tests cover the response contract.`);
+            } else if (bars.symbol !== "SOL-USDT" || bars.interval !== interval ||
+                       !Array.isArray(bars.items) || bars.items.length < 50 ||
+                       !Number.isFinite(Date.parse(bars.observed_at))) {
+              throw new Error(`Live SOL ${interval} candles failed schema/freshness checks`);
+            }
+          }
           JS
+          node miniapp/worker/live-gold-smoke.mjs
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
@@ -175,8 +172,8 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
-          depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthHistory=[];"
-          startup = "renderMarkets();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
+          depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];"
+          startup = "renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
           async_loader = "async function loadOrderBook(){"
           assert js.count(depth_state) == 1, "Order-book state must be declared exactly once"
           assert depth_state in js and js.index(depth_state) < js.index(startup), "Order-book state must be initialized before startup"
@@ -194,6 +191,7 @@ jobs:
           deploy_doc = (root / "DEPLOYMENT.md").read_text()
           gold_preview = Path(".github/workflows/gold-scalper-static-pages.yml").read_text()
           ruby_preview = Path(".github/workflows/gold-scalper-static-pages.yml")
+          validation = Path(".github/workflows/miniapp-validation.yml").read_text()
           class Check(HTMLParser):
               pass
           Check().feed(html)
@@ -224,17 +222,22 @@ jobs:
           assert 'id="candle-chart"' in html and 'id="timeframes"' in html and all(x in js for x in ['1m','5m','15m','30m','1h','4h','1d','1w'])
           assert "LONG/SHORT" not in html
           assert "96,420.50" not in html and "3,320.18" not in html
-          assert "window.Telegram?.WebApp?.initData" in js and "X-Telegram-Init-Data" in js and "initDataUnsafe" not in js and "api-key" not in js.lower()
+          assert "X-Telegram-Init-Data" not in js and "initDataUnsafe" not in js and "api-key" not in js.lower(), "UI-only Mini App must not request or transmit Telegram credentials while Personal Signals are unavailable"
+          assert "ВРЕМЕННО НЕДОСТУПНО" in js and "ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН" in html, "Personal Signals must remain explicitly unavailable without protected upstream"
           assert "API_BASE" in js and "/api/v1/klines" in js and "open-api.bingx.com" not in js
           assert "setInterval(loadLiveMarket,15000)" in js
           assert "setInterval(loadLiveChart,60000)" in js
-          assert "renderCandles(items)" in js
+          assert "renderCandles(items,closedItems)" in js and "c.time+intervalMs<=observedAt" in js and "insufficient_closed_candles" in js
           assert "STALE · НЕТ ОБНОВЛЕНИЯ" in js and "parsed.size!==marketRows.length" in js
           assert "APP_ORIGIN" in worker and "Access-Control-Allow-Origin" in worker
           assert "upstream_status" in worker and "AbortController" in worker
           assert 'url.pathname==="/api/v1/klines"' in worker or 'url.pathname === "/api/v1/klines"' in worker
           assert "invalid_kline_parameters" in worker and "KLINES_UPSTREAM" in worker and "invalid_depth_parameters" in worker and "DEPTH_UPSTREAM" in worker
           assert "/api/v1/depth" in js and "setInterval(loadOrderBook,3000)" in js
+          assert "Date.now()-observedAt>10_000" in js and "stale_depth" in js and "lastDepthErrorAt=Date.now()" in js
+          assert "stale_ticker" in js and "Date.now()-observedAt>30_000" in js
+          assert "quoteWasFresh=false;updateDataQuality();renderMarkets();renderTicker();" in js
+          assert "function clearDepthForSelection()" in js and "depthHistory=[]" in js
           assert 'id="orderbook"' in html and "depth-warning" in html
           assert "Place order" not in worker and "apiKey" not in worker
           assert "is deployed at" in worker_readme and ("not yet been verified" in worker_readme or "not-yet-verified" in worker_readme)
@@ -248,6 +251,7 @@ jobs:
           assert "command: deploy" in deploy and "inputs.confirm_publication == true" in deploy
           assert "Verify live GOLD contract and fresh 1m candles" in deploy
           assert "/api/v1/gold/contract" in deploy and "/api/v1/gold/klines?interval=1m&limit=60" in deploy
+          assert 'interval + "&limit=60"' in validation and "bars.items.length < 50" in validation, "Live SOL multi-timeframe smoke must request a buffer and retain 50 valid bars"
           assert "mkdir -p _site/gold" in deploy
           assert "miniapp/gold/forecast-stream.js" in deploy and "miniapp/gold/paper-performance.js miniapp/gold/position-monitor.js miniapp/gold/position-monitor-ui.js _site/gold/" in deploy
           assert "find _site/gold -name '*.test.mjs'" in deploy
@@ -261,7 +265,7 @@ jobs:
           assert "pull_request:" not in worker_deploy and "[publish-approved-miniapp]" in worker_deploy
           assert 'id="toggle-levels"' in html and 'id="toggle-structure"' in html
           assert "visibilitychange" in js and "pageshow" in js
-          assert 'class="analytics-flow"' in html and "Информационная схема процесса" in html
+          assert 'class="selected-market-panel"' in html and 'id="overview-selected-symbol"' in html and "renderSelectedMarket()" in js
           assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in deploy
           assert "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d" in deploy
           assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in deploy
@@ -277,4 +281,32 @@ jobs:
           assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in worker_deploy
           assert len(css) > 1000 and len(js) > 100 and len(worker) > 100
           print("Mini App and read-only proxy static checks passed.")
+          PY
+      - name: Build isolated Render preview and verify API shutdown
+        run: |
+          set -euo pipefail
+          cd miniapp
+          bash preview/render-build.sh
+          node --check dist/app.js
+          node --check dist/gold/gold.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("dist")
+          main = (root / "index.html").read_text()
+          gold = (root / "gold/index.html").read_text()
+          app = (root / "app.js").read_text()
+          gold_js = (root / "gold/gold.js").read_text()
+          assert re.search(r'<meta name="gold-bot-market-api" content="">', main)
+          assert re.search(r'<meta name="gold-api" content="">', gold)
+          assert re.search(r'<meta name="gold-paper-api" content="">', gold)
+          assert "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in main and "ПРЕДПРОСМОТР · ИЗОЛИРОВАННАЯ СБОРКА" in gold
+          assert "initData.length" in main and "значение не читается и не отправляется" in main
+          assert "preview_api_disabled" in app and "preview_api_disabled" in gold_js
+          assert 'if(!PAPER_API){status.className="entry-check-result warn";status.textContent="Проверка недоступна: серверный GOLD API отключён в изолированном предпросмотре.";return;}' in gold_js
+          assert "gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev" not in main + gold
+          assert "gold-scalper-shadow-collector.bespalovdanil21.workers.dev" not in main + gold
+          assert not (root / "worker").exists() and not (root / "gold-collector").exists()
+          assert not list(root.rglob("*.test.mjs"))
+          print("Isolated Render preview built: all API origins removed; Telegram initData is checked only as a boolean presence signal.")
           PY

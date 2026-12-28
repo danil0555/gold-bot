@@ -81,3 +81,4 @@ Paper Engine остаётся выключенным. Optional paper-ledger sche
 Ранний audit #51789615517 видел 180 прогнозов (158 SIGNAL, 22 OBSERVATION). Его статистика устарела и не должна использоваться вместо более позднего экспорта выше. Отношение TP_HIT к сумме TP_HIT+SL_HIT в любом случае не является реализованным win rate или net profitability: OHLC barrier touches не доказывают fills и исключают ambiguous/expired cases, fees, slippage и funding.
 
 Main bot multi-symbol alerts остаются отдельными от GOLD-only forecast history.
+

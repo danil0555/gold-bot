@@ -7,7 +7,7 @@
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
 <meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
-<link rel="stylesheet" href="gold.css?v=gold-shadow-tabs-1">
+<link rel="stylesheet" href="gold.css?v=unified-shell-20261227-6">
 <style>.market-select-label{display:block;margin-top:12px;color:#91a2b7;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.market-head select{margin-top:6px;max-width:100%;padding:10px 12px;border:1px solid #34465b;border-radius:10px;background:#101b29;color:#e8eef6;font:inherit}.market-head select:focus{outline:2px solid #68a9e8;outline-offset:2px}</style>
 </head>
 <body>
@@ -16,6 +16,7 @@
   <div class="brand"><b>GOLD SCALPER</b><small id="market-subtitle">ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ</small></div>
   <span class="readonly">ТОЛЬКО НАБЛЮДЕНИЕ</span>
 </header>
+<div class="asset-switcher gold-global-switcher" role="group" aria-label="Выбор рынка"><button type="button" data-global-market="GOLD" class="active">🥇 GOLD</button><button type="button" data-global-market="BTC">₿ BTC</button><button type="button" data-global-market="ETH">◆ ETH</button><button type="button" data-global-market="SOL">◎ SOL</button><button type="button" data-global-market="SUI">◈ SUI</button><button type="button" data-global-market="ALL">ВСЕ РЫНКИ</button></div>
 <main>
   <section class="market-head">
     <div><small>РЫНОК · ПУБЛИЧНЫЕ ДАННЫЕ BINGX</small><h1 id="market-title">GOLD (XAU) / USDT</h1><p id="contract-status">Проверяем точный API-контракт…</p><label class="market-select-label" for="market-select">Инструмент</label><select id="market-select" aria-label="Выбрать рынок"><option value="NCCOGOLD2USD-USDT">GOLD (XAU) · контроль</option><option value="SOL-USDT">SOL · кандидат</option><option value="SUI-USDT">SUI · кандидат</option><option value="ETH-USDT">ETH · контроль</option></select></div>
@@ -51,7 +52,7 @@
     </div>
     <p id="quote-note">Котировка будет показана только после проверки точного контракта и свежести биржевого снимка. Это данные рынка, не исполнение сделки.</p>
   </section>
-  <section class="card movement-events-card" aria-live="polite">
+  <section class="card movement-events-card" id="movement-events" aria-live="polite">
     <div class="card-title"><small>ОБНАРУЖЕНИЕ РЫНОЧНЫХ СОБЫТИЙ · НЕ СИГНАЛЫ</small><span id="movement-event-status" class="tag warn">ОЖИДАНИЕ ЗАКРЫТЫХ M1</span></div>
     <div id="movement-event-list" class="movement-event-list"><p>События появятся после получения непрерывной истории закрытых минутных свечей.</p></div>
     <p class="forecast-note">Показываются независимые LONG и SHORT события: сжатие у границы, импульс, пробой и возврат после ложного пробоя. Это слой обнаружения движения, а не прогноз вероятности, допуск к сделке или обещание доходности. События не удаляются торговыми фильтрами.</p>
@@ -139,6 +140,13 @@
     <p class="forecast-note">ТЕСТОВЫЙ РЕЖИМ: LONG / SHORT формируются по знаку технического уклона на закрытых 1М свечах каждые 5 минут. Даже слабый уклон может дать направление. Эта нижняя панель — локальная история браузера и останавливается при закрытии страницы. Серверные прогнозы показаны отдельным блоком выше. Это не сделки: входы, комиссии, исполнение и PnL не моделируются; результат не доказывает прибыльность.</p>
   </section>
 </main>
+<nav class="bottom-nav gold-bottom-nav" aria-label="Основные разделы">
+<a href="../"><span>▦</span>Главная</a>
+<a href="../?tab=journal"><span>▤</span>Сигналы</a>
+<button type="button" class="active" data-gold-nav="chart"><span>⌁</span>График</button>
+<button type="button" data-gold-nav="analytics"><span>∿</span>Аналитика</button>
+<a href="../?tab=more"><span>···</span>Ещё</a>
+</nav>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script type="module" src="gold.js?v=gold-multiasset-1"></script>
+<script type="module" src="gold.js?v=unified-shell-20261227-5"></script>
 </body></html>

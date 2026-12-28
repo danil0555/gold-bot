@@ -3,7 +3,7 @@ import {createDirectionalForecast,resolveDirectionalForecasts,summarizeForecasts
 import {detectMovementCandidates} from "./movement-detector.mjs";
 const API=(document.querySelector('meta[name="gold-api"]')?.content||"").replace(/\/$/,"");
 const IS_LOCAL_PREVIEW=["localhost","127.0.0.1"].includes(location.hostname);
-const PAPER_API=IS_LOCAL_PREVIEW?"":(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
+const PAPER_API=IS_LOCAL_PREVIEW?(window.__GOLD_TEST_PAPER_API||""):(document.querySelector('meta[name="gold-paper-api"]')?.content||"").replace(/\/$/,"");
 const CONTRACT_SYMBOL="NCCOGOLD2USD-USDT";
 const MARKET_OPTIONS=[{symbol:CONTRACT_SYMBOL,label:"GOLD (XAU) · контроль"},{symbol:"SOL-USDT",label:"SOL · кандидат"},{symbol:"SUI-USDT",label:"SUI · кандидат"},{symbol:"ETH-USDT",label:"ETH · контроль"}];
 let activeSymbol=CONTRACT_SYMBOL;
@@ -13,10 +13,59 @@ let candles=[],interval="1m",displayedInterval="1m",candleRequestId=0,marketRequ
 const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(n):"—";
 async function get(path){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"HTTP "+r.status);return j;}finally{clearTimeout(timeout);}}
 function setQuality(name,state){const el=[...$(".quality").children].find(x=>x.textContent.startsWith(name));if(!el)return;el.className=state==="OK"?"good":state==="ОШИБКА"?"bad":"warn";el.textContent=name+": "+state;}
-async function loadCandles(){if(!contractVerified)return;const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestedInterval=interval,requestId=++candleRequestId;try{const path=isGold?"/api/v1/gold/klines?interval="+encodeURIComponent(requestedInterval)+"&limit=240":"/api/v1/klines?symbol="+encodeURIComponent(requestedSymbol)+"&interval="+encodeURIComponent(requestedInterval)+"&limit=200";const data=await get(path);if(requestId!==candleRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||requestedInterval!==interval)return;if(data.symbol!==requestedSymbol||data.interval!==requestedInterval||!Array.isArray(data.items)||data.items.length<55)throw new Error("Неподтверждённый контракт, таймфрейм или неполная история");const nextCandles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)})).filter(x=>Object.values(x).every(Number.isFinite)&&x.low>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(nextCandles.length<55)throw new Error("Недостаточно корректных свечей");candles=nextCandles;displayedInterval=requestedInterval;contractVerified=true;$("#contract-status").textContent="Данные подтверждены для "+requestedSymbol+" · BingX API";$("#last-price").textContent=fmt(candles.at(-1).close);$("#price-stamp").textContent="СВЕЧА "+new Date(candles.at(-1).time).toLocaleTimeString("ru-RU");setQuality("СВЕЧИ","OK");$("#chart-empty").hidden=true;analysis=analyze(candles);renderAnalysis();renderMovementEvents();if(displayedInterval==="1m")renderForecastStream();draw();$("#chart-meta").textContent=candles.length+" свечей · "+displayedInterval+" · обновлено "+new Date().toLocaleTimeString("ru-RU");}catch(e){if(requestId!==candleRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||requestedInterval!==interval)return;setQuality("СВЕЧИ","НЕТ ДАННЫХ");$("#contract-status").textContent="Контракт подтверждён; временная ошибка свечей";if(candles.length){$("#chart-empty").hidden=true;$("#chart-meta").textContent=candles.length+" свечей · на графике последний успешный "+displayedInterval+" · "+requestedInterval+" временно недоступен (повтор через 15 с)";}else{$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свежие свечи "+requestedInterval+" временно недоступны: "+e.message;}}}
-async function loadQuote(){if(!contractVerified)return;const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++quoteRequestId;try{let q,bid,ask,age;if(isGold){q=await get("/api/v1/gold/quote");bid=Number(q.bid);ask=Number(q.ask);age=Number(q.quote_age_ms);}else{q=await get("/api/v1/depth?symbol="+encodeURIComponent(requestedSymbol)+"&limit=5");bid=Number(q.bids?.[0]?.[0]);ask=Number(q.asks?.[0]?.[0]);age=Date.now()-Date.parse(q.observed_at);}if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;if(q.symbol!==requestedSymbol||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(age)||age< -5000||age>10000)throw new Error("Некорректная или устаревшая котировка");$("#quote-bid").textContent=fmt(bid);$("#quote-ask").textContent=fmt(ask);$("#quote-spread").textContent=fmt(ask-bid);$("#quote-age").textContent=Math.max(0,age)+" мс";$("#quote-status").textContent="LIVE · СВЕЖАЯ";$("#quote-status").className="tag good";$("#quote-note").textContent="Источник: публичный стакан BingX · "+new Date(q.exchange_timestamp||q.observed_at).toLocaleTimeString("ru-RU")+" · снимок не подтверждает исполнение сделки.";}catch(e){if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;const marketClosed=e.message==="gold_market_not_open";$("#quote-status").textContent=marketClosed?"РЫНОК ЗАКРЫТ / ПАУЗА":"НЕТ СВЕЖИХ ДАННЫХ";$("#quote-status").className="tag warn";$("#quote-note").textContent=marketClosed?"Расписание BingX не разрешает торговлю сейчас. Bid/Ask для виртуального исполнения заблокированы.":"Котировка заблокирована: "+e.message;$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";}}
-async function loadDepth(){const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++depthRequestId;try{const d=await get(isGold?"/api/v1/gold/depth?limit=20":"/api/v1/depth?symbol="+encodeURIComponent(requestedSymbol)+"&limit=20");if(requestId!==depthRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;if(d.symbol!==requestedSymbol||!Number.isFinite(Date.parse(d.observed_at)))throw new Error("Некорректный снимок стакана");lastDepth=d;const bid=Number(d.bids[0]?.[0]),ask=Number(d.asks[0]?.[0]);$("#spread").textContent=Number.isFinite(bid)&&Number.isFinite(ask)?fmt(ask-bid):"—";setQuality("СТАКАН","OK");}catch(_){if(requestId!==depthRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;setQuality("СТАКАН","НЕТ ДАННЫХ");}}
-function renderForecastStream(){
+async function loadCandles(){
+ if(!contractVerified||document.visibilityState!=="visible")return;
+ const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestedInterval=interval,requestId=++candleRequestId;
+ try{
+  const path=isGold?"/api/v1/gold/klines?interval="+encodeURIComponent(requestedInterval)+"&limit=240":"/api/v1/klines?symbol="+encodeURIComponent(requestedSymbol)+"&interval="+encodeURIComponent(requestedInterval)+"&limit=200";
+  const data=await get(path);
+  if(requestId!==candleRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||requestedInterval!==interval||document.visibilityState!=="visible")return;
+  const observedAt=Date.parse(data.observed_at),now=Date.now(),intervalMs=({"1m":60000,"5m":300000,"15m":900000,"4h":14400000})[requestedInterval];
+  if(data.symbol!==requestedSymbol||data.interval!==requestedInterval||!Array.isArray(data.items)||data.items.length<55||!intervalMs)throw new Error("invalid_candle_response");
+  if(!Number.isFinite(observedAt)||observedAt>now+5000||now-observedAt>60000)throw new Error("stale_candle_snapshot");
+  const nextCandles=data.items.map(x=>({time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume)}));
+  if(nextCandles.some(x=>![x.time,x.open,x.high,x.low,x.close,x.volume].every(Number.isFinite)||!Number.isSafeInteger(x.time)||x.time<=0||x.open<=0||x.close<=0||x.low<=0||x.high<Math.max(x.open,x.close,x.low)||x.low>Math.min(x.open,x.close,x.high)||x.volume<0))throw new Error("invalid_candle_values");
+  for(let i=1;i<nextCandles.length;i++){const delta=nextCandles[i].time-nextCandles[i-1].time;if(delta<=0||delta%intervalMs!==0)throw new Error("invalid_candle_timestamps");}
+  const latest=nextCandles[nextCandles.length-1];
+  if(latest.time>observedAt+5000||observedAt-latest.time>intervalMs*2+30000)throw new Error("stale_latest_candle");
+  const closed=nextCandles.filter(x=>x.time+intervalMs<=observedAt);
+  if(closed.length<50)throw new Error("insufficient_closed_candles");
+  candles=nextCandles;displayedInterval=requestedInterval;contractVerified=true;
+  $("#contract-status").textContent="Данные подтверждены для "+requestedSymbol+" · BingX API";
+  $("#last-price").textContent=fmt(candles.at(-1).close);
+  $("#price-stamp").textContent="СВЕЧА "+new Date(candles.at(-1).time).toLocaleTimeString("ru-RU");
+  setQuality("СВЕЧИ","OK");$("#chart-empty").hidden=true;
+  analysis=analyze(candles);renderAnalysis();renderMovementEvents();
+  if(displayedInterval==="1m")renderForecastStream();draw();
+  $("#chart-meta").textContent=candles.length+" свечей · "+displayedInterval+" · обновлено "+new Date(observedAt).toLocaleTimeString("ru-RU")+" · закрыто "+closed.length;
+ }catch(e){
+  if(requestId!==candleRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||requestedInterval!==interval)return;
+  setQuality("СВЕЧИ","НЕТ ДАННЫХ");
+  const invalidSnapshot=["stale_candle_snapshot","invalid_candle_response","invalid_candle_values","invalid_candle_timestamps","stale_latest_candle","insufficient_closed_candles"].includes(e.message);
+  if(invalidSnapshot){candles=[];analysis=null;chartForecast=null;$("#last-price").textContent="—";$("#price-stamp").textContent="НЕТ АКТУАЛЬНОЙ СВЕЧИ";$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свечи скрыты: "+e.message+". Требуется новый проверенный снимок.";draw();renderMovementEvents();}
+  else if(candles.length){$("#chart-empty").hidden=true;$("#chart-meta").textContent=candles.length+" свечей · последний успешный снимок "+displayedInterval+" · "+requestedInterval+" временно недоступен (повтор через 15 с)";}
+  else{$("#chart-empty").hidden=false;$("#chart-empty").textContent="Свежие свечи "+requestedInterval+" временно недоступны: "+e.message;}
+  $("#contract-status").textContent="Контракт подтверждён; свечи недоступны или устарели";
+ }
+}async function loadQuote(){if(!contractVerified||document.visibilityState!=="visible")return;const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++quoteRequestId;try{let q,bid,ask,age;if(isGold){q=await get("/api/v1/gold/quote");bid=Number(q.bid);ask=Number(q.ask);age=Number(q.quote_age_ms);}else{q=await get("/api/v1/depth?symbol="+encodeURIComponent(requestedSymbol)+"&limit=5");bid=Number(q.bids?.[0]?.[0]);ask=Number(q.asks?.[0]?.[0]);age=Date.now()-Date.parse(q.observed_at);}if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||document.visibilityState!=="visible")return;if(q.symbol!==requestedSymbol||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(age)||age< -5000||age>10000)throw new Error("Некорректная или устаревшая котировка");$("#quote-bid").textContent=fmt(bid);$("#quote-ask").textContent=fmt(ask);$("#quote-spread").textContent=fmt(ask-bid);$("#quote-age").textContent=Math.max(0,age)+" мс";$("#quote-status").textContent="LIVE · СВЕЖАЯ";$("#quote-status").className="tag good";$("#quote-note").textContent="Источник: публичный стакан BingX · "+new Date(q.exchange_timestamp||q.observed_at).toLocaleTimeString("ru-RU")+" · снимок не подтверждает исполнение сделки.";}catch(e){if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;const marketClosed=e.message==="gold_market_not_open";$("#quote-status").textContent=marketClosed?"РЫНОК ЗАКРЫТ / ПАУЗА":"НЕТ СВЕЖИХ ДАННЫХ";$("#quote-status").className="tag warn";$("#quote-note").textContent=marketClosed?"Расписание BingX не разрешает торговлю сейчас. Bid/Ask для виртуального исполнения заблокированы.":"Котировка заблокирована: "+e.message;$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";}}
+async function loadDepth(){
+ if(document.visibilityState!=="visible")return;
+ const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++depthRequestId;
+ try{
+  const d=await get(isGold?"/api/v1/gold/depth?limit=20":"/api/v1/depth?symbol="+encodeURIComponent(requestedSymbol)+"&limit=20");
+  if(requestId!==depthRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||document.visibilityState!=="visible")return;
+  const observedAt=Date.parse(d.observed_at),age=Date.now()-observedAt;
+  const parse=rows=>Array.isArray(rows)?rows.map(level=>[Number(level?.[0]),Number(level?.[1])]):[];
+  const bids=parse(d.bids),asks=parse(d.asks);
+  if(d.symbol!==requestedSymbol||!Number.isFinite(observedAt)||age< -5000||age>10000||bids.length<5||asks.length<5||bids.concat(asks).some(([price,qty])=>!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0)||bids[0][0]>=asks[0][0])throw new Error("stale_or_invalid_depth");
+  lastDepth=d;
+  $("#spread").textContent=fmt(asks[0][0]-bids[0][0]);
+  setQuality("СТАКАН","OK");
+ }catch(_){
+  if(requestId!==depthRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;
+  lastDepth=null;$("#spread").textContent="—";setQuality("СТАКАН","НЕТ ДАННЫХ");
+ }
+}function renderForecastStream(){
   const status=$("#forecast-status"),current=$("#forecast-current"),history=$("#forecast-history");
   if(!isGoldMarket()){chartForecast=null;status.textContent="ТОЛЬКО GOLD · КРИПТО НАБЛЮДЕНИЕ";status.className="tag warn";current.textContent="Для SOL, SUI и ETH пока доступны только рыночные данные и описательная аналитика. GOLD-модель и её прогнозы на крипторынки не переносятся.";history.replaceChildren();history.textContent="Криптопрогнозы не выпускаются: перенос модели GOLD не подтверждён независимым тестом.";for(const id of ["forecast-total","forecast-resolved","forecast-pending","forecast-gaps","forecast-correct","forecast-incorrect","forecast-flat","forecast-tp","forecast-sl","forecast-horizon","forecast-neutral"])$("#"+id).textContent="—";for(const id of ["forecast-hit-rate","forecast-long-rate","forecast-short-rate"])$("#"+id).textContent="—";$("#forecast-hit-sample").textContent="нет крипто-выборки";$("#forecast-long-count").textContent=$("#forecast-short-count").textContent="не рассчитывается";return;}
   try{
@@ -272,6 +321,21 @@ function setupGoldTabs(){
     for(const [key,panel] of Object.entries(panels))panel.hidden=key!==selected;
     if(selected==="market")requestAnimationFrame(()=>draw());
   });
+  nav.addEventListener("keydown",event=>{
+    const current=event.target.closest('[role="tab"]');
+    if(!current)return;
+    const tabs=[...nav.querySelectorAll('[role="tab"]')];
+    const index=tabs.indexOf(current);
+    let nextIndex=null;
+    if(event.key==="ArrowRight")nextIndex=(index+1)%tabs.length;
+    else if(event.key==="ArrowLeft")nextIndex=(index-1+tabs.length)%tabs.length;
+    else if(event.key==="Home")nextIndex=0;
+    else if(event.key==="End")nextIndex=tabs.length-1;
+    if(nextIndex===null)return;
+    event.preventDefault();
+    tabs[nextIndex].focus();
+    tabs[nextIndex].click();
+  });
   const first=nav.querySelector('[data-tab="market"]');
   first.classList.add("active");
   main.prepend(nav);
@@ -304,7 +368,7 @@ function describeServerForecastReason(reason) {
   const key=String(reason||"");
   return SERVER_FORECAST_REASONS[key]||"условия допуска не выполнены";
 }
-let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false;
+let serverForecastOffset=0,serverForecastTotal=0,serverForecastBusy=false,serverForecastReloadPending=false;
 function renderServerForecastSummary(data){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
@@ -326,10 +390,12 @@ function renderServerForecastSummary(data){
   if(more)more.hidden=serverForecastOffset>=serverForecastTotal;
 }
 async function refreshServerForecastSummary(){
-  if(!isGoldMarket()||!PAPER_API||serverForecastBusy)return;
+  if(!isGoldMarket()||!PAPER_API||serverForecastBusy||document.visibilityState!=="visible")return;
+  const requestMarketId=marketRequestId;
   try{
     const response=await fetch(PAPER_API+"/api/forecasts?limit=1&offset=0",{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
+    if(requestMarketId!==marketRequestId||!isGoldMarket()||document.visibilityState!=="visible")return;
     if(!response.ok||data.error||data.symbol!==CONTRACT_SYMBOL||!Number.isFinite(Number(data.total)))return;
     renderServerForecastSummary(data);
   }catch(_){/* Keep the already-rendered history intact during transient refresh errors. */}
@@ -364,6 +430,7 @@ function formatGoldPrice(value){
   return Number.isFinite(n)?n.toFixed(2):"—";
 }
 async function checkEntryForecast(forecastId,notionalInput,button,status){
+  if(!PAPER_API){status.className="entry-check-result warn";status.textContent="Проверка недоступна: серверный GOLD API отключён в изолированном предпросмотре.";return;}
   const checkRun=String((Number(status.dataset.checkRun)||0)+1);
   status.dataset.checkRun=checkRun;
   button.disabled=true;
@@ -442,7 +509,9 @@ async function loadServerForecasts(append=false){
   const status=$("#server-forecast-status"),history=$("#server-forecast-history");
   if(!isGoldMarket()){if(status){status.textContent="ТОЛЬКО GOLD";status.className="tag warn";}if(history)history.textContent="Серверные GOLD-прогнозы не относятся к выбранному крипторынку.";return;}
   const count=$("#server-forecast-count"),more=$("#server-forecast-load-more");
-  if(!status||!history||serverForecastBusy)return;
+  if(!status||!history)return;
+   if(serverForecastBusy){serverForecastReloadPending=true;return;}
+   const requestMarketId=marketRequestId,requestedSymbol=activeSymbol;
   if(!PAPER_API){status.textContent="API НЕ НАСТРОЕН";return;}
   if(!append)serverForecastOffset=0;
   serverForecastBusy=true;
@@ -450,6 +519,7 @@ async function loadServerForecasts(append=false){
   try{
     const response=await fetch(PAPER_API+"/api/forecasts?limit=20&offset="+serverForecastOffset,{headers:{Accept:"application/json"},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
+    if(requestMarketId!==marketRequestId||requestedSymbol!==activeSymbol||!isGoldMarket())return;
     if(!response.ok||data.error)throw new Error(data.error||"HTTP_"+response.status);
     if(data.symbol!==CONTRACT_SYMBOL||!Array.isArray(data.items)||!Number.isFinite(Number(data.total)))throw new Error("INVALID_SERVER_FORECAST_RESPONSE");
     if(!append)history.replaceChildren();
@@ -500,6 +570,7 @@ async function loadServerForecasts(append=false){
     if(!data.items.length&&serverForecastOffset===0)history.textContent="Сервер ещё не записал ни одного прогноза.";
     renderServerForecastSummary(data);
   }catch(error){
+    if(requestMarketId!==marketRequestId||requestedSymbol!==activeSymbol||!isGoldMarket())return;
     status.textContent=error.message==="d1_binding_missing"?"D1 НЕ ПОДКЛЮЧЕН":"СЕРВЕР НЕДОСТУПЕН";
     status.className="tag warn";
     if(!append)history.textContent="Серверная история пока недоступна: "+error.message;
@@ -507,6 +578,10 @@ async function loadServerForecasts(append=false){
   }finally{
     serverForecastBusy=false;
     if(more)more.disabled=false;
+    if(serverForecastReloadPending){
+      serverForecastReloadPending=false;
+      if(isGoldMarket())queueMicrotask(()=>loadServerForecasts(false));
+    }
   }
 }
 $("#server-forecast-load-more")?.addEventListener("click",()=>loadServerForecasts(true));
@@ -543,8 +618,47 @@ async function setupTelegramAlerts(){
     finally{subscribe.disabled=unsubscribe.disabled=false;}
   });
 }
-async function loadContract(){const requestId=++marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL;try{contractVerified=false;candles=[];analysis=null;chartForecast=null;lastDepth=null;renderMovementEvents();$("#chart-empty").hidden=false;$("#chart-empty").textContent="Загружаем данные выбранного рынка…";if(isGold){const data=await get("/api/v1/gold/contract");if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;}else{if(!["SOL-USDT","SUI-USDT","ETH-USDT"].includes(requestedSymbol))throw new Error("Рынок не входит в разрешённый список");contractVerified=true;$("#contract-status").textContent="Публичный рынок BingX · "+requestedSymbol+" · исследовательское наблюдение, без торгового допуска";}if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;$("#market-title").textContent=MARKET_OPTIONS.find(x=>x.symbol===requestedSymbol)?.label||requestedSymbol;$("#market-subtitle").textContent=isGold?"ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ":"КРИПТОРЫНКИ · ТОЛЬКО НАБЛЮДЕНИЕ";$("#bias").closest(".bias-card").hidden=!isGold;$("#paper-status").closest(".paper-ledger-card").hidden=!isGold;$("#server-forecast-status").closest(".forecast-card").hidden=!isGold;$("#forecast-status").closest(".forecast-card").hidden=!isGold;$("#market-disclaimer").textContent=isGold?"Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Экспериментальные LONG / SHORT shadow-прогнозы GOLD не являются рекомендацией к сделке.":"Для SOL, SUI и ETH отображаются только публичные рыночные данные, график, стакан и описательные характеристики свечей. GOLD-модель, её LONG / SHORT прогнозы и виртуальный журнал на крипторынки не переносятся. Исполнение, прибыльность и торговое преимущество не подтверждены.";$("#quote-label").textContent=isGold?"ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX":"BEST BID / ASK · СНИМОК СТАКАНА · НЕ ИСПОЛНЕНИЕ";$("#last-price").textContent="—";$("#price-stamp").textContent="ЗАГРУЗКА";setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;renderForecastStream();loadServerForecasts();const telegramControls=$("#telegram-alert-subscribe")?.closest(".telegram-alert-controls");if(telegramControls)telegramControls.hidden=!isGold;}catch(e){if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
+async function loadContract(){const requestId=++marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL;try{contractVerified=false;candles=[];analysis=null;chartForecast=null;lastDepth=null;canvas.width=canvas.width;$("#last-price").textContent="—";$("#price-stamp").textContent="ПРОВЕРКА РЫНКА";$("#chart-meta").textContent="—";$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";$("#quote-status").textContent="ПРОВЕРКА РЫНКА";$("#quote-status").className="tag warn";$("#quote-note").textContent="Котировка очищена при смене рынка. Ожидается новая проверка контракта и свежести данных.";$("#spread").textContent=$("#atr").textContent=$("#volume").textContent=$("#momentum-score").textContent=$("#vwap-score").textContent=$("#breakout-score").textContent="—";$("#regime").textContent="Недостаточно данных";$("#regime-tag").textContent="ОЖИДАНИЕ";$("#regime-detail").textContent="После получения проверенных свечей оценим режим рынка.";renderMovementEvents();$("#market-title").textContent=MARKET_OPTIONS.find(x=>x.symbol===requestedSymbol)?.label||requestedSymbol;$("#market-subtitle").textContent=isGold?"ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ":"КРИПТОРЫНКИ · ТОЛЬКО НАБЛЮДЕНИЕ";$("#market-disclaimer").textContent=isGold?"Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Экспериментальные LONG / SHORT shadow-прогнозы GOLD не являются рекомендацией к сделке.":"Для SOL, SUI и ETH отображаются только публичные рыночные данные, график, стакан и описательные характеристики свечей. GOLD-модель, её LONG / SHORT прогнозы и виртуальный журнал на крипторынки не переносятся. Исполнение, прибыльность и торговое преимущество не подтверждены.";$("#quote-label").textContent=isGold?"ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX":"BEST BID / ASK · СНИМОК СТАКАНА · НЕ ИСПОЛНЕНИЕ";$("#bias").closest(".bias-card").hidden=true;$("#paper-status").closest(".paper-ledger-card").hidden=true;$("#server-forecast-status").closest(".forecast-card").hidden=true;$("#forecast-status").closest(".forecast-card").hidden=true;const pendingTelegramControls=$("#telegram-alert-subscribe")?.closest(".telegram-alert-controls");if(pendingTelegramControls)pendingTelegramControls.hidden=true;$("#chart-empty").hidden=false;$("#chart-empty").textContent="Загружаем данные выбранного рынка…";if(isGold){const data=await get("/api/v1/gold/contract");if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;if(data.symbol!==CONTRACT_SYMBOL)throw new Error("Биржа вернула другой API symbol");if(data.display_name&&!String(data.display_name).toUpperCase().includes("GOLD"))throw new Error("Название контракта не совпадает с GOLD");contractVerified=true;$("#contract-status").textContent="Контракт подтверждён: "+(data.display_name||data.symbol)+" · "+data.symbol;}else{if(!["SOL-USDT","SUI-USDT","ETH-USDT"].includes(requestedSymbol))throw new Error("Рынок не входит в разрешённый список");contractVerified=true;$("#contract-status").textContent="Публичный рынок BingX · "+requestedSymbol+" · исследовательское наблюдение, без торгового допуска";}if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;$("#market-title").textContent=MARKET_OPTIONS.find(x=>x.symbol===requestedSymbol)?.label||requestedSymbol;$("#market-subtitle").textContent=isGold?"ИССЛЕДОВАНИЕ ЗОЛОТА · 5–10 МИНУТ":"КРИПТОРЫНКИ · ТОЛЬКО НАБЛЮДЕНИЕ";$("#bias").closest(".bias-card").hidden=!isGold;$("#paper-status").closest(".paper-ledger-card").hidden=!isGold;$("#server-forecast-status").closest(".forecast-card").hidden=!isGold;$("#forecast-status").closest(".forecast-card").hidden=!isGold;$("#market-disclaimer").textContent=isGold?"Это изолированный исследовательский модуль. Он не выставляет ордера, не выбирает плечо, не управляет позициями и не подключён к личному торговому аккаунту. Экспериментальные LONG / SHORT shadow-прогнозы GOLD не являются рекомендацией к сделке.":"Для SOL, SUI и ETH отображаются только публичные рыночные данные, график, стакан и описательные характеристики свечей. GOLD-модель, её LONG / SHORT прогнозы и виртуальный журнал на крипторынки не переносятся. Исполнение, прибыльность и торговое преимущество не подтверждены.";$("#quote-label").textContent=isGold?"ИСПОЛНЯЕМАЯ КОТИРОВКА BINGX":"BEST BID / ASK · СНИМОК СТАКАНА · НЕ ИСПОЛНЕНИЕ";$("#last-price").textContent="—";$("#price-stamp").textContent="ЗАГРУЗКА";setQuality("ИСТОЧНИК","OK");await Promise.all([loadCandles(),loadDepth(),loadQuote()]);if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;renderForecastStream();loadServerForecasts();const telegramControls=$("#telegram-alert-subscribe")?.closest(".telegram-alert-controls");if(telegramControls)telegramControls.hidden=!isGold;}catch(e){if(requestId!==marketRequestId||requestedSymbol!==activeSymbol)return;contractVerified=false;$("#contract-status").textContent="Контракт не подтверждён: "+e.message;$("#price-stamp").textContent="НЕТ ДАННЫХ · КОНТРАКТ НЕ ПОДТВЕРЖДЁН";$("#quote-status").textContent="КОНТРАКТ НЕ ПРОВЕРЕН";$("#quote-status").className="tag warn";$("#quote-note").textContent="Котировка заблокирована: контракт не подтверждён. Предыдущие значения очищены.";$("#chart-empty").hidden=false;$("#chart-empty").textContent="Данные заблокированы до проверки точного контракта BingX.";setQuality("ИСТОЧНИК","ОШИБКА");setQuality("СВЕЧИ","НЕТ ДАННЫХ");setQuality("СТАКАН","НЕТ ДАННЫХ");}}
+function refreshVisibleMarketData(){
+ if(document.visibilityState!=="visible"||!contractVerified)return;
+ loadCandles();loadDepth();loadQuote();
+ if(isGoldMarket()&&PAPER_API)refreshServerForecastSummary();
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden"){
+  candleRequestId++;depthRequestId++;quoteRequestId++;
+  $("#quote-status").textContent="ПАУЗА · WEBVIEW СКРЫТ";$("#quote-status").className="tag warn";
+  $("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";
+  $("#quote-note").textContent="Telegram WebView находится в фоне. Последняя котировка скрыта до получения нового проверенного снимка.";
+  $("#price-stamp").textContent="ПАУЗА · КОТИРОВКА НЕ АКТУАЛЬНА";
+  return;
+ }
+ refreshVisibleMarketData();
+});
+window.addEventListener("pageshow",refreshVisibleMarketData);
+window.addEventListener("offline",()=>{
+ candleRequestId++;depthRequestId++;quoteRequestId++;
+ $("#quote-status").textContent="НЕТ СЕТИ";$("#quote-status").className="tag warn";
+ $("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";
+ $("#quote-note").textContent="Соединение отсутствует. Последняя исполняемая котировка скрыта до получения нового снимка BingX.";
+ $("#price-stamp").textContent="НЕТ СЕТИ · ПОСЛЕДНИЙ СНИМОК УСТАРЕВАЕТ";
+});
+window.addEventListener("online",refreshVisibleMarketData);
 setupGoldTabs();
+const goldBottomNav=document.querySelector(".gold-bottom-nav");
+if(goldBottomNav){
+  goldBottomNav.querySelectorAll("[data-gold-nav]").forEach(button=>button.addEventListener("click",()=>{
+    const target=button.dataset.goldNav;
+    goldBottomNav.querySelectorAll("a,button").forEach(item=>item.classList.toggle("active",item===button));
+    document.querySelector('.gold-tab[data-tab="market"]')?.click();
+    const destination=target==="chart"?"#chart-card":"#movement-event-list";
+    requestAnimationFrame(()=>document.querySelector(destination)?.scrollIntoView({behavior:"smooth",block:"start"}));
+  }));
+}
 const marketSelect=$("#market-select");if(marketSelect){marketSelect.value=activeSymbol;marketSelect.addEventListener("change",()=>{const next=marketSelect.value;if(!MARKET_OPTIONS.some(x=>x.symbol===next))return;activeSymbol=next;interval="1m";displayedInterval="1m";$("#timeframes").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.interval==="1m"));loadContract();});}
+const globalMarketButtons=document.querySelectorAll("[data-global-market]");
+function syncGlobalMarket(){globalMarketButtons.forEach(button=>button.classList.toggle("active",button.dataset.globalMarket===(isGoldMarket()?"GOLD":activeSymbol.split("-")[0])));}
+globalMarketButtons.forEach(button=>button.addEventListener("click",()=>{const market=button.dataset.globalMarket;if(market==="ALL"){location.href="../";return;}if(market==="BTC"){location.href="../?market=BTC-USDT&tab=chart";return;}const symbol=market==="GOLD"?CONTRACT_SYMBOL:market+"-USDT";if(!MARKET_OPTIONS.some(x=>x.symbol===symbol))return;if(marketSelect){marketSelect.value=symbol;marketSelect.dispatchEvent(new Event("change"));syncGlobalMarket();}}));
+syncGlobalMarket();
 setQuality("ИСТОЧНИК","ОЖИДАНИЕ");setQuality("СВЕЧИ","ОЖИДАНИЕ");setQuality("СТАКАН","ОЖИДАНИЕ");
 setInterval(()=>{if(isGoldMarket())refreshServerForecastSummary();},30000);loadContract();setupTelegramAlerts();loadPaperLedger();setInterval(()=>{if(contractVerified)loadCandles();},15000);setInterval(()=>{if(contractVerified)loadDepth();},5000);setInterval(()=>{if(contractVerified)loadQuote();},2000);

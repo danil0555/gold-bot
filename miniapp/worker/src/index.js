@@ -7,7 +7,7 @@ const INTERVALS = new Set(["1m","5m","15m","30m","1h","4h","1d","1w"]);
 const TICKER_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/ticker";
 const KLINES_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v3/quote/klines";
 const DEPTH_UPSTREAM = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
-function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Content-Type, X-Telegram-Init-Data, Authorization";}return headers;}
+function corsHeaders(origin,allowedOrigin){const headers={"Vary":"Origin","Cache-Control":"no-store"};if(origin&&allowedOrigin&&origin===allowedOrigin){headers["Access-Control-Allow-Origin"]=allowedOrigin;headers["Access-Control-Allow-Methods"]="GET, OPTIONS";headers["Access-Control-Allow-Headers"]="Accept, Content-Type, X-Telegram-Init-Data, Authorization, Cache-Control, Pragma";}return headers;}
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});}
 const RATE_LIMIT_COOLDOWN_SECONDS=30;
 async function rateLimitCooldown(cache,cacheKey,headers,source){
@@ -32,13 +32,16 @@ if(upstreamBase.protocol!=="https:"||upstreamBase.username||upstreamBase.passwor
 const upstreamUrl=new URL(url.pathname+url.search,upstreamBase);
 const forwardedHeaders=new Headers({"Accept":"application/json"});
 for(const name of ["X-Telegram-Init-Data","Authorization"]){const value=request.headers.get(name);if(value)forwardedHeaders.set(name,value);}
+const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
 try{
-const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwardedHeaders,redirect:"manual",cache:"no-store"});
+const upstream=await fetch(upstreamUrl.toString(),{method:"GET",headers:forwardedHeaders,redirect:"manual",cache:"no-store",signal:controller.signal});
 if(upstream.status>=300&&upstream.status<400)return json({error:"signal_api_redirect_blocked"},502,{...headers,"Cache-Control":"no-store, private"});
 const responseHeaders={...headers,"Cache-Control":"no-store, private","Pragma":"no-cache","X-Content-Type-Options":"nosniff"};
 const contentType=upstream.headers.get("Content-Type");if(contentType)responseHeaders["Content-Type"]=contentType;
-return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
-}catch(_){return json({error:"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+const body=await upstream.arrayBuffer();
+return new Response(body,{status:upstream.status,headers:responseHeaders});
+}catch(error){return json({error:error&&error.name==="AbortError"?"signal_api_timeout":"signal_api_unavailable"},502,{...headers,"Cache-Control":"no-store, private","Pragma":"no-cache"});}
+finally{clearTimeout(timeout);}
 }
 // Isolated GOLD(XAU) research routes. Fixed contract symbol; no arbitrary upstream proxy.
 if(url.pathname==="/api/v1/gold/contract"){

@@ -4,6 +4,7 @@ name: Publish GOLD SCALPER static preview (read-only)
 on:
   pull_request:
     branches: [research/telegram-mini-app]
+    types: [opened, reopened]
   push:
     branches: [research/telegram-mini-app]
 

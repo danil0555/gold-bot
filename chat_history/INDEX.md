@@ -1,3 +1,41 @@
+- **2026-12-28 — Personal Signals boundary audit:** current PR head `dc605923` differs from validated code/workflow head `611c77d` only by four documentation commits; app/workflow code is unchanged. Frontend requires raw Telegram `initData` and fails closed; Worker relay has a strict route allowlist, fixed HTTPS upstream, only forwards auth headers, blocks redirects and disables caching. The protected FadeHost upstream implementation is still absent from PR base/feature branch, so end-to-end Personal Signals remain unavailable/unverified. Current PR #348 has zero formal reviews and zero inline review threads; keep Draft/unmerged. [Detailed readiness and audit report](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — Reduced CI verified:** main Mini App workflow #52240346881 passed on `611c77d`: GOLD SCALPER and Mini App Chromium/mobile WebKit, syntax, live read-only market proxy, static/API/security checks and isolated build/shutdown all SUCCESS. Dedicated Worker/API and GOLD Collector suites had passed on preceding component-code head `f75b4b2`; 18 duplicated commands are removed from the main workflow without dropping those dedicated suites. Docs-only head `9dc97de` correctly triggered no extra run. PR #348 remains OPEN/DRAFT/unmerged; Personal Signals upstream, hosted isolated preview/iPhone Telegram WebView verification and independent review remain release gates. [Detailed readiness and CI report](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — CI runs reduced and duplicate suites removed:** feature head `f75b4b2` completed three push validations successfully (main browser/API/security suite, dedicated Worker/API suite, dedicated GOLD Collector suite), with no duplicate PR synchronize run. Follow-up commit `611c77d` removes 18 Worker/Collector checks from the main Mini App workflow because dedicated workflows already own them; its workflow-change validation is pending at checkpoint. PR #348 remains OPEN/DRAFT/unmerged; Personal Signals upstream, hosted isolated preview/iPhone Telegram WebView test and independent review remain release gates. [Detailed readiness and CI report](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — PR #348 exact HEAD c4a2c954 validated:** four executable checks SUCCESS, including GOLD + unified Mini App Chromium/mobile WebKit, Worker/API, collector safety and static artifact build; Pages publish and PR live-proxy smoke were SKIPPED. Zero formal PR reviews. Personal Signals remain blocked by missing protected upstream in PR base; isolated Render output is not hosted, so iPhone Telegram WebView test remains outstanding. Keep OPEN/DRAFT/unmerged pending upstream, hosted preview/iPhone test and independent review. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — Exact-head Mini App validation completed; integration gates remain:** PR #348 feature HEAD `6e27877fa0f8c6533aa6c9e76ce0dce8d8dbc2ca` passed all five checks, including all four Chromium/mobile-WebKit browser scenarios, static/API/security validation and isolated preview build/shutdown checks; Pages publish was skipped. Render inventory including previews is empty, and the workflow only builds a local isolated artifact (no hosted preview URL). `scripts/signal_api.py` is absent from both PR base and feature branch, so Personal Signals relay has no upstream runtime. PR remains OPEN/DRAFT/unmerged; no formal reviews. Do not merge until protected Personal Signals path, hosted preview/iPhone Telegram WebView verification and formal review are resolved. [Detailed readiness checkpoint](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — WebKit hidden-state test race fixed:** head `881582cf51c885d2bcec821ec2cffd624500525c` adjusts `miniapp/browser-smoke.mjs` to hide the document, drain pre-existing fetches, then baseline ticker requests before asserting no hidden refresh. Static build and read-only Worker tests passed; browser smoke and collector validation were still running at checkpoint; Pages publish skipped. [Details](2026-12-28-miniapp-webkit-stable-cloudflare-gate.md).
+- **2026-12-28 — Integrated Mini App and GOLD SCALPER validation complete:** feature head `d37c2ab99a0f80bc3efdd002b69836afddb024b0`; push validation #52237663998 SUCCESS (Chromium/WebKit, live 14-market proxy smoke, static/API/security and Render build). PR validation #52237670259, API #52237670205, GOLD collector #52237670269 all SUCCESS; static artifact #52237670268 SUCCESS, Pages publish SKIPPED. Live read-only GOLD check verified active `NCCOGOLD2USD-USDT` and 60 fresh M1 candles. No Cloudflare Worker Build check appeared after Preview branch builds were disabled. PR #348 remains Draft; Personal Signals upstream, isolated Telegram WebView preview and review remain open gates. [Full checkpoint](2026-12-28-miniapp-webkit-stable-cloudflare-gate.md).
+- **2026-12-28 — Cloudflare feature-branch isolation test:** after user saved `Production branch=main` and disabled `Builds for Preview branches`, a harmless change inside `miniapp/gold-collector/README.md` (test commit `035cf47c2197b6412783cf49e1e36157d3391492`) triggered normal GitHub validation/build checks but no Cloudflare Workers Builds check. Static build passed and Pages publish was skipped; remaining validation jobs were still running at checkpoint. This is positive evidence that Preview branch builds are disabled; PR #348 remains Draft/unmerged pending Personal Signals, isolated preview and iPhone Telegram WebView gates. Details: [Cloudflare build isolation report](2026-12-28-miniapp-webkit-stable-cloudflare-gate.md).
+- **2026-12-28 — WebKit stable; Cloudflare feature-build isolation settings updated:** PR #348 HEAD `66cc1d3f1af39f6af5ea17a9b88d428af606900d` passed push validation #52234631968 and PR validation #52234637344; read-only API #52234637294 and static artifact build #52234637386 passed, Pages publish skipped. User saved Cloudflare `Production branch=main` and disabled `Builds for Preview branches`; old Cloudflare failure on this SHA predates that change, so a fresh docs-only push is needed to verify no feature-branch build is triggered. Details: [WebKit stability and Cloudflare build isolation](2026-12-28-miniapp-webkit-stable-cloudflare-gate.md).
+- **2026-12-28 — Latest push validation recurrence:** PR #348 HEAD `8703aac28fa8d0b32f1883818ea9d9abedd2b3c5`, OPEN/DRAFT/unmerged, currently mergeable. Mini App validation #52187847960 failed only at mobile WebKit fixture fetch (HTTP 200 + matching ACAO/Vary observed; no failed request/preflight; failure in `refreshAfterResume`); downstream steps skipped. Worker/API #52187847875 SUCCESS; static GOLD build #52187847894 SUCCESS / publish SKIPPED and verified active GOLD contract + 60 fresh M1 candles. Details in [latest fixture and trading research checkpoint](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+- **2026-12-28 — Exact PR #348 head validation and live GOLD API check:** HEAD `bc3ed94cf1ad28ffdf93a57cf36cd0aca3d06649`; browser validation #52187563573 SUCCESS (GOLD + unified Mini App Chromium/mobile WebKit, syntax, static/security, isolated Render build); Worker/API #52187563539 SUCCESS; static artifact #52187563564 build SUCCESS / publish SKIPPED. The static build also verified live public GOLD Worker contract `NCCOGOLD2USD-USDT` and 60 fresh M1 bars (job `161379456194`). Generic crypto live smoke was skipped on PR event. PR #348 remains OPEN/DRAFT/unmerged; no production publish. Details: [2026-12-28 WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+- **2026-12-27 — Mini App WebKit fixture isolation:** current PR HEAD `b02352e0ac7c1842b17bd581e797ed12a1a0f60c` passed full prototype validation #52141199520 (GOLD + Mini App in Chromium/Mobile WebKit, syntax, API/security boundaries, isolated preview/shutdown), read-only API #52141199569 and static preview #52141199508. Earlier push run #52141089511 on `aa226f4` had intermittent Mini App Mobile WebKit access-control errors despite HTTP 200/matching ACAO; same-source PR run #52141093425 and later current-head run passed. PR #348 remains OPEN/DRAFT/unmerged; no production publication or trading actions. Details: [Mini App WebKit fixture isolation](2026-12-27-miniapp-webkit-fixture-isolation.md).
+- **2026-12-27 — Mini App signal-view race hardening:** fixed stale successful signal responses overwriting a newly selected Active/History view; browser smoke now asserts the delayed Active → History race is rejected. Code/test HEAD `3ec0ee7757098b54605c1d953cf7f0ff3d7ebf0e`; exact-head CI had not yet appeared at checkpoint. Previous HEAD `eba02dd` Browser/API/static build SUCCESS, Pages publish SKIPPED. PR #348 remains Draft/unmerged. Details: [signal-view race hardening](2026-12-27-miniapp-signal-view-race.md).\n- **2026-12-27 — Crypto order-book integrity follow-up:** PR #348 exact HEAD `0c8626642db13a3f81141c83f4fbb3f2342c1308`; crypto depth now rejects fewer than five levels per side, invalid levels and crossed/locked quotes. Browser regression covers rejection, clearing and recovery. PR API #52135718799 SUCCESS; push browser #52135713329 IN_PROGRESS at checkpoint; static preview #52135509681 build SUCCESS / publish SKIPPED. PR remains Draft/unmerged; no production publication or trading actions. Details: [crypto order-book integrity follow-up](2026-12-27-miniapp-crypto-depth-integrity.md).\n- **2026-12-27 — Mini App integrated validation checkpoint:** current PR #348 app-code HEAD `c8db5667`; Chromium + mobile WebKit, including the no-Telegram-initData negative test, passed #52131508937; full push validation including live public proxy passed #52131502534; read-only Worker #52131508864 and static preview #52131508910 passed (production publish skipped). PR #349 checks passed at `55e99706`. Both PRs remain separate drafts; no merge, production publication or trading activation. Details: [integrated validation checkpoint](2026-12-27-miniapp-integrated-validation-checkpoint.md).
+- **Current Mini App release gate:** PR #348 remains OPEN/DRAFT on base research/telegram-mini-app; validated app HEAD `0b64d1b2ca78e03e2c9d58b9c2d31958ef0b4ee4`; subsequent commits are documentation-only. No merge or production Pages publish. PR #349 remains a separate research draft.
+- **Latest browser checkpoint for the Analytics context panel:** run #52123190852 SUCCESS on commit 98010b0993efb2b3babc9db8c99533c0f28c38aa, Chromium + mobile WebKit; subsequent PR commits were documentation-only.
+- **2026-12-27 — Mini App multi-timeframe price context panel:** added a read-only M1/M5/M15/H1 context card to Analytics using only public klines. It uses closed candles only, rejects stale/gapped/invalid data, clears previous-symbol context immediately on market switch, and refreshes only while Analytics is visible. The UI explicitly says descriptive, not causal, predictive or an entry approval. Browser Chromium + mobile WebKit #52123074023 SUCCESS; read-only live API validation for M1/M5/M15/H1 #52123198403 SUCCESS; static PR preview #52123198379 SUCCESS. Details: [miniapp context panel report](2026-12-27-miniapp-multitimeframe-context-panel.md).
+## 2026-12-27 — Mini App chart integrity and trading-logic audit
+- Chart data validation now requires a fresh `observed_at`, strict chronological candle timestamps, no duplicates, interval-consistent deltas, valid OHLCV and a fresh latest candle. Missing intervals are counted and shown instead of hidden; malformed/stale payloads fail closed.
+- Exact validated code head: `b9b037ef59d776506d2712aa7625b956c55244dd`. Prototype validation #52111472090 and #52111479625 SUCCESS (Chromium + mobile WebKit); read-only API validation #52111479611 SUCCESS; PR static preview #52111479620 SUCCESS.
+- Started read-only trading logic audit. Incumbent `gold-shadow-ema-atr-v1` remains M1 EMA9/21 + EMA50 + 30-bar breakout score; M5 is currently only a continuity gate, no H1/M15 direction context. The current score/ATR levels and five-tick spread ceiling do not establish positive net expectancy after all costs.
+- Existing M1 opportunity detector (compression, impulse, breakout, failed-breakout reversal) remains a separate observation layer, not connected to server alerts. Local browser shadow forecasts are separate from server forecasts and are not calibrated.
+- Agreed research direction: preserve incumbent; add separate high-recall discovery and separate entry permission; regime-aware TREND_PULLBACK / BREAKOUT_RETEST / RANGE_MEAN_REVERSION candidates; 15m primary horizon; optimize net expectancy/drawdown after costs; keep LONG/SHORT and long-horizon metrics separate; no forced signal quota.
+- Detailed audit: [2026-12-27 — Mini App chart and trading logic audit](2026-12-27-miniapp-chart-and-trading-logic-audit.md).
+- Next: build offline-only deterministic strategy candidates and tests on a separate research branch; do not modify/deploy production Worker or activate Paper Engine/Telegram/orders.
+
+## 2026-12-27 — Mini App chart stale-candle isolation
+- Product review found a mixed-market chart risk: after switching market/timeframe, a previous OHLCV series could remain visible while the selected ticker changed.
+- Fixed in `miniapp/app.js`: candle cache is keyed by `symbol|interval`; market/timeframe changes clear prior candles, volume and readouts; quote refresh only re-renders a matching series; failed requests clear the cache.
+- Exact validated code head: `d0743078ff07a3ffe3f60a745abe086230f2fefd`. Prototype validation #52110974689 and #52110981619 SUCCESS; read-only API validation #52110981594 SUCCESS; PR static preview #52110981484 SUCCESS.
+- PR #348 remains OPEN/DRAFT against `research/telegram-mini-app`. No merge, production Pages publication, production Worker/D1 change, Telegram activation, Paper Engine activation, account connection or exchange trading operation.
+- Detailed report: [2026-12-27 — Mini App chart stale-candle isolation](2026-12-27-miniapp-chart-stale-candle-isolation.md).
+- Next: verify candle timestamp/freshness and partial-payload handling, then review Analytics and Signals end-to-end.
+
+- [2026-12-27 — Unified Mini App exact-head browser validation](2026-12-27-unified-miniapp-navigation-followup.md): PR #348 code HEAD `5235c3960a7529796422fb58c4349f42aff37325` passed prototype validation run #52108881701 (SUCCESS): GOLD and unified app browser tests passed in Chromium and mobile WebKit; no page/console errors; syntax, full unit suite, API/security and static checks passed. Push-only live proxy smoke was skipped for the PR event; separate API validation and static build passed. Draft PR only; no production publication or trading actions.\n- [2026-12-27 — Unified Mini App runtime repair and validation follow-up](2026-12-27-unified-miniapp-runtime-repair.md): Removed duplicated/corrupted `app.js` runtime blocks, restored ticker and selected-market rendering, and replaced an obsolete static-diagram assertion. API/static checks and both browser engines passed on code SHA `a3e9f16`; exact latest-head workflow #52108456645 pending at checkpoint. Draft PR #348 only; no production publication.
+- [2026-12-27 — Unified Mini App: live selected-market overview](2026-12-27-unified-miniapp-overview.md): Added selected-market price, 24h change, timestamp and explicit freshness state to Overview; removed a static process diagram; browser tests verify live fixture values and market-switch updates. Exact HEAD `9ce76eb` validation queued. Draft PR #348 only; no production publication.
+- [2026-12-27 — Unified Mini App: GOLD observations in Signals](2026-12-27-unified-miniapp-signals-integration.md): Added a clearly separate SHADOW/READ-ONLY GOLD observation panel to the unified Signals page, linked directly to the GOLD movement event section; Telegram signals remain a distinct protected feed. Browser tests updated; global market changes now preserve the current section. Exact HEAD `9fb1977` validation queued. Draft PR #348 only; no production publication.
+- [2026-12-27 — Unified Mini App navigation follow-up](2026-12-27-unified-miniapp-navigation-followup.md): Added shared market selector and five-item bottom navigation to GOLD route; root app now supports market/tab deep links; updated browser smoke tests for the approved UX. Draft PR #348 remains isolated. Browser tests passed on `8cd35e3`; static check found an outdated startup-sequence assertion, now updated. Exact HEAD `c0971c2` validation is running; no merge or production publication.
+- [2026-12-27 — Unified Mini App shell first implementation](2026-12-27-unified-miniapp-shell.md): Draft PR #348 reduces primary navigation to five sections, moves secondary panels under «Ещё», adds global GOLD/BTC/ETH/SOL/SUI selector, and aligns the root shell with the approved navy/gold preview. Initial API validation and static build passed; exact latest visual HEAD `6edfca1` still awaits full CI. No production publication or trading/Worker/D1/FadeHost changes.
 - [2026-12-27 — Unified Mini App clickable layout preview](../miniapp/preview/index.html): isolated mobile-first wireframe with five navigation tabs, market switcher, chart/signal/analytics placeholders and feedback field. Static-only Pages artifact includes `/preview/`; no Worker deployment, D1 migration, Telegram, Paper Engine, exchange actions or FadeHost changes.
 - [2026-12-27 — Unified Mini App clickable layout preview](../miniapp/preview/index.html): added isolated mobile-first wireframe with five navigation tabs, market switcher, labeled chart/signal/analytics placeholders and a feedback field. Included only as an additive `/preview/` path in the static Pages artifact; root Mini App, GOLD module, Worker, D1, Telegram, Paper Engine and FadeHost remain unchanged. Preview contains no live data or trading functionality.
 - [2026-12-27 — BingX Gold TradFi / Demo compatibility check](2026-12-27-bingx-demo-compatibility-check.md): official docs confirm exact NCCOGOLD2USD-USDT TradFi market page and Commodity Perpetual product, but do not confirm VST demo availability for this exact Gold contract. Germany is not in the published restricted-region list; account-specific access remains to be verified. No fresh D1 audit result was returned for the push checkpoint, so prior 2-cycle audit remains last confirmed baseline.\n- [2026-12-27 — GOLD SCALPER manual-trading contract clarified](2026-12-27-manual-trading-contract-clarification.md): Mini App is read-only signal assistance; user independently decides and places/manages demo trades in BingX. No order API, private account keys or position management. Separates forecasts, user's BingX demo trades and optional internal virtual ledger; records current readiness gaps and exact GOLD demo-symbol availability as unverified.\n- [2026-12-27 — Live SOL/SUI/ETH proxy checks passed](2026-12-27-multiasset-miniapp-integration.md): smoke #52096820616 SUCCESS; Chromium/WebKit tests pass; live read-only proxy returned 20/20 depth levels and 50 M1 candles for each of SOL, SUI and ETH; BTC and 14-symbol ticker checks also passed. No Worker redeploy needed.
@@ -59,6 +97,14 @@ This folder stores concise, dated project-session summaries so later chats can r
 5. This protocol is followed by the assistant when working on this project. It is not a platform-level trigger and cannot force every unrelated new ChatGPT chat to read these files or recover complete old transcripts. Use `/RESTORE_BOT_CONTEXT` when project context is not obvious.
 
 ## Sessions
+
+- [2026-12-27 — Mini App More, Settings and Demo disclosures](2026-12-27-miniapp-more-settings-safety-disclosures.md): Settings now states read-only/public API, no exchange connection, real orders and Paper Engine disabled, Telegram subscriptions off; Demo tab explicitly says internal virtual ledger, not BingX Demo/VST or BingX PnL; Chromium + mobile WebKit navigation checks passed; preview publish skipped.
+
+- [2026-12-27 — Mini App stale market-data handling](2026-12-27-miniapp-stale-market-data-hardening.md): PR #348 HEAD `d36ffbad`; stale ticker/depth snapshots rejected; old order-book data cleared on market switch; delayed/stale browser fixtures passed Chromium + mobile WebKit; API and static preview passed; production publish skipped.
+
+- [2026-12-27 — Mini App chart closed-candle structure hardening](2026-12-27-miniapp-chart-closed-candle-hardening.md): PR #348 HEAD `e5f84548`; current forming candle remains visible but cannot confirm pivots/levels; regression passed Chromium + mobile WebKit; API and static preview passed; Pages publish skipped; PR remains Draft.
+
+- [2026-12-27 — Mini App signal-feed race and recovery hardening](2026-12-27-miniapp-signal-feed-race-hardening.md): PR #348 HEAD `97a1d71b260767d34d1a959d272c97fbb8d8cb4a`; active/history request races and stale error states fixed; delayed-response browser regression passed Chromium + mobile WebKit; API/security and static preview workflows passed; Pages publish skipped; PR remains Draft/unmerged.
 
 - [2026-12-25 — seven-day GOLD movement coverage results](../miniapp/gold-collector/HISTORICAL_MOVEMENT_COVERAGE_2026-12-25.md): 10,080 M1 candles, 2,403 raw candidate events; 10 bps/5m audit: 44.7% early, 25.3% same-minute ambiguous, 1.6% late, 28.4% missed. LAST_PRICE only; no executable PnL claim.
 
@@ -847,3 +893,320 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 - Next evidence gate: collect a genuinely new forward period with timestamped GOLD trades, bookTicker and depth, preserve raw event/receipt times and gap/reconnect diagnostics, then evaluate frozen detector/ranking candidates on non-overlapping chronological windows. Report recall of independently defined large moves, lead-time distribution, candidate burden/hour, family attribution, MFE/MAE and quote/depth coverage separately. No predictive/profit claim until a point-in-time executable-side replay with costs is possible.
 - No production/Worker/D1/Pages deployment, Telegram messages/subscription changes, Paper Engine activation, Strategy A change, secrets change or real orders.
 - [2026-12-26 — GOLD forward multi-session capture protocol](../miniapp/gold-collector/FORWARD_MARKET_DATA_CAPTURE_PROTOCOL_2026-12-26.md): three 30m tapes were too quiet to test major-move recall; froze a pre-registered 10-session forward capture design, past-only activity strata, non-overlapping 5m evaluation and untouched 3-session holdout. No capture/deployment/production change.
+
+## 2026-12-27 — Mini App validation and integrated-screen audit checkpoint
+- Exact PR #348 HEAD `05470610c368a1822a85293a7c5b42329d914ccd`: prototype validation #52133632371 SUCCESS (Chromium + mobile WebKit, GOLD multi-market smoke, isolated Mini App fixtures, JS syntax, API/security boundaries, isolated Render preview).
+- Push validation #52133628405 SUCCESS, including live read-only market proxy smoke. PR read-only API #52133632380 SUCCESS. Static preview #52133632390 built and artifact-validated; Pages publish SKIPPED.
+- PR browser run skipped live proxy smoke by event condition; the push run exercised it successfully.
+- Separate Cloudflare Workers Builds comment reports preview build FAILED / not deployed for `gold-scalper-shadow-collector` on commit `0547061`. This is distinct from Mini App CI; root cause remains to be diagnosed from exact Cloudflare build details. No Worker deployment or D1 mutation occurred.
+- Code audit confirms stale ticker/candle/depth handling, closed-candle chart structure, explicit GOLD-vs-crypto forecast separation, fail-closed GOLD entry check without PAPER_API, and truthful local SIM learning labels.
+- Detailed report: [2026-12-27 Mini App validation and integrated-screen audit checkpoint](2026-12-27-miniapp-validation-audit-checkpoint.md).
+- Next: continue targeted audit of root navigation, Signals, More/settings/control, Telegram initData boundaries and market refresh lifecycle; diagnose Cloudflare preview failure separately; keep PR #348 Draft/unmerged and do not publish Pages until explicit approval.
+
+
+## 2026-12-27 — GOLD tab keyboard accessibility
+- Integrated audit found missing keyboard support in GOLD SCALPER's ARIA tabs. Added wrapping ArrowLeft/ArrowRight and Home/End navigation; focus, selected state, roving tabindex and visible panel stay synchronized.
+- Browser smoke now asserts the keyboard behavior. Code commit `2ea8fc702c18c08cdc8690e8e7348f7be4635aa8`; test commit `3e01b4b184ae489a30ff33db12266ec8a083285f`.
+- Push browser validation #52134414966 is IN_PROGRESS; no test result claimed yet.
+- PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker/D1 mutation or trading activation.
+- [Detailed checkpoint](2026-12-27-gold-tabs-keyboard-accessibility.md).
+
+
+## 2026-12-27 — GOLD stale-snapshot hardening
+- Fixed GOLD candle validation: strict fresh `observed_at`, OHLCV/schema checks, chronological interval alignment, latest-candle freshness and minimum closed-candle history; invalid snapshots clear displayed price/chart.
+- Fixed GOLD depth validation: max age 10s, future skew 5s, at least five valid levels each side, positive finite levels and non-crossed best quotes; stale depth clears spread.
+- Browser smoke now injects stale GOLD candle/depth responses and verifies fail-closed behavior and recovery.
+- Code commit `5f573e88c24078c1eab2e6d931b33289cb3d61c2`; regression commit `f067bbb2cf843af2894a5406684613cdac650a0b`.
+- Exact-head validation #52134655621 and push #52134649862 are IN_PROGRESS; API #52134655604 and static preview #52134655620 are QUEUED.
+- PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/trading changes.
+- [Detailed checkpoint](2026-12-27-gold-stale-snapshot-hardening.md).
+
+
+## 2026-12-27 — GOLD stale-snapshot test correction
+- Initial runs exposed test-harness issues only: a literal escaped newline, then an assertion that observed the loading state before the stale fixture response completed. Both were corrected; the test now tracks actual stale fixture requests and waits for the explicit no-data UI state.
+- Corrected test head `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7`.
+- Push validation #52135141501 and PR validation #52135149230 are IN_PROGRESS; PR read-only API #52135149261 SUCCESS; static preview #52135149263 QUEUED.
+- Earlier failed runs are not counted as product-validation passes. Reconcile the corrected exact-head runs before proceeding.
+- [Detailed checkpoint](2026-12-27-gold-stale-test-correction.md).
+
+
+### Final validation for GOLD freshness hardening
+- Corrected test commit `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7` passed push browser workflow #52135141501: Chromium + mobile WebKit, both GOLD multi-market and full isolated Mini App fixtures, stale candle/depth rejection + recovery, JS syntax, live read-only proxy, API/security boundaries and isolated Render preview.
+- PR browser workflow #52135149230 SUCCESS; live proxy smoke skipped by PR event condition. PR read-only API #52135149261 SUCCESS. Static preview #52135149263 build/artifact SUCCESS, Pages publish SKIPPED.
+- Two earlier failed test attempts were caused by escaped-newline and assertion timing defects in test harness; fixed and transparently recorded in the detailed report.
+- Current branch HEAD after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`. PR #348 OPEN/DRAFT/unmerged, no production publish.
+
+
+## 2026-12-27 — GOLD stale-snapshot validation completed
+- Exact code/test HEAD `6f4d1a5990ccd9dbc0c16f279a0cce5a89204bf7`: push prototype validation #52135141501 SUCCESS and PR prototype validation #52135149230 SUCCESS.
+- Both browser engines passed GOLD multi-market and integrated Mini App fixtures, including stale GOLD candle/depth fail-closed behavior and recovery, tab keyboard navigation and existing auth/navigation/safety checks.
+- Push live read-only proxy smoke SUCCESS; PR event skipped that step. PR read-only API #52135149261 SUCCESS; static preview #52135149263 build SUCCESS and Pages publish SKIPPED.
+- PR #348 remains OPEN/DRAFT/unmerged. Latest PR head after documentation-only commits: `4797b90052d2928d4a5d6254f935c864890c6f5a`.
+- [Detailed validation and test-correction record](2026-12-27-gold-stale-test-correction.md).
+
+- Follow-on audit confirms the Telegram personal-signal route in the Worker uses strict path allowlisting, fixed HTTPS FadeHost upstream, forwarded Telegram initData, no-store responses and redirect blocking; root navigation resolves to five columns. Separate Cloudflare collector preview failure remains Not deployed and is not diagnosed; no collector deployment was attempted.
+
+
+## 2026-12-27 — Mini App unified-shell regression validation and navigation audit
+- PR #348 code/test commit `3ec0ee7757098b54605c1d953cf7f0ff3d7ebf0e`: PR browser validation #52136263632 SUCCESS; Chromium and mobile WebKit GOLD + Mini App fixtures passed, including delayed Active → History race regression; API/security and isolated Render preview passed. Live proxy smoke was skipped for PR event.
+- Push browser validation #52136259987 SUCCESS on the same code/test commit; both browser engines passed and live deployed read-only market proxy smoke SUCCESS. PR read-only API #52136263684 SUCCESS; static preview #52136263635 SUCCESS (Pages publication not performed).
+- Scoped audit covered protected personal signals/initData, pagination and notification behavior, market switching and per-market context/depth isolation, More routes, settings disclosures and control diagnostics. No new confirmed product defect found in these audited paths.
+- Detailed report: [Mini App unified-shell regression validation and navigation audit](2026-12-27-miniapp-unified-shell-navigation-audit.md).
+- PR #348 remains OPEN/DRAFT/unmerged; latest PR HEAD at checkpoint `b826fa21cec3d9afb95065bbda322a7124dcb32b`. No production Pages publish, Worker deployment, D1 mutation, FadeHost/main bot change, Telegram activation or trading action.
+- Next: continue narrow-viewport/Telegram WebView accessibility and hidden-tab refresh/polling audit, then extend regression fixtures for any confirmed defect.
+
+
+## 2026-12-27 — Mini App hidden-refresh guard
+- Runtime audit found the global ticker interval and Control readiness refresh could issue requests while the Telegram Mini App was hidden. Added document-visibility guards; the existing foreground resume handler still refreshes current data.
+- Added a browser regression asserting that an explicit ticker refresh while hidden issues no API request.
+- App commit `0d6c2677567a94339fd14340c96940d7437b69b6`; regression commit / exact tested head `0e6341dc20a02fae91e3f85c546fefcaeae9b315`.
+- PR browser #52137971248 and push browser #52137967746 were IN_PROGRESS at checkpoint (Chromium/WebKit installation); API #52137971179 and static preview #52137971232 were also in progress. No result claimed yet.
+- PR #348 remains OPEN/DRAFT/unmerged; no production Pages publish or Worker/D1/FadeHost/Telegram/trading action.
+- Details: [Mini App hidden-refresh guard](2026-12-27-miniapp-hidden-refresh-guard.md).
+
+
+## 2026-12-27 — Mini App mobile viewport and accessible navigation audit
+- Verified previous hidden-refresh change: PR browser #52138036552 SUCCESS (Chromium + mobile WebKit fixtures), API #52138036519 SUCCESS, static preview #52138036568 SUCCESS.
+- Added responsive browser coverage at 320/360/375/390/430px for horizontal overflow, five-item bottom navigation, and market selector. Test commit `9f33f8007b03867a78748849a0df4c94827c2c01`.
+- Added accessible selected-state semantics: `aria-current=page` for primary tab and `aria-pressed` for selected market; regression assertions included. App `96dca26c2fe3e1db10b2a9c9b8ac700c981085c4`, HTML `4f46e0b9241432bb0d465551403e956e3fa211f5`, combined code/test head `ea1fc07c17781f59af74931d44de211bd038be3f`.
+- Exact-head PR browser #52139668983 was IN_PROGRESS at checkpoint (installing Chromium/WebKit); API #52139669034 IN_PROGRESS; static preview #52139669030 PENDING. New tests are not yet claimed PASS.
+- PR #348 remains OPEN/DRAFT/unmerged; no production publication, Worker/D1/FadeHost/main bot changes, Telegram activation or trading actions.
+- Details: [Mini App mobile viewport and accessible navigation audit](2026-12-27-miniapp-mobile-accessibility-audit.md).
+- Next: verify exact-head CI, then Telegram WebView safe-area/resume/deep-link/focus/fullscreen behavior and remaining error/empty states.
+
+
+## 2026-12-27 — Mini App hidden polling and WebKit CORS investigation
+- Extended hidden-tab guards to chart, order book, multi-timeframe context and Learning; browser regression directly asserts hidden calls do not issue ticker/klines/depth requests. App commits `1fe158c`, `6f5abff`; tests `a76a755`, `1245d57`.
+- Responsive 320–430px and accessible selected-state tests added. Chromium passed these tests on #52139836546; Mobile WebKit failed later in the test with CORS errors.
+- Worker CORS allow-list expanded for Accept/Cache-Control/Pragma without changing allowed origins or methods; Worker test covers these headers. API validation #52140047638 SUCCESS; static preview #52140047765 SUCCESS.
+- CORS expansion alone did not resolve WebKit. Diagnostic test records OPTIONS request headers and failed requests. Current diagnostic code/test head `2f9e3c0e1a19862f2c0d87a5ed5d41d032f97aff`; PR browser #52140280954 and push browser #52140276021 IN_PROGRESS at checkpoint.
+- No WebKit PASS claimed until diagnostic run completes. PR #348 remains OPEN/DRAFT/unmerged; no production publish, Worker deployment or trading action.
+- Details: [Mini App hidden polling and WebKit CORS investigation](2026-12-27-miniapp-hidden-polling-webkit-cors.md).
+
+- **2026-12-28 — Mini App readiness and CI hardening:** PR #348 remains OPEN/DRAFT. Buffered SOL M5/M15/H1 live smoke request to 60 rows while retaining 50 valid bars; push validation #52183871522 SUCCESS across all steps. Added local fixture CORS headers and explicit assertions; however follow-up push #52184243821 still failed in Mobile WebKit with access-control errors despite matching ACAO/Vary headers and no preflight. Exact-head PR browser #52184247560 was IN_PROGRESS at checkpoint; API #52184247620 SUCCESS; static preview #52184247575 SUCCESS with publish skipped. Treat this as the previously observed intermittent WebKit/Playwright fixture anomaly, not a confirmed production Worker defect. Actual iPhone Telegram WebView and live account-specific Signals/GOLD collector verification remain open. Details: [Mini App readiness and validation](2026-12-28-miniapp-readiness-and-validation.md).
+
+## 2026-12-28 — Local WebKit fixture transport correction and trading research track
+- Reworked `miniapp/browser-smoke.mjs`: mock `/__api/*` responses are now served by the same local Node HTTP server as the Mini App, instead of Playwright `route.fulfill()`. This tests whether WebKit's access-control failure is caused by interception behavior while retaining the existing fixture payloads and assertions.
+- Commit: `266448e578168058577da71d36dc66da57b404b3`. Push validation #52185026999 was QUEUED at checkpoint; no test result claimed yet.
+- Started a separate research curriculum and source map covering exchange mechanics, microstructure, liquidity, order flow/scalping, execution costs and statistical validation. Free sources include CME, IBKR Campus, Fat Cats Primer, Tim Edge, Volusia and academic microstructure materials.
+- Research note: [Trading, market microstructure and scalping — research track](../research/trading-market-microstructure-learning-plan.md). The note explicitly states that identifying course resources is not the same as completing them; no claim of completed courses or proven strategy edge is made.
+- PR #348 remains OPEN/DRAFT/unmerged. No production Pages publish, Worker deployment, D1 mutation, Telegram activation, Paper Engine activation, FadeHost/main.py change or exchange action.
+- Detailed session report: [WebKit fixture transport refactor and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App GOLD klines WebKit diagnostic
+- #52185026999 completed FAILURE: GOLD SCALPER Chromium/WebKit and Mini App Chromium passed; Mini App mobile WebKit failed on /__api/api/v1/gold/klines. Other fixture routes (ticker/signals) showed HTTP 200 with expected ACAO/Vary; later workflow steps were skipped.
+- Added full local API response diagnostics (all /__api/* routes) to miniapp/browser-smoke.mjs; commit dfca1c25e7d37db1b5da230ccb8f214db7acc30a.
+- Exact PR-head validation #52185469556 was in progress (browser dependency installation); API #52185469551 and static preview #52185469686 queued. No pass claimed.
+- PR #348 remains OPEN/DRAFT/unmerged; no production publication. Details: 2026-12-28-webkit-fixture-transport-and-trading-research.md.
+
+
+## 2026-12-28 — exact PR-head validation completed
+- Exact PR-head workflow #52185469556 SUCCESS: GOLD SCALPER and Mini App Chromium/mobile WebKit, JS syntax, static/API/security checks, isolated Render preview build and API shutdown verification all passed. Live deployed Worker smoke was skipped.
+- Worker/API validation #52185469551 SUCCESS. Static preview build #52185469686 SUCCESS; publish job skipped. `github-pages` artifact ID `18005847146` (123,419 bytes; SHA-256 `7975a14d99413595ba783068f61bd0edc1fccc1fc3b6f45853605fb8f20f24e0`) is an archive, not a live preview URL.
+- PR #348 remains Draft/open/unmerged. No production Pages publish, Worker deployment, D1/secret mutation, Telegram activation, Paper Engine activation or exchange action. Next: verify live read-only proxy separately, locate a verified isolated preview URL, then conduct iPhone Telegram WebView check.
+- Detailed report: [WebKit fixture transport refactor and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+- [2026-12-28 — CME liquidity and immediacy study log](../research/trading-market-microstructure-learning-plan.md): completed one focused free lesson/article review; extracted measurable spread/depth/trade-frequency requirements and execution-cost safeguards for scalping. No strategy settings changed.
+
+
+## 2026-12-28 — BingX public order-flow schema re-audit
+- Rechecked current BingX docs and changelog (latest page shows 2026-12-25 updates). Current WS trade fields are `t` (string trade ID), `T` (trade timestamp), `s`, `p`, `q`, `m`; `m=true` means buyer maker / seller taker. WS `@incrDepth` now documents stream-native `action=all` initialization and consecutive `lastUpdateId` handling; REST depth is still not a valid baseline for that stream.
+- Research plan commit: `b327f42c269be1c4ed81b0680c8b480f7aeb8aca`. Worker README explicitly clarifies the proxy does not consume WS trades/depth and cannot be called a Delta/CVD collector: `999ad43547d128c7b568cae675fe908c67285c85`.
+- Attempted to locate a CI run for the documentation push; GitHub returned no run for the exact commit. No live Worker smoke was performed in this turn. Do not claim proxy health.
+- PR #348 remains Draft/open/unmerged. Latest head: `999ad43547d128c7b568cae675fe908c67285c85`. No code path, deployment, secret, DB, strategy or trading setting changed.
+
+- Latest task checkpoint: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md` updated at `5482dd12b96bc4334aa6f8075b4ddced8528f8a9`; tracks live Worker smoke, verified preview URL and public WS sample audit as open gates.
+
+
+## 2026-12-28 — Worker source audit and live-smoke limitation
+- Inspected current Mini App Worker routes/tests/workflow: REST-only public market proxy, fixed-upstream personal-signals relay, no WS trade/depth collector. Unit-test source covers GOLD contract/schedule/quote freshness, depth timestamps, rate-limit cooldown, CORS/allowlists and private relay; source inspection only, no new test run claimed.
+- Clarified in Worker README that `e05dd88c-3a9f-424f-87f1-c1331b583e8f` is the last recorded deployment, not confirmed current Cloudflare version (commit `f704e287a091c6757b2d63bdb7b3f5b8dc80f725`).
+- Live smoke remains open: workflow executes it only on push, available GitHub integration has no workflow-dispatch action, and no new Actions run was confirmed.
+- PR #348 remains Draft/open/unmerged. No publication, deployment, D1/secrets change, Telegram/Paper Engine activation or exchange action.
+- Task plan: `planned_tasks/gold-multiasset-miniapp-integration-2026-12-27.md`; latest update commit `dc1409b7c188f51552e0aa9ae4aaac67babc303f`.
+- Detailed session report: [Worker source audit and live-smoke limitation](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — GOLD live-smoke coverage gap
+- Audited the full push-only live-smoke block: it tests crypto ticker, BTC depth/M15, SOL/SUI/ETH depth/M1, SOL M5/M15/H1; it does not call any `/api/v1/gold/*` route. Prior crypto smoke cannot establish GOLD endpoint health.
+- Worker unit tests cover GOLD routes using deterministic mocks; live GOLD contract/klines remain unverified. Quote is schedule-dependent and should not be treated as an always-open health probe.
+- Frontend generic depth acceptance requires valid source timestamp, max 5s future skew and max 10s age; on failure the book/derived values/history are cleared. Worker generic depth validates timestamp presence but does not impose that client freshness budget itself.
+- No code or runtime change. Task plan updated at `9fec2ba40d45411a134e09f60850809b413dfccf`; detailed report: [GOLD live-smoke coverage gap](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — WebKit fixture same-origin transport correction
+- Updated `miniapp/browser-smoke.mjs` in `0da6175d202c35a0b79816e9e18bc7440786d74b`: explicit Content-Type/Content-Length in local HTTP fixture; same-origin API fixtures no longer carry CORS headers and now assert same-origin/no OPTIONS. Cross-origin GOLD SCALPER relay CORS retained.
+- Browser runs #52188326736 (push) and #52188329832 (PR) were in progress at last check (browser install). Worker/API #52188329918 SUCCESS. Static GOLD build #52188329828 SUCCESS / publish SKIPPED; active GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 verified.
+- This is not yet a proven WebKit fix; await mobile WebKit result. PR #348 remains Draft/open/unmerged. Detailed record: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+## 2026-12-28 — Mini App mobile WebKit correction confirmed
+- Exact PR HEAD 91adec37f1fecbb84546f18af366b2f3a0b22104: Mini App prototype validation #52188458147 SUCCESS (job 161382279896), including Chromium + mobile WebKit for Mini App and GOLD SCALPER, syntax, static/API/security checks, isolated Render preview build and API shutdown assertions.
+- Worker/API #52188458115 SUCCESS. Static GOLD build #52188457993 SUCCESS / publish SKIPPED; artifact ID 18005564850 (123,419 bytes), not a hosted preview URL.
+- PR live generic proxy smoke was skipped because it is push-only. Broad crypto live ticker/klines/depth health remains unverified. No hosted isolated preview URL is available yet.
+- PR #348 remains Draft/open/unmerged; no production publish, Worker deployment, D1/secrets mutation, trading changes or real orders. Detailed report: WebKit fixture transport and trading research.
+- Read-only Render inventory returned no services or preview services in the selected workspace; no Render deployment or service creation was attempted.
+
+## 2026-12-28 — Exact PR-head validation and remaining live checks
+- PR #348 HEAD `6231c9d7230a7ee2edff5c3e1e7f25ef9d8ab31d`: OPEN/DRAFT/unmerged; mergeable=true; 282 ahead / 0 behind base.
+- Exact-head workflow #52188815828 SUCCESS: GOLD SCALPER + Mini App Chromium/mobile WebKit, syntax/tests, static/API/security checks, isolated Render preview build/API shutdown.
+- Live deployed proxy smoke skipped by PR event; direct container endpoint probing was blocked by DNS resolution failure. Neither result proves Worker health or outage.
+- Existing push-only live smoke covers crypto but not GOLD routes. GOLD live contract/klines/depth/schedule remain open; quote is schedule-dependent.
+- No deployment, publication, service creation, DB/secrets change, Telegram activation, Paper Engine activation or exchange action. Details and next gates: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Final PR-head Mini App browser validation
+- Exact PR HEAD `9553df815f9878f393a4c9e06dc1b76bb88d8ebb`; PR #348 OPEN/DRAFT/unmerged, 286 ahead / 0 behind base.
+- Browser workflow #52189056418 SUCCESS: GOLD SCALPER + Mini App Chromium and mobile WebKit; syntax, API/security, isolated Render preview checks passed. Read-only API #52189056408 SUCCESS; GOLD static preview build #52189056437 SUCCESS.
+- Live Worker smoke SKIPPED on PR event; live Worker/GOLD health and hosted preview URL remain unverified. No production publish/deploy or trading action.
+- Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+### Live GOLD endpoint verification correction — 2026-12-28
+- Separate GOLD static preview build #52189056437 ran live requests against the deployed public Worker despite the generic proxy smoke being skipped on PR. Logs confirm active fixed contract `NCCOGOLD2USD-USDT` and 60 fresh M1 candles.
+- This verifies GOLD contract + M1 klines only; schedule/depth/quote and explicit CORS-header assertions remain unverified. Artifact build passed, Pages publish skipped, no preview URL.
+- Detailed scope: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App exact-head browser validation after fixture CORS correction
+- HEAD `7669b671197cea7fa5717a84d647e678b6100d0e`; PR #348 OPEN/DRAFT/unmerged, mergeable=true, 293 ahead / 0 behind base.
+- Browser workflow #52189656949 SUCCESS: GOLD SCALPER and Mini App Chromium/mobile WebKit all passed; syntax, API/security checks and isolated Render preview/API shutdown passed. Read-only API #52189656961 SUCCESS.
+- GOLD static preview build #52189656956 SUCCESS; live GOLD contract `NCCOGOLD2USD-USDT` + fresh M1 candles verified; publish skipped, no preview URL. Generic live proxy smoke skipped on PR event.
+- Cloudflare check for `gold-scalper-shadow-collector` failed (build ID `6f5f6ac7-9296-4235-aee0-c06457a5d2e9`); diagnostic cause not available from GitHub check response. Separate second browser workflow #52189653419 was still in progress at checkpoint.
+- No production publication/deployment, Render service creation, D1/secrets mutation, Telegram/Paper Engine activation or exchange action. Details: [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+## 2026-12-28 — Mini App WebKit repeat-run discrepancy
+- Exact-head browser run #52189656949 passed all four browser scenarios and remaining validation; repeat #52189653419 failed only Mini App mobile WebKit in refreshAfterResume(). Diagnostics show same-origin HTTP 200 + matching CORS headers, no failed requests/preflight, despite WebKit Fetch access-control error. Treat as intermittent unresolved fixture/browser-state issue, not product Worker CORS proof.
+- Do not weaken/skip the test. Investigate fixture adapter and foreground/startup event timing. Cloudflare collector build check also failed without diagnostic details.
+- Documentation head at checkpoint: 48daca389d7027124e2f0ddbc9c5e827a2c8a2ae; PR #348 remains Draft/open/unmerged. Details: WebKit fixture transport and trading research report.
+
+
+### 2026-12-28 — follow-up on WebKit transport evidence
+- Full failing/passing job-log comparison confirms Mini App WebKit failure is a same-origin local fixture fetch rejected by WebKit despite HTTP 200 + matching ACAO/Vary and no failedRequests/preflight. Stack paths: ticker `getJson/loadLiveMarket` and personal signals `pollSignalNotifications`, both called from `refreshAfterResume`. The successful same-SHA run passed; root cause remains unproven. Do not weaken tests or remove lifecycle refresh.
+- Cloudflare collector check failure has an exact dashboard build URL but no diagnostics in GitHub output; runtime/deployment status remains unknown. No redeploy.
+- Diagnostic plan: capture server-side response/socket completion and browser request/response lifecycle for the two same-origin paths. Keep GOLD live route coverage and isolated preview URL outstanding. PR remains Draft/open/unmerged; no publication, deployment, D1/secrets change, or trading action.
+
+
+### 2026-12-28 — diagnostic telemetry run
+- Added HTTP request/response lifecycle telemetry to local browser fixture on SHA `d16dc019434f35665b5fdd7fa6efcf272ad65ab8`; no product behavior/test weakening.
+- Two PR validation runs started. At latest check, both passed GOLD SCALPER Chromium and mobile WebKit; second also passed Mini App Chromium and was in Mini App mobile WebKit. Await final status and inspect fixture lifecycle events if failure occurs.
+- Cloudflare collector build failed again (ID `84325fe3-7513-427c-bc02-244d98da3525`), logs unavailable in GitHub check. No redeploy. Pages publish skipped.
+
+
+### 2026-12-28 — WebKit repeat and bounded diagnostics
+- Diagnostic run #52190333501 passed Mini App mobile WebKit and subsequent syntax/live proxy/security/isolated preview checks. Independent run #52190338837 failed only Mini App mobile WebKit; same-origin ticker and personal-signals fetch failures repeated despite HTTP 200, matching ACAO and no preflight/requestfailed.
+- First lifecycle telemetry output was too large and GitHub truncated it. Bounded the output to the last 48 events and eight responses for the two affected API paths in commit `a44d39a7694e2a518e2a9c04fb9164c38fbb542f`.
+- Await latest diagnostic validation; inspect server finish/close/error sequence. Cloudflare collector build still failing with no GitHub logs; no redeploy. PR remains Draft/open/unmerged; no production publication.
+
+
+### 2026-12-28 — WebKit run outcomes and fixture telemetry correction
+- On SHA `a44d39a...`, run #52190546194 passed all checks, including Mini App mobile WebKit; independent run #52190549559 failed only Mini App mobile WebKit. Failure shows browser requestfinished and HTTP 200/matching ACAO, no requestfailed/preflight.
+- Found diagnostic filtering issue: fixture server lifecycle events lacked request URL and were dropped from filtered output. Fixed by adding URL to fulfill/finish/close/error records in commit `ddeec4d5a6dbfc5d1a5a02264a346cf4c231b336`.
+- Await next run for correlated response lifecycle. Failure remains intermittent/unresolved; no speculative app/CORS changes. PR remains Draft; no publish/deploy.
+
+
+### 2026-12-28 — correlated WebKit transport evidence and Fetch probe
+- Diagnostic run #52190796802 passed all checks including Mini App mobile WebKit; independent run #52190824530 failed only that scenario on the same product code. Node response lifecycle on the failing run completed (`finish`, `close`, `writableFinished=true`, `close.complete=true`), so premature server closure is not supported. The old `bytesWritten` field was actually queued `writableLength`, with 0 expected after finish.
+- Added test-only Fetch resolve/reject metadata and a simple same-origin ticker probe in commit `b4fb36057deade1dd4fa0ed4ee238309630f7dc6`; next step is to compare the probe with failing app fetches. Root cause remains unresolved; no app behavior/test weakening.
+- PR #348 remains Draft/open/unmerged; no Pages publication, Worker deployment, D1/secrets changes or trading actions. Details in [WebKit fixture transport and trading research](2026-12-28-webkit-fixture-transport-and-trading-research.md).
+
+
+### 2026-12-28 — WebKit Fetch trace and delivery estimate
+- Run #52191111869: GOLD SCALPER both browser engines PASS; Mini App Chromium PASS; Mini App mobile WebKit FAIL. Same-origin direct Fetch probe itself resolved HTTP 200 with a full body, while pageerror still reported access-control failures; app traces show successful responses/retries. This is inconsistent and likely intermittent/timing-related, not a proven CORS root cause.
+- Test-only commit `5f5063ad6d3bd151f5e32a4ff9f1f5786164ef2d` adds browser error/unhandledrejection-time snapshots. Workflow #52191312054 is queued. See the detailed WebKit report.
+- Estimated 1–3 focused working days for a stable code-complete candidate if the remaining WebKit issue is isolated promptly. Telegram iPhone WebView auth proof, Cloudflare collector diagnosis and isolated preview remain independent release gates. PR #348 remains Draft/open/unmerged; no production publication.
+
+
+### 2026-12-28 — Full push validation passed; PR WebKit remains flaky
+- Push validation #52191312054 passed all browser, syntax, live read-only proxy, static/API/security and isolated Render preview checks. However, docs-only PR HEAD #52191350215 failed Mini App mobile WebKit while separate push validation #52191350041 on the same docs-only HEAD passed. Failure remains intermittent; Fetch traces/direct same-origin probe resolve HTTP 200, no failedRequests/preflight, so root cause remains unproven. Keep strict assertions.
+- Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd was still in progress at report time. PR #348 remains Draft/open/unmerged. See detailed report and plan.
+
+
+### 2026-12-28 — Collector build and Mini App readiness
+- Cloudflare collector build #23a8f5e5-2b82-490b-a79c-a15ad54878cd failed; no diagnostic logs exposed. Existing preview audit notes missing isolated Preview D1 binding and pinned Wrangler dependency, but causal link to this build is unconfirmed. Do not create D1, migrate, deploy, or reuse production DB without approval.
+- Mini App push validation #52191312054 passed all steps, including mobile WebKit, live read-only proxy, security checks and isolated Render preview. PR validation on docs-only HEAD remained nondeterministic: one mobile WebKit failure and one pass. PR #348 remains Draft/open/unmerged.
+
+
+### 2026-12-28 — Personal Signals integration gate clarified
+- Mini App frontend sends Telegram initData through a strict Worker relay, but PR #348 base runtime has no scripts/signal_api.py and does not start the protected API in main.py. The default branch contains a separate HMAC/freshness-protected read-only API, but it is not present in this PR base. Personal Signals are therefore not end-to-end connected or iPhone-WebView verified. Do not modify main.py/FadeHost/production DB or expose SQLite; require a separately approved isolated integration path.
+- Latest PR HEAD 22af4417...: both Mini App validation jobs PASS, static artifact build PASS, Pages publish SKIPPED. Cloudflare collector build e5030680-0ac9-4fbc-9e1c-7b514055e6da FAILED; logs unavailable. PR #348 remains Draft/open/unmerged.
+
+
+### 2026-12-28 — Personal Signals upstream contract audit
+- Default `main` contains a tested read-only, Telegram-authenticated recipient-scoped API and synthetic SQLite contract tests; the API starts only behind `ENABLE_SIGNAL_API` (default false).
+- PR base and feature branch still lack that module and startup wiring. Worker relay/frontend are fail-closed but cannot provide end-to-end Personal Signals without a protected upstream.
+- Tests demonstrate a safe synthetic-fixture validation pattern; no production DB/runtime/API was touched. Do not copy to FadeHost or enable the API without separate approval.
+- PR #348 remains OPEN/DRAFT/unmerged. Gates: protected upstream, hosted isolated preview + Telegram iPhone WebView verification, independent review. Detailed evidence: `2026-12-28-miniapp-readiness-and-validation.md`.
+
+
+### 2026-12-28 — Personal Signals UI/API contract audit
+- API and Mini App field contracts align for side, entry mode/levels, status, confirmation, reasons, pagination and fail-closed outcome handling.
+- Fixed a presentation mismatch: numeric `delivered_at` Unix seconds were shown raw. Mini App now formats epoch and ISO timestamps; browser smoke includes a numeric-epoch regression case.
+- Commits `888350c` (fix) and `86235a6` (test). Full push validation #52241658489 was in progress at report update; no pass claimed yet.
+- Detailed report: `2026-12-28-miniapp-readiness-and-validation.md`. PR remains Draft/unmerged; no production changes.
+
+
+- **2026-12-28 — Personal Signals timestamp fix validated:** push run #52241658489 SUCCESS on test HEAD `86235a6`; GOLD SCALPER and Mini App Chromium/mobile WebKit, syntax, read-only proxy smoke, API/security checks and isolated preview/API-shutdown checks all passed. PR #348 remains OPEN/DRAFT/unmerged at `b16bd11`. GOLD-specific live schedule/quote/depth and non-M1 endpoint smoke remain unverified; direct Worker retrieval was unavailable and is not evidence of outage. Personal Signals upstream, hosted isolated preview/iPhone Telegram WebView verification and independent review remain release gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **PR mergeability status reconciled:** normalized connector briefly reported `mergeable=false`; direct GitHub REST read for HEAD `9b2a0a0` returned `mergeable=true`, `mergeable_state=clean` (not merged). PR remains Draft; formal review and integration gates still block release. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **GOLD endpoint live-smoke expansion in progress:** added `miniapp/worker/live-gold-smoke.mjs` and wired it into the push-only live proxy check. It covers contract, schedule, depth, quote, and GOLD candle intervals 1m/3m/5m/15m/4h, without deploying or mutating production. Dedicated Worker test run #52242349918 SUCCESS on `7f15bfd`; full validation #52242361812 on `29dc669` still running. See [detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **2026-12-28 — GOLD live endpoint smoke completed:** full push validation #52242361812 SUCCESS on workflow HEAD `29dc669`; both GOLD SCALPER and Mini App passed Chromium + mobile WebKit. Live public GOLD Worker passed contract, open schedule, 20/20 depth, quote age 107 ms and 60 bars on 1m/3m/5m/15m/4h. GOLD engine/ledger/execution/storage/forecast/performance/position-monitor tests passed. Isolated preview is CI-local only, not hosted. PR #348 remains OPEN/DRAFT/unmerged; Personal Signals upstream, hosted preview + Telegram iPhone WebView verification and independent review remain gates. No production deployment or trading. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **2026-12-28 — Focused release-boundary audit:** confirmed Personal Signals UI/Worker relay are fail-closed but still lack protected upstream in PR base; GOLD virtual ledger UI is disabled/local-only (no ledger request or trade); separate server forecast GET and explicit user-click POST controls were not invoked. No new code defect confirmed. Current PR HEAD `ea865843` is four docs-only commits beyond validated code/workflow HEAD `29dc669`. PR #348 remains OPEN/DRAFT/unmerged; hosted iPhone Telegram WebView verification and independent review remain gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **PR #348 metadata recheck:** HEAD now `50797b9703a48eaf7ba414175d17c608ced98a0b` (documentation-only updates); direct REST reports `mergeable=true`, state `clean`, `rebaseable=false`, while normalized metadata disagrees. PR remains OPEN/DRAFT/unmerged; no reviews or threads. No merge attempted. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **PR #348 scope audit:** all 47 changed files are limited to Mini App/GOLD/Worker frontend and tests, scoped validation workflows, and research/planning/history docs. No `main.py`, production runtime/DB/schema, FadeHost config, exchange order code or secrets changed. PR remains OPEN/DRAFT/unmerged; full product validation remains #52242361812 on code/workflow HEAD `29dc669`. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Personal Signals upstream architecture decision:** reviewed existing HMAC/freshness/recipient-scoped read-only API and `main.py` gate (default disabled). Enabling it would still touch production runtime and the production SQLite file; documented two separately approved bridge options (narrow read-only API or sanitized snapshot export) and rejected public Worker/D1 storage. No runtime/data/deployment change. [Decision and gates](../planned_tasks/personal-signals-isolated-upstream-decision-2026-12-28.md); [readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Personal Signals relay timeout hardening:** private Worker upstream fetch now has an 8-second AbortController timeout and distinct generic timeout error; test asserts AbortSignal is passed. Commits `6e347b21` / `c289fa2c`. Worker validation #52251744769 is queued; implementation-only run #52251736773 was cancelled by the subsequent test commit. Upstream remains inactive pending separately approved data bridge. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Personal Signals timeout follow-up:** found and fixed a streaming edge case: relay now buffers the compact JSON response body before clearing the 8-second abort timer, so the timeout covers headers and body. Commit `3c91681c`; Worker validation #52251903722 SUCCESS on exact SHA. PR #348 remains OPEN/DRAFT/unmerged; formal review and upstream/iPhone gates remain outstanding. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Market-switch race regression:** added a delayed BTC Kline fixture and a browser test that switches to SOL before the BTC response returns, verifies only SOL candle data is rendered, then switches back to BTC. Test commits `c4e507ec` and `f371a16d`. Full validation #52252208249 is still running at the last checkpoint; do not claim success yet. No application runtime code change or production action. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **GOLD forecast-history race:** fixed stale server forecast-history and periodic summary responses after market switches; queued a fresh history request when returning to GOLD during an in-flight request. Added delayed-response browser regression for GOLD → SOL → GOLD. Commits `36509beb`, `882fab1b`, `31183e59`. Validation runs #52252454270, #52252481590, #52252495642 were pending at report time. Earlier chart race test run #52252208249 passed all checks. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **GOLD forecast-history race and timeout audit:** fixed stale forecast-history success/error rendering and queued a fresh GOLD reload after a market round-trip; added an isolated local forecast fixture for the delayed-response browser test. Personal Signals 9-second timeout now covers the full response body. Workflow #52260444466 SUCCESS on dc888054, including Chromium + mobile WebKit. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **Stale market values after contract failure:** market switch now clears prior chart, price, quote and analysis values before validating the next contract; a deterministic test forces GOLD contract HTTP 503 after a valid crypto market and asserts fail-closed UI. Workflow #52260567267 SUCCESS on 87dccb98. Final wording/assertion follow-up 024e8dbf / 51edb2d passed exact-HEAD workflow #52260799583 (SUCCESS, all primary steps). Docs-only commits fe623ef9 / 374ff9ae followed; no new heavy workflow expected. App/test validation is green on 51edb2d, not separately on the later docs HEAD. PR #348 remains OPEN/DRAFT/unmerged, no formal review recorded. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- 2026-12-28: GOLD SCALPER market identity reset before contract verification; regression test for failed-contract stale UI. Validation run #52261565566 pending on exact test SHA `9daa0c7b`. Details: [readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — GOLD contract-failure market identity guard validated:** report `chat_history/2026-12-28-miniapp-readiness-and-validation.md`; full Mini App run #52261565566 SUCCESS on test SHA `9daa0c7`; PR #348 remains Draft/open/unmerged with protected Personal Signals, hosted iPhone WebView and independent review gates outstanding.
+
+- **2026-12-28 — GOLD SCALPER background polling guard validated:** report `chat_history/2026-12-28-miniapp-readiness-and-validation.md`; implementation `e39c474`, browser regression `e00ea8c`, full run #52267190442 SUCCESS in Chromium and mobile WebKit. PR #348 remains Draft/open/unmerged; Personal Signals, hosted iPhone WebView and independent review gates remain.
+
+- **2026-12-28 — Offline/reconnect lifecycle hardening (validation pending):** main Mini App and GOLD SCALPER now fail closed on offline and force refresh on reconnect; deterministic tests added. Report records commits `e704d1e`, `219669c`, `9e71692`, `e5f95ec`; await full workflow success on exact test SHA `e5f95ec` before marking complete.
+
+- **2026-12-28 — Offline/reconnect full validation passed; GOLD keyboard focus improvement awaiting validation:** full run #52267954477 SUCCESS on `e5f95ec`; GOLD global keyboard focus style + first-Tab browser assertion in `0d8aec8` / `07e102f`, CSS cache key `b000677`; runs #52268412789 and #52268418133 pending at report update. See readiness report.
+
+- **2026-12-28 — GOLD keyboard focus passed; narrow-width overflow test pending:** full run #52268457838 SUCCESS on `b000677`, including visible first-Tab focus in Chromium/mobile WebKit. Added GOLD overflow regression at 320–430 px in `d500a95`; run #52269321179 queued. See readiness report.
+
+
+- **2026-12-28 — GOLD SCALPER narrow-screen overflow fixed and full validation passed:** diagnostic run exposed 409 px document width at 320 px; fixed movement-event card heading/status wrapping. Full run #52271499671 SUCCESS on `24c690c` across GOLD + main Mini App Chromium/mobile WebKit, syntax, live proxy, security and isolated preview checks. Cache-key follow-up `f66753d` is still validating at this point. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — GOLD narrow-screen fix and CSS cache key fully validated:** exact HEAD `f66753d` passed full run #52271512529; both GOLD SCALPER and main Mini App passed Chromium/mobile WebKit, plus syntax, live proxy, security and isolated preview checks. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — GOLD SCALPER stale quote suppression after WebView backgrounding validated:** hide now clears Bid/Ask/spread/age and marks quote paused; resume refreshes and restores only a newly verified quote. Full run #52272110999 SUCCESS on `dc448e5` in GOLD + Mini App Chromium/mobile WebKit and all other validation stages. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — Main Mini App stale ticker response race fixed and validated:** offline/background transitions invalidate in-flight ticker responses; reconnect/resume queues one immediate fresh request instead of waiting for the polling interval. Delayed-response regression passes. Full run #52272794851 SUCCESS on exact cache-busted HEAD `d4f9adc`. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+- **2026-12-28 — PR #348 readiness recheck:** current HEAD `3748be4` is documentation-only beyond fully validated app/test SHA `d4f9adc`; PR remains OPEN/DRAFT/unmerged, mergeable and clean, with zero formal reviews and zero inline comments. Release gates remain unchanged. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+- **2026-12-28 — Main Mini App stale chart/depth/context responses after backgrounding fixed and validated:** independent request generations discard delayed responses after hidden/offline transitions; deterministic delayed chart, depth and context regressions pass. Full workflow #52282628077 SUCCESS on exact HEAD `d99ea2c`, all 12 primary steps passed. PR #348 remains OPEN/DRAFT/unmerged; Personal Signals upstream approval, hosted Telegram iPhone WebView verification and independent formal review remain release gates. [Detailed readiness report](2026-12-28-miniapp-readiness-and-validation.md).
