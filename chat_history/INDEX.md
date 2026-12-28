@@ -1175,3 +1175,6 @@ The downloaded coverage is mixed by timeframe: M1 = 7 days, M5 = 30 days, M15 = 
 
 
 - **Personal Signals timeout follow-up:** found and fixed a streaming edge case: relay now buffers the compact JSON response body before clearing the 8-second abort timer, so the timeout covers headers and body. Commit `3c91681c`; Worker validation #52251903722 SUCCESS on exact SHA. PR #348 remains OPEN/DRAFT/unmerged; formal review and upstream/iPhone gates remain outstanding. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
+
+
+- **Market-switch race regression:** added a delayed BTC Kline fixture and a browser test that switches to SOL before the BTC response returns, verifies only SOL candle data is rendered, then switches back to BTC. Test commits `c4e507ec` and `f371a16d`. Full validation #52252208249 is still running at the last checkpoint; do not claim success yet. No application runtime code change or production action. [Readiness report](2026-12-28-miniapp-readiness-and-validation.md).
