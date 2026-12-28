@@ -58,6 +58,9 @@ try {
   const selectMarket=async symbol=>{await select.selectOption(symbol);await page.waitForFunction(expected=>document.querySelector("#contract-status")?.textContent.includes(expected),symbol,{timeout:8000});};
   const firstForecastRequest=page.waitForRequest(request=>new URL(request.url()).pathname==="/api/forecasts"&&new URL(request.url()).searchParams.get("limit")==="20");
   await page.goto("http://127.0.0.1:"+address.port+"/index.html",{waitUntil:"domcontentloaded"});
+  await page.keyboard.press("Tab");
+  const keyboardFocus=await page.evaluate(()=>({tag:document.activeElement?.tagName,outline:getComputedStyle(document.activeElement).outlineStyle,width:getComputedStyle(document.activeElement).outlineWidth}));
+  if(keyboardFocus.tag!=="A"||keyboardFocus.outline==="none"||parseFloat(keyboardFocus.width)<2)throw new Error("Keyboard navigation lacks a visible focus indicator on the first GOLD SCALPER control: "+JSON.stringify(keyboardFocus));
   await page.waitForFunction(()=>document.querySelector("#last-price")?.textContent!=="—",null,{timeout:8000});
   await firstForecastRequest;
   await page.waitForFunction(()=>document.querySelector("#quote-status")?.textContent.includes("LIVE"),null,{timeout:8000});
