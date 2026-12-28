@@ -309,3 +309,13 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - Accessibility change validation was triggered in full workflow runs #52268412789 and #52268418133 (one per GOLD CSS/test path update). At report time both remained in progress at browser installation; do not mark keyboard focus assertion validated until a run passes on the exact latest app/test HEAD. Latest PR head at report time: `b00067707cb8efbde64925a06837f730af716871`.
 - PR #348 remains OPEN/DRAFT/unmerged, mergeable=true, mergeable_state=`unstable`; formal reviews=0, inline review threads=0. Release gates unchanged: separately approved isolated Personal Signals upstream; hosted isolated preview plus actual iPhone Telegram WebView/initData verification; independent formal review.
 - No Pages publication, Worker deployment, Render service/deploy, D1/secrets/runtime change, FadeHost/main.py/main/production DB change, Telegram activation, Paper Engine activation, or exchange order action occurred.
+
+
+## GOLD keyboard focus validation and narrow viewport regression — 2026-12-28
+
+- GOLD SCALPER keyboard-focus change passed the complete Mini App validation workflow #52268457838 on exact SHA `b00067707cb8efbde64925a06837f730af716871`: https://github.com/danil0555/gold-bot/actions/runs/52268457838. All 12 primary steps SUCCESS, including first-Tab visible focus assertion in GOLD SCALPER Chromium and mobile WebKit, main Mini App Chromium and mobile WebKit, syntax, live read-only market proxy, static/API/security, isolated preview/API-shutdown.
+- The two earlier runs #52268412789 and #52268418133 failed only in main Mini App mobile WebKit. The final cache-busted HEAD run #52268457838 passed the entire suite; use that as the current validated result.
+- Main Mini App already tests narrow widths 320/360/375/390/430 px for horizontal page overflow and five-column bottom navigation. GOLD SCALPER lacked a corresponding narrow-width overflow assertion.
+- Added a deterministic GOLD SCALPER browser check at 320/360/375/390/430 px for document/body horizontal overflow, restoring 390 px before remaining interaction tests. Commit: `d500a959f6249b24191a73d69c364f360e50c008`.
+- Full workflow run #52269321179 was queued for exact test SHA `d500a95` when this note was prepared. Do not mark the new narrow-width test validated until this exact run completes successfully.
+- PR #348 remains OPEN/DRAFT/unmerged. No publication/deploy or production/runtime/data/trading changes.
