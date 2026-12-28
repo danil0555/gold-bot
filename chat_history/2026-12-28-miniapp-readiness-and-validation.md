@@ -53,3 +53,19 @@ PR state: OPEN / DRAFT; base `research/telegram-mini-app`; no merge or productio
 - PR #348 remains OPEN/DRAFT, mergeable, unmerged; no submitted reviews or review threads. No production Pages publish, Worker deployment, Render service creation/deploy, D1/secrets changes, FadeHost/main.py changes, Paper Engine activation, Telegram activation or exchange action.
 - Release gates still open: (1) separately approved protected Personal Signals upstream integration; (2) verified isolated hosted preview and actual Telegram iPhone WebView/initData test; (3) formal review. The user authorized merges in principle, but these gates are not met. Keep Draft; do not merge.
 - No user action is required at this checkpoint. Continue isolated code/release review; ask for explicit approval before creating/deploying any hosted preview service or changing protected runtime infrastructure.
+
+
+## 2026-12-28 — exact HEAD c4a2c954 validation and review gate
+
+- Exact PR HEAD: `c4a2c95488b40cb9c7a2499a0835f14aa8c413ab`; PR #348 remains OPEN/DRAFT, base `research/telegram-mini-app`, mergeable=true, unmerged.
+- All four executable PR check-runs completed SUCCESS:
+  - Browser validation job #161543299062 / run #52238809116: GOLD SCALPER Chromium + mobile WebKit; unified Mini App Chromium + mobile WebKit; JS syntax; static/API/security assertions; isolated Render preview build/API shutdown.
+  - Read-only Worker/API validation #161543299211 / run #52238809097: SUCCESS.
+  - GOLD collector / migration / workflow safety validation #161543298748 / run #52238809096: SUCCESS.
+  - Static artifact build #161543299494 / run #52238809202: SUCCESS; Pages publish job #161543392731 was SKIPPED.
+- PR-triggered live deployed market-proxy smoke step was SKIPPED by workflow condition; do not describe this run as a fresh live proxy smoke. No Pages publication or hosted preview was created.
+- Rechecked the PR review endpoint: zero submitted reviews. PR discussion contains only the historical Cloudflare bot deployment-status comment; no human review or inline review threads.
+- Re-read the exact-head frontend and Worker source. Frontend requires raw Telegram WebApp initData and sends it to the fixed Worker relay. Worker allowlists only `/api/v1/me/signals/{active|history|id[/events]}`, forwards only Telegram initData/Authorization, blocks redirects and disables caching. However, the PR base runtime still lacks `scripts/signal_api.py` and protected API startup integration. This is a genuine end-to-end integration gap, not a browser-test failure; Personal Signals must remain unavailable/fail-closed.
+- The isolated Render build remains a local artifact only; no Render service or public preview URL exists. Actual Telegram iPhone WebView/initData verification therefore remains blocked until a separately approved isolated hosted preview and working protected upstream exist.
+- Release decision: keep PR #348 OPEN/DRAFT/unmerged. Do not mark ready, merge or publish until protected Personal Signals upstream, hosted isolated preview + iPhone Telegram WebView verification, and independent formal review are complete. User's prior merge authorization remains conditional on these safety gates.
+- No production Pages publish, Worker deployment, Render service creation/deploy, D1 migration, secrets/runtime changes, FadeHost/main.py/main/production DB changes, Paper Engine activation, Telegram activation or exchange orders occurred.
