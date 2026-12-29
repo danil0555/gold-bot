@@ -94,3 +94,10 @@
 - PR head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS; dedicated read-only Worker/API validation #52413694180 SUCCESS.
 - Static GOLD preview #52413694256 built and uploaded the artifact; publish job was SKIPPED. No Pages publication or Worker deployment.
 - PR #351 remains Draft/unmerged. A subsequent archive-only commit will require a fresh exact-head run; no app/Worker code is changing in that archive update.
+
+
+## Delayed symbol-switch race closed — 2026-12-29
+- Browser fixture now delays the old SOL trade response and separately delays the new BTC response. The Mini App must keep the trade-flow panel empty while BTC is pending; stale SOL data must never render.
+- Exact application-code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128`: Mini App prototype validation #52414358210 SUCCESS, including Chromium and mobile WebKit race regression.
+- Worker/API exact component head `259c9cc024091f9ba1263bb2872d947c0ac92cf6`: run #52414058767 SUCCESS; no Worker code changes since.
+- PR #351 remains Draft/unmerged. No Worker deployment or Pages publication.
