@@ -62,6 +62,19 @@
 <p class="depth-warning">Направление определяется по флагу maker/taker BingX: если покупатель maker, агрессором считается продавец, и наоборот. Это поток уже исполненных публичных сделок, не стакан и не сигнал на вход. Данные не показывают скрытые заявки и не гарантируют полный охват рынка.</p>
 </article>
 </section>
+<section class="section" id="derivatives-context">
+<div class="section-heading"><div><small>ПУБЛИЧНЫЕ ДАННЫЕ ФЬЮЧЕРСОВ · BINGX</small><h2>Позиционирование рынка</h2></div><span class="demo stale" id="derivatives-context-status">ОЖИДАНИЕ</span></div>
+<article class="signal derivatives-panel">
+<div class="derivatives-grid">
+<div><small>FUNDING RATE</small><b id="derivatives-funding">—</b><span>Последняя опубликованная ставка</span></div>
+<div><small>MARK / INDEX BASIS</small><b id="derivatives-basis">—</b><span>Разница mark и index</span></div>
+<div><small>OPEN INTEREST</small><b id="derivatives-oi">—</b><span>Номинал в USDT, не количество контрактов</span></div>
+<div><small>СЛЕДУЮЩИЙ FUNDING</small><b id="derivatives-next-funding">—</b><span>Время биржи</span></div>
+</div>
+<p class="data-note" id="derivatives-context-updated">Срез ещё не получен.</p>
+<p class="context-warning">Положительный funding означает, что лонги платят шортам; отрицательный — шорты платят лонгам. Open Interest сам по себе не показывает направление рынка. Это контекст, не сигнал и не прогноз.</p>
+</article>
+</section>
 <section class="section" id="orderbook"><div class="section-heading"><div><small>СТАКАН · СНИМОК</small><h2>Стакан заявок</h2></div><span class="demo" id="depth-status">ПОДКЛЮЧЕНИЕ</span></div><article class="signal depth-panel"><div class="depth-heading"><b id="depth-bias">Загрузка стакана…</b></div><div class="depth-totals"><span>Покупки <b id="depth-bid-total">—</b></span><span>Продажи <b id="depth-ask-total">—</b></span></div><div class="depth-market-metrics"><div><small>ЛУЧШИЙ BID / ASK</small><b id="depth-best-prices">— / —</b></div><div><small>СПРЕД</small><b id="depth-spread">—</b></div><div><small>СРЕДНЯЯ ЦЕНА</small><b id="depth-mid">—</b></div></div><div class="depth-meter"><i id="depth-meter-bid"></i><i id="depth-meter-ask"></i></div><div class="depth-pcts"><b class="up" id="depth-bid-pct">—</b><b class="down" id="depth-ask-pct">—</b></div><div class="depth-columns"><div><h3>ПОКУПКА</h3><div id="depth-bids"></div></div><div><h3>ПРОДАЖА</h3><div id="depth-asks"></div></div></div><p id="depth-updated" class="data-note">Ожидаем данные BingX…</p><p id="depth-history" class="data-note">История снимков стакана собирается.</p><p class="depth-warning">Это открытые лимитные заявки, а не исполненные сделки. Заявки могут быть сняты. Статический стакан не является торговым сигналом.</p></article>
 <div class="flow-roadmap"><div class="card-kicker">СЛЕДУЮЩИЕ ДАННЫЕ</div><div class="roadmap-row"><span class="roadmap-state">В РАЗРАБОТКЕ</span><b>Поток сделок и объёмный баланс</b><p>Рыночные покупки и продажи, их перевес и полнота данных.</p></div><div class="roadmap-row"><span class="roadmap-state planned">ПОСЛЕ ПРОВЕРКИ ИСТОЧНИКА</span><b>Открытый интерес · выплаты · базис</b><p>Изменение открытых позиций, ставки выплат и разница рыночной и расчётной цены.</p></div><div class="roadmap-row"><span class="roadmap-state planned">ИСТОЧНИК НЕ ПОДКЛЮЧЁН</span><b>Ликвидации</b><p>Добавим только при наличии надёжного источника с понятным охватом и временем событий.</p></div></div>
 </section>
