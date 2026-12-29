@@ -321,8 +321,8 @@ try{
   await page.waitForFunction(()=>!tradeRequestRunning,null,{timeout:5000});
   const tradePanelAfterPagehide=await page.locator("#trade-tape").innerText();
   if(tradePanelAfterPagehide!==tradePanelBeforePagehide)throw new Error("A delayed recent-trades response mutated the Mini App after pagehide");
-  await page.evaluate(()=>window.dispatchEvent(new Event("pageshow")));
-  await page.waitForFunction(()=>!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});window.dispatchEvent(new Event("pageshow"));document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>document.visibilityState==="visible"&&miniAppPageActive&&!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
 
   delayTradeSymbol="SOL-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
