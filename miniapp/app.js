@@ -448,7 +448,7 @@ function renderMarketContext(context,decisionAt){
   ?"Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU")
   :"Рынок "+activeSymbol+" · нет подтверждённых закрытых свечей.";
 }
-async let derivativesContextRequestId=0,derivativesContextBusy=false,derivativesContextPending=false;
+let derivativesContextRequestId=0,derivativesContextBusy=false,derivativesContextPending=false;
 function clearDerivativesContext(symbol){
  derivativesContextRequestId++;
  const status=document.querySelector('#derivatives-context-status');status.textContent='ОЖИДАНИЕ';status.classList.remove('live');status.classList.add('stale');
