@@ -795,7 +795,7 @@ function refreshAfterResume(force=false){
  updateDataQuality();
 }
 function invalidateLiveRequests(){miniAppPageActive=false;stopTradeWs();tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}miniAppPageActive=true;refreshAfterResume();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}miniAppPageActive=true;refreshAfterResume(true);});
 window.addEventListener('pagehide',invalidateLiveRequests);
 window.addEventListener('pageshow',()=>{miniAppPageActive=true;refreshAfterResume(true);});
 window.addEventListener('online',()=>{if(document.visibilityState==='visible')miniAppPageActive=true;refreshAfterResume(true);});
