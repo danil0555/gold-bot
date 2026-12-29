@@ -1,0 +1,36 @@
+# Mini App pagehide / mobile WebKit follow-up — 2026-12-29
+
+## Current state
+
+- Parent Draft PR #351: https://github.com/danil0555/gold-bot/pull/351
+- Branch: `feature/miniapp-trade-flow-20261229`
+- Current code/test head at checkpoint: `06bdf3cbcfca580da390f05c10ce69351bf3e051`
+- Latest validation: [Actions #52506565180](https://github.com/danil0555/gold-bot/actions/runs/52506565180) — in progress at checkpoint; do not claim success.
+- Child Draft PR #352 (WebSocket) remains divergent from current parent branch: 79 commits ahead / 85 behind; merge base `2ac139d06c80387ad1168b262f31beea6837be89`.
+- A clean integration branch `feature/miniapp-trade-ws-integration-20261229` was created from the parent branch for a later selective port. It has not yet received WebSocket code.
+
+## Findings and changes
+
+1. Commit `1367a843b93cbed6665b9828e64df536beb5c22f` added `getJson(..., {trackDiagnostics:false})` for recent-trades REST. The caller now records endpoint diagnostics only after request-generation, page-visibility, online-state and symbol checks.
+2. Exact validation #52505168675 passed GOLD Chromium/WebKit and Mini App Chromium, but failed Mini App mobile WebKit with: `A delayed recent-trades response mutated the Mini App after pagehide`.
+3. Root lifecycle gap: invalidating the in-flight request on `pagehide` did not independently prevent a later polling call while a synthetic pagehide left the document marked visible. Added `miniAppPageActive`, disabled on pagehide/hidden/offline and restored on pageshow/visible/online. Recent-trades success/error paths and retry now require the active page lifecycle.
+4. The regression test now simulates pageshow after pagehide and waits for resume refresh requests to drain before arming the market-switch race fixture.
+5. Validation #52505874005 and #52506226475 still failed at the subsequent delayed market-switch fixture assertion in Mini App Chromium. Added diagnostic state to that assertion in commit `06bdf3cbcfca580da390f05c10ce69351bf3e051`; inspect its next run #52506565180 before changing application logic again.
+
+## Relevant commits
+
+- `1367a843` — suppress stale trade diagnostics after pagehide.
+- `df3e13c7` — suspend trade polling after pagehide.
+- `0bfbb957` — resume trade polling after reconnect.
+- `e75081ac` — restore page after pagehide regression.
+- `27d90d4b` — drain resume refresh before market race.
+- `349fbf2d` — restore visible WebView after pagehide.
+- `06bdf3cb` — expose market race fixture diagnostics.
+
+## WebSocket integration boundary
+
+PR #352 contains valuable selected-symbol BingX public WebSocket code, but its app and lifecycle implementation is based on an older parent snapshot. In particular, its REST trade loader does not include the newer `trackDiagnostics:false` protection and its lifecycle invalidation omits newer derivatives-context state. Do not merge or force-rebase it. Selectively port the WS client, UI hooks, tests, static-asset workflow changes and live smoke workflow onto the clean integration branch while preserving current parent code and lifecycle guards.
+
+## Safety
+
+Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployment, D1 mutation, secrets change, FadeHost/main.py or production bot modification, Telegram activation, Paper Engine activation, private account API, or real orders. No user action is required. Next: diagnose #52506565180, get exact-head Chromium + mobile WebKit and remaining validation green, then continue selective WebSocket integration.
