@@ -212,6 +212,14 @@ try{
   await page.evaluate(()=>activateTab("flow"));
   for(let attempt=0;attempt<50&&(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden));attempt++)await page.waitForTimeout(20);
   if(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden)){const debug=await page.evaluate(()=>({visibility:document.visibilityState,online:navigator.onLine,flowActive:document.querySelector("#view-flow").classList.contains("active"),activeSymbol:activeSymbol,client:!!tradeWsClient,target:tradeWsTargetSymbol,wsClientType:typeof window.BingXTradeStream}));throw new Error("Flow tab did not establish a WebSocket before the hidden-state test: "+JSON.stringify(debug));}
+  const wsRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const afterPagehide=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,requestId:tradeRequestId}));
+  if(afterPagehide.client||afterPagehide.target||afterPagehide.requestId<=wsRequestBeforePagehide)throw new Error("pagehide did not stop the WebSocket and invalidate trade requests: "+JSON.stringify(afterPagehide));
+  const wsConnectionsAfterPagehide=tradeWsRouteConnections;
+  await page.evaluate(()=>window.dispatchEvent(new Event("pageshow")));
+  for(let attempt=0;attempt<50&&tradeWsRouteConnections===wsConnectionsAfterPagehide;attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections===wsConnectionsAfterPagehide)throw new Error("pageshow did not restore the selected-symbol WebSocket");
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   const stoppedWhileHidden=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol}));
   if(stoppedWhileHidden.client||stoppedWhileHidden.target)throw new Error("Hiding the WebView did not stop the BingX trade client");
