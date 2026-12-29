@@ -654,7 +654,9 @@ try{
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const sessionAbort=await page.evaluate(()=>window.__fetchDiagnostics.find(item=>item.url.endsWith("/session_open_event_study.json")&&item.outcome==="rejected"&&item.errorName==="AbortError"));
   if(!sessionAbort)throw new Error("Session report fetch was not cancelled with AbortError when the Mini App became hidden: "+JSON.stringify(await page.evaluate(()=>window.__fetchDiagnostics.slice(-8))));
+  const resumedSessionReportRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+  await resumedSessionReportRequest;
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});
   if(sessionReportRequests<2)throw new Error("Session research report was not retried after WebView resume: "+sessionReportRequests);
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
