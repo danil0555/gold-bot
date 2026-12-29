@@ -471,7 +471,7 @@ try{
   const signalCards=[];
   const toastText=await page.locator("#signal-toast").isVisible().then(v=>v?"visible":"hidden");
   if(toastText!=="hidden")throw new Error("Personal signal toast must remain hidden while the protected source is unavailable");
-  if(apiRequests.some(url=>new URL(url).pathname.replace(/^\\/__api/,"").startsWith("/api/v1/me/signals/")))throw new Error("Disabled personal-signals client attempted an API request");
+  if(apiRequests.some(url=>new URL(url).pathname.replace(/^\/__api/,"").startsWith("/api/v1/me/signals/")))throw new Error("Disabled personal-signals client attempted an API request");
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Signals tab did not open");
   const joinedSignals=await page.locator("#signals-list").textContent();
