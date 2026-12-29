@@ -42,3 +42,10 @@
 1. Wait for PR #351 exact-head Mini App and read-only API workflows; inspect failures and fix only evidence-backed issues.
 2. Keep PR #351 Draft and unmerged. Do not deploy Worker or publish Pages without separate explicit approval.
 3. After the REST flow is reviewed, continue the roadmap's next market-data layer (selected-symbol WebSocket only after protocol/gap/reconnect validation, or OI/funding with provenance); do not label REST snapshots as streaming CVD.
+
+
+## PR exact-head validation follow-up — 2026-12-29
+- PR #351 exact head `d6cb749aff0debf384211f0853b444bb6196636b` passed Mini App prototype validation #52413694195 SUCCESS. GOLD and Mini App Chromium/mobile WebKit, syntax, static/API/security checks and isolated Render preview build/shutdown all passed.
+- Dedicated read-only Worker/API validation #52413694180 SUCCESS on the same PR head.
+- Static GOLD preview workflow #52413694256: artifact build SUCCESS; publish job SKIPPED. No Pages publication occurred.
+- PR remains Draft/open/unmerged. The following archive commit updates only project notes and does not change application or Worker code; the PR workflows will validate the new exact head.
