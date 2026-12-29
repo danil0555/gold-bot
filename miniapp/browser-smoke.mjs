@@ -471,7 +471,7 @@ try{
   const signalCards=[];
   const toastText=await page.locator("#signal-toast").isVisible().then(v=>v?"visible":"hidden");
   if(toastText!=="hidden")throw new Error("Personal signal toast must remain hidden while the protected source is unavailable");
-  if(apiRequests.some(url=>new URL(url).pathname.startsWith("/api/v1/me/signals/")))throw new Error("UI-only release attempted a personal-signals API request");
+  if(apiRequests.some(url=>new URL(url).pathname.replace(/^\\/__api/,"").startsWith("/api/v1/me/signals/")))throw new Error("Disabled personal-signals client attempted an API request");
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Signals tab did not open");
   const joinedSignals=await page.locator("#signals-list").textContent();
@@ -509,7 +509,11 @@ try{
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
   if(!joinedSignals.includes("Персональные сигналы не запрашиваются")||!joinedSignals.includes("read-only API"))throw new Error("Disabled Personal Signals state is not explicit");
   // The protected client is opt-in. Enable it only inside this isolated browser fixture.
-  await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:true};});
+  await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:true};window.Telegram.WebApp.initData="";});
+  await page.locator("#signals-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ОТКРОЙТЕ В TELEGRAM"),null,{timeout:3000});
+  if(apiRequests.some(url=>new URL(url).pathname.endsWith("/api/v1/me/signals/active")))throw new Error("Protected signal API was called without Telegram initData");
+  await page.evaluate(()=>{window.Telegram.WebApp.initData="query_id=test&user=%7B%22id%22%3A123456%7D&auth_date=1797933600&hash=test-signature";});
   await page.locator("#signals-refresh").click();
   await page.waitForFunction(()=>document.querySelector("#signals-list")?.textContent.includes("BTC-USDT")&&document.querySelector("#signals-status")?.textContent.includes("АКТИВНЫЕ"),null,{timeout:5000});
   const personalSignalRequest=apiRequestDetails.find(item=>new URL(item.url).pathname.endsWith("/api/v1/me/signals/active"));
