@@ -646,8 +646,10 @@ try{
     if(sessionReportRequests===1)await new Promise(resolve=>setTimeout(resolve,1200));
     try{await route.fulfill({status:200,contentType:"application/json",path:resolve(root,"session_open_event_study.json")});}catch{}
   });
+  await page.reload({waitUntil:"domcontentloaded"});
+  const sessionReportRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
   await page.evaluate(()=>activateTab("strategy"));
-  await page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
+  await sessionReportRequest;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const sessionAbort=await page.evaluate(()=>window.__fetchDiagnostics.find(item=>item.url.endsWith("/session_open_event_study.json")&&item.outcome==="rejected"&&item.errorName==="AbortError"));
