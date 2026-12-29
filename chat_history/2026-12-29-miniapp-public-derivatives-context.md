@@ -33,3 +33,15 @@ Code changes were committed to `feature/miniapp-trade-flow-20261229`. Exact-head
 
 ## Safety
 No production Worker deployment, Pages publication, D1 mutation, FadeHost/main bot change, secret change, Telegram activation, authenticated BingX endpoint, or real trading action. PR #351 remains Draft; PR #352 remains stacked Draft. No merge or release.
+
+## Follow-up hardening
+- Added the existing shared 30-second BingX rate-limit cooldown to this route; rate-limited upstream responses are cached as cooldown responses rather than retried on each UI refresh.
+- Added a Worker regression for the 100410 cooldown.
+- The panel's funding label now explicitly says "latest updated rate" rather than implying a settled historical funding record.
+- WebView hidden/offline transitions now invalidate in-flight derivatives responses; resume refresh includes the selected-symbol derivatives context and recent trades.
+
+## CI checkpoint
+- Worker validation #52463690405 SUCCESS on test head `b1bcd4da289bf5b630528bcec0833f5c71e9fa8a`; this passed the initial route tests.
+- The additional shared-cooldown regression was added afterward; latest Worker validation #52463889330 is queued on `f2c52fbcbee7c9b2595f6d750d983ac24307bbc8` and must pass before the final Worker test status is marked green.
+- Browser validation #52463877623 is running on `3b82005b12d36716a4290b5fe32dd52ccde45586`, including the Mini App panel and WebView lifecycle changes. Await its final conclusion.
+- Current branch head is later than these code-validation heads only by the additional Worker test commit and documentation; no later application code is claimed validated.
