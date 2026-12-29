@@ -15,7 +15,7 @@ Last recorded deployment in the repository history: version `e05dd88c-3a9f-424f-
 - BingX business code `100410` and HTTP `418/429` trigger a 30-second per-request edge-cache cooldown (`503` + `Retry-After`). During cooldown, the Worker does not repeatedly call BingX and never serves stale market data as current.
 - Depth snapshots require the BingX exchange event timestamp (`data.T`). Missing/invalid timestamps return 502; the Worker never substitutes its own clock for missing exchange time.
 - No arbitrary URL proxying and no user-controlled upstream host.
-- This is not a user-authentication endpoint and must not be used for personal bot data or signals.
+- The public market-data routes are not user-authentication endpoints and must never be used to serve personal bot data or signals. A separate protected-signal forwarding path is documented below; it does not make the public routes authenticated.
 
 ## Verification status
 - Worker source syntax and unit tests passed in the deployment workflow.
@@ -62,3 +62,12 @@ This confirms the deployed Worker can retrieve current public BingX ticker data 
 The current BingX public USDT-M WebSocket reference documents trade records with string trade ID `t`, trade timestamp `T`, price `p`, quantity `q`, and buyer-maker flag `m`; it also documents stream-native `@incrDepth` initialization/recovery using an `action=all` snapshot and consecutive `lastUpdateId` values. These streams are **not consumed by this Worker**. The Worker remains a REST read-only market proxy. Do not infer live Delta/CVD or a synchronized local order book from its ticker, REST depth, or OHLCV responses. Any future stream collector must be separately designed, empirically audited, and tested for GZIP/Ping-Pong, duplicates, gaps, reconnect invalidation, and timestamp semantics before its outputs can affect signals.
 
 Reference reviewed: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md (checked 2026-12-28).
+
+## Protected personal-signals forwarding path — research branch only
+- The Worker source contains a separate GET-only route family: `/api/v1/me/signals/active`, `/api/v1/me/signals/history`, and the corresponding bounded history pagination contract.
+- This Worker route is a transport proxy, **not the authentication authority**. It forwards the signed `X-Telegram-Init-Data` header (and optional Authorization header) only to the fixed HTTPS root origin configured by `FADEHOST_API_ORIGIN`; it does not parse Telegram identity or derive a user ID. The FadeHost API must perform Telegram HMAC/freshness verification and recipient scoping.
+- Redirects are blocked; responses are `no-store, private`; the Worker accepts GET only and rejects unknown personal-signal paths. If the origin is unset or invalid, the route fails closed with 503.
+- The protected forwarding code and Mini App client currently exist on `research/telegram-mini-app`. **This does not prove that the deployed production Worker has this route or that `FADEHOST_API_ORIGIN` is configured.** Production origin binding has not been verified and must not be configured without separate user approval.
+- The client gate `window.GOLD_BOT_CONFIG?.personalSignalsEnabled === true` remains false/unset by default; the FadeHost listener remains `ENABLE_SIGNAL_API=false`. Do not enable either gate or deploy the Worker as part of ordinary research work.
+- Exact-head client validation #52639579426 passed, including Chromium and mobile WebKit; it does not test the real protected endpoint because production activation is intentionally disabled.
+- Activation prerequisites and rollback requirements: `planned_tasks/miniapp-personal-signals-client-2026-12-30.md`.
