@@ -244,7 +244,7 @@ try{
   await page.evaluate(()=>loadLiveChart());
   await failedChartResponse;
   await page.waitForFunction(()=>document.querySelector("#chart-status")?.textContent==="ГРАФИК НЕДОСТУПЕН"&&lastCandles.length===0,null,{timeout:5000});
-  const failedChartState=await page.evaluate(()=>({status:document.querySelector("#chart-status")?.textContent,price:document.querySelector("#chart-price")?.textContent,change:document.querySelector("#chart-change")?.textContent,candles:lastCandles.length,svg:document.querySelector("#candle-chart")?.children.length,detail:document.querySelector("#chart-detail")?.textContent}));
+  const failedChartState=await page.evaluate(()=>({status:document.querySelector("#chart-status")?.textContent,price:document.querySelector("#chart-price")?.firstChild?.textContent.trim(),change:document.querySelector("#chart-change")?.textContent,candles:lastCandles.length,svg:document.querySelector("#candle-chart")?.children.length,detail:document.querySelector("#chart-detail")?.textContent}));
   if(failedChartState.price!=="—"||failedChartState.change!=="—"||failedChartState.candles!==0||failedChartState.svg!==0||!failedChartState.detail.includes("Нажмите «Повторить»"))throw new Error("Failed chart response left stale candle/price data visible: "+JSON.stringify(failedChartState));
   await page.evaluate(()=>loadLiveChart());
   await page.waitForFunction(()=>document.querySelector("#chart-status")?.textContent==="ДАННЫЕ · BINGX"&&lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
