@@ -466,3 +466,24 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Mini App mobile WebKit failed on head `58e0caad...` because a ticker request already in flight before the test hid the document was counted after the baseline. App code has a visibility guard; the test ordering was race-prone.
 - Fixed in `881582cf51c885d2bcec821ec2cffd624500525c`: hide document, wait for active fetch count to reach zero, then baseline and assert hidden refresh issues no request. Assertion retained.
 - New head static build and read-only Worker tests passed; full browser/collector workflows still in progress at checkpoint. Keep Draft; no deploy/publish.
+
+
+## 2026-12-29 — Mini App continuity and public trade-flow follow-up
+- The integrated Mini App PR #348 is no longer open: it was merged into `research/telegram-mini-app`; server forecast auto-refresh PR #350 was merged and the static Mini App publication completed on 2026-12-28. See `chat_history/2026-12-28-miniapp-readiness-and-validation.md` and the current `chat_history/INDEX.md`.
+- Resumed development on isolated branch `feature/miniapp-trade-flow-20261229`, base `research/telegram-mini-app` at `c26e881b9e0f83fb8bf9415717909d743a03de26`.
+- Added bounded public BingX recent-trades API and UI panel; Draft PR #351 opened. It is not deployed/published and does not change GOLD SCALPER forecasts, ledger or production bot.
+- Exact code-head Mini App validation #52413088380 SUCCESS; Worker/API component validation #52413050215 SUCCESS. PR exact-head CI remains pending.
+- Do not merge, deploy Worker or publish Pages until separately approved. No main.py, FadeHost, production DB, secrets, private BingX API or real orders changed.
+
+
+## PR #351 validation — 2026-12-29
+- PR #351 head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS and read-only API validation #52413694180 SUCCESS.
+- Static preview artifact build #52413694256 SUCCESS; publish job SKIPPED. No production Pages publish, Worker deployment, D1 mutation or secrets change.
+- PR remains Draft. A following documentation-only archive commit does not change Mini App or Worker code and must not be mistaken for a release.
+
+
+## 2026-12-29 — final Mini App trade-flow race validation
+- Added and passed a delayed SOL → BTC market-switch regression. An old SOL response is deliberately delayed; the new BTC response is also delayed; the UI must not display SOL data while BTC is pending.
+- Mini App prototype validation #52414358210 SUCCESS on code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128` (GOLD and Mini App Chromium/mobile WebKit, syntax, live read-only proxy smoke, static/API/security, isolated build/shutdown).
+- Worker/API validation #52414058767 SUCCESS on Worker component head `259c9cc024091f9ba1263bb2872d947c0ac92cf6`; Worker source/tests unchanged since.
+- PR #351 remains Draft. No merge, production Worker deployment, Pages publication, D1 mutation or secrets changes.

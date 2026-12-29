@@ -35,15 +35,15 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
-const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
+const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
-page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
+page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());apiRequestDetails.push({url:req.url(),method:req.method()});if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
 page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureHttpEvents.push({event:"browser-requestfinished",url:req.url(),method:req.method()});});
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayTradeSymbol=null,delayTradeMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -116,6 +116,15 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   }else if(url.pathname==="/api/v1/me/signals/history"){
     const before=url.searchParams.get("before_id");
     payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
+  }else if(url.pathname==="/api/v1/trades"){
+    const stamp=Date.now(),symbol=url.searchParams.get("symbol"),scale=symbol==="SOL-USDT"?2:1;
+    if(delayTradeSymbol===symbol){const delay=delayTradeMs||500;delayTradeSymbol=null;delayTradeMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
+    payload={source:"BingX public recent-trades fixture",symbol,observed_at:new Date(stamp).toISOString(),latest_trade_at:stamp-1000,items:[
+      {id:"b1",price:100,qty:2,quote_qty:200*scale,time:stamp-4000,aggressor_side:"BUY"},
+      {id:"s1",price:100.5,qty:1.5,quote_qty:150.75*scale,time:stamp-3000,aggressor_side:"SELL"},
+      {id:"b2",price:101,qty:1,quote_qty:101*scale,time:stamp-2000,aggressor_side:"BUY"},
+      {id:"s2",price:100,qty:0.5,quote_qty:50*scale,time:stamp-1000,aggressor_side:"SELL"}
+    ]};
   }else if(url.pathname==="/api/v1/depth"){
     depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,1800));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
@@ -189,11 +198,13 @@ try{
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
   const chartRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadLearningData();});
+  const tradeRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadRecentTrades();loadLearningData();});
   await page.waitForTimeout(100);
   const chartRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden)throw new Error("Chart/depth refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden}));
+  const tradeRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden||tradeRequestsWhileHidden!==tradeRequestsBeforeHidden)throw new Error("Chart/depth/trade-flow refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden,tradeRequestsBeforeHidden,tradeRequestsWhileHidden}));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
@@ -247,6 +258,26 @@ try{
   await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelectorAll("#trade-tape .trade-row").length===4,null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Aggressive buy notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-sell").textContent()).includes("200.75"))throw new Error("Aggressive sell notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-net").textContent()).includes("100.25"))throw new Error("Net aggressor-flow difference was not rendered");
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
+  delayTradeSymbol="SOL-USDT";delayTradeMs=500;
+  await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Old BTC trade-flow data was not cleared before switching markets");
+  for(let attempt=0;attempt<50&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
+  if(delayTradeSymbol!==null)throw new Error("Delayed SOL trade-flow fixture did not start");
+  delayTradeSymbol="BTC-USDT";delayTradeMs=500;
+  await page.evaluate(()=>window.selectSymbol("BTC-USDT",false));
+  for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
+  if(delayTradeSymbol!==null||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="SOL-USDT")||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="BTC-USDT"))throw new Error("Delayed market-switch fixtures were not exercised");
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Stale SOL trade-flow response was rendered while the new BTC response was pending");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
+  await page.waitForTimeout(650);
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT"||!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Delayed SOL trade-flow response overwrote the newly selected BTC market");
+
+
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
   if(await page.locator("#context-status").textContent()!=="ЧАСТИЧНЫЕ ДАННЫЕ")throw new Error("Context should disclose the intentional M1 gap instead of presenting a complete snapshot");
   if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
@@ -367,8 +398,10 @@ try{
   if(!journalActive)throw new Error("Signals tab did not open");
   const joinedSignals=await page.locator("#signals-list").textContent();
   if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
-  const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
-  if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
+  const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
+  if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
+  const forbiddenTradeRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+  if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+JSON.stringify(forbiddenTradeRequests));
   await page.locator('.bottom-nav [data-tab="more"]').click();
   if(!await page.locator("#view-more").evaluate(el=>el.classList.contains("active")))throw new Error("More tab did not open");
   await page.locator('[data-go="learning"]').click();
@@ -501,8 +534,8 @@ try{
     await page.keyboard.press("Home");
     if(await page.locator('.gold-tab[data-tab="market"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab Home key did not select Market");
     await page.locator('.gold-tab[data-tab="forecasts"]').click();
-    const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
-    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
+    const forbiddenGoldRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+JSON.stringify(forbiddenGoldRequests));
   }
   await suspendAndDrainBeforeNavigation();
   await page.goto(base+"/index.html?market=SOL-USDT&tab=journal",{waitUntil:"domcontentloaded"});
