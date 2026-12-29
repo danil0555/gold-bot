@@ -563,3 +563,9 @@ header{border-bottom-color:var(--line)}
 .research-note-header time{font-size:10px;color:var(--muted)}
 .research-note-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:10px 0}
 .research-note-card .text-button{justify-self:start;padding:4px 0}
+
+.strategy-rule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.strategy-rule-grid .terminal-card{min-width:0;padding:12px!important}
+.strategy-rule-grid .terminal-card>b{overflow-wrap:anywhere;line-height:1.35}
+.strategy-rule-grid .terminal-card p{font-size:11px;line-height:1.5}
+@media(max-width:420px){.strategy-rule-grid{grid-template-columns:1fr;gap:8px}.strategy-rule-grid .terminal-card{padding:11px!important}}
