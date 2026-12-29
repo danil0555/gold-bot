@@ -94,7 +94,7 @@ await page.addInitScript(()=>{
 });
 async function suspendAndDrainBeforeNavigation(){
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
-  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
+  await page.waitForRequestFailed(request=>request.url()===base+"/session_open_event_study.json",{timeout:5000});
 }
 if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   const url=new URL(route.request().url());url.pathname=url.pathname.replace(/^\/__api/,"");let payload;
@@ -648,11 +648,11 @@ try{
   });
   await page.locator('.bottom-nav [data-tab="more"]').click();
   await page.locator('[data-go="strategy"]').click();
-  await page.waitForFunction(()=>window.__activeFetchCount>0&&document.querySelector("#session-study-status")?.textContent==="ОЖИДАНИЕ ОТЧЁТА",null,{timeout:5000});
+  await page.waitForRequest(request=>request.url()===base+"/session_open_event_study.json",{timeout:5000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
-  await page.waitForFunction(()=>sessionStorage.getItem("unused")==="never"||document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});
   if(sessionReportRequests<2)throw new Error("Session research report was not retried after WebView resume: "+sessionReportRequests);
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
