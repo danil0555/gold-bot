@@ -741,9 +741,9 @@ function initSessionStudy(){
   }).join('');
   content.innerHTML='<div class="session-market-grid">'+cards+'</div>';
   status.textContent='ОТЧЁТ · '+esc(period.value)+' ДНЕЙ';
-  const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{});
+  const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{}),periodStart=Date.parse(report.period_utc?.[0]||''),periodEnd=Date.parse(report.period_utc?.[1]||'');
   const q=Object.entries(quality).map(([symbol,v])=>'<span>'+esc(symbol)+' '+fmt(v.coverage_pct)+'%</span>').join('');
-  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);root.querySelector('#session-study-quality').textContent='Таймфрейм '+esc(report.candle_interval||'неизвестен')+'. Покрытие 365-дневной выгрузки: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' символов · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Отчёт собран '+esc(report.generated_utc||'время неизвестно')+'. Метрики остаются исследовательскими.';
+  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);const periodWindow=Number.isFinite(periodStart)&&Number.isFinite(periodEnd)&&periodStart<periodEnd?' Окно данных: '+new Date(periodStart).toISOString().slice(0,10)+' — '+new Date(periodEnd).toISOString().slice(0,10)+' UTC.':'';root.querySelector('#session-study-quality').textContent='Таймфрейм '+esc(report.candle_interval||'неизвестен')+'.'+periodWindow+' Покрытие 365-дневной выгрузки: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' символов · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Отчёт собран '+esc(report.generated_utc||'время неизвестно')+'. Это историческое исследование, не live-данные и не торговый сигнал.';
   root.querySelector('#session-study-coverage').innerHTML=q;
  }
  period.addEventListener('change',render);
