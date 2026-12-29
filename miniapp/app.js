@@ -768,7 +768,7 @@ function invalidateLiveRequests(){miniAppPageActive=false;tickerRequestId++;tick
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}miniAppPageActive=true;refreshAfterResume();});
 window.addEventListener('pagehide',invalidateLiveRequests);
 window.addEventListener('pageshow',()=>{miniAppPageActive=true;refreshAfterResume(true);});
-window.addEventListener('online',()=>refreshAfterResume(true));
+window.addEventListener('online',()=>{if(document.visibilityState==='visible')miniAppPageActive=true;refreshAfterResume(true);});
 window.addEventListener('offline',()=>{
  invalidateLiveRequests();clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
  quoteWasFresh=false;
