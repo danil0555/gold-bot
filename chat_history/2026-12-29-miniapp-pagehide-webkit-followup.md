@@ -120,3 +120,12 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - PR #353 body updated with the additional lifecycle coverage and exact successful run. PR remains open, Draft, unmerged; head branch is still stacked on PR #351.
 - Safety boundary unchanged: no production Pages publication, production Worker deployment, merge, private exchange API, real orders, or working Telegram bot changes.
 - Next engineering focus: continue Mini App integration QA beyond the WS lifecycle, inspect the current screens and data-state transitions for remaining correctness/accessibility/mobile issues, and add targeted regression coverage. Keep the work on the feature branch and do not publish without explicit approval.
+
+
+## Analytics copy alignment — follow-up validation pending
+
+- During a read-through of `miniapp/index.html` after lifecycle validation, found that the Analytics tab still listed public trade flow and derivatives context (funding, basis, open interest) as future work even though those panels are already implemented above. This was stale roadmap copy and could mislead users about delivered functionality.
+- Updated the block to describe actual coverage: trade flow and derivatives context are available, trade flow is limited to the current connection window, and liquidations remain unavailable until a source with verifiable coverage/timestamps is identified.
+- UI copy-only commit: `54f6d335252765ae60c6c84b8271d6601dc5b455`.
+- Exact-head full CI run #52580180960 is in progress; browser dependency installation is currently running. Do not claim this copy change validated until the exact-head run completes successfully.
+- PR #353 remains Draft/unmerged; no production publication or deployment.
