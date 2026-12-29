@@ -12,7 +12,7 @@ The feature is read-only public market data:
 ## Branch and pull requests
 - Parent REST Flow PR #351: https://github.com/danil0555/gold-bot/pull/351, branch `feature/miniapp-trade-flow-20261229`, still Draft/unmerged.
 - Child WebSocket PR #352: https://github.com/danil0555/gold-bot/pull/352, branch `feature/miniapp-trade-ws-20261229`, base is the parent PR branch, still Draft/unmerged.
-- Tested application head: `ffc6aad47835600fbfad90d5839846a6ea25b8fc`.
+- Tested application head: `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`.
 - PR #352 is stacked: review the REST parent before merging the WebSocket child.
 
 ## Implementation
@@ -39,7 +39,7 @@ The feature is read-only public market data:
 6. Static asset workflows and validation now include `trade-ws.js`; the static artifact input is checked without publishing.
 
 ## Validation evidence
-- Mini App prototype validation run #52420139186 — SUCCESS on exact head `ffc6aad47835600fbfad90d5839846a6ea25b8fc`.
+- Mini App prototype validation run #52420656973 — SUCCESS on exact head `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`.
   - GOLD SCALPER Chromium and mobile WebKit browser smoke — PASS.
   - Mini App Chromium and mobile WebKit browser smoke — PASS.
   - Frontend and Worker JavaScript syntax — PASS.
@@ -47,7 +47,7 @@ The feature is read-only public market data:
   - Existing deployed read-only market proxy live smoke — PASS.
   - Static assets, API contract and security boundaries — PASS.
   - Isolated Render preview build and API shutdown check — PASS.
-- Live public BingX WebSocket smoke run #52420139152 — SUCCESS on the same head.
+- Live public BingX WebSocket smoke run #52420657025 — SUCCESS on the same exact head.
   - Endpoint: `wss://open-api-swap.bingx.com/swap-market`.
   - Channel: `BTC-USDT@trade`.
   - Matching subscription acknowledgement received and one valid public BTC trade received.

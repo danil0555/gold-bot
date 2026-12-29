@@ -3,9 +3,9 @@
 ## Status
 Implemented in stacked Draft PR #352: https://github.com/danil0555/gold-bot/pull/352, branch `feature/miniapp-trade-ws-20261229`, based on the REST Flow branch for Draft PR #351.
 
-- Tested code head: `ffc6aad47835600fbfad90d5839846a6ea25b8fc`.
-- Mini App prototype validation #52420139186: SUCCESS, including Chromium and mobile WebKit browser suites, syntax, static asset checks, read-only proxy smoke, API/security checks and isolated preview/shutdown validation.
-- Live public BingX WebSocket smoke #52420139152: SUCCESS from a GitHub Actions runner; subscribed to `BTC-USDT@trade`, received the matching acknowledgement and a valid public trade. No credentials or orders were used.
+- Tested code head: `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`.
+- Exact-head Mini App prototype validation #52420656973: SUCCESS on `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`, including Chromium and mobile WebKit browser suites, syntax, static asset checks, read-only proxy smoke, API/security checks and isolated preview/shutdown validation.
+- Exact-head live public BingX WebSocket smoke #52420657025: SUCCESS from a GitHub Actions runner; subscribed to `BTC-USDT@trade`, received the matching acknowledgement and a valid public trade. No credentials or orders were used.
 - The live smoke observed no server Ping in its short post-trade window (`pongCount=0)); compressed Ping/Pong handling is covered by the deterministic browser fixture.
 - Browser tests use a mocked WebSocket route. Reconnect state handling is exercised by a deterministic simulated close callback after a malformed GZIP frame; a real network-drop/reconnect cycle is not yet verified.
 - A live WebSocket handshake inside the published Telegram iOS WebView remains unverified because Pages has not been published. The REST fallback route is part of parent PR #351 and is not deployed to the production Worker.
