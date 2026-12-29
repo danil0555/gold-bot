@@ -52,6 +52,29 @@ globalThis.fetch=successfulFetch;
 
 
 
+// Public derivatives context: current funding/mark/index and quote-notional OI, independently validated.
+cacheEntries.clear();let derivativesCalls=[];
+globalThis.fetch=async url=>{
+ const parsed=new URL(String(url));derivativesCalls.push(parsed.pathname);
+ if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100.5",indexPrice:"100.4",lastFundingRate:"0.0001",nextFundingTime:Date.now()+3600000,fundingIntervalHours:8,updateTime:Date.now()}}),{status:200});
+ if(parsed.pathname.endsWith("/openInterest"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"1234567.89",time:Date.now()}}),{status:200});
+ throw new Error("unexpected derivatives endpoint");
+};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.symbol,"BTC-USDT");assert.equal(body.availability.funding,"available");assert.equal(body.availability.open_interest,"available");
+assert.equal(body.funding.last_funding_rate,0.0001);assert.equal(body.open_interest.notional,1234567.89);assert.equal(body.open_interest.unit,"USDT");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);
+assert.equal(response.status,200);assert.equal(derivativesCalls.length,2,"derivatives context cache should suppress duplicate upstream calls");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=UNKNOWN-USDT"),env,ctx);assert.equal(response.status,400);
+cacheEntries.clear();let partialCalls=0;
+globalThis.fetch=async url=>{partialCalls++;const parsed=new URL(String(url));if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99.9",lastFundingRate:"-0.0002",nextFundingTime:Date.now()+1000,fundingIntervalHours:8,updateTime:Date.now()}}),{status:200});return new Response(JSON.stringify({code:1,data:null}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,200);body=await response.json();
+assert.equal(body.availability.funding,"available");assert.notEqual(body.availability.open_interest,"available");assert.equal(body.open_interest,null);
+cacheEntries.clear();globalThis.fetch=async url=>{const parsed=new URL(String(url));if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99",lastFundingRate:"NaN",nextFundingTime:Date.now(),fundingIntervalHours:3,updateTime:Date.now()-500000}}),{status:200});return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"-10",time:Date.now()}}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"derivatives_context_unavailable");
+globalThis.fetch=successfulFetch;
+
 // GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
 cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";let goldMarketStatus="open";
 globalThis.fetch=async url=>{
