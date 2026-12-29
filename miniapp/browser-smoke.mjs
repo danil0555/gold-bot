@@ -211,8 +211,8 @@ try{
   const activeSymbolForHidden=await page.evaluate(()=>activeSymbol);tradeWsServers.delete(activeSymbolForHidden);
   const wsConnectionsBeforeHidden=tradeWsRouteConnections;
   await page.evaluate(()=>activateTab("flow"));
-  for(let attempt=0;attempt<50&&tradeWsRouteConnections===wsConnectionsBeforeHidden;attempt++)await page.waitForTimeout(20);
-  if(tradeWsRouteConnections===wsConnectionsBeforeHidden){const debug=await page.evaluate(()=>({visibility:document.visibilityState,online:navigator.onLine,flowActive:document.querySelector("#view-flow").classList.contains("active"),activeSymbol:activeSymbol,client:!!tradeWsClient,target:tradeWsTargetSymbol,wsClientType:typeof window.BingXTradeStream}));throw new Error("Flow tab did not establish a WebSocket before the hidden-state test: "+JSON.stringify(debug));}
+  for(let attempt=0;attempt<50&&(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden));attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden)){const debug=await page.evaluate(()=>({visibility:document.visibilityState,online:navigator.onLine,flowActive:document.querySelector("#view-flow").classList.contains("active"),activeSymbol:activeSymbol,client:!!tradeWsClient,target:tradeWsTargetSymbol,wsClientType:typeof window.BingXTradeStream}));throw new Error("Flow tab did not establish a WebSocket before the hidden-state test: "+JSON.stringify(debug));}
   const wsClosesBeforeHidden=tradeWsCloseCount;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   for(let attempt=0;attempt<50&&tradeWsCloseCount===wsClosesBeforeHidden;attempt++)await page.waitForTimeout(20);
