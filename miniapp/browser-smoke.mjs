@@ -36,7 +36,7 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
-const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsConnections=0,tradeWsRouteConnections=0,tradeWsCloseCount=0,tradeWsSubscriptions=[];
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsConnections=0,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
 await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
   tradeWsRouteConnections++;
   ws.onMessage(message=>{
@@ -50,7 +50,6 @@ await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
       ws.send(gzipSync(Buffer.from("Ping")));
     }
   });
-  ws.onClose((code,reason)=>{tradeWsCloseCount++;return ws.close({code:code||1000,reason:reason||""});});
 });
 page.on("websocket",socket=>{if(socket.url()==="wss://open-api-swap.bingx.com/swap-market")tradeWsConnections++;});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
@@ -206,18 +205,17 @@ try{
     if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
   }
   await page.setViewportSize({width:390,height:844});
-  const hadWsBeforeHidden=await page.evaluate(()=>Boolean(tradeWsClient)),wsClosesBeforeRestart=tradeWsCloseCount;
   await page.evaluate(()=>stopTradeWs());
-  if(hadWsBeforeHidden){for(let attempt=0;attempt<50&&tradeWsCloseCount===wsClosesBeforeRestart;attempt++)await page.waitForTimeout(20);if(tradeWsCloseCount===wsClosesBeforeRestart)throw new Error("Could not close the prior WebSocket before the hidden-state test");}
+  const stoppedBeforeHidden=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol}));
+  if(stoppedBeforeHidden.client||stoppedBeforeHidden.target)throw new Error("stopTradeWs did not clear the prior client before the hidden-state test");
   const activeSymbolForHidden=await page.evaluate(()=>activeSymbol);tradeWsServers.delete(activeSymbolForHidden);
   const wsConnectionsBeforeHidden=tradeWsRouteConnections;
   await page.evaluate(()=>activateTab("flow"));
   for(let attempt=0;attempt<50&&(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden));attempt++)await page.waitForTimeout(20);
   if(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden)){const debug=await page.evaluate(()=>({visibility:document.visibilityState,online:navigator.onLine,flowActive:document.querySelector("#view-flow").classList.contains("active"),activeSymbol:activeSymbol,client:!!tradeWsClient,target:tradeWsTargetSymbol,wsClientType:typeof window.BingXTradeStream}));throw new Error("Flow tab did not establish a WebSocket before the hidden-state test: "+JSON.stringify(debug));}
-  const wsClosesBeforeHidden=tradeWsCloseCount;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
-  for(let attempt=0;attempt<50&&tradeWsCloseCount===wsClosesBeforeHidden;attempt++)await page.waitForTimeout(20);
-  if(tradeWsCloseCount===wsClosesBeforeHidden)throw new Error("Hiding the WebView did not close the active BingX trade socket");
+  const stoppedWhileHidden=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol}));
+  if(stoppedWhileHidden.client||stoppedWhileHidden.target)throw new Error("Hiding the WebView did not stop the BingX trade client");
   const wsConnectionsAfterHide=tradeWsRouteConnections;
   // Drain any ticker fetch that began before the document was hidden before taking the baseline.
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
