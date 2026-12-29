@@ -72,3 +72,11 @@ This audit is a working quality-control record, not model-weight training. It ca
 1. Inspect exact-head run #52636514379 and resolve any remaining failure without weakening security.
 2. Add this audit to `chat_history/INDEX.md`.
 3. Continue the Mini App integration only on the research branch; keep protected signals disabled and all production actions behind separate explicit approval.
+
+## Follow-up verification — 2026-12-30
+- Exact-head validation #52636514379 completed **SUCCESS** on `51b7e383681485a66c27a19f02b2a59565e4eccd`.
+- Every required step passed: GOLD SCALPER Chromium and mobile WebKit; Mini App Chromium and mobile WebKit; frontend/Worker syntax; deployed read-only market proxy; public BingX WebSocket protocol; static assets/API/security checks; isolated Render preview build and API shutdown verification.
+- This confirms the wording-only correction resolved the static assertion failure while the protected client behavior and security checks remained green. It does not activate the protected API or publish the client.
+- Static preview workflow #52636692665 completed its build and uploaded the validated Pages artifact; its `publish` job was **skipped**. Separate combined Mini App publication workflow #52636692652 and collector deploy #52636692632 were also **skipped** by safety gates.
+- Documentation commits `60c2905af729ce85514d36b1db14ac335c1832be` and `1aefab3c75c4b1777b9f60ae73e9526f9e564c15` recorded the audit and indexed it. They did not alter application/runtime code.
+- Current verified boundary: research branch source is validated; static artifact is built; production Pages publication for this protected-signals client is not performed; Worker and FadeHost configuration remain unchanged; `ENABLE_SIGNAL_API=false`; client feature gate remains off by default.
