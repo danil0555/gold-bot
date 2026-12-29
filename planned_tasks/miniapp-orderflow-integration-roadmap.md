@@ -78,3 +78,35 @@
 - Five-tab terminal shell PR #213 merged into the isolated Mini App research branch. Merge commit: `5cc865317fdef09abeadf77ed3e0e1fa739bf597`.
 - Final head validation before merge: Mini App prototype run #50643306758 passed; read-only API validation run #50643306753 passed.
 - Approved to publish the static frontend and redeploy the unchanged read-only market Worker using the existing publication workflows. No private credentials or trading endpoints are included in the static site.
+
+
+## REST recent-trades slice — 2026-12-29
+- Draft PR #351: https://github.com/danil0555/gold-bot/pull/351, branch `feature/miniapp-trade-flow-20261229`, base `research/telegram-mini-app`.
+- Added an allowlisted GET-only Worker route for BingX public `/openApi/swap/v2/quote/trades`, plus a bounded Mini App Flow panel. Current BingX fields `fillId` / `isBuyerMaker` are used; old `id` / `buyerMaker` names are not assumed. `isBuyerMaker=true` maps to aggressive SELL; false maps to aggressive BUY.
+- UI polls every 15 seconds only while the Flow tab is visible; latest trade must be no more than 60 seconds old. It displays the recent returned-record window and does not claim complete CVD/history.
+- Worker tests and browser smoke cover schema, aggressor mapping, invalid rows, allowlist/limit, cache reuse, GET-only behavior, and hidden-state polling.
+- Exact code-head Mini App prototype validation #52413088380 SUCCESS on `6dd2d068fb43ea2fce4e5b938a28c8a9c6f90b5f`; dedicated Worker/API validation #52413050215 SUCCESS on component head `905777105ead58afc3c9a8ba52c4b5a830c8ffeb`. PR-event exact-head runs remain pending after archive commits.
+- This is a REST snapshot slice, not a WebSocket feed, persistent tape, full CVD, prediction or trade signal. No Worker deployment, Pages publication, D1 mutation, secrets, private account API, Telegram activation or real orders.
+- Next: verify PR #351 exact-head CI; keep Draft/unmerged. Continue with a separately validated WebSocket or OI/funding layer only after the REST flow is reviewed.
+
+
+## PR #351 exact-head checks — 2026-12-29
+- PR head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS; dedicated read-only Worker/API validation #52413694180 SUCCESS.
+- Static GOLD preview #52413694256 built and uploaded the artifact; publish job was SKIPPED. No Pages publication or Worker deployment.
+- PR #351 remains Draft/unmerged. A subsequent archive-only commit will require a fresh exact-head run; no app/Worker code is changing in that archive update.
+
+
+## Delayed symbol-switch race closed — 2026-12-29
+- Browser fixture now delays the old SOL trade response and separately delays the new BTC response. The Mini App must keep the trade-flow panel empty while BTC is pending; stale SOL data must never render.
+- Exact application-code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128`: Mini App prototype validation #52414358210 SUCCESS, including Chromium and mobile WebKit race regression.
+- Worker/API exact component head `259c9cc024091f9ba1263bb2872d947c0ac92cf6`: run #52414058767 SUCCESS; no Worker code changes since.
+- PR #351 remains Draft/unmerged. No Worker deployment or Pages publication.
+
+
+## Next slice — selected-symbol public trade WebSocket (research complete, implementation not started)
+- Official protocol research is captured in `planned_tasks/miniapp-orderflow-websocket-design-2026-12-29.md`.
+- Public endpoint is unauthenticated USDT-M market data. One selected symbol uses one `@trade` topic; GZIP binary frames and Ping/Pong are mandatory. Trade IDs are strings and can exceed JS safe integer range; `T` is timestamp; `m` maker flag maps to taker aggressor side.
+- The documented WS payload has `p` and `q`, but no `quoteQty`; WS notional must be labelled approximate (`p × q`). Do not silently mix with REST `quoteQty`.
+- Use one socket/one topic, active-tab + visible-page gating, epoch invalidation, exact string-ID dedupe, bounded buffer, exponential backoff/jitter, and REST fallback. Do not claim sequence completeness/CVD.
+- Required next work: implement on a separate stacked Draft branch after PR #351's REST fallback is reviewed; validate GZIP/Ping-Pong, multi-trade frames, large string IDs, duplicate IDs, market-switch races, hidden-state shutdown, reconnect and WebKit fallback.
+- No WS implementation or deployment was made in this checkpoint.

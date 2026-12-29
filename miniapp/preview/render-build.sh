@@ -6,7 +6,7 @@ set -euo pipefail
 rm -rf dist
 mkdir -p dist/gold
 
-cp index.html styles.css app.js session_open_event_study.json dist/
+cp index.html styles.css app.js trade-ws.js session_open_event_study.json dist/
 cp gold/index.html gold/gold.css gold/gold.js gold/engine.js gold/forecast-stream.js gold/movement-detector.mjs dist/gold/
 
 python3 - <<'PY'
@@ -84,6 +84,7 @@ PY
 test -s dist/index.html
 test -s dist/styles.css
 test -s dist/app.js
+test -s dist/trade-ws.js
 test -s dist/gold/index.html
 test -s dist/gold/gold.js
 test ! -e dist/worker

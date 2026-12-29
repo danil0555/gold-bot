@@ -5,6 +5,8 @@ const requestedMarket=new URLSearchParams(location.search).get('market');
 let liveRows=new Map(),tickerRequestRunning=false,tickerReloadPending=false,tickerRequestId=0,chartRequestRunning=false,chartReloadPending=false,chartRequestId=0,lastLiveAt=null,lastDepthAt=null,lastDepthErrorAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol=marketRows.some(row=>row[0]+'-USDT'===requestedMarket)?requestedMarket:'BTC-USDT',lastCandles=[],lastClosedCandles=[],lastCandlesKey=null;
 let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];
 let contextRequestRunning=false,contextReloadPending=false,contextRequestId=0,marketContextState=null;
+let tradeRequestRunning=false,tradeReloadPending=false,tradeRequestId=0,miniAppPageActive=true;
+let tradeWsClient=null,tradeWsTargetSymbol=null,tradeWsLive=false,tradeWsLastTradeAt=0;
 let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
@@ -12,7 +14,7 @@ const APP_SCRIPT_URL=document.currentScript?.src||new URL('app.js',location.href
 const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
 function apiUrl(path,params={}){const url=new URL(API_BASE+path);for(const [key,value] of Object.entries(params))url.searchParams.set(key,String(value));return url;}
-async function getJson(url){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);try{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload.error)throw new Error(payload.error);lastApiOkAt=Date.now();recordEndpoint(url,true,null);updateDataQuality();return payload;}catch(error){lastApiErrorAt=Date.now();recordEndpoint(url,false,error);updateDataQuality();throw error;}finally{clearTimeout(timeout);}}
+async function getJson(url,{trackDiagnostics=true}={}){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);try{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload.error)throw new Error(payload.error);if(trackDiagnostics){lastApiOkAt=Date.now();recordEndpoint(url,true,null);updateDataQuality();}return payload;}catch(error){if(trackDiagnostics){lastApiErrorAt=Date.now();recordEndpoint(url,false,error);updateDataQuality();}throw error;}finally{clearTimeout(timeout);}}
 function renderMarkets(){
  const fresh=quoteIsFresh();
  document.querySelector('#markets').innerHTML=marketRows.map(([symbol,name])=>{
@@ -140,7 +142,7 @@ function clearChartForSelection(){lastCandles=[];lastClosedCandles=[];lastCandle
 function chartErrorLabel(error){const message=String(error?.message||'');if(message.includes('HTTP 404'))return 'маршрут свечей не найден на прокси';if(message.includes('HTTP 503')||message.includes('upstream_rate_limited'))return 'BingX временно ограничил запросы';if(message.includes('HTTP 502')||message.includes('upstream_'))return 'прокси не получил корректные свечи от BingX';if(message.includes('AbortError'))return 'истекло время ожидания ответа';if(message==='Failed to fetch'||message.includes('NetworkError'))return 'сетевая ошибка или блокировка соединения';return 'ошибка ответа ('+message.slice(0,70)+')';}
 async function loadLiveChart(){if(document.visibilityState!=='visible'||!document.querySelector('#view-chart').classList.contains('active'))return;if(chartRequestRunning){chartReloadPending=true;return;}chartRequestRunning=true;chartReloadPending=false;const requestId=++chartRequestId,requestedSymbol=activeSymbol,requestedInterval=activeInterval,status=document.querySelector('#chart-status');status.textContent='ЗАГРУЗКА';try{const payload=await getJson(apiUrl('/api/v1/klines',{symbol:requestedSymbol,interval:requestedInterval,limit:120}));if(requestId!==chartRequestId||document.visibilityState!=='visible'||navigator.onLine===false)return;if(payload.symbol!==requestedSymbol||payload.interval!==requestedInterval||!Array.isArray(payload.items)||payload.items.length<50)throw new Error('invalid_candle_response');const observedAt=Date.parse(payload.observed_at);if(!Number.isFinite(observedAt)||observedAt>Date.now()+5000||Date.now()-observedAt>60000)throw new Error('stale_or_invalid_candle_observation_time');const intervalMs=({'1m':60000,'5m':300000,'15m':900000,'30m':1800000,'1h':3600000,'4h':14400000,'1d':86400000,'1w':604800000})[requestedInterval];if(!intervalMs)throw new Error('unsupported_candle_interval');const items=payload.items.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:Number(c.volume)}));if(items.some(c=>!Object.values(c).every(Number.isFinite)||!Number.isSafeInteger(c.time)||c.time<=0||c.open<=0||c.high<Math.max(c.open,c.close,c.low)||c.low>Math.min(c.open,c.close,c.high)||c.volume<0))throw new Error('invalid_candle_values');for(let i=1;i<items.length;i++){const delta=items[i].time-items[i-1].time;if(delta<=0||delta%intervalMs!==0)throw new Error('unsorted_duplicate_or_misaligned_candle_times');}if(items.length<50)throw new Error('insufficient_valid_candles');const lastCandle=items[items.length-1];if(lastCandle.time>observedAt+5000||observedAt-lastCandle.time>intervalMs*2+30000)throw new Error('stale_latest_candle');const gaps=items.slice(1).filter((c,i)=>c.time-items[i].time>intervalMs).length;if(requestedSymbol!==activeSymbol||requestedInterval!==activeInterval)return;const closedItems=items.filter(c=>c.time+intervalMs<=observedAt);if(closedItems.length<50)throw new Error('insufficient_closed_candles');lastCandles=items;lastClosedCandles=closedItems;lastCandlesKey=requestedSymbol+'|'+requestedInterval;renderCandles(items,closedItems);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');document.querySelector('#chart-detail').textContent='BingX OHLCV · '+items.length+' свечей · снимок '+new Date(observedAt).toLocaleTimeString('ru-RU')+' · пропуски интервалов: '+gaps+' · последняя свеча может формироваться';}catch(error){if(requestId!==chartRequestId||document.visibilityState!=='visible'||navigator.onLine===false)return;recordEndpoint('/api/v1/klines',false,error);if(requestedSymbol===activeSymbol&&requestedInterval===activeInterval){status.textContent='ГРАФИК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');document.querySelector('#chart-detail').textContent='Свечи не загружены: '+chartErrorLabel(error)+'. Нажмите «Повторить». Демо-график не показывается.';document.querySelector('#chart-structure-detail').textContent='Структура не рассчитывается без проверенных свечей.';lastCandles=[];lastClosedCandles=[];lastCandlesKey=null;document.querySelector('#candle-chart').innerHTML='';const volumeSvg=document.querySelector('#volume-chart');if(volumeSvg)volumeSvg.innerHTML='';const volumeLatest=document.querySelector('#volume-latest');if(volumeLatest){volumeLatest.textContent='ПОСЛЕДНЯЯ СВЕЧА · НЕТ ДАННЫХ';volumeLatest.removeAttribute('title');}document.querySelector('#chart-price').firstChild.textContent='— ';document.querySelector('#chart-change').textContent='—';}}finally{chartRequestRunning=false;if(chartReloadPending||requestedSymbol!==activeSymbol||requestedInterval!==activeInterval){const retry=chartReloadPending||requestedSymbol!==activeSymbol||requestedInterval!==activeInterval;chartReloadPending=false;if(retry&&document.visibilityState==='visible'&&navigator.onLine!==false)loadLiveChart();}}}
 function clearDepthForSelection(){depthHistory=[];lastDepthAt=null;lastDepthErrorAt=null;const status=document.querySelector('#depth-status');if(status){status.textContent='СТАКАН: ОЖИДАНИЕ';status.classList.remove('live');status.classList.add('stale');}document.querySelector('#depth-bias').textContent='Нет достоверных данных';document.querySelector('#depth-updated').textContent='ОЖИДАНИЕ НОВОГО СНИМКА';document.querySelector('#depth-history').textContent='Снимки предыдущего рынка очищены. Ожидаем новый стакан.';document.querySelector('#depth-best-prices').textContent='НЕТ ДАННЫХ';document.querySelector('#depth-spread').textContent='НЕТ ДАННЫХ';document.querySelector('#depth-mid').textContent='НЕТ ДАННЫХ';document.querySelector('#depth-bid-total').textContent='НЕТ ДАННЫХ';document.querySelector('#depth-ask-total').textContent='НЕТ ДАННЫХ';document.querySelector('#depth-bid-pct').textContent='—';document.querySelector('#depth-ask-pct').textContent='—';document.querySelector('#depth-meter-bid').style.width='50%';document.querySelector('#depth-meter-ask').style.width='50%';document.querySelector('#depth-bids').innerHTML='';document.querySelector('#depth-asks').innerHTML='';updateDataQuality();}
-function selectSymbol(symbol,navigate=true){if(!marketRows.some(row=>row[0]+'-USDT'===symbol))return;if(symbol!==activeSymbol){clearMarketContextForSelection(symbol);clearDepthForSelection();}activeSymbol=symbol;clearChartForSelection();document.querySelector('#symbol-select').value=symbol;document.querySelector('#chart-title').textContent=symbol.replace('-',' / ');renderMarkets();syncAssetSwitcher();if(navigate)activateTab('chart');if(navigate||document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();if(navigate||document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();}loadLiveMarket();}
+function selectSymbol(symbol,navigate=true){if(!marketRows.some(row=>row[0]+'-USDT'===symbol))return;if(symbol!==activeSymbol){stopTradeWs();clearMarketContextForSelection(symbol);clearDepthForSelection();clearTradeFlowForSelection(symbol);clearDerivativesContext(symbol);}activeSymbol=symbol;clearChartForSelection();document.querySelector('#symbol-select').value=symbol;document.querySelector('#chart-title').textContent=symbol.replace('-',' / ');renderMarkets();syncAssetSwitcher();if(navigate)activateTab('chart');if(navigate||document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();if(navigate||document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();startTradeWs();}loadLiveMarket();}
 document.querySelector('#symbol-select').innerHTML=marketRows.map(([symbol,name])=>'<option value="'+symbol+'-USDT">'+symbol+' / USDT · '+name+'</option>').join('');
 document.querySelector('#symbol-select').value=activeSymbol;
 document.querySelector('#chart-title').textContent=activeSymbol.replace('-',' / ');
@@ -218,6 +220,57 @@ function loadBotSignals(){
  if(more)more.hidden=true;
  const toast=document.querySelector('#signal-toast');if(toast)toast.hidden=true;
 }
+const RESEARCH_NOTES_KEY='goldbot.miniapp.research-notes.v1';
+const RESEARCH_NOTE_KINDS={observation:'Наблюдение рынка',hypothesis:'Гипотеза для проверки',review:'Разбор результата'};
+let researchNotes=[],researchNotesReady=false,researchNotesWritable=true,researchNoteSequence=0;
+function readResearchNotes(){
+ try{
+  const raw=localStorage.getItem(RESEARCH_NOTES_KEY);if(raw===null)return [];
+  const parsed=JSON.parse(raw);if(!Array.isArray(parsed)||parsed.length>50)throw new Error('invalid_notes_store');
+  if(parsed.some(note=>!note||typeof note.id!=='string'||!Object.prototype.hasOwnProperty.call(RESEARCH_NOTE_KINDS,note.kind)||typeof note.text!=='string'||note.text.length>1200||!Number.isFinite(note.createdAt)||!Number.isFinite(new Date(note.createdAt).getTime())))throw new Error('invalid_note_record');
+  return parsed;
+ }catch(error){researchNotesWritable=false;return null;}
+}
+function renderResearchNotes(){
+ const host=document.querySelector('#journal-note-list');if(!host)return;host.replaceChildren();
+ if(!researchNotes.length){const card=document.createElement('article');card.className='terminal-card';const heading=document.createElement('b');heading.textContent='Пока нет заметок';const note=document.createElement('p');note.textContent='Добавьте первое наблюдение или исследовательскую гипотезу.';card.append(heading,note);host.append(card);return;}
+ researchNotes.forEach(entry=>{
+  const card=document.createElement('article');card.className='research-note-card';card.dataset.noteId=entry.id;
+  const header=document.createElement('div');header.className='research-note-header';
+  const kind=document.createElement('b');kind.textContent=RESEARCH_NOTE_KINDS[entry.kind];
+  const date=document.createElement('time');date.dateTime=new Date(entry.createdAt).toISOString();date.textContent=new Date(entry.createdAt).toLocaleString('ru-RU');
+  header.append(kind,date);
+  const body=document.createElement('p');body.className='research-note-body';body.textContent=entry.text;
+  const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.dataset.noteDelete=entry.id;remove.textContent='Удалить';
+  card.append(header,body,remove);host.append(card);
+ });
+}
+function loadResearchNotes(){
+ if(!researchNotesReady){const stored=readResearchNotes();researchNotesReady=true;if(stored===null){const status=document.querySelector('#journal-note-status');if(status)status.textContent='Не удалось прочитать локальные заметки. Новые записи не сохраняются, чтобы не перезаписать данные.';const save=document.querySelector('#journal-note-save');if(save)save.disabled=true;return;}researchNotes=stored;}
+ renderResearchNotes();
+}
+function saveResearchNote(){
+ loadResearchNotes();if(!researchNotesWritable)return;
+ const input=document.querySelector('#journal-note-text'),kind=document.querySelector('#journal-note-kind'),status=document.querySelector('#journal-note-status');
+ const value=(input?.value||'').trim();
+ if(!value){if(status)status.textContent='Введите текст заметки.';return;}
+ if(value.length>1200){if(status)status.textContent='Максимум 1200 символов.';return;}
+ if(researchNotes.length>=50){if(status)status.textContent='Достигнут лимит 50 заметок. Удалите старую запись перед добавлением.';return;}
+ const createdAt=Date.now(),entry={id:String(createdAt)+'-'+String(++researchNoteSequence),kind:kind?.value||'observation',text:value,createdAt};
+ const next=[entry,...researchNotes].slice(0,50);
+ try{localStorage.setItem(RESEARCH_NOTES_KEY,JSON.stringify(next));researchNotes=next;input.value='';updateResearchNoteCount();renderResearchNotes();if(status)status.textContent='Заметка сохранена только на этом устройстве.';}
+ catch(error){if(status)status.textContent='Локальное хранилище недоступно. Заметка не сохранена.';}
+}
+function updateResearchNoteCount(){const input=document.querySelector('#journal-note-text'),count=document.querySelector('#journal-note-count');if(input&&count)count.textContent=input.value.length+' / 1200';}
+const researchNoteInput=document.querySelector('#journal-note-text');
+researchNoteInput?.addEventListener('input',updateResearchNoteCount);
+document.querySelector('#journal-note-save')?.addEventListener('click',saveResearchNote);
+document.querySelector('#journal-note-list')?.addEventListener('click',event=>{
+ const button=event.target.closest('[data-note-delete]');if(!button||!researchNotesWritable)return;
+ const next=researchNotes.filter(entry=>entry.id!==button.dataset.noteDelete);
+ try{localStorage.setItem(RESEARCH_NOTES_KEY,JSON.stringify(next));researchNotes=next;renderResearchNotes();const status=document.querySelector('#journal-note-status');if(status)status.textContent='Заметка удалена с этого устройства.';}
+ catch(error){const status=document.querySelector('#journal-note-status');if(status)status.textContent='Не удалось обновить локальное хранилище.';}
+});
 function pollSignalNotifications(){return;}
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){
  const button=document.querySelector('#'+id);
@@ -231,7 +284,7 @@ for(const [id,state] of [['signals-active','active'],['signals-history','history
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
 const signalMoreButton=document.querySelector('#signals-load-more');if(signalMoreButton)signalMoreButton.hidden=true;
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.hidden=true;
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();}if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();startTradeWs();}else stopTradeWs();if(name==='strategy')initSessionStudy();if(name==='journal'){loadBotSignals();loadResearchNotes();}if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 const requestedTab=new URLSearchParams(location.search).get('tab');if(['overview','journal','chart','flow','more'].includes(requestedTab))activateTab(requestedTab);
@@ -239,7 +292,7 @@ function syncAssetSwitcher(){document.querySelectorAll('.asset-switcher [data-ma
 document.querySelectorAll('.asset-switcher [data-market]').forEach(button=>button.addEventListener('click',()=>{const market=button.dataset.market;if(market==='GOLD'){window.location.href='gold/';return;}if(market==='ALL'){activateTab('overview');document.querySelector('#markets')?.scrollIntoView({behavior:'smooth',block:'start'});return;}selectSymbol(market+'-USDT',false);}));
 
 
-renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
+renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active')&&!isTradeWsFresh(activeSymbol))loadRecentTrades();},15000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadDerivativesContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
 
 function renderDepth(data){
 lastDepthAt=Number.isFinite(Date.parse(data.observed_at))?Date.parse(data.observed_at):null;lastDepthErrorAt=null;updateDataQuality();
@@ -263,6 +316,100 @@ async function loadOrderBook(){if(document.visibilityState!=='visible'||!documen
 
 
 
+
+function isTradeWsFresh(symbol){return tradeWsLive&&tradeWsTargetSymbol===symbol&&Number.isFinite(tradeWsLastTradeAt)&&tradeWsLastTradeAt>0&&Date.now()-tradeWsLastTradeAt<=60_000;}
+function stopTradeWs(){
+ tradeRequestId++;tradeReloadPending=false;
+ const client=tradeWsClient;tradeWsClient=null;tradeWsTargetSymbol=null;tradeWsLive=false;tradeWsLastTradeAt=0;
+ if(client)client.stop();
+}
+function startTradeWs(){
+ if(!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active'))return;
+ if(tradeWsClient&&tradeWsTargetSymbol===activeSymbol)return;
+ stopTradeWs();
+ if(typeof window.BingXTradeStream!=='function'){document.querySelector('#trade-flow-updated').textContent='REST fallback · WebSocket client не загружен.';return;}
+ const symbol=activeSymbol;tradeWsTargetSymbol=symbol;tradeWsLive=false;tradeWsLastTradeAt=0;
+ const client=new window.BingXTradeStream({
+  onStatus:(state,meta)=>{
+   if(tradeWsClient!==client||tradeWsTargetSymbol!==symbol||activeSymbol!==symbol||meta.symbol!==symbol||!miniAppPageActive)return;
+   const status=document.querySelector('#trade-flow-status'),updated=document.querySelector('#trade-flow-updated');
+   if(state==='CONNECTING')updated.textContent='REST snapshot · подключение BingX WebSocket…';
+   else if(state==='SUBSCRIBING')updated.textContent='REST snapshot · WebSocket подписка отправлена, ожидаем подтверждение.';
+   else if(state==='SUBSCRIBED')updated.textContent='REST snapshot · WebSocket подтверждён, ожидаем первую сделку.';
+   else if(state==='RECONNECTING'||state==='ERROR'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('live');status.classList.add('stale');}updated.textContent='REST fallback · WebSocket переподключается ('+(meta.reason||state)+').';if(miniAppPageActive&&document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
+   else if(state==='UNSUPPORTED'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('live');status.classList.add('stale');}updated.textContent='REST fallback · WebSocket недоступен ('+(meta.reason||'unsupported')+').';}
+  },
+  onTrades:data=>{
+   if(tradeWsClient!==client||tradeWsTargetSymbol!==symbol||activeSymbol!==symbol||!miniAppPageActive||!document.querySelector('#view-flow').classList.contains('active')||document.visibilityState!=='visible'||navigator.onLine===false)return;
+   try{renderRecentTrades(data);tradeWsLive=true;tradeWsLastTradeAt=Number(data.latest_trade_at);const status=document.querySelector('#trade-flow-status');status.textContent='ПОТОК · WS';status.classList.add('live');status.classList.remove('stale');}catch(error){tradeWsLive=false;tradeWsLastTradeAt=0;recordEndpoint('BingX WebSocket',false,error);}
+  }
+ });
+ tradeWsClient=client;client.start(symbol);
+}
+function clearTradeFlowForSelection(nextSymbol){
+ tradeRequestId++;const panel=document.querySelector('#trade-flow .trade-flow-panel');if(panel)panel.dataset.symbol='';
+ const status=document.querySelector('#trade-flow-status');status.textContent='ОЖИДАНИЕ НОВОГО РЫНКА';status.classList.remove('live');status.classList.add('stale');
+ for(const id of ['trade-flow-buy','trade-flow-sell'])document.querySelector('#'+id).textContent='—';
+ document.querySelector('#trade-flow-meter-buy').style.width='50%';document.querySelector('#trade-flow-meter-sell').style.width='50%';
+ document.querySelector('#trade-flow-net').textContent='Загружаем '+nextSymbol;
+ document.querySelector('#trade-flow-count').textContent='— сделок';
+ document.querySelector('#trade-tape').replaceChildren();
+ const empty=document.createElement('p');empty.className='trade-tape-empty';empty.textContent='Данные предыдущего рынка очищены.';document.querySelector('#trade-tape').append(empty);
+ document.querySelector('#trade-flow-updated').textContent='Ожидаем свежие сделки '+nextSymbol+'.';
+}
+function renderRecentTrades(data){
+ const panel=document.querySelector('#trade-flow .trade-flow-panel');
+ const items=data.items.map(row=>({id:String(row.id??''),price:Number(row.price),qty:Number(row.qty),quoteQty:Number(row.quote_qty),time:Number(row.time),side:row.aggressor_side}));
+ if(!items.length||items.some(row=>!Number.isFinite(row.price)||row.price<=0||!Number.isFinite(row.qty)||row.qty<=0||!Number.isFinite(row.quoteQty)||row.quoteQty<=0||!Number.isFinite(row.time)||!['BUY','SELL'].includes(row.side)))throw new Error('invalid_recent_trades');
+ items.sort((a,b)=>a.time-b.time);
+ const latest=Number(data.latest_trade_at??items[items.length-1].time),age=Date.now()-latest;
+ if(!Number.isFinite(latest)||age< -5000||age>60_000)throw new Error('stale_recent_trades');
+ const buy=items.filter(row=>row.side==='BUY').reduce((sum,row)=>sum+row.quoteQty,0),sell=items.filter(row=>row.side==='SELL').reduce((sum,row)=>sum+row.quoteQty,0),total=buy+sell;
+ if(!Number.isFinite(total)||total<=0)throw new Error('empty_recent_trade_notional');
+ const buyPct=buy/total*100,net=buy-sell;
+ document.querySelector('#trade-flow-buy').textContent=money.format(buy)+' USDT';
+ document.querySelector('#trade-flow-sell').textContent=money.format(sell)+' USDT';
+ document.querySelector('#trade-flow-meter-buy').style.width=buyPct.toFixed(2)+'%';
+ document.querySelector('#trade-flow-meter-sell').style.width=(100-buyPct).toFixed(2)+'%';
+ document.querySelector('#trade-flow-net').textContent=(net>=0?'Преобладают агрессивные покупки: +':'Преобладают агрессивные продажи: −')+money.format(Math.abs(net))+' USDT';
+ document.querySelector('#trade-flow-count').textContent=(typeof data.window_label==='string'&&data.window_label?data.window_label:items.length+' сделок · окно последних записей')+(data.quote_qty_is_estimate?' · оборот оценочный (p×q)':'');
+ const tape=document.querySelector('#trade-tape');tape.replaceChildren();
+ for(const row of items.slice(-8).reverse()){
+  const line=document.createElement('div');line.className='trade-row';
+  const time=document.createElement('small');time.textContent=new Date(row.time).toLocaleTimeString('ru-RU');
+  const side=document.createElement('span');side.className=row.side==='BUY'?'trade-buy':'trade-sell';side.textContent=row.side==='BUY'?'ПОКУПКА':'ПРОДАЖА';
+  const price=document.createElement('b');price.textContent=money.format(row.price);
+  const notional=document.createElement('b');notional.textContent=money.format(row.quoteQty)+' USDT';
+  line.append(time,side,price,notional);tape.append(line);
+ }
+ panel.dataset.symbol=data.symbol;
+ document.querySelector('#trade-flow-updated').textContent='BingX · '+data.symbol+' · последняя сделка '+new Date(latest).toLocaleTimeString('ru-RU')+' · снимок '+new Date(data.observed_at).toLocaleTimeString('ru-RU');
+}
+async function loadRecentTrades(){
+ if(!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active'))return;
+ if(tradeRequestRunning){tradeReloadPending=true;return;}
+ tradeRequestRunning=true;tradeReloadPending=false;
+ const requestId=++tradeRequestId,requestedSymbol=activeSymbol,status=document.querySelector('#trade-flow-status');
+ try{
+  const data=await getJson(apiUrl('/api/v1/trades',{symbol:requestedSymbol,limit:100}),{trackDiagnostics:false});
+  if(requestId!==tradeRequestId||!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
+  if(data.symbol!==requestedSymbol||!Number.isFinite(Date.parse(data.observed_at||'')))throw new Error('invalid_recent_trade_snapshot');
+  lastApiOkAt=Date.now();recordEndpoint('/api/v1/trades',true,null);updateDataQuality();
+  renderRecentTrades(data);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');
+ }catch(error){
+  if(requestId!==tradeRequestId||!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
+  lastApiErrorAt=Date.now();recordEndpoint('/api/v1/trades',false,error);updateDataQuality();status.textContent='ПОТОК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
+  const panel=document.querySelector('#trade-flow .trade-flow-panel');if(panel)panel.dataset.symbol='';
+  for(const id of ['trade-flow-buy','trade-flow-sell'])document.querySelector('#'+id).textContent='—';
+  document.querySelector('#trade-flow-meter-buy').style.width='50%';document.querySelector('#trade-flow-meter-sell').style.width='50%';
+  document.querySelector('#trade-flow-net').textContent='Нет свежих достоверных данных';document.querySelector('#trade-flow-count').textContent='— сделок';
+  document.querySelector('#trade-tape').replaceChildren();const empty=document.createElement('p');empty.className='trade-tape-empty';empty.textContent='Поток не рассчитывается без проверенных сделок.';document.querySelector('#trade-tape').append(empty);
+  document.querySelector('#trade-flow-updated').textContent='Источник временно недоступен или последняя сделка устарела.';
+ }finally{
+  tradeRequestRunning=false;
+  if(tradeReloadPending||requestedSymbol!==activeSymbol){const retry=tradeReloadPending||requestedSymbol!==activeSymbol;tradeReloadPending=false;if(retry&&miniAppPageActive&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
+ }
+}
 
 const MARKET_CONTEXT_SPECS=[
  {key:"m1",interval:"1m",intervalMs:60_000,lookback:60,limit:100},
@@ -382,6 +529,48 @@ function renderMarketContext(context,decisionAt){
  document.querySelector("#context-updated").textContent=latest
   ?"Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU")
   :"Рынок "+activeSymbol+" · нет подтверждённых закрытых свечей.";
+}
+let derivativesContextRequestId=0,derivativesContextBusy=false,derivativesContextPending=false;
+function clearDerivativesContext(symbol){
+ derivativesContextRequestId++;
+ const status=document.querySelector('#derivatives-context-status');status.textContent='ОЖИДАНИЕ';status.classList.remove('live');status.classList.add('stale');
+ document.querySelector('#derivatives-funding').textContent='—';document.querySelector('#derivatives-basis').textContent='—';document.querySelector('#derivatives-oi').textContent='—';document.querySelector('#derivatives-next-funding').textContent='—';
+ document.querySelector('#derivatives-context-updated').textContent='Ожидаем свежие данные '+symbol+'.';
+}
+async function loadDerivativesContext(){
+ if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow')?.classList.contains('active'))return;
+ if(derivativesContextBusy){derivativesContextPending=true;return;}
+ derivativesContextBusy=true;derivativesContextPending=false;
+ const requestId=++derivativesContextRequestId,symbol=activeSymbol,status=document.querySelector('#derivatives-context-status');
+ try{
+  const data=await getJson(apiUrl('/api/v1/derivatives-context',{symbol}));
+  if(requestId!==derivativesContextRequestId||document.visibilityState!=='visible'||navigator.onLine===false||symbol!==activeSymbol)return;
+  if(data.symbol!==symbol||!data.availability||!Number.isFinite(Date.parse(data.observed_at||'')))throw new Error('invalid_derivatives_context');
+  const funding=data.availability.funding==='available'?data.funding:null,oi=data.availability.open_interest==='available'?data.open_interest:null;
+  if(funding){
+   const rate=Number(funding.last_funding_rate),basis=(Number(funding.mark_price)-Number(funding.index_price))/Number(funding.index_price)*100;
+   if(!Number.isFinite(rate)||!Number.isFinite(basis)||!Number.isFinite(Number(funding.exchange_timestamp))||Date.now()-Number(funding.exchange_timestamp)>120000)throw new Error('stale_funding_context');
+   document.querySelector('#derivatives-funding').textContent=(rate>=0?'+':'')+(rate*100).toFixed(4)+'%';
+   document.querySelector('#derivatives-basis').textContent=(basis>=0?'+':'')+basis.toFixed(4)+'%';
+   document.querySelector('#derivatives-next-funding').textContent=funding.next_funding_time?new Date(funding.next_funding_time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
+  }else{document.querySelector('#derivatives-funding').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-basis').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-next-funding').textContent='—';}
+  if(oi){
+   if(!Number.isFinite(Number(oi.notional))||Number(oi.notional)<0||!Number.isFinite(Number(oi.exchange_timestamp))||Date.now()-Number(oi.exchange_timestamp)>120000)throw new Error('stale_open_interest');
+   document.querySelector('#derivatives-oi').textContent=money.format(Number(oi.notional))+' USDT';
+  }else document.querySelector('#derivatives-oi').textContent='НЕТ ДАННЫХ';
+  const available=[funding,oi].filter(Boolean).length;
+  status.textContent=available===2?'ДАННЫЕ · BINGX':'ЧАСТИЧНЫЕ ДАННЫЕ';status.classList.toggle('live',available===2);status.classList.toggle('stale',available!==2);
+  document.querySelector('#derivatives-context-updated').textContent=symbol+' · funding '+(funding?'обновлён '+new Date(funding.exchange_timestamp).toLocaleTimeString('ru-RU'):'недоступен')+' · OI '+(oi?'обновлён '+new Date(oi.exchange_timestamp).toLocaleTimeString('ru-RU'):'недоступен');
+ }catch(error){
+  if(requestId===derivativesContextRequestId&&symbol===activeSymbol&&document.visibilityState==='visible'&&navigator.onLine!==false){
+   status.textContent='КОНТЕКСТ НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
+   document.querySelector('#derivatives-funding').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-basis').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-oi').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-next-funding').textContent='—';
+   document.querySelector('#derivatives-context-updated').textContent='Достоверный снимок '+symbol+' не получен. Старые значения не используются.';
+  }
+ }finally{
+  derivativesContextBusy=false;
+  if(derivativesContextPending||symbol!==activeSymbol){derivativesContextPending=false;if(document.visibilityState==='visible'&&navigator.onLine!==false)loadDerivativesContext();}
+ }
 }
 async function loadMarketContext(){
  if(document.visibilityState!=='visible'||!document.querySelector("#view-flow")?.classList.contains("active"))return;
@@ -583,9 +772,9 @@ function initSessionStudy(){
   }).join('');
   content.innerHTML='<div class="session-market-grid">'+cards+'</div>';
   status.textContent='ОТЧЁТ · '+esc(period.value)+' ДНЕЙ';
-  const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{});
+  const quality=report.data_quality||{},failed=Object.keys(report.fetch_failures||{}),periodStart=Date.parse(report.period_utc?.[0]||''),periodEnd=Date.parse(report.period_utc?.[1]||'');
   const q=Object.entries(quality).map(([symbol,v])=>'<span>'+esc(symbol)+' '+fmt(v.coverage_pct)+'%</span>').join('');
-  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);root.querySelector('#session-study-quality').textContent='Таймфрейм '+esc(report.candle_interval||'неизвестен')+'. Покрытие 365-дневной выгрузки: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' символов · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Отчёт собран '+esc(report.generated_utc||'время неизвестно')+'. Метрики остаются исследовательскими.';
+  const lowCoverage=Object.entries(quality).filter(([,v])=>Number(v.coverage_pct)<90).map(([symbol])=>symbol);const periodWindow=Number.isFinite(periodStart)&&Number.isFinite(periodEnd)&&periodStart<periodEnd?' Окно данных: '+new Date(periodStart).toISOString().slice(0,10)+' — '+new Date(periodEnd).toISOString().slice(0,10)+' UTC.':'';root.querySelector('#session-study-quality').textContent='Таймфрейм '+esc(report.candle_interval||'неизвестен')+'.'+periodWindow+' Покрытие 365-дневной выгрузки: '+Object.keys(quality).length+'/'+(report.symbols_requested||[]).length+' символов · ошибок загрузки: '+failed.length+'. '+(lowCoverage.length?'ВНИМАНИЕ: покрытие ниже 90% у '+lowCoverage.map(esc).join(', ')+'.':'Покрытие всех загруженных инструментов не ниже 90%.')+' Отчёт собран '+esc(report.generated_utc||'время неизвестно')+'. Это историческое исследование, не live-данные и не торговый сигнал.';
   root.querySelector('#session-study-coverage').innerHTML=q;
  }
  period.addEventListener('change',render);
@@ -599,17 +788,19 @@ function refreshAfterResume(force=false){
  const now=Date.now();if(!force&&now-lastResumeRefreshAt<5000)return;lastResumeRefreshAt=now;
  loadLiveMarket();
  if(document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();
- if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();}
+ if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();startTradeWs();}
  if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();
  if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume();});
-window.addEventListener('pageshow',refreshAfterResume);
-window.addEventListener('online',()=>refreshAfterResume(true));
+function invalidateLiveRequests(){miniAppPageActive=false;stopTradeWs();tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}miniAppPageActive=true;refreshAfterResume(true);});
+window.addEventListener('pagehide',invalidateLiveRequests);
+window.addEventListener('pageshow',()=>{miniAppPageActive=true;refreshAfterResume(true);});
+window.addEventListener('online',()=>{if(document.visibilityState==='visible')miniAppPageActive=true;refreshAfterResume(true);});
 window.addEventListener('offline',()=>{
- tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
+ invalidateLiveRequests();clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
  quoteWasFresh=false;
  renderMarkets();renderTicker();
  const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
