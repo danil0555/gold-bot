@@ -141,7 +141,7 @@ const symbol=(url.searchParams.get("symbol")||"").trim().toUpperCase();
 if(!ALLOWED.has(symbol))return json({error:"invalid_derivatives_symbol"},400,headers);
 const key=new Request(new URL("/api/v1/derivatives-context?symbol="+encodeURIComponent(symbol),request.url));
 const cache=caches.default,cached=await cache.match(key);
-if(cached){const payload=await cached.json();return json(payload,200,{...headers,"Cache-Control":"public, max-age=15, s-maxage=15","X-Data-Cache":"HIT"});}
+if(cached)return cachedResponse(cached,headers);
 const premiumUrl="https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex?symbol="+encodeURIComponent(symbol);
 const oiUrl="https://open-api.bingx.com/openApi/swap/v2/quote/openInterest?symbol="+encodeURIComponent(symbol);
 const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
