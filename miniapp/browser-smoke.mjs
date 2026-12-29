@@ -277,7 +277,8 @@ try{
   await page.evaluate(()=>loadDerivativesContext());
   await partialDerivativesRequest;
   await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ЧАСТИЧНЫЕ ДАННЫЕ",null,{timeout:5000});
-  if(document.querySelector("#derivatives-funding")?.textContent!=="+0.0100%"||document.querySelector("#derivatives-oi")?.textContent!=="НЕТ ДАННЫХ")throw new Error("Partial derivatives snapshot did not preserve available funding while failing closed on unavailable open interest");
+  const partialDerivativesState=await page.evaluate(()=>({funding:document.querySelector("#derivatives-funding")?.textContent,oi:document.querySelector("#derivatives-oi")?.textContent}));
+  if(partialDerivativesState.funding!=="+0.0100%"||partialDerivativesState.oi!=="НЕТ ДАННЫХ")throw new Error("Partial derivatives snapshot did not preserve available funding while failing closed on unavailable open interest: "+JSON.stringify(partialDerivativesState));
   failNextDerivativesContext=true;
   const failedDerivativesResponse=page.waitForResponse(response=>response.url().includes("/api/v1/derivatives-context")&&response.status()===503);
   await page.evaluate(()=>loadDerivativesContext());
