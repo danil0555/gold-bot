@@ -13,7 +13,7 @@ const APP_SCRIPT_URL=document.currentScript?.src||new URL('app.js',location.href
 const telegramApp=window.Telegram?.WebApp;
 if(telegramApp){telegramApp.ready();telegramApp.expand();try{telegramApp.setHeaderColor('#090d14');telegramApp.setBackgroundColor('#090d14');}catch(_){}}
 function apiUrl(path,params={}){const url=new URL(API_BASE+path);for(const [key,value] of Object.entries(params))url.searchParams.set(key,String(value));return url;}
-async function getJson(url){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);try{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload.error)throw new Error(payload.error);lastApiOkAt=Date.now();recordEndpoint(url,true,null);updateDataQuality();return payload;}catch(error){lastApiErrorAt=Date.now();recordEndpoint(url,false,error);updateDataQuality();throw error;}finally{clearTimeout(timeout);}}
+async function getJson(url,{trackDiagnostics=true}={}){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);try{const response=await fetch(url.toString(),{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload.error)throw new Error(payload.error);if(trackDiagnostics){lastApiOkAt=Date.now();recordEndpoint(url,true,null);updateDataQuality();}return payload;}catch(error){if(trackDiagnostics){lastApiErrorAt=Date.now();recordEndpoint(url,false,error);updateDataQuality();}throw error;}finally{clearTimeout(timeout);}}
 function renderMarkets(){
  const fresh=quoteIsFresh();
  document.querySelector('#markets').innerHTML=marketRows.map(([symbol,name])=>{
@@ -361,13 +361,14 @@ async function loadRecentTrades(){
  tradeRequestRunning=true;tradeReloadPending=false;
  const requestId=++tradeRequestId,requestedSymbol=activeSymbol,status=document.querySelector('#trade-flow-status');
  try{
-  const data=await getJson(apiUrl('/api/v1/trades',{symbol:requestedSymbol,limit:100}));
+  const data=await getJson(apiUrl('/api/v1/trades',{symbol:requestedSymbol,limit:100}),{trackDiagnostics:false});
   if(requestId!==tradeRequestId||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
   if(data.symbol!==requestedSymbol||!Number.isFinite(Date.parse(data.observed_at||'')))throw new Error('invalid_recent_trade_snapshot');
+  lastApiOkAt=Date.now();recordEndpoint('/api/v1/trades',true,null);updateDataQuality();
   renderRecentTrades(data);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');
  }catch(error){
   if(requestId!==tradeRequestId||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
-  recordEndpoint('/api/v1/trades',false,error);status.textContent='ПОТОК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
+  lastApiErrorAt=Date.now();recordEndpoint('/api/v1/trades',false,error);updateDataQuality();status.textContent='ПОТОК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
   const panel=document.querySelector('#trade-flow .trade-flow-panel');if(panel)panel.dataset.symbol='';
   for(const id of ['trade-flow-buy','trade-flow-sell'])document.querySelector('#'+id).textContent='—';
   document.querySelector('#trade-flow-meter-buy').style.width='50%';document.querySelector('#trade-flow-meter-sell').style.width='50%';
