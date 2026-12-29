@@ -270,6 +270,19 @@ try{
   if(!(await page.locator("#derivatives-basis").textContent()).includes("0.1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
   if(!(await page.locator("#derivatives-oi").evaluate(el=>el.textContent.replace(/\D/g,""))).includes("123456789"))throw new Error("Open-interest notional was not rendered in quote currency");
   if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
+  const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
+  delayTradeSymbol="BTC-USDT";delayTradeMs=500;
+  const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>void loadRecentTrades());
+  for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
+  if(delayTradeSymbol!==null)throw new Error("Delayed pagehide trade fixture did not start");
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const tradeRequestAfterPagehide=await page.evaluate(()=>tradeRequestId);
+  if(tradeRequestAfterPagehide<=tradeRequestBeforePagehide)throw new Error("pagehide did not invalidate the in-flight recent-trades request");
+  await page.waitForTimeout(650);
+  const tradePanelAfterPagehide=await page.locator("#trade-tape").innerText();
+  if(tradePanelAfterPagehide!==tradePanelBeforePagehide)throw new Error("A delayed recent-trades response mutated the Mini App after pagehide");
+
   delayTradeSymbol="SOL-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Old BTC trade-flow data was not cleared before switching markets");
