@@ -272,6 +272,13 @@ try{
   if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
   const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
   delayTradeSymbol="BTC-USDT";delayTradeMs=500;
+  const tradeRequestBeforeOffline=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.__setTestNetworkOnline(false));
+  const tradeRequestAfterOffline=await page.evaluate(()=>tradeRequestId);
+  if(tradeRequestAfterOffline<=tradeRequestBeforeOffline)throw new Error("offline did not invalidate the in-flight recent-trades generation");
+  await page.evaluate(()=>window.__setTestNetworkOnline(true));
+  await page.waitForFunction(()=>navigator.onLine&&document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:10000});
+
   const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
   await page.evaluate(()=>void loadRecentTrades());
   for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
