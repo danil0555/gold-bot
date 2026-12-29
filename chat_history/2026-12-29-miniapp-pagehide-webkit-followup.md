@@ -148,3 +148,12 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - Static markup scan found no duplicate element IDs; all 32 buttons have visible text or an accessible label (one intentionally hidden live-region toast is text-empty); all five form controls have IDs or accessible labels. Safe-area CSS, narrow-screen media rules, min-width/overflow guards and reduced-motion handling are present.
 - Important product limitations remain explicit in the UI: Personal Signals are not connected to the working Telegram bot; Demo statistics are not a completed PnL simulation; Control is not connected to live decisions; account connection and real orders are disabled. These are not treated as delivered features.
 - No new blocking defect identified in this source-level pass. This does not replace a real hosted Telegram iPhone WebView session; that remains a release gate. No application code changed in this audit.
+
+
+## Telegram-hosted verification blocker — preview hosting is not currently provisioned
+
+- Reviewed `.github/workflows/miniapp-validation.yml`: its Render preview step only runs `miniapp/preview/render-build.sh`, syntax-checks the generated `dist/` assets and asserts that all market API origins and Worker/Collector bundles are removed. It does not create or deploy a Render service.
+- The workflow run #52580180960 has zero uploaded artifacts. Therefore there is no candidate-specific hosted preview URL from this CI run.
+- `.github/workflows/miniapp-pages.yml` publishes only from `research/telegram-mini-app` and only through the explicit publication guard. PR #353 is on a separate feature branch. Publishing that branch to the production Pages URL would violate the current no-publication gate and would replace the existing site; it was not attempted.
+- A source-level review confirms Telegram WebApp SDK `ready()` and `expand()` are called when `window.Telegram.WebApp` exists. Browser fixtures cover mobile WebKit, but cannot prove behavior in the real Telegram iOS WebView.
+- A non-production hosted preview is now the only missing prerequisite for a meaningful real-iPhone Telegram check of this candidate. Creating a temporary Render Static Site on the free plan from the feature branch would be a separate public preview deployment; it has not been created because deployment/resource creation requires explicit user approval. The existing production URL and production Worker were not changed.
