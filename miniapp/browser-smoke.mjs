@@ -238,7 +238,7 @@ try{
   const switchedChart=await page.evaluate(()=>({symbol:activeSymbol,key:lastCandlesKey,firstOpen:lastCandles[0]?.open,selected:document.querySelector("#chart-title")?.textContent}));
   if(switchedChart.symbol!=="SOL-USDT"||switchedChart.key!=="SOL-USDT|15m"||switchedChart.firstOpen<200)throw new Error("A delayed prior-market candle response leaked into the newly selected SOL chart: "+JSON.stringify(switchedChart));
   await page.locator('.asset-switcher [data-market="BTC"]').click();
-  await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
+  await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50&&!chartRequestRunning&&window.__activeFetchCount===0,null,{timeout:10000});
   failNextChartRequest=true;
   const failedChartResponse=page.waitForResponse(response=>response.url().includes("/api/v1/klines")&&new URL(response.url()).searchParams.get("interval")==="15m"&&response.status()===503,{timeout:5000});
   await page.evaluate(()=>loadLiveChart());
