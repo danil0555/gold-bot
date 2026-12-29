@@ -28,12 +28,13 @@ Prepare the Telegram Mini App client for the already-implemented recipient-scope
 - No merge or production deployment is authorized by this implementation note.
 
 ## Validation
-- Exact current code head: `b3706bac8e70eee87d0e9b1683759b221cd13516`.
-- Mini App prototype validation run #52633792795 was still in progress at the last check, on the Playwright Chromium/WebKit installation step. Do not claim browser validation passed until the run completes.
-- Earlier workflow parse failure #52633635735 had zero jobs because a Python assertion was accidentally unindented in the YAML block; indentation was corrected in commit `3cb99d7fcf16e10d75ce226f5a570c88c319755b`.
-- Prior production release and Worker deployment remain unchanged.
+- Initial exact-head run #52633792795 failed because the browser fixture clicked the Signals refresh control while Strategy was active. Corrected in commit `adef68dc0fe5c4774237770419b5f8e1fd003f54` by explicitly navigating to Signals and waiting for the active view and visible control.
+- Run #52636046702 then passed both GOLD SCALPER browser tests and both Mini App browser tests, syntax, live public market proxy and BingX WebSocket checks, but failed the static security assertion because safe explanatory UI copy literally contained the forbidden identifier `initDataUnsafe`. The client did not access the unsafe property. Corrected the copy only in commit `51b7e383681485a66c27a19f02b2a59565e4eccd`.
+- **Final exact-head validation: SUCCESS** — run [#52636514379](https://github.com/danil0555/gold-bot/actions/runs/52636514379) on `51b7e383681485a66c27a19f02b2a59565e4eccd`. All steps passed: GOLD SCALPER Chromium/mobile WebKit; Mini App Chromium/mobile WebKit; frontend/Worker syntax; deployed read-only market proxy; public BingX WebSocket protocol; static assets/API/security; isolated Render preview build and API shutdown verification.
+- Static artifact build [#52636692665](https://github.com/danil0555/gold-bot/actions/runs/52636692665) succeeded and uploaded the artifact; the `publish` job was skipped. Combined Mini App publication and collector deployment workflows were skipped by safety guards.
+- Documentation follow-ups: self-audit report `chat_history/2026-12-30-assistant-self-audit.md`; index updated. Latest docs commits: `747b085e81bce2b371ba38b624ddb89892382ed7` and `e499153790fe9766b4160cf4dc5fe4a00a2ce7aa`.
 
 ## Next
-1. Wait for exact-head browser validation #52633792795 and inspect any failed step logs.
-2. Fix client/test issues rather than weakening assertions.
-3. Keep the feature disabled in the published site until the user explicitly authorizes production API enablement and the necessary FadeHost restart.
+1. Keep this implementation on the research branch; do not merge or publish it without separate explicit approval.
+2. Before any activation, prepare a precise activation review: confirm FadeHost port/listener compatibility and memory impact, Worker fixed HTTPS origin configuration, environment-variable/restart scope, and rollback plan. No production changes until separately approved.
+3. Preserve the default-off client gate and `ENABLE_SIGNAL_API=false`; do not ask for or expose credentials in chat.
