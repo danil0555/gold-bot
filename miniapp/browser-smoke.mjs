@@ -648,7 +648,7 @@ try{
   });
   await page.reload({waitUntil:"domcontentloaded"});
   const sessionReportRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
-  await page.evaluate(()=>activateTab("strategy"));
+  await page.evaluate(()=>{if(typeof initSessionStudy!=="function")throw new Error("Session report initializer is unavailable after reload");initSessionStudy();});
   await sessionReportRequest;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
