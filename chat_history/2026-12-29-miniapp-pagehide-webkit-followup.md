@@ -48,3 +48,13 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 1. Inspect exact-head run #52507205101 and fix only any remaining demonstrated failure.
 2. Once PR #351 exact-head browser validation is green, create a fresh WS integration branch from the latest validated parent head and selectively port the WebSocket client/UI hooks. Do not merge the diverged PR #352.
 3. Keep all PRs Draft/unmerged and no production publication/deployment.
+
+
+## Mobile WebKit pagehide assertion refinement
+
+- Exact current code/test head at this checkpoint: `d2321b6b93ada19cf708c5851b18749e040dca4f`.
+- Validation #52507205101 passed GOLD Chromium, GOLD mobile WebKit, Mini App Chromium, and then failed Mini App mobile WebKit at the pagehide tape assertion. The failure is specific to the tape snapshot comparison; the prior run's Mini App Chromium passed including the market-switch retry fix.
+- The test had captured `innerText` before an offline → online recovery sequence and compared it after a simulated pagehide. This baseline was too early and `innerText` is layout-dependent in WebKit. Moved the baseline capture to immediately before the delayed pagehide request and changed both snapshots to DOM `textContent`, so the assertion detects actual text-node mutation rather than layout/visibility differences.
+- Commits: `28aebafc` moves the baseline; `d2321b6b` compares `textContent`.
+- Exact-head run #52507620624 was in progress at checkpoint, currently installing Chromium/WebKit. An earlier run #52507577189 also remained in progress on the baseline-only intermediate commit; prefer #52507620624 for the current test state.
+- Do not call the lifecycle regression green until Mini App mobile WebKit passes on the exact current head.
