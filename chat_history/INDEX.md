@@ -1,3 +1,4 @@
+- `chat_history/2026-12-29-gold-scalper-autonomous-checkpoint.md` — fresh BingX 100410 documentation/code review, D1 read-only audit implementation review, rechecked Actions evidence and the remaining dedicated D1 Read-token blocker.
 - `chat_history/2026-12-28-gold-scalper-automation-checkpoint.md` — exact current branch-head preview artifact, Collector/Mini App CI results, fresh BingX 100410 documentation re-audit, and the remaining dedicated D1 Read-token blocker.
 - `chat_history/2026-12-28-gold-scalper-d1-schema-audit-hardening.md` — report now labels all SQLite schema objects explicitly; preview succeeded on prior code head, but Collector exact-head CI remains unverified.
 - `chat_history/2026-12-28-gold-scalper-d1-structural-audit.md` — extends read-only D1 comparison to schema objects and DDL, with tests for column-definition/index drift; exact-head CI not yet verified.
