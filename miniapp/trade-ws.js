@@ -77,7 +77,8 @@ class BingXTradeStream{
   if(!accepted||!this.items.length)return;
   const items=this.items.slice().sort((a,b)=>a.time-b.time),latest=items[items.length-1].time;this.lastTradeAt=latest;
   this.emit("LIVE",{tradeCount:items.length,latestTradeAt:latest});
-  try{this.onTrades({source:"BingX WebSocket",symbol:this.symbol,observed_at:new Date().toISOString(),latest_trade_at:latest,quote_qty_is_estimate:true,window_label:items.length+" уникальных сделок · с момента подключения",items:items});}catch(error){}
+  const count=items.length,form=(count%10===1&&count%100!==11)?"уникальная сделка":(count%10>=2&&count%10<=4&&(count%100<12||count%100>14))?"уникальные сделки":"уникальных сделок";
+  try{this.onTrades({source:"BingX WebSocket",symbol:this.symbol,observed_at:new Date().toISOString(),latest_trade_at:latest,quote_qty_is_estimate:true,window_label:count+" "+form+" · с момента подключения",items:items});}catch(error){}
  }
  fail(epoch,socket,error){if(!this.isCurrent(epoch,socket))return;this.emit("ERROR",{reason:String(error&&error.message||error)});try{socket.close(4002,"invalid stream frame");}catch(closeError){}}
  scheduleReconnect(epoch){
