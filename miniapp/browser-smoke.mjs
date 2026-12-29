@@ -50,8 +50,9 @@ await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
       ws.send(gzipSync(Buffer.from("Ping")));
     }
   });
+  ws.onClose((code,reason)=>{tradeWsCloseCount++;return ws.close({code:code||1000,reason:reason||""});});
 });
-page.on("websocket",socket=>{if(socket.url()==="wss://open-api-swap.bingx.com/swap-market"){tradeWsConnections++;socket.on("close",()=>{tradeWsCloseCount++;});}});
+page.on("websocket",socket=>{if(socket.url()==="wss://open-api-swap.bingx.com/swap-market")tradeWsConnections++;});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
