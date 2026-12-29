@@ -62,3 +62,5 @@ jobs:
           node -e 'const x=require("/tmp/health.json");console.log("Live /health: "+JSON.stringify({service:x.service,mode:x.mode,paper_engine_enabled:x.paper_engine_enabled??"not_exposed",telegram_delivery_configured:x.telegram_delivery_configured??"not_exposed"}));'
           code="$(curl --silent --show-error --max-time 15 -o /tmp/forecasts.json -w '%{http_code}' "https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev/api/forecasts?limit=1" || true)"
           echo "Live GET /api/forecasts HTTP status: $code"
+
+# 2026-12-29: post-deploy read-only verification of the forecasts endpoint.
