@@ -54,7 +54,7 @@ Earlier failed runs in this slice were diagnostic and are superseded by the exac
 
 ## Current safety and release state
 
-- PR #351 remains OPEN / DRAFT / unmerged; latest observed head `bc2e99d1bce28470b4017759c466ed1aa8a068b9`.
+- PR #351 remains OPEN / DRAFT / unmerged; latest observed head `c7072c784ce46eee9beb7c7a3bd26d4fafe8de05`.
 - PR #352 remains OPEN / DRAFT / unmerged; head `bac6731d3cd522d959e1eb367d39e3a81c319929`; GitHub currently reports `mergeable=false`.
 - No PR merge, GitHub Pages publication, Cloudflare Worker deployment, D1 mutation, FadeHost/main bot change, private BingX credential, Telegram subscription change, real order, or live strategy configuration change was made.
 - The Mini App's personal signal feed remains disconnected pending a separately authenticated read-only backend/API.
@@ -71,4 +71,4 @@ Earlier failed runs in this slice were diagnostic and are superseded by the exac
 
 ## Stacked-branch reconciliation finding
 
-A fresh GitHub compare against the current PR #351 branch head `bc2e99d1bce28470b4017759c466ed1aa8a068b9` shows PR #352 head `acc39f920f75c2bf788c8eaab06499f3beee5077` is **diverged**: 73 commits ahead, 76 behind, with merge base `2ac139d06c80387ad1168b262f31beea6837be89`. The branch therefore is not currently a clean linear stack on the latest PR #351 head. Keep PR #352 Draft/unmerged. Reconciliation requires a deliberate merge/rebase or a clean replacement branch and fresh review; do not force-move the branch or merge the PR as part of routine continuation.
+A fresh GitHub compare against the current PR #351 branch head `c7072c784ce46eee9beb7c7a3bd26d4fafe8de05` shows PR #352 head `03acf79e7e2517e4c945d863c2d6e3d5eed2d685` is **diverged**: 73 commits ahead, 76 behind, with merge base `2ac139d06c80387ad1168b262f31beea6837be89`. The branch therefore is not currently a clean linear stack on the latest PR #351 head. Keep PR #352 Draft/unmerged. Reconciliation requires a deliberate merge/rebase or a clean replacement branch and fresh review; do not force-move the branch or merge the PR as part of routine continuation.
