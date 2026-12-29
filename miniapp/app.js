@@ -336,8 +336,8 @@ function startTradeWs(){
    if(state==='CONNECTING')updated.textContent='REST snapshot · подключение BingX WebSocket…';
    else if(state==='SUBSCRIBING')updated.textContent='REST snapshot · WebSocket подписка отправлена, ожидаем подтверждение.';
    else if(state==='SUBSCRIBED')updated.textContent='REST snapshot · WebSocket подтверждён, ожидаем первую сделку.';
-   else if(state==='RECONNECTING'||state==='ERROR'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('stale');status.classList.add('live');}updated.textContent='REST fallback · WebSocket переподключается ('+(meta.reason||state)+').';if(miniAppPageActive&&document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
-   else if(state==='UNSUPPORTED'){tradeWsLive=false;tradeWsLastTradeAt=0;updated.textContent='REST fallback · WebSocket недоступен ('+(meta.reason||'unsupported')+').';}
+   else if(state==='RECONNECTING'||state==='ERROR'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('live');status.classList.add('stale');}updated.textContent='REST fallback · WebSocket переподключается ('+(meta.reason||state)+').';if(miniAppPageActive&&document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
+   else if(state==='UNSUPPORTED'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('live');status.classList.add('stale');}updated.textContent='REST fallback · WebSocket недоступен ('+(meta.reason||'unsupported')+').';}
   },
   onTrades:data=>{
    if(tradeWsClient!==client||tradeWsTargetSymbol!==symbol||activeSymbol!==symbol||!miniAppPageActive||!document.querySelector('#view-flow').classList.contains('active')||document.visibilityState!=='visible'||navigator.onLine===false)return;
