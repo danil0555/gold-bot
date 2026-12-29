@@ -523,8 +523,14 @@ try{
   if(!personalSignalRequest?.hasTelegramInitData||personalSignalRequest.method!=="GET")throw new Error("Protected signal request did not send signed Telegram initData over a GET-only request");
   const renderedPersonalSignals=await page.locator("#signals-list").textContent();
   if(!renderedPersonalSignals.includes("90000.1")||!renderedPersonalSignals.includes("Результат: не отслеживается"))throw new Error("Recipient-scoped signal fields or NOT_TRACKED outcome disclosure were not rendered");
+  // Switch tabs while an active-signals request is deliberately delayed. The stale active response must not be rendered as History, and the latest tab selection must be fetched after it settles.
+  delayNextActiveSignals=true;
+  const delayedActiveRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/api/v1/me/signals/active"));
+  await page.locator("#signals-refresh").click();
+  await delayedActiveRequest;
   await page.locator("#signals-history").click();
-  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ИСТОРИЯ")&&document.querySelector("#signals-list")?.textContent.includes("ETH-USDT"),null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ИСТОРИЯ")&&document.querySelector('#signals-list [data-signal-id="7101"]'),null,{timeout:5000});
+  if(await page.locator('#signals-list [data-signal-id="7002"]').count())throw new Error("Stale active-signal response overwrote the selected History tab");
   if(!(await page.locator("#signals-list").textContent()).includes("ETH-USDT"))throw new Error("Protected signal history did not render its fixture");
   await page.locator("#signals-load-more").click();
   await page.waitForFunction(()=>document.querySelectorAll("#signals-list [data-signal-id]").length===3,null,{timeout:5000});
