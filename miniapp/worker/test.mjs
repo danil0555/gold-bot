@@ -67,6 +67,7 @@ assert.equal(body.funding.last_funding_rate,0.0001);assert.equal(body.open_inter
 response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);
 assert.equal(response.status,200);assert.equal(derivativesCalls.length,2,"derivatives context cache should suppress duplicate upstream calls");
 response=await worker.fetch(req("/api/v1/derivatives-context?symbol=UNKNOWN-USDT"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=btc-usdt"),env,ctx);assert.equal(response.status,400,"symbol allowlist must remain case-exact");
 cacheEntries.clear();let partialCalls=0;
 globalThis.fetch=async url=>{partialCalls++;const parsed=new URL(String(url));if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99.9",lastFundingRate:"-0.0002",nextFundingTime:Date.now()+1000,fundingIntervalHours:8,updateTime:Date.now()}}),{status:200});return new Response(JSON.stringify({code:1,data:null}),{status:200});};
 response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,200);body=await response.json();
