@@ -508,6 +508,9 @@ try{
   await page.locator("#session-cost").selectOption("12");
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
   if(!joinedSignals.includes("Персональные сигналы не запрашиваются")||!joinedSignals.includes("read-only API"))throw new Error("Disabled Personal Signals state is not explicit");
+  // Return to the Signals tab after strategy/report checks before exercising its controls.
+  await page.locator('.bottom-nav [data-tab="journal"]').click();
+  await page.waitForFunction(()=>document.querySelector("#view-journal")?.classList.contains("active")&&document.querySelector("#signals-refresh")?.getClientRects().length>0,null,{timeout:3000});
   // The protected client is opt-in. Enable it only inside this isolated browser fixture.
   await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:true};window.Telegram.WebApp.initData="";});
   await page.locator("#signals-refresh").click();
