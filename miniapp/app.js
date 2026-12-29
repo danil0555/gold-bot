@@ -769,7 +769,7 @@ window.addEventListener('pagehide',invalidateLiveRequests);
 window.addEventListener('pageshow',refreshAfterResume);
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
- tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
+ invalidateLiveRequests();clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
  quoteWasFresh=false;
  renderMarkets();renderTicker();
  const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
