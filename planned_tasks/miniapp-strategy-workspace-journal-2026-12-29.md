@@ -32,5 +32,10 @@ Turn the existing Strategy tab into a useful research workspace and the Journal 
 - Empty, partial, stale, unavailable, and error states are explicit.
 - No orders, account keys, FadeHost DB changes, D1 writes, Worker deploys, or Pages publication.
 
+## Source inspection result
+- Inspected `main.py` on the production `main` branch. It defines the SQLite `signals` and `signal_events` tables, but contains no FastAPI/aiohttp HTTP server, no `/api/v1/me/signals` endpoint, no Telegram Mini App `initData` verification, and no `FADEHOST_API_ORIGIN` configuration.
+- The current bot uses aiogram long polling. A schema in SQLite is not a reachable read-only API and does not prove that the Worker can safely access the live FadeHost database.
+- The Worker private-signal proxy remains inert without an upstream origin and does not itself prove owner authorization. Do not configure or activate it until a separate authenticated read-only service is designed and approved.
+
 ## Next technical inspection
-Review the current Mini App Strategy and Journal UI, the private Worker route, the API contract, and available read-only signal schema. Decide whether the next safe deliverable is (a) a read-only strategy metadata/evidence workspace using already verified data or (b) a separate, independently reviewed private-signal integration design. Do not make production configuration changes.
+Proceed with a read-only Strategy B rule profile sourced from the current `main.py` code, while preserving Strategy A and keeping C/D/E disabled. Build the first Journal increment as local-only research notes, clearly separated from bot signals and GOLD shadow forecasts. Keep personal signal integration as a separate future task requiring an authenticated upstream API and explicit approval. Do not make production configuration changes.
