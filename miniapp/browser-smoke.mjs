@@ -519,8 +519,8 @@ try{
     await page.keyboard.press("Home");
     if(await page.locator('.gold-tab[data-tab="market"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab Home key did not select Market");
     await page.locator('.gold-tab[data-tab="forecasts"]').click();
-    const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
-    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
+    const forbiddenGoldRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+JSON.stringify(forbiddenGoldRequests));
   }
   await suspendAndDrainBeforeNavigation();
   await page.goto(base+"/index.html?market=SOL-USDT&tab=journal",{waitUntil:"domcontentloaded"});
