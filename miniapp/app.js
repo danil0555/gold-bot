@@ -224,7 +224,7 @@ async function loadBotSignals(append=false){
  }
  const initData=typeof telegramApp?.initData==='string'?telegramApp.initData:'';
  if(!initData){
-  renderSignalUnavailable('ОТКРОЙТЕ В TELEGRAM','Для проверки личности требуется подписанная Telegram WebApp initData. Данные профиля из initDataUnsafe не используются.');
+  renderSignalUnavailable('ОТКРОЙТЕ В TELEGRAM','Для проверки личности требуется подписанная Telegram WebApp initData. Данные профиля Telegram не используются.');
   return;
  }
  if(signalBusy)return;
