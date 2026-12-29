@@ -139,3 +139,12 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - The workflow validates commit `54f6d335252765ae60c6c84b8271d6601dc5b455`. The current branch/PR head is documentation-only descendant `bdfe6ea2314026769313d34b31ced3932e33e589`; application code is unchanged after the validated commit.
 - PR #353 remains open, Draft, unmerged, and stacked on PR #351. No Pages publication, production Worker deployment, or working Telegram bot changes.
 - Remaining QA gate: hosted Telegram iPhone WebView verification and final cross-screen UI audit; CI success alone is not release approval.
+
+
+## Cross-screen UI audit — source and regression coverage review
+
+- Reviewed the current Mini App entry markup, app controller, stylesheet and browser smoke coverage. Main views/sections are present for Overview, Chart, Analytics/Flow, Strategy, Journal/Personal Signals, Learning, Demo statistics, Control, Settings and More.
+- Browser smoke explicitly exercises primary navigation state via `aria-current`, market selection via `aria-pressed`, responsive page width at 320/360/375/390/430 px, five-column bottom navigation, market switcher bounds, Journal local-note save/delete and XSS-as-text handling, Personal Signals fail-closed state (no protected API request), Strategy A/B and disabled addon disclosure, three-session research output and cost/period selectors, Learning, Demo disclosure, Control non-live disclosure and Settings safety states.
+- Static markup scan found no duplicate element IDs; all 32 buttons have visible text or an accessible label (one intentionally hidden live-region toast is text-empty); all five form controls have IDs or accessible labels. Safe-area CSS, narrow-screen media rules, min-width/overflow guards and reduced-motion handling are present.
+- Important product limitations remain explicit in the UI: Personal Signals are not connected to the working Telegram bot; Demo statistics are not a completed PnL simulation; Control is not connected to live decisions; account connection and real orders are disabled. These are not treated as delivered features.
+- No new blocking defect identified in this source-level pass. This does not replace a real hosted Telegram iPhone WebView session; that remains a release gate. No application code changed in this audit.
