@@ -1,6 +1,7 @@
 import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { extname, resolve, sep } from "node:path";
 
 const root=resolve("miniapp");
@@ -35,6 +36,21 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
+await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
+  tradeWsRouteConnections++;
+  ws.onMessage(message=>{
+    const text=Buffer.isBuffer(message)?message.toString():String(message);
+    if(text==="Pong"){tradeWsPongReceived=true;return;}
+    let request;try{request=JSON.parse(text);}catch{return;}
+    if(request.reqType==="sub"&&typeof request.dataType==="string"){
+      const symbol=request.dataType.split("@")[0];
+      tradeWsServers.set(symbol,ws);tradeWsSubscriptions.push(request.dataType);
+      ws.send(gzipSync(Buffer.from(JSON.stringify({code:0,dataType:request.dataType,data:null}))));
+      ws.send(gzipSync(Buffer.from("Ping")));
+    }
+  });
+});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -77,7 +93,7 @@ await page.addInitScript(()=>{
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?3000:(delay===3000?60000:delay),...args);
 });
 async function suspendAndDrainBeforeNavigation(){
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
 }
 if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
@@ -188,7 +204,18 @@ try{
     if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
   }
   await page.setViewportSize({width:390,height:844});
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  await page.evaluate(()=>stopTradeWs());
+  const stoppedBeforeHidden=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol}));
+  if(stoppedBeforeHidden.client||stoppedBeforeHidden.target)throw new Error("stopTradeWs did not clear the prior client before the hidden-state test");
+  const activeSymbolForHidden=await page.evaluate(()=>activeSymbol);tradeWsServers.delete(activeSymbolForHidden);
+  const wsConnectionsBeforeHidden=tradeWsRouteConnections;
+  await page.evaluate(()=>activateTab("flow"));
+  for(let attempt=0;attempt<50&&(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden));attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections===wsConnectionsBeforeHidden||!tradeWsServers.has(activeSymbolForHidden)){const debug=await page.evaluate(()=>({visibility:document.visibilityState,online:navigator.onLine,flowActive:document.querySelector("#view-flow").classList.contains("active"),activeSymbol:activeSymbol,client:!!tradeWsClient,target:tradeWsTargetSymbol,wsClientType:typeof window.BingXTradeStream}));throw new Error("Flow tab did not establish a WebSocket before the hidden-state test: "+JSON.stringify(debug));}
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  const stoppedWhileHidden=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol}));
+  if(stoppedWhileHidden.client||stoppedWhileHidden.target)throw new Error("Hiding the WebView did not stop the BingX trade client");
+  const wsConnectionsAfterHide=tradeWsRouteConnections;
   // Drain any ticker fetch that began before the document was hidden before taking the baseline.
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const tickerRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
@@ -205,7 +232,8 @@ try{
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
   const tradeRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
   if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden||tradeRequestsWhileHidden!==tradeRequestsBeforeHidden)throw new Error("Chart/depth/trade-flow refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden,tradeRequestsBeforeHidden,tradeRequestsWhileHidden}));
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
+  if(tradeWsRouteConnections!==wsConnectionsAfterHide)throw new Error("BingX WebSocket reconnected while the Mini App was hidden");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
@@ -276,6 +304,58 @@ try{
   await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
   await page.waitForTimeout(650);
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT"||!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Delayed SOL trade-flow response overwrote the newly selected BTC market");
+  const tradeWsServer=tradeWsServers.get("BTC-USDT");
+  if(!tradeWsServer||!tradeWsSubscriptions.includes("BTC-USDT@trade"))throw new Error("Selected-symbol BingX WebSocket subscription was not created");
+  for(let attempt=0;attempt<30&&!tradeWsPongReceived;attempt++)await page.waitForTimeout(20);
+  if(!tradeWsPongReceived)throw new Error("Compressed BingX Ping did not receive a plain-text Pong response");
+  const largeTradeId="900719925474099312345",wsNow=Date.now();
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[
+    {t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false},
+    {t:"2",T:wsNow-2000,s:"BTC-USDT",p:"101",q:"1",m:true},
+    {t:"3",T:wsNow-1000,s:"BTC-USDT",p:"102",q:"1",m:false}
+  ]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("302")&&document.querySelector("#trade-flow-sell")?.textContent.includes("101"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки"))throw new Error("WebSocket did not process all trades in a multi-trade frame");
+  if(await page.locator('#trade-tape .trade-row[data-trade-id="900719925474099312345"]').count()!==1)throw new Error("Large WebSocket trade ID was not preserved as an exact string");
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
+  await page.waitForTimeout(100);
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
+  const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsRouteConnections;
+  tradeWsServers.delete("BTC-USDT");
+  await page.evaluate(()=>{window.__tradeWsOldSocket=tradeWsClient&&tradeWsClient.socket;});
+  tradeWsServer.send(gzipSync(Buffer.from("not-json")));
+  for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
+  if(apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect)throw new Error("Malformed GZIP frame did not trigger REST fallback");
+  await page.waitForFunction(()=>{const old=window.__tradeWsOldSocket;return Boolean(old)&&(old.readyState>=2||tradeWsClient?.socket!==old||tradeWsClient?.reconnectTimer!==null);},null,{timeout:3000});
+  const closeState=await page.evaluate(()=>{const old=window.__tradeWsOldSocket,client=tradeWsClient;if(client?.socket===old&&old?.readyState>=2&&typeof old.onclose==="function")old.onclose({code:4002,reason:"test close"});return {oldState:old?.readyState,currentIsOld:client?.socket===old,socketCleared:client?.socket===null,reconnectPending:client?.reconnectTimer!==null,currentState:client?.socket?.readyState};});
+  const enteredReconnect=(closeState.socketCleared&&closeState.reconnectPending)||(!closeState.currentIsOld&&(closeState.currentState===0||closeState.currentState===1));
+  if(!enteredReconnect)throw new Error("Malformed GZIP frame did not enter the reconnect state: "+JSON.stringify(closeState));
+  for(let attempt=0;attempt<150&&(tradeWsRouteConnections===connectionsBeforeDisconnect||!tradeWsServers.has("BTC-USDT"));attempt++)await page.waitForTimeout(20);
+  const reconnectDebug=await page.evaluate(()=>({client:typeof tradeWsClient==="undefined"?null:{active:tradeWsClient?.active,symbol:tradeWsClient?.symbol,attempt:tradeWsClient?.attempt,epoch:tradeWsClient?.epoch,reconnectPending:tradeWsClient?.reconnectTimer!==null,socketState:tradeWsClient?.socket?.readyState,acked:tradeWsClient?.acked},target:tradeWsTargetSymbol,activeSymbol,visibility:document.visibilityState,flowActive:document.querySelector("#view-flow")?.classList.contains("active"),status:document.querySelector("#trade-flow-status")?.textContent,updated:document.querySelector("#trade-flow-updated")?.textContent,fetches:window.__fetchDiagnostics.slice(-8)}));
+  if(tradeWsRouteConnections===connectionsBeforeDisconnect||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a malformed GZIP frame: "+JSON.stringify({connectionsBeforeDisconnect,tradeWsRouteConnections,restBeforeDisconnect,restAfterDisconnect:apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,reconnectDebug}));
+  const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
+  if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
+  const reconnectTradeTime=Date.now();
+  reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальная сделка"))throw new Error("Reconnect did not reset the prior WebSocket trade window");
+  // Exercise a real server-initiated close through Playwright's WebSocket route.
+  const connectionsBeforeServerClose=tradeWsRouteConnections,serverBeforeClose=tradeWsServers.get("BTC-USDT");
+  if(!serverBeforeClose)throw new Error("No selected-symbol WebSocket route exists before the transport-close test");
+  tradeWsServers.delete("BTC-USDT");
+  serverBeforeClose.close({code:1011,reason:"simulated transport interruption"});
+  for(let attempt=0;attempt<150&&(tradeWsRouteConnections===connectionsBeforeServerClose||!tradeWsServers.has("BTC-USDT"));attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections===connectionsBeforeServerClose||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a server-initiated transport close");
+  const serverCloseReconnect=tradeWsServers.get("BTC-USDT");
+  if(!serverCloseReconnect||serverCloseReconnect===serverBeforeClose)throw new Error("Server-close reconnect reused the closed WebSocket route");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
+  const serverCloseTradeTime=Date.now();
+  serverCloseReconnect.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"5",T:serverCloseTradeTime-500,s:"BTC-USDT",p:"51",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("51"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальная сделка"))throw new Error("Server-close reconnect did not start a fresh trade window");
+
+
 
 
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});

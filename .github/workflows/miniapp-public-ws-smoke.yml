@@ -1,0 +1,29 @@
+name: Mini App public BingX WebSocket smoke
+
+on:
+  push:
+    branches:
+      - feature/miniapp-trade-ws-20261229
+    paths:
+      - miniapp/trade-ws-live-smoke.mjs
+      - .github/workflows/miniapp-public-ws-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-websocket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set up Node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Check smoke script syntax
+        run: node --check miniapp/trade-ws-live-smoke.mjs
+      - name: Connect to public BingX market stream (no credentials, no orders)
+        run: node miniapp/trade-ws-live-smoke.mjs

@@ -103,10 +103,12 @@
 - PR #351 remains Draft/unmerged. No Worker deployment or Pages publication.
 
 
-## Next slice — selected-symbol public trade WebSocket (research complete, implementation not started)
-- Official protocol research is captured in `planned_tasks/miniapp-orderflow-websocket-design-2026-12-29.md`.
-- Public endpoint is unauthenticated USDT-M market data. One selected symbol uses one `@trade` topic; GZIP binary frames and Ping/Pong are mandatory. Trade IDs are strings and can exceed JS safe integer range; `T` is timestamp; `m` maker flag maps to taker aggressor side.
-- The documented WS payload has `p` and `q`, but no `quoteQty`; WS notional must be labelled approximate (`p × q`). Do not silently mix with REST `quoteQty`.
-- Use one socket/one topic, active-tab + visible-page gating, epoch invalidation, exact string-ID dedupe, bounded buffer, exponential backoff/jitter, and REST fallback. Do not claim sequence completeness/CVD.
-- Required next work: implement on a separate stacked Draft branch after PR #351's REST fallback is reviewed; validate GZIP/Ping-Pong, multi-trade frames, large string IDs, duplicate IDs, market-switch races, hidden-state shutdown, reconnect and WebKit fallback.
-- No WS implementation or deployment was made in this checkpoint.
+## Selected-symbol public trade WebSocket — implemented, Draft PR #352 — 2026-12-29
+- Draft PR #352: https://github.com/danil0555/gold-bot/pull/352; branch `feature/miniapp-trade-ws-20261229`; stacked on Draft PR #351's REST Flow branch `feature/miniapp-trade-flow-20261229`.
+- Implementation: `miniapp/trade-ws.js` provides the public GZIP-aware `@trade` client, subscription acknowledgement, Ping/Pong, exact string-ID dedupe, bounded rolling window and jittered reconnect. `miniapp/app.js` gates it to the selected symbol and visible/online Flow tab, keeps REST fallback, and stops on hide/offline/tab or symbol change.
+- WS notional is estimated as `p × q` and marked approximate; REST `quoteQty` remains distinct. The UI does not claim complete CVD or complete market coverage.
+- Exact tested head `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`: Mini App prototype validation #52420656973 SUCCESS, including Chromium and mobile WebKit, syntax, static asset, read-only proxy, API/security and isolated preview/shutdown checks.
+- Live public endpoint smoke #52420657025 SUCCESS on the same exact head: actual `BTC-USDT@trade` subscription acknowledgement and one valid public trade received from the GitHub Actions runner. No credentials or orders; no server Ping observed in the short window.
+- Browser reconnect coverage uses a simulated close callback after a malformed GZIP frame because the Playwright mocked route does not complete the client close handshake. Real network-drop/reconnect and live browser-origin connection inside Telegram iOS remain unverified.
+- PR #351 remains the parent REST fallback and is not deployed. PR #352 remains Draft/unmerged. No Worker deployment, Pages publication, D1 mutation, secret change or production backend change.
+- Next: verify PR #352 exact-head checks after the documentation checkpoint; review PR #351 before considering the child PR; only after separate approval, test the live WebSocket in Telegram iOS WebView. Next market-data research can cover OI/funding/basis, followed by the non-operational Strategy workspace and authenticated read-only Journal design.
