@@ -165,3 +165,13 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Opt-out disables the subscription and terminalizes queued PENDING/RETRY/SENDING rows as DEAD; delivery claim requires enabled=1. No schema migration.
 - UI explains expired Telegram initData with a reopen instruction; auth freshness policy unchanged.
 - Research-only offline M5/volume challenger added; no production strategy changes. Integrated validation #51679521254 was still running at checkpoint.
+
+
+## Protected personal-signals client — 2026-12-30
+- The main branch already contains a protected read-only API in `scripts/signal_api.py`. It validates Telegram WebApp `initData` server-side, scopes signal reads through confirmed `telegram_outbox` deliveries, and opens SQLite in read-only/query-only mode.
+- The API listener remains disabled by default (`ENABLE_SIGNAL_API=false`). The Mini App client now has a separate default-off feature gate: `window.GOLD_BOT_CONFIG?.personalSignalsEnabled === true`.
+- When disabled, the client makes no personal-signal requests. When enabled, it requires signed `Telegram.WebApp.initData` and sends it only in the `X-Telegram-Init-Data` header to the fixed Worker API route. It does not use `initDataUnsafe` or persist the initData.
+- The client supports active/history lists and `before_id` pagination. Results remain labelled `NOT_TRACKED`; legacy `signals.result` is not treated as verified TP/SL or PnL.
+- Production activation is not part of this release: do not set `personalSignalsEnabled=true`, configure Worker `FADEHOST_API_ORIGIN`, or enable `ENABLE_SIGNAL_API` until the user separately approves the FadeHost listener activation and the required runtime restart/redeploy.
+- This slice did not change FadeHost settings, bot runtime, production DB, Worker bindings/deployment, Pages publication, BotFather URL, strategy, risk, or order endpoints.
+- Exact implementation checkpoint and validation state: `planned_tasks/miniapp-personal-signals-client-2026-12-30.md`. Actions #52633792795 was pending at the last check; no browser-test pass is claimed.
