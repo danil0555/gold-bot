@@ -44,7 +44,8 @@ assert.equal(response.status,200);assert.equal(tradeCalls,1,"recent-trades cache
 response=await worker.fetch(req("/api/v1/trades?symbol=UNKNOWN-USDT&limit=100"),env,ctx);assert.equal(response.status,400);
 response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=999"),env,ctx);assert.equal(response.status,400);
 cacheEntries.clear();
-globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{fillId:"bad",price:"100",qty:"1",time:Date.now(),isBuyerMaker:"false"}]}),{status:200});
+globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{fillId:"bad",price:"100",qty:"1",time:Date.now(),isBuyerMaker:"false"},
+    {price:"103",qty:"1",quoteQty:"103",time:Date.now(),isBuyerMaker:false}]}),{status:200});
 response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
 assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"no_valid_recent_trades");
 globalThis.fetch=successfulFetch;
