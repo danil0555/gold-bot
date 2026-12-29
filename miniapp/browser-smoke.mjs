@@ -38,7 +38,6 @@ const browser=await engine.launch({headless:true,...(engine===chromium?{args:["-
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
 const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsConnections=0,tradeWsCloseCount=0,tradeWsSubscriptions=[];
 await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
-  tradeWsConnections++;
   ws.onMessage(message=>{
     const text=Buffer.isBuffer(message)?message.toString():String(message);
     if(text==="Pong"){tradeWsPongReceived=true;return;}
@@ -50,8 +49,8 @@ await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
       ws.send(gzipSync(Buffer.from("Ping")));
     }
   });
-  ws.onClose(()=>{tradeWsCloseCount++;});
 });
+page.on("websocket",socket=>{if(socket.url()==="wss://open-api-swap.bingx.com/swap-market"){tradeWsConnections++;socket.on("close",()=>{tradeWsCloseCount++;});}});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
