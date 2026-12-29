@@ -53,3 +53,11 @@ No production Worker deployment, Pages publication, D1 mutation, FadeHost/main b
 - Browser validation #52464264568 is running on `d2c4a89ef03f35aa61fed67739539defff022d86`. Completed successfully so far: GOLD SCALPER Chromium and mobile WebKit, Mini App Chromium including the new derivatives panel assertions. Mini App mobile WebKit is still running; later full checks remain pending.
 - Earlier failed runs were due to an intermediate syntax insertion and an incorrect cache/allowlist test expectation; both have been corrected and the latest Worker run is green. Do not treat earlier failed runs as the final state.
 - Browser fixture asserts funding display, mark/index basis, OI notional normalization, and selected-symbol context. This is a controlled fixture test, not a physical iPhone Telegram WebView test.
+
+
+## Final validation outcome
+- Worker validation #52464446981: SUCCESS on `63c26d63d881866cb5e6289deadbeb902c12e557`.
+- Full browser validation #52464264568: SUCCESS on `d2c4a89ef03f35aa61fed67739539defff022d86`. All steps passed: GOLD SCALPER Chromium and mobile WebKit, Mini App Chromium and mobile WebKit, frontend/Worker syntax, live existing read-only market proxy smoke, static/API/security checks, and isolated Render preview build/shutdown.
+- Mini App browser fixture explicitly verified the derivatives panel's funding-rate display, mark/index basis, quote-notional OI, and selected-symbol context. This is a controlled browser fixture, not a physical iPhone/Telegram WebView network test and not a production deployment of the new route.
+- Worker tests verified complete and partial snapshots, stale/malformed fields, exact allowlist behavior with lower-case normalization, per-symbol caching, and 30-second rate-limit cooldown including cached 503 preservation.
+- The final code state is covered by the separate green Worker and browser runs; documentation-only commits followed those tested code heads. PR #351 remains OPEN/DRAFT and unmerged. PR #352 remains OPEN/DRAFT and unmerged. No Pages publication or Worker deployment.
