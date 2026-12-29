@@ -322,11 +322,11 @@ try{
   await page.waitForTimeout(100);
   if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
   const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsConnections;
-  await tradeWsServer.close({code:1000,reason:"test disconnect"});
+  tradeWsServer.send(gzipSync(Buffer.from("not-json")));
   for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
   if(apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect)throw new Error("WebSocket disconnect did not trigger REST fallback");
   for(let attempt=0;attempt<150&&tradeWsConnections===connectionsBeforeDisconnect;attempt++)await page.waitForTimeout(20);
-  if(tradeWsConnections===connectionsBeforeDisconnect)throw new Error("BingX WebSocket did not reconnect after disconnect");
+  if(tradeWsConnections===connectionsBeforeDisconnect)throw new Error("BingX WebSocket did not reconnect after a malformed GZIP frame");
   const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
   if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
   await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
