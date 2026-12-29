@@ -487,7 +487,7 @@ async function loadDerivativesContext(){
   }
  }finally{
   derivativesContextBusy=false;
-  if(derivativesContextPending){derivativesContextPending=false;if(document.visibilityState==='visible'&&navigator.onLine!==false&&symbol===activeSymbol)loadDerivativesContext();}
+  if(derivativesContextPending||symbol!==activeSymbol){derivativesContextPending=false;if(document.visibilityState==='visible'&&navigator.onLine!==false)loadDerivativesContext();}
  }
 }
 function loadMarketContext(){
