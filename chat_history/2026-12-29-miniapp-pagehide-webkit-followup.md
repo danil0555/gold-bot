@@ -129,3 +129,13 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - UI copy-only commit: `54f6d335252765ae60c6c84b8271d6601dc5b455`.
 - Exact-head full CI run #52580180960 is in progress; browser dependency installation is currently running. Do not claim this copy change validated until the exact-head run completes successfully.
 - PR #353 remains Draft/unmerged; no production publication or deployment.
+
+
+## Analytics copy alignment — exact-head validation passed
+
+- UI copy commit: `54f6d335252765ae60c6c84b8271d6601dc5b455`.
+- Exact-head Actions run #52580180960 completed with `success`: https://github.com/danil0555/gold-bot/actions/runs/52580180960.
+- All workflow steps passed: GOLD Chromium/mobile WebKit; Mini App Chromium/mobile WebKit; frontend and Worker syntax; live read-only market proxy; public BingX WebSocket protocol; static assets/API/security boundaries; isolated Render preview build and API shutdown.
+- The workflow validates commit `54f6d335252765ae60c6c84b8271d6601dc5b455`. The current branch/PR head is documentation-only descendant `bdfe6ea2314026769313d34b31ced3932e33e589`; application code is unchanged after the validated commit.
+- PR #353 remains open, Draft, unmerged, and stacked on PR #351. No Pages publication, production Worker deployment, or working Telegram bot changes.
+- Remaining QA gate: hosted Telegram iPhone WebView verification and final cross-screen UI audit; CI success alone is not release approval.
