@@ -474,3 +474,9 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - Added bounded public BingX recent-trades API and UI panel; Draft PR #351 opened. It is not deployed/published and does not change GOLD SCALPER forecasts, ledger or production bot.
 - Exact code-head Mini App validation #52413088380 SUCCESS; Worker/API component validation #52413050215 SUCCESS. PR exact-head CI remains pending.
 - Do not merge, deploy Worker or publish Pages until separately approved. No main.py, FadeHost, production DB, secrets, private BingX API or real orders changed.
+
+
+## PR #351 validation — 2026-12-29
+- PR #351 head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS and read-only API validation #52413694180 SUCCESS.
+- Static preview artifact build #52413694256 SUCCESS; publish job SKIPPED. No production Pages publish, Worker deployment, D1 mutation or secrets change.
+- PR remains Draft. A following documentation-only archive commit does not change Mini App or Worker code and must not be mistaken for a release.
