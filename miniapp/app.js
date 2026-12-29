@@ -152,7 +152,7 @@ for(const [id,key] of [['toggle-levels','levels'],['toggle-structure','structure
 document.querySelector('#timeframes').innerHTML=intervals.map(([value,label])=>'<button data-interval="'+value+'" class="'+(value===activeInterval?'active':'')+'">'+label+'</button>').join('');
 document.querySelector('#timeframes').addEventListener('click',event=>{const button=event.target.closest('button[data-interval]');if(!button)return;activeInterval=button.dataset.interval;clearChartForSelection();document.querySelectorAll('#timeframes button').forEach(b=>b.classList.toggle('active',b===button));loadLiveChart();});
 const chartPanel=document.querySelector('#chart-panel');document.querySelector('#fullscreen-chart').addEventListener('click',async()=>{if(!document.fullscreenElement){try{await chartPanel.requestFullscreen();}catch(_){chartPanel.classList.add('fullscreen-fallback');}}else await document.exitFullscreen();});document.addEventListener('fullscreenchange',()=>document.querySelector('#fullscreen-chart').textContent=document.fullscreenElement?'Свернуть':'На весь экран');document.querySelector('#fullscreen-close').addEventListener('click',()=>chartPanel.classList.remove('fullscreen-fallback'));
-let signalState='active',signalBusy=false;
+let signalState='active',signalBusy=false,signalPendingRequest=null;
 const knownSignalIds=new Set(),unreadSignalIds=new Set();
 let signalBaselineReady=false;
 function renderSignalUnread(){
@@ -227,13 +227,15 @@ async function loadBotSignals(append=false){
   renderSignalUnavailable('ОТКРОЙТЕ В TELEGRAM','Для проверки личности требуется подписанная Telegram WebApp initData. Данные профиля Telegram не используются.');
   return;
  }
- if(signalBusy)return;
+ if(signalBusy){signalPendingRequest={state:signalState,append:Boolean(append)};return;}
+ const requestedState=signalState;
  signalBusy=true;
  if(status)status.textContent='ЗАГРУЗКА · ЗАЩИЩЁННЫЙ API';
  if(more)more.disabled=true;
  try{
   const params={limit:20};if(append&&signalBeforeId)params.before_id=signalBeforeId;
-  const payload=await getJson(apiUrl('/api/v1/me/signals/'+signalState,params),{headers:{'X-Telegram-Init-Data':initData}});
+  const payload=await getJson(apiUrl('/api/v1/me/signals/'+requestedState,params),{headers:{'X-Telegram-Init-Data':initData}});
+  if(requestedState!==signalState)return;
   if(!payload||!Array.isArray(payload.items))throw new Error('invalid_signal_api_response');
   if(!append)renderBotSignals(payload.items,false);
   else{
@@ -243,16 +245,21 @@ async function loadBotSignals(append=false){
   }
   signalHasMore=Boolean(payload.has_more);
   signalBeforeId=payload.next_before_id??(payload.items.length?payload.items[payload.items.length-1].id:null);
-  if(status)status.textContent=(signalState==='active'?'АКТИВНЫЕ · ':'ИСТОРИЯ · ')+payload.items.length+' ЗАПИСЕЙ'+(payload.outcome_tracking==='not_implemented'?' · РЕЗУЛЬТАТЫ НЕ ОТСЛЕЖИВАЮТСЯ':'');
+  if(status)status.textContent=(requestedState==='active'?'АКТИВНЫЕ · ':'ИСТОРИЯ · ')+payload.items.length+' ЗАПИСЕЙ'+(payload.outcome_tracking==='not_implemented'?' · РЕЗУЛЬТАТЫ НЕ ОТСЛЕЖИВАЮТСЯ':'');
   if(more){more.hidden=!signalHasMore;more.disabled=false;}
-  if(signalState==='active')announceNewSignals(payload.items);
+  if(requestedState==='active')announceNewSignals(payload.items);
  }catch(error){
+  if(requestedState!==signalState)return;
   const message=String(error?.message||error);
   if(message.includes('HTTP 401'))renderSignalUnavailable('СЕАНС TELEGRAM ИСТЁК','Закройте Mini App и откройте его заново из Telegram. Повторный вход проверяется сервером.','warn');
   else if(message.includes('HTTP 403'))renderSignalUnavailable('ДОСТУП НЕ ПОДТВЕРЖДЁН','Сервер не подтвердил активную подписку для этого Telegram-пользователя.','warn');
   else renderSignalUnavailable('ЗАЩИЩЁННЫЙ API НЕДОСТУПЕН','Сигналы не подменяются демо-данными. Проверьте подключение и повторите запрос.','warn');
   if(more)more.disabled=false;
- }finally{signalBusy=false;}
+ }finally{
+  signalBusy=false;
+  const pending=signalPendingRequest;signalPendingRequest=null;
+  if(pending&&pending.state===signalState)loadBotSignals(pending.append);
+ }
 }
 const RESEARCH_NOTES_KEY='goldbot.miniapp.research-notes.v1';
 const RESEARCH_NOTE_KINDS={observation:'Наблюдение рынка',hypothesis:'Гипотеза для проверки',review:'Разбор результата'};
@@ -309,13 +316,14 @@ function pollSignalNotifications(){return;}
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){
  const button=document.querySelector('#'+id);
  if(button)button.addEventListener('click',()=>{
-  signalState=state;
+  signalState=state;signalBeforeId=null;signalHasMore=false;
+  const more=document.querySelector('#signals-load-more');if(more)more.hidden=true;
   document.querySelector('#signals-active')?.setAttribute('aria-pressed',String(state==='active'));
   document.querySelector('#signals-history')?.setAttribute('aria-pressed',String(state==='history'));
   loadBotSignals();
  });
 }
-const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',()=>{signalBeforeId=null;loadBotSignals(false);});
+const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',()=>{signalBeforeId=null;signalHasMore=false;if(signalMore)signalMore.hidden=true;loadBotSignals(false);});
 const signalMore=document.querySelector('#signals-load-more');if(signalMore)signalMore.addEventListener('click',()=>{if(signalHasMore)loadBotSignals(true);});
 const signalMoreButton=document.querySelector('#signals-load-more');if(signalMoreButton)signalMoreButton.hidden=true;
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.hidden=true;
