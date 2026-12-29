@@ -307,14 +307,18 @@ try{
   await page.evaluate(()=>window.__setTestNetworkOnline(true));
   await page.waitForFunction(()=>navigator.onLine&&document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:10000});
 
+  await page.waitForFunction(()=>!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
+  delayTradeSymbol="BTC-USDT";delayTradeMs=1800;
   const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
+  const delayedPagehideTradeRequest=page.waitForRequest(request=>request.url().includes("/api/v1/trades")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
+  const delayedPagehideTradeResponse=page.waitForResponse(response=>response.url().includes("/api/v1/trades")&&new URL(response.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
   await page.evaluate(()=>void loadRecentTrades());
-  for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
-  if(delayTradeSymbol!==null)throw new Error("Delayed pagehide trade fixture did not start");
+  await delayedPagehideTradeRequest;
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
   const tradeRequestAfterPagehide=await page.evaluate(()=>tradeRequestId);
   if(tradeRequestAfterPagehide<=tradeRequestBeforePagehide)throw new Error("pagehide did not invalidate the in-flight recent-trades request");
-  await page.waitForTimeout(650);
+  await delayedPagehideTradeResponse;
+  await page.waitForFunction(()=>!tradeRequestRunning,null,{timeout:5000});
   const tradePanelAfterPagehide=await page.locator("#trade-tape").innerText();
   if(tradePanelAfterPagehide!==tradePanelBeforePagehide)throw new Error("A delayed recent-trades response mutated the Mini App after pagehide");
 
