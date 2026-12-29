@@ -177,6 +177,9 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
+          ws = (root / "trade-ws.js").read_text()
+          assert "trade-ws.js" in html and "function startTradeWs()" in js
+          assert "wss://open-api-swap.bingx.com/swap-market" in ws and "WebSocket" in ws
           depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];"
           startup = "renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
           async_loader = "async function loadOrderBook(){"
@@ -293,6 +296,7 @@ jobs:
           cd miniapp
           bash preview/render-build.sh
           node --check dist/app.js
+          node --check dist/trade-ws.js
           node --check dist/gold/gold.js
           python3 - <<'PY'
           from pathlib import Path
