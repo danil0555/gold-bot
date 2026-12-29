@@ -225,8 +225,9 @@ let researchNotes=[],researchNotesReady=false,researchNotesWritable=true,researc
 function readResearchNotes(){
  try{
   const raw=localStorage.getItem(RESEARCH_NOTES_KEY);if(raw===null)return [];
-  const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('invalid_notes_store');
-  return parsed.filter(note=>note&&typeof note.id==='string'&&Object.hasOwn(RESEARCH_NOTE_KINDS,note.kind)&&typeof note.text==='string'&&note.text.length<=1200&&Number.isFinite(note.createdAt)).slice(0,50);
+  const parsed=JSON.parse(raw);if(!Array.isArray(parsed)||parsed.length>50)throw new Error('invalid_notes_store');
+  if(parsed.some(note=>!note||typeof note.id!=='string'||!Object.prototype.hasOwnProperty.call(RESEARCH_NOTE_KINDS,note.kind)||typeof note.text!=='string'||note.text.length>1200||!Number.isFinite(note.createdAt)||!Number.isFinite(new Date(note.createdAt).getTime())))throw new Error('invalid_note_record');
+  return parsed;
  }catch(error){researchNotesWritable=false;return null;}
 }
 function renderResearchNotes(){
