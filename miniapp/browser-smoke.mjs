@@ -326,6 +326,7 @@ try{
   if(tradeWsConnections===connectionsBeforeDisconnect)throw new Error("BingX WebSocket did not reconnect after disconnect");
   const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
   if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
   const reconnectTradeTime=Date.now();
   reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
