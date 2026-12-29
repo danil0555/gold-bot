@@ -206,7 +206,8 @@ jobs:
           class Check(HTMLParser):
               pass
           Check().feed(html)
-          assert 'href="styles.css' in html and 'src="app.js' in html
+          assert 'href="styles.css' in html and 'src="trade-ws.js' in html and 'src="app.js' in html
+          assert html.index('src="trade-ws.js') < html.index('src="app.js'), "Public trade stream client must load before app.js"
           assert 'class="gold-module-entry" href="gold/"' in html
           gold_html = (root / "gold/index.html").read_text()
           gold_js = (root / "gold/gold.js").read_text()
@@ -255,7 +256,9 @@ jobs:
           assert "workflow_dispatch:" in deploy and "default: false" in deploy
           assert "inputs.confirm_publication == true" in deploy
           assert "refs/heads/research/telegram-mini-app" in deploy
-          assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/" in deploy
+          assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/trade-ws.js _site/" in deploy
+          assert "cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/trade-ws.js _site/" in gold_preview
+          assert "node --check miniapp/trade-ws.js" in validation
           assert "deploy_worker:" in deploy and "github.event_name == 'workflow_dispatch' && inputs.confirm_publication == true" in deploy
           assert "publish:" in deploy and "needs: deploy_worker" not in deploy
           assert "github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-approved-miniapp]')" in deploy
