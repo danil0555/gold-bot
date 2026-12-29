@@ -490,7 +490,7 @@ async function loadDerivativesContext(){
   if(derivativesContextPending||symbol!==activeSymbol){derivativesContextPending=false;if(document.visibilityState==='visible'&&navigator.onLine!==false)loadDerivativesContext();}
  }
 }
-function loadMarketContext(){
+async function loadMarketContext(){
  if(document.visibilityState!=='visible'||!document.querySelector("#view-flow")?.classList.contains("active"))return;
  if(contextRequestRunning){contextReloadPending=true;return;}
  contextRequestRunning=true;contextReloadPending=false;
