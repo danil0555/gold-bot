@@ -706,17 +706,17 @@ function refreshAfterResume(force=false){
  const now=Date.now();if(!force&&now-lastResumeRefreshAt<5000)return;lastResumeRefreshAt=now;
  loadLiveMarket();
  if(document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();
- if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();}
+ if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();}
  if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();
  if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume();});
 window.addEventListener('pageshow',refreshAfterResume);
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
- tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
+ tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
  quoteWasFresh=false;
  renderMarkets();renderTicker();
  const status=document.querySelector('#data-status');if(status){status.textContent='● НЕТ СЕТИ · КОТИРОВКИ СКРЫТЫ';status.classList.remove('live');status.classList.add('stale');}
