@@ -268,7 +268,7 @@ try{
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
   await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-funding")?.textContent==="+0.0100%",null,{timeout:10000});
   if(!(await page.locator("#derivatives-basis").textContent()).includes("0.1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
-  if(!(await page.locator("#derivatives-oi").evaluate(el=>el.textContent.replace(/\\D/g,""))).includes("123456789"))throw new Error("Open-interest notional was not rendered in quote currency");
+  if(!(await page.locator("#derivatives-oi").evaluate(el=>el.textContent.replace(/\D/g,""))).includes("123456789"))throw new Error("Open-interest notional was not rendered in quote currency");
   if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
   delayTradeSymbol="SOL-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
