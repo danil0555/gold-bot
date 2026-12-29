@@ -241,7 +241,6 @@ async function loadBotSignals(append=false){
    const fresh=payload.items.filter(item=>!existing.has(String(item.id)));
    renderBotSignals(fresh,true);
   }
-  signalHasMore===Boolean(payload.has_more);
   signalHasMore=Boolean(payload.has_more);
   signalBeforeId=payload.next_before_id??(payload.items.length?payload.items[payload.items.length-1].id:null);
   if(status)status.textContent=(signalState==='active'?'АКТИВНЫЕ · ':'ИСТОРИЯ · ')+payload.items.length+' ЗАПИСЕЙ'+(payload.outcome_tracking==='not_implemented'?' · РЕЗУЛЬТАТЫ НЕ ОТСЛЕЖИВАЮТСЯ':'');
