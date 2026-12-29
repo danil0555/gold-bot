@@ -507,7 +507,7 @@ try{
   await page.locator("#session-period").selectOption("365");
   await page.locator("#session-cost").selectOption("12");
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
-  if(!joinedSignals.includes("Персональные сигналы не запрашиваются")||!joinedSignals.includes("защищённого API"))throw new Error("Disabled Personal Signals state is not explicit");
+  if(!joinedSignals.includes("Персональные сигналы не запрашиваются")||!joinedSignals.includes("read-only API"))throw new Error("Disabled Personal Signals state is not explicit");
   // The protected client is opt-in. Enable it only inside this isolated browser fixture.
   await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:true};});
   await page.locator("#signals-refresh").click();
