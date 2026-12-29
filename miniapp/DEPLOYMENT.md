@@ -186,3 +186,11 @@ The Worker CORS allowlist is not user authentication. It is safe only for public
 - Not yet verified against the actual FadeHost service: injected `PORT` behavior, listener exposure/routing, port conflicts, and incremental memory/CPU impact. Before activation, verify these and prepare exact env/restart/rollback steps.
 - Keep `ENABLE_SIGNAL_API=false`, keep `FADEHOST_API_ORIGIN` unset in the production Worker, and keep the client feature flag false. Do not restart/redeploy FadeHost, deploy the Worker, or publish Pages for this feature without separate approval.
 - Detailed implementation, validation and activation preflight: `planned_tasks/miniapp-personal-signals-client-2026-12-30.md`; self-audit: `chat_history/2026-12-30-assistant-self-audit.md`.
+
+## Signal tab concurrency regression — 2026-12-30
+- A delayed-response regression was added for switching from Active to History while the Active request is still in flight.
+- The client now captures the request's tab state, discards stale responses after a tab switch, queues the latest selected tab until the current request settles, and resets pagination when switching tabs.
+- Exact-head Actions #52639579426 completed SUCCESS on `dbf828e16c909bafbbdda64ebc4653535e131c38`; Mini App Chromium and mobile WebKit both passed this scenario. All remaining validation steps passed too.
+- Static artifact build #52639579459 succeeded; publication was skipped. Production Mini App/Worker deployment and Collector deployment remained skipped.
+- Research branch comparison is currently 1,651 commits ahead / 289 behind `main`; do not merge the whole branch. Any eventual main integration must use a clean branch from current main and a reviewed file-only import.
+- Production feature gates remain off; FadeHost listener, Worker origin, Pages site and bot runtime remain unchanged.
