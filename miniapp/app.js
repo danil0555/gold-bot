@@ -232,7 +232,7 @@ for(const [id,state] of [['signals-active','active'],['signals-history','history
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
 const signalMoreButton=document.querySelector('#signals-load-more');if(signalMoreButton)signalMoreButton.hidden=true;
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.hidden=true;
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();loadRecentTrades();}if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();}if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 const requestedTab=new URLSearchParams(location.search).get('tab');if(['overview','journal','chart','flow','more'].includes(requestedTab))activateTab(requestedTab);
@@ -240,7 +240,7 @@ function syncAssetSwitcher(){document.querySelectorAll('.asset-switcher [data-ma
 document.querySelectorAll('.asset-switcher [data-market]').forEach(button=>button.addEventListener('click',()=>{const market=button.dataset.market;if(market==='GOLD'){window.location.href='gold/';return;}if(market==='ALL'){activateTab('overview');document.querySelector('#markets')?.scrollIntoView({behavior:'smooth',block:'start'});return;}selectSymbol(market+'-USDT',false);}));
 
 
-renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();},15000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
+renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();setInterval(loadLiveMarket,15000);setInterval(loadLiveChart,60000);setInterval(loadOrderBook,3000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();},15000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadMarketContext();},60000);setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadDerivativesContext();},60000);setInterval(()=>{if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();},3000);
 
 function renderDepth(data){
 lastDepthAt=Number.isFinite(Date.parse(data.observed_at))?Date.parse(data.observed_at):null;lastDepthErrorAt=null;updateDataQuality();
@@ -448,7 +448,49 @@ function renderMarketContext(context,decisionAt){
   ?"Рынок "+activeSymbol+" · последний закрытый интервал: "+new Date(latest).toLocaleString("ru-RU")+" · обновлено "+new Date().toLocaleTimeString("ru-RU")
   :"Рынок "+activeSymbol+" · нет подтверждённых закрытых свечей.";
 }
-async function loadMarketContext(){
+async let derivativesContextRequestId=0,derivativesContextBusy=false,derivativesContextPending=false;
+function clearDerivativesContext(symbol){
+ derivativesContextRequestId++;
+ const status=document.querySelector('#derivatives-context-status');status.textContent='ОЖИДАНИЕ';status.classList.remove('live');status.classList.add('stale');
+ document.querySelector('#derivatives-funding').textContent='—';document.querySelector('#derivatives-basis').textContent='—';document.querySelector('#derivatives-oi').textContent='—';document.querySelector('#derivatives-next-funding').textContent='—';
+ document.querySelector('#derivatives-context-updated').textContent='Ожидаем свежие данные '+symbol+'.';
+}
+async function loadDerivativesContext(){
+ if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow')?.classList.contains('active'))return;
+ if(derivativesContextBusy){derivativesContextPending=true;return;}
+ derivativesContextBusy=true;derivativesContextPending=false;
+ const requestId=++derivativesContextRequestId,symbol=activeSymbol,status=document.querySelector('#derivatives-context-status');
+ try{
+  const data=await getJson(apiUrl('/api/v1/derivatives-context',{symbol}));
+  if(requestId!==derivativesContextRequestId||document.visibilityState!=='visible'||navigator.onLine===false||symbol!==activeSymbol)return;
+  if(data.symbol!==symbol||!data.availability||!Number.isFinite(Date.parse(data.observed_at||'')))throw new Error('invalid_derivatives_context');
+  const funding=data.availability.funding==='available'?data.funding:null,oi=data.availability.open_interest==='available'?data.open_interest:null;
+  if(funding){
+   const rate=Number(funding.last_funding_rate),basis=(Number(funding.mark_price)-Number(funding.index_price))/Number(funding.index_price)*100;
+   if(!Number.isFinite(rate)||!Number.isFinite(basis)||!Number.isFinite(Number(funding.exchange_timestamp))||Date.now()-Number(funding.exchange_timestamp)>120000)throw new Error('stale_funding_context');
+   document.querySelector('#derivatives-funding').textContent=(rate>=0?'+':'')+(rate*100).toFixed(4)+'%';
+   document.querySelector('#derivatives-basis').textContent=(basis>=0?'+':'')+basis.toFixed(4)+'%';
+   document.querySelector('#derivatives-next-funding').textContent=funding.next_funding_time?new Date(funding.next_funding_time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
+  }else{document.querySelector('#derivatives-funding').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-basis').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-next-funding').textContent='—';}
+  if(oi){
+   if(!Number.isFinite(Number(oi.notional))||Number(oi.notional)<0||!Number.isFinite(Number(oi.exchange_timestamp))||Date.now()-Number(oi.exchange_timestamp)>120000)throw new Error('stale_open_interest');
+   document.querySelector('#derivatives-oi').textContent=money.format(Number(oi.notional))+' USDT';
+  }else document.querySelector('#derivatives-oi').textContent='НЕТ ДАННЫХ';
+  const available=[funding,oi].filter(Boolean).length;
+  status.textContent=available===2?'ДАННЫЕ · BINGX':'ЧАСТИЧНЫЕ ДАННЫЕ';status.classList.toggle('live',available===2);status.classList.toggle('stale',available!==2);
+  document.querySelector('#derivatives-context-updated').textContent=symbol+' · funding '+(funding?'обновлён '+new Date(funding.exchange_timestamp).toLocaleTimeString('ru-RU'):'недоступен')+' · OI '+(oi?'обновлён '+new Date(oi.exchange_timestamp).toLocaleTimeString('ru-RU'):'недоступен');
+ }catch(error){
+  if(requestId===derivativesContextRequestId&&symbol===activeSymbol&&document.visibilityState==='visible'&&navigator.onLine!==false){
+   status.textContent='КОНТЕКСТ НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
+   document.querySelector('#derivatives-funding').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-basis').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-oi').textContent='НЕТ ДАННЫХ';document.querySelector('#derivatives-next-funding').textContent='—';
+   document.querySelector('#derivatives-context-updated').textContent='Достоверный снимок '+symbol+' не получен. Старые значения не используются.';
+  }
+ }finally{
+  derivativesContextBusy=false;
+  if(derivativesContextPending){derivativesContextPending=false;if(document.visibilityState==='visible'&&navigator.onLine!==false&&symbol===activeSymbol)loadDerivativesContext();}
+ }
+}
+function loadMarketContext(){
  if(document.visibilityState!=='visible'||!document.querySelector("#view-flow")?.classList.contains("active"))return;
  if(contextRequestRunning){contextReloadPending=true;return;}
  contextRequestRunning=true;contextReloadPending=false;
