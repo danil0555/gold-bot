@@ -94,7 +94,7 @@ await page.addInitScript(()=>{
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?3000:(delay===3000?60000:delay),...args);
 });
 async function suspendAndDrainBeforeNavigation(){
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
 }
 if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
@@ -205,7 +205,15 @@ try{
     if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
   }
   await page.setViewportSize({width:390,height:844});
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});});
+  await page.evaluate(()=>{if(!document.querySelector("#view-flow").classList.contains("active"))activateTab("flow");else{stopTradeWs();startTradeWs();}});
+  const wsConnectionsBeforeHidden=tradeWsConnections;
+  for(let attempt=0;attempt<50&&tradeWsConnections===wsConnectionsBeforeHidden;attempt++)await page.waitForTimeout(20);
+  if(tradeWsConnections===wsConnectionsBeforeHidden)throw new Error("Flow tab did not establish a WebSocket before the hidden-state test");
+  const wsClosesBeforeHidden=tradeWsCloseCount;
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  for(let attempt=0;attempt<50&&tradeWsCloseCount===wsClosesBeforeHidden;attempt++)await page.waitForTimeout(20);
+  if(tradeWsCloseCount===wsClosesBeforeHidden)throw new Error("Hiding the WebView did not close the active BingX trade socket");
+  const wsConnectionsAfterHide=tradeWsConnections;
   // Drain any ticker fetch that began before the document was hidden before taking the baseline.
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const tickerRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/ticker")).length;
@@ -222,7 +230,8 @@ try{
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
   const tradeRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
   if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden||tradeRequestsWhileHidden!==tradeRequestsBeforeHidden)throw new Error("Chart/depth/trade-flow refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden,tradeRequestsBeforeHidden,tradeRequestsWhileHidden}));
-  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
+  if(tradeWsConnections!==wsConnectionsAfterHide)throw new Error("BingX WebSocket reconnected while the Mini App was hidden");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
   const candles=await page.locator("#candle-chart rect").count();
