@@ -1,6 +1,7 @@
 import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { extname, resolve, sep } from "node:path";
 
 const root=resolve("miniapp");
@@ -35,6 +36,22 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsConnections=0,tradeWsCloseCount=0,tradeWsSubscriptions=[];
+await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
+  tradeWsConnections++;
+  ws.onMessage(message=>{
+    const text=Buffer.isBuffer(message)?message.toString():String(message);
+    if(text==="Pong"){tradeWsPongReceived=true;return;}
+    let request;try{request=JSON.parse(text);}catch{return;}
+    if(request.reqType==="sub"&&typeof request.dataType==="string"){
+      const symbol=request.dataType.split("@")[0];
+      tradeWsServers.set(symbol,ws);tradeWsSubscriptions.push(request.dataType);
+      ws.send(gzipSync(Buffer.from(JSON.stringify({code:0,dataType:request.dataType,data:null}))));
+      ws.send(gzipSync(Buffer.from("Ping")));
+    }
+  });
+  ws.onClose(()=>{tradeWsCloseCount++;});
+});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -276,6 +293,23 @@ try{
   await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
   await page.waitForTimeout(650);
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT"||!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Delayed SOL trade-flow response overwrote the newly selected BTC market");
+  const tradeWsServer=tradeWsServers.get("BTC-USDT");
+  if(!tradeWsServer||!tradeWsSubscriptions.includes("BTC-USDT@trade"))throw new Error("Selected-symbol BingX WebSocket subscription was not created");
+  for(let attempt=0;attempt<30&&!tradeWsPongReceived;attempt++)await page.waitForTimeout(20);
+  if(!tradeWsPongReceived)throw new Error("Compressed BingX Ping did not receive a plain-text Pong response");
+  const largeTradeId="900719925474099312345",wsNow=Date.now();
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[
+    {t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false},
+    {t:"2",T:wsNow-2000,s:"BTC-USDT",p:"101",q:"1",m:true},
+    {t:"3",T:wsNow-1000,s:"BTC-USDT",p:"102",q:"1",m:false}
+  ]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("302")&&document.querySelector("#trade-flow-sell")?.textContent.includes("101"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальных сделки"))throw new Error("WebSocket did not process all trades in a multi-trade frame");
+  if(await page.locator('#trade-tape .trade-row[data-trade-id="900719925474099312345"]').count()!==1)throw new Error("Large WebSocket trade ID was not preserved as an exact string");
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
+  await page.waitForTimeout(100);
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальных сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
+
 
 
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
