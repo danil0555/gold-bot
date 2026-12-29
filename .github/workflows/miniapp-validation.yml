@@ -231,7 +231,7 @@ jobs:
           assert "LONG/SHORT" not in html
           assert "96,420.50" not in html and "3,320.18" not in html
           assert "personalSignalsEnabled" in js and "window.GOLD_BOT_CONFIG?.personalSignalsEnabled===true" in js, "Personal Signals must remain disabled unless an explicit runtime flag is enabled"
-assert "X-Telegram-Init-Data" in js and "initDataUnsafe" not in js and "api-key" not in js.lower(), "Protected signal client may send only signed Telegram initData; never use initDataUnsafe or exchange keys"
+          assert "X-Telegram-Init-Data" in js and "initDataUnsafe" not in js and "api-key" not in js.lower(), "Protected signal client may send only signed Telegram initData; never use initDataUnsafe or exchange keys"
           assert "ВРЕМЕННО НЕДОСТУПНО" in js and "ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН" in html, "Personal Signals must remain explicitly unavailable without protected upstream"
           assert "API_BASE" in js and "/api/v1/klines" in js and "open-api.bingx.com" not in js
           assert "setInterval(loadLiveMarket,15000)" in js
