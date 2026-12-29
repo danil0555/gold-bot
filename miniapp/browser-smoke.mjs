@@ -269,6 +269,7 @@ try{
   await page.evaluate(()=>window.selectSymbol("BTC-USDT",false));
   await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
   await page.waitForTimeout(650);
+  if(delayTradeSymbol!==null||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="SOL-USDT"))throw new Error("Delayed SOL trade-flow fixture was not exercised");
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT"||!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Delayed SOL trade-flow response overwrote the newly selected BTC market");
 
 
