@@ -101,3 +101,12 @@
 - Exact application-code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128`: Mini App prototype validation #52414358210 SUCCESS, including Chromium and mobile WebKit race regression.
 - Worker/API exact component head `259c9cc024091f9ba1263bb2872d947c0ac92cf6`: run #52414058767 SUCCESS; no Worker code changes since.
 - PR #351 remains Draft/unmerged. No Worker deployment or Pages publication.
+
+
+## Next slice — selected-symbol public trade WebSocket (research complete, implementation not started)
+- Official protocol research is captured in `planned_tasks/miniapp-orderflow-websocket-design-2026-12-29.md`.
+- Public endpoint is unauthenticated USDT-M market data. One selected symbol uses one `@trade` topic; GZIP binary frames and Ping/Pong are mandatory. Trade IDs are strings and can exceed JS safe integer range; `T` is timestamp; `m) maker flag maps to taker aggressor side.
+- The documented WS payload has `p` and `q), but no `quoteQty`; WS notional must be labelled approximate (`p × q)). Do not silently mix with REST `quoteQty`.
+- Use one socket/one topic, active-tab + visible-page gating, epoch invalidation, exact string-ID dedupe, bounded buffer, exponential backoff/jitter, and REST fallback. Do not claim sequence completeness/CVD.
+- Required next work: implement on a separate stacked Draft branch after PR #351's REST fallback is reviewed; validate GZIP/Ping-Pong, multi-trade frames, large string IDs, duplicate IDs, market-switch races, hidden-state shutdown, reconnect and WebKit fallback.
+- No WS implementation or deployment was made in this checkpoint.
