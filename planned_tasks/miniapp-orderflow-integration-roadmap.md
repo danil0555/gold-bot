@@ -88,3 +88,9 @@
 - Exact code-head Mini App prototype validation #52413088380 SUCCESS on `6dd2d068fb43ea2fce4e5b938a28c8a9c6f90b5f`; dedicated Worker/API validation #52413050215 SUCCESS on component head `905777105ead58afc3c9a8ba52c4b5a830c8ffeb`. PR-event exact-head runs remain pending after archive commits.
 - This is a REST snapshot slice, not a WebSocket feed, persistent tape, full CVD, prediction or trade signal. No Worker deployment, Pages publication, D1 mutation, secrets, private account API, Telegram activation or real orders.
 - Next: verify PR #351 exact-head CI; keep Draft/unmerged. Continue with a separately validated WebSocket or OI/funding layer only after the REST flow is reviewed.
+
+
+## PR #351 exact-head checks — 2026-12-29
+- PR head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS; dedicated read-only Worker/API validation #52413694180 SUCCESS.
+- Static GOLD preview #52413694256 built and uploaded the artifact; publish job was SKIPPED. No Pages publication or Worker deployment.
+- PR #351 remains Draft/unmerged. A subsequent archive-only commit will require a fresh exact-head run; no app/Worker code is changing in that archive update.
