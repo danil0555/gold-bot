@@ -766,7 +766,7 @@ function refreshAfterResume(force=false){
 function invalidateLiveRequests(){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}refreshAfterResume();});
 window.addEventListener('pagehide',invalidateLiveRequests);
-window.addEventListener('pageshow',refreshAfterResume);
+window.addEventListener('pageshow',()=>refreshAfterResume(true));
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
  invalidateLiveRequests();clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
