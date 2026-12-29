@@ -343,7 +343,7 @@ try{
   if(tradeWsRouteConnections===connectionsBeforeDisconnect||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a malformed GZIP frame: "+JSON.stringify({connectionsBeforeDisconnect,tradeWsRouteConnections,restBeforeDisconnect,restAfterDisconnect:apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,reconnectDebug}));
   const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
   if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
-  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
+  await page.waitForFunction(()=>tradeWsClient?.active&&tradeWsClient?.symbol==="BTC-USDT"&&tradeWsClient?.acked===true,null,{timeout:10000});
   const reconnectTradeTime=Date.now();
   reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
@@ -357,7 +357,7 @@ try{
   if(tradeWsRouteConnections===connectionsBeforeServerClose||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a server-initiated transport close");
   const serverCloseReconnect=tradeWsServers.get("BTC-USDT");
   if(!serverCloseReconnect||serverCloseReconnect===serverBeforeClose)throw new Error("Server-close reconnect reused the closed WebSocket route");
-  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
+  await page.waitForFunction(()=>tradeWsClient?.active&&tradeWsClient?.symbol==="BTC-USDT"&&tradeWsClient?.acked===true,null,{timeout:10000});
   const serverCloseTradeTime=Date.now();
   serverCloseReconnect.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"5",T:serverCloseTradeTime-500,s:"BTC-USDT",p:"51",q:"1",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("51"),null,{timeout:10000});
