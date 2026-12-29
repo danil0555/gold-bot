@@ -480,3 +480,10 @@ Code head `a334e37d1c13df7a15719d4099abe08dcc0010f6`:
 - PR #351 head `d6cb749aff0debf384211f0853b444bb6196636b`: Mini App prototype validation #52413694195 SUCCESS and read-only API validation #52413694180 SUCCESS.
 - Static preview artifact build #52413694256 SUCCESS; publish job SKIPPED. No production Pages publish, Worker deployment, D1 mutation or secrets change.
 - PR remains Draft. A following documentation-only archive commit does not change Mini App or Worker code and must not be mistaken for a release.
+
+
+## 2026-12-29 — final Mini App trade-flow race validation
+- Added and passed a delayed SOL → BTC market-switch regression. An old SOL response is deliberately delayed; the new BTC response is also delayed; the UI must not display SOL data while BTC is pending.
+- Mini App prototype validation #52414358210 SUCCESS on code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128` (GOLD and Mini App Chromium/mobile WebKit, syntax, live read-only proxy smoke, static/API/security, isolated build/shutdown).
+- Worker/API validation #52414058767 SUCCESS on Worker component head `259c9cc024091f9ba1263bb2872d947c0ac92cf6`; Worker source/tests unchanged since.
+- PR #351 remains Draft. No merge, production Worker deployment, Pages publication, D1 mutation or secrets changes.
