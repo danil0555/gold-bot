@@ -2,6 +2,7 @@ import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const root=resolve("miniapp");
 let apiFixtureRouteHandler;
@@ -35,6 +36,22 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
+await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
+  tradeWsRouteConnections++;
+  ws.onMessage(message=>{
+    const raw=Buffer.isBuffer(message)?message.toString():String(message);
+    if(raw==="Pong"){tradeWsPongReceived=true;return;}
+    let request;try{request=JSON.parse(raw);}catch{return;}
+    if(request.reqType==="sub"&&typeof request.dataType==="string"){
+      const symbol=request.dataType.split("@")[0];
+      tradeWsServers.set(symbol,ws);tradeWsSubscriptions.push(request.dataType);
+      ws.send(gzipSync(Buffer.from(JSON.stringify({code:0,dataType:request.dataType,data:null}))));
+      ws.send(gzipSync(Buffer.from("Ping")));
+    }
+  });
+});
+
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -649,6 +666,62 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested in the UI-only release: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
+
+  // Selected-symbol public WebSocket integration: subscribe, decode GZIP, render trades,
+  // then prove pagehide closes the stream and invalidates the client.
+  await page.evaluate(()=>activateTab("flow"));
+  const wsSymbol=await page.evaluate(()=>activeSymbol);
+  for(let attempt=0;attempt<100&&!tradeWsServers.has(wsSymbol);attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has(wsSymbol))throw new Error("Selected-symbol WebSocket did not connect: "+JSON.stringify({wsSymbol,tradeWsRouteConnections,tradeWsSubscriptions}));
+  for(let attempt=0;attempt<50&&!tradeWsPongReceived;attempt++)await page.waitForTimeout(20);
+  if(!tradeWsPongReceived)throw new Error("Compressed BingX Ping did not receive plain-text Pong");
+  const wsNow=Date.now(),tradeWsServer=tradeWsServers.get(wsSymbol);
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[
+    {t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false},
+    {t:"ws-fixture-2",T:wsNow-1000,s:wsSymbol,p:"101",q:"1",m:true}
+  ]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("200")||!(await page.locator("#trade-flow-sell").textContent()).includes("101"))throw new Error("WebSocket aggressor-side totals were rendered incorrectly");
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[{t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false}]}))));
+  await page.waitForTimeout(100);
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("2 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("200"))throw new Error("Duplicate WebSocket trade ID was counted more than once");
+  await page.evaluate(()=>selectSymbol("BTC-USDT",false));
+  for(let attempt=0;attempt<100&&!tradeWsServers.has("BTC-USDT");attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has("BTC-USDT"))throw new Error("Changing the selected symbol did not create a new WebSocket subscription");
+  const switched=await page.evaluate(()=>({symbol:activeSymbol,target:tradeWsTargetSymbol,clientSymbol:tradeWsClient?.symbol,panelSymbol:document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol}));
+  if(switched.symbol!=="BTC-USDT"||switched.target!=="BTC-USDT"||switched.clientSymbol!=="BTC-USDT"||switched.panelSymbol!=="")throw new Error("WebSocket or tape state was not isolated to the newly selected symbol: "+JSON.stringify(switched));
+  const btcServer=tradeWsServers.get("BTC-USDT"),btcNow=Date.now();
+  btcServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-switch",T:btcNow-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("50"))throw new Error("New selected-symbol WebSocket did not render its own trade window");
+
+  // A server close must mark the tape stale, request REST fallback, and reconnect.
+  const connectionsBeforeClose=tradeWsRouteConnections,restBeforeClose=apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length;
+  btcServer.close({code:1001,reason:"fixture server restart"});
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="REST FALLBACK"&&document.querySelector("#trade-flow-status")?.classList.contains("stale"),null,{timeout:5000});
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2)throw new Error("Closed WebSocket did not reconnect and resubscribe to BTC-USDT");
+  const reconnectedServer=tradeWsServers.get("BTC-USDT");
+  if(!reconnectedServer||reconnectedServer===btcServer)throw new Error("Closed WebSocket did not establish a fresh BTC subscription");
+  const reconnectNow=Date.now();
+  reconnectedServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-reconnect",T:reconnectNow-500,s:"BTC-USDT",p:"55",q:"2",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("110"),null,{timeout:5000});
+  if(apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length<=restBeforeClose)throw new Error("WebSocket close did not trigger a REST fallback request");
+
+  // Hidden/foreground lifecycle must close and then recreate the selected-symbol stream.
+  const connectionsBeforeHidden=tradeWsRouteConnections,subscriptionsBeforeHidden=tradeWsSubscriptions.length;
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  const hiddenState=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive}));
+  if(hiddenState.client||hiddenState.target||hiddenState.active)throw new Error("Hidden tab did not stop the selected-symbol WebSocket: "+JSON.stringify(hiddenState));
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>tradeWsClient&&tradeWsTargetSymbol==="BTC-USDT",null,{timeout:8000});
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden)throw new Error("Foreground resume did not create a fresh WebSocket subscription");
+
+  const wsRequestIdBeforeHide=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const wsStopped=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive,requestId:tradeRequestId}));
+  if(wsStopped.client||wsStopped.target||wsStopped.active||wsStopped.requestId<=wsRequestIdBeforeHide)throw new Error("pagehide did not stop WebSocket and invalidate requests: "+JSON.stringify(wsStopped));
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
   if(corsPreflights.length)throw new Error("Same-origin API fixture unexpectedly issued CORS preflights: "+JSON.stringify(corsPreflights));

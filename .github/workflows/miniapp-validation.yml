@@ -61,6 +61,8 @@ jobs:
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
+          node --check miniapp/trade-ws.js
+          node --check miniapp/trade-ws-live-smoke.mjs
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
@@ -160,6 +162,9 @@ jobs:
           }
           JS
           node miniapp/worker/live-gold-smoke.mjs
+      - name: Live smoke test of public BingX WebSocket protocol
+        if: github.event_name == 'push'
+        run: node miniapp/trade-ws-live-smoke.mjs
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
@@ -172,6 +177,9 @@ jobs:
           html = (root / "index.html").read_text()
           css = (root / "styles.css").read_text()
           js = (root / "app.js").read_text()
+          ws = (root / "trade-ws.js").read_text()
+          assert "trade-ws.js" in html and "function startTradeWs()" in js
+          assert "wss://open-api-swap.bingx.com/swap-market" in ws and "WebSocket" in ws
           depth_state = "let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];"
           startup = "renderMarkets();syncAssetSwitcher();updateDataQuality();loadLiveMarket();loadLiveChart();loadOrderBook();"
           async_loader = "async function loadOrderBook(){"
@@ -288,6 +296,7 @@ jobs:
           cd miniapp
           bash preview/render-build.sh
           node --check dist/app.js
+          node --check dist/trade-ws.js
           node --check dist/gold/gold.js
           python3 - <<'PY'
           from pathlib import Path
