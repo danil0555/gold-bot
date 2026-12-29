@@ -5,7 +5,7 @@ const requestedMarket=new URLSearchParams(location.search).get('market');
 let liveRows=new Map(),tickerRequestRunning=false,tickerReloadPending=false,tickerRequestId=0,chartRequestRunning=false,chartReloadPending=false,chartRequestId=0,lastLiveAt=null,lastDepthAt=null,lastDepthErrorAt=null,lastApiOkAt=null,lastApiErrorAt=null,quoteWasFresh=false,activeInterval='15m',activeSymbol=marketRows.some(row=>row[0]+'-USDT'===requestedMarket)?requestedMarket:'BTC-USDT',lastCandles=[],lastClosedCandles=[],lastCandlesKey=null;
 let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];
 let contextRequestRunning=false,contextReloadPending=false,contextRequestId=0,marketContextState=null;
-let tradeRequestRunning=false,tradeReloadPending=false,tradeRequestId=0;
+let tradeRequestRunning=false,tradeReloadPending=false,tradeRequestId=0,miniAppPageActive=true;
 let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
@@ -356,18 +356,18 @@ function renderRecentTrades(data){
  document.querySelector('#trade-flow-updated').textContent='BingX · '+data.symbol+' · последняя сделка '+new Date(latest).toLocaleTimeString('ru-RU')+' · снимок '+new Date(data.observed_at).toLocaleTimeString('ru-RU');
 }
 async function loadRecentTrades(){
- if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active'))return;
+ if(!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active'))return;
  if(tradeRequestRunning){tradeReloadPending=true;return;}
  tradeRequestRunning=true;tradeReloadPending=false;
  const requestId=++tradeRequestId,requestedSymbol=activeSymbol,status=document.querySelector('#trade-flow-status');
  try{
   const data=await getJson(apiUrl('/api/v1/trades',{symbol:requestedSymbol,limit:100}),{trackDiagnostics:false});
-  if(requestId!==tradeRequestId||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
+  if(requestId!==tradeRequestId||!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
   if(data.symbol!==requestedSymbol||!Number.isFinite(Date.parse(data.observed_at||'')))throw new Error('invalid_recent_trade_snapshot');
   lastApiOkAt=Date.now();recordEndpoint('/api/v1/trades',true,null);updateDataQuality();
   renderRecentTrades(data);status.textContent='ДАННЫЕ · BINGX';status.classList.add('live');status.classList.remove('stale');
  }catch(error){
-  if(requestId!==tradeRequestId||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
+  if(requestId!==tradeRequestId||!miniAppPageActive||document.visibilityState!=='visible'||navigator.onLine===false||requestedSymbol!==activeSymbol)return;
   lastApiErrorAt=Date.now();recordEndpoint('/api/v1/trades',false,error);updateDataQuality();status.textContent='ПОТОК НЕДОСТУПЕН';status.classList.remove('live');status.classList.add('stale');
   const panel=document.querySelector('#trade-flow .trade-flow-panel');if(panel)panel.dataset.symbol='';
   for(const id of ['trade-flow-buy','trade-flow-sell'])document.querySelector('#'+id).textContent='—';
@@ -377,7 +377,7 @@ async function loadRecentTrades(){
   document.querySelector('#trade-flow-updated').textContent='Источник временно недоступен или последняя сделка устарела.';
  }finally{
   tradeRequestRunning=false;
-  if(tradeReloadPending||requestedSymbol!==activeSymbol){const retry=tradeReloadPending||requestedSymbol!==activeSymbol;tradeReloadPending=false;if(retry&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
+  if(tradeReloadPending||requestedSymbol!==activeSymbol){const retry=tradeReloadPending||requestedSymbol!==activeSymbol;tradeReloadPending=false;if(retry&&requestId===tradeRequestId&&miniAppPageActive&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
  }
 }
 
@@ -764,10 +764,10 @@ function refreshAfterResume(force=false){
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-function invalidateLiveRequests(){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}refreshAfterResume();});
+function invalidateLiveRequests(){miniAppPageActive=false;tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}miniAppPageActive=true;refreshAfterResume();});
 window.addEventListener('pagehide',invalidateLiveRequests);
-window.addEventListener('pageshow',()=>refreshAfterResume(true));
+window.addEventListener('pageshow',()=>{miniAppPageActive=true;refreshAfterResume(true);});
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
  invalidateLiveRequests();clearDerivativesContext(activeSymbol);document.querySelector('#derivatives-context-status').textContent='НЕТ СЕТИ';document.querySelector('#derivatives-context-updated').textContent='Соединение отсутствует. Старые значения скрыты.';executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;
