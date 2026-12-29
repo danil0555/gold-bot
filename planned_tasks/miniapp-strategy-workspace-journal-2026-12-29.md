@@ -51,3 +51,7 @@ Proceed with a read-only Strategy B rule profile sourced from the current `main.
 - Full browser validation #52465332376: SUCCESS on code head `b15a936d2314a5b86d7204000aeeba694ae6bf61`, including both Mini App browser engines, Strategy B/personal-signal assertions, and local journal assertions.
 - Worker validation #52464446981: SUCCESS on `63c26d63d881866cb5e6289deadbeb902c12e557`.
 - The personal signal feed remains intentionally disconnected because production main.py has no HTTP API or Telegram initData verification. No production service/configuration changes were made.
+
+
+## Session research report repair
+- Removed the invalid literal escaped-newline suffix from the historical session report JSON. Browser validation #52465713118 passed on `e803f33f5cded61d66a426fe8ec4d1b3252b5b3a`, including 365/180-day period and cost sensitivity controls for all three sessions.
