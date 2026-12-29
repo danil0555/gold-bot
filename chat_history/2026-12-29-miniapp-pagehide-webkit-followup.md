@@ -94,3 +94,11 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - Corrected test SHA: 71237676ce70ca4f5a07916e3ce0c5da0da83566.
 - Exact-head Actions #52514071975 was started for that SHA. At the time of this note, the run was still in progress at browser installation; no pass is claimed yet.
 - PR #353 remains Draft/unmerged. No production publication, deployment, merge, or working Telegram bot changes.
+
+
+## Foreground-resume assertion timing correction
+
+- Exact-head Actions #52514071975 completed with failure at the Mini App Chromium browser step; GOLD SCALPER Chromium and mobile WebKit passed. Logs identify a timeout at the foreground-resume wait, which required `tradeWsClient.acked` before the test had separately confirmed the new fixture subscription.
+- Adjusted the test to wait first for the new BTC-USDT client/target, then independently poll Node-side fixture connection and subscription counters. This removes the premature acknowledgement predicate while retaining the actual resubscription assertion.
+- Test-only commit: `9c4a88d83bea882c50f6008611669e0bee78e2e2`. New exact-head CI result is not yet available; do not claim pass.
+- No production code change in this correction. PR #353 remains Draft/unmerged; no production publication/deployment or working bot changes.
