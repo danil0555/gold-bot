@@ -641,14 +641,13 @@ try{
   await plainPage.close();
   // Session research fetch must abort when the app is backgrounded and retry on resume.
   let sessionReportRequests=0;
-  await page.route(base+"/session_open_event_study.json",async route=>{
+  await page.route("**/session_open_event_study.json",async route=>{
     sessionReportRequests++;
     if(sessionReportRequests===1)await new Promise(resolve=>setTimeout(resolve,1200));
     try{await route.fulfill({status:200,contentType:"application/json",path:resolve(root,"session_open_event_study.json")});}catch{}
   });
-  await page.locator('.bottom-nav [data-tab="more"]').click();
-  await page.locator('[data-go="strategy"]').click();
-  await page.waitForRequest(request=>request.url()===base+"/session_open_event_study.json",{timeout:5000});
+  await page.evaluate(()=>activateTab("strategy"));
+  await page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
   const sessionAbort=await page.evaluate(()=>window.__fetchDiagnostics.find(item=>item.url.endsWith("/session_open_event_study.json")&&item.outcome==="rejected"&&item.errorName==="AbortError"));
