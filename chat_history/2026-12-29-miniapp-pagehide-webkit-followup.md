@@ -73,3 +73,13 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - WebSocket turnover is an estimate based on `price × quantity`; it is not complete exchange CVD and must not be presented as complete historical flow.
 - No merge, Pages publication, production Worker deployment, D1 mutation, secrets changes, private BingX account API, Telegram activation, FadeHost/main.py or working bot changes, Paper Engine activation, or real orders.
 - Next: inspect PR #353 checks and, if any new checks are still running, wait for their completion. Keep both #351 and #353 Draft/unmerged. Do not publish without separate explicit approval.
+
+
+## Follow-up hardening — deduplication, symbol isolation and truthful status
+
+- Added browser regressions for duplicate trade IDs and SOL → BTC selected-symbol switching. The duplicate ID must not change turnover or unique-trade count; after switching, the old market's tape is cleared and only the BTC subscription may populate it.
+- Initial new test run #52512755962 failed because the UI's shared REST renderer ignored the WebSocket client's `window_label`. This was a real presentation gap, not a deduplication defect. Fixed in `41082b4bf040950dfcfd3bff5ec4c58e57383b54`: render the unique-trade window label and explicitly mark WebSocket turnover as an estimate (`p×q`). Exact-head Actions #52512825894 SUCCESS.
+- Changed WebSocket error/reconnect and unsupported states to mark REST fallback as stale until a successful REST snapshot arrives. This avoids presenting a fallback state as live data.
+- Final hardening code/test SHA: `3e1e384fd8aa47afd371d8b21ed9fcc051744d8d`.
+- Exact-head Actions #52512980600 SUCCESS: GOLD and Mini App Chromium/mobile WebKit; duplicate-ID and symbol-switch browser regressions; JavaScript syntax; live read-only proxy; live public BingX WebSocket protocol; static/API/security checks; isolated Render preview build/shutdown.
+- PR #353 remains Draft, open and unmerged, stacked on PR #351. No production publication/deployment or working bot changes.
