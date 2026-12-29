@@ -372,7 +372,7 @@ function renderRecentTrades(data){
  document.querySelector('#trade-flow-meter-buy').style.width=buyPct.toFixed(2)+'%';
  document.querySelector('#trade-flow-meter-sell').style.width=(100-buyPct).toFixed(2)+'%';
  document.querySelector('#trade-flow-net').textContent=(net>=0?'Преобладают агрессивные покупки: +':'Преобладают агрессивные продажи: −')+money.format(Math.abs(net))+' USDT';
- document.querySelector('#trade-flow-count').textContent=items.length+' сделок · окно последних записей';
+ document.querySelector('#trade-flow-count').textContent=(typeof data.window_label==='string'&&data.window_label?data.window_label:items.length+' сделок · окно последних записей')+(data.quote_qty_is_estimate?' · оборот оценочный (p×q)':'');
  const tape=document.querySelector('#trade-tape');tape.replaceChildren();
  for(const row of items.slice(-8).reverse()){
   const line=document.createElement('div');line.className='trade-row';
