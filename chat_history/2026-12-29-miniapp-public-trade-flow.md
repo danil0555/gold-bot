@@ -56,3 +56,9 @@
 - Exact application-code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128`: Mini App prototype validation #52414358210 SUCCESS. GOLD and Mini App Chromium/mobile WebKit, the delayed trade-flow race regression, JavaScript syntax, live existing read-only proxy smoke, static/API/security checks and isolated Render preview build/shutdown all passed.
 - Worker source/tests remain unchanged since exact current PR-head read-only API validation #52414058767 SUCCESS on `259c9cc024091f9ba1263bb2872d947c0ac92cf6`.
 - PR #351 remains Draft/open/unmerged. The following archive commits are documentation-only; no frontend or Worker implementation changes are made after the passing code/component heads.
+
+
+## Next-slice protocol research — 2026-12-29
+- Verified the official BingX USDT-M public trade WebSocket protocol and wrote a separate implementation design with acceptance tests: `planned_tasks/miniapp-orderflow-websocket-design-2026-12-29.md`.
+- Key constraints: GZIP binary frames, Ping/Pong, one selected-symbol `@trade` topic, exact string trade IDs, millisecond timestamps, maker flag side mapping, and approximate WS notional `p × q` (distinct from REST `quoteQty`).
+- Design includes visible-tab lifecycle, one socket/one topic, epoch invalidation, bounded dedupe, reconnect backoff/jitter, and fail-closed REST fallback. No WebSocket implementation or deployment was made.
