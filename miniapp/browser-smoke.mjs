@@ -316,7 +316,7 @@ try{
     {t:"3",T:wsNow-1000,s:"BTC-USDT",p:"102",q:"1",m:false}
   ]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("302")&&document.querySelector("#trade-flow-sell")?.textContent.includes("101"),null,{timeout:10000});
-  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальных сделки"))throw new Error("WebSocket did not process all trades in a multi-trade frame");
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки"))throw new Error("WebSocket did not process all trades in a multi-trade frame");
   if(await page.locator('#trade-tape .trade-row[data-trade-id="900719925474099312345"]').count()!==1)throw new Error("Large WebSocket trade ID was not preserved as an exact string");
   tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
   await page.waitForTimeout(100);
@@ -333,7 +333,7 @@ try{
   const reconnectTradeTime=Date.now();
   reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
-  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальных сделки"))throw new Error("Reconnect did not reset the prior WebSocket trade window");
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальная сделка"))throw new Error("Reconnect did not reset the prior WebSocket trade window");
 
 
 
