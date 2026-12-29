@@ -418,6 +418,12 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll("#journal-note-list .research-note-card").length===0,null,{timeout:3000});
   if((await page.evaluate(()=>JSON.parse(localStorage.getItem("goldbot.miniapp.research-notes.v1")||"[]"))).length!==0)throw new Error("Deleted local research note remained in storage");
   if(apiRequestDetails.length!==noteApiBaseline)throw new Error("Local research note action unexpectedly made an API request");
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="strategy"]').click();
+  const strategyProfile=await page.locator("#strategy-b-profile").textContent();
+  if(!strategyProfile.includes("M1 · M5 · M15 · H1 · H4")||!strategyProfile.includes("BOS или sweep")||!strategyProfile.includes("Net RR ≥ 1,30")||!strategyProfile.includes("не является вероятностью"))throw new Error("Strategy B source-code rule profile is incomplete or misleading");
+  const strategyCards=await page.locator("#view-strategy .strategy-grid").textContent();
+  if(!strategyCards.includes("Стратегия А")||!strategyCards.includes("Стратегия Б")||!strategyCards.includes("ГИПОТЕЗЫ · ОТКЛЮЧЕНЫ"))throw new Error("Strategy A/B and disabled addon states are not disclosed");
   if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
   const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
   if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
