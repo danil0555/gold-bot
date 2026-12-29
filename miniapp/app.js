@@ -628,10 +628,11 @@ renderLearning();
 setInterval(()=>{if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();},60000);
 
 /* Read-only Tokyo / Shanghai / US session event-study report. Load its 384 KB JSON only when the Strategy tab is opened. */
-let sessionStudyLoading=false,sessionStudyLoaded=false;
+let sessionStudyLoading=false,sessionStudyLoaded=false,sessionStudyController=null;
 function initSessionStudy(){
  if(sessionStudyLoading||sessionStudyLoaded)return;
  sessionStudyLoading=true;
+ const controller=new AbortController();sessionStudyController=controller;const timeout=setTimeout(()=>controller.abort(),9000);
  const root=document.querySelector('#session-study');
  if(!root){sessionStudyLoading=false;return;}
  const status=root.querySelector('#session-study-status'),content=root.querySelector('#session-study-content');
@@ -687,7 +688,7 @@ function initSessionStudy(){
  }
  period.addEventListener('change',render);
  cost.addEventListener('change',render);
- fetch(reportUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{if(!data||data.period_days_requested!==365||data.secondary_period_days!==180||data.candle_interval!=='30m'||data.research_eligible!==true||!data.market_sessions||!data.secondary_market_sessions||!data.data_quality)throw new Error('invalid_or_incomplete_session_report');report=data;sessionStudyLoaded=true;render();}).catch(()=>{sessionStudyLoading=false;status.textContent='ОТЧЁТ НЕ ПРОШЁЛ ПРОВЕРКУ';content.innerHTML='<article class="session-study-empty"><b>Исследование пока нельзя показывать</b><p>Нет подтверждённого полного 365-дневного набора 30-минутных свечей для всех инструментов. Публикация метрик заблокирована до успешной проверки данных. Откройте вкладку повторно, чтобы повторить загрузку.</p></article>';}).finally(()=>{sessionStudyLoading=false;});
+ fetch(reportUrl,{cache:'no-store',signal:controller.signal}).then(r=>{if(!r.ok)throw new Error('report_not_published');return r.json();}).then(data=>{if(!data||data.period_days_requested!==365||data.secondary_period_days!==180||data.candle_interval!=='30m'||data.research_eligible!==true||!data.market_sessions||!data.secondary_market_sessions||!data.data_quality)throw new Error('invalid_or_incomplete_session_report');report=data;sessionStudyLoaded=true;render();}).catch(error=>{if(error?.name==='AbortError'){if(sessionStudyController===controller){status.textContent='ЗАГРУЗКА ПРИОСТАНОВЛЕНА';content.innerHTML='<article class="session-study-empty"><b>Загрузка отчёта прервана</b><p>Вернитесь на вкладку «Стратегия», чтобы повторить загрузку. Неполные данные не показываются.</p></article>';}return;}if(sessionStudyController===controller){status.textContent='ОТЧЁТ НЕ ПРОШЁЛ ПРОВЕРКУ';content.innerHTML='<article class="session-study-empty"><b>Исследование пока нельзя показывать</b><p>Нет подтверждённого полного 365-дневного набора 30-минутных свечей для всех инструментов. Публикация метрик заблокирована до успешной проверки данных. Откройте вкладку повторно, чтобы повторить загрузку.</p></article>';}}).finally(()=>{clearTimeout(timeout);if(sessionStudyController===controller){sessionStudyController=null;sessionStudyLoading=false;}});
 }
 /* Refresh public read-only panels after Telegram/iOS WebView returns to foreground. */
 let lastResumeRefreshAt=0;
@@ -696,14 +697,15 @@ function refreshAfterResume(force=false){
  const now=Date.now();if(!force&&now-lastResumeRefreshAt<5000)return;lastResumeRefreshAt=now;
  loadLiveMarket();
  if(document.querySelector('#view-chart').classList.contains('active'))loadLiveChart();
+ if(document.querySelector('#view-strategy').classList.contains('active'))initSessionStudy();
  if(document.querySelector('#view-flow').classList.contains('active')){loadOrderBook();loadMarketContext();loadRecentTrades();startTradeWs();}
  if(document.querySelector('#view-learning').classList.contains('active'))loadLearningData();
  if(document.querySelector('#view-control').classList.contains('active'))loadExecutionReadiness();
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-window.addEventListener('pagehide',()=>{stopTradeWs();tradeRequestId++;tradeReloadPending=false;tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){stopTradeWs();tradeRequestId++;tradeReloadPending=false;tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume(true);});
+window.addEventListener('pagehide',()=>{if(sessionStudyController){sessionStudyController.abort();sessionStudyController=null;sessionStudyLoading=false;}stopTradeWs();tradeRequestId++;tradeReloadPending=false;tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(sessionStudyController){sessionStudyController.abort();sessionStudyController=null;sessionStudyLoading=false;}stopTradeWs();tradeRequestId++;tradeReloadPending=false;tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume(true);});
 window.addEventListener('pageshow',()=>refreshAfterResume(true));
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
