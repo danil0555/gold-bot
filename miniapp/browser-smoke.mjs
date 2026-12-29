@@ -588,7 +588,12 @@ try{
         const row={id:"projection-fixture-"+f.side+"-"+f.expiresIn,slot,createdAt:slot,expiresAt:now+f.expiresIn,horizonMinutes:5,side:f.side,referencePrice:4000,takeProfit:f.tp,stopLoss:f.sl,modelVersion:"browser-contract-fixture",mode:"SHADOW_TEST_ONLY",score:f.side==="LONG"?1:f.side==="SHORT"?-1:0,status:"PENDING",outcome:null,resolvedAt:null,outcomePrice:null,outcomeReason:null,execution:"NOT_SIMULATED"};
         localStorage.setItem("gold-scalper.forecasts.v1",JSON.stringify([row]));
       },fixture);
+      // Force a real timeframe transition so forecast rendering runs even when 1m
+      // was already selected by the preceding fixture (WebKit/Chromium may no-op clicks).
+      await page.locator('[data-interval="5m"]').click();
+      await page.waitForFunction(()=>document.querySelector("#chart-meta")?.textContent.includes("свечей · 5m ·"),null,{timeout:5000});
       await page.locator('[data-interval="1m"]').click();
+      await page.waitForFunction(()=>document.querySelector("#chart-meta")?.textContent.includes("свечей · 1m ·"),null,{timeout:5000});
       await page.waitForFunction(expected=>document.querySelector("#chart")?.dataset.projectionSide===expected,fixture.expected,{timeout:5000});
       const geometry=await page.locator("#chart").evaluate(el=>({active:el.dataset.projectionActive,side:el.dataset.projectionSide,entry:Number(el.dataset.projectionEntryY),tp:Number(el.dataset.projectionTpY),sl:Number(el.dataset.projectionSlY)}));
       if(fixture.expected==="NONE"){
