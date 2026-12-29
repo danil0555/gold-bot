@@ -444,7 +444,7 @@ try{
   await page.locator('[data-go="settings"]').click();
   if(!await page.locator("#view-settings").evaluate(el=>el.classList.contains("active")))throw new Error("Settings section did not open from More");
   const settingsState=await page.evaluate(()=>Object.fromEntries(["settings-market-source","settings-account-state","settings-real-orders","settings-paper-engine","settings-telegram-delivery","settings-personal-signals"].map(id=>[id,document.getElementById(id)?.textContent])));
-  if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
+  if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены"||settingsState["settings-personal-signals"]!=="Не подключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await suspendAndDrainBeforeNavigation();
