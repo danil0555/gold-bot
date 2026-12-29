@@ -61,6 +61,8 @@ jobs:
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
+          node --check miniapp/trade-ws.js
+          node --check miniapp/trade-ws-live-smoke.mjs
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
@@ -160,6 +162,9 @@ jobs:
           }
           JS
           node miniapp/worker/live-gold-smoke.mjs
+      - name: Live smoke test of public BingX WebSocket protocol
+        if: github.event_name == 'push'
+        run: node miniapp/trade-ws-live-smoke.mjs
       - name: Validate static assets, API contract and security boundaries
         run: |
           ruby -e 'require "yaml"; YAML.load_file(".github/workflows/miniapp-pages.yml")'
