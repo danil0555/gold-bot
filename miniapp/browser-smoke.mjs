@@ -43,7 +43,7 @@ page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureH
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayTradeSymbol=null,delayTradeMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayTradeSymbol=null,delayTradeMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0,failNextDerivativesContext=false,partialNextDerivativesContext=false;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -127,7 +127,9 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     ]};
   }else if(url.pathname==="/api/v1/derivatives-context"){
     const symbol=url.searchParams.get("symbol"),stamp=Date.now(),scale=symbol==="SOL-USDT"?2:1;
-    payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},open_interest:{notional:1234567.89*scale,unit:"USDT",exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"available"}};
+    if(failNextDerivativesContext){failNextDerivativesContext=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"fixture_unavailable"})});return;}
+    if(partialNextDerivativesContext){partialNextDerivativesContext=false;payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"unavailable"}};}
+    else payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},open_interest:{notional:1234567.89*scale,unit:"USDT",exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"available"}};
   }else if(url.pathname==="/api/v1/depth"){
     depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,1800));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
@@ -270,6 +272,21 @@ try{
   if(!(await page.locator("#derivatives-basis").textContent()).includes("0.1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
   if(!(await page.locator("#derivatives-oi").evaluate(el=>el.textContent.replace(/\D/g,""))).includes("123456789"))throw new Error("Open-interest notional was not rendered in quote currency");
   if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
+  partialNextDerivativesContext=true;
+  const partialDerivativesRequest=page.waitForRequest(request=>request.url().includes("/api/v1/derivatives-context"));
+  await page.evaluate(()=>loadDerivativesContext());
+  await partialDerivativesRequest;
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ЧАСТИЧНЫЕ ДАННЫЕ",null,{timeout:5000});
+  if(document.querySelector("#derivatives-funding")?.textContent!=="+0.0100%"||document.querySelector("#derivatives-oi")?.textContent!=="НЕТ ДАННЫХ")throw new Error("Partial derivatives snapshot did not preserve available funding while failing closed on unavailable open interest");
+  failNextDerivativesContext=true;
+  const failedDerivativesResponse=page.waitForResponse(response=>response.url().includes("/api/v1/derivatives-context")&&response.status()===503);
+  await page.evaluate(()=>loadDerivativesContext());
+  await failedDerivativesResponse;
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="КОНТЕКСТ НЕДОСТУПЕН",null,{timeout:5000});
+  const failedDerivativesState=await page.evaluate(()=>({funding:document.querySelector("#derivatives-funding")?.textContent,basis:document.querySelector("#derivatives-basis")?.textContent,oi:document.querySelector("#derivatives-oi")?.textContent,next:document.querySelector("#derivatives-next-funding")?.textContent,detail:document.querySelector("#derivatives-context-updated")?.textContent}));
+  if(failedDerivativesState.funding!=="НЕТ ДАННЫХ"||failedDerivativesState.basis!=="НЕТ ДАННЫХ"||failedDerivativesState.oi!=="НЕТ ДАННЫХ"||failedDerivativesState.next!=="—"||!failedDerivativesState.detail.includes("Старые значения не используются"))throw new Error("Failed derivatives response left stale values visible: "+JSON.stringify(failedDerivativesState));
+  await page.evaluate(()=>loadDerivativesContext());
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-oi")?.textContent.includes("USDT"),null,{timeout:5000});
   const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
   delayTradeSymbol="BTC-USDT";delayTradeMs=500;
   const tradeRequestBeforeOffline=await page.evaluate(()=>tradeRequestId);
