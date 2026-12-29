@@ -332,7 +332,7 @@ try{
   delayTradeSymbol="BTC-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("BTC-USDT",false));
   for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
-  if(delayTradeSymbol!==null||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="SOL-USDT")||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="BTC-USDT"))throw new Error("Delayed market-switch fixtures were not exercised: "+JSON.stringify(await page.evaluate(()=>({delayTradeSymbol,tradeRequestRunning,tradeReloadPending,activeSymbol,miniAppPageActive,visibility:document.visibilityState,flowActive:document.querySelector("#view-flow")?.classList.contains("active"),tradeRequestId,requests:apiRequests.slice(-12),panelSymbol:document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol}))));
+  if(delayTradeSymbol!==null||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="SOL-USDT")||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="BTC-USDT"))throw new Error("Delayed market-switch fixtures were not exercised: "+JSON.stringify({delayTradeSymbol,requests:apiRequests.slice(-12),panelSymbol:await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")}));
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Stale SOL trade-flow response was rendered while the new BTC response was pending");
   await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
   await page.waitForTimeout(650);
