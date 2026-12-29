@@ -426,6 +426,8 @@ try{
   if(!strategyCards.includes("Стратегия А")||!strategyCards.includes("Стратегия Б")||!strategyCards.includes("ГИПОТЕЗЫ · ОТКЛЮЧЕНЫ"))throw new Error("Strategy A/B and disabled addon states are not disclosed");
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:5000});
   if(await page.locator("#session-study-content .session-market-card").count()!==3)throw new Error("Validated session-open research report did not render all three market sessions");
+  const sessionQuality=await page.locator("#session-study-quality").textContent();
+  if(!sessionQuality.includes("Окно данных: 2025-12-21 — 2026-12-21 UTC")||!sessionQuality.includes("не live-данные и не торговый сигнал"))throw new Error("Historical session report must disclose its exact data window and non-live status");
   await page.locator("#session-cost").selectOption("20");
   await page.waitForFunction(()=>document.querySelector("#session-study-content .session-subline")?.textContent.includes("издержки 20 б.п."),null,{timeout:3000});
   await page.locator("#session-period").selectOption("180");
