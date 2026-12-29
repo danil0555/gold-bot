@@ -56,7 +56,7 @@ class BingXTradeStream{
   const message=JSON.parse(text);
   if(message&&message.code!==undefined&&Number(message.code)!==0)throw new Error("bingx_ws_error_"+String(message.code));
   const channel=this.symbol+"@trade";if(!message||message.dataType!==channel)return;
-  if(Number(message.code)===0){this.acked=true;if(this.ackTimer!==null){clearTimeout(this.ackTimer);this.ackTimer=null;}this.emit("SUBSCRIBED");}
+  if(Number(message.code)===0){this.acked=true;this.attempt=0;if(this.ackTimer!==null){clearTimeout(this.ackTimer);this.ackTimer=null;}this.emit("SUBSCRIBED");}
   if(!Array.isArray(message.data)||!this.acked)return;
   this.consumeTrades(message.data,epoch);
  }
