@@ -38,3 +38,14 @@ Prepare the Telegram Mini App client for the already-implemented recipient-scope
 1. Keep this implementation on the research branch; do not merge or publish it without separate explicit approval.
 2. Before any activation, prepare a precise activation review: confirm FadeHost port/listener compatibility and memory impact, Worker fixed HTTPS origin configuration, environment-variable/restart scope, and rollback plan. No production changes until separately approved.
 3. Preserve the default-off client gate and `ENABLE_SIGNAL_API=false`; do not ask for or expose credentials in chat.
+
+## Activation preflight — source-level findings (no production action)
+Reviewed the current `main` source, not a local guess:
+- `main.py` imports the API runner and calls it only when `ENABLE_SIGNAL_API` is truthy. The default remains false.
+- The API binds to `0.0.0.0` and uses `PORT` when supplied, otherwise port `8080`.
+- It runs inside the existing asyncio process alongside aiogram long polling; `on_shutdown` cleans up the aiohttp runner.
+- Important failure behavior: startup catches listener exceptions, logs them, and allows the Telegram bot to continue. Therefore a healthy Telegram bot process alone does **not** prove the API listener is reachable. Activation verification must include an authenticated request through the Worker and a direct runtime/host health check where supported.
+- The API uses the existing aiohttp dependency and read-only SQLite URI plus `PRAGMA query_only=ON`; no separate DB writer is introduced.
+- Worker forwarding is GET-only, restricted to the three exact personal-signal route patterns, fixed HTTPS root origin, manual redirect blocking, no-store/private response headers, and forwards only the Telegram initData / Authorization headers.
+- Unknown and not yet proven: whether the current FadeHost service exposes the injected `PORT` to the process, whether port 8080 is already occupied or routed, whether an additional listener is supported on the current plan, and actual incremental memory/CPU impact under load.
+- Consequence: source validation is complete, but production activation is **not yet operationally cleared**. A separate approval request must include the exact FadeHost env change, port exposure check, restart impact, rollback procedure, post-restart API reachability/auth test, and confirmation that the bot's polling remains healthy. Do not activate based on CI success alone.
