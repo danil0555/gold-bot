@@ -110,3 +110,13 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - Inspection found a real lifecycle edge: the `visibilitychange` visible handler called `refreshAfterResume()` without force, so the 5-second resume-refresh throttle could suppress the refresh immediately after a hidden→visible transition. That could leave the selected-symbol stream stopped after foreground return.
 - Fixed in `1270ef9b36c0ce81fa987fd92d6700f0483e8af0`: explicit visible transition now calls `refreshAfterResume(true)`, matching the existing forced `pageshow` and `online` recovery paths. This is a small production-code lifecycle correction, not just a test relaxation.
 - Full exact-head CI for this fix is pending. No pass claimed yet. PR #353 remains Draft/unmerged; no production publication/deployment or working bot changes.
+
+
+## Final lifecycle validation — exact-head success
+
+- Foreground-resume fix commit: `1270ef9b36c0ce81fa987fd92d6700f0483e8af0` (forces `refreshAfterResume(true)` on visible transition).
+- Exact-head Actions run #52573420716 completed with `success`: https://github.com/danil0555/gold-bot/actions/runs/52573420716.
+- Passed all steps: Chromium and mobile WebKit for GOLD SCALPER; Chromium and mobile WebKit for Mini App, including server-close reconnect and hidden→visible foreground resubscription; frontend/Worker syntax; live read-only market proxy; public BingX WebSocket protocol; static/API/security checks; isolated Render preview build and API shutdown.
+- PR #353 body updated with the additional lifecycle coverage and exact successful run. PR remains open, Draft, unmerged; head branch is still stacked on PR #351.
+- Safety boundary unchanged: no production Pages publication, production Worker deployment, merge, private exchange API, real orders, or working Telegram bot changes.
+- Next engineering focus: continue Mini App integration QA beyond the WS lifecycle, inspect the current screens and data-state transitions for remaining correctness/accessibility/mobile issues, and add targeted regression coverage. Keep the work on the feature branch and do not publish without explicit approval.
