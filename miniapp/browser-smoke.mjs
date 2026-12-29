@@ -318,6 +318,19 @@ try{
   tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
   await page.waitForTimeout(100);
   if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальных сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
+  const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsConnections;
+  tradeWsServer.close({code:1000,reason:"test disconnect"});
+  for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
+  if(apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect)throw new Error("WebSocket disconnect did not trigger REST fallback");
+  for(let attempt=0;attempt<150&&tradeWsConnections===connectionsBeforeDisconnect;attempt++)await page.waitForTimeout(20);
+  if(tradeWsConnections===connectionsBeforeDisconnect)throw new Error("BingX WebSocket did not reconnect after disconnect");
+  const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
+  if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
+  const reconnectTradeTime=Date.now();
+  reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальных сделки"))throw new Error("Reconnect did not reset the prior WebSocket trade window");
+
 
 
 
