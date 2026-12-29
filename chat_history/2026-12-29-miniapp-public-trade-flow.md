@@ -49,3 +49,10 @@
 - Dedicated read-only Worker/API validation #52413694180 SUCCESS on the same PR head.
 - Static GOLD preview workflow #52413694256: artifact build SUCCESS; publish job SKIPPED. No Pages publication occurred.
 - PR remains Draft/open/unmerged. The following archive commit updates only project notes and does not change application or Worker code; the PR workflows will validate the new exact head.
+
+
+## Delayed market-switch regression — 2026-12-29
+- Added a browser fixture that delays the old SOL trade response and separately delays the new BTC response. The test verifies the SOL snapshot is not rendered during the pending BTC refresh and that the final panel is BTC.
+- Exact application-code head `d355e1b6d9fff47d101f2a74c7eb51dd44e7c128`: Mini App prototype validation #52414358210 SUCCESS. GOLD and Mini App Chromium/mobile WebKit, the delayed trade-flow race regression, JavaScript syntax, live existing read-only proxy smoke, static/API/security checks and isolated Render preview build/shutdown all passed.
+- Worker source/tests remain unchanged since exact current PR-head read-only API validation #52414058767 SUCCESS on `259c9cc024091f9ba1263bb2872d947c0ac92cf6`.
+- PR #351 remains Draft/open/unmerged. The following archive commits are documentation-only; no frontend or Worker implementation changes are made after the passing code/component heads.
