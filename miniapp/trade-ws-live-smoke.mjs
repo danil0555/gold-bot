@@ -1,3 +1,5 @@
+// Credential-free protocol smoke from a CI runner only; this does not verify
+// browser-origin restrictions or a live Telegram iOS WebView session.
 import { gunzipSync } from "node:zlib";
 
 const endpoint = "wss://open-api-swap.bingx.com/swap-market";
