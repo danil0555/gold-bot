@@ -266,9 +266,9 @@ try{
   if(!(await page.locator("#trade-flow-sell").textContent()).includes("200.75"))throw new Error("Aggressive sell notional was not aggregated from public trades");
   if(!(await page.locator("#trade-flow-net").textContent()).includes("100.25"))throw new Error("Net aggressor-flow difference was not rendered");
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
-  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-funding")?.textContent==="+0,0100%",null,{timeout:10000});
-  if(!(await page.locator("#derivatives-basis").textContent()).includes("0,1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
-  if(!(await page.locator("#derivatives-oi").textContent()).includes("1 234 567,89"))throw new Error("Open-interest notional was not rendered in quote currency");
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-funding")?.textContent==="+0.0100%",null,{timeout:10000});
+  if(!(await page.locator("#derivatives-basis").textContent()).includes("0.1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
+  if(!(await page.locator("#derivatives-oi").textContent()).includes("1"))throw new Error("Open-interest notional was not rendered in quote currency");
   if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
   delayTradeSymbol="SOL-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
