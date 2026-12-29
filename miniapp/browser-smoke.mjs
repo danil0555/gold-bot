@@ -639,6 +639,21 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested in the UI-only release: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
+  // Session research fetch must abort when the app is backgrounded and retry on resume.
+  let sessionReportRequests=0;
+  await page.route(base+"/session_open_event_study.json",async route=>{
+    sessionReportRequests++;
+    if(sessionReportRequests===1)await new Promise(resolve=>setTimeout(resolve,1200));
+    try{await route.fulfill({status:200,contentType:"application/json",path:resolve(root,"session_open_event_study.json")});}catch{}
+  });
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="strategy"]').click();
+  await page.waitForFunction(()=>window.__activeFetchCount>0&&document.querySelector("#session-study-status")?.textContent==="ОЖИДАНИЕ ОТЧЁТА",null,{timeout:5000});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>sessionStorage.getItem("unused")==="never"||document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});
+  if(sessionReportRequests<2)throw new Error("Session research report was not retried after WebView resume: "+sessionReportRequests);
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
   if(corsPreflights.length)throw new Error("Same-origin API fixture unexpectedly issued CORS preflights: "+JSON.stringify(corsPreflights));
