@@ -340,6 +340,20 @@ try{
   reconnectedTradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"4",T:reconnectTradeTime-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("50"),null,{timeout:10000});
   if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальная сделка"))throw new Error("Reconnect did not reset the prior WebSocket trade window");
+  // Exercise a real server-initiated close through Playwright's WebSocket route.
+  const connectionsBeforeServerClose=tradeWsRouteConnections,serverBeforeClose=tradeWsServers.get("BTC-USDT");
+  if(!serverBeforeClose)throw new Error("No selected-symbol WebSocket route exists before the transport-close test");
+  tradeWsServers.delete("BTC-USDT");
+  serverBeforeClose.close({code:1011,reason:"simulated transport interruption"});
+  for(let attempt=0;attempt<150&&(tradeWsRouteConnections===connectionsBeforeServerClose||!tradeWsServers.has("BTC-USDT"));attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections===connectionsBeforeServerClose||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a server-initiated transport close");
+  const serverCloseReconnect=tradeWsServers.get("BTC-USDT");
+  if(!serverCloseReconnect||serverCloseReconnect===serverBeforeClose)throw new Error("Server-close reconnect reused the closed WebSocket route");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
+  const serverCloseTradeTime=Date.now();
+  serverCloseReconnect.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"5",T:serverCloseTradeTime-500,s:"BTC-USDT",p:"51",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("51"),null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("1 уникальная сделка"))throw new Error("Server-close reconnect did not start a fresh trade window");
 
 
 
