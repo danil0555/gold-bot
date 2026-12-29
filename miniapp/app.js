@@ -763,7 +763,9 @@ function refreshAfterResume(force=false){
  if(document.querySelector('#view-journal').classList.contains('active')&&signalState==='active')loadBotSignals();else pollSignalNotifications();
  updateDataQuality();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;return;}refreshAfterResume();});
+function invalidateLiveRequests(){tickerRequestId++;tickerReloadPending=false;chartRequestId++;chartReloadPending=false;depthRequestId++;depthReloadPending=false;tradeRequestId++;tradeReloadPending=false;contextRequestId++;contextReloadPending=false;derivativesContextRequestId++;derivativesContextPending=false;executionRiskRequestId++;executionRiskReloadPending=false;learningRequestId++;learningReloadPending=false;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){invalidateLiveRequests();return;}refreshAfterResume();});
+window.addEventListener('pagehide',invalidateLiveRequests);
 window.addEventListener('pageshow',refreshAfterResume);
 window.addEventListener('online',()=>refreshAfterResume(true));
 window.addEventListener('offline',()=>{
