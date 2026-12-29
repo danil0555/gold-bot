@@ -657,7 +657,7 @@ try{
   const resumedSessionReportRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith("/session_open_event_study.json"),{timeout:10000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await resumedSessionReportRequest;
-  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});
+  try{await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:10000});}catch(error){const state=await page.evaluate(()=>({status:document.querySelector("#session-study-status")?.textContent,visibility:document.visibilityState,strategyActive:document.querySelector("#view-strategy")?.classList.contains("active"),loading:sessionStudyLoading,loaded:sessionStudyLoaded,controllerActive:!!sessionStudyController,diagnostics:window.__fetchDiagnostics.slice(-8)}));throw new Error("Session report did not render after resume; requests="+sessionReportRequests+"; state="+JSON.stringify(state)+"; "+error.message);}
   if(sessionReportRequests<2)throw new Error("Session research report was not retried after WebView resume: "+sessionReportRequests);
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
