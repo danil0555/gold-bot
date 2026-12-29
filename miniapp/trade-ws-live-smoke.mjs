@@ -35,6 +35,7 @@ function main() {
     let tradeCount = 0;
     let pongCount = 0;
     let latestTrade = null;
+    let pingGraceTimer = null;
     let messageChain = Promise.resolve();
 
     const timer = setTimeout(() => finish(new Error(`Timed out after ${timeoutMs}ms waiting for a public ${channel} trade`)), timeoutMs);
@@ -43,6 +44,7 @@ function main() {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (pingGraceTimer !== null) clearTimeout(pingGraceTimer);
       try {
         if (socket.readyState < WebSocket.CLOSING) socket.close(1000, "public market smoke complete");
       } catch {}
@@ -72,6 +74,8 @@ function main() {
           if (text === "Ping") {
             pongCount += 1;
             socket.send("Pong");
+            if (subscribed && tradeCount > 0 && pongCount > 0) finish(null);
+          else if (subscribed && tradeCount > 0 && pingGraceTimer === null) pingGraceTimer = setTimeout(() => finish(null), 6_000);
             return;
           }
           if (text === "Pong") return;
