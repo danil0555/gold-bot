@@ -67,3 +67,8 @@ Earlier failed runs in this slice were diagnostic and are superseded by the exac
 3. Distinguish simulated browser lifecycle coverage from a physical Telegram iOS WebView validation.
 4. Update static asset cache-bust version only when the code slice is ready for final release validation.
 5. Keep all release/deployment steps gated on explicit user approval.
+
+
+## Stacked-branch reconciliation finding
+
+A fresh GitHub compare against the current PR #351 branch head `bc2e99d1bce28470b4017759c466ed1aa8a068b9` shows PR #352 head `acc39f920f75c2bf788c8eaab06499f3beee5077` is **diverged**: 70 commits ahead, 74 behind, with merge base `2ac139d06c80387ad1168b262f31beea6837be89`. The branch therefore is not currently a clean linear stack on the latest PR #351 head. Keep PR #352 Draft/unmerged. Reconciliation requires a deliberate merge/rebase or a clean replacement branch and fresh review; do not force-move the branch or merge the PR as part of routine continuation.
