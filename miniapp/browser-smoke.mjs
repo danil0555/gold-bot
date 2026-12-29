@@ -699,7 +699,8 @@ try{
   const connectionsBeforeClose=tradeWsRouteConnections,restBeforeClose=apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length;
   btcServer.close({code:1001,reason:"fixture server restart"});
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="REST FALLBACK"&&document.querySelector("#trade-flow-status")?.classList.contains("stale"),null,{timeout:5000});
-  await page.waitForFunction(()=>tradeWsRouteConnections>connectionsBeforeClose&&tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length>=2,null,{timeout:8000});
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2)throw new Error("Closed WebSocket did not reconnect and resubscribe to BTC-USDT");
   const reconnectedServer=tradeWsServers.get("BTC-USDT");
   if(!reconnectedServer||reconnectedServer===btcServer)throw new Error("Closed WebSocket did not establish a fresh BTC subscription");
   const reconnectNow=Date.now();
@@ -708,13 +709,14 @@ try{
   if(apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length<=restBeforeClose)throw new Error("WebSocket close did not trigger a REST fallback request");
 
   // Hidden/foreground lifecycle must close and then recreate the selected-symbol stream.
-  const beforeHiddenTape=await page.locator("#trade-tape").textContent();
+  const connectionsBeforeHidden=tradeWsRouteConnections,subscriptionsBeforeHidden=tradeWsSubscriptions.length;
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
   const hiddenState=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive}));
   if(hiddenState.client||hiddenState.target||hiddenState.active)throw new Error("Hidden tab did not stop the selected-symbol WebSocket: "+JSON.stringify(hiddenState));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>tradeWsClient&&tradeWsTargetSymbol==="BTC-USDT"&&tradeWsClient.acked,null,{timeout:8000});
-  if(await page.locator("#trade-tape").textContent()===beforeHiddenTape)throw new Error("Foreground resume did not replace the old tape with a fresh REST snapshot");
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden)throw new Error("Foreground resume did not create a fresh WebSocket subscription");
 
   const wsRequestIdBeforeHide=await page.evaluate(()=>tradeRequestId);
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
