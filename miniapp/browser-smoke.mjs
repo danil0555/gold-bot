@@ -125,6 +125,9 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
       {id:"b2",price:101,qty:1,quote_qty:101*scale,time:stamp-2000,aggressor_side:"BUY"},
       {id:"s2",price:100,qty:0.5,quote_qty:50*scale,time:stamp-1000,aggressor_side:"SELL"}
     ]};
+  }else if(url.pathname==="/api/v1/derivatives-context"){
+    const symbol=url.searchParams.get("symbol"),stamp=Date.now(),scale=symbol==="SOL-USDT"?2:1;
+    payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},open_interest:{notional:1234567.89*scale,unit:"USDT",exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"available"}};
   }else if(url.pathname==="/api/v1/depth"){
     depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,1800));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
@@ -263,6 +266,10 @@ try{
   if(!(await page.locator("#trade-flow-sell").textContent()).includes("200.75"))throw new Error("Aggressive sell notional was not aggregated from public trades");
   if(!(await page.locator("#trade-flow-net").textContent()).includes("100.25"))throw new Error("Net aggressor-flow difference was not rendered");
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-funding")?.textContent==="+0,0100%",null,{timeout:10000});
+  if(!(await page.locator("#derivatives-basis").textContent()).includes("0,1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
+  if(!(await page.locator("#derivatives-oi").textContent()).includes("1 234 567,89"))throw new Error("Open-interest notional was not rendered in quote currency");
+  if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
   delayTradeSymbol="SOL-USDT";delayTradeMs=500;
   await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
   if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Old BTC trade-flow data was not cleared before switching markets");
