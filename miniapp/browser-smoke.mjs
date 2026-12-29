@@ -682,6 +682,18 @@ try{
   ]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS",null,{timeout:5000});
   if(!(await page.locator("#trade-flow-buy").textContent()).includes("200")||!(await page.locator("#trade-flow-sell").textContent()).includes("101"))throw new Error("WebSocket aggressor-side totals were rendered incorrectly");
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[{t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false}]}))));
+  await page.waitForTimeout(100);
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("2 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("200"))throw new Error("Duplicate WebSocket trade ID was counted more than once");
+  await page.evaluate(()=>selectSymbol("BTC-USDT",false));
+  for(let attempt=0;attempt<100&&!tradeWsServers.has("BTC-USDT");attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has("BTC-USDT"))throw new Error("Changing the selected symbol did not create a new WebSocket subscription");
+  const switched=await page.evaluate(()=>({symbol:activeSymbol,target:tradeWsTargetSymbol,clientSymbol:tradeWsClient?.symbol,panelSymbol:document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol}));
+  if(switched.symbol!=="BTC-USDT"||switched.target!=="BTC-USDT"||switched.clientSymbol!=="BTC-USDT"||switched.panelSymbol!=="")throw new Error("WebSocket or tape state was not isolated to the newly selected symbol: "+JSON.stringify(switched));
+  const btcServer=tradeWsServers.get("BTC-USDT"),btcNow=Date.now();
+  btcServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-switch",T:btcNow-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("50"))throw new Error("New selected-symbol WebSocket did not render its own trade window");
   const wsRequestIdBeforeHide=await page.evaluate(()=>tradeRequestId);
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
   const wsStopped=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive,requestId:tradeRequestId}));
