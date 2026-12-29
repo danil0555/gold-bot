@@ -75,6 +75,13 @@ cacheEntries.clear();globalThis.fetch=async url=>{const parsed=new URL(String(ur
 response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"derivatives_context_unavailable");
 globalThis.fetch=successfulFetch;
 
+// A BingX rate limit must activate the shared 30-second cooldown.
+cacheEntries.clear();let derivativesRateLimitCalls=0;
+globalThis.fetch=async()=>{derivativesRateLimitCalls++;return new Response(JSON.stringify({code:100410}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,503);assert.equal(response.headers.get("Retry-After"),"30");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,503);assert.equal(derivativesRateLimitCalls,2,"both upstream resources are fetched in parallel before cooldown is cached");
+globalThis.fetch=successfulFetch;
+
 // GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
 cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";let goldMarketStatus="open";
 globalThis.fetch=async url=>{
