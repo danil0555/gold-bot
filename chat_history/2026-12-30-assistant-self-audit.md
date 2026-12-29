@@ -80,3 +80,20 @@ This audit is a working quality-control record, not model-weight training. It ca
 - Static preview workflow #52636692665 completed its build and uploaded the validated Pages artifact; its `publish` job was **skipped**. Separate combined Mini App publication workflow #52636692652 and collector deploy #52636692632 were also **skipped** by safety gates.
 - Documentation commits `60c2905af729ce85514d36b1db14ac335c1832be` and `1aefab3c75c4b1777b9f60ae73e9526f9e564c15` recorded the audit and indexed it. They did not alter application/runtime code.
 - Current verified boundary: research branch source is validated; static artifact is built; production Pages publication for this protected-signals client is not performed; Worker and FadeHost configuration remain unchanged; `ENABLE_SIGNAL_API=false`; client feature gate remains off by default.
+
+### 6. Personal Signals tab request race
+- Evidence: source review found `loadBotSignals()` returned immediately whenever `signalBusy` was true. A user switching Active/History during an in-flight request therefore lost the new fetch. The old request also read the mutable global `signalState` after awaiting, so stale active items could be rendered with a History status label.
+- Correction: `74e682a3c9c863e37e3aa68a77ab63af48143bcf` captures the requested state, discards stale responses, queues the latest tab selection and resets pagination on tab changes. `dbf828e16c909bafbbdda64ebc4653535e131c38` adds a delayed-response browser regression.
+- Validation: exact-head run #52639579426 SUCCESS; Mini App Chromium and mobile WebKit both passed the new race scenario, and all other required checks passed.
+- Prevention: for asynchronous UI requests, capture request parameters/state before awaiting; never render from mutable selection state without verifying it still matches; queue or cancel user intent rather than silently dropping it. Add delayed-response tests for tab/filter switches.
+
+### 7. Branch divergence must be rechecked before integration
+- Evidence: exact GitHub compare currently reports `main...research/telegram-mini-app` as diverged: 1,651 commits ahead, 289 behind, and 300 changed-file records returned. The main branch does not contain `miniapp/`; the research branch contains the full app plus many unrelated workflows, research artifacts and project history.
+- Correction: no PR was opened and no merge attempted. The earlier rough divergence estimate (390 ahead / 230 behind) was stale.
+- Prevention: always query exact compare metadata immediately before proposing a PR. If a long-lived research branch has diverged, create a clean integration branch from current main and import only the reviewed product subtree/files; never merge the full research branch to recover one feature.
+
+## Follow-up verification — 2026-12-30
+- Signal tab race fix exact-head run #52639579426 completed SUCCESS on `dbf828e16c909bafbbdda64ebc4653535e131c38`. Both GOLD SCALPER browser tests, Mini App Chromium/mobile WebKit (including delayed Active→History race), frontend/Worker syntax, live read-only market proxy, public BingX WebSocket, static/API/security and isolated Render preview/API shutdown passed.
+- Static preview build #52639579459 succeeded and its publish job was skipped. Mini App/Worker production publish #52639579225 and collector deployment #52639579333 were skipped.
+- Exact branch comparison: `main...research/telegram-mini-app` is diverged, 1,651 ahead / 289 behind. Main has no `miniapp/` directory. No PR or merge was created.
+- No production Pages/Worker/FadeHost/runtime/DB/trading changes were made.
