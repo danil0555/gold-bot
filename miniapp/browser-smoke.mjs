@@ -517,10 +517,10 @@ try{
   const renderedPersonalSignals=await page.locator("#signals-list").textContent();
   if(!renderedPersonalSignals.includes("90000.1")||!renderedPersonalSignals.includes("Результат: не отслеживается"))throw new Error("Recipient-scoped signal fields or NOT_TRACKED outcome disclosure were not rendered");
   await page.locator("#signals-history").click();
-  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ИСТОРИЯ")&&document.querySelector("#signals-list")?.textContent.includes("7101")===false,null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ИСТОРИЯ")&&document.querySelector("#signals-list")?.textContent.includes("ETH-USDT"),null,{timeout:5000});
   if(!(await page.locator("#signals-list").textContent()).includes("ETH-USDT"))throw new Error("Protected signal history did not render its fixture");
   await page.locator("#signals-load-more").click();
-  await page.waitForFunction(()=>document.querySelector("#signals-list")?.textContent.includes("7103"),null,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelectorAll("#signals-list [data-signal-id]").length===3,null,{timeout:5000});
   const signalPages=apiRequestDetails.filter(item=>new URL(item.url).pathname.endsWith("/api/v1/me/signals/history"));
   if(signalPages.length!==2||!new URL(signalPages[1].url).searchParams.has("before_id"))throw new Error("Protected signal history pagination did not use before_id");
   await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:false};});
