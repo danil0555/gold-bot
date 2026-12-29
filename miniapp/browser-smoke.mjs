@@ -36,7 +36,7 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
-const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsConnections=0,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
 await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
   tradeWsRouteConnections++;
   ws.onMessage(message=>{
@@ -51,7 +51,6 @@ await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
     }
   });
 });
-page.on("websocket",socket=>{if(socket.url()==="wss://open-api-swap.bingx.com/swap-market")tradeWsConnections++;});
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -321,15 +320,17 @@ try{
   tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
   await page.waitForTimeout(100);
   if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
-  const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsConnections;
+  const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsRouteConnections;
   tradeWsServer.send(gzipSync(Buffer.from("not-json")));
   for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
   if(apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect)throw new Error("Malformed GZIP frame did not trigger REST fallback");
-  // The mocked Playwright route does not complete the client-initiated close handshake, so invoke the registered browser close callback to test the reconnect state machine deterministically.
-  await page.evaluate(()=>{const socket=tradeWsClient&&tradeWsClient.socket;if(socket&&typeof socket.onclose==="function")socket.onclose({code:4002,reason:"test close"});});
-  for(let attempt=0;attempt<150&&tradeWsConnections===connectionsBeforeDisconnect;attempt++)await page.waitForTimeout(20);
+  await page.waitForFunction(()=>tradeWsClient?.socket?.readyState>=2,null,{timeout:3000});
+  await page.evaluate(()=>{const socket=tradeWsClient&&tradeWsClient.socket;if(!socket||typeof socket.onclose!=="function")throw new Error("WebSocket close callback is unavailable");socket.onclose({code:4002,reason:"test close"});});
+  const closeState=await page.evaluate(()=>({socketCleared:tradeWsClient?.socket===null,reconnectPending:tradeWsClient?.reconnectTimer!==null}));
+  if(!closeState.socketCleared||!closeState.reconnectPending)throw new Error("WebSocket close callback did not schedule bounded reconnect: "+JSON.stringify(closeState));
+  for(let attempt=0;attempt<150&&(tradeWsRouteConnections===connectionsBeforeDisconnect||!tradeWsServers.has("BTC-USDT"));attempt++)await page.waitForTimeout(20);
   const reconnectDebug=await page.evaluate(()=>({client:typeof tradeWsClient==="undefined"?null:{active:tradeWsClient?.active,symbol:tradeWsClient?.symbol,attempt:tradeWsClient?.attempt,epoch:tradeWsClient?.epoch,reconnectPending:tradeWsClient?.reconnectTimer!==null,socketState:tradeWsClient?.socket?.readyState,acked:tradeWsClient?.acked},target:tradeWsTargetSymbol,activeSymbol,visibility:document.visibilityState,flowActive:document.querySelector("#view-flow")?.classList.contains("active"),status:document.querySelector("#trade-flow-status")?.textContent,updated:document.querySelector("#trade-flow-updated")?.textContent,fetches:window.__fetchDiagnostics.slice(-8)}));
-  if(tradeWsConnections===connectionsBeforeDisconnect)throw new Error("BingX WebSocket did not reconnect after a malformed GZIP frame: "+JSON.stringify({connectionsBeforeDisconnect,tradeWsConnections,tradeWsRouteConnections,restBeforeDisconnect,restAfterDisconnect:apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,reconnectDebug}));
+  if(tradeWsRouteConnections===connectionsBeforeDisconnect||!tradeWsServers.has("BTC-USDT"))throw new Error("BingX WebSocket did not reconnect after a malformed GZIP frame: "+JSON.stringify({connectionsBeforeDisconnect,tradeWsRouteConnections,restBeforeDisconnect,restAfterDisconnect:apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,reconnectDebug}));
   const reconnectedTradeWsServer=tradeWsServers.get("BTC-USDT");
   if(!reconnectedTradeWsServer||reconnectedTradeWsServer===tradeWsServer)throw new Error("Reconnect did not create a fresh selected-symbol socket");
   await page.waitForFunction(()=>document.querySelector("#trade-flow-updated")?.textContent.includes("WebSocket подтверждён"),null,{timeout:5000});
