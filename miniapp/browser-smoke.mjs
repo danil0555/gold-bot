@@ -298,7 +298,6 @@ try{
   if(failedDerivativesState.funding!=="НЕТ ДАННЫХ"||failedDerivativesState.basis!=="НЕТ ДАННЫХ"||failedDerivativesState.oi!=="НЕТ ДАННЫХ"||failedDerivativesState.next!=="—"||!failedDerivativesState.detail.includes("Старые значения не используются"))throw new Error("Failed derivatives response left stale values visible: "+JSON.stringify(failedDerivativesState));
   await page.evaluate(()=>loadDerivativesContext());
   await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-oi")?.textContent.includes("USDT"),null,{timeout:5000});
-  const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
   delayTradeSymbol="BTC-USDT";delayTradeMs=500;
   const tradeRequestBeforeOffline=await page.evaluate(()=>tradeRequestId);
   await page.evaluate(()=>window.__setTestNetworkOnline(false));
@@ -308,6 +307,7 @@ try{
   await page.waitForFunction(()=>navigator.onLine&&document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:10000});
 
   await page.waitForFunction(()=>!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
+  const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
   delayTradeSymbol="BTC-USDT";delayTradeMs=1800;
   const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
   const delayedPagehideTradeRequest=page.waitForRequest(request=>request.url().includes("/api/v1/trades")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
