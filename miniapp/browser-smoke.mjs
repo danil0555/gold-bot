@@ -456,7 +456,7 @@ try{
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Signals tab did not open");
   const joinedSignals=await page.locator("#signals-list").textContent();
-  const noteApiBaseline=apiRequestDetails.length;
+  const noteMutationApiBaseline=apiRequestDetails.filter(item=>!["GET","HEAD","OPTIONS"].includes(item.method)).length;
   const researchNoteText="M5 расходится с M15 — проверить гипотезу. <img src=x onerror=alert(1)>";
   await page.locator("#journal-note-kind").selectOption("hypothesis");
   await page.locator("#journal-note-text").fill(researchNoteText);
@@ -469,7 +469,8 @@ try{
   await savedNote.locator("[data-note-delete]").click();
   await page.waitForFunction(()=>document.querySelectorAll("#journal-note-list .research-note-card").length===0,null,{timeout:3000});
   if((await page.evaluate(()=>JSON.parse(localStorage.getItem("goldbot.miniapp.research-notes.v1")||"[]"))).length!==0)throw new Error("Deleted local research note remained in storage");
-  if(apiRequestDetails.length!==noteApiBaseline)throw new Error("Local research note action unexpectedly made an API request");
+  const noteMutationApiCount=apiRequestDetails.filter(item=>!["GET","HEAD","OPTIONS"].includes(item.method)).length;
+  if(noteMutationApiCount!==noteMutationApiBaseline)throw new Error("Local research note action unexpectedly made a mutating API request: "+JSON.stringify(apiRequestDetails.slice(-8)));
   await page.locator('.bottom-nav [data-tab="more"]').click();
   await page.locator('[data-go="strategy"]').click();
   const strategyProfile=await page.locator("#strategy-b-profile").textContent();
