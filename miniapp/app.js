@@ -319,6 +319,7 @@ async function loadOrderBook(){if(document.visibilityState!=='visible'||!documen
 
 function isTradeWsFresh(symbol){return tradeWsLive&&tradeWsTargetSymbol===symbol&&Number.isFinite(tradeWsLastTradeAt)&&tradeWsLastTradeAt>0&&Date.now()-tradeWsLastTradeAt<=60_000;}
 function stopTradeWs(){
+ tradeRequestId++;tradeReloadPending=false;
  const client=tradeWsClient;tradeWsClient=null;tradeWsTargetSymbol=null;tradeWsLive=false;tradeWsLastTradeAt=0;
  if(client)client.stop();
 }
