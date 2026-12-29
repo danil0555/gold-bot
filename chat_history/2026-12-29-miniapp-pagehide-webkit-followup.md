@@ -102,3 +102,11 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - Adjusted the test to wait first for the new BTC-USDT client/target, then independently poll Node-side fixture connection and subscription counters. This removes the premature acknowledgement predicate while retaining the actual resubscription assertion.
 - Test-only commit: `9c4a88d83bea882c50f6008611669e0bee78e2e2`. New exact-head CI result is not yet available; do not claim pass.
 - No production code change in this correction. PR #353 remains Draft/unmerged; no production publication/deployment or working bot changes.
+
+
+## Application lifecycle fix — force refresh on foreground transition
+
+- Exact-head Actions #52568800427 failed at Mini App Chromium line 717 after GOLD SCALPER Chromium and mobile WebKit passed. The foreground-resume test timed out waiting for a new BTC-USDT WebSocket client/target.
+- Inspection found a real lifecycle edge: the `visibilitychange` visible handler called `refreshAfterResume()` without force, so the 5-second resume-refresh throttle could suppress the refresh immediately after a hidden→visible transition. That could leave the selected-symbol stream stopped after foreground return.
+- Fixed in `1270ef9b36c0ce81fa987fd92d6700f0483e8af0`: explicit visible transition now calls `refreshAfterResume(true)`, matching the existing forced `pageshow` and `online` recovery paths. This is a small production-code lifecycle correction, not just a test relaxation.
+- Full exact-head CI for this fix is pending. No pass claimed yet. PR #353 remains Draft/unmerged; no production publication/deployment or working bot changes.
