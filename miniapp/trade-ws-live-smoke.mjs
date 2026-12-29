@@ -6,6 +6,7 @@ const channel = `${symbol}@trade`;
 const timeoutMs = 20_000;
 
 function decodeFrame(data) {
+  if (typeof data === "string") return data;
   let bytes;
   if (data instanceof ArrayBuffer) {
     bytes = Buffer.from(data);
