@@ -6,6 +6,7 @@ let liveRows=new Map(),tickerRequestRunning=false,tickerReloadPending=false,tick
 let depthRequestRunning=false,depthReloadPending=false,depthRequestId=0,depthHistory=[];
 let contextRequestRunning=false,contextReloadPending=false,contextRequestId=0,marketContextState=null;
 let tradeRequestRunning=false,tradeReloadPending=false,tradeRequestId=0,miniAppPageActive=true;
+let tradeWsClient=null,tradeWsTargetSymbol=null,tradeWsLive=false,tradeWsLastTradeAt=0;
 let showChartLevels=true,showChartStructure=true;
 function quoteIsFresh(){return quoteWasFresh&&lastLiveAt instanceof Date&&Number.isFinite(lastLiveAt.getTime())&&Date.now()-lastLiveAt.getTime()<=30000;}
 const API_BASE=(document.querySelector('meta[name="gold-bot-market-api"]')?.content||'').trim().replace(/\/$/,'');
