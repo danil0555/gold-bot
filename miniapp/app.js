@@ -219,6 +219,55 @@ function loadBotSignals(){
  if(more)more.hidden=true;
  const toast=document.querySelector('#signal-toast');if(toast)toast.hidden=true;
 }
+const RESEARCH_NOTES_KEY='goldbot.miniapp.research-notes.v1';
+const RESEARCH_NOTE_KINDS={observation:'Наблюдение рынка',hypothesis:'Гипотеза для проверки',review:'Разбор результата'};
+let researchNotes=[],researchNotesReady=false,researchNotesWritable=true,researchNoteSequence=0;
+function readResearchNotes(){
+ try{
+  const raw=localStorage.getItem(RESEARCH_NOTES_KEY);if(raw===null)return [];
+  const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('invalid_notes_store');
+  return parsed.filter(note=>note&&typeof note.id==='string'&&Object.hasOwn(RESEARCH_NOTE_KINDS,note.kind)&&typeof note.text==='string'&&note.text.length<=1200&&Number.isFinite(note.createdAt)).slice(0,50);
+ }catch(error){researchNotesWritable=false;return null;}
+}
+function renderResearchNotes(){
+ const host=document.querySelector('#journal-note-list');if(!host)return;host.replaceChildren();
+ if(!researchNotes.length){const card=document.createElement('article');card.className='terminal-card';const heading=document.createElement('b');heading.textContent='Пока нет заметок';const note=document.createElement('p');note.textContent='Добавьте первое наблюдение или исследовательскую гипотезу.';card.append(heading,note);host.append(card);return;}
+ researchNotes.forEach(entry=>{
+  const card=document.createElement('article');card.className='research-note-card';card.dataset.noteId=entry.id;
+  const header=document.createElement('div');header.className='research-note-header';
+  const kind=document.createElement('b');kind.textContent=RESEARCH_NOTE_KINDS[entry.kind];
+  const date=document.createElement('time');date.dateTime=new Date(entry.createdAt).toISOString();date.textContent=new Date(entry.createdAt).toLocaleString('ru-RU');
+  header.append(kind,date);
+  const body=document.createElement('p');body.className='research-note-body';body.textContent=entry.text;
+  const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.dataset.noteDelete=entry.id;remove.textContent='Удалить';
+  card.append(header,body,remove);host.append(card);
+ });
+}
+function loadResearchNotes(){
+ if(!researchNotesReady){const stored=readResearchNotes();researchNotesReady=true;if(stored===null){const status=document.querySelector('#journal-note-status');if(status)status.textContent='Не удалось прочитать локальные заметки. Новые записи не сохраняются, чтобы не перезаписать данные.';const save=document.querySelector('#journal-note-save');if(save)save.disabled=true;return;}researchNotes=stored;}
+ renderResearchNotes();
+}
+function saveResearchNote(){
+ loadResearchNotes();if(!researchNotesWritable)return;
+ const input=document.querySelector('#journal-note-text'),kind=document.querySelector('#journal-note-kind'),status=document.querySelector('#journal-note-status');
+ const value=(input?.value||'').trim();
+ if(!value){if(status)status.textContent='Введите текст заметки.';return;}
+ if(value.length>1200){if(status)status.textContent='Максимум 1200 символов.';return;}
+ const createdAt=Date.now(),entry={id:String(createdAt)+'-'+String(++researchNoteSequence),kind:kind?.value||'observation',text:value,createdAt};
+ const next=[entry,...researchNotes].slice(0,50);
+ try{localStorage.setItem(RESEARCH_NOTES_KEY,JSON.stringify(next));researchNotes=next;input.value='';updateResearchNoteCount();renderResearchNotes();if(status)status.textContent='Заметка сохранена только на этом устройстве.';}
+ catch(error){if(status)status.textContent='Локальное хранилище недоступно. Заметка не сохранена.';}
+}
+function updateResearchNoteCount(){const input=document.querySelector('#journal-note-text'),count=document.querySelector('#journal-note-count');if(input&&count)count.textContent=input.value.length+' / 1200';}
+const researchNoteInput=document.querySelector('#journal-note-text');
+researchNoteInput?.addEventListener('input',updateResearchNoteCount);
+document.querySelector('#journal-note-save')?.addEventListener('click',saveResearchNote);
+document.querySelector('#journal-note-list')?.addEventListener('click',event=>{
+ const button=event.target.closest('[data-note-delete]');if(!button||!researchNotesWritable)return;
+ const next=researchNotes.filter(entry=>entry.id!==button.dataset.noteDelete);
+ try{localStorage.setItem(RESEARCH_NOTES_KEY,JSON.stringify(next));researchNotes=next;renderResearchNotes();const status=document.querySelector('#journal-note-status');if(status)status.textContent='Заметка удалена с этого устройства.';}
+ catch(error){const status=document.querySelector('#journal-note-status');if(status)status.textContent='Не удалось обновить локальное хранилище.';}
+});
 function pollSignalNotifications(){return;}
 for(const [id,state] of [['signals-active','active'],['signals-history','history']]){
  const button=document.querySelector('#'+id);
@@ -232,7 +281,7 @@ for(const [id,state] of [['signals-active','active'],['signals-history','history
 const signalRefresh=document.querySelector('#signals-refresh');if(signalRefresh)signalRefresh.addEventListener('click',loadBotSignals);
 const signalMoreButton=document.querySelector('#signals-load-more');if(signalMoreButton)signalMoreButton.hidden=true;
 const signalToast=document.querySelector('#signal-toast');if(signalToast)signalToast.hidden=true;
-function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();}if(name==='strategy')initSessionStudy();if(name==='journal')loadBotSignals();if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
+function activateTab(name){const allowed=['overview','chart','flow','strategy','journal','learning','demo','control','settings','more'];if(!allowed.includes(name))return;document.querySelectorAll('.tab-view').forEach(view=>view.classList.toggle('active',view.dataset.view===name));const primary=['overview','journal','chart','flow','more'].includes(name)?name:'more';document.querySelectorAll('.bottom-nav button').forEach(button=>{const selected=button.dataset.tab===primary;button.classList.toggle('active',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});if(name==='chart')loadLiveChart();if(name==='flow'){loadOrderBook();loadMarketContext();loadRecentTrades();loadDerivativesContext();}if(name==='strategy')initSessionStudy();if(name==='journal'){loadBotSignals();loadResearchNotes();}if(name==='learning')loadLearningData();if(name==='control')loadExecutionReadiness();window.scrollTo({top:0,behavior:'auto'});}
 document.querySelectorAll('.bottom-nav [data-tab]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.tab)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>activateTab(button.dataset.go)));
 const requestedTab=new URLSearchParams(location.search).get('tab');if(['overview','journal','chart','flow','more'].includes(requestedTab))activateTab(requestedTab);
