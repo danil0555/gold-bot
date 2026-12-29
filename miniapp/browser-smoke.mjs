@@ -307,7 +307,7 @@ try{
   await page.waitForFunction(()=>navigator.onLine&&document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:10000});
 
   await page.waitForFunction(()=>!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
-  const tradePanelBeforePagehide=await page.locator("#trade-tape").innerText();
+  const tradePanelBeforePagehide=await page.locator("#trade-tape").evaluate(el=>el.textContent);
   delayTradeSymbol="BTC-USDT";delayTradeMs=1800;
   const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
   const delayedPagehideTradeRequest=page.waitForRequest(request=>request.url().includes("/api/v1/trades")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
@@ -319,7 +319,7 @@ try{
   if(tradeRequestAfterPagehide<=tradeRequestBeforePagehide)throw new Error("pagehide did not invalidate the in-flight recent-trades request");
   await delayedPagehideTradeResponse;
   await page.waitForFunction(()=>!tradeRequestRunning,null,{timeout:5000});
-  const tradePanelAfterPagehide=await page.locator("#trade-tape").innerText();
+  const tradePanelAfterPagehide=await page.locator("#trade-tape").evaluate(el=>el.textContent);
   if(tradePanelAfterPagehide!==tradePanelBeforePagehide)throw new Error("A delayed recent-trades response mutated the Mini App after pagehide");
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});window.dispatchEvent(new Event("pageshow"));document.dispatchEvent(new Event("visibilitychange"));});
   await page.waitForFunction(()=>document.visibilityState==="visible"&&miniAppPageActive&&!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
