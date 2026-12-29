@@ -55,7 +55,7 @@ await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
-page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());apiRequestDetails.push({url:req.url(),method:req.method()});if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
+page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());apiRequestDetails.push({url:req.url(),method:req.method(),hasTelegramInitData:Boolean(req.headers()["x-telegram-init-data"])});if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
 page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureHttpEvents.push({event:"browser-requestfinished",url:req.url(),method:req.method()});});
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
@@ -507,7 +507,25 @@ try{
   await page.locator("#session-period").selectOption("365");
   await page.locator("#session-cost").selectOption("12");
   await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
-  if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
+  if(!joinedSignals.includes("Персональные сигналы не запрашиваются")||!joinedSignals.includes("защищённого API"))throw new Error("Disabled Personal Signals state is not explicit");
+  // The protected client is opt-in. Enable it only inside this isolated browser fixture.
+  await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:true};});
+  await page.locator("#signals-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#signals-list")?.textContent.includes("BTC-USDT")&&document.querySelector("#signals-status")?.textContent.includes("АКТИВНЫЕ"),null,{timeout:5000});
+  const personalSignalRequest=apiRequestDetails.find(item=>new URL(item.url).pathname.endsWith("/api/v1/me/signals/active"));
+  if(!personalSignalRequest?.hasTelegramInitData||personalSignalRequest.method!=="GET")throw new Error("Protected signal request did not send signed Telegram initData over a GET-only request");
+  const renderedPersonalSignals=await page.locator("#signals-list").textContent();
+  if(!renderedPersonalSignals.includes("90000.1")||!renderedPersonalSignals.includes("Результат: не отслеживается"))throw new Error("Recipient-scoped signal fields or NOT_TRACKED outcome disclosure were not rendered");
+  await page.locator("#signals-history").click();
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ИСТОРИЯ")&&document.querySelector("#signals-list")?.textContent.includes("7101")===false,null,{timeout:5000});
+  if(!(await page.locator("#signals-list").textContent()).includes("ETH-USDT"))throw new Error("Protected signal history did not render its fixture");
+  await page.locator("#signals-load-more").click();
+  await page.waitForFunction(()=>document.querySelector("#signals-list")?.textContent.includes("7103"),null,{timeout:5000});
+  const signalPages=apiRequestDetails.filter(item=>new URL(item.url).pathname.endsWith("/api/v1/me/signals/history"));
+  if(signalPages.length!==2||!new URL(signalPages[1].url).searchParams.has("before_id"))throw new Error("Protected signal history pagination did not use before_id");
+  await page.evaluate(()=>{window.GOLD_BOT_CONFIG={personalSignalsEnabled:false};});
+  await page.locator("#signals-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН"),null,{timeout:3000});
   const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
   if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
   const forbiddenTradeRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
