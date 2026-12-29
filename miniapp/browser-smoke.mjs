@@ -322,7 +322,7 @@ try{
   if(await page.locator('#trade-tape .trade-row[data-trade-id="900719925474099312345"]').count()!==1)throw new Error("Large WebSocket trade ID was not preserved as an exact string");
   tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:largeTradeId,T:wsNow-3000,s:"BTC-USDT",p:"100",q:"2",m:false}]}))));
   await page.waitForTimeout(100);
-  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальных сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
   const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsConnections;
   await tradeWsServer.close({code:1000,reason:"test disconnect"});
   for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
