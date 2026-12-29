@@ -32,3 +32,10 @@ Branch: feature/miniapp-trade-flow-20261229
 ## Safety
 - PR #351 and PR #352 remain open Draft and unmerged.
 - No production Pages publication, Worker deployment, D1 mutation, FadeHost/main bot change, real order, BingX credential, Telegram subscription change or live strategy configuration change.
+
+## Session-open research artifact repair
+- Found that `miniapp/session_open_event_study.json` ended with a literal backslash-n sequence (`\\n`), making the file invalid JSON and causing the Strategy tab's historical session report to fail its load/validation path.
+- Removed only the invalid trailing two characters; the JSON now parses and retains the 365-day and 180-day datasets, all three sessions, data-quality metadata and the original generated timestamp.
+- Added browser assertions for all three session cards, the 365/180-day period switch, and cost-sensitivity selection at 20 bps before restoring 365 days and 12 bps.
+- Full browser validation #52465713118: SUCCESS on code head `e803f33f5cded61d66a426fe8ec4d1b3252b5b3a`. All GOLD and Mini App Chromium/mobile WebKit tests, syntax, existing read-only proxy smoke, static/API/security checks, and isolated Render preview/shutdown passed.
+- The earlier full browser run #52465332376 also passed the strategy/journal features and the local note cap hardening before the report repair.
