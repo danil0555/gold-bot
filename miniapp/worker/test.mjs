@@ -82,6 +82,16 @@ response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),e
 response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,503);assert.equal(derivativesRateLimitCalls,2,"both upstream resources are fetched in parallel before cooldown is cached");
 globalThis.fetch=successfulFetch;
 
+// Independently reject stale funding while preserving a fresh OI snapshot.
+cacheEntries.clear();globalThis.fetch=async url=>{
+ const parsed=new URL(String(url));
+ if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99",lastFundingRate:"0.0001",nextFundingTime:Date.now()+1000,fundingIntervalHours:8,updateTime:Date.now()-300000}}),{status:200});
+ return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"1000",time:Date.now()}}),{status:200});
+};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,200);body=await response.json();
+assert.equal(body.availability.funding,"stale_or_invalid");assert.equal(body.availability.open_interest,"available");assert.equal(body.funding,null);assert.equal(body.open_interest.notional,1000);
+globalThis.fetch=successfulFetch;
+
 // GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
 cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";let goldMarketStatus="open";
 globalThis.fetch=async url=>{
