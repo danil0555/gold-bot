@@ -58,3 +58,18 @@ Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployme
 - Commits: `28aebafc` moves the baseline; `d2321b6b` compares `textContent`.
 - Exact-head run #52507620624 was in progress at checkpoint, currently installing Chromium/WebKit. An earlier run #52507577189 also remained in progress on the baseline-only intermediate commit; prefer #52507620624 for the current test state.
 - Do not call the lifecycle regression green until Mini App mobile WebKit passes on the exact current head.
+
+
+## Final checkpoint — selective WebSocket integration passed
+
+- Validated parent PR #351 code head: `389763d09aec118568f93f96c59e01e106422c1a`; exact-head Actions #52508114900 SUCCESS.
+- Created a fresh stacked integration branch `feature/miniapp-trade-ws-integration-v2-20261229` from that validated parent, rather than merging the diverged PR #352.
+- Draft PR #353: https://github.com/danil0555/gold-bot/pull/353; base is PR #351's feature branch, head is the new integration branch. PR remains open, Draft, unmerged.
+- Integration code/test head: `6023a97c9c8946c4e665f91ce8766a43f9e4009f`.
+- Exact-head Actions #52512263164 SUCCESS: GOLD Chromium and mobile WebKit; Mini App Chromium and mobile WebKit (including the new WebSocket fixture); frontend syntax; live read-only market proxy; live public BingX WebSocket protocol; static/API/security checks; isolated Render preview build and shutdown.
+- Selective implementation: added `miniapp/trade-ws.js`; integrated start/stop hooks in current `miniapp/app.js`; loaded the client from `miniapp/index.html`; added browser fixture coverage and credential-free `miniapp/trade-ws-live-smoke.mjs`; updated CI and isolated preview asset copying.
+- Lifecycle invariants: connect only while Mini App is active, visible, online and Flow tab selected; selected symbol only; stop on tab leave, symbol change, pagehide, hidden and offline; restart on resume; bounded in-memory dedupe/window; REST fallback when WS is unsupported, stale or reconnecting.
+- Additional race guard: `stopTradeWs()` increments the REST trade request generation and clears pending retries, preventing an old REST response from overwriting the new WebSocket tape after stop/symbol/lifecycle transitions.
+- WebSocket turnover is an estimate based on `price × quantity`; it is not complete exchange CVD and must not be presented as complete historical flow.
+- No merge, Pages publication, production Worker deployment, D1 mutation, secrets changes, private BingX account API, Telegram activation, FadeHost/main.py or working bot changes, Paper Engine activation, or real orders.
+- Next: inspect PR #353 checks and, if any new checks are still running, wait for their completion. Keep both #351 and #353 Draft/unmerged. Do not publish without separate explicit approval.
