@@ -284,7 +284,7 @@ function startTradeWs(){
    if(state==='CONNECTING')updated.textContent='REST snapshot · подключение BingX WebSocket…';
    else if(state==='SUBSCRIBING')updated.textContent='REST snapshot · WebSocket подписка отправлена, ожидаем подтверждение.';
    else if(state==='SUBSCRIBED')updated.textContent='REST snapshot · WebSocket подтверждён, ожидаем первую сделку.';
-   else if(state==='RECONNECTING'||state==='ERROR'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('stale');status.classList.add('live');}updated.textContent='REST fallback · WebSocket переподключается ('+(meta.reason||state)+').';}
+   else if(state==='RECONNECTING'||state==='ERROR'){tradeWsLive=false;tradeWsLastTradeAt=0;if(status){status.textContent='REST FALLBACK';status.classList.remove('stale');status.classList.add('live');}updated.textContent='REST fallback · WebSocket переподключается ('+(meta.reason||state)+').';if(document.visibilityState==='visible'&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
    else if(state==='UNSUPPORTED'){tradeWsLive=false;tradeWsLastTradeAt=0;updated.textContent='REST fallback · WebSocket недоступен ('+(meta.reason||'unsupported')+').';}
   },
   onTrades:data=>{
@@ -335,7 +335,7 @@ function renderRecentTrades(data){
  document.querySelector('#trade-flow-updated').textContent=source+' · '+data.symbol+' · последняя сделка '+new Date(latest).toLocaleTimeString('ru-RU')+' · снимок '+new Date(data.observed_at).toLocaleTimeString('ru-RU');
 }
 async function loadRecentTrades(){
- if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active'))return;
+ if(document.visibilityState!=='visible'||navigator.onLine===false||!document.querySelector('#view-flow').classList.contains('active')||isTradeWsFresh(activeSymbol))return;
  if(tradeRequestRunning){tradeReloadPending=true;return;}
  tradeRequestRunning=true;tradeReloadPending=false;
  const requestId=++tradeRequestId,requestedSymbol=activeSymbol,status=document.querySelector('#trade-flow-status');
