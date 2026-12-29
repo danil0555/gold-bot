@@ -93,9 +93,8 @@ await page.addInitScript(()=>{
   window.setInterval=(callback,delay,...args)=>original(callback,delay===15000?3000:(delay===3000?60000:delay),...args);
 });
 async function suspendAndDrainBeforeNavigation(){
-  const aborted=page.waitForEvent("requestfailed",{predicate:request=>request.url()===base+"/session_open_event_study.json",timeout:5000});
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
-  await aborted;
+  await page.waitForFunction(()=>window.__activeFetchCount===0,null,{timeout:5000});
 }
 if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   const url=new URL(route.request().url());url.pathname=url.pathname.replace(/^\/__api/,"");let payload;
