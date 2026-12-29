@@ -148,6 +148,7 @@ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort()
 const read=async upstreamUrl=>{try{const response=await fetch(upstreamUrl,{method:"GET",headers:{"Accept":"application/json"},signal:controller.signal});if(!response.ok)return {error:response.status===418||response.status===429?"rate_limited":"upstream_http_"+response.status};const payload=await response.json();if(String(payload.code)!=="0")return {error:String(payload.code)==="100410"?"rate_limited":"upstream_business_error"};return {data:payload.data};}catch(error){return {error:error&&error.name==="AbortError"?"timeout":"unavailable"};}};
 try{
 const [premiumResult,oiResult]=await Promise.all([read(premiumUrl),read(oiUrl)]);
+if(premiumResult.error==="rate_limited"||oiResult.error==="rate_limited")return rateLimitCooldown(cache,key,headers,"derivatives_rate_limited");
 const now=Date.now(),result={source:"BingX public derivatives context",symbol,observed_at:new Date(now).toISOString(),funding:null,open_interest:null,availability:{funding:"unavailable",open_interest:"unavailable"}};
 const premiumRows=Array.isArray(premiumResult.data)?premiumResult.data:(premiumResult.data&&typeof premiumResult.data==="object"?[premiumResult.data]:[]);
 const premium=premiumRows.find(row=>row&&row.symbol===symbol);
