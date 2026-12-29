@@ -39,3 +39,9 @@ Turn the existing Strategy tab into a useful research workspace and the Journal 
 
 ## Next technical inspection
 Proceed with a read-only Strategy B rule profile sourced from the current `main.py` code, while preserving Strategy A and keeping C/D/E disabled. Build the first Journal increment as local-only research notes, clearly separated from bot signals and GOLD shadow forecasts. Keep personal signal integration as a separate future task requiring an authenticated upstream API and explicit approval. Do not make production configuration changes.
+
+## Implemented in the current draft
+- Added a read-only Strategy B rule profile to the Strategy tab, sourced from main.py v10.2.2. It shows required timeframes/candle coverage, trend alignment, BOS/sweep trigger, ADX/ATR/volume/extension filters, raw score and RR/quality thresholds, and market-vs-level entry logic. It explicitly says this is source-code description, not runtime telemetry.
+- Corrected the Strategy B card, Overview diagnostics, and Settings disclosure so they no longer imply that the personal signal feed is connected.
+- Added local-only research notes in the Journal tab: three note categories, 1,200-character bound, 50-entry cap without silent eviction, safe text rendering, localStorage persistence, and deletion. The UI states notes are not sent to the bot or Worker and are not signals or trades.
+- Added browser coverage for note persistence/deletion/XSS-safe rendering/no API requests, Strategy B rule-profile content, and disconnected personal-signal state. Full browser run #52465173124 passed; the subsequent 50-entry-cap hardening is under final run #52465332376.
