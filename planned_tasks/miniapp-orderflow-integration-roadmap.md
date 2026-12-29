@@ -78,3 +78,13 @@
 - Five-tab terminal shell PR #213 merged into the isolated Mini App research branch. Merge commit: `5cc865317fdef09abeadf77ed3e0e1fa739bf597`.
 - Final head validation before merge: Mini App prototype run #50643306758 passed; read-only API validation run #50643306753 passed.
 - Approved to publish the static frontend and redeploy the unchanged read-only market Worker using the existing publication workflows. No private credentials or trading endpoints are included in the static site.
+
+
+## REST recent-trades slice — 2026-12-29
+- Draft PR #351: https://github.com/danil0555/gold-bot/pull/351, branch `feature/miniapp-trade-flow-20261229`, base `research/telegram-mini-app`.
+- Added an allowlisted GET-only Worker route for BingX public `/openApi/swap/v2/quote/trades`, plus a bounded Mini App Flow panel. Current BingX fields `fillId` / `isBuyerMaker` are used; old `id` / `buyerMaker` names are not assumed. `isBuyerMaker=true` maps to aggressive SELL; false maps to aggressive BUY.
+- UI polls every 15 seconds only while the Flow tab is visible; latest trade must be no more than 60 seconds old. It displays the recent returned-record window and does not claim complete CVD/history.
+- Worker tests and browser smoke cover schema, aggressor mapping, invalid rows, allowlist/limit, cache reuse, GET-only behavior, and hidden-state polling.
+- Exact code-head Mini App prototype validation #52413088380 SUCCESS on `6dd2d068fb43ea2fce4e5b938a28c8a9c6f90b5f`; dedicated Worker/API validation #52413050215 SUCCESS on component head `905777105ead58afc3c9a8ba52c4b5a830c8ffeb`. PR-event exact-head runs remain pending after archive commits.
+- This is a REST snapshot slice, not a WebSocket feed, persistent tape, full CVD, prediction or trade signal. No Worker deployment, Pages publication, D1 mutation, secrets, private account API, Telegram activation or real orders.
+- Next: verify PR #351 exact-head CI; keep Draft/unmerged. Continue with a separately validated WebSocket or OI/funding layer only after the REST flow is reviewed.
