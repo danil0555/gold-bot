@@ -424,6 +424,15 @@ try{
   if(!strategyProfile.includes("M1 · M5 · M15 · H1 · H4")||!strategyProfile.includes("BOS или sweep")||!strategyProfile.includes("Net RR ≥ 1,30")||!strategyProfile.includes("не является вероятностью"))throw new Error("Strategy B source-code rule profile is incomplete or misleading");
   const strategyCards=await page.locator("#view-strategy .strategy-grid").textContent();
   if(!strategyCards.includes("Стратегия А")||!strategyCards.includes("Стратегия Б")||!strategyCards.includes("ГИПОТЕЗЫ · ОТКЛЮЧЕНЫ"))throw new Error("Strategy A/B and disabled addon states are not disclosed");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:5000});
+  if(await page.locator("#session-study-content .session-market-card").count()!==3)throw new Error("Validated session-open research report did not render all three market sessions");
+  await page.locator("#session-cost").selectOption("20");
+  await page.waitForFunction(()=>document.querySelector("#session-study-content .session-subline")?.textContent.includes("издержки 20 б.п."),null,{timeout:3000});
+  await page.locator("#session-period").selectOption("180");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 180 ДНЕЙ",null,{timeout:3000});
+  await page.locator("#session-period").selectOption("365");
+  await page.locator("#session-cost").selectOption("12");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
   if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
   const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
   if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
