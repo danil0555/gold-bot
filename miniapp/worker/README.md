@@ -43,6 +43,7 @@ This confirms the deployed Worker can retrieve current public BingX ticker data 
 - UI freshness gate: latest exchange trade must be no more than 60 seconds old. Missing, malformed, or stale data is shown as unavailable; no synthetic values are substituted.
 - Regression tests cover schema, aggressor-side mapping, invalid rows, symbol/limit allowlists, and cache reuse. No WebSocket collector, persistent tape, trade execution, or order endpoint is added.
 - Reference: [BingX-API official swap market API reference](https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-market/api-reference.md).
+- Integration status: the new route exists only on Draft PR #351's feature branch. The currently deployed Worker and published Pages do not yet include this endpoint; successful branch CI is not evidence that the live endpoint is available.
 
 
 ## 2026-12-22 execution-readiness integration
