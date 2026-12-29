@@ -205,8 +205,11 @@ try{
     if(layout.switcherWidth>layout.viewport+1||layout.switcherScrollWidth<layout.switcherWidth)throw new Error("Market switcher layout is invalid at "+width+"px: "+JSON.stringify(layout));
   }
   await page.setViewportSize({width:390,height:844});
+  const hadWsBeforeHidden=await page.evaluate(()=>Boolean(tradeWsClient)),wsClosesBeforeRestart=tradeWsCloseCount;
+  await page.evaluate(()=>stopTradeWs());
+  if(hadWsBeforeHidden){for(let attempt=0;attempt<50&&tradeWsCloseCount===wsClosesBeforeRestart;attempt++)await page.waitForTimeout(20);if(tradeWsCloseCount===wsClosesBeforeRestart)throw new Error("Could not close the prior WebSocket before the hidden-state test");}
   const wsConnectionsBeforeHidden=tradeWsConnections;
-  await page.evaluate(()=>{if(!document.querySelector("#view-flow").classList.contains("active"))activateTab("flow");else{stopTradeWs();startTradeWs();}});
+  await page.evaluate(()=>activateTab("flow"));
   for(let attempt=0;attempt<50&&tradeWsConnections===wsConnectionsBeforeHidden;attempt++)await page.waitForTimeout(20);
   if(tradeWsConnections===wsConnectionsBeforeHidden)throw new Error("Flow tab did not establish a WebSocket before the hidden-state test");
   const wsClosesBeforeHidden=tradeWsCloseCount;
