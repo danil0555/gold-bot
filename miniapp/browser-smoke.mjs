@@ -2,6 +2,7 @@ import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const root=resolve("miniapp");
 let apiFixtureRouteHandler;
@@ -35,15 +36,31 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
-const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
+await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
+  tradeWsRouteConnections++;
+  ws.onMessage(message=>{
+    const raw=Buffer.isBuffer(message)?message.toString():String(message);
+    if(raw==="Pong"){tradeWsPongReceived=true;return;}
+    let request;try{request=JSON.parse(raw);}catch{return;}
+    if(request.reqType==="sub"&&typeof request.dataType==="string"){
+      const symbol=request.dataType.split("@")[0];
+      tradeWsServers.set(symbol,ws);tradeWsSubscriptions.push(request.dataType);
+      ws.send(gzipSync(Buffer.from(JSON.stringify({code:0,dataType:request.dataType,data:null}))));
+      ws.send(gzipSync(Buffer.from("Ping")));
+    }
+  });
+});
+
+const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
-page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
+page.on("request",req=>{if(req.url().startsWith(base+"/__api/")){apiRequests.push(req.url());apiRequestDetails.push({url:req.url(),method:req.method()});if(req.method()==="OPTIONS")corsPreflights.push({url:req.url(),headers:req.headers()});}if(req.url().includes("danil0555.github.io/gold-bot/"))staticRequests.push(req.url());});
 page.on("requestfinished",req=>{if(req.url().startsWith(base+"/__api/"))fixtureHttpEvents.push({event:"browser-requestfinished",url:req.url(),method:req.method()});});
 page.on("response",async response=>{if(response.url().startsWith(base+"/__api/"))corsResponses.push({url:response.url(),status:response.status(),headers:await response.allHeaders(),fromServiceWorker:response.fromServiceWorker()});if(process.env.LIVE_PROXY==="1"&&response.url().includes("/api/v1/klines")){try{const body=await response.json(),items=Array.isArray(body?.items)?body.items:[];liveKlineDiagnostics.push({status:response.status(),topLevelKeys:Object.keys(body||{}),itemCount:items.length,firstItemKeys:Object.keys(items[0]||{}),volumeSamples:items.slice(0,5).map(x=>x.volume),positiveVolumeCount:items.filter(x=>Number.isFinite(Number(x.volume))&&Number(x.volume)>0).length,zeroVolumeCount:items.filter(x=>Number(x.volume)===0).length,missingVolumeCount:items.filter(x=>x.volume===undefined||x.volume===null).length,error:body?.error||null});}catch(error){liveKlineDiagnostics.push({status:response.status(),parseError:String(error)});}}});
 page.on("pageerror",error=>pageErrors.push({message:error.message,stack:error.stack}));
 const symbols=["BTC","ETH","BNB","SOL","XRP","DOGE","ADA","AVAX","LINK","LTC","TRX","DOT","BCH","SUI"];
-let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0;
+let signalFixtureRequestCount=0,delayNextActiveSignals=false,delayNextTicker=false,tickerFixtureRequestCount=0,delayKlineSymbol=null,delayKlineMs=0,delayTradeSymbol=null,delayTradeMs=0,delayNextLifecycleKline=false,delayNextLifecycleDepth=false,delayNextExecutionDepth=false,depthFixtureRequestCount=0,staleDepthUntil=0,crossedDepthUntil=0,delayNextDepth=false,staleTickerUntil=0,staleTickerRequests=0,staleGoldDepthUntil=0,staleGoldCandlesUntil=0,staleGoldDepthRequests=0,staleGoldCandleRequests=0,failNextDerivativesContext=false,partialNextDerivativesContext=false,failNextChartRequest=false;
 const baselineSignals=[{id:7001,symbol:"BTC-USDT",side:"LONG",entry_mode:"market",strategy_version:"B",status:"ACTIVE",delivered_at:1766400000,entry:"90000.1",sl:"89500.1",tp:"91000.1",rr:2}];
 const newSignals=[
   {id:7002,symbol:"ETH-USDT",side:"LONG",entry_mode:"level",confirmation_rule:"Вход только после удержания зоны покупателями на 5м.",strategy_version:"B",status:"WAITING_LEVEL",delivered_at:"2026-12-22T10:01:00Z",entry:"3000.25",sl:"2970.25",tp:"3060.25",rr:2},
@@ -106,6 +123,7 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
     payload={source:"BingX browser fixture",observed_at:new Date(observedAt).toISOString(),items:symbols.map((s,i)=>({symbol:s+"-USDT",last_price:100+i+priceOffset,change_24h_pct:i/10,bid_price:99+i,ask_price:101+i}))};
   }else if(url.pathname==="/api/v1/klines"){
     const symbol=url.searchParams.get("symbol"),interval=url.searchParams.get("interval")||"15m",ms=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000})[interval]||900000;
+    if(failNextChartRequest&&interval==="15m"){failNextChartRequest=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"fixture_unavailable"})});return;}
     let lifecycleDelay=false;if(delayNextLifecycleKline){delayNextLifecycleKline=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayKlineSymbol===symbol){const delay=delayKlineMs;delayKlineSymbol=null;delayKlineMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
     const base=(symbol==="SOL-USDT"?200:100)+(lifecycleDelay?5000:0),count=120,baseTime=Math.floor(Date.now()/ms)*ms,items=Array.from({length:count},(_,i)=>{if(i===80)return null;const open=base+i*.1,close=open+(i%2?.15:-.08),high=i===117?base+50:Math.max(open,close)+.2;return {time:baseTime-(count-i)*ms,open,high,low:Math.min(open,close)-.2,close,volume:1000+i};}).filter(Boolean);items.push({time:baseTime,open:base+12,high:base+20,low:base+11.9,close:base+12.1,volume:2000});
     payload={source:"BingX browser fixture",symbol,interval,observed_at:new Date().toISOString(),items};
@@ -116,6 +134,20 @@ if(process.env.LIVE_PROXY!=="1")apiFixtureRouteHandler=async route=>{
   }else if(url.pathname==="/api/v1/me/signals/history"){
     const before=url.searchParams.get("before_id");
     payload=before==="7102"?{items:[historySignals[2]],has_more:false,next_before_id:null}:{items:historySignals.slice(0,2),has_more:true,next_before_id:7102};
+  }else if(url.pathname==="/api/v1/trades"){
+    const stamp=Date.now(),symbol=url.searchParams.get("symbol"),scale=symbol==="SOL-USDT"?2:1;
+    if(delayTradeSymbol===symbol){const delay=delayTradeMs||500;delayTradeSymbol=null;delayTradeMs=0;await new Promise(resolve=>setTimeout(resolve,delay));}
+    payload={source:"BingX public recent-trades fixture",symbol,observed_at:new Date(stamp).toISOString(),latest_trade_at:stamp-1000,items:[
+      {id:"b1",price:100,qty:2,quote_qty:200*scale,time:stamp-4000,aggressor_side:"BUY"},
+      {id:"s1",price:100.5,qty:1.5,quote_qty:150.75*scale,time:stamp-3000,aggressor_side:"SELL"},
+      {id:"b2",price:101,qty:1,quote_qty:101*scale,time:stamp-2000,aggressor_side:"BUY"},
+      {id:"s2",price:100,qty:0.5,quote_qty:50*scale,time:stamp-1000,aggressor_side:"SELL"}
+    ]};
+  }else if(url.pathname==="/api/v1/derivatives-context"){
+    const symbol=url.searchParams.get("symbol"),stamp=Date.now(),scale=symbol==="SOL-USDT"?2:1;
+    if(failNextDerivativesContext){failNextDerivativesContext=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"fixture_unavailable"})});return;}
+    if(partialNextDerivativesContext){partialNextDerivativesContext=false;payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"unavailable"}};}
+    else payload={source:"BingX public derivatives context fixture",symbol,observed_at:new Date(stamp).toISOString(),funding:{mark_price:100*scale,index_price:99.9*scale,last_funding_rate:0.0001,next_funding_time:stamp+3600000,funding_interval_hours:8,exchange_timestamp:stamp,age_ms:0},open_interest:{notional:1234567.89*scale,unit:"USDT",exchange_timestamp:stamp,age_ms:0},availability:{funding:"available",open_interest:"available"}};
   }else if(url.pathname==="/api/v1/depth"){
     depthFixtureRequestCount++;let lifecycleDelay=false,executionDelay=false;if(delayNextLifecycleDepth){delayNextLifecycleDepth=false;lifecycleDelay=true;await new Promise(resolve=>setTimeout(resolve,650));}if(delayNextExecutionDepth){delayNextExecutionDepth=false;executionDelay=true;await new Promise(resolve=>setTimeout(resolve,1800));}if(delayNextDepth){delayNextDepth=false;await new Promise(resolve=>setTimeout(resolve,500));}
     const observedAt=executionDelay?Date.now()-6000:(Date.now()<staleDepthUntil?Date.now()-20_000:Date.now());
@@ -189,11 +221,13 @@ try{
   if(tickerRequestsWhileHidden!==tickerRequestsBeforeHidden)throw new Error("Ticker refresh issued a network request while the Mini App was hidden");
   const chartRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadLearningData();});
+  const tradeRequestsBeforeHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  await page.evaluate(()=>{document.querySelector("#view-chart").classList.add("active");document.querySelector("#view-flow").classList.add("active");document.querySelector("#view-learning").classList.add("active");loadLiveChart();loadOrderBook();loadMarketContext();loadRecentTrades();loadLearningData();});
   await page.waitForTimeout(100);
   const chartRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/klines")).length;
   const depthRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/depth")).length;
-  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden)throw new Error("Chart/depth refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden}));
+  const tradeRequestsWhileHidden=apiRequests.filter(url=>url.includes("/api/v1/trades")).length;
+  if(chartRequestsWhileHidden!==chartRequestsBeforeHidden||depthRequestsWhileHidden!==depthRequestsBeforeHidden||tradeRequestsWhileHidden!==tradeRequestsBeforeHidden)throw new Error("Chart/depth/trade-flow refresh issued network requests while the Mini App was hidden: "+JSON.stringify({chartRequestsBeforeHidden,chartRequestsWhileHidden,depthRequestsBeforeHidden,depthRequestsWhileHidden,tradeRequestsBeforeHidden,tradeRequestsWhileHidden}));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});});
   await page.locator('.bottom-nav [data-tab="chart"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#candle-chart rect").length>0,null,{timeout:10000});
@@ -221,7 +255,16 @@ try{
   const switchedChart=await page.evaluate(()=>({symbol:activeSymbol,key:lastCandlesKey,firstOpen:lastCandles[0]?.open,selected:document.querySelector("#chart-title")?.textContent}));
   if(switchedChart.symbol!=="SOL-USDT"||switchedChart.key!=="SOL-USDT|15m"||switchedChart.firstOpen<200)throw new Error("A delayed prior-market candle response leaked into the newly selected SOL chart: "+JSON.stringify(switchedChart));
   await page.locator('.asset-switcher [data-market="BTC"]').click();
-  await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
+  await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50&&!chartRequestRunning&&window.__activeFetchCount===0,null,{timeout:10000});
+  failNextChartRequest=true;
+  const failedChartResponse=page.waitForResponse(response=>response.url().includes("/api/v1/klines")&&new URL(response.url()).searchParams.get("interval")==="15m"&&response.status()===503,{timeout:5000});
+  await page.evaluate(()=>loadLiveChart());
+  await failedChartResponse;
+  await page.waitForFunction(()=>document.querySelector("#chart-status")?.textContent==="ГРАФИК НЕДОСТУПЕН"&&lastCandles.length===0,null,{timeout:5000});
+  const failedChartState=await page.evaluate(()=>({status:document.querySelector("#chart-status")?.textContent,price:document.querySelector("#chart-price")?.firstChild?.textContent.trim(),change:document.querySelector("#chart-change")?.textContent,candles:lastCandles.length,svg:document.querySelector("#candle-chart")?.children.length,detail:document.querySelector("#chart-detail")?.textContent}));
+  if(failedChartState.price!=="—"||failedChartState.change!=="—"||failedChartState.candles!==0||failedChartState.svg!==0||!failedChartState.detail.includes("Нажмите «Повторить»"))throw new Error("Failed chart response left stale candle/price data visible: "+JSON.stringify(failedChartState));
+  await page.evaluate(()=>loadLiveChart());
+  await page.waitForFunction(()=>document.querySelector("#chart-status")?.textContent==="ДАННЫЕ · BINGX"&&lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
   // The cache assertion above can resolve before loadLiveChart() reaches its finally block.
   // Drain all prior fetches before arming the one-shot delayed fixture, otherwise this test
   // can accidentally attach to an already-running chart request and test the wrong response.
@@ -247,6 +290,72 @@ try{
   await page.waitForFunction(()=>lastCandlesKey==="BTC-USDT|15m"&&lastCandles.length>50,null,{timeout:10000});
   await page.locator('.bottom-nav [data-tab="flow"]').click();
   await page.waitForFunction(()=>document.querySelectorAll("#depth-bids .depth-row").length>0,null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelectorAll("#trade-tape .trade-row").length===4,null,{timeout:10000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Aggressive buy notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-sell").textContent()).includes("200.75"))throw new Error("Aggressive sell notional was not aggregated from public trades");
+  if(!(await page.locator("#trade-flow-net").textContent()).includes("100.25"))throw new Error("Net aggressor-flow difference was not rendered");
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT")throw new Error("Trade-flow panel symbol does not match the selected market");
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-funding")?.textContent==="+0.0100%",null,{timeout:10000});
+  if(!(await page.locator("#derivatives-basis").textContent()).includes("0.1001"))throw new Error("Mark/index basis was not rendered from the selected-symbol snapshot");
+  if(!(await page.locator("#derivatives-oi").evaluate(el=>el.textContent.replace(/\D/g,""))).includes("123456789"))throw new Error("Open-interest notional was not rendered in quote currency");
+  if(!(await page.locator("#derivatives-context-updated").textContent()).includes("BTC-USDT"))throw new Error("Derivatives context timestamp does not identify the selected symbol");
+  partialNextDerivativesContext=true;
+  const partialDerivativesRequest=page.waitForRequest(request=>request.url().includes("/api/v1/derivatives-context"));
+  await page.evaluate(()=>loadDerivativesContext());
+  await partialDerivativesRequest;
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ЧАСТИЧНЫЕ ДАННЫЕ",null,{timeout:5000});
+  const partialDerivativesState=await page.evaluate(()=>({funding:document.querySelector("#derivatives-funding")?.textContent,oi:document.querySelector("#derivatives-oi")?.textContent}));
+  if(partialDerivativesState.funding!=="+0.0100%"||partialDerivativesState.oi!=="НЕТ ДАННЫХ")throw new Error("Partial derivatives snapshot did not preserve available funding while failing closed on unavailable open interest: "+JSON.stringify(partialDerivativesState));
+  failNextDerivativesContext=true;
+  const failedDerivativesResponse=page.waitForResponse(response=>response.url().includes("/api/v1/derivatives-context")&&response.status()===503);
+  await page.evaluate(()=>loadDerivativesContext());
+  await failedDerivativesResponse;
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="КОНТЕКСТ НЕДОСТУПЕН",null,{timeout:5000});
+  const failedDerivativesState=await page.evaluate(()=>({funding:document.querySelector("#derivatives-funding")?.textContent,basis:document.querySelector("#derivatives-basis")?.textContent,oi:document.querySelector("#derivatives-oi")?.textContent,next:document.querySelector("#derivatives-next-funding")?.textContent,detail:document.querySelector("#derivatives-context-updated")?.textContent}));
+  if(failedDerivativesState.funding!=="НЕТ ДАННЫХ"||failedDerivativesState.basis!=="НЕТ ДАННЫХ"||failedDerivativesState.oi!=="НЕТ ДАННЫХ"||failedDerivativesState.next!=="—"||!failedDerivativesState.detail.includes("Старые значения не используются"))throw new Error("Failed derivatives response left stale values visible: "+JSON.stringify(failedDerivativesState));
+  await page.evaluate(()=>loadDerivativesContext());
+  await page.waitForFunction(()=>document.querySelector("#derivatives-context-status")?.textContent==="ДАННЫЕ · BINGX"&&document.querySelector("#derivatives-oi")?.textContent.includes("USDT"),null,{timeout:5000});
+  delayTradeSymbol="BTC-USDT";delayTradeMs=500;
+  const tradeRequestBeforeOffline=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.__setTestNetworkOnline(false));
+  const tradeRequestAfterOffline=await page.evaluate(()=>tradeRequestId);
+  if(tradeRequestAfterOffline<=tradeRequestBeforeOffline)throw new Error("offline did not invalidate the in-flight recent-trades generation");
+  await page.evaluate(()=>window.__setTestNetworkOnline(true));
+  await page.waitForFunction(()=>navigator.onLine&&document.querySelector("#trade-flow-status")?.textContent==="ДАННЫЕ · BINGX",null,{timeout:10000});
+
+  await page.waitForFunction(()=>!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
+  const tradePanelBeforePagehide=await page.locator("#trade-tape").evaluate(el=>el.textContent);
+  delayTradeSymbol="BTC-USDT";delayTradeMs=1800;
+  const tradeRequestBeforePagehide=await page.evaluate(()=>tradeRequestId);
+  const delayedPagehideTradeRequest=page.waitForRequest(request=>request.url().includes("/api/v1/trades")&&new URL(request.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
+  const delayedPagehideTradeResponse=page.waitForResponse(response=>response.url().includes("/api/v1/trades")&&new URL(response.url()).searchParams.get("symbol")==="BTC-USDT",{timeout:5000});
+  await page.evaluate(()=>void loadRecentTrades());
+  await delayedPagehideTradeRequest;
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const tradeRequestAfterPagehide=await page.evaluate(()=>tradeRequestId);
+  if(tradeRequestAfterPagehide<=tradeRequestBeforePagehide)throw new Error("pagehide did not invalidate the in-flight recent-trades request");
+  await delayedPagehideTradeResponse;
+  await page.waitForFunction(()=>!tradeRequestRunning,null,{timeout:5000});
+  const tradePanelAfterPagehide=await page.locator("#trade-tape").evaluate(el=>el.textContent);
+  if(tradePanelAfterPagehide!==tradePanelBeforePagehide)throw new Error("A delayed recent-trades response mutated the Mini App after pagehide");
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});window.dispatchEvent(new Event("pageshow"));document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>document.visibilityState==="visible"&&miniAppPageActive&&!tradeRequestRunning&&window.__activeFetchCount===0,null,{timeout:5000});
+
+  delayTradeSymbol="SOL-USDT";delayTradeMs=500;
+  await page.evaluate(()=>window.selectSymbol("SOL-USDT",false));
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Old BTC trade-flow data was not cleared before switching markets");
+  for(let attempt=0;attempt<50&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
+  if(delayTradeSymbol!==null)throw new Error("Delayed SOL trade-flow fixture did not start");
+  delayTradeSymbol="BTC-USDT";delayTradeMs=500;
+  await page.evaluate(()=>window.selectSymbol("BTC-USDT",false));
+  for(let attempt=0;attempt<100&&delayTradeSymbol!==null;attempt++)await page.waitForTimeout(20);
+  if(delayTradeSymbol!==null||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="SOL-USDT")||!apiRequests.some(url=>new URL(url).searchParams.get("symbol")==="BTC-USDT"))throw new Error("Delayed market-switch fixtures were not exercised: "+JSON.stringify({delayTradeSymbol,requests:apiRequests.slice(-12),panelSymbol:await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")}));
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="")throw new Error("Stale SOL trade-flow response was rendered while the new BTC response was pending");
+  await page.waitForFunction(()=>document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT"&&document.querySelector("#trade-flow-buy")?.textContent.includes("301"),null,{timeout:10000});
+  await page.waitForTimeout(650);
+  if(await page.locator("#trade-flow .trade-flow-panel").getAttribute("data-symbol")!=="BTC-USDT"||!(await page.locator("#trade-flow-buy").textContent()).includes("301"))throw new Error("Delayed SOL trade-flow response overwrote the newly selected BTC market");
+
+
   await page.waitForFunction(()=>document.querySelector("#context-m5-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-m15-direction")?.textContent==="ВВЕРХ"&&document.querySelector("#context-h1-direction")?.textContent==="ВВЕРХ",null,{timeout:10000});
   if(await page.locator("#context-status").textContent()!=="ЧАСТИЧНЫЕ ДАННЫЕ")throw new Error("Context should disclose the intentional M1 gap instead of presenting a complete snapshot");
   if(await page.locator("#context-m1-direction").textContent()!=="НЕТ ДАННЫХ"||!(await page.locator("#context-m1-detail").textContent()).includes("Разрыв"))throw new Error("M1 context did not fail closed on the injected candle gap");
@@ -366,9 +475,43 @@ try{
   const journalActive=await page.locator("#view-journal").evaluate(el=>el.classList.contains("active"));
   if(!journalActive)throw new Error("Signals tab did not open");
   const joinedSignals=await page.locator("#signals-list").textContent();
+  const noteMutationApiBaseline=apiRequestDetails.filter(item=>!["GET","HEAD","OPTIONS"].includes(item.method)).length;
+  const researchNoteText="M5 расходится с M15 — проверить гипотезу. <img src=x onerror=alert(1)>";
+  await page.locator("#journal-note-kind").selectOption("hypothesis");
+  await page.locator("#journal-note-text").fill(researchNoteText);
+  await page.locator("#journal-note-save").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#journal-note-list .research-note-card").length===1,null,{timeout:3000});
+  const savedNote=page.locator("#journal-note-list .research-note-card").first();
+  if(!(await savedNote.textContent()).includes(researchNoteText)||await savedNote.locator("img").count()!==0)throw new Error("Local research note was not rendered as safe text");
+  const persistedNote=await page.evaluate(()=>JSON.parse(localStorage.getItem("goldbot.miniapp.research-notes.v1")||"[]"));
+  if(persistedNote.length!==1||persistedNote[0].kind!=="hypothesis"||persistedNote[0].text!==researchNoteText)throw new Error("Research note was not persisted to local-only storage");
+  await savedNote.locator("[data-note-delete]").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#journal-note-list .research-note-card").length===0,null,{timeout:3000});
+  if((await page.evaluate(()=>JSON.parse(localStorage.getItem("goldbot.miniapp.research-notes.v1")||"[]"))).length!==0)throw new Error("Deleted local research note remained in storage");
+  const noteMutationApiCount=apiRequestDetails.filter(item=>!["GET","HEAD","OPTIONS"].includes(item.method)).length;
+  if(noteMutationApiCount!==noteMutationApiBaseline)throw new Error("Local research note action unexpectedly made a mutating API request: "+JSON.stringify(apiRequestDetails.slice(-8)));
+  await page.locator('.bottom-nav [data-tab="more"]').click();
+  await page.locator('[data-go="strategy"]').click();
+  const strategyProfile=await page.locator("#strategy-b-profile").textContent();
+  if(!strategyProfile.includes("M1 · M5 · M15 · H1 · H4")||!strategyProfile.includes("BOS или sweep")||!strategyProfile.includes("Net RR ≥ 1,30")||!strategyProfile.includes("не является вероятностью"))throw new Error("Strategy B source-code rule profile is incomplete or misleading");
+  const strategyCards=await page.locator("#view-strategy .strategy-grid").textContent();
+  if(!strategyCards.includes("Стратегия А")||!strategyCards.includes("Стратегия Б")||!strategyCards.includes("ГИПОТЕЗЫ · ОТКЛЮЧЕНЫ"))throw new Error("Strategy A/B and disabled addon states are not disclosed");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:5000});
+  if(await page.locator("#session-study-content .session-market-card").count()!==3)throw new Error("Validated session-open research report did not render all three market sessions");
+  const sessionQuality=await page.locator("#session-study-quality").textContent();
+  if(!sessionQuality.includes("Окно данных: 2025-12-21 — 2026-12-21 UTC")||!sessionQuality.includes("не live-данные и не торговый сигнал"))throw new Error("Historical session report must disclose its exact data window and non-live status");
+  await page.locator("#session-cost").selectOption("20");
+  await page.waitForFunction(()=>document.querySelector("#session-study-content .session-subline")?.textContent.includes("издержки 20 б.п."),null,{timeout:3000});
+  await page.locator("#session-period").selectOption("180");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 180 ДНЕЙ",null,{timeout:3000});
+  await page.locator("#session-period").selectOption("365");
+  await page.locator("#session-cost").selectOption("12");
+  await page.waitForFunction(()=>document.querySelector("#session-study-status")?.textContent==="ОТЧЁТ · 365 ДНЕЙ",null,{timeout:3000});
   if(!joinedSignals.includes("Персональные сигналы пока недоступны")||!joinedSignals.includes("защищённого источника"))throw new Error("Unavailable Personal Signals state is not explicit");
-  const forbiddenTradeRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
-  if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+forbiddenTradeRequests.join(", "));
+  const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
+  if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
+  const forbiddenTradeRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+  if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+JSON.stringify(forbiddenTradeRequests));
   await page.locator('.bottom-nav [data-tab="more"]').click();
   if(!await page.locator("#view-more").evaluate(el=>el.classList.contains("active")))throw new Error("More tab did not open");
   await page.locator('[data-go="learning"]').click();
@@ -384,7 +527,7 @@ try{
   await page.locator('[data-go="settings"]').click();
   if(!await page.locator("#view-settings").evaluate(el=>el.classList.contains("active")))throw new Error("Settings section did not open from More");
   const settingsState=await page.evaluate(()=>Object.fromEntries(["settings-market-source","settings-account-state","settings-real-orders","settings-paper-engine","settings-telegram-delivery","settings-personal-signals"].map(id=>[id,document.getElementById(id)?.textContent])));
-  if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
+  if(settingsState["settings-real-orders"]!=="Отключены"||settingsState["settings-paper-engine"]!=="Отключён"||settingsState["settings-telegram-delivery"]!=="Подписки выключены"||settingsState["settings-personal-signals"]!=="Не подключены")throw new Error("Settings page did not disclose read-only/safety states: "+JSON.stringify(settingsState));
   await page.waitForFunction(()=>document.querySelector("#learn-status")?.textContent!=="ЗАГРУЗКА",null,{timeout:10000}).catch(()=>{});
   if(process.env.LIVE_PROXY!=="1"){
     await suspendAndDrainBeforeNavigation();
@@ -462,7 +605,12 @@ try{
         const row={id:"projection-fixture-"+f.side+"-"+f.expiresIn,slot,createdAt:slot,expiresAt:now+f.expiresIn,horizonMinutes:5,side:f.side,referencePrice:4000,takeProfit:f.tp,stopLoss:f.sl,modelVersion:"browser-contract-fixture",mode:"SHADOW_TEST_ONLY",score:f.side==="LONG"?1:f.side==="SHORT"?-1:0,status:"PENDING",outcome:null,resolvedAt:null,outcomePrice:null,outcomeReason:null,execution:"NOT_SIMULATED"};
         localStorage.setItem("gold-scalper.forecasts.v1",JSON.stringify([row]));
       },fixture);
+      // Force a real timeframe transition so forecast rendering runs even when 1m
+      // was already selected by the preceding fixture (WebKit/Chromium may no-op clicks).
+      await page.locator('[data-interval="5m"]').click();
+      await page.waitForFunction(()=>document.querySelector("#chart-meta")?.textContent.includes("свечей · 5m ·"),null,{timeout:5000});
       await page.locator('[data-interval="1m"]').click();
+      await page.waitForFunction(()=>document.querySelector("#chart-meta")?.textContent.includes("свечей · 1m ·"),null,{timeout:5000});
       await page.waitForFunction(expected=>document.querySelector("#chart")?.dataset.projectionSide===expected,fixture.expected,{timeout:5000});
       const geometry=await page.locator("#chart").evaluate(el=>({active:el.dataset.projectionActive,side:el.dataset.projectionSide,entry:Number(el.dataset.projectionEntryY),tp:Number(el.dataset.projectionTpY),sl:Number(el.dataset.projectionSlY)}));
       if(fixture.expected==="NONE"){
@@ -501,8 +649,8 @@ try{
     await page.keyboard.press("Home");
     if(await page.locator('.gold-tab[data-tab="market"]').getAttribute("aria-selected")!=="true")throw new Error("GOLD tab Home key did not select Market");
     await page.locator('.gold-tab[data-tab="forecasts"]').click();
-    const forbiddenGoldRequests=apiRequests.filter(url=>/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(new URL(url).pathname));
-    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+forbiddenGoldRequests.join(", "));
+    const forbiddenGoldRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+    if(forbiddenGoldRequests.length)throw new Error("GOLD module attempted an order/trade/position request: "+JSON.stringify(forbiddenGoldRequests));
   }
   await suspendAndDrainBeforeNavigation();
   await page.goto(base+"/index.html?market=SOL-USDT&tab=journal",{waitUntil:"domcontentloaded"});
@@ -518,6 +666,62 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested in the UI-only release: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
+
+  // Selected-symbol public WebSocket integration: subscribe, decode GZIP, render trades,
+  // then prove pagehide closes the stream and invalidates the client.
+  await page.evaluate(()=>activateTab("flow"));
+  const wsSymbol=await page.evaluate(()=>activeSymbol);
+  for(let attempt=0;attempt<100&&!tradeWsServers.has(wsSymbol);attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has(wsSymbol))throw new Error("Selected-symbol WebSocket did not connect: "+JSON.stringify({wsSymbol,tradeWsRouteConnections,tradeWsSubscriptions}));
+  for(let attempt=0;attempt<50&&!tradeWsPongReceived;attempt++)await page.waitForTimeout(20);
+  if(!tradeWsPongReceived)throw new Error("Compressed BingX Ping did not receive plain-text Pong");
+  const wsNow=Date.now(),tradeWsServer=tradeWsServers.get(wsSymbol);
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[
+    {t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false},
+    {t:"ws-fixture-2",T:wsNow-1000,s:wsSymbol,p:"101",q:"1",m:true}
+  ]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("200")||!(await page.locator("#trade-flow-sell").textContent()).includes("101"))throw new Error("WebSocket aggressor-side totals were rendered incorrectly");
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[{t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false}]}))));
+  await page.waitForTimeout(100);
+  if(!(await page.locator("#trade-flow-count").textContent()).includes("2 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("200"))throw new Error("Duplicate WebSocket trade ID was counted more than once");
+  await page.evaluate(()=>selectSymbol("BTC-USDT",false));
+  for(let attempt=0;attempt<100&&!tradeWsServers.has("BTC-USDT");attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has("BTC-USDT"))throw new Error("Changing the selected symbol did not create a new WebSocket subscription");
+  const switched=await page.evaluate(()=>({symbol:activeSymbol,target:tradeWsTargetSymbol,clientSymbol:tradeWsClient?.symbol,panelSymbol:document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol}));
+  if(switched.symbol!=="BTC-USDT"||switched.target!=="BTC-USDT"||switched.clientSymbol!=="BTC-USDT"||switched.panelSymbol!=="")throw new Error("WebSocket or tape state was not isolated to the newly selected symbol: "+JSON.stringify(switched));
+  const btcServer=tradeWsServers.get("BTC-USDT"),btcNow=Date.now();
+  btcServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-switch",T:btcNow-500,s:"BTC-USDT",p:"50",q:"1",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow .trade-flow-panel")?.dataset.symbol==="BTC-USDT",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("50"))throw new Error("New selected-symbol WebSocket did not render its own trade window");
+
+  // A server close must mark the tape stale, request REST fallback, and reconnect.
+  const connectionsBeforeClose=tradeWsRouteConnections,restBeforeClose=apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length;
+  btcServer.close({code:1001,reason:"fixture server restart"});
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="REST FALLBACK"&&document.querySelector("#trade-flow-status")?.classList.contains("stale"),null,{timeout:5000});
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2)throw new Error("Closed WebSocket did not reconnect and resubscribe to BTC-USDT");
+  const reconnectedServer=tradeWsServers.get("BTC-USDT");
+  if(!reconnectedServer||reconnectedServer===btcServer)throw new Error("Closed WebSocket did not establish a fresh BTC subscription");
+  const reconnectNow=Date.now();
+  reconnectedServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-reconnect",T:reconnectNow-500,s:"BTC-USDT",p:"55",q:"2",m:false}]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("110"),null,{timeout:5000});
+  if(apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length<=restBeforeClose)throw new Error("WebSocket close did not trigger a REST fallback request");
+
+  // Hidden/foreground lifecycle must close and then recreate the selected-symbol stream.
+  const connectionsBeforeHidden=tradeWsRouteConnections,subscriptionsBeforeHidden=tradeWsSubscriptions.length;
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});document.dispatchEvent(new Event("visibilitychange"));});
+  const hiddenState=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive}));
+  if(hiddenState.client||hiddenState.target||hiddenState.active)throw new Error("Hidden tab did not stop the selected-symbol WebSocket: "+JSON.stringify(hiddenState));
+  await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
+  await page.waitForFunction(()=>tradeWsClient&&tradeWsTargetSymbol==="BTC-USDT",null,{timeout:8000});
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden);attempt++)await page.waitForTimeout(20);
+  if(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden)throw new Error("Foreground resume did not create a fresh WebSocket subscription");
+
+  const wsRequestIdBeforeHide=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const wsStopped=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive,requestId:tradeRequestId}));
+  if(wsStopped.client||wsStopped.target||wsStopped.active||wsStopped.requestId<=wsRequestIdBeforeHide)throw new Error("pagehide did not stop WebSocket and invalidate requests: "+JSON.stringify(wsStopped));
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
   if(corsPreflights.length)throw new Error("Same-origin API fixture unexpectedly issued CORS preflights: "+JSON.stringify(corsPreflights));

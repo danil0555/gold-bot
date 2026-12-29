@@ -17,6 +17,81 @@ for(const interval of ["1m","5m","15m","30m","1h","4h","1d","1w"]){response=awai
 response=await worker.fetch(req("/api/v1/depth?symbol=BTC-USDT&limit=20"),env,ctx);
 assert.equal(response.status,200);body=await response.json();assert.equal(body.bids.length,20);assert.equal(body.asks.length,20);assert.equal(body.symbol,"BTC-USDT");
 
+// Public recent trades: allowlisted symbol, bounded limit, normalized aggressor side and cache.
+cacheEntries.clear();let tradeCalls=0;
+globalThis.fetch=async url=>{
+  tradeCalls++;const parsed=new URL(String(url));
+  assert.equal(parsed.pathname,"/openApi/swap/v2/quote/trades");
+  assert.equal(parsed.searchParams.get("symbol"),"BTC-USDT");
+  assert.equal(parsed.searchParams.get("limit"),"100");
+  const base=Date.now();
+  return new Response(JSON.stringify({code:0,data:[
+    {fillId:"3",price:"102",qty:"2",quoteQty:"204",time:base,isBuyerMaker:false},
+    {fillId:"1",price:"100",qty:"1",quoteQty:"100",time:base-2000,isBuyerMaker:true},
+    {fillId:"2",price:"101",qty:"1.5",quoteQty:"151.5",time:base-1000,isBuyerMaker:false},
+    {id:"bad",price:"0",qty:"1",quoteQty:"0",time:base,isBuyerMaker:false}
+  ]}),{status:200});
+};
+response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.symbol,"BTC-USDT");assert.equal(body.items.length,3);
+assert.deepEqual(body.items.map(x=>x.id),["1","2","3"]);
+assert.deepEqual(body.items.map(x=>x.aggressor_side),["SELL","BUY","BUY"]);
+assert.equal(body.items[0].quote_qty,100);assert.equal(body.items[0].id,"1");
+assert.equal(body.latest_trade_at,body.items[2].time);
+response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
+assert.equal(response.status,200);assert.equal(tradeCalls,1,"recent-trades cache should suppress duplicate upstream calls");
+response=await worker.fetch(req("/api/v1/trades?symbol=UNKNOWN-USDT&limit=100"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=999"),env,ctx);assert.equal(response.status,400);
+cacheEntries.clear();
+globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{fillId:"bad",price:"100",qty:"1",time:Date.now(),isBuyerMaker:"false"},
+    {price:"103",qty:"1",quoteQty:"103",time:Date.now(),isBuyerMaker:false}]}),{status:200});
+response=await worker.fetch(req("/api/v1/trades?symbol=BTC-USDT&limit=100"),env,ctx);
+assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"no_valid_recent_trades");
+globalThis.fetch=successfulFetch;
+
+
+
+// Public derivatives context: current funding/mark/index and quote-notional OI, independently validated.
+cacheEntries.clear();let derivativesCalls=[];
+globalThis.fetch=async url=>{
+ const parsed=new URL(String(url));derivativesCalls.push(parsed.pathname);
+ if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100.5",indexPrice:"100.4",lastFundingRate:"0.0001",nextFundingTime:Date.now()+3600000,fundingIntervalHours:8,updateTime:Date.now()}}),{status:200});
+ if(parsed.pathname.endsWith("/openInterest"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"1234567.89",time:Date.now()}}),{status:200});
+ throw new Error("unexpected derivatives endpoint");
+};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.symbol,"BTC-USDT");assert.equal(body.availability.funding,"available");assert.equal(body.availability.open_interest,"available");
+assert.equal(body.funding.last_funding_rate,0.0001);assert.equal(body.open_interest.notional,1234567.89);assert.equal(body.open_interest.unit,"USDT");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);
+assert.equal(response.status,200);assert.equal(derivativesCalls.length,2,"derivatives context cache should suppress duplicate upstream calls");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=UNKNOWN-USDT"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=btc-usdt"),env,ctx);assert.equal(response.status,200,"lowercase symbol input should normalize to the allowlisted market");body=await response.json();assert.equal(body.symbol,"BTC-USDT");
+cacheEntries.clear();let partialCalls=0;
+globalThis.fetch=async url=>{partialCalls++;const parsed=new URL(String(url));if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99.9",lastFundingRate:"-0.0002",nextFundingTime:Date.now()+1000,fundingIntervalHours:8,updateTime:Date.now()}}),{status:200});return new Response(JSON.stringify({code:1,data:null}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,200);body=await response.json();
+assert.equal(body.availability.funding,"available");assert.notEqual(body.availability.open_interest,"available");assert.equal(body.open_interest,null);
+cacheEntries.clear();globalThis.fetch=async url=>{const parsed=new URL(String(url));if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99",lastFundingRate:"NaN",nextFundingTime:Date.now(),fundingIntervalHours:3,updateTime:Date.now()-500000}}),{status:200});return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"-10",time:Date.now()}}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"derivatives_context_unavailable");
+globalThis.fetch=successfulFetch;
+
+// A BingX rate limit must activate the shared 30-second cooldown.
+cacheEntries.clear();let derivativesRateLimitCalls=0;
+globalThis.fetch=async()=>{derivativesRateLimitCalls++;return new Response(JSON.stringify({code:100410}),{status:200});};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,503);assert.equal(response.headers.get("Retry-After"),"30");
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,503);assert.equal(derivativesRateLimitCalls,2,"both upstream resources are fetched in parallel before cooldown is cached");
+globalThis.fetch=successfulFetch;
+
+// Independently reject stale funding while preserving a fresh OI snapshot.
+cacheEntries.clear();globalThis.fetch=async url=>{
+ const parsed=new URL(String(url));
+ if(parsed.pathname.endsWith("/premiumIndex"))return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",markPrice:"100",indexPrice:"99",lastFundingRate:"0.0001",nextFundingTime:Date.now()+1000,fundingIntervalHours:8,updateTime:Date.now()-300000}}),{status:200});
+ return new Response(JSON.stringify({code:0,data:{symbol:"BTC-USDT",openInterest:"1000",time:Date.now()}}),{status:200});
+};
+response=await worker.fetch(req("/api/v1/derivatives-context?symbol=BTC-USDT"),env,ctx);assert.equal(response.status,200);body=await response.json();
+assert.equal(body.availability.funding,"stale_or_invalid");assert.equal(body.availability.open_interest,"available");assert.equal(body.funding,null);assert.equal(body.open_interest.notional,1000);
+globalThis.fetch=successfulFetch;
 
 // GOLD research API: fixed contract only, no user-supplied symbol or arbitrary URL.
 cacheEntries.clear();let goldCalls=[];let goldContractStatus="1";let goldMarketStatus="open";
