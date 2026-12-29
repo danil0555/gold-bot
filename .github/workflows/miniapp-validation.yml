@@ -63,6 +63,16 @@ jobs:
           node --check miniapp/app.js
           node --check miniapp/trade-ws.js
           node --check miniapp/gold/forecast-stream.js
+      - name: Verify static Mini App artifact inputs without publishing
+        run: |
+          rm -rf /tmp/miniapp-static-preview
+          mkdir -p /tmp/miniapp-static-preview
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/trade-ws.js /tmp/miniapp-static-preview/
+          test -s /tmp/miniapp-static-preview/index.html
+          test -s /tmp/miniapp-static-preview/styles.css
+          test -s /tmp/miniapp-static-preview/app.js
+          test -s /tmp/miniapp-static-preview/trade-ws.js
+          grep -q 'trade-ws.js' /tmp/miniapp-static-preview/index.html
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
           node --check miniapp/gold/position-monitor-ui.js
