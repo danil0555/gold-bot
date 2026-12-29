@@ -699,10 +699,9 @@ try{
   const connectionsBeforeClose=tradeWsRouteConnections,restBeforeClose=apiRequests.filter(url=>url.includes("/api/v1/trades?")&&url.includes("symbol=BTC-USDT")).length;
   btcServer.close({code:1001,reason:"fixture server restart"});
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="REST FALLBACK"&&document.querySelector("#trade-flow-status")?.classList.contains("stale"),null,{timeout:5000});
-  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2);attempt++)await page.waitForTimeout(20);
-  if(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2)throw new Error("Closed WebSocket did not reconnect and resubscribe to BTC-USDT");
+  for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2||tradeWsServers.get("BTC-USDT")===btcServer);attempt++)await page.waitForTimeout(20);
   const reconnectedServer=tradeWsServers.get("BTC-USDT");
-  if(!reconnectedServer||reconnectedServer===btcServer)throw new Error("Closed WebSocket did not establish a fresh BTC subscription");
+  if(tradeWsRouteConnections<=connectionsBeforeClose||tradeWsSubscriptions.filter(value=>value==="BTC-USDT@trade").length<2||!reconnectedServer||reconnectedServer===btcServer)throw new Error("Closed WebSocket did not establish a fresh BTC subscription after reconnect");
   const reconnectNow=Date.now();
   reconnectedServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:"BTC-USDT@trade",data:[{t:"btc-after-reconnect",T:reconnectNow-500,s:"BTC-USDT",p:"55",q:"2",m:false}]}))));
   await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS"&&document.querySelector("#trade-flow-buy")?.textContent.includes("110"),null,{timeout:5000});
