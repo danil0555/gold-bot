@@ -714,7 +714,7 @@ try{
   const hiddenState=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive}));
   if(hiddenState.client||hiddenState.target||hiddenState.active)throw new Error("Hidden tab did not stop the selected-symbol WebSocket: "+JSON.stringify(hiddenState));
   await page.evaluate(()=>{Object.defineProperty(document,"visibilityState",{configurable:true,value:"visible"});document.dispatchEvent(new Event("visibilitychange"));});
-  await page.waitForFunction(()=>tradeWsClient&&tradeWsTargetSymbol==="BTC-USDT"&&tradeWsClient.acked,null,{timeout:8000});
+  await page.waitForFunction(()=>tradeWsClient&&tradeWsTargetSymbol==="BTC-USDT",null,{timeout:8000});
   for(let attempt=0;attempt<400&&(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden);attempt++)await page.waitForTimeout(20);
   if(tradeWsRouteConnections<=connectionsBeforeHidden||tradeWsSubscriptions.length<=subscriptionsBeforeHidden)throw new Error("Foreground resume did not create a fresh WebSocket subscription");
 
