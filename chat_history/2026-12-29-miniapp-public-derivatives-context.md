@@ -45,3 +45,11 @@ No production Worker deployment, Pages publication, D1 mutation, FadeHost/main b
 - The additional shared-cooldown regression was added afterward; latest Worker validation #52463889330 is queued on `f2c52fbcbee7c9b2595f6d750d983ac24307bbc8` and must pass before the final Worker test status is marked green.
 - Browser validation #52463877623 is running on `3b82005b12d36716a4290b5fe32dd52ccde45586`, including the Mini App panel and WebView lifecycle changes. Await its final conclusion.
 - Current branch head is later than these code-validation heads only by the additional Worker test commit and documentation; no later application code is claimed validated.
+
+## Latest verification update
+- Fixed the derivatives cache-hit path to use the shared cached-response handler, preserving HTTP 503 and Retry-After during the BingX 30-second cooldown. Regression covers first response and cached cooldown response.
+- Added lower-case symbol normalization coverage and independent stale-funding/fresh-OI coverage.
+- Worker validation #52464446981: SUCCESS on `63c26d63d881866cb5e6289deadbeb902c12e557`. This includes syntax checks, GOLD engine regressions, and the complete read-only Worker test suite.
+- Browser validation #52464264568 is running on `d2c4a89ef03f35aa61fed67739539defff022d86`. Completed successfully so far: GOLD SCALPER Chromium and mobile WebKit, Mini App Chromium including the new derivatives panel assertions. Mini App mobile WebKit is still running; later full checks remain pending.
+- Earlier failed runs were due to an intermediate syntax insertion and an incorrect cache/allowlist test expectation; both have been corrected and the latest Worker run is green. Do not treat earlier failed runs as the final state.
+- Browser fixture asserts funding display, mark/index basis, OI notional normalization, and selected-symbol context. This is a controlled fixture test, not a physical iPhone Telegram WebView test.
