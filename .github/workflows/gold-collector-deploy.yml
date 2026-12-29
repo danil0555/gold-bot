@@ -132,3 +132,5 @@ jobs:
 # The current research-branch code additionally requires migration 0006 and a fresh separate deploy approval.
 # User explicitly authorized deployment of the depth-history-enabled isolated Collector on 2026-12-26.
 # Deploy remains research-only; Paper Engine and real exchange orders stay disabled.
+
+# 2026-12-29: run the already-approved isolated deployment after the D1 daily quota reset.
