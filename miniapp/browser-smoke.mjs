@@ -2,6 +2,7 @@ import { chromium, webkit } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const root=resolve("miniapp");
 let apiFixtureRouteHandler;
@@ -35,6 +36,22 @@ const address=server.address(),base=`http://127.0.0.1:${address.port}`;
 const engine=process.env.BROWSER_ENGINE==="webkit"?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium?{args:["--no-sandbox"]}:{})});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,...(engine===webkit?{isMobile:true,hasTouch:true}: {})});
+const tradeWsServers=new Map();let tradeWsPongReceived=false,tradeWsRouteConnections=0,tradeWsSubscriptions=[];
+await page.routeWebSocket("wss://open-api-swap.bingx.com/swap-market",ws=>{
+  tradeWsRouteConnections++;
+  ws.onMessage(message=>{
+    const raw=Buffer.isBuffer(message)?message.toString():String(message);
+    if(raw==="Pong"){tradeWsPongReceived=true;return;}
+    let request;try{request=JSON.parse(raw);}catch{return;}
+    if(request.reqType==="sub"&&typeof request.dataType==="string"){
+      const symbol=request.dataType.split("@")[0];
+      tradeWsServers.set(symbol,ws);tradeWsSubscriptions.push(request.dataType);
+      ws.send(gzipSync(Buffer.from(JSON.stringify({code:0,dataType:request.dataType,data:null}))));
+      ws.send(gzipSync(Buffer.from("Ping")));
+    }
+  });
+});
+
 const pageErrors=[],consoleErrors=[],failedRequests=[],apiRequests=[],apiRequestDetails=[],staticRequests=[],liveKlineDiagnostics=[],corsPreflights=[],corsResponses=[];
 page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());});
 page.on("requestfailed",req=>failedRequests.push({url:req.url(),error:req.failure()?.errorText}));
@@ -649,6 +666,26 @@ try{
   await plainPage.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ВРЕМЕННО НЕДОСТУПНО"),null,{timeout:5000});
   if(plainPersonalSignalRequests.length)throw new Error("Personal signal endpoint was requested in the UI-only release: "+plainPersonalSignalRequests.join(", "));
   await plainPage.close();
+
+  // Selected-symbol public WebSocket integration: subscribe, decode GZIP, render trades,
+  // then prove pagehide closes the stream and invalidates the client.
+  await page.evaluate(()=>activateTab("flow"));
+  const wsSymbol=await page.evaluate(()=>activeSymbol);
+  for(let attempt=0;attempt<100&&!tradeWsServers.has(wsSymbol);attempt++)await page.waitForTimeout(20);
+  if(!tradeWsServers.has(wsSymbol))throw new Error("Selected-symbol WebSocket did not connect: "+JSON.stringify({wsSymbol,tradeWsRouteConnections,tradeWsSubscriptions}));
+  for(let attempt=0;attempt<50&&!tradeWsPongReceived;attempt++)await page.waitForTimeout(20);
+  if(!tradeWsPongReceived)throw new Error("Compressed BingX Ping did not receive plain-text Pong");
+  const wsNow=Date.now(),tradeWsServer=tradeWsServers.get(wsSymbol);
+  tradeWsServer.send(gzipSync(Buffer.from(JSON.stringify({dataType:wsSymbol+"@trade",data:[
+    {t:"ws-fixture-1",T:wsNow-1500,s:wsSymbol,p:"100",q:"2",m:false},
+    {t:"ws-fixture-2",T:wsNow-1000,s:wsSymbol,p:"101",q:"1",m:true}
+  ]}))));
+  await page.waitForFunction(()=>document.querySelector("#trade-flow-status")?.textContent==="ПОТОК · WS",null,{timeout:5000});
+  if(!(await page.locator("#trade-flow-buy").textContent()).includes("200")||!(await page.locator("#trade-flow-sell").textContent()).includes("101"))throw new Error("WebSocket aggressor-side totals were rendered incorrectly");
+  const wsRequestIdBeforeHide=await page.evaluate(()=>tradeRequestId);
+  await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
+  const wsStopped=await page.evaluate(()=>({client:!!tradeWsClient,target:tradeWsTargetSymbol,active:miniAppPageActive,requestId:tradeRequestId}));
+  if(wsStopped.client||wsStopped.target||wsStopped.active||wsStopped.requestId<=wsRequestIdBeforeHide)throw new Error("pagehide did not stop WebSocket and invalidate requests: "+JSON.stringify(wsStopped));
   const crossOriginApiRequests=apiRequests.filter(url=>new URL(url).origin!==base);
   if(crossOriginApiRequests.length)throw new Error("Local API fixture unexpectedly crossed origins: "+JSON.stringify(crossOriginApiRequests));
   if(corsPreflights.length)throw new Error("Same-origin API fixture unexpectedly issued CORS preflights: "+JSON.stringify(corsPreflights));
