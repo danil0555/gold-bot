@@ -254,6 +254,7 @@ function saveResearchNote(){
  const value=(input?.value||'').trim();
  if(!value){if(status)status.textContent='Введите текст заметки.';return;}
  if(value.length>1200){if(status)status.textContent='Максимум 1200 символов.';return;}
+ if(researchNotes.length>=50){if(status)status.textContent='Достигнут лимит 50 заметок. Удалите старую запись перед добавлением.';return;}
  const createdAt=Date.now(),entry={id:String(createdAt)+'-'+String(++researchNoteSequence),kind:kind?.value||'observation',text:value,createdAt};
  const next=[entry,...researchNotes].slice(0,50);
  try{localStorage.setItem(RESEARCH_NOTES_KEY,JSON.stringify(next));researchNotes=next;input.value='';updateResearchNoteCount();renderResearchNotes();if(status)status.textContent='Заметка сохранена только на этом устройстве.';}
