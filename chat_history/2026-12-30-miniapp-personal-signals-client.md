@@ -19,14 +19,16 @@
 - `3c6c67b065d1bd3eaa8d1103a1dc8501289472ec` — align disabled-state fixture assertion.
 - `9467525dd9945881f5d7b7a79585ba17fdfd6bd3` — reject fetch without initData in tests.
 - `b3706bac8e70eee87d0e9b1683759b221cd13516` — correct test proxy path normalization.
+- `adef68dc0fe5c4774237770419b5f8e1fd003f54` — return the browser fixture to the Signals tab before clicking the protected-signal controls.
 - `58fd7961381a9bf7a1bcf2b5f98f8026dc6812c0` — planned-task note.
 - `c76742e280006d57795ee3a29a2b601120b43df1` — deployment documentation.
 
 ## Validation
-- Exact current code head at this checkpoint: `b3706bac8e70eee87d0e9b1683759b221cd13516` (documentation commits followed it).
-- Actions #52633792795 was still in progress at the Playwright Chromium/WebKit installation step. Do not claim browser tests passed until exact-head completion.
-- Actions #52633635735 failed before creating jobs because the workflow YAML contained one misindented Python assertion. The indentation was corrected in `3cb99d7fcf16e10d75ce226f5a570c88c319755b`; a fresh validation run was started.
-- No production Pages publish or Worker deployment was triggered by these changes; the publication workflows remained skipped because the required explicit publication marker/dispatch was absent.
+- Run #52633792795 completed with failure. Both GOLD SCALPER browser smoke tests passed in Chromium and mobile WebKit. Mini App Chromium failed at `miniapp/browser-smoke.mjs:513`: the test attempted to click `#signals-refresh` while the Strategy view was still active, so the button was present but not visible.
+- Corrected the test sequence in commit `adef68dc0fe5c4774237770419b5f8e1fd003f54`: explicitly navigate back to the Journal/Signals tab and wait for the refresh control to become visible before exercising protected API cases. No forced click and no weakened assertion.
+- Exact-head validation for `adef68dc0fe5c4774237770419b5f8e1fd003f54` started as Actions #52636046702. At the last check it was in progress; browser installation and the rerun results are not yet confirmed.
+- Publication workflows #52636046718 and collector deploy #52636046684 were skipped by their safety guards. Static preview workflow #52636046686 was queued; this is not the production Pages publication.
+- Do not claim the protected-client test suite passed until #52636046702 completes successfully.
 
 ## Safety boundary
 - No FadeHost environment variables, API listener activation, runtime restart/redeploy, production DB access/write, Worker binding, Pages publication, BotFather URL, strategy/risk settings, or trading/order endpoint changed.
@@ -34,6 +36,6 @@
 - Signal rows are not verified trades. Legacy `signals.result` is intentionally suppressed as `NOT_TRACKED`.
 
 ## Next
-1. Inspect exact-head Actions #52633792795 and any subsequent validation run.
-2. Correct any genuine client/test failures without weakening security assertions.
+1. Inspect exact-head Actions #52636046702 and resolve any remaining browser failures.
+2. Confirm Chromium and mobile WebKit plus all downstream security/API checks on the exact head.
 3. Keep the feature default-off until production API activation is separately approved.
