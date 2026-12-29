@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/gold
-          cp miniapp/index.html miniapp/styles.css miniapp/app.js _site/
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/trade-ws.js _site/
           cp miniapp/session_open_event_study.json _site/
           mkdir -p _site/preview
           cp miniapp/preview/index.html _site/preview/index.html
