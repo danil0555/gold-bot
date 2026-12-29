@@ -321,6 +321,7 @@ try{
   await page.waitForTimeout(100);
   if(!(await page.locator("#trade-flow-count").textContent()).includes("3 уникальные сделки")||!(await page.locator("#trade-flow-buy").textContent()).includes("302"))throw new Error("Duplicate WebSocket trade ID was double-counted");
   const restBeforeDisconnect=apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length,connectionsBeforeDisconnect=tradeWsRouteConnections;
+  tradeWsServers.delete("BTC-USDT");
   tradeWsServer.send(gzipSync(Buffer.from("not-json")));
   for(let attempt=0;attempt<50&&apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect;attempt++)await page.waitForTimeout(20);
   if(apiRequests.filter(url=>new URL(url).pathname.endsWith("/api/v1/trades")).length===restBeforeDisconnect)throw new Error("Malformed GZIP frame did not trigger REST fallback");
