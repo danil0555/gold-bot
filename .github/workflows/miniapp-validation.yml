@@ -61,6 +61,7 @@ jobs:
       - name: Validate frontend and Worker JavaScript syntax
         run: |
           node --check miniapp/app.js
+          node --check miniapp/trade-ws.js
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
