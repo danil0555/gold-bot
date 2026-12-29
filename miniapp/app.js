@@ -83,7 +83,7 @@ function renderEndpointDiagnostics(){
   else{signals.textContent='ЗАЩИЩЁННЫЙ API · РАБОТАЕТ';signals.className='diag-state good';}
  }
 }
-setInterval(updateDataQuality,1000);
+setInterval(()=>{if(document.visibilityState==='visible')updateDataQuality();},1000);
 
 function fmtTime(ms,interval){return new Date(ms).toLocaleString('ru-RU',interval==='1d'||interval==='1w'?{day:'2-digit',month:'2-digit'}:{hour:'2-digit',minute:'2-digit'});}
 function renderCandles(items,closedItems=[]){
