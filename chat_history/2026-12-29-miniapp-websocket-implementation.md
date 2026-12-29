@@ -12,7 +12,8 @@ The feature is read-only public market data:
 ## Branch and pull requests
 - Parent REST Flow PR #351: https://github.com/danil0555/gold-bot/pull/351, branch `feature/miniapp-trade-flow-20261229`, still Draft/unmerged.
 - Child WebSocket PR #352: https://github.com/danil0555/gold-bot/pull/352, branch `feature/miniapp-trade-ws-20261229`, base is the parent PR branch, still Draft/unmerged.
-- Tested application head: `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`.
+- Initial tested application head: `5910e05bbaafab4c5f83d67a14dc0ca1ed2dafdb`.
+- Follow-up transport regression head: `c27f5ae3703f2e401204f8fe74f1016e664c6c46`.
 - PR #352 is stacked: review the REST parent before merging the WebSocket child.
 
 ## Implementation
@@ -47,6 +48,10 @@ The feature is read-only public market data:
   - Existing deployed read-only market proxy live smoke — PASS.
   - Static assets, API contract and security boundaries — PASS.
   - Isolated Render preview build and API shutdown check — PASS.
+- Follow-up browser validation run #52462982359 — SUCCESS on `c27f5ae3703f2e401204f8fe74f1016e664c6c46`.
+  - GOLD SCALPER Chromium/mobile WebKit and Mini App Chromium/mobile WebKit — PASS.
+  - Frontend/Worker syntax, static artifact input checks, live existing read-only market proxy, API/security boundaries, and isolated Render preview build/shutdown — PASS.
+  - New regression explicitly closes the mocked server-side WebSocket with code 1011, requires a new connection and matching subscription acknowledgement, then verifies a fresh trade window. This is stronger than the earlier malformed-frame-only reconnect simulation, but is still a controlled browser transport test, not a real iPhone network interruption.
 - Live public BingX WebSocket smoke run #52420657025 — SUCCESS on the same exact head.
   - Endpoint: `wss://open-api-swap.bingx.com/swap-market`.
   - Channel: `BTC-USDT@trade`.
@@ -56,14 +61,14 @@ The feature is read-only public market data:
 
 ## Limitations and honest interpretation
 - The browser suite uses a Playwright mocked WebSocket route. It validates browser GZIP parsing and UI behavior in Chromium/mobile WebKit but does not prove the real BingX handshake from a Telegram WebView origin.
-- The reconnect-state regression simulates the browser close callback after a malformed GZIP frame because the mocked route does not complete the client-initiated close handshake. A real network-drop/reconnect cycle is not yet verified.
+- The browser suite now explicitly simulates a server-initiated WebSocket close (code 1011), verifies a new connection, subscription acknowledgement and fresh trade window. A real network-drop/reconnect cycle on a physical iPhone/Telegram WebView is still not verified.
 - The live WebSocket smoke is from a GitHub Actions runner, not the Telegram iOS WebView.
 - The unsupported-`DecompressionStream` fallback is implemented as REST fallback but is not explicitly covered by a dedicated browser regression in this checkpoint.
 - The REST `/api/v1/trades` fallback route belongs to parent PR #351 and is not deployed to the production Worker.
 - No full CVD, complete market coverage, sequence completeness or predictive edge is claimed.
 
 ## Next steps
-1. Keep PR #351 and PR #352 Draft/unmerged; verify exact-head checks after this documentation checkpoint.
+1. Keep PR #351 and PR #352 Draft/unmerged. The follow-up transport regression run #52462982359 passed on code head `c27f5ae3703f2e401204f8fe74f1016e664c6c46`; documentation updates still require their own exact-head checks.
 2. Review the parent REST Flow PR #351 before considering the child WebSocket PR #352.
 3. Before any release, obtain separate approval for a preview and verify live WebSocket + REST fallback inside Telegram iOS WebView, including a real network-drop/reconnect.
 4. Continue the Mini App roadmap with public OI/funding/basis endpoint research, then the non-operational Strategy workspace and authenticated read-only Journal design. Do not publish Pages or deploy the Worker without separate approval.
