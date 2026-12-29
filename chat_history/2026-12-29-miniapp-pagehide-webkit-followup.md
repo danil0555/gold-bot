@@ -34,3 +34,17 @@ PR #352 contains valuable selected-symbol BingX public WebSocket code, but its a
 ## Safety
 
 Both PRs remain Draft/unmerged. No Pages publication, Cloudflare Worker deployment, D1 mutation, secrets change, FadeHost/main.py or production bot modification, Telegram activation, Paper Engine activation, private account API, or real orders. No user action is required. Next: diagnose #52506565180, get exact-head Chromium + mobile WebKit and remaining validation green, then continue selective WebSocket integration.
+
+## Follow-up checkpoint — market-switch retry defect
+
+- Exact current code/test head: `1e15add0c64cd8cb3e464e2d407074282e8965fb`.
+- Latest exact-head validation: [Actions #52507205101](https://github.com/danil0555/gold-bot/actions/runs/52507205101), in progress at checkpoint; no success claim yet.
+- Previous run #52506565180 failed because the temporary diagnostic itself referenced page lexical variables from Node via `page.evaluate`, causing `ReferenceError: delayTradeSymbol is not defined`. Corrected in `e8bf463c` by reporting Node-side fixture state and reading only the DOM attribute through Playwright.
+- Inspection of the market-switch sequence found a real application defect: after the old market's REST request was invalidated by a symbol change, the new market's load was queued via `tradeReloadPending`; however, the old request's `finally` block required `requestId===tradeRequestId` before retrying. Since the symbol change intentionally increments the generation, that guard prevented the newest market request from ever restarting. The pending flag remained set and the trade-flow panel stayed empty.
+- Fixed in `1e15add0`: the `finally` retry now checks that the page is active, visible, online and Flow tab active, but does not require the completed stale request's generation to remain current. The response itself is still guarded by request generation and symbol, so the stale payload cannot render; only the newest selected symbol is re-requested.
+- This fix preserves the pagehide safety: after pagehide/hidden/offline, `miniAppPageActive` is false or the document/network guard fails, so the queued retry is not launched until resume.
+
+## Next
+1. Inspect exact-head run #52507205101 and fix only any remaining demonstrated failure.
+2. Once PR #351 exact-head browser validation is green, create a fresh WS integration branch from the latest validated parent head and selectively port the WebSocket client/UI hooks. Do not merge the diverged PR #352.
+3. Keep all PRs Draft/unmerged and no production publication/deployment.
