@@ -377,7 +377,7 @@ async function loadRecentTrades(){
   document.querySelector('#trade-flow-updated').textContent='Источник временно недоступен или последняя сделка устарела.';
  }finally{
   tradeRequestRunning=false;
-  if(tradeReloadPending||requestedSymbol!==activeSymbol){const retry=tradeReloadPending||requestedSymbol!==activeSymbol;tradeReloadPending=false;if(retry&&requestId===tradeRequestId&&miniAppPageActive&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
+  if(tradeReloadPending||requestedSymbol!==activeSymbol){const retry=tradeReloadPending||requestedSymbol!==activeSymbol;tradeReloadPending=false;if(retry&&miniAppPageActive&&document.visibilityState==='visible'&&navigator.onLine!==false&&document.querySelector('#view-flow').classList.contains('active'))loadRecentTrades();}
  }
 }
 
