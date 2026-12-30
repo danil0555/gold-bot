@@ -36,6 +36,7 @@ A document never proves that a deployment, API binding, live collection or runti
 - Do not change the FadeHost runtime, production DB, schema, secrets, environment variables, process count, port exposure or restart state without explicit, separate user approval.
 - Do not publish GitHub Pages or deploy the Cloudflare Worker without explicit approval for that specific release. Approval to continue development is not release approval.
 - Before any Worker deployment, inspect every Wrangler `[vars]` entry. Approval to deploy a public market-data proxy is not approval to configure personal-signal forwarding; keep `FADEHOST_API_ORIGIN` absent until a separate approval and FadeHost preflight.
+- For FadeHost HTTP listeners, verify the exact app type and Web address sleep behavior before enabling a port listener. The free-tier Web address may sleep the app; do not assume enabling an API endpoint is independent of Telegram polling uptime.
 - Keep personal signals default-off. Never expose user-specific data through public market-data routes. Telegram `initData` must be verified server-side; never trust `initDataUnsafe` or a client-supplied user ID.
 - Keep paper/demo ledgers and forecasts clearly separate from real account fills, realized PnL or verified trading performance.
 - Do not access or print secrets, tokens, private keys, live DB contents, or private account data during ordinary code review.
