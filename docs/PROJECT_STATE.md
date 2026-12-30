@@ -57,7 +57,7 @@
 - No Cloudflare Worker deployment or production binding change.
 - No FadeHost environment change, listener activation, process restart or redeploy.
 - No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
-- Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; Worker origin binding remains unconfigured unless independently verified otherwise.
+- Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; the clean integration Worker config omits `FADEHOST_API_ORIGIN`. The active production Worker config/version has not been re-queried.
 - Real exchange orders remain disabled.
 - GOLD Collector and main bot SQLite remain separate.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
@@ -65,7 +65,7 @@
 ## Next work
 
 1. Review the clean integration diff for any missed static assets, test dependencies or collisions with main.
-2. Run an additional HTML-to-artifact reference audit and inspect the artifact manifest; keep the release workflow absent until a separate Pages approval.
+2. Review the successful HTML/JS-module/CSS reference audit and inspect the uploaded artifact manifest; keep the release workflow absent until a separate Pages approval.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Only after code review, propose a focused PR from this clean branch to main. Do not merge or publish automatically.
 5. Continue FadeHost port/runtime/resource/rollback research separately; keep personal Signals disabled pending explicit approval.
