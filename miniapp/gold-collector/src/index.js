@@ -356,7 +356,7 @@ export default {
       if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
       if (!env.GOLD_TELEGRAM_BOT_TOKEN) return response({ error: "telegram_auth_not_configured" }, 503);
-      if (!env.ENTRY_CHECK_USER_LIMITER || !env.ENTRY_CHECK_GLOBAL_LIMITER) {
+      if (!env.ENTRY_CHECK_USER_LIMITER || !env.ENTRY_CHECK_LOCATION_LIMITER) {
         return response({ error: "entry_check_rate_limit_not_configured" }, 503);
       }
       let body;
@@ -367,14 +367,14 @@ export default {
       } catch { return response({ error: "invalid_json" }, 400); }
       const identity = await verifyTelegramInitData(body?.initData, env.GOLD_TELEGRAM_BOT_TOKEN);
       if (!identity) return response({ error: "invalid_or_expired_telegram_init_data" }, 401);
-      let userLimit, globalLimit;
+      let userLimit, locationLimit;
       try {
         userLimit = await env.ENTRY_CHECK_USER_LIMITER.limit({ key: identity.userId });
         if (!userLimit?.success) {
           return response({ error: "entry_check_rate_limited", retry_after_seconds: 10 }, 429, { "Retry-After": "10" });
         }
-        globalLimit = await env.ENTRY_CHECK_GLOBAL_LIMITER.limit({ key: "gold-entry-check" });
-        if (!globalLimit?.success) {
+        locationLimit = await env.ENTRY_CHECK_LOCATION_LIMITER.limit({ key: "gold-entry-check-location" });
+        if (!locationLimit?.success) {
           return response({ error: "entry_check_capacity_limited", retry_after_seconds: 10 }, 429, { "Retry-After": "10" });
         }
       } catch {
