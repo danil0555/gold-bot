@@ -55,7 +55,9 @@
 
 - Full Mini App integration CI [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`; this predates the later collector runtime import.
 - Targeted market Worker safety CI [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`; confirms `FADEHOST_API_ORIGIN` remains absent.
-- New collector validation workflow and imported collector source still require exact-head CI. Do not infer success from the earlier Mini App run or the cancelled live-smoke workflow.
+- Collector validation [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) SUCCESS on exact SHA `fe9f048101206465cfbe75a5b862d19d5803e18e`. All steps passed: Worker syntax, Mini App/server route contract, capture provenance, forecast/paper-cycle/freshness, Telegram signed-initData/outbox (13/13), D1 paper-store/schema/provenance, migrations and default-off safety.
+- The first Collector validation attempt #52648785688 was cancelled; its rerun exposed a missing optional paper-ledger schema fixture. The fixture was imported under `optional-paper-ledger/` (outside active Wrangler migrations), after which #52649166409 passed.
+- Full Mini App integration CI #52646599500 remains green on `10f8c1f` but predates the later Collector import. The later exact-head Collector workflow covers the Collector source; the combined full browser suite has not yet been rerun on the latest Collector-import HEAD.
 - The 146,344-byte `miniapp-clean-integration-preview` artifact from #52646599500 is a CI artifact, not a Pages deployment.
 
 ## Production boundary
