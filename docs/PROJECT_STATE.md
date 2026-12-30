@@ -195,4 +195,7 @@
 - Diagnostic source commit: `a56efc376de4a6995101725525a0e4a7fd28c8b6`; regression test commit: `9b28a6001964021d741116f3319d12d4beb99024`.
 - New branch HEAD at report time: `9b28a6001964021d741116f3319d12d4beb99024`. Follow-up Mini App validation #52740973892 was pending, external smoke #52740973959 in progress, and Collector integration #52740973872 queued at report time; verify their final conclusions before claiming success.
 - User deferred Cloudflare token/environment setup. No Cloudflare API access, read-only audit, D1 query/migration/write, Worker deploy, Pages publication, FadeHost change, Telegram subscription change, bot DB/runtime, strategy/risk or exchange-order mutation occurred. Legacy `gold-collector-deploy.yml` remains unsafe and must not be dispatched.
+
+- Follow-up exact-source run #52740973872 (Collector integration) completed SUCCESS and includes the new D1-failure regression test. External smoke #52740973959 completed FAILURE again with the same HTTP 503; job log confirms the route still returns the generic `forecast_history_unavailable`. Mini App run #52740973892 had passed syntax and deterministic Worker/GOLD tests, with Chromium browser smoke still in progress at last inspection.
+- PR #355 head subsequently advanced to documentation-only commit `b74bb6d3edde60e6293406824c1e9c94a9a3e57e` and remains Draft/open/unmerged, mergeable=true, mergeable_state=clean. The report/index updates after that are documentation-only.
 - Detailed report: `chat_history/2026-12-30-chat-27-collector-503-diagnostics.md`.
