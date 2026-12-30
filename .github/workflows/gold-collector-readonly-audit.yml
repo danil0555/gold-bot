@@ -60,7 +60,7 @@ jobs:
           echo "Auditing exact source SHA: $SOURCE_SHA"
 
       - name: Verify workflow read-only contract before using credentials
-        run: node miniapp/gold-collector/test-readonly-audit-workflow.mjs
+        run: node scripts/test_gold_collector_readonly_audit_workflow.mjs
 
       - name: Check Cloudflare credentials are present (never print)
         env:
