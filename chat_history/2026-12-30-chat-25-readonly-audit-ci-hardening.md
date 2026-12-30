@@ -5,8 +5,9 @@
 - Branch: `integration/miniapp-clean-main-20261230`.
 - PR #355 remains Draft/open and not merged.
 - Source-code validation commit: `3148ef63a0e0eff66a573899660b160b5e8546df`.
-- Documentation reconciliation follow-up: current branch head at this report update is `06e1e1069c3132816a57e8ce6f31d8db30274a35`; current `main` documentation head is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
-- PR #355 remains Draft/open/unmerged and is now reported mergeable after reconciling the two documentation-only main additions.
+- Main was synced into the integration branch by merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`, with prior integration head `8d12dbd...` and main `5b93c55f...` as parents. This was not a PR merge.
+- Current branch head after state refresh: `6028f374f7b8a725cafe1af63c1cb618df6ebdef`; main `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 243 ahead / 0 behind.
+- PR #355 remains Draft/open/unmerged and is mergeable=true.
 - No production release or Cloudflare audit was performed.
 
 ## Audit workflow hardening
@@ -60,3 +61,10 @@ Reconcile the two documentation conflicts against the new main base while preser
 - Correction to the initial chat-25 inspection: the original commit that introduced the audit workflow included a self-referential grep guard, but the current branch version no longer contains that guard. The active workflow is protected by the standalone contract test instead.
 - The separate read-only token and GitHub Environment protection are not configured or verified. The YAML comment does not create reviewer protection. Before any future audit, the repository owner must configure required reviewers on miniapp-worker-readonly-audit and add a dedicated account-owned token with only Workers Scripts Read and D1 Read permissions (no Write permissions).
 - The audit workflow was not dispatched; no Cloudflare token was accessed and no provider API call was made.
+
+
+## Final repository state after base sync
+
+- Main-only documentation additions were reconciled without losing Chat №23's correction: Chat №22 report is present, and the original plan file now matches main while its superseded status is documented by Chat №23 and the active `gold-entry-check-hardening` plan.
+- PR #355 head is `6028f374f7b8a725cafe1af63c1cb618df6ebdef`; base main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; GitHub reports mergeable=true. PR remains Draft/open/unmerged.
+- No production operations were performed. The read-only audit workflow remains undispatched and requires explicit user authorization plus GitHub Environment reviewer/token configuration.
