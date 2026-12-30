@@ -10,10 +10,10 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest branch HEAD before this state refresh: `49dde7b254e65ea040b7775ded9e14afba4673ec`.
+- Latest branch HEAD before this state refresh: `12f5b8ecbd22dff2063e2d00fce1258f0ce51a76`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 122 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 132 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -40,8 +40,9 @@
 - Initial workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438), SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
 - Expanded workflow: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500), **SUCCESS** on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Targeted Worker safety workflow: [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941), **SUCCESS** on `1722a8a65f981db27e46fca863da3eb57a6f1be2`; Worker syntax/tests passed and the config assertion confirmed `FADEHOST_API_ORIGIN` is absent.
-- GOLD Collector GET-only dependency smoke: [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112), **SUCCESS** on `d11cf68287bbb37c099943d548dd982e64bbfb7a`; `/health` and `/api/forecasts` responded, 311 forecasts reported, Paper Engine disabled. No POST or D1 write.
+- GOLD Collector GET-only dependency smoke: run [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) was **cancelled overall**, but its `Verify live GOLD Collector dependency (GET only)` step completed successfully on `d11cf68287bbb37c099943d548dd982e64bbfb7a`; `/health` and `/api/forecasts` responded, 311 forecasts reported, Paper Engine disabled. No POST or D1 write. Do not label the workflow itself successful.
 - Full browser rerun #52646954201 after the Wrangler-only change was cancelled during Playwright installation/browser testing; do not report that rerun as successful. The earlier full suite remains green; the targeted Worker safety check validates the origin-omitted config.
+- The isolated GOLD collector source/migrations and new API contract test have since been imported. The new `.github/workflows/miniapp-gold-collector-validation.yml` has not yet completed exact-head CI; the earlier full Mini App suite does not cover this later collector import.
 - Passed steps:
   - frontend/Worker/GOLD JavaScript syntax;
   - deterministic Worker tests;
@@ -77,8 +78,8 @@
 
 ## Next work
 
-1. Recover and review the exact GOLD Collector source/branch and D1 migrations; import the service source safely without deployment workflows, and verify its migration provenance before claiming the backend is reproducible.
-2. Review the successful HTML/JS-module/CSS reference audit and inspect the uploaded artifact manifest; keep the release workflow absent until a separate Pages approval.
+1. Run exact-head CI for the imported GOLD collector source and client/server route contract; fix any failures without weakening auth or default-off safety.
+2. Review the legacy GOLD Collector deployment workflow target (`feature/gold-scalper-module`) against the imported clean-branch source. Do not dispatch it; prepare a deployment-plan diff only.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Only after code review, propose a focused PR from this clean branch to main. Do not merge or publish automatically.
 5. Confirm FadeHost Web address/sleep behavior for the actual polling bot and measure RAM/CPU headroom before any listener activation; keep personal Signals disabled pending explicit approval.
