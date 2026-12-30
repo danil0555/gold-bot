@@ -59,10 +59,13 @@ These are forecast-error baselines only, not trading results.
 
 - Branch: `research/timesfm25-offline-20261231`.
 - PR: [#356](https://github.com/danil0555/gold-bot/pull/356), Draft/open/unmerged.
-- Source SHA at initial run: `03aff35207681e2b93aef3541571bb38e6b9ad51`.
-- GitHub Actions run [#52851348130](https://github.com/danil0555/gold-bot/actions/runs/52851348130): deterministic test job SUCCESS (7 tests); model-evaluation job was in progress at last inspection.
-- Local deterministic suite: 7/7 passed.
-- Full TimesFM inference has not yet been claimed complete. Inspect exact run jobs/logs and uploaded result artifact before interpreting model performance.
+- Current code/workflow SHA: `c9ae24a1ab7d127dd11c05ce4648c54fe8794c48`.
+- First run #52851348130 passed deterministic tests but failed to locate the archive after the download action auto-extracted it; no model inference started.
+- Second run #52851559131 passed deterministic tests and downloaded the archive, then was cancelled during package installation while the workflow was being hardened.
+- Current run [#52851665025](https://github.com/danil0555/gold-bot/actions/runs/52851665025): deterministic tests SUCCESS (7 tests); original archive download and SHA-256 verification SUCCESS; pinned TimesFM runtime installation SUCCESS; full model inference was IN_PROGRESS at last inspection.
+- Full Python validation [#52851672749](https://github.com/danil0555/gold-bot/actions/runs/52851672749) SUCCESS on the same exact SHA; all required deterministic source/safety/regression steps passed.
+- The artifact downloader now obtains the API redirect first, then downloads from the signed blob URL without forwarding the read-only GitHub token.
+- Full TimesFM metrics are not yet available. Inspect run #52851665025 and its result artifact before interpreting performance.
 
 ## Safety boundary
 
