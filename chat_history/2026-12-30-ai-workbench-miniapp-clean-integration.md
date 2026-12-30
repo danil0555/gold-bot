@@ -108,3 +108,11 @@ The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-b
 - HEAD at report update: f39a8c20515302b90a8acec31bc882f2ed0cf898.
 - main remains 2016119cde006a1c92afed1d93270e7edcd1cc63; clean branch is 61 commits ahead, 0 behind, with main as exact merge base.
 - No PR opened, merge, Pages publication, Worker deployment, FadeHost setting change, API activation, restart, DB change or trading operation performed.
+
+## Final follow-up — targeted Worker safety validation and CI pin correction
+- Clean branch Wrangler config omits `FADEHOST_API_ORIGIN`; Worker code returns 503 when it is absent. Worker test fixture covers both the configured forwarding case and the absent-origin fail-closed case.
+- Added a small dedicated workflow `.github/workflows/miniapp-worker-safety-validation.yml` to validate Worker syntax/tests and assert the personal API origin is absent from Wrangler config. This avoids repeating the full browser suite for a configuration-only security invariant.
+- The first version of that small workflow failed before checkout because I copied a shortened `actions/setup-node` SHA (39 hex characters) instead of the full 40-character pin. Corrected to `395ad3262231945c25e8478fd5baf05154b1d79f`. This was a process error, not a product-code defect; the workbench now requires exact 40-character action SHA validation.
+- Targeted run [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`: Worker syntax, Worker tests and the absent-origin config assertion all passed.
+- Full browser rerun #52646954201 was cancelled during Playwright installation/browser testing (attempt 1 during GOLD browser run; attempt 2 during Playwright installation). Do not report it as a pass. Full browser suite #52646599500 remains SUCCESS on `10f8c1f`; targeted Worker safety is green on the origin-omitted config.
+- The current production Worker version/config was not re-queried. No Pages/Worker deploy, FadeHost setting/restart, DB, bot runtime or trading change occurred.
