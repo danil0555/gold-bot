@@ -19,7 +19,7 @@ limit = 1
 period = 10
 
 [[ratelimits]]
-name = "ENTRY_CHECK_GLOBAL_LIMITER"
+name = "ENTRY_CHECK_LOCATION_LIMITER"
 namespace_id = "202612302"
 [ratelimits.simple]
 limit = 3
