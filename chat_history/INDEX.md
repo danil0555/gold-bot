@@ -159,3 +159,5 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 17:00 — проверка активного 7-дневного коллектора](2026-12-22-market-data-diagnostic-1658.md): run #51076103572 syntax passed, collector running, upload pending; no artifact yet. Existing one-time check rescheduled in this chat for 17:20 МСК. PR #268 exact-head CI #51072549830 success; action pins, global concurrency and marker gate verified.
 
 - [2026-12-22 17:16 — повторная проверка 7-дневного коллектора](2026-12-22-market-data-diagnostic-1658.md): run #51076103572 всё ещё in_progress; syntax job успешен, collector job активен, загрузка артефакта ожидает. Не отменяли и не дублировали; аудит 14 символов ждёт артефакт.
+
+- [2026-12-31 — чат №33: параллельная проверка GOLD / TimesFM и multi-asset исследования](2026-12-31-chat-33-parallel-strategy-validation.md): зафиксированы статусы TimesFM run #52851665025, повторная проверка 90-дневного detector-архива для SUI/DOGE/SOL/ETH, аудит 14-символьного короткого архива и план единого цикла 2–3 дня. Только исследовательская документация; workflows не запускались, production не затрагивался.
