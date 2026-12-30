@@ -117,16 +117,21 @@ The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-b
 - Full browser rerun #52646954201 was cancelled during Playwright installation/browser testing (attempt 1 during GOLD browser run; attempt 2 during Playwright installation). Do not report it as a pass. Full browser suite #52646599500 remains SUCCESS on `10f8c1f`; targeted Worker safety is green on the origin-omitted config.
 - The current production Worker version/config was not re-queried. No Pages/Worker deploy, FadeHost setting/restart, DB, bot runtime or trading change occurred.
 
-## GOLD Paper API dependency verification
+## GOLD Paper API dependency verification and source recovery
 - Code review found that `miniapp/gold/index.html` points `gold-paper-api` to the external `gold-scalper-shadow-collector` Worker. `miniapp/gold/gold.js` uses it for forecast history, entry checks and opt-in Telegram subscription endpoints.
-- Main's `miniapp/gold-collector/` is only a partial archive of research notes/scripts/tests. The deployable Collector Worker source, full module set, D1 migrations and Wrangler config remain on the research branch and are not part of this clean integration branch.
-- Added a GET-only external smoke script and workflow. The first run failed because the HTML meta parser regex had over-escaped whitespace tokens; corrected the regex. The failure was a test-harness defect, not evidence that the external service was unavailable.
-- Corrected smoke [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) SUCCESS on `d11cf68287bbb37c099943d548dd982e64bbfb7a`:
-  - `/health` returned service `gold-scalper-shadow-collector`, mode `scheduled-read-only-forecast`;
-  - `paper_engine_enabled=false`;
-  - `/api/forecasts?limit=1&offset=0` returned 311 total forecast rows and one row in the requested page;
-  - `telegram_delivery_configured=true` was reported. This only indicates a token is configured; it does not prove a user subscription or actual delivery.
-- Smoke was GET-only. No POST, D1 write, Telegram subscribe/unsubscribe or paper execution occurred.
-- This proves the external health and forecast-read endpoints were reachable at test time. It does not prove active Worker version, Cron continuity, full D1 integrity, entry-check POST behavior, Telegram delivery or source reproducibility.
-- Created `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md` to recover and review the Collector source/migrations without importing deployment workflows or changing D1.
-- Updated project map/state/evolution, Mini App README/deployment docs and index to distinguish the live external service from the missing local deployable source.
+- The initial clean integration branch had only a partial Collector archive and lacked the matching runtime. The current UI contract was compared with the research branch's newer Worker source; the runtime implements `GET /api/forecasts`, `POST /api/entry-check`, `POST /api/telegram/subscribe` and `POST /api/telegram/unsubscribe`.
+- Selectively imported from `research/telegram-mini-app` checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`: Worker runtime modules, D1 migrations 0001–0007, Wrangler configs, focused schema/provenance/Telegram/freshness/forecast tests and package metadata. Did not import deployment workflows or merge research history.
+- Preserved the two old main-branch test files in `miniapp/gold-collector/archive/` because they referenced a different, absent implementation. The canonical test files now match the imported runtime.
+- Added `test-miniapp-api-contract.mjs` to assert that client routes/methods match the Worker and that Telegram initData is validated server-side.
+- Collector CI [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) and push CI [#52649163487](https://github.com/danil0555/gold-bot/actions/runs/52649163487) both SUCCESS on code SHA `fe9f048101206465cfbe75a5b862d19d5803e18e`. They passed source syntax, route contract, forecast/freshness, Telegram auth/outbox, D1 paper-store/schema, provenance and default-off migration assertions.
+- Targeted market Worker safety CI [#52649166509](https://github.com/danil0555/gold-bot/actions/runs/52649166509) SUCCESS on the same SHA.
+- Live smoke [#52649166545](https://github.com/danil0555/gold-bot/actions/runs/52649166545) SUCCESS on the same SHA. GET-only `/health` and `/api/forecasts` returned 311 forecasts, `paper_engine_enabled=false`, and `telegram_delivery_configured=true`. The latter proves secret configuration only, not a user subscription or delivery. No POST, D1 write or subscription change occurred.
+- Earlier smoke #52648351112 had its GET step succeed but the overall workflow was cancelled; it is not counted as a successful run.
+- Active Worker version, Cron continuity, remote D1 integrity, POST entry-check, actual Telegram subscription/delivery and source-to-deployed-version provenance remain unverified. The main deployment workflow still checks out `feature/gold-scalper-module`, so do not dispatch it without a separate workflow review and explicit approval.
+- Draft PR #355 opened for code review/CI only; it is not merged.
+
+## Final CI status at 2026-12-30 00:51 UTC
+- PR #355 remains draft/open; branch head at latest check: `73510e0b5be2e35e5a8017c107c336cfe0589a97`, 138 commits ahead of main, 0 behind. Later commits after collector CI SHA `fe9f048...` are documentation/plan updates only.
+- Full Mini App rerun #52649166476 was cancelled during Playwright browser installation/Chromium startup after documentation-only pushes. Do not claim it passed. The earlier full suite #52646599500 remains successful on `10f8c1f`; no Mini App client code changed after that run.
+- Broad Python validation #52649166530 was cancelled after documentation-only pushes. This PR changes no production Python runtime code; the collector-specific Python schema/provenance tests passed in #52649166409.
+- No Pages publish, Worker deploy, FadeHost changes, D1 migration/write, bot restart, production DB change or trading operation occurred.
