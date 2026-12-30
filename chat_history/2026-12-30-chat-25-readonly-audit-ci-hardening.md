@@ -5,7 +5,8 @@
 - Branch: `integration/miniapp-clean-main-20261230`.
 - PR #355 remains Draft/open and not merged.
 - Source-code validation commit: `3148ef63a0e0eff66a573899660b160b5e8546df`.
-- Documentation follow-up commit recorded in the plan: `0a33b53a6251b6dd3b2d1b118bbab80a447d36e6`.
+- Documentation reconciliation follow-up: current branch head at this report update is `06e1e1069c3132816a57e8ce6f31d8db30274a35`; current `main` documentation head is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
+- PR #355 remains Draft/open/unmerged and is now reported mergeable after reconciling the two documentation-only main additions.
 - No production release or Cloudflare audit was performed.
 
 ## Audit workflow hardening
@@ -38,11 +39,9 @@ Official Cloudflare docs verified:
 - Earlier runs #52725675589 and #52725890153 were cancelled during rapid successive commits under the workflow's `cancel-in-progress` concurrency policy; they were not test failures. Final run #52726022780 completed successfully. Avoid further commits to matching paths while a validation run is active.
 
 ## Branch/base reconciliation
-- At the latest compare, PR branch was 233 commits ahead and 2 commits behind current `main`.
-- Current `main` advanced to `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; the two intervening main commits add only:
-  - `chat_history/2026-12-30-chat-22-pr355-source-audit.md`
-  - `planned_tasks/gold-collector-entry-check-abuse-controls-and-static-cache-busting-2026-12-30.md`
-- Both paths are also changed in PR #355, so the PR currently reports `mergeable=false`; likely documentation conflicts must be reconciled before the PR can be considered mergeable. No rebase/merge was attempted. Preserve Chat №23's correction and superseded-plan status when reconciling those files.
+- Current `main` advanced to `5b93c55f103a32f4c67309015a3cfea57dbc84c0` with two documentation-only commits adding Chat №22's report and the original entry-check remediation plan.
+- Reconciled both paths on the integration branch: copied the historical Chat №22 report so the index link resolves, and restored the plan file to the same historical content as `main`. Chat №23's correction and the separate active `gold-entry-check-hardening-2026-12-30.md` plan preserve the superseded status and current implementation evidence.
+- Rechecked PR #355 after reconciliation: `mergeable=true`, still Draft/open/unmerged. No rebase or PR merge was performed.
 
 ## Production boundary
 - No Cloudflare credentials or account were accessed.
@@ -52,3 +51,12 @@ Official Cloudflare docs verified:
 
 ## Next
 Reconcile the two documentation conflicts against the new main base while preserving Chat №23 corrections, then recheck PR mergeability and exact-head CI. Keep PR #355 Draft; do not merge or publish. A separate explicit user authorization is still required before read-only Cloudflare access.
+
+## Follow-up verification and correction
+
+- The source checkpoint `3148ef63a0e0eff66a573899660b160b5e8546df` remains the runtime/config source validated by Collector CI #52726022780 SUCCESS. The current branch HEAD is later documentation/history only.
+- Full Mini App browser suite #52725077188 completed SUCCESS on source checkpoint `443a7a6bdeb2a370060a56e4d864d71b3801517d`; Chromium and mobile WebKit checks passed. The current source code did not change after that browser-tested checkpoint.
+- External GET-only Collector smoke is intermittent: #52724812988 SUCCESS with 311 forecasts, Paper Engine false and Telegram delivery secret configured; #52725077238 later FAILED because /api/forecasts returned HTTP 503 forecast_history_unavailable. No deployment occurred between the checks. Do not retry repeatedly; active Worker/D1 provenance and intermittent read availability remain unverified.
+- Correction to the initial chat-25 inspection: the original commit that introduced the audit workflow included a self-referential grep guard, but the current branch version no longer contains that guard. The active workflow is protected by the standalone contract test instead.
+- The separate read-only token and GitHub Environment protection are not configured or verified. The YAML comment does not create reviewer protection. Before any future audit, the repository owner must configure required reviewers on miniapp-worker-readonly-audit and add a dedicated account-owned token with only Workers Scripts Read and D1 Read permissions (no Write permissions).
+- The audit workflow was not dispatched; no Cloudflare token was accessed and no provider API call was made.
