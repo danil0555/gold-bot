@@ -8,14 +8,14 @@ The user asked to read the previous chat fully and continue work on the GOLD BOT
 - The previous report explicitly states it is a repository-summary audit, not a verbatim transcript. This session used that detailed report plus live GitHub state, without claiming access to a complete verbatim chat transcript.
 - Verified PR #355: open, draft, unmerged; base main at 2016119cde006a1c92afed1d93270e7edcd1cc63; head branch integration/miniapp-clean-main-20261230; head SHA 827f267c6cbf71be5de7151ff6417494bed4d298.
 
-## Exact-head CI status
+## PR merge-candidate CI status
 Fetched workflow runs by the exact PR head SHA, then inspected their jobs and individual steps:
 - Mini App clean integration validation #52650366985 — SUCCESS. Frontend/Worker syntax, deterministic Worker/GOLD tests, Mini App and GOLD SCALPER browser smoke in Chromium and mobile WebKit, static asset-reference checks, non-production artifact upload.
 - GOLD Collector integration validation #52650366855 — SUCCESS. Collector syntax/routes, client/server API contract, forecast/freshness, Telegram WebApp auth/outbox, D1 store/schema/provenance, migrations/default-off checks.
 - GOLD Collector external dependency smoke #52650366936 — SUCCESS. Actual GET-only output: ok=true, service gold-scalper-shadow-collector, 311 forecast rows, paper_engine_enabled=false, telegram_delivery_configured=true; explicitly no D1 writes or Telegram subscription changes. A configured delivery secret is not proof of any user's subscription or actual delivery.
 - Mini App Worker safety #52650366858 — SUCCESS. Worker syntax/tests and absence of FADEHOST_API_ORIGIN confirmed.
 - Python validation #52650366877 — SUCCESS. Syntax, safe defaults and deterministic regression/isolation suites passed; optional online research steps were skipped.
-- All five runs correspond to the exact PR head SHA, not merely an earlier commit.
+- Job logs for all five runs show checkout of synthetic PR merge commit `07694285f86c623a11214023509b3c54217c62d2`, merging PR head `827f267c6cbf71be5de7151ff6417494bed4d298` into base `2016119cde006a1c92afed1d93270e7edcd1cc63`. Thus these are successful PR merge-candidate validations, not direct tests of the head SHA. A push-event lookup for `827f267...` returned no runs. Subsequent chat-21 commits only updated docs/history/index; current branch HEAD is `8563ba98815fb7c50095b597746a518102b83040`, and the source-path workflows correctly did not rerun for those documentation-only changes. No runtime source changed after the validated merge candidate.
 
 ## Focused integration/security review
 - miniapp/gold/gold.js imports only engine.js, forecast-stream.js and movement-detector.mjs; it does not import the preserved main-branch paper-ledger.js or scenario-engine.js.
@@ -32,3 +32,6 @@ Read-only Cloudflare Worker/D1 audit still requires separate explicit user autho
 
 ## Next
 Continue focused code/workflow review of PR #355, keep it Draft, and do not merge or publish. Resolve the deployment workflow only after the authorized read-only provider audit establishes the active Worker, Cron and D1 migration journal.
+
+## CI evidence correction
+The first draft of this report incorrectly described the five green PR workflows as exact-head checks because the run lookup was initiated with the PR head SHA. Inspection of each job log showed GitHub's pull_request checkout was the synthetic merge commit 07694285f86c623a11214023509b3c54217c62d2. The evidence has been corrected: all five workflows passed on that merge candidate; no push-event run was found for head 827f267. Documentation-only commits after that candidate moved the current branch head to 8563ba98815fb7c50095b597746a518102b83040; no runtime source changed and path filters intentionally skipped irrelevant reruns.
