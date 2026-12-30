@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090d14"><meta name="gold-bot-market-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev"><title>Gold Bot — торговый терминал</title><link rel="stylesheet" href="styles.css?v=trade-flow-20261229-1"></head>
+<body><div class="shell" id="top">
+<header><div class="brand"><span class="logo">G</span><div><b>GOLD BOT</b><small>ТОРГОВЫЙ ТЕРМИНАЛ</small></div></div><div class="header-right"><span class="demo" id="data-status">● ПОДКЛЮЧЕНИЕ…</span><span class="read-only">ТОЛЬКО ПРОСМОТР</span></div></header>
+<div class="data-quality-bar" id="data-quality-bar" aria-live="polite"><span class="mode-badge sim mode-info">РЫНОЧНЫЕ ИССЛЕДОВАНИЯ · SIM</span><span id="quality-worker">ПРОКСИ: ПРОВЕРКА</span><span id="quality-quote">КОТИРОВКИ: —</span><span id="quality-depth">СТАКАН: —</span></div>
+<div class="asset-switcher" role="group" aria-label="Выбор рынка"><button type="button" data-market="GOLD" aria-pressed="false">🥇 GOLD</button><button type="button" data-market="BTC" class="active" aria-pressed="true">₿ BTC</button><button type="button" data-market="ETH" aria-pressed="false">◆ ETH</button><button type="button" data-market="SOL" aria-pressed="false">◎ SOL</button><button type="button" data-market="SUI" aria-pressed="false">◈ SUI</button><button type="button" data-market="ALL" aria-pressed="false">ВСЕ РЫНКИ</button></div>
+<button id="signal-toast" class="signal-toast" type="button" hidden aria-live="polite"></button>
+<main>
+<section class="tab-view active" id="view-overview" data-view="overview">
+<div class="intro"><small>РЫНОК</small><h1>Обзор рынка</h1><p>Единая панель состояния рынка и Gold Bot</p></div>
+<a class="gold-module-entry" href="gold/"><span><small>НОВОЕ НАПРАВЛЕНИЕ · XAU</small><b>GOLD SCALPER</b><em>Отдельный аналитический терминал золота · горизонт 5–10 минут</em></span><strong>ОТКРЫТЬ ↗</strong></a>
+<section class="selected-market-panel" aria-label="Состояние выбранного рынка">
+<div class="selected-market-top"><div><small>ВЫБРАННЫЙ РЫНОК</small><h2 id="overview-selected-symbol">BTC / USDT</h2></div><span id="overview-market-state" class="market-state pending">ОЖИДАНИЕ ДАННЫХ</span></div>
+<div class="selected-market-price"><b id="overview-selected-price">—</b><span id="overview-selected-change">—</span></div>
+<div class="selected-market-meta"><span>Источник: <b>BingX · публичные котировки</b></span><span id="overview-selected-updated">Время снимка: —</span></div>
+<p class="data-note">Цена и изменение за 24 часа — справочная рыночная информация, не цена исполнения и не торговый сигнал.</p>
+<button type="button" class="text-button" data-go="chart">Открыть график выбранного рынка ↗</button>
+</section>
+<div class="ticker" id="ticker"><article data-symbol="BTC-USDT"><small>BTC / USDT</small><b>—</b><em>—</em></article><article data-symbol="ETH-USDT"><small>ETH / USDT</small><b>—</b><em>—</em></article><article data-symbol="BNB-USDT"><small>BNB / USDT</small><b>—</b><em>—</em></article></div>
+<details class="diagnostics-card" id="diagnostics-panel"><summary>Диагностика подключения <span>ПРОВЕРКА ИСТОЧНИКОВ</span></summary><div class="diagnostics-grid"><div><small>ПРОКСИ</small><b id="diag-proxy" class="diag-state pending">ОЖИДАНИЕ</b></div><div><small>КОТИРОВКИ</small><b id="diag-ticker" class="diag-state pending">ОЖИДАНИЕ</b></div><div><small>СВЕЧИ</small><b id="diag-klines" class="diag-state pending">ОЖИДАНИЕ</b></div><div><small>СТАКАН</small><b id="diag-depth" class="diag-state pending">ОЖИДАНИЕ</b></div><div><small>СИГНАЛЫ БОТА</small><b id="diag-signals" class="diag-state pending">НЕ ПОДКЛЮЧЁН · SIM</b></div></div><p>Показывается время последнего успешного ответа. Персональные сигналы рабочего Telegram-бота пока не подключены. Вкладка «Сигналы» показывает этот статус отдельно; SIM-исследования в личную ленту не входят.</p></details>
+<div class="overview-grid">
+<article class="terminal-card"><div class="card-kicker">РАБОЧАЯ КОНФИГУРАЦИЯ</div><div class="card-title">Стратегия Б</div><div class="status-line"><b>СИГНАЛЬНЫЙ РЕЖИМ</b><span class="status-tag neutral">ОРДЕРА ВЫКЛЮЧЕНЫ</span></div><p>Последняя известная конфигурация: 14 инструментов. Текущее состояние процесса и время последнего сканирования пока не подключены к Mini App.</p></article>
+<article class="terminal-card"><div class="card-kicker">ДАННЫЕ РЫНКА</div><div class="card-title">Рыночные данные</div><div class="status-line"><b id="overview-feed-state">Ожидание котировок</b></div><p id="market-updated">Загрузка котировок BingX…</p></article>
+</div>
+<section class="section"><div class="section-heading"><div><small>14 РЫНКОВ</small><h2>Рынки</h2></div><button class="text-button" data-go="chart">Открыть график ↗</button></div><div id="markets" class="markets"></div></section>
+<article class="notice-card"><b>Прозрачность данных</b><p>В терминале отображаются только полученные рыночные данные. Если источник недоступен или данные устарели, это будет отмечено отдельно. Непроверенные торговые вероятности не показываются.</p></article>
+</section>
+
+<section class="tab-view" id="view-chart" data-view="chart">
+<div class="intro"><small>ГРАФИК · BINGX</small><h1>График рынка</h1><p>Свечи и актуальная цена выбранного контракта</p></div>
+<section class="panel chart-panel" id="chart-panel"><div class="panel-head"><div><small>СВЕЧИ · BINGX</small><h2 id="chart-title">BTC / USDT</h2></div><span class="demo" id="chart-status">ЗАГРУЗКА</span></div>
+<div class="price-head"><span>ТЕКУЩАЯ ЦЕНА</span><span id="price-source">ОЖИДАНИЕ</span></div><div class="price" id="chart-price">— <em id="chart-change">—</em></div>
+<div class="chart-controls"><label for="symbol-select">Контракт</label><select id="symbol-select"></select><button id="fullscreen-chart" class="fullscreen">Во весь экран</button></div>
+<div class="ranges" id="timeframes"></div><div class="chart-analysis-tools" aria-label="Слои графика"><span>НА ГРАФИКЕ</span><button type="button" class="chart-layer active" id="toggle-levels" aria-pressed="true">Уровни</button><button type="button" class="chart-layer active" id="toggle-structure" aria-pressed="true">Структура</button></div><div class="chart-legend"><span><i class="legend-support"></i> Поддержка</span><span><i class="legend-resistance"></i> Сопротивление</span><span><i class="legend-pivot"></i> HH/HL/LH/LL — экстремумы</span></div><button id="chart-retry" class="text-button" type="button">Повторить загрузку свечей</button><p id="chart-detail" class="data-note">Загружаем реальные свечи BingX…</p><p id="chart-structure-detail" class="data-note">Структура рассчитывается только по подтверждённым закрытым свечам.</p><div class="chart-scroll"><svg id="candle-chart" viewBox="0 0 1000 340" role="img" aria-label="Свечной график BingX"></svg><div class="volume-chart-wrap"><div class="volume-chart-head"><span>ОБЪЁМ · BINGX</span><span id="volume-latest">ПОСЛЕДНЯЯ СВЕЧА · —</span></div><svg id="volume-chart" viewBox="0 0 1000 86" role="img" aria-label="Объём торгов по свечам BingX"></svg></div></div><div class="axis" id="chart-axis"><span>—</span><span>—</span><span>—</span><span>—</span></div><button id="fullscreen-close" class="fullscreen-close">Закрыть график</button></section>
+<div class="chart-info-grid"><article class="terminal-card"><div class="card-kicker">ДАННЫЕ ГРАФИКА</div><b>120 свечей</b><p>Исторические данные свечей и объёма BingX. Последняя свеча может формироваться.</p></article><article class="terminal-card"><div class="card-kicker">ОБНОВЛЕНИЕ</div><b>Цена: 15 сек.</b><p>Свечной график обновляется отдельно. Устаревшие котировки помечаются.</p></article></div>
+</section>
+
+<section class="tab-view" id="view-flow" data-view="flow">
+<div class="intro"><small>СТРУКТУРА РЫНКА</small><h1>Поток рынка</h1><p>Контекст закрытых свечей и структура публичного стакана BingX</p></div>
+<section class="section" id="market-context">
+<div class="section-heading"><div><small>ЗАКРЫТЫЕ СВЕЧИ · M1 / M5 / M15 / H1</small><h2>Контекст цены</h2></div><span class="demo" id="context-status">ОЖИДАНИЕ</span></div>
+<article class="signal context-panel">
+<div class="context-grid">
+<div class="context-horizon"><small>M1 · 60 СВЕЧЕЙ</small><b id="context-m1-direction">—</b><span id="context-m1-detail">Нет данных</span></div>
+<div class="context-horizon"><small>M5 · 24 СВЕЧИ</small><b id="context-m5-direction">—</b><span id="context-m5-detail">Нет данных</span></div>
+<div class="context-horizon"><small>M15 · 16 СВЕЧЕЙ</small><b id="context-m15-direction">—</b><span id="context-m15-detail">Нет данных</span></div>
+<div class="context-horizon"><small>H1 · 12 СВЕЧЕЙ</small><b id="context-h1-direction">—</b><span id="context-h1-detail">Нет данных</span></div>
+</div>
+<div class="context-summary" id="context-summary" aria-live="polite">Загрузка контекста закрытых свечей…</div>
+<p class="data-note" id="context-updated">Срез ещё не получен.</p>
+<p class="context-warning">Это описание прошлых закрытых свечей. Оно не устанавливает причину движения, не прогнозирует цену и не разрешает вход в сделку.</p>
+</article>
+</section>
+<section class="section" id="trade-flow">
+<div class="section-heading"><div><small>ИСПОЛНЕННЫЕ ПУБЛИЧНЫЕ СДЕЛКИ · BINGX</small><h2>Поток сделок</h2></div><span class="demo" id="trade-flow-status">ОЖИДАНИЕ</span></div>
+<article class="signal trade-flow-panel" data-symbol="">
+<div class="trade-flow-totals"><div><small>АГРЕССИВНЫЕ ПОКУПКИ</small><b id="trade-flow-buy">—</b></div><div><small>АГРЕССИВНЫЕ ПРОДАЖИ</small><b id="trade-flow-sell">—</b></div></div>
+<div class="trade-flow-meter" aria-label="Доля агрессивных покупок и продаж"><i id="trade-flow-meter-buy"></i><i id="trade-flow-meter-sell"></i></div>
+<div class="trade-flow-meta"><span id="trade-flow-net">Нет данных</span><span id="trade-flow-count">— сделок</span></div>
+<div class="trade-tape" id="trade-tape" aria-live="polite"><p class="data-note">Ожидаем публичные сделки BingX…</p></div>
+<p class="data-note" id="trade-flow-updated">Срез ещё не получен.</p>
+<p class="depth-warning">Направление определяется по флагу maker/taker BingX: если покупатель maker, агрессором считается продавец, и наоборот. Это поток уже исполненных публичных сделок, не стакан и не сигнал на вход. Данные не показывают скрытые заявки и не гарантируют полный охват рынка.</p>
+</article>
+</section>
+<section class="section" id="derivatives-context">
+<div class="section-heading"><div><small>ПУБЛИЧНЫЕ ДАННЫЕ ФЬЮЧЕРСОВ · BINGX</small><h2>Позиционирование рынка</h2></div><span class="demo stale" id="derivatives-context-status">ОЖИДАНИЕ</span></div>
+<article class="signal derivatives-panel">
+<div class="derivatives-grid">
+<div><small>FUNDING RATE</small><b id="derivatives-funding">—</b><span>Последняя обновлённая ставка</span></div>
+<div><small>MARK / INDEX BASIS</small><b id="derivatives-basis">—</b><span>Разница mark и index</span></div>
+<div><small>OPEN INTEREST</small><b id="derivatives-oi">—</b><span>Номинал в USDT, не количество контрактов</span></div>
+<div><small>СЛЕДУЮЩИЙ FUNDING</small><b id="derivatives-next-funding">—</b><span>Время биржи</span></div>
+</div>
+<p class="data-note" id="derivatives-context-updated">Срез ещё не получен.</p>
+<p class="context-warning">Положительный funding означает, что лонги платят шортам; отрицательный — шорты платят лонгам. Open Interest сам по себе не показывает направление рынка. Это контекст, не сигнал и не прогноз.</p>
+</article>
+</section>
+<section class="section" id="orderbook"><div class="section-heading"><div><small>СТАКАН · СНИМОК</small><h2>Стакан заявок</h2></div><span class="demo" id="depth-status">ПОДКЛЮЧЕНИЕ</span></div><article class="signal depth-panel"><div class="depth-heading"><b id="depth-bias">Загрузка стакана…</b></div><div class="depth-totals"><span>Покупки <b id="depth-bid-total">—</b></span><span>Продажи <b id="depth-ask-total">—</b></span></div><div class="depth-market-metrics"><div><small>ЛУЧШИЙ BID / ASK</small><b id="depth-best-prices">— / —</b></div><div><small>СПРЕД</small><b id="depth-spread">—</b></div><div><small>СРЕДНЯЯ ЦЕНА</small><b id="depth-mid">—</b></div></div><div class="depth-meter"><i id="depth-meter-bid"></i><i id="depth-meter-ask"></i></div><div class="depth-pcts"><b class="up" id="depth-bid-pct">—</b><b class="down" id="depth-ask-pct">—</b></div><div class="depth-columns"><div><h3>ПОКУПКА</h3><div id="depth-bids"></div></div><div><h3>ПРОДАЖА</h3><div id="depth-asks"></div></div></div><p id="depth-updated" class="data-note">Ожидаем данные BingX…</p><p id="depth-history" class="data-note">История снимков стакана собирается.</p><p class="depth-warning">Это открытые лимитные заявки, а не исполненные сделки. Заявки могут быть сняты. Статический стакан не является торговым сигналом.</p></article>
+<div class="flow-roadmap"><div class="card-kicker">ОГРАНИЧЕНИЯ ОХВАТА</div><div class="roadmap-row"><span class="roadmap-state planned">ИСТОЧНИК НЕ ПОДКЛЮЧЁН</span><b>Ликвидации</b><p>Поток принудительных закрытий пока не отображается: публичный источник с подтверждённым охватом и временем событий не подключён. Не подменяем его оценочными данными.</p></div><div class="roadmap-row"><span class="roadmap-state">ДОСТУПНО В ЭТОЙ ВКЛАДКЕ</span><b>Поток сделок и деривативный контекст</b><p>Публичные сделки, funding rate, mark/index basis и open interest доступны выше. Поток сделок ограничен окном наблюдения текущего соединения.</p></div></div>
+</section>
+</section>
+
+<section class="tab-view" id="view-strategy" data-view="strategy">
+<div class="intro"><small>ИССЛЕДОВАНИЯ</small><h1>Лаборатория стратегий</h1><p>Сравнение моделей только на проверяемых результатах</p><span class="mode-badge sim">SIM · ИССЛЕДОВАНИЕ</span></div>
+<div class="strategy-status"><span class="status-dot"></span><div><b>Стратегия Б · текущая конфигурация</b><p>Режим сигналов. Торговое исполнение отключено.</p></div></div>
+<section class="session-study section" id="session-study">
+<div class="section-heading"><div><small>ОТКРЫТИЕ БИРЖ · ИССЛЕДОВАНИЕ</small><h2>Открытия Токио, Шанхая и США</h2></div><span class="demo" id="session-study-status">ОЖИДАНИЕ ОТЧЁТА</span></div>
+<p class="data-note">Проверяем, меняется ли поведение крипторынка около официальных открытий фондовых бирж. Это исследование исторических доходностей, не торговый сигнал.</p>
+<div class="session-study-controls"><label for="session-period">Период</label><select id="session-period"><option value="365">365 дней</option><option value="180">180 дней</option></select><label for="session-cost">Издержки</label><select id="session-cost"><option value="12">12 б.п.</option><option value="20">20 б.п.</option><option value="30">30 б.п.</option></select></div>
+<div id="session-study-content"><article class="session-study-empty"><b>Отчёт ещё собирается</b><p>Здесь появятся результаты после проверки исторических свечей BingX, покрытия и статистической устойчивости. До этого значения не подставляются.</p></article></div>
+<p class="data-note" id="session-study-quality">Ожидаем отчёт с проверкой пропусков данных и числа независимых торговых дат.</p><div id="session-study-coverage" class="session-quality-list"></div><p class="data-note">Методика: доходность от открытия 30-минутной свечи у официального открытия биржи. Контрольные окна нужны для сравнения, но не доказывают причину движения. Коэффициент прибыль/убыток суммирует исходы событий, а не моделирует портфель. Фиксированные 12/20/30 б.п. не включают фактические спред, проскальзывание, выплаты и исполнение.</p>
+</section>
+<div class="strategy-grid"><article class="terminal-card"><div class="card-kicker">КОНТРОЛЬ · А</div><b>Стратегия А</b><p>Контрольная версия. Сохраняется для сравнения; актуальная независимая проверка в этой панели не подтверждена.</p><span class="status-tag neutral">КОНТРОЛЬ · СТАТУС CPCV НЕ ПОДТВЕРЖДЁН</span></article><article class="terminal-card"><div class="card-kicker">ТЕКУЩАЯ · Б</div><b>Стратегия Б</b><p>Основная rule-based стратегия в исходном коде бота. Персональная лента сигналов в Mini App пока не подключена; правила стратегии отсюда не изменяются. Дата последней полной независимой валидации не подтверждена.</p><span class="status-tag">КОД · ВАЛИДАЦИЯ НЕ ПОДТВЕРЖДЕНА</span></article><article class="terminal-card"><div class="card-kicker">ГИПОТЕЗЫ · В / Г / Д</div><b>Дополнительные стратегии</b><p>Отключены. Не считать проверенными до отдельной независимой оценки.</p><span class="status-tag neutral">ГИПОТЕЗЫ · ОТКЛЮЧЕНЫ</span></article></div>
+<section class="section strategy-profile" id="strategy-b-profile">
+<div class="section-heading"><div><small>ПРОФИЛЬ ПРАВИЛ · ИСХОДНЫЙ КОД БОТА</small><h2>Как устроена стратегия Б</h2></div><span class="demo">CODE REFERENCE</span></div>
+<p class="data-note">Сводка правил из main.py · версия исходного кода 10.2.2. Это описание алгоритма, а не телеметрия запущенного процесса и не подтверждение его текущего состояния.</p>
+<div class="strategy-rule-grid">
+<article class="terminal-card"><div class="card-kicker">ГОРИЗОНТЫ</div><b>M1 · M5 · M15 · H1 · H4</b><p>Все пять таймфреймов обязательны; минимум 205 свечей на каждом.</p></article>
+<article class="terminal-card"><div class="card-kicker">СОГЛАСОВАНИЕ</div><b>Тренд + импульс</b><p>H1 задаёт направление, H4 не должен ему противоречить; M15, M5 и M1 подтверждают условия своего горизонта.</p></article>
+<article class="terminal-card"><div class="card-kicker">СТРУКТУРА</div><b>BOS или sweep</b><p>Нужен пробой предыдущей структуры либо вынос уровня с возвратом и закрытием за ним.</p></article>
+<article class="terminal-card"><div class="card-kicker">РЫНОЧНЫЕ ФИЛЬТРЫ</div><b>ADX · ATR · объём</b><p>M15 ADX ≥ 18; ATR% 0,08–1,50; отклонение от EMA20 не более 2,20 ATR; отношение объёма к среднему ≥ 0,85.</p></article>
+<article class="terminal-card"><div class="card-kicker">ИЗДЕРЖКИ И КАЧЕСТВО</div><b>Net RR ≥ 1,30</b><p>Raw score ≥ 7, Gross RR ≥ 1,00, Net RR ≥ 1,30 и rule quality score ≥ 85/100. Балл качества не является вероятностью прибыльной сделки.</p></article>
+<article class="terminal-card"><div class="card-kicker">ТИП ВХОДА</div><b>Market или level</b><p>При extension выше 1,25 ATR используется вход от уровня с подтверждением на M5; иначе — режим market при выполнении остальных правил.</p></article>
+</div>
+<p class="context-warning">Это фильтр допуска сигнала, а не оценка всех рыночных возможностей. Он не должен подменять отдельный высокоохватный детектор движений GOLD SCALPER.</p>
+</section>
+<div class="section"><small>ЧТО ИЗМЕРЯЕМ</small><h2>Метрики качества</h2><div class="metric-list"><div><span>Чистый результат</span><b>После комиссий и проскальзывания</b></div><div><span>Прибыль к убытку</span><b>Прибыль / убыток</b></div><div><span>Наибольшая просадка</span><b>Максимальная просадка</b></div><div><span>Проверка на новых периодах</span><b>Устойчивость на временных отрезках</b></div><div><span>Размер выборки</span><b>Число сделок и независимых кластеров</b></div></div></div>
+<article class="notice-card"><b>Почему здесь пока нет красивых процентов?</b><p>Пока статистика не подтверждена независимыми временными выборками, корректное значение — «недостаточно доказательств». Мы не будем показывать выдуманную вероятность роста или обещать доходность.</p></article>
+</section>
+
+<section class="tab-view" id="view-journal" data-view="journal">
+<div class="intro"><small>ЛИЧНАЯ ЛЕНТА · TELEGRAM</small><h1>Сигналы</h1><p>Сигналы рабочего бота с точными уровнями для ручного переноса в BingX</p><span class="mode-badge mode-info">ТОЛЬКО ПРОСМОТР · БЕЗ АВТОТОРГОВЛИ</span></div>
+<section class="section" id="bot-signals"><div class="section-heading"><div><small>ПЕРСОНАЛЬНАЯ ЛЕНТА · TELEGRAM</small><h2>Сигналы рабочего бота</h2></div><button id="signals-refresh" class="text-button" type="button">Обновить</button></div><div class="session-study-controls"><button id="signals-active" class="text-button" type="button" aria-pressed="true">Активные</button><button id="signals-history" class="text-button" type="button" aria-pressed="false">История</button></div><p class="data-note" id="signals-status">ВРЕМЕННО НЕДОСТУПНО · ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН</p><div id="signals-list" class="strategy-grid"><article class="terminal-card"><b>Персональные сигналы пока недоступны</b><p>Раздел появится после отдельного подключения и проверки защищённого источника. Сейчас личные данные и сигналы не запрашиваются.</p></article></div><button id="signals-load-more" class="text-button" type="button" hidden>Загрузить ещё</button><p class="data-note">Личные сигналы и данные Telegram не запрашиваются в этой версии приложения.</p></section>
+<section class="section gold-observation-entry" aria-labelledby="gold-observation-title">
+<div class="section-heading"><div><small>ОТДЕЛЬНЫЙ ПОТОК · XAU</small><h2 id="gold-observation-title">Наблюдения GOLD SCALPER</h2></div><span class="mode-badge sim">SHADOW · READ ONLY</span></div>
+<p class="data-note">GOLD использует собственный детектор закрытых минутных свечей и отдельную модель прогнозов. Эти события не смешиваются с персональными сигналами Telegram-бота и не означают, что открыта сделка.</p>
+<a class="gold-observation-link" href="gold/#movement-events"><span><b>События движения GOLD</b><small>Сжатие · импульс · пробой · ложный пробой</small></span><strong>ОТКРЫТЬ ↗</strong></a>
+</section>
+<section class="section" id="research-notes">
+<div class="section-heading"><div><small>ЛОКАЛЬНЫЙ ЖУРНАЛ · ЭТО УСТРОЙСТВО</small><h2>Исследовательские заметки</h2></div><span class="demo">LOCAL ONLY</span></div>
+<p class="data-note">Наблюдения, гипотезы и разборы сохраняются только в браузере этого устройства. Они не отправляются боту или Worker и не являются сигналами, сделками либо результатами торговли.</p>
+<div class="research-note-form">
+<label for="journal-note-kind">Тип записи</label>
+<select id="journal-note-kind"><option value="observation">Наблюдение рынка</option><option value="hypothesis">Гипотеза для проверки</option><option value="review">Разбор результата</option></select>
+<label for="journal-note-text">Текст заметки</label>
+<textarea id="journal-note-text" rows="4" maxlength="1200" placeholder="Что заметил, на каком рынке и что нужно проверить…"></textarea>
+<div class="research-note-actions"><span id="journal-note-count">0 / 1200</span><button id="journal-note-save" class="text-button" type="button">Сохранить заметку</button></div>
+<p class="data-note" id="journal-note-status" role="status">Заметки доступны только в локальном хранилище браузера.</p>
+</div>
+<div id="journal-note-list" class="research-note-list"><article class="terminal-card"><b>Пока нет заметок</b><p>Добавьте первое наблюдение или исследовательскую гипотезу.</p></article></div>
+</section>
+<article class="notice-card"><b>Безопасность</b><p>Публичная Mini App не получает доступ к аккаунту BingX, приватным данным или торговым операциям.</p></article>
+</section>
+
+
+<section class="tab-view" id="view-learning" data-view="learning">
+<div class="intro"><small>УЧЁТ ПРОГНОЗОВ · ИССЛЕДОВАНИЕ</small><h1>Обучение</h1><p>Собираем прогнозы, ждём фактический исход и измеряем ошибки</p><span class="mode-badge sim">SIM · ЛОКАЛЬНЫЙ ЭТАЛОН</span></div>
+<div class="learning-notice"><b>Локальная модель часового импульса. Не является Стратегией Б.</b><p>Точность считается только по разрешённым прогнозам, исключая ПРОПУСК. Она не сравнима с долей прибыльных сигналов Стратегии Б и не является вероятностью прибыли или ожидаемой доходностью. Записи хранятся только в этом браузере.</p></div>
+<div class="learning-stats"><article><small>РАССЧИТАНО</small><b id="learn-resolved">0</b><span>прогнозов</span></article><article><small>ОЖИДАЮТ</small><b id="learn-pending">0</b><span>исхода</span></article><article><small>ТОЧНОСТЬ</small><b id="learn-accuracy">—</b><span>только закрытые</span></article></div>
+<div class="section"><div class="section-heading"><div><small>СБОР ДАННЫХ</small><h2 id="learn-symbol">BTC-USDT · 1 ч</h2></div><span class="demo" id="learn-status">ОЖИДАНИЕ</span></div><p class="data-note" id="learn-updated">Загрузка часовых свечей BingX…</p><div class="metric-list"><div><span>Правило</span><b>Изменение цены за выбранный период</b></div><div><span>Пороги</span><b>Нейтральная зона ±0,15%</b></div><div><span>Горизонты</span><b>1 / 4 / 24 часа</b></div><div><span>Оценка</span><b>Направление + фактическая доходность</b></div></div></div>
+<div class="section"><div class="section-heading"><div><small>ИСТОРИЯ ПРОГНОЗОВ</small><h2>История прогнозов</h2></div><div class="learning-actions"><button id="learn-export-json" class="text-button">Экспорт JSON</button><button id="learn-export-csv" class="text-button">Экспорт CSV</button><button id="learn-refresh" class="text-button">Обновить</button></div></div><div id="learn-ledger" class="learn-ledger"><p class="data-note">Пока нет записей.</p></div></div>
+<p class="data-note">Ограничение: журнал локальный для этого браузера и устройства. Для общей истории Mini App и настоящего переобучения понадобится защищённое серверное хранилище и подключение выходов самой Стратегия Б.</p>
+</section>
+
+<section class="tab-view" id="view-control" data-view="control">
+<div class="intro"><small>КОНТРОЛЬ СИСТЕМЫ · ИССЛЕДОВАНИЕ</small><h1>Контроль системы</h1><p>Риски исполнения, здоровье моделей и аудит решений</p><span class="mode-badge sim">SIM · ПРОЕКТИРУЕМЫЕ КОНТРОЛИ</span></div>
+<div class="control-banner"><b>СЛОЙ СПРОЕКТИРОВАН · НЕ ПОДКЛЮЧЁН К LIVE DECISIONS</b><p>Эта панель показывает целевую архитектуру и фактическую готовность. Пока нет подтверждённого исполнения и стабильного синхронизированного потока данных, статусы метрик не подменяются демонстрационными числами.</p></div>
+<div class="control-section" id="execution-readiness"><div class="section-heading"><div><small>А · РИСК ИСПОЛНЕНИЯ</small><h2>Риск исполнения</h2></div><span class="control-state planned" id="execution-risk-status">ПРОВЕРКА ДАННЫХ</span></div>
+<div class="control-metrics"><article><small>ВОЗРАСТ СТАКАНА</small><b id="execution-book-age">—</b><span>возраст снимка BingX</span></article><article><small>СПРЕД</small><b id="execution-spread">—</b><span>лучшая покупка / продажа, б.п.</span></article><article><small>ПЕРЕВЕС В СТАКАНЕ</small><b id="execution-imbalance">—</b><span>глубина 20 уровней, не поток сделок</span></article></div>
+<p class="control-copy" id="execution-risk-updated">Проверяем актуальность стакана для выбранного инструмента…</p>
+<p class="control-copy">Это реальная read-only диагностика REST-снимка, а не оценка стоимости исполнения. При возрасте снимка более 10 секунд состояние становится <b>НЕНАДЁЖНО</b>, значения не используются как актуальные. Перевес заявок не показывает агрессивность реальных сделок.</p>
+<div class="control-note">Пока отсутствуют синхронные сделки, упорядоченная глубина стакана и подтверждённое исполнение, распределение проскальзывания, CVaR и опасный поток заявок остаются недоступными. VPIN не используется как самостоятельный запрет.</div>
+<div class="control-tags"><span>снимок спреда</span><span>срок актуальности</span><span>перевес в стакане</span><span>влияние на цену — нет данных</span><span>риск убытка — нет данных</span></div></div>
+<div class="control-section"><div class="section-heading"><div><small>Б · ЖИЗНЕННЫЙ ЦИКЛ МОДЕЛИ</small><h2>Этапы работы моделей</h2></div><span class="control-state planned">НЕ АКТИВИРОВАН</span></div>
+<div class="lifecycle"><span>ДОБАВЛЕНА</span><i>→</i><span>АКТИВНА</span><i>→</i><span>УХУДШЕНИЕ</span><i>→</i><span>ПРИОСТАНОВЛЕНА</span><i>→</i><span>ВЫВЕДЕНА</span></div>
+<p class="control-copy">ВОЗВРАЩЕНА — отдельный переход из ВЫВЕДЕНА после повторной валидации. Автоматическое увольнение по одному плохому окну запрещено.</p>
+<ul class="control-list"><li>Ухудшение:  три последовательных периода хуже базовый уровень рабочей модели, статистическая значимость и подтверждённая замена.</li><li>Сбой данных:  актуальность, пропуски, ошибки структуры и неполнота или аномалии источника — сначала восстановить данные.</li><li>Регрессия:  несовпадение контрольного повторного расчёта, версия кода/фичей или воспроизводимость нарушена — откатить реализацию, не модель.</li></ul>
+<div class="control-note">Выведенная модель сохраняется вместе с весами, состав признаков, нормализацией, модель издержек, определитель режима, кодом и начальное значение для повтора.</div></div>
+<div class="control-section"><div class="section-heading"><div><small>В · ПРОВЕРКА ОБЪЯСНЕНИЙ</small><h2>Проверка объяснений</h2></div><span class="control-state planned">НЕ ПОДКЛЮЧЁН</span></div>
+<p class="control-copy">Языковая модель получает копию данных без права изменения. проверка проверяет неизменность инструмент, направление, вход, стоп, цель, объём, срок и номер решения; источник и происхождение данных (РАБОЧИЙ/ТЕНЕВОЙ и ПРИНЯТ/ОТКЛОНЁН); отсутствие новых команд и торговых полей.</p>
+<div class="control-note">При missing/truncated/invalid источник и происхождение данных — БЕЗОПАСНАЯ БЛОКИРОВКА: объяснение не публикуется. Сохраняются контрольные данные, версии запроса и модели, исходный и обработанный ответ, итог проверки и различия. языковая модель не имеет инструмента записи в журнал решений или отправки ордеров.</div></div>
+<div class="control-section"><div class="section-heading"><div><small>Г · ПРОВЕРКА РЕЗУЛЬТАТА</small><h2>Качество исполнения</h2></div><span class="control-state planned">НЕТ ДАННЫХ ИСПОЛНЕНИЯ</span></div>
+<p class="control-copy">Сравнение плановое и фактическое исполнение: потери от исполнения, цена спреда, влияние на рынок, задержка и остаток неисполненного объёма. Метки качества — GOOD / NORMAL / УХУДШЕНИЕ / НЕНАДЁЖНО — отдельно по инструменту, режиму и стратегии.</p>
+<div class="control-note">В Mini App: медианный проскальзывание, P95/P99, CVaR, доля исполненного объёма, разбор вклада факторов и размер выборки. Обратная связь модель издержек — только после закрытия и аудита события; обучение на прогнозах на независимых от обучения данных, без повторного использования целевого проскальзывание как входа того же прогноза.</div></div>
+<div class="control-section"><div class="section-heading"><div><small>Д · ОБЪЕДИНЕНИЕ МОДЕЛЕЙ</small><h2>Адаптация к режимам</h2></div><span class="control-state planned">ТОЛЬКО ИССЛЕДОВАНИЕ</span></div>
+<p class="control-copy">Режим определяет набор экспертов. Выбор модели — для взаимоисключающих специализаций и резких структурных разрывов; плавное изменение весов — когда эксперты калиброваны и их прогнозы совместимы. Вес меняется с ограничением скорости и защита от частых переключений, не на каждом тике.</p>
+<div class="control-note">Архив примеров хранит снимки с метками режима, метки и исходы, состав признаков и источник и происхождение данных. При смене режима подмешиваются текущие и исторические примеры; контроль стабильности признаков отслеживает статистические проверки PSI/KS, неполнота данных и важность для прогноза. Потеря признака сначала снижает доверие, а не мгновенно удаляет эксперта.</div></div>
+<div class="section"><small>УСЛОВИЯ ЗАПУСКА</small><h2>Что должно появиться до активации</h2><div class="metric-list"><div><span>Сбор BingX</span><b>Стабильные временные метки, пропуски и актуальность и пауза после ограничения запросов</b></div><div><span>журнал решений</span><b>неизменяемая запись решения + источник и происхождение данных + снимок признаков</b></div><div><span>Outcome Engine</span><b>чистый результат, издержки и обработка неоднозначных исходов</b></div><div><span>Теневая проверка</span><b>Достаточный период и независимые режимы</b></div><div><span>Проверка исполнения</span><b>Реальные/симулированные события исполнения с качеством источника</b></div></div></div>
+<article class="notice-card"><b>Текущий режим безопасности</b><p>Панель аналитическая. Она не включает реальные ордера, не меняет параметры Стратегия Б и не переводит модели между состояниями автоматически.</p></article>
+</section>
+
+<section class="tab-view" id="view-demo" data-view="demo">
+<div class="intro"><small>ВИРТУАЛЬНАЯ ТОРГОВЛЯ · STRATEGY B</small><h1>Демо-депозит</h1><p>Как менялся бы виртуальный депозит, если следовать доставленным сигналам рабочего бота</p><span class="mode-badge mode-info">ТОЛЬКО СИМУЛЯЦИЯ · БЕЗ РЕАЛЬНЫХ СДЕЛОК</span></div>
+<section class="section demo-performance">
+ <div class="section-heading"><div><small>СТАРТОВЫЙ ПРОФИЛЬ</small><h2>Виртуальный депозит</h2></div><span class="control-state planned">РАСЧЁТ НЕ ГОТОВ</span></div>
+ <div class="demo-capital-grid">
+  <article class="terminal-card"><div class="card-kicker">НАЧАЛЬНЫЙ ДЕПОЗИТ</div><b class="demo-capital-value">100 USDT</b><p>Зафиксированная стартовая сумма</p></article>
+  <article class="terminal-card"><div class="card-kicker">ТЕКУЩИЙ БАЛАНС</div><b class="demo-capital-value">—</b><p>Не рассчитан: нет полного подтверждённого набора исходов</p></article>
+  <article class="terminal-card"><div class="card-kicker">ОБЩАЯ ДОХОДНОСТЬ</div><b class="demo-capital-value">—</b><p>Процент не показывается до проверки сделок и издержек</p></article>
+ </div>
+ <div class="demo-period-grid"><div><span>За день</span><b>—</b></div><div><span>За неделю</span><b>—</b></div><div><span>За месяц</span><b>—</b></div></div>
+ <article class="notice-card demo-blocker"><b>Почему пока нет процентов</b><p>Часть сигналов Strategy B требует подтверждения входа на 5-минутном графике. Бот пока не записывает это подтверждение как отдельное событие. Кроме того, не для всех сигналов доступны полные свечи и подтверждённые комиссии, спред, проскальзывание и funding. Если подставить предположительные значения, статистика будет вводить в заблуждение.</p></article>
+ <div class="metric-list demo-rules"><div><span>Источник</span><b>Только доставленные сигналы Strategy B</b></div><div><span>Вход</span><b>Только после подтверждённой активации</b></div><div><span>TP и SL в одной свече</span><b>Консервативно: сначала SL</b></div><div><span>Недостаточно данных</span><b>Отдельный статус, не нулевая прибыль</b></div></div>
+ <p class="data-note">Это внутренний виртуальный расчёт Mini App, а не BingX Demo Trading. Он не подключается к VST, не читает историю демо-ордеров и не отражает фактический PnL. Сейчас вкладка показывает только согласованные параметры и причину блокировки расчёта; результат симуляции ещё не рассчитан. Автоматические ордера и подключение ключей BingX отсутствуют.</p>
+</section>
+</section>
+
+<section class="tab-view" id="view-settings" data-view="settings">
+<div class="intro"><small>НАСТРОЙКИ ТЕРМИНАЛА</small><h1>Настройки</h1><p>Параметры интерфейса и источников данных</p></div>
+<div class="section">
+<div class="section-heading"><div><small>ТЕКУЩАЯ КОНФИГУРАЦИЯ</small><h2>Только чтение</h2></div><span class="control-state planned">НЕ ИЗМЕНЯЕТСЯ ИЗ MINI APP</span></div>
+<div class="metric-list">
+<div><span>Источник рынка</span><b id="settings-market-source">Публичные BingX API · только чтение</b></div>
+<div><span>Биржевой аккаунт</span><b id="settings-account-state">Не подключается к Mini App</b></div>
+<div><span>Реальные ордера</span><b id="settings-real-orders">Отключены</b></div>
+<div><span>Paper Engine</span><b id="settings-paper-engine">Отключён</b></div>
+<div><span>Telegram-доставка</span><b id="settings-telegram-delivery">Подписки выключены</b></div>
+<div><span>Личные сигналы</span><b id="settings-personal-signals">Не подключены</b></div>
+</div>
+<p class="data-note">Настройки стратегии, риска, подключения биржевого аккаунта и исполнения намеренно недоступны. Mini App показывает рыночные данные и аналитику; решение о сделке пользователь принимает вручную в BingX.</p>
+</div>
+</section>
+<section class="tab-view" id="view-more" data-view="more">
+<div class="intro"><small>ДОПОЛНИТЕЛЬНЫЕ РАЗДЕЛЫ</small><h1>Ещё</h1><p>История, обучение, статистика и управление информационными настройками</p></div>
+<div class="more-grid">
+<button class="more-link" type="button" data-go="strategy"><span>◎</span><b>Исследования и стратегии</b><small>Проверка моделей, методики и качество результатов</small><strong>Открыть →</strong></button>
+<button class="more-link" type="button" data-go="learning"><span>↗</span><b>Обучение</b><small>Разбор наблюдений и накопленные примеры</small><strong>Открыть →</strong></button>
+<button class="more-link" type="button" data-go="demo"><span>▤</span><b>Демо-статистика</b><small>Отдельно от реальных сделок в BingX</small><strong>Открыть →</strong></button>
+<button class="more-link" type="button" data-go="control"><span>✓</span><b>Контроль системы</b><small>Готовность источников и качество данных</small><strong>Открыть →</strong></button>
+<button class="more-link" type="button" data-go="settings"><span>⚙</span><b>Настройки</b><small>Настройки отображения и источников</small><strong>Открыть →</strong></button>
+</div>
+<a class="more-gold-link" href="gold/">Открыть отдельный аналитический модуль GOLD SCALPER ↗</a>
+</section>
+</main>
+<nav class="bottom-nav" aria-label="Основные разделы">
+<button class="active" data-tab="overview" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>Главная</button>
+<button data-tab="journal"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span>Сигналы <span id="signals-unread" class="signals-unread" hidden>0</span></button>
+<button data-tab="chart"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V4m0 16h16"/><path d="M8 15V9m0 2H6m2 0h2M14 17V5m0 5h-2m2 0h2M19 13V8m0 2h-2m2 0h2"/></svg></span>График</button>
+<button data-tab="flow"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>Аналитика</button>
+<button data-tab="more"><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>Ещё</button>
+</nav>
+<footer>GOLD BOT · РЫНОЧНЫЕ ДАННЫЕ BINGX · ТОЛЬКО ПРОСМОТР · ОРДЕРА ВЫКЛЮЧЕНЫ</footer></div><script defer src="trade-ws.js?v=trade-ws-20261229-1"></script><script defer src="app.js?v=trade-ws-integration-20261229-1" onerror="document.getElementById('data-status').textContent='● ОШИБКА ЗАГРУЗКИ ИНТЕРФЕЙСА';document.getElementById('data-status').classList.add('stale')"></script><script async src="https://telegram.org/js/telegram-web-app.js?62" onload="if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();}"></script><script>(function(){window.setTimeout(function(){var s=document.getElementById("data-status");if(s&&s.textContent.includes("ПОДКЛЮЧЕНИЕ")){s.textContent="● ИНТЕРФЕЙС НЕ ОТВЕТИЛ · ОБНОВИТЕ СТРАНИЦУ";s.classList.add("stale");var m=document.getElementById("market-updated");if(m)m.textContent="Приложение не завершило запуск за 12 секунд. Проверьте соединение и обновите страницу.";}},12000);})();</script><!-- publish-approved-miniapp: Russian interface labels + data quality SIM export; boot resilience -->
+</body></html>
