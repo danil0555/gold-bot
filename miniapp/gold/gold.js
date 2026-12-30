@@ -445,17 +445,46 @@ async function checkEntryForecast(forecastId,notionalInput,button,status){
     button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
     return;
   }
+  const tg=window.Telegram?.WebApp;
+  if(!tg?.initData){
+    status.className="entry-check-result bad";
+    status.textContent="ПРОВЕРКА ДОСТУПНА ТОЛЬКО В TELEGRAM · открой Mini App из бота.";
+    button.disabled=false;
+    button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+    return;
+  }
+  tg.ready?.();
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),12000);
   try{
     const response=await fetch(PAPER_API+"/api/entry-check",{
       method:"POST",
       headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({forecastId,notionalUsdt}),
+      body:JSON.stringify({forecastId,notionalUsdt,initData:tg.initData}),
       cache:"no-store",
       signal:controller.signal
     });
     const data=await response.json().catch(()=>({}));
+    if(response.status===401){
+      status.className="entry-check-result bad";
+      status.textContent="ДАННЫЕ TELEGRAM УСТАРЕЛИ · полностью закрой Mini App и открой её заново из бота.";
+      button.disabled=false;
+      button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+      return;
+    }
+    if(response.status===429){
+      const retryAfter=Math.max(1,Math.min(60,Number(response.headers.get("Retry-After")||data.retry_after_seconds)||10));
+      status.className="entry-check-result warn";
+      status.textContent="ЧАСТЫЕ ПРОВЕРКИ · повторить можно через "+retryAfter+" сек. Это ограничение защищает доступность BingX.";
+      button.textContent="ПОВТОРИТЬ ПОЗЖЕ";
+      button.disabled=true;
+      window.setTimeout(()=>{
+        if(status.dataset.checkRun!==checkRun)return;
+        button.disabled=false;
+        button.textContent="ПОВТОРИТЬ ПРОВЕРКУ";
+      },retryAfter*1000);
+      return;
+    }
     if(!response.ok&&!data.reason)throw new Error(data.error||"HTTP_"+response.status);
     if(data.ok===true){
       status.className="entry-check-result bad";
