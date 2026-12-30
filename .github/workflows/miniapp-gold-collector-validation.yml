@@ -9,6 +9,7 @@ on:
       - "miniapp/gold/gold.js"
       - "miniapp/gold/index.html"
       - ".github/workflows/miniapp-gold-collector-validation.yml"
+      - ".github/workflows/gold-collector-readonly-audit.yml"
   pull_request:
     branches: [main]
     paths:
@@ -39,6 +40,11 @@ jobs:
         uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
           node-version: "22"
+
+      - name: Validate read-only audit workflow YAML syntax and safety invariants
+        run: |
+          ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/gold-collector-readonly-audit.yml"); puts "audit workflow YAML syntax OK"'
+          node miniapp/gold-collector/test-readonly-audit-workflow.mjs
 
       - name: Validate collector source syntax
         run: |
