@@ -1,0 +1,72 @@
+# 2026-12-30 — AI workbench, project evolution audit and clean Mini App integration
+
+## Objective
+Continue Mini App development and analyze the documented development process so future assistant sessions can restore context faster, avoid repeated mistakes and work from a reliable project map.
+
+## Repository state established
+- Audited main at `2016119cde006a1c92afed1d93270e7edcd1cc63` (2026-12-26 07:50:59 UTC).
+- Compared `main...research/telegram-mini-app`: branch was diverged, 1,658 commits ahead / 289 behind. Whole-branch merge is unsafe.
+- Corrected an earlier inaccurate statement: main does contain a partial `miniapp/` tree (`gold/` and `gold-collector/`), but not the top-level Telegram shell, `trade-ws.js` or `worker/`.
+- Created clean branch `integration/miniapp-clean-main-20261230` from main. Compare confirms 38 ahead / 0 behind, merge base exactly main SHA.
+
+## Selective Mini App import
+Imported only the required top-level shell, selected-symbol public trade WebSocket, GOLD module files/tests, Worker source/tests/config and required static assets from research checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`.
+Preserved main's differing:
+- `miniapp/gold/paper-ledger.js` and test;
+- `miniapp/gold/scenario-engine.js` and test;
+- entire existing `miniapp/gold-collector/` subtree.
+No research branch history, Collector replacement or production deployment workflows were imported.
+
+## Important defect discovered
+The source research Pages workflow copied `miniapp/index.html`, `styles.css`, `app.js` but the HTML references `trade-ws.js`. The new non-production artifact assembly includes `trade-ws.js` and explicitly asserts it exists. This prevents a broken artifact missing a referenced runtime script.
+
+## Permanent workbench documentation
+Created:
+- `docs/README.md`
+- `docs/AI_WORKBENCH.md`
+- `docs/PROJECT_MAP.md`
+- `docs/PROJECT_STATE.md`
+- `docs/PROJECT_EVOLUTION.md`
+- `docs/MINIAPP_IMPORT_MANIFEST.md`
+Rewrote clean-branch `miniapp/README.md`, `miniapp/DEPLOYMENT.md`, and `miniapp/API_CONTRACT.md` to distinguish current code contracts from deployment state and future work.
+
+The workbench defines a short read order, source-of-truth hierarchy, safety gates, branch integration method, test/release evidence vocabulary, common failure prevention and session-close checklist. The evolution document reconstructs the documented path from product blueprint and visual redesign through public market data, GOLD isolation, multi-market event detection, WebSocket lifecycle and protected personal signals. It explicitly states that this is a repository-summary audit, not a verbatim transcript audit.
+
+## CI
+Created `.github/workflows/miniapp-integration-validation.yml`:
+- read-only permissions;
+- exact clean integration branch and main PR path filters;
+- pinned checkout/setup-node/upload-artifact actions;
+- deterministic Worker and GOLD tests;
+- Mini App and GOLD browser smoke in Chromium + mobile WebKit;
+- static artifact assembly with an explicit allowlist;
+- no Pages publication and no Worker deployment.
+
+Runs #52645255928 and #52645557341 were cancelled during Playwright browser installation because later documentation commits under the original broad `miniapp/**` path filter superseded them. The workflow path filters were narrowed so documentation-only changes no longer launch/cancel browser CI.
+
+Final exact code/workflow SHA `57749f12f971fe88ab5ed326687bdf92c1b8b10f` passed [Actions #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438) **SUCCESS**:
+- JS syntax checks;
+- Worker tests;
+- GOLD engine/forecast/multi-market/paper-performance/position-monitor tests;
+- Mini App Chromium and mobile WebKit;
+- GOLD SCALPER Chromium and mobile WebKit;
+- static artifact assembly and referenced-asset assertions;
+- artifact upload.
+Artifact `miniapp-clean-integration-preview` is 146,344 bytes. It is an Actions artifact, not a production deployment.
+
+## Production boundary
+No Pages publication, Worker deployment, FadeHost setting change, API listener activation, process restart, DB/schema mutation, main bot/trading strategy/risk change or real exchange order was performed. Personal Signals client remains default-off; `ENABLE_SIGNAL_API=false`.
+
+## Process lessons added
+1. Read a short canonical workbench and verified state first; do not reparse the entire history every session.
+2. Live GitHub state outranks stale docs.
+3. Before importing a feature, compare branch ancestry, full path tree, content collisions and runtime references.
+4. Existing directory presence does not imply the same product/module exists.
+5. Static artifact assembly must include every referenced local script/module and exclude tests, Worker, Collector and secrets.
+6. CI path filters should avoid documentation-only browser test runs.
+7. Keep deployment workflows separate from validation workflows.
+8. Preserve source/test evidence for asynchronous races and lifecycle defects.
+9. Never infer deployment, reachability, real-device behavior or profitability from CI success.
+
+## Next
+Review the clean integration diff for missed assets and GOLD dependencies on main's preserved paper/scenario modules. Then prepare a focused PR only after review. Pages/Worker/FadeHost actions remain separately gated.
