@@ -16,7 +16,7 @@ The public `POST /api/entry-check` route originally accepted anonymous calls wit
 - Cloudflare Rate Limiting bindings:
   - `ENTRY_CHECK_USER_LIMITER`: 1 request / 10 seconds per verified Telegram user.
   - `ENTRY_CHECK_LOCATION_LIMITER`: 3 requests / 10 seconds per Cloudflare location, shared across callers in that location.
-- Rejected requests return HTTP 429 and `Retry-After: 10`; client displays the wait and temporarily disables the button.
+- Rejected requests return HTTP 429 and `Retry-After: 10`; the response explicitly exposes this header through CORS, and the client displays the wait and temporarily disables the button.
 - Deterministic tests cover unauthenticated rejection, user/location throttling and no BingX upstream requests after rejection.
 - CI runs Wrangler 4.36.0 `deploy --dry-run` to validate the Worker config and bindings without deploying.
 - Removed the unsupported empty `[previews]` table discovered by Wrangler dry-run.
@@ -34,11 +34,12 @@ Official docs: https://developers.cloudflare.com/workers/runtime-apis/bindings/r
 
 ## Validation status
 
-- Collector syntax, route/API contract, forecast/freshness, Telegram auth/outbox, D1 store/schema and Wrangler dry-run have passed on the first implementation push validation; see run #52724595898.
-- A PR validation run also passed those same Collector steps; see #52724602189.
-- Latest GET-only external smoke #52724812988 SUCCESS: `/health` and `/api/forecasts` responded; 311 forecasts, Paper Engine false, Telegram delivery secret configured. GET-only, no D1 writes or subscription changes. This tests the currently deployed service, not the new branch code.
-- A later Wrangler dry-run exposed an existing empty unsupported `[previews]` table; it was removed. A new dry-run after that correction is pending.
-- Full Mini App browser suite on the new client changes was cancelled during Playwright installation before browser steps; a workflow path update now makes Collector source changes trigger the browser suite. The rerun is pending.
+- Collector syntax, route/API contract, forecast/freshness, Telegram auth/outbox, D1 store/schema, Wrangler dry-run and default-off assertions passed on the updated source validation #52725077213 SUCCESS. This includes the renamed per-location limiter and CORS Retry-After exposure.
+- Earlier implementation validation #52724595898 and PR validation #52724602189 also passed the same Collector checks before the final naming/CORS refinement.
+- GET-only external smoke #52724812988 SUCCESS: `/health` and `/api/forecasts` responded; 311 forecasts, Paper Engine false, Telegram delivery secret configured. No D1 writes or subscription changes. This tests the currently deployed service, not the new branch code.
+- The next GET-only external smoke #52725077238 FAILED because `/api/forecasts` returned HTTP 503 `forecast_history_unavailable`. This is an intermittent provider-side response from the currently deployed service; no code was deployed between these smoke checks. Do not retry repeatedly. Active Worker/D1 provenance and intermittent forecast-read availability remain operational blockers.
+- Wrangler dry-run initially exposed an existing empty unsupported `[previews]` table; it was removed. Updated dry-run passed without that warning in #52725077213.
+- Full Mini App browser suite #52725077188 is running on the updated client and asset version. Earlier run #52724899227 was cancelled after Chromium browser smoke started; the current rerun has not yet completed.
 
 ## Release boundary
 
