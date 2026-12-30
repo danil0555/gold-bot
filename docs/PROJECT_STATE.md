@@ -10,10 +10,10 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest documentation HEAD before this refresh: `c2600ed45dd96b64c8da222a86295deadc53eb0f`.
+- Latest branch HEAD before this state refresh: `93f2dde9e6479816c557302c9ab811bff6139bc0`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 61 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 76 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
