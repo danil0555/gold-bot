@@ -50,7 +50,32 @@ The repository tree itself contains no committed raw GOLD candle file (CSV/Parqu
 - Artifact `gold-bot-cumulative-execution-data`, ID `18206395173`, contains 90-day rolling 1m contract and mark-price archives for 14 crypto symbols, 220,234 rows per price file, with about 98.2% coverage within the first-to-last range. GOLD is not among those symbols.
 - A separate forward-capture artifact `gold-multiasset-forward-capture-session-02`, ID `17964068325`, contains only SOL, SUI and ETH; it is a bounded session and not GOLD history.
 
-**Conclusion:** the project has substantial historical GOLD *derived event data* and source-bar counts recorded in manifests, but the inspected retained artifacts do not contain a clean, continuous GOLD 1m OHLCV series. Do not feed event-only `priceClose` observations to TimesFM as if they were consecutive minute bars, and do not infer missing bars. The correct next data task is to recover an exact raw GOLD candle archive from its originating artifact/source, or build a separately authorized public-history backfill with documented contract identity, pagination, timestamp continuity and integrity checks. The currently live Collector 503 remains a separate provider-state blocker; this artifact audit did not access Cloudflare or D1.
+**Correction / conclusion:** a later full Actions-artifact inventory found a separate raw GOLD archive, described below. The event-only archive remains unsuitable as a TimesFM input, but the raw 360-day archive is a viable historical candidate after gap handling and reproducibility checks. The currently live Collector 503 remains a separate provider-state blocker; this artifact audit did not access Cloudflare or D1.
+
+## Verified raw GOLD 1m history found — follow-up Chat №30
+
+- Artifact: `gold-extended-m1-history`, ID `17868128907`; successful read-only run [#51836199617](https://github.com/danil0555/gold-bot/actions/runs/51836199617), branch `research/gold-opportunity-discovery-20261225`, SHA `a6d00cb38d7bbe7a6a1132c23cc2bf54e425c143`. Created 2026-12-25 19:38 UTC; artifact retention expiry 2027-01-01 19:38:10 UTC. ZIP SHA-256: `77e9edffa503933c1ae899707e97fccb403514e6bfe0285d11440673d7fafac9`; expanded `history.json` SHA-256: `982d7ff89d84ede082fcd4efe3e347434e30b94e32f8fb40466af3a579259a2a`.
+- Contract identity in manifest: `NCCOGOLD2USD-USDT`, display name `GOLD(XAU)-USDT`, status 1. Endpoint: BingX public `/openApi/swap/v3/quote/klines`; interval 1m; candle price type LAST_PRICE.
+- Range: 2025-12-30 19:26 UTC through 2026-12-25 19:25 UTC; 487,734 unique closed rows, 360 requested days, 360 pages, 9 empty pages, zero invalid rows, strictly increasing and minute-aligned timestamps. OHLCV numeric/range validation found zero invalid rows.
+- Calendar span contains 518,400 possible minute slots; 30,666 are absent (94.0845% calendar coverage), represented by 51 gaps / 52 contiguous segments. The longest uninterrupted segment contains 424,581 rows from 2026-03-05 23:05 UTC to 2026-12-25 19:25 UTC (about 295 days). The 51 gaps occur before 2026-03-05; their pattern includes daily/weekend-sized closures and a few irregular shorter/longer gaps. Do not interpolate them or silently treat the entire 360-day file as one regular sequence. Why the gap pattern stops after 2026-03-05 remains to be verified against the contract's historical trading schedule.
+- Independent cross-checks: the separate 30-day BingX historical OHLCV artifact `17864067951` has 43,200 1m rows and zero gaps; all 43,200 OHLCV rows match the 360-day archive exactly. The 7-day artifact `17755777905` has 10,080 rows and zero gaps; all match exactly. The 28-day last/mark pair artifact `17787468816` has 40,320 last-price and 40,320 mark-price rows with zero missing; all 40,320 last-price rows match the 360-day archive exactly. This is strong overlapping source consistency, not independent proof of exchange correctness.
+- The 30-day artifact also contains 5m (8,640 rows, no gaps), 15m (8,640 rows, no gaps) and 1h (8,197 rows, 50 gaps) datasets. The 28-day pair contains both LAST_PRICE and MARK_PRICE 1m candles, so mark-price comparison is available only for that shorter window.
+- All historical rows are OHLCV only. There is no historical Bid/Ask, order book, fills, fees or slippage record. The dataset can support forecast-accuracy research, not executable PnL claims.
+
+### Preliminary naive forecast baselines (not TimesFM results)
+
+Using only the longest contiguous segment, chronological 80/20 split; training portion ends 2026-10-27 20:08 UTC, holdout runs 2026-10-27 20:09 UTC through 2026-12-25 19:25 UTC. Forecast origins were spaced by the horizon to avoid overlapping target windows. Error is absolute/log-return error in basis points (bps):
+
+| Horizon | Baseline | Samples | MAE (bps) | RMSE (bps) |
+|---|---|---:|---:|---:|
+| 5m | Last value (zero return) | 16,982 | 5.2495 | 8.5166 |
+| 5m | 5m drift extrapolation | 16,982 | 7.6045 | 12.0708 |
+| 10m | Last value (zero return) | 8,491 | 7.4403 | 11.8459 |
+| 10m | 5m drift extrapolation | 8,491 | 13.3603 | 20.9982 |
+
+These are simple forecast-error references only, not strategy results. The 5m drift baseline was worse than last-value on this holdout. TimesFM must beat the baselines out of sample before any value is claimed.
+
+**Updated conclusion:** a raw 360-day GOLD 1m archive does exist in Actions artifacts, and the longest contiguous segment is large enough for an offline TimesFM 2.5 experiment. First research should use that uninterrupted segment, retain the earlier segmented history only with explicit gap-aware handling, and pin the artifact/hash. The artifact expires 2027-01-01 19:38:10 UTC, so its availability is time-limited unless preserved separately. No D1/Cloudflare access or data backfill was needed for this audit.
 
 ## Evaluation protocol
 
