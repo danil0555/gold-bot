@@ -73,7 +73,8 @@ The clean integration approach therefore:
 - imports only reviewed shell/runtime/test files;
 - preserves main's existing `paper-ledger.js`, `scenario-engine.js` and Collector;
 - keeps Pages and Worker deployment workflows out of the first integration;
-- builds a non-production static artifact with an explicit allowlist.
+- builds a non-production static artifact with an explicit allowlist;
+- omits `FADEHOST_API_ORIGIN` from the clean Worker Wrangler config. The research branch config contained a FadeHost URL, which could have been applied by a public Worker deployment. The clean branch deliberately fails closed until a separate personal-API approval and host preflight.
 
 The original research Pages workflow copied root `index.html`, `styles.css`, `app.js` but the HTML also referenced `trade-ws.js`. The new clean-branch artifact assembly explicitly includes and asserts `trade-ws.js`.
 
@@ -95,7 +96,7 @@ The original research Pages workflow copied root `index.html`, `styles.css`, `ap
 ## 10. What is not yet proven
 
 - This repository audit is not a full transcript audit; it covers committed summaries and source evidence.
-- The clean integration branch's exact-head CI must finish successfully before the imported shell is considered validated.
+- Clean integration exact-head CI #52646599500 passed on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`; this validates the imported code, Worker tests and static-reference audit, not production activation or physical Telegram WebView.
 - No physical iPhone Telegram WebView check has been established by CI.
 - Production Worker route/config and FadeHost personal API listener activation are not proven by a local source test.
 - No verified signal outcome/PnL tracking exists in this client.
