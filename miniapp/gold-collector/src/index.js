@@ -426,7 +426,13 @@ export default {
           has_more: offset + items.length < total,
           next_offset: offset + items.length < total ? offset + items.length : null
         });
-      } catch {
+      } catch (error) {
+        // Keep the public response generic; emit only bounded diagnostic metadata
+        // so an operator can distinguish schema/query failures from transient D1 errors.
+        console.error("gold_forecast_history_unavailable", {
+          name: String(error?.name || "Error").slice(0, 80),
+          message: String(error?.message || "unknown").slice(0, 240)
+        });
         return response({ error: "forecast_history_unavailable" }, 503);
       }
     }
