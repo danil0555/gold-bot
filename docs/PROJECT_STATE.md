@@ -142,7 +142,7 @@
 
 ## 2026-12-30 latest follow-up — Chat №25 audit hardening and base reconciliation
 
-- PR #355 remains Draft/open/unmerged, and is mergeable. Current head: `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`; base main: `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. Compare: 243 ahead, 0 behind; merge base equals main.
+- PR #355 remains Draft/open/unmerged, and is mergeable. Current head: `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`; base main: `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. Compare: 0 behind; integration branch ahead of main; merge base equals main.
 - Main's two docs-only additions (Chat №22 report and original entry-check plan) were reconciled. The Chat №22 report now exists on the integration branch and its index link resolves. The original plan path matches main for clean merge; Chat №23 correction and `planned_tasks/gold-entry-check-hardening-2026-12-30.md` preserve the superseded status/current implementation evidence.
 - The branch was synced with main by merge commit `5d8a10db...` (parents: prior integration HEAD `8d12dbd...` and main `5b93c55...`). This did not merge PR #355 and did not publish/deploy.
 - GOLD entry-check safeguards in current source: signed Telegram initData required; verified Telegram user ID used for 1-per-10s user limiter; 3-per-10s shared per-Cloudflare-location limiter; missing token/bindings fail closed; 401/429 and Retry-After client handling; no upstream BingX calls after auth/rate-limit rejection. Cloudflare limits are approximate per location, not a strict global quota.
