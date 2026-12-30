@@ -63,6 +63,7 @@ The complete existing `miniapp/gold-collector/` subtree was preserved. It was no
 3. The source branch Pages workflow copied `index.html`, `styles.css`, and `app.js` but the imported HTML also references `trade-ws.js`. The new non-production artifact assembly includes `trade-ws.js` and asserts it exists, preventing a missing-script artifact.
 4. The source branch validation workflow has dependencies on several other deployment workflows and documents. Rather than copying those assumptions into the clean branch, a separate read-only integration validation workflow was authored.
 5. The Pages publication and Worker deployment workflows were intentionally not imported. This branch builds and uploads a short-lived non-production CI artifact only.
+6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
 
 ## Validation state
 
