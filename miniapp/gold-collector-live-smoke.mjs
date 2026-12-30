@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("./gold/index.html", import.meta.url), "utf8");
-const match = html.match(/<meta\\s+name=["']gold-paper-api["']\\s+content=["']([^"']+)["']/i);
+const match = html.match(/<meta\s+name=["']gold-paper-api["']\s+content=["']([^"']+)["']/i);
 assert.ok(match, "gold-paper-api meta endpoint is missing");
 
 const base = new URL(match[1]);
