@@ -52,9 +52,18 @@ Any rejected query is caught and mapped to a generic HTTP 503 `forecast_history_
 - Follow-up push-triggered runs on exact source HEAD `9b28a600...`:
   - GOLD Collector integration validation #52740973872 — SUCCESS. The added failure-path regression test and all Collector checks passed.
   - GOLD Collector external dependency smoke #52740973959 — FAILURE again; job log independently confirms GET `/api/forecasts?limit=1&offset=0` returned HTTP 503 with the same generic `forecast_history_unavailable` response.
-  - Mini App clean integration validation #52740973892 — still IN PROGRESS at last inspection; syntax and deterministic Worker/GOLD module tests passed, Chromium browser smoke was running, remaining browser/build steps pending.
+  - Mini App clean integration validation #52740973892 — SUCCESS. Syntax, deterministic Worker/GOLD module tests, Mini App Chromium + mobile WebKit, GOLD SCALPER Chromium + mobile WebKit, static artifact assembly and upload all passed. Artifact `miniapp-clean-integration-preview` (146,601 bytes) was uploaded as a non-production CI artifact; it was not published to Pages.
 - Current PR head subsequently advanced to `b74bb6d3edde60e6293406824c1e9c94a9a3e57e` with documentation-only Chat №27 report/index/state updates. PR #355 remains Draft/open/unmerged and GitHub reports mergeable=true, mergeable_state=clean.
 - Do not claim the Mini App browser workflow passed until its final conclusion is checked. The Collector integration regression test is confirmed green; the external 503 remains unresolved.
+
+## Additional schema-contract analysis
+
+- Inspected the complete `GET /api/forecasts` query and canonical migration SQL.
+- The endpoint selects and groups by `gold_forecasts.outcome_status`.
+- Migration `0004_telegram_alerts.sql` creates `gold_forecasts` but does not define `outcome_status`.
+- Migration `0006_forecast_evaluation_lineage.sql` adds `outcome_status` (and outcome metadata) to `gold_forecasts`.
+- Therefore, if the live D1 migration journal stops before migration 0006, the current endpoint query will fail with a missing-column error and the route will return the observed generic HTTP 503. This is a strong, concrete schema-drift hypothesis, not a confirmed remote finding: the read-only Cloudflare audit has not been run, and the diagnostic logging added in this branch is not deployed to the live Worker.
+- Migration 0006 depends on the earlier provenance migration 0005 and must not be applied blindly. Verify the complete remote journal and table schema against canonical migrations 0001–0007 first. Do not apply a migration or deploy Worker without explicit separate approval.
 
 ## Safety boundary
 
