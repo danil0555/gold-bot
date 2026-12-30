@@ -176,3 +176,14 @@
 - PR #355 remains Draft/open/unmerged. GitHub reports mergeable=true (mergeable_state may be unstable while checks are pending/cancelled). No merge or publication approval has been given.
 - Exact merge-commit CI: Worker safety #52726643647 SUCCESS, Collector validation #52726643690 SUCCESS, external GET-only smoke #52726643698 SUCCESS (311 forecasts, Paper Engine off, no writes/subscription changes); browser #52726643735 CANCELLED and Python #52726643749 CANCELLED, not passes. Earlier browser suite #52725077188 SUCCESS on prior client source checkpoint.
 - Cloudflare audit workflow remains undispatched. Dedicated read-only token and GitHub Environment reviewers are not configured/verified. No production mutation occurred.
+
+## Chat №26 — staged deployment workflow design
+
+- Confirmed repository is public; existing read-only audit workflow can fetch integration branch ancestry anonymously while checkout credentials remain unpersisted.
+- Reconfirmed legacy .github/workflows/gold-collector-deploy.yml is unsafe: manual dispatch or a special push marker can run it; it checks out feature/gold-scalper-module, applies an incompatible migration chain and deploys stale Worker code. Do not dispatch.
+- Current Worker config: gold-scalper-shadow-collector; D1 gold-scalper-research UUID 8f2c116c-6342-4e90-b34f-70d162207d00; migrations_dir=migrations; Cron every minute; rate limits 1/user/10s and 3/location/10s; Paper Engine false.
+- Canonical migrations: 0001–0007 under miniapp/gold-collector/migrations. optional-paper-ledger/0001_paper_ledger.sql is separate and not in the default migration directory.
+- Wrangler d1 migrations apply applies every pending migration in the configured directory. A future migration workflow must compare the remote journal to an exact reviewed migration manifest and fail closed on any unexpected pending file.
+- Updated planned_tasks/gold-collector-deployment-workflow-reconciliation-2026-12-30.md with design-only stages: existing read-only audit; future migration-only workflow; future Worker-deploy-only workflow. Each future stage must be manual/main-only, bind to immutable source SHA, require false-by-default explicit confirmation, separate protected GitHub Environment and distinct least-privilege token. Migration manifest must include filenames and SHA-256 digests. Deploy requires confirmed post-migration journal and GET-only health/forecast checks.
+- No executable migration/deploy workflow created. Legacy workflow unchanged. No Cloudflare access, audit dispatch, D1 mutation, Worker deploy, Pages publication, environment/secret change or bot runtime mutation.
+- Chat №26 report: chat_history/2026-12-30-chat-26-staged-deployment-design.md. PR #355 remains Draft/open/unmerged.
