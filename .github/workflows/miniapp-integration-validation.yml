@@ -65,6 +65,9 @@ jobs:
           node --check miniapp/gold/position-monitor-ui.js
       - name: Run deterministic Worker tests
         run: node miniapp/worker/test.mjs
+      - name: Assert protected API origin is not configured by default
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const config = fs.readFileSync('miniapp/worker/wrangler.toml', 'utf8'); if (/^\\s*FADEHOST_API_ORIGIN\\s*=/m.test(config)) { throw new Error('Protected FadeHost origin must remain unset in the default Worker config'); } console.log('Protected API origin remains unset by default.');"
       - name: Run deterministic GOLD module tests
         run: |
           node miniapp/gold/engine.test.mjs
