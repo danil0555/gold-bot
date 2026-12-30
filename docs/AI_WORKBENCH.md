@@ -154,3 +154,8 @@ Keep the quick-start short. Keep architecture in the project map. Keep transient
 - [ ] Build/deploy/reachability/device validation not conflated.
 - [ ] Plan, session report and index updated.
 - [ ] One next step stated.
+
+
+## Review correction rule — complete-source verification before recording findings (2026-12-30)
+
+Before recording a security, API-contract, cache or deployment finding, re-fetch the complete current file at the exact branch/ref, inspect all call sites and relevant tests, and verify the corresponding configuration. Do not infer that a safeguard is absent from a partial line range, stale checkout or remembered source. Explicitly separate source-level implementation, deterministic test evidence and deployed-provider configuration. If an earlier finding is disproved, correct the plan, state and session report rather than allowing a stale finding to remain actionable.
