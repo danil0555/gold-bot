@@ -55,6 +55,13 @@ Therefore:
 | BingX public endpoints | Public market data | Private account fills / PnL |
 | Telegram WebApp | Client container and signed initData source | Server-side identity validation |
 
+## GOLD SCALPER external API dependencies
+
+- `miniapp/gold/index.html` configures `gold-api` to the market Worker and `gold-paper-api` to `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`.
+- The GOLD client uses the market Worker for `/api/v1/gold/*` and uses the separate paper/collector Worker for `/api/forecasts`, `/api/entry-check` and POST alert operations.
+- The market Worker source is included in this branch, but no deployment from this branch is proven. The separate paper/collector Worker source and migrations are absent from this branch, and the historical deployment plan records unresolved D1 access. Treat the paper API URL as an unverified external dependency, not a validated live service.
+- GOLD UI must degrade honestly when either API is unavailable. Do not show demo forecasts, simulated PnL or successful collection without evidence.
+
 ## Data semantics
 
 - Candle OHLCV describes aggregated trades over an interval.
