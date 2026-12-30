@@ -10,10 +10,10 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest branch HEAD before this state refresh: `3de844c4c3c8e08353f8709b18d94f85a2ed5292`.
+- Latest branch HEAD before this state refresh: `6506a21c95c77c40128d514e9b870bab6d3264ec`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 140 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 158 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -69,7 +69,7 @@
 - No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
 - Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; the clean integration Worker config omits `FADEHOST_API_ORIGIN`. The active production Worker config/version has not been re-queried.
 - Real exchange orders remain disabled.
-- GOLD Collector D1 and main bot SQLite remain separate. The clean branch includes the matching Worker runtime, Wrangler config and migrations 0001–0007 from reviewed research checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`. The new exact-head collector CI verifies the code and route contract. Live GET-only smoke #52649166545 confirmed 311 forecasts, Paper Engine disabled and `telegram_delivery_configured=true`; this does not prove any user subscription or actual delivery. No POST or D1 write was performed. Active Worker version, Cron continuity and full remote D1 integrity remain unverified. The main-branch deployment workflow still checks out `feature/gold-scalper-module`; it must be reviewed before any future deployment.
+- GOLD Collector D1 and main bot SQLite remain separate. The clean branch includes the matching Worker runtime, Wrangler config and migrations 0001–0007 from reviewed research checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`. The new exact-head collector CI verifies the code and route contract. Live GET-only smoke #52649166545 confirmed 311 forecasts, Paper Engine disabled and `telegram_delivery_configured=true`; this does not prove any user subscription or actual delivery. No POST or D1 write was performed. Active Worker version, Cron continuity and full remote D1 integrity remain unverified. The main-branch deployment workflow still checks out `feature/gold-scalper-module`; it must be reviewed before any future deployment. Deployment audit confirmed a hard blocker: `.github/workflows/gold-collector-deploy.yml` checks out that old feature branch, then applies remote D1 migrations and deploys. Its migrations 0003–0005 differ from the imported current chain 0003–0007, and its Worker lacks the Mini App's `/api/forecasts`, `/api/entry-check` and Telegram subscription routes. It could break API compatibility and apply an incompatible schema chain. It was not dispatched. See `planned_tasks/gold-collector-deployment-workflow-reconciliation-2026-12-30.md`.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
 ## FadeHost compatibility preflight — official docs reviewed 2026-12-30
@@ -84,7 +84,7 @@
 ## Next work
 
 1. Continue code review of draft PR #355. Current code evidence is: full Mini App suite #52646599500 SUCCESS on 10f8c1f; Collector suite #52649166409 SUCCESS on fe9f048; Worker safety #52649702114 SUCCESS on cc51ece. Reruns cancelled during subsequent docs-only updates, with no reported test failures.
-2. Review the legacy GOLD Collector deployment workflow target (`feature/gold-scalper-module`) against the imported clean-branch source. Do not dispatch it; prepare a deployment-plan diff only.
+2. Keep the existing Collector deploy workflow blocked. Before any future release, obtain read-only Cloudflare confirmation of active Worker version and D1 migration journal, then prepare a reviewed forward-only migration/deploy workflow against the exact approved source SHA.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Continue review of draft PR #355. Do not merge or publish automatically.
 5. Confirm FadeHost Web address/sleep behavior for the actual polling bot and measure RAM/CPU headroom before any listener activation; keep personal Signals disabled pending explicit approval.
