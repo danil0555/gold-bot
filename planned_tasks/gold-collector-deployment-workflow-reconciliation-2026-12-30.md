@@ -79,3 +79,34 @@ The live read-only smoke on 2026-12-30 successfully called `/api/forecasts` and 
 ## Exit criteria
 
 This blocker is resolved only when the exact active Worker and remote D1 migration journal are independently verified, the deploy workflow targets the reviewed source SHA and correct migration chain, and the user explicitly approves the exact production operation.
+
+## Exact read-only provider audit protocol (not executed)
+
+Cloudflare's official API exposes GET endpoints for Worker deployments and schedules:
+- `GET /accounts/{account_id}/workers/scripts/{script_name}/deployments` — first deployment is the latest active traffic deployment.
+- `GET /accounts/{account_id}/workers/scripts/{script_name}/schedules` — Cron schedule.
+- `GET /accounts/{account_id}/d1/database/{database_id}` — database identity/metadata.
+- `GET /accounts/{account_id}/tokens/verify` — token validity (never print token).
+
+Official references:
+- https://developers.cloudflare.com/api/workers/deployments/methods/list/
+- https://developers.cloudflare.com/api/workers/
+- https://developers.cloudflare.com/workers/wrangler/commands/d1/
+- https://developers.cloudflare.com/d1/reference/migrations/
+
+Using the existing Wrangler toolchain, the approved read-only checks should be:
+```sh
+npx wrangler d1 info gold-scalper-research --json
+npx wrangler d1 migrations list gold-scalper-research --remote
+npx wrangler d1 execute gold-scalper-research --remote --command "SELECT * FROM d1_migrations ORDER BY id" --json
+npx wrangler d1 execute gold-scalper-research --remote --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json
+```
+
+Important semantics:
+- `d1 migrations list` shows local migration files that are unapplied remotely; it does not, by itself, enumerate the full applied history.
+- The `d1_migrations` SELECT is the source for applied migration names. It must remain SELECT-only.
+- The `sqlite_master` query reports table names only; do not dump forecast, subscription, outbox, or other user-related rows for this audit.
+- Wrangler `d1 execute` is a query command that can execute arbitrary SQL. Only the exact hard-coded SELECT statements above are allowed in the audit; never accept free-form user input or add DDL/DML.
+- Do not use `d1 migrations apply`, `wrangler deploy`, Worker settings PUT/PATCH/POST, D1 write queries, Telegram POST endpoints or subscription mutation.
+- Do not run these commands until the user separately authorizes read-only Cloudflare account access and the required token scope is confirmed.
+
