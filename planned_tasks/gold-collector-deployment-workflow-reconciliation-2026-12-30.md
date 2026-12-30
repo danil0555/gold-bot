@@ -110,3 +110,20 @@ Important semantics:
 - Do not use `d1 migrations apply`, `wrangler deploy`, Worker settings PUT/PATCH/POST, D1 write queries, Telegram POST endpoints or subscription mutation.
 - Do not run these commands until the user separately authorizes read-only Cloudflare account access and the required token scope is confirmed.
 
+## Chat №25 — read-only audit hardening and CI
+
+The manual audit workflow is now hardened on the integration branch:
+- `workflow_dispatch` only; job runs only from `main`.
+- A required boolean confirmation input defaults to `false`; the job is skipped unless the user explicitly sets it to `true`.
+- Uses the dedicated environment secret `CLOUDFLARE_READONLY_API_TOKEN`, not the existing deployment token.
+- The environment must be configured by the repository owner with required reviewers and the dedicated read-only secret; a comment in YAML does not create GitHub Environment protection.
+- Exact 40-character source SHA is checked out, then ancestry is verified against the clean integration branch.
+- Four Cloudflare API GET requests have 30-second timeouts; D1 inspection uses pinned Wrangler 4.36.0 and two fixed `SELECT` statements only.
+- A single contract test at `scripts/test_gold_collector_readonly_audit_workflow.mjs` asserts the confirmation gate, dedicated token, exact SHA, SQL allowlist, no mutation/deploy commands and bounded GET calls. It runs both in the audit job before credentials are used and in the regular Collector validation workflow.
+- Collector CI path filters now include the audit workflow and its contract test for both push and pull-request events.
+
+Cloudflare official docs confirm the Account API token verification endpoint is `GET /accounts/{account_id}/tokens/verify`; do not substitute the user-token endpoint. See https://developers.cloudflare.com/api/accounts/tokens/methods/verify/ and https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/.
+
+Validation run `52726022780` was queued on exact SHA `3148ef63a0e0eff66a573899660b160b5e8546df`. At last inspection, YAML/safety invariant test, source syntax, Worker routes and API contract all passed; forecast/freshness tests were still running. Do not claim the full workflow passed until its final conclusion is SUCCESS.
+
+The PR remains Draft and not merged. The audit workflow has not been dispatched. No Cloudflare credentials were accessed and no production mutation occurred.
