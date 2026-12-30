@@ -93,6 +93,12 @@ The original research Pages workflow copied root `index.html`, `styles.css`, `ap
 9. Keep production and private-data activation gates default-off until separate approval and operational preflight.
 10. Every report separates source validation, unit tests, browser tests, live upstream smoke, artifact build, deployment, reachability and real-device validation.
 
+## 9A. GOLD collector integration boundary discovered during clean-branch review
+
+The imported GOLD page configures two separate backends: the market Worker for `/api/v1/gold/*`, and a separate `gold-paper-api` origin for forecast history, entry checks and POST alert operations. The latter is configured in HTML but its deployable source and D1 migrations are not present in the clean integration branch. The preserved `miniapp/gold-collector/` subtree contains only a partial archive of audit/research files; the historical deployment workflow checks out `feature/gold-scalper-module`. The historical deployment plan records D1 access as blocked. Therefore a configured URL must not be interpreted as a deployed or healthy service.
+
+**Lesson:** every client feature needs an explicit dependency manifest: origin, routes, source repository/branch, deployment workflow, backing store, authentication, health evidence and current operational status.
+
 ## 10. What is not yet proven
 
 - This repository audit is not a full transcript audit; it covers committed summaries and source evidence.
