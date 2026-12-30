@@ -12,6 +12,7 @@ on:
       - "miniapp/browser-smoke.mjs"
       - "miniapp/session_open_event_study.json"
       - "miniapp/gold/**"
+      - "miniapp/gold-collector/**"
       - "miniapp/worker/**"
       - ".github/workflows/miniapp-integration-validation.yml"
   pull_request:
@@ -24,6 +25,7 @@ on:
       - "miniapp/browser-smoke.mjs"
       - "miniapp/session_open_event_study.json"
       - "miniapp/gold/**"
+      - "miniapp/gold-collector/**"
       - "miniapp/worker/**"
       - ".github/workflows/miniapp-integration-validation.yml"
 
