@@ -64,10 +64,12 @@ The complete existing `miniapp/gold-collector/` subtree was preserved. It was no
 4. The source branch validation workflow has dependencies on several other deployment workflows and documents. Rather than copying those assumptions into the clean branch, a separate read-only integration validation workflow was authored.
 5. The Pages publication and Worker deployment workflows were intentionally not imported. This branch builds and uploads a short-lived non-production CI artifact only.
 6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
+6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
 
 ## Validation state
 
-- Workflow: [#52645255928](https://github.com/danil0555/gold-bot/actions/runs/52645255928)
-- Trigger SHA: `7c2502ebe769ae3d862600ee1d35589ec54a76c7`
-- Status at manifest creation: running; do not report success until all jobs/steps finish.
+- Initial integration validation: [#52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438) SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
+- Expanded static-reference and safe Worker-config validation: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
+- Both runs passed Worker/GOLD tests, Mini App and GOLD browser smoke in Chromium/mobile WebKit, static artifact assembly and upload. The expanded run also passed HTML/JS-module/CSS local-reference checks.
+- Artifact `miniapp-clean-integration-preview`: 146,344 bytes. This is a CI artifact, not a Pages deployment.
 - Production Pages, Worker, FadeHost, bot runtime, DB and trading behavior were not changed.
