@@ -120,6 +120,23 @@ assert.equal(forecastPayload.next_offset, 4);
 assert.deepEqual(forecastPayload.signal_outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
 assert.deepEqual(forecastPayload.observation_outcome_summary, { PENDING: 4 });
 
+async function signedTelegramInitData(botToken, userId, now = Date.now()) {
+  const encoder = new TextEncoder();
+  const hmac = async (keyBytes, message) => {
+    const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
+  };
+  const fields = {
+    auth_date: String(Math.floor(now / 1000)),
+    query_id: "AAE-entry-check-test",
+    user: JSON.stringify({ id: userId, username: "entry-check-test" })
+  };
+  const secret = await hmac(encoder.encode("WebAppData"), botToken);
+  const checkString = Object.entries(fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([key, value]) => key + "=" + value).join("\\n");
+  const hash = [...await hmac(secret, checkString)].map(x => x.toString(16).padStart(2, "0")).join("");
+  return new URLSearchParams({ ...fields, hash }).toString();
+}
 const entryForecastId = "gold-entry-check-test";
 const entryForecast = {
   forecast_id: entryForecastId, created_at: Date.now() - 10_000,
@@ -142,7 +159,9 @@ const entryDb = {
   }
 };
 const originalFetch = globalThis.fetch;
+let entryUpstreamCalls = 0;
 globalThis.fetch = async url => {
+  entryUpstreamCalls++;
   const value = String(url);
   let payload;
   if (value.includes("tradingSchedule")) {
@@ -174,11 +193,29 @@ globalThis.fetch = async url => {
     status: 200, headers: { "Content-Type": "application/json" }
   });
 };
+const entryToken = "123456:entry-check-test-token";
+const entryInitData = await signedTelegramInitData(entryToken, 123456);
+let userLimiterCalls = 0, globalLimiterCalls = 0;
+const allowedEntryLimiters = {
+  ENTRY_CHECK_USER_LIMITER: { async limit({ key }) { userLimiterCalls++; assert.equal(key, "123456"); return { success: true }; } },
+  ENTRY_CHECK_GLOBAL_LIMITER: { async limit({ key }) { globalLimiterCalls++; assert.equal(key, "gold-entry-check"); return { success: true }; } }
+};
+const entryEnv = { GOLD_RESEARCH_DB: entryDb, GOLD_TELEGRAM_BOT_TOKEN: entryToken, ...allowedEntryLimiters };
+const entryBody = { forecastId: entryForecastId, initData: entryInitData };
+const unauthenticatedCallsBefore = entryUpstreamCalls;
+const unauthenticatedResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ forecastId: entryForecastId })
+}), entryEnv);
+assert.equal(unauthenticatedResponse.status, 401, "entry-check must reject requests without signed Telegram initData");
+assert.equal(entryUpstreamCalls, unauthenticatedCallsBefore, "unauthenticated requests must not call BingX");
+assert.equal(userLimiterCalls, 0, "unauthenticated requests must not consume the per-user limiter");
+
 try {
   const entryResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ forecastId: entryForecastId })
-  }), { GOLD_RESEARCH_DB: entryDb });
+    body: JSON.stringify(entryBody)
+  }), entryEnv);
   assert.equal(entryResponse.status, 200);
   const entryResult = await entryResponse.json();
   assert.equal(entryResult.ok, true, JSON.stringify(entryResult));
@@ -186,17 +223,42 @@ try {
   assert.equal(entryResult.executableEntry, 4000.01);
   assert.equal(entryResult.sessionType, "REGULAR");
   assert.ok(entryResult.quoteAgeMs <= 2_000);
+  assert.equal(userLimiterCalls, 1);
+  assert.equal(globalLimiterCalls, 1);
+
+  const upstreamCallsBeforeLimit = entryUpstreamCalls;
+  const limitedUserResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(entryBody)
+  }), { ...entryEnv, ENTRY_CHECK_USER_LIMITER: { async limit() { return { success: false }; } } });
+  assert.equal(limitedUserResponse.status, 429);
+  assert.equal(limitedUserResponse.headers.get("Retry-After"), "10");
+  assert.equal(entryUpstreamCalls, upstreamCallsBeforeLimit, "rate-limited requests must not call BingX");
+
+  const limitedGlobalResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(entryBody)
+  }), { ...entryEnv, ENTRY_CHECK_GLOBAL_LIMITER: { async limit() { return { success: false }; } } });
+  assert.equal(limitedGlobalResponse.status, 429);
+  assert.equal(entryUpstreamCalls, upstreamCallsBeforeLimit, "global capacity-limited requests must not call BingX");
 } finally {
   globalThis.fetch = originalFetch;
 }
 const missingEntryResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
   method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ forecastId: "missing" })
-}), { GOLD_RESEARCH_DB: {
-  prepare() { return { bind() { return this; }, async first() { return null; } }; }
-} });
+  body: JSON.stringify({ forecastId: "missing", initData: entryInitData })
+}), {
+  GOLD_TELEGRAM_BOT_TOKEN: entryToken, ...allowedEntryLimiters,
+  GOLD_RESEARCH_DB: { prepare() { return { bind() { return this; }, async first() { return null; } }; } }
+});
 assert.equal(missingEntryResponse.status, 404);
 assert.equal((await missingEntryResponse.json()).reason, "FORECAST_NOT_FOUND");
+
+const noLimiterResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(entryBody)
+}), { GOLD_RESEARCH_DB: entryDb, GOLD_TELEGRAM_BOT_TOKEN: entryToken });
+assert.equal(noLimiterResponse.status, 503, "entry-check must fail closed if rate-limit bindings are absent");
 
 const stateUnavailable = await worker.fetch(new Request("https://collector.example/api/paper/state"), {});
 assert.equal(stateUnavailable.status, 404, "paper API remains hidden while optional ledger is disabled");
