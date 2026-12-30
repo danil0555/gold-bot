@@ -2,82 +2,62 @@
 
 **Target branch:** `integration/miniapp-clean-main-20261230`  
 **Base:** `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`  
-**Source:** `research/telegram-mini-app` at reviewed checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`  
+**Primary source:** `research/telegram-mini-app` at reviewed checkpoint `7d4c1215328b377046b564d6ec2416e337290e86`  
 **Policy:** selective file import only; no source-branch merge or cherry-pick of its full history.
 
-## Imported files
+## Imported application files
 
-### Top-level shell
-- `miniapp/index.html`
-- `miniapp/styles.css`
-- `miniapp/app.js`
-- `miniapp/trade-ws.js`
-- `miniapp/browser-smoke.mjs`
-- `miniapp/session_open_event_study.json`
-- `miniapp/preview/index.html`
+### Telegram Mini App shell
+- `miniapp/index.html`, `styles.css`, `app.js`, `trade-ws.js`
+- `miniapp/browser-smoke.mjs`, `session_open_event_study.json`, `preview/index.html`
 
-### GOLD SCALPER module
-- `miniapp/gold/index.html`
-- `miniapp/gold/gold.css`
-- `miniapp/gold/gold.js`
-- `miniapp/gold/engine.js` + `engine.test.mjs`
-- `miniapp/gold/forecast-stream.js` + `forecast-stream.test.mjs`
-- `miniapp/gold/movement-detector.mjs`
-- `miniapp/gold/multi-market-browser-smoke.mjs`
-- `miniapp/gold/multi-market.test.mjs`
-- `miniapp/gold/paper-performance.js` + `paper-performance.test.mjs`
-- `miniapp/gold/position-monitor.js`
-- `miniapp/gold/position-monitor-ui.js`
-- `miniapp/gold/position-monitor.test.mjs`
+### GOLD SCALPER client
+- `miniapp/gold/index.html`, `gold.css`, `gold.js`
+- Engine, forecast stream, movement detector, multi-market, paper-performance and position-monitor modules and tests.
 
-### Cloudflare Worker
-- `miniapp/worker/README.md`
-- `miniapp/worker/live-gold-smoke.mjs`
-- `miniapp/worker/src/index.js`
-- `miniapp/worker/test.mjs`
-- `miniapp/worker/wrangler.toml`
+### Public market Worker
+- `miniapp/worker/src/index.js`, tests, Wrangler config, README and read-only smoke script.
+- The clean config intentionally omits `FADEHOST_API_ORIGIN`; personal-signal forwarding fails closed until separately approved.
 
-### New integration docs and CI
-- `docs/AI_WORKBENCH.md`
-- `docs/PROJECT_MAP.md`
-- `docs/PROJECT_STATE.md`
-- `docs/MINIAPP_IMPORT_MANIFEST.md`
-- `miniapp/README.md`
-- `miniapp/DEPLOYMENT.md`
-- `.github/workflows/miniapp-integration-validation.yml`
+### GOLD shadow collector Worker
+- Runtime: `miniapp/gold-collector/src/index.js`, `paper-cycle.js`, `paper-store.js`, `telegram-alerts.js`, `execution-freshness.js`.
+- Supporting modules: `forecast-outcomes.mjs`, `manual-entry-freshness.mjs`.
+- D1 migrations: `0001_init.sql` through `0007_order_book_depth_history.sql`.
+- Wrangler: default runtime config plus the three migration-only configs.
+- Tests: current Worker test, forecast/paper-cycle tests, Telegram auth/outbox tests, freshness tests, D1 schema/provenance tests and `test-miniapp-api-contract.mjs`.
+- `GOLD_PAPER_ENGINE_ENABLED=false` remains the checked-in default. `GOLD_TELEGRAM_BOT_TOKEN` is a runtime secret and is not committed.
+- The new collector validation workflow has no Cloudflare credentials, D1 migration commands or deployment steps.
 
 ## Deliberately preserved from main
 
-The following existing files were not overwritten because their main-branch versions differ from the research branch:
-- `miniapp/gold/paper-ledger.js`
-- `miniapp/gold/paper-ledger.test.mjs`
-- `miniapp/gold/scenario-engine.js`
-- `miniapp/gold/scenario-engine.test.mjs`
+- `miniapp/gold/paper-ledger.js`, its test, `scenario-engine.js` and its test were not overwritten.
+- Main's unique GOLD Collector audit reports and research artifacts were preserved.
+- Main's orphaned older collector tests were copied to `miniapp/gold-collector/archive/`; the canonical `test.mjs` and `test-execution-freshness.mjs` now match the imported runtime checkpoint.
+- No research branch history, Pages publication workflow or Worker deployment workflow was merged wholesale.
 
-The existing `miniapp/gold-collector/` subtree was preserved and not replaced. Important: on this clean integration branch that subtree is only a partial archive of audit documents/research scripts; it does not contain the deployable collector `src/index.js`, `wrangler.toml` or D1 migrations. The historical deployment workflow checks out `feature/gold-scalper-module`.
+## Findings and integration corrections
 
-## Findings that influenced the import
+1. Main already contained a partial `miniapp/` tree; the statement “main has no Mini App” is incorrect.
+2. The research branch was divergent (audit: 1,658 ahead / 289 behind). Its full history was not merged.
+3. The old Pages artifact copy list omitted `trade-ws.js`, although the HTML references it. The clean non-production artifact assembly includes and asserts the file.
+4. The research branch Wrangler config contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. The clean market Worker config omits it, preventing a public market proxy deploy from silently configuring personal-signal forwarding.
+5. The GOLD page depends on two backends. Its `gold-paper-api` calls `GET /api/forecasts`, `POST /api/entry-check`, and POST Telegram subscribe/unsubscribe routes. The matching collector source was imported after the first clean import omitted it. `test-miniapp-api-contract.mjs` now checks the client/server route and method contract.
+6. The existing main deployment workflow still checks out `feature/gold-scalper-module`, not this clean branch. Do not trigger it as part of this integration; align it only after review and separate approval.
 
-1. Main already contained a partial `miniapp/` tree for GOLD paper/scenario modules and the GOLD Collector. The statement “main has no Mini App” is incorrect; only the top-level Telegram shell and Worker were absent.
-2. The research branch is divergent (compare at audit: 1,658 ahead / 289 behind). Its history must not be merged wholesale.
-3. The source branch Pages workflow copied `index.html`, `styles.css`, and `app.js` but the imported HTML also references `trade-ws.js`. The new non-production artifact assembly includes `trade-ws.js` and asserts it exists, preventing a missing-script artifact.
-4. The source branch validation workflow has dependencies on several other deployment workflows and documents. Rather than copying those assumptions into the clean branch, a separate read-only integration validation workflow was authored.
-5. The Pages publication and Worker deployment workflows were intentionally not imported. This branch builds and uploads a short-lived non-production CI artifact only.
-6. The research branch Wrangler config included `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. The clean integration config deliberately omits this value so a public market-proxy deployment cannot silently activate protected personal-signal forwarding. CI asserts that the variable remains absent by default.
-6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
-6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
+## Live dependency evidence
 
-## GOLD Paper API dependency
-
-- The clean branch's `miniapp/gold-collector/` folder is a partial research archive only; deployable Worker source, full modules, D1 migrations and Wrangler config remain on the research branch.
-- GET-only live smoke [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) SUCCESS on `d11cf68287bbb37c099943d548dd982e64bbfb7a`: `/health` and `/api/forecasts` responded, 311 forecast rows were reported, and Paper Engine was disabled. The health response reported Telegram delivery configuration, but no user subscription or actual delivery was tested. No POST or D1 write occurred.
-- The service was reachable at test time, but active Worker version, Cron continuity, D1 integrity and source provenance remain unverified. Source reproducibility is tracked in `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md`.
+- Read-only smoke step in [run #52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) completed successfully on SHA `d11cf68287bbb37c099943d548dd982e64bbfb7a`: `/health` and `/api/forecasts` responded, 311 forecasts were reported, Paper Engine was disabled, and `telegram_delivery_configured=true`.
+- Important: the overall workflow run concluded **cancelled**, despite the smoke step itself succeeding. It is not a successful workflow run.
+- The smoke was GET-only. It did not issue POST requests, alter subscriptions, write to D1, or prove Telegram delivery.
+- Active Worker version, Cron continuity and full remote D1 integrity remain unverified.
 
 ## Validation state
 
-- Initial integration validation: [#52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438) SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
-- Expanded static-reference validation: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`; passed Worker/GOLD tests, Mini App and GOLD browser smoke in Chromium/mobile WebKit, HTML/JS-module/CSS local-reference checks and artifact upload.
-- After removing the personal API origin from Wrangler config, targeted Worker safety validation [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`. It passed Worker syntax/tests and asserted that `FADEHOST_API_ORIGIN` is absent.
-- A full browser suite rerun after the Wrangler-only change (#52646954201) was cancelled during Playwright installation/browser testing; do not claim that rerun succeeded. The prior full suite remains green on `10f8c1f`, and the targeted Worker safety check is green on the origin-omitted config.
-- Artifact `miniapp-clean-integration-preview`: 146,344 bytes from #52646599500. This is a CI artifact, not a Pages deployment.
-- Production Pages, Worker, FadeHost, bot runtime, DB and trading behavior were not changed.
+- Full Mini App integration CI [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`; this predates the later collector runtime import.
+- Targeted market Worker safety CI [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`; confirms `FADEHOST_API_ORIGIN` remains absent.
+- New collector validation workflow and imported collector source still require exact-head CI. Do not infer success from the earlier Mini App run or the cancelled live-smoke workflow.
+- The 146,344-byte `miniapp-clean-integration-preview` artifact from #52646599500 is a CI artifact, not a Pages deployment.
+
+## Production boundary
+
+No Pages publication, Worker deployment, FadeHost environment change, listener activation, process restart, D1 migration/write, production bot change, real order or trading-strategy/risk change was performed by this integration.
