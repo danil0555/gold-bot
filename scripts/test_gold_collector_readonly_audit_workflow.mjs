@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../.github/workflows/gold-collector-readonly-audit.yml", import.meta.url), "utf8");
+
+assert.match(source, /^on:\s*\n\s+workflow_dispatch:/m, "audit must be manual-only");
+assert.doesNotMatch(source, /^\s*(?:push|pull_request|schedule):/m, "audit must not run automatically");
+assert.match(source, /confirm_read_only_audit:[\s\S]*?required: true[\s\S]*?default: false[\s\S]*?type: boolean/,
+  "manual dispatch must require an explicit read-only confirmation checkbox");
+assert.match(source, /if: github\.ref == 'refs\/heads\/main' && inputs\.confirm_read_only_audit == true/,
+  "audit job must run only from main after explicit confirmation");
+assert.match(source, /name: miniapp-worker-readonly-audit/,
+  "audit must use its protected GitHub environment");
+assert.match(source, /CLOUDFLARE_READONLY_API_TOKEN/,
+  "audit must use a dedicated least-privilege token secret");
+assert.doesNotMatch(source, /secrets\.CLOUDFLARE_API_TOKEN/,
+  "audit must never reuse the deployment token");
+assert.match(source, /persist-credentials: false/);
+assert.match(source, /git merge-base --is-ancestor/,
+  "audit must confirm the requested source SHA belongs to the integration branch");
+assert.match(source, /\^\[0-9a-f\]\{40\}\$/,
+  "audit must require a full lowercase 40-character source SHA");
+
+const sql = [...source.matchAll(/--command\s+"([^"]+)"/g)].map(match => match[1]);
+assert.equal(sql.length, 2, "only the two fixed metadata SELECT statements are allowed");
+assert.ok(sql.every(statement => /^\s*SELECT\b/i.test(statement)),
+  "remote D1 statements must be SELECT-only");
+assert.match(source, /d1 migrations list [^\n]+--remote/,
+  "audit may list unapplied migration files");
+assert.match(source, /d1_migrations ORDER BY id/,
+  "audit must read the applied migration journal");
+assert.match(source, /sqlite_master WHERE type='table'/,
+  "audit may inspect table names only");
+assert.doesNotMatch(source, /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|REPLACE|TRUNCATE|PRAGMA|ATTACH|DETACH|VACUUM)\s+/i,
+  "workflow source must not contain mutating SQL");
+assert.doesNotMatch(source, /\bwrangler\s+(?:deploy|d1\s+migrations\s+apply|d1\s+delete)\b/i,
+  "workflow source must not deploy or mutate D1");
+assert.doesNotMatch(source, /\bcurl\b[^\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)\b/i,
+  "Cloudflare API calls must remain GET-only");
+assert.equal((source.match(/curl --silent --show-error --fail --max-time 30/g) || []).length, 4,
+  "all four Cloudflare API GET requests must have bounded timeouts");
+
+console.log("GOLD Collector read-only audit workflow contract OK.");
