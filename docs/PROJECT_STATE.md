@@ -126,3 +126,15 @@
 - Cloudflare official docs confirm the Wrangler binding configuration, but note limits are approximate and per Cloudflare location. They are not a strict global quota; Durable Objects are the strict alternative. No current evidence justifies adding that complexity.
 - Superseded the duplicate hardening plan and added a workbench rule requiring complete-file/current-ref review plus call-site/tests/config verification before recording security/cache findings.
 - No runtime or production changes. No deployment, D1 mutation or Pages publication.
+
+## 2026-12-30 — Chat №25 read-only audit workflow hardening
+
+- Manual Cloudflare audit workflow is guarded by `workflow_dispatch`, main-only job condition, and explicit boolean confirmation default false. It checks out a full exact source SHA and validates ancestry against the clean integration branch.
+- Uses dedicated GitHub Environment `miniapp-worker-readonly-audit` and secret `CLOUDFLARE_READONLY_API_TOKEN`; it must never reuse the deployment token. The environment still requires owner configuration (required reviewers + read-only secret); YAML comments do not configure GitHub settings.
+- Four bounded Cloudflare GET requests inspect account token status, Worker deployments, Cron schedules and D1 identity. Wrangler 4.36.0 reads D1 info, unapplied migration list and two hard-coded SELECT-only metadata queries. No apply/deploy/write methods are included.
+- Canonical test: `scripts/test_gold_collector_readonly_audit_workflow.mjs`; wired into Collector validation and audit preflight.
+- Collector CI [#52726022780](https://github.com/danil0555/gold-bot/actions/runs/52726022780) SUCCESS on exact source SHA `3148ef63a0e0eff66a573899660b160b5e8546df`; all Collector validation steps passed, including YAML/security contract, Worker/API, forecast/freshness, Telegram auth/outbox, D1 store/schema, Wrangler dry-run and default-off checks. Dry-run is not a deployment or proof of production bindings.
+- Runs #52725675589 and #52725890153 were cancelled during successive commits by `cancel-in-progress`; no test failure. Final run #52726022780 passed.
+- Latest branch documentation-only commits after the validated source SHA do not change runtime code. PR #355 remains Draft/open/not merged. Current main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, two commits ahead of PR base; both main commits touch documentation paths also changed by PR, so GitHub reports mergeable=false. Reconcile those two documentation conflicts while preserving Chat №23 correction; do not merge/publish.
+- No Cloudflare access, audit dispatch, D1 mutation, Worker deployment, Pages publication, FadeHost activation, Telegram subscription change or bot/strategy/risk/order mutation occurred.
+- Detailed record: `chat_history/2026-12-30-chat-25-readonly-audit-ci-hardening.md`.
