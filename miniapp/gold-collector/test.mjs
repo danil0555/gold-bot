@@ -120,6 +120,35 @@ assert.equal(forecastPayload.next_offset, 4);
 assert.deepEqual(forecastPayload.signal_outcome_summary, { TP_HIT: 3, SL_HIT: 2 });
 assert.deepEqual(forecastPayload.observation_outcome_summary, { PENDING: 4 });
 
+const failingForecastDb = {
+  prepare() {
+    return {
+      bind() { return this; },
+      async all() { throw new Error("D1_ERROR: no such column: outcome_status"); },
+      async first() { return { total: 0 }; }
+    };
+  }
+};
+const originalConsoleError = console.error;
+const forecastDiagnostics = [];
+console.error = (...args) => forecastDiagnostics.push(args);
+let unavailableForecastResponse;
+try {
+  unavailableForecastResponse = await worker.fetch(
+    new Request("https://collector.example/api/forecasts?limit=1&offset=0"),
+    { GOLD_RESEARCH_DB: failingForecastDb }
+  );
+} finally {
+  console.error = originalConsoleError;
+}
+assert.equal(unavailableForecastResponse.status, 503,
+  "D1 history failures must remain unavailable rather than returning an empty history");
+assert.deepEqual(await unavailableForecastResponse.json(), { error: "forecast_history_unavailable" },
+  "internal D1 diagnostics must not leak in the public response");
+assert.equal(forecastDiagnostics.length, 1, "forecast history failures must emit one diagnostic log");
+assert.equal(forecastDiagnostics[0][0], "gold_forecast_history_unavailable");
+assert.equal(forecastDiagnostics[0][1].message, "D1_ERROR: no such column: outcome_status");
+
 async function signedTelegramInitData(botToken, userId, now = Date.now()) {
   const encoder = new TextEncoder();
   const hmac = async (keyBytes, message) => {
