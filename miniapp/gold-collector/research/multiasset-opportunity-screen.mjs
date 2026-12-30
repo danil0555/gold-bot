@@ -96,8 +96,8 @@ export function assessHistoryCoverage(rows, start, end, options = {}) {
   const expectedMinutes = Math.ceil((end - start) / MINUTE);
   const timestamps = rows.map(row => row.open_time);
   const uniqueCount = new Set(timestamps).size;
-  const firstOpenTime = timestamps.length ? Math.min(...timestamps) : null;
-  const lastOpenTime = timestamps.length ? Math.max(...timestamps) : null;
+  const firstOpenTime = timestamps.length ? timestamps[0] : null;
+  const lastOpenTime = timestamps.length ? timestamps[timestamps.length - 1] : null;
   const coverage = expectedMinutes > 0 ? uniqueCount / expectedMinutes : 0;
   const startsNearWindow = firstOpenTime != null &&
     firstOpenTime <= start + edgeToleranceMinutes * MINUTE;
