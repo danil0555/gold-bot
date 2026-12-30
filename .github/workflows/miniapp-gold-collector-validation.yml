@@ -45,7 +45,7 @@ jobs:
       - name: Validate read-only audit workflow YAML syntax and safety invariants
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(".github/workflows/gold-collector-readonly-audit.yml"); puts "audit workflow YAML syntax OK"'
-          node miniapp/gold-collector/test-readonly-audit-workflow.mjs
+          node scripts/test_gold_collector_readonly_audit_workflow.mjs
 
       - name: Validate collector source syntax
         run: |
