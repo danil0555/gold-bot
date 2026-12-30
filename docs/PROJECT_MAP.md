@@ -59,7 +59,7 @@ Therefore:
 
 - `miniapp/gold/index.html` configures `gold-api` to the market Worker and `gold-paper-api` to `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`.
 - The GOLD client uses the market Worker for `/api/v1/gold/*` and uses the separate paper/collector Worker for `/api/forecasts`, `/api/entry-check` and POST alert operations.
-- The market Worker source is included in this branch, but no deployment from this branch is proven. The separate paper/collector Worker source and migrations are absent from this branch, and the historical deployment plan records unresolved D1 access. Treat the paper API URL as an unverified external dependency, not a validated live service.
+- The market Worker source is included in this branch, but no deployment from this branch is proven. The separate paper/collector Worker source and migrations are absent from this branch. GET-only smoke #52648351112 passed on 2026-12-30: `/health` and `/api/forecasts` responded, 311 forecasts were reported, and Paper Engine was disabled. The health endpoint reported `telegram_delivery_configured=true`; this is configuration presence, not proof of subscription or actual delivery. The external service is reachable at test time, but its active version, Cron continuity, D1 integrity and source provenance are not independently verified. Treat Telegram delivery and entry-check behavior as unverified.
 - GOLD UI must degrade honestly when either API is unavailable. Do not show demo forecasts, simulated PnL or successful collection without evidence.
 
 ## Data semantics
