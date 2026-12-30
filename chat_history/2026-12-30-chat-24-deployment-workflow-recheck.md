@@ -37,3 +37,18 @@ The current integration migration chain is 0001–0007 and differs semantically 
 
 ## Production boundary
 No production Pages publication, Worker deployment, D1 migration/write, secret mutation, Telegram subscription change, FadeHost activation, bot DB/runtime change, strategy/risk change or exchange order occurred.
+
+## Additional work — read-only audit workflow
+
+Created `.github/workflows/gold-collector-readonly-audit.yml` in the integration branch. It is manual-only and restricted to dispatch from `main`; it requires a full reviewed source SHA, checks branch ancestry, checks out that exact SHA, then performs Cloudflare GET-only deployment/schedule/database reads and fixed read-only D1 queries. It also lists unapplied migrations. The SQL strings are hard-coded SELECTs; no user-supplied SQL is accepted. Wrangler is pinned to 4.36.0.
+
+The workflow uses a separate GitHub environment `miniapp-worker-readonly-audit` and expects a dedicated least-privilege read-only token. This environment and its secrets are not assumed to exist. The workflow was not dispatched and no Cloudflare account was accessed. It becomes dispatchable only after the PR is merged to main and the user separately configures the environment/token.
+
+Official Cloudflare documentation rechecked:
+- Wrangler D1 commands: https://developers.cloudflare.com/workers/wrangler/commands/d1/ — `d1 migrations list` shows unapplied migration files; `d1 info --json` is supported; `d1 execute --json` supports remote query mode.
+- D1 migrations: https://developers.cloudflare.com/d1/reference/migrations/ — migrations use the `d1_migrations` bookkeeping table; listing and applying are separate commands.
+- Worker deployments GET: https://developers.cloudflare.com/api/workers/deployments/methods/list/ — first deployment is the latest deployment serving traffic.
+- Worker schedules GET: https://developers.cloudflare.com/api/workers/scripts/schedules/methods/get/ — returns Cron Triggers.
+
+## Self-audit correction
+An initial proposed workflow self-check grepped the workflow file for the very write-command strings embedded in its own grep pattern, which would have made it fail deterministically. That step was removed before finalizing the workflow. The audit remains bounded by its explicit hard-coded GET/SELECT command list. No failed workflow run occurred.
