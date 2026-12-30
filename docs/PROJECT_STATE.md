@@ -154,3 +154,17 @@
 - The GitHub Environment `miniapp-worker-readonly-audit` required reviewers and its dedicated secret are not configured/verified. Do not dispatch the workflow or access Cloudflare until the user separately authorizes read-only access and the owner configures the environment/token.
 - The inherited `gold-collector-deploy.yml` remains unsafe and must not be dispatched.
 - No Cloudflare access, Worker deployment, D1 mutation, Pages publication, FadeHost activation, bot restart, Telegram subscription change, strategy/risk change or real exchange order occurred.
+
+## Final Chat №25 follow-up — PR validation on main-sync merge
+
+- Main-sync merge commit: `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`, parents are integration head `8d12dbd...` and main `5b93c55f...`. This is a branch sync, not a PR merge.
+- PR #355 remains Draft/open/unmerged; main base is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 243 ahead / 0 behind; GitHub reports mergeable=true. Subsequent commits update documentation/history only. Latest observed head at this update: `ed7818a1e9d7e8c88cc531d0dc4c32c9cab61e10`.
+- Exact PR validation on merge commit `5d8a10db...`:
+  - Worker safety #52726643647 SUCCESS.
+  - Collector integration validation #52726643690 SUCCESS (includes audit contract test and full Collector suite).
+  - External Collector GET-only smoke #52726643698 SUCCESS: `ok=true`, 311 forecasts, Paper Engine false, Telegram delivery secret configured; no D1 writes or subscription changes.
+  - Mini App clean integration validation #52726643735 CANCELLED before browser dependency installation completed.
+  - Python validation #52726643749 CANCELLED during deterministic addon/reliability/API stage; earlier compile/import and several feed/reconciliation tests had passed. Neither cancelled workflow is a pass.
+- Earlier full Mini App browser suite #52725077188 SUCCESS on client checkpoint `443a7a6...`; no runtime code changed after that browser-tested checkpoint. Collector CI #52726022780 also remains SUCCESS on `3148ef63...`.
+- External smoke #52725077238 previously failed with `forecast_history_unavailable` after #52724812988 succeeded. The new #52726643698 GET-only smoke succeeded; treat live availability as intermittent, not a stable guarantee. Do not repeat without a new reason.
+- Audit workflow remains undispatched. Dedicated Cloudflare read-only token and GitHub Environment required reviewers remain unconfigured/unverified. No Cloudflare access, deployment, D1 mutation, Pages publication, FadeHost activation, bot runtime/DB, Telegram subscription, strategy/risk or exchange-order change.
