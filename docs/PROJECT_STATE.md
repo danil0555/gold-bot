@@ -10,9 +10,9 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Last source-code checkpoint reviewed for PR merge-candidate CI: `827f267c6cbf71be5de7151ff6417494bed4d298`. Subsequent branch commits in this session update documentation/history and PR metadata only; no runtime source changed.
-- Draft PR #355 head matches this exact SHA; base is `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`.
-- Exact-head PR validation runs completed successfully on this PR head; see the 2026-12-30 follow-up below.
+- Last source-code checkpoint reviewed for PR merge-candidate CI: `827f267c6cbf71be5de7151ff6417494bed4d298`. Subsequent branch commits update documentation/history and PR metadata only; no runtime source changed.
+- Current PR #355 head is documentation-only relative to that source checkpoint; base is `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`.
+- Five principal PR workflows passed on synthetic merge candidate `07694285f86c623a11214023509b3c54217c62d2`, not directly on the branch HEAD. See the corrected CI evidence below.
 - Compare clean integration branch to main at follow-up audit: status `ahead`, 163 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
@@ -35,7 +35,7 @@
 - `docs/MINIAPP_IMPORT_MANIFEST.md`: import scope and preserved files.
 - Rewritten `miniapp/README.md`, `miniapp/DEPLOYMENT.md`, and `miniapp/API_CONTRACT.md` for the clean integration state.
 
-## Exact-head validation
+## PR merge-candidate validation evidence
 
 - Initial workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438), SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
 - Expanded workflow: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500), **SUCCESS** on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
@@ -94,7 +94,7 @@
 
 - Re-read the detailed session report, current state snapshot and index; checked live GitHub state rather than relying on stale checkpoints.
 - PR #355 is still open, draft, unmerged; base main at 2016119cde006a1c92afed1d93270e7edcd1cc63, head branch integration/miniapp-clean-main-20261230, exact head SHA 827f267c6cbf71be5de7151ff6417494bed4d298.
-- All five principal PR workflows completed successfully for the PR merge candidate `07694285f86c623a11214023509b3c54217c62d2`, whose parents were PR head `827f267c6cbf71be5de7151ff6417494bed4d298` and base `main` `2016119cde006a1c92afed1d93270e7edcd1cc63`. Job logs explicitly show checkout of the synthetic merge commit, not the head branch SHA:
+- All five principal PR workflows completed successfully for synthetic PR merge candidate `07694285f86c623a11214023509b3c54217c62d2`, whose parents were PR source checkpoint `827f267c6cbf71be5de7151ff6417494bed4d298` and base `main` `2016119cde006a1c92afed1d93270e7edcd1cc63`. Job logs explicitly show checkout of the synthetic merge commit, not the head branch SHA:
   - Mini App clean integration validation #52650366985: frontend/Worker syntax, deterministic Worker and GOLD tests, Chromium + mobile WebKit Mini App/GOLD browser smoke, static artifact reference checks and artifact upload all passed.
   - GOLD Collector integration validation #52650366855: Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 schema/store/provenance and migration/default-off checks passed.
   - GOLD Collector external dependency smoke #52650366936: GET-only live check returned ok=true, service gold-scalper-shadow-collector, 311 forecasts, paper_engine_enabled=false, telegram_delivery_configured=true; no D1 writes or Telegram subscription changes. Secret configured does not prove a user subscription or message delivery.
@@ -106,3 +106,13 @@
 - No code, production settings, Pages, Worker, D1, FadeHost, Telegram subscription, bot DB, strategy, risk or order state was changed in this follow-up.
 - Remaining blockers: active Cloudflare Worker version/Cron and remote D1 migration journal are not yet independently verified; the existing deployment workflow still checks out stale feature/gold-scalper-module with an incompatible migration chain. Do not dispatch it. Read-only Cloudflare audit still requires separate explicit user authorization.
 - Next: continue focused review of the remaining PR source and workflow diff; retain Draft status and do not merge/publish.
+
+
+## 2026-12-30 follow-up — PR #355 abuse-surface and release-cache review
+
+- Reviewed PR changed-file list and patches for Mini App, public market Worker, Collector Worker, validation workflows, Telegram auth/outbox, freshness validator, forecast cycle, D1 config and API contract.
+- No review comments or review threads were present.
+- New availability finding: public `POST /api/entry-check` is unauthenticated and unthrottled. One request triggers several BingX public REST reads (schedule, server time, premium index, depth, bookTicker), D1 reads and a deliberate 1.2-second wait. Repeated calls could consume Worker capacity and upstream request quota. This is not an account/order authorization bypass; the route contains no exchange order call and uses public data. Wildcard CORS is not an abuse control.
+- New pre-release cache finding: GOLD HTML references manually versioned `gold.js?v=unified-shell-20261227-5` and `gold.css?v=unified-shell-20261227-6`. The tokens are not content-derived; this is a possible stale-WebView-cache risk, not proof of an observed stale cache.
+- Created `planned_tasks/gold-collector-entry-check-abuse-controls-and-static-cache-busting-2026-12-30.md` with proposed edge rate limiting, freshness-bounded cache/idempotency, Retry-After handling, deterministic tests and content-derived asset identity.
+- No runtime code or production state was changed. No deployment, D1 mutation, Telegram subscription change, FadeHost activation, real order or Pages publication occurred.
