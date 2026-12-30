@@ -1,0 +1,54 @@
+name: Multi-asset 90-day public market research
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniapp/gold-collector/research/multiasset-opportunity-screen.mjs"
+      - "miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs"
+      - ".github/workflows/multiasset-90d-public-research.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_public_historical_research:
+        description: "Download up to 90 days of public BingX M1 candles for GOLD and the fixed 14-coin universe"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: multiasset-90d-public-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  research:
+    if: github.event_name == 'pull_request' || inputs.confirm_public_historical_research == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MULTIASSET_DAYS: "90"
+      MULTIASSET_SYMBOLS: "NCCOGOLD2USD-USDT,BTC-USDT,ETH-USDT,SOL-USDT,XRP-USDT,DOGE-USDT,SUI-USDT,AVAX-USDT,ADA-USDT,BCH-USDT,BNB-USDT,DOT-USDT,LINK-USDT,LTC-USDT,TRX-USDT"
+    steps:
+      - name: Checkout exact workflow source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+      - name: Run deterministic research tests
+        run: node miniapp/gold-collector/research/test-multiasset-opportunity-screen.mjs
+      - name: Download and analyze public 90-day M1 history
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_public_historical_research == true
+        run: node miniapp/gold-collector/research/multiasset-opportunity-screen.mjs
+      - name: Upload read-only research artifacts
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.confirm_public_historical_research == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: multiasset-90d-public-research
+          path: artifacts/gold-multiasset-screen/
+          if-no-files-found: warn
+          retention-days: 30
