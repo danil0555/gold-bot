@@ -6,7 +6,7 @@
 - PR #355 remains Draft/open and not merged.
 - Source-code validation commit: `3148ef63a0e0eff66a573899660b160b5e8546df`.
 - Main was synced into the integration branch by merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`, with prior integration head `8d12dbd...` and main `5b93c55f...` as parents. This was not a PR merge.
-- Current branch head at final review is documentation/history-only after the main-sync merge commit; main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 243 ahead / 0 behind.
+- Current branch head at final review is documentation/history-only after the main-sync merge commit; main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 0 behind; integration branch ahead of main.
 - PR #355 remains Draft/open/unmerged and is mergeable=true.
 - No production release or Cloudflare audit was performed.
 
