@@ -143,3 +143,11 @@ The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-b
 - The follow-up Worker safety workflow [#52649702114](https://github.com/danil0555/gold-bot/actions/runs/52649702114) passed on SHA `cc51ecea3710bbece38c2ec9e01fab6c8a504926`.
 - Follow-up full Mini App #52649702129, Collector #52649702215 and external smoke #52649702132 runs were cancelled after a later documentation-only PR update. No test failure was reported. Earlier relevant successes remain: full Mini App #52646599500 (SHA `10f8c1f`), collector #52649166409 (SHA `fe9f048`), live Collector smoke #52649166545 (SHA `fe9f048`).
 - Draft PR [#355](https://github.com/danil0555/gold-bot/pull/355) remains open/draft for review only. No merge or deployment.
+
+## Deployment workflow mismatch — hard release blocker
+- Reviewed .github/workflows/gold-collector-deploy.yml on the clean branch. It checks out feature/gold-scalper-module, then runs remote D1 migrations and deploys the Worker. It is not aligned with the imported current source.
+- Old feature branch migration sequence: 0003_paper_ledger.sql, 0004_history_export_indexes.sql, 0005_collection_decision_time.sql. Current imported research sequence: 0003_contract_specs.sql, 0004_telegram_alerts.sql, 0005_capture_provenance.sql, 0006_forecast_evaluation_lineage.sql, 0007_order_book_depth_history.sql. These migration numbers are not semantically interchangeable.
+- The old feature Worker exposes /api/v1/paper/snapshot and /api/v1/history/export, but not the current Mini App's /api/forecasts, /api/entry-check, /api/telegram/subscribe or /api/telegram/unsubscribe.
+- The live GET-only smoke proved /api/forecasts is reachable on the currently deployed service. Therefore dispatching the existing workflow could replace it with an incompatible Worker and apply the wrong D1 migration chain.
+- Created planned_tasks/gold-collector-deployment-workflow-reconciliation-2026-12-30.md with a safe read-only provider audit, source alignment, migration reconciliation, explicit approval, post-deploy verification and rollback sequence.
+- Updated Collector README, AI workbench and project state with this guardrail. Existing workflow was not modified or dispatched. No D1/Worker/secret/subscription change occurred.
