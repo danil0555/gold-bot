@@ -7,7 +7,7 @@ A mobile-first, read-only Telegram Mini App shell with public BingX market data 
 - `trade-ws.js`: selected-symbol public BingX trade stream; no private account authentication.
 - `gold/`: isolated GOLD SCALPER research UI and client-side analytics.
 - `worker/`: Cloudflare Worker for fixed-route public market data and a separately gated protected-signal forwarder.
-- `gold-collector/`: separate GOLD data collector and D1 research service. This directory already exists on main and is not part of this shell import.
+- The existing `gold-collector/` directory on main is only a partial research archive; it does not contain the deployable Worker source or D1 migrations. The GOLD UI calls the external `gold-paper-api` service for forecast history and entry checks. Its GET-only health/forecast smoke passed on 2026-12-30 (311 forecast rows; Paper Engine disabled); Telegram delivery is not verified. See `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md`.
 - `browser-smoke.mjs`: deterministic browser fixture coverage.
 
 ## Data and safety semantics
