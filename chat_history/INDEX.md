@@ -12,6 +12,9 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-30 — Chat №27: GOLD Collector 503 diagnostics](2026-12-30-chat-27-collector-503-diagnostics.md): exact PR-head validation passed for Python, Mini App browser suite, Worker safety and Collector integration; external GET smoke again returned 503 `forecast_history_unavailable`. Added bounded server-side D1 error diagnostics and regression test in the isolated integration branch; follow-up CI pending. No Cloudflare access or production changes.
+
+
 - [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
 
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
