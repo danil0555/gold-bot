@@ -39,13 +39,19 @@ Using the exact archive SHA and the longest segment:
 
 These are forecast-error metrics only, not strategy PnL or profitability evidence.
 
-## Validation state at session close
+## Validation state at latest inspection
 
 - Local deterministic tests: 7/7 passed.
-- GitHub Actions run #52851348130:
+- Dedicated TimesFM workflow run #52851348130: deterministic tests SUCCESS; model job FAILED at the dataset locator because the download-artifact action extracted the ZIP before the script expected a ZIP path. Artifact checksum itself matched; model inference did not start.
+- Follow-up run #52851559131: deterministic tests SUCCESS; artifact download succeeded, but model job was CANCELLED during package installation when the safer workflow revision superseded it. No model inference started.
+- Current run #52851665025 on exact source SHA `c9ae24a1ab7d127dd11c05ce4648c54fe8794c48`:
   - `deterministic-tests`: SUCCESS; all 7 tests passed.
-  - `model-evaluation`: IN_PROGRESS at last inspection. Do not claim TimesFM inference or full evaluation passed until the job is complete and its logs/result artifact are inspected.
-- Local environment has Python 3.13 and no TimesFM package; direct external downloads are unavailable in this container. Full inference is delegated to the dedicated GitHub Actions runner with Python 3.12.
+  - Historical artifact was fetched as the original ZIP and SHA-256 verification succeeded.
+  - Pinned TimesFM runtime installation completed successfully.
+  - Full 5m/10m inference step was IN_PROGRESS at last inspection; no final metrics or result artifact are available yet.
+- Full Python validation run #52851672749: SUCCESS on the same exact SHA `c9ae24a1ab7d127dd11c05ce4648c54fe8794c48`; all required deterministic source, safety and regression steps passed; optional external research jobs were skipped.
+- The artifact download was hardened to request the API redirect separately and send the short-lived read-only GitHub token only to api.github.com, not to the external blob host.
+- Local environment has Python 3.13 and no TimesFM package; full inference runs on the dedicated GitHub Actions Python 3.12 runner. Do not claim TimesFM evaluation passed until run #52851665025 completes and its result artifact is inspected.
 
 ## Safety confirmation
 
