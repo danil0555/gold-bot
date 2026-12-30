@@ -168,3 +168,11 @@
 - Earlier full Mini App browser suite #52725077188 SUCCESS on client checkpoint `443a7a6...`; no runtime code changed after that browser-tested checkpoint. Collector CI #52726022780 also remains SUCCESS on `3148ef63...`.
 - External smoke #52725077238 previously failed with `forecast_history_unavailable` after #52724812988 succeeded. The new #52726643698 GET-only smoke succeeded; treat live availability as intermittent, not a stable guarantee. Do not repeat without a new reason.
 - Audit workflow remains undispatched. Dedicated Cloudflare read-only token and GitHub Environment required reviewers remain unconfigured/unverified. No Cloudflare access, deployment, D1 mutation, Pages publication, FadeHost activation, bot runtime/DB, Telegram subscription, strategy/risk or exchange-order change.
+
+## Final branch pointer — Chat №25
+
+- Latest PR #355 head after documentation/history updates: `75344c341af2cc2064b2945848fda9609b246d1d`; base main `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
+- Branch compare from main-sync merge commit `5d8a10db...` to latest head contains only chat history, index and project/workbench documentation; no runtime/config changes.
+- PR #355 remains Draft/open/unmerged. GitHub reports mergeable=true (mergeable_state may be unstable while checks are pending/cancelled). No merge or publication approval has been given.
+- Exact merge-commit CI: Worker safety #52726643647 SUCCESS, Collector validation #52726643690 SUCCESS, external GET-only smoke #52726643698 SUCCESS (311 forecasts, Paper Engine off, no writes/subscription changes); browser #52726643735 CANCELLED and Python #52726643749 CANCELLED, not passes. Earlier browser suite #52725077188 SUCCESS on prior client source checkpoint.
+- Cloudflare audit workflow remains undispatched. Dedicated read-only token and GitHub Environment reviewers are not configured/verified. No production mutation occurred.
