@@ -6,7 +6,7 @@
 - PR #355 remains Draft/open and not merged.
 - Source-code validation commit: `3148ef63a0e0eff66a573899660b160b5e8546df`.
 - Main was synced into the integration branch by merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`, with prior integration head `8d12dbd...` and main `5b93c55f...` as parents. This was not a PR merge.
-- Current branch head after state refresh: `6028f374f7b8a725cafe1af63c1cb618df6ebdef`; main `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 243 ahead / 0 behind.
+- Current branch head at final review is documentation/history-only after the main-sync merge commit; main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; compare is 243 ahead / 0 behind.
 - PR #355 remains Draft/open/unmerged and is mergeable=true.
 - No production release or Cloudflare audit was performed.
 
@@ -68,3 +68,5 @@ Reconcile the two documentation conflicts against the new main base while preser
 - Main-only documentation additions were reconciled without losing Chat №23's correction: Chat №22 report is present, and the original plan file now matches main while its superseded status is documented by Chat №23 and the active `gold-entry-check-hardening` plan.
 - PR #355 head is `6028f374f7b8a725cafe1af63c1cb618df6ebdef`; base main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`; GitHub reports mergeable=true. PR remains Draft/open/unmerged.
 - No production operations were performed. The read-only audit workflow remains undispatched and requires explicit user authorization plus GitHub Environment reviewer/token configuration.
+
+- Added persistent AI Workbench rules for least-privilege Cloudflare audit tokens, environment reviewers, manual confirmation and static workflow checks; corrected duplicate section numbering.
