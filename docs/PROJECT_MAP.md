@@ -28,7 +28,7 @@
 - `miniapp/gold/` — distinct GOLD SCALPER analytical module; contains engine, forecast stream, movement detection, chart, paper-ledger-related components and tests. Do not conflate experimental paper functionality with real trading.
 - `miniapp/worker/src/index.js` — Cloudflare Worker. Public market routes use a fixed upstream and allowlists; protected personal-signal routes forward only to a fixed HTTPS origin and do not authenticate the user themselves.
 - `miniapp/worker/wrangler.toml` — Worker deployment configuration. Inspect exact bindings/environment before any deployment.
-- `miniapp/gold-collector/` — isolated collector/forecast Worker and D1 migrations. Separate from main bot SQLite and from public Pages static hosting.
+- `miniapp/gold-collector/` — on this clean integration branch, only a partial archive of collector audit documents and research/test scripts is present; the deployable `src/index.js`, `wrangler.toml` and D1 migrations are not in this branch. The historical collector deployment workflow checks out `feature/gold-scalper-module`, not this clean branch. Do not describe the preserved subtree as a complete deployable Worker.
 - `miniapp/browser-smoke.mjs` — browser-level tests for the shell, market UI and protected-signal client.
 - `miniapp/gold/multi-market-browser-smoke.mjs` and module test files — GOLD module tests.
 - `miniapp/worker/test.mjs` — Worker route/security tests.
