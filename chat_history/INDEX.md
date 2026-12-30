@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- **2026-12-31 — Chat №29: TimesFM shadow-forecast plan and Collector 503 recheck:** PR #355 remains Draft/open/unmerged at head `fdac8e2f600ae0101ef960477c04a83527a03027`. PR-associated Python, Mini App browser, Worker safety and Collector integration workflows #52741642767/#52741642557/#52741642561/#52741642682 passed; external GET-only smoke #52741642723 failed because live `GET /api/forecasts` returned HTTP 503 `forecast_history_unavailable`. Migration 0006 remains a strong but unconfirmed schema-drift hypothesis; no remote D1 inspection occurred. Added a TimesFM shadow experiment plan: TimesFM 2.5 as the self-hosted research candidate, TimesFM 3.0 downloaded weights excluded from commercial/production self-hosting, separate Python inference service, historical GOLD 1m data, strict walk-forward/no-leakage evaluation and shadow-only operation. No model or runtime code added; no Cloudflare, D1, deployment, Pages, FadeHost, Telegram, bot or trading-state mutation. Detailed report: [Chat №29](2026-12-31-chat-29-timesfm-research.md).
+
 - [2026-12-30 — Chat №27: GOLD Collector 503 diagnostics](2026-12-30-chat-27-collector-503-diagnostics.md): Python, Worker safety, Collector integration and full Mini App/GOLD SCALPER Chromium + mobile WebKit validation passed on the relevant source checkpoints; non-production preview artifact uploaded. External GET smoke still returns 503. Static SQL review identified missing migration 0006 (`outcome_status`) as a strong but unconfirmed schema-drift hypothesis. Added bounded diagnostics and regression coverage; no Cloudflare access or production changes.
 
 
