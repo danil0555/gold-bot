@@ -33,7 +33,7 @@ The GOLD page configures:
   - `POST /api/telegram/subscribe`
   - `POST /api/telegram/unsubscribe`
 
-The collector Worker implements these routes. The contract regression test checks client route usage, server route handlers, methods and the default-off paper-engine flag.
+The collector Worker implements these routes. `POST /api/entry-check` is available only inside Telegram: it requires a fresh signed `initData` payload. Two Cloudflare Rate Limiting bindings cap each Telegram user at 1 check per 10 seconds and the shared per-location allowance at 3 checks per 10 seconds. Cloudflare's binding counters are approximate and local to each Cloudflare location; they are an abuse/availability guard, not a strict global quota. Missing auth secret or limiter bindings fail closed. HTTP 429 responses include `Retry-After: 10`. Tests cover invalid/missing auth and both per-user and shared capacity rejection before any BingX requests. The contract regression test checks client route usage, server route handlers, methods, auth, limiter bindings and the default-off paper-engine flag.
 
 ## D1 schema
 
