@@ -40,6 +40,7 @@ assert.match(worker, /verifyTelegramInitData\(body\?\.initData,\s*env\.GOLD_TELE
   "Worker must validate Telegram initData server-side with the secret bot token");
 assert.match(worker, /ENTRY_CHECK_USER_LIMITER/);
 assert.match(worker, /ENTRY_CHECK_LOCATION_LIMITER/);
+assert.match(worker, /Access-Control-Expose-Headers": "Retry-After"/);
 assert.match(worker, /MAX_INIT_DATA_AGE_SECONDS|verifyTelegramInitData/,
   "Telegram authorization must include signed-data freshness validation");
 assert.doesNotMatch(config, /^GOLD_TELEGRAM_BOT_TOKEN\s*=/m,
