@@ -17,8 +17,9 @@ const MERGE = 5;
 const THRESHOLD_BPS = 10;
 const OUT = process.env.MULTIASSET_OUT || "artifacts/gold-multiasset-screen";
 export const DEFAULT_SCREEN_SYMBOLS = Object.freeze([
-  "NCCOGOLD2USD-USDT", "BTC-USDT", "ETH-USDT", "SOL-USDT",
-  "XRP-USDT", "DOGE-USDT", "SUI-USDT", "AVAX-USDT"
+  "NCCOGOLD2USD-USDT",
+  "BTC-USDT", "ETH-USDT", "SOL-USDT", "XRP-USDT", "DOGE-USDT", "SUI-USDT", "AVAX-USDT",
+  "ADA-USDT", "BCH-USDT", "BNB-USDT", "DOT-USDT", "LINK-USDT", "LTC-USDT", "TRX-USDT"
 ]);
 
 export function resolveScreenConfig(env = {}) {
@@ -87,6 +88,27 @@ export function splitContinuousSegments(rows) {
     }
   }
   return segments;
+}
+
+export function assessHistoryCoverage(rows, start, end, options = {}) {
+  const minimumCoverage = options.minimumCoverage ?? 0.80;
+  const edgeToleranceMinutes = options.edgeToleranceMinutes ?? 1_440;
+  const expectedMinutes = Math.ceil((end - start) / MINUTE);
+  const timestamps = rows.map(row => row.open_time);
+  const uniqueCount = new Set(timestamps).size;
+  const firstOpenTime = timestamps.length ? Math.min(...timestamps) : null;
+  const lastOpenTime = timestamps.length ? Math.max(...timestamps) : null;
+  const coverage = expectedMinutes > 0 ? uniqueCount / expectedMinutes : 0;
+  const startsNearWindow = firstOpenTime != null &&
+    firstOpenTime <= start + edgeToleranceMinutes * MINUTE;
+  const endsNearWindow = lastOpenTime != null &&
+    lastOpenTime >= end - edgeToleranceMinutes * MINUTE;
+  return {
+    expectedMinutes, observedUniqueMinutes: uniqueCount, coverage,
+    firstOpenTime, lastOpenTime, startsNearWindow, endsNearWindow,
+    minimumCoverage, edgeToleranceMinutes,
+    passes: coverage >= minimumCoverage && startsNearWindow && endsNearWindow
+  };
 }
 
 function classifyEpisodes(candles, events, side) {
@@ -266,12 +288,17 @@ async function main() {
   for (const symbol of SCREEN_SYMBOLS) {
     process.stdout.write(`Downloading ${symbol} ...\n`);
     const downloaded = await downloadSymbol(symbol,start,end,now);
-    if (downloaded.status !== "OK" || downloaded.rows.length < 1_000) {
-      results.push({symbol,status:downloaded.status==="OK"?"INSUFFICIENT_HISTORY":downloaded.status,
-        rows:downloaded.rows.length,requests:downloaded.requests??0});
+    if (downloaded.status !== "OK") {
+      results.push({symbol,status:downloaded.status,rows:downloaded.rows.length,requests:downloaded.requests??0});
       continue;
     }
     allRows[symbol] = downloaded.rows;
+    const coverage = assessHistoryCoverage(downloaded.rows,start,end);
+    if (downloaded.rows.length < 1_000 || !coverage.passes) {
+      results.push({symbol,status:"INSUFFICIENT_90D_COVERAGE",rows:downloaded.rows.length,
+        requests:downloaded.requests??0,coverage});
+      continue;
+    }
     const analysis = analyzeSymbolCandles(symbol,downloaded.rows);
     results.push({status:"ANALYZED",requests:downloaded.requests,emptyPages:downloaded.emptyPages,...analysis});
     process.stdout.write(`  bars=${analysis.observedBars} gaps/segments=${analysis.segmentCount} unique_candidates_per_hour=${analysis.uniqueCandidatesPerObservedHour?.toFixed(2)} early_LONG=${analysis.LONG.earlyRecall?.toFixed(3)} early_SHORT=${analysis.SHORT.earlyRecall?.toFixed(3)}\n`);
@@ -279,7 +306,8 @@ async function main() {
   const summary = {
     format:"bingx-multiasset-m1-opportunity-screen-v1",
     generatedAt:new Date(now).toISOString(),
-    window:{days:DAYS,start,end,interval:"1m",horizonMinutes:HORIZON,episodeThresholdBps:THRESHOLD_BPS,mergeMinutes:MERGE},
+    window:{days:DAYS,start,end,interval:"1m",minimumCoverage:0.80,edgeToleranceMinutes:1_440,
+      horizonMinutes:HORIZON,episodeThresholdBps:THRESHOLD_BPS,mergeMinutes:MERGE},
     detectorVersion:MOVEMENT_DETECTOR_VERSION,
     symbols:results,
     globalLimitations:[
