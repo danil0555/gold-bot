@@ -85,3 +85,9 @@ Reconcile the two documentation conflicts against the new main base while preser
 - A separate earlier Collector CI #52726022780 remains SUCCESS on exact source SHA `3148ef63...`. These two source checkpoints differ only by documentation/base ancestry, not runtime code.
 - The read-only audit workflow remains undispatched. Its dedicated Cloudflare token and GitHub Environment required reviewers are not configured/verified; no Cloudflare access occurred.
 - No Worker deployment, D1 migration/write, Pages publication, FadeHost activation, Telegram subscription change, bot DB/runtime, strategy/risk or exchange order mutation occurred.
+
+## Final HEAD check
+
+- Latest verified PR #355 head: `b46d10829a40055f4f65fdd78dd543ba2262632f`; base: `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
+- Compare from the main-sync merge commit `5d8a10db...` to this head shows only documentation/history changes (`chat_history/...`, `docs/AI_WORKBENCH.md`, `docs/PROJECT_STATE.md`); no runtime/config source changed after the merge commit or the successful Collector/Worker safety checks.
+- Branch is 256 commits ahead and 0 behind main. GitHub now reports `mergeable=true`, `mergeable_state=unstable`; PR remains Draft/open/unmerged. Do not interpret this as approval to merge.
