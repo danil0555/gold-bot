@@ -70,3 +70,11 @@ No Pages publication, Worker deployment, FadeHost setting change, API listener a
 
 ## Next
 Review the clean integration diff for missed assets and GOLD dependencies on main's preserved paper/scenario modules. Then prepare a focused PR only after review. Pages/Worker/FadeHost actions remain separately gated.
+
+## Follow-up — Worker personal-origin safeguard
+- Final security review found that the research branch `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app` under `[vars]`. A future public market Worker deploy from that branch could therefore also configure the personal-signal forwarding destination, even though the FadeHost listener/feature gate remained disabled and no personal endpoint activation had been approved.
+- This is a configuration/release-boundary risk, not evidence that the production Worker currently has that variable. The active deployed Worker version/config was not re-queried.
+- Removed `FADEHOST_API_ORIGIN` from the clean integration branch's Wrangler config. The protected Worker route already fails closed with 503 when the origin is absent; Worker tests explicitly cover this missing-origin case. Added comments/docs that the origin must not be added without separate approval and host preflight.
+- Expanded validation #52646599500 passed on SHA `10f8c1ffae6a34893b63617f5f331e9888a8a19f`, including HTML/JS-module/CSS reference checks and artifact upload. That run preceded the origin removal.
+- Validation for the origin-omitted config is running as run #52646954201, attempt 2, on `ac9bfd48fe568c38c9053983b9fa14127fa3e1de`. The first attempt was cancelled during GOLD browser testing; it is being rerun. Do not claim the latest config is fully validated until attempt 2 completes.
+- No Worker deployment, Pages publication, FadeHost env/listener change, runtime restart, DB change or trading action was performed.
