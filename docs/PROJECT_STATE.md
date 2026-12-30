@@ -10,7 +10,7 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest verified branch HEAD at this checkpoint: `827f267c6cbf71be5de7151ff6417494bed4d298`.
+- Latest verified branch HEAD at this checkpoint: `8563ba98815fb7c50095b597746a518102b83040` (documentation-only follow-up commits after the PR merge candidate validation).
 - Draft PR #355 head matches this exact SHA; base is `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`.
 - Exact-head PR validation runs completed successfully on this PR head; see the 2026-12-30 follow-up below.
 - Compare clean integration branch to main at follow-up audit: status `ahead`, 163 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
@@ -94,13 +94,13 @@
 
 - Re-read the detailed session report, current state snapshot and index; checked live GitHub state rather than relying on stale checkpoints.
 - PR #355 is still open, draft, unmerged; base main at 2016119cde006a1c92afed1d93270e7edcd1cc63, head branch integration/miniapp-clean-main-20261230, exact head SHA 827f267c6cbf71be5de7151ff6417494bed4d298.
-- All five principal workflows now have completed successful runs for that exact head:
+- All five principal PR workflows completed successfully for the PR merge candidate `07694285f86c623a11214023509b3c54217c62d2`, whose parents were PR head `827f267c6cbf71be5de7151ff6417494bed4d298` and base `main` `2016119cde006a1c92afed1d93270e7edcd1cc63`. Job logs explicitly show checkout of the synthetic merge commit, not the head branch SHA:
   - Mini App clean integration validation #52650366985: frontend/Worker syntax, deterministic Worker and GOLD tests, Chromium + mobile WebKit Mini App/GOLD browser smoke, static artifact reference checks and artifact upload all passed.
   - GOLD Collector integration validation #52650366855: Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 schema/store/provenance and migration/default-off checks passed.
   - GOLD Collector external dependency smoke #52650366936: GET-only live check returned ok=true, service gold-scalper-shadow-collector, 311 forecasts, paper_engine_enabled=false, telegram_delivery_configured=true; no D1 writes or Telegram subscription changes. Secret configured does not prove a user subscription or message delivery.
   - Mini App Worker safety #52650366858: Worker tests passed and confirmed FADEHOST_API_ORIGIN is absent from clean integration config.
   - Python validation #52650366877: syntax, safe defaults and deterministic production-isolation/regression suites passed; optional online research jobs were skipped as configured.
-- Jobs and individual steps were inspected for all five runs. These are exact-head results, unlike earlier green runs on older SHAs or cancelled reruns.
+- Jobs and individual steps were inspected for all five runs. They validate the PR merge candidate above, not the branch HEAD directly. A push-event lookup for branch SHA `827f267...` returned no runs. The PR head has since moved through documentation-only commits to `8563ba98815fb7c50095b597746a518102b83040`; these paths are excluded from the relevant test workflows, and no runtime source changed after the validated candidate. Therefore no claim is made that the current documentation-updated head has a new CI run.
 - Integration review: miniapp/gold/gold.js imports engine.js, forecast-stream.js and movement-detector.mjs; it does not import the preserved main-branch paper-ledger.js or scenario-engine.js. The top-level miniapp/app.js has no imports of those modules. The main-branch files remain preserved, but no direct runtime dependency from the reviewed GOLD page was found.
 - API/security review: Telegram subscribe/unsubscribe POSTs send signed Telegram initData; the Worker validates HMAC and a 10-minute freshness window server-side and derives the Telegram user ID from verified data. The entry-check route reads forecast state and performs validation; no exchange order endpoint is present in the route. Collector source keeps the optional paper engine behind GOLD_PAPER_ENGINE_ENABLED === true.
 - No code, production settings, Pages, Worker, D1, FadeHost, Telegram subscription, bot DB, strategy, risk or order state was changed in this follow-up.
