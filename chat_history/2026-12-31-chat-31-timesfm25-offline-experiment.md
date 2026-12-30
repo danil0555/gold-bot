@@ -60,3 +60,13 @@ No changes to Mini App, GOLD Collector, Worker, D1, Telegram bot runtime, FadeHo
 ## Next step
 
 Inspect run #52851348130 to completion, verify both jobs and the exact SHA, inspect the JSON artifact, then update this report and PR #356 with the measured TimesFM results and any limitations. Keep PR Draft pending review; do not merge or connect model outputs to active signals.
+
+
+## Follow-up review in Chat №31
+
+- Rechecked the official TimesFM 2.5 API reference and Google Research example against the evaluator's output handling.
+- The documented PyTorch API returns point forecasts shaped `(batch, horizon)` and quantile forecasts shaped `(batch, horizon, 10)`; index 1 is q10 and index 9 is q90. The current evaluator reads those exact indices, so the interval extraction is consistent with the documented API.
+- Official references reviewed:
+  - https://github.com/google-research/timesfm/blob/master/timesfm-forecasting/references/api_reference.md
+  - https://github.com/google-research/timesfm/blob/master/timesfm-forecasting/examples/global-temperature/run_forecast.py
+- Latest poll of run #52851665025: deterministic tests SUCCESS; artifact SHA verification SUCCESS; TimesFM runtime installation SUCCESS; model-evaluation step still IN_PROGRESS. No final metrics artifact is available yet. Do not start a duplicate full evaluation while this runner is active.
