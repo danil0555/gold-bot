@@ -49,12 +49,12 @@ Any rejected query is caught and mapped to a generic HTTP 503 `forecast_history_
 ## Validation after changes
 
 - New branch HEAD: `9b28a6001964021d741116f3319d12d4beb99024`.
-- New push-triggered runs observed:
-  - Mini App clean integration validation #52740973892 — pending at session close.
-  - GOLD Collector external dependency smoke #52740973959 — in progress at session close.
-  - GOLD Collector integration validation #52740973872 — queued at session close.
-- Do not claim these runs passed until exact job/step conclusions are checked.
-- The previous exact-head green results remain valid for their earlier SHA only.
+- Follow-up push-triggered runs on exact source HEAD `9b28a600...`:
+  - GOLD Collector integration validation #52740973872 — SUCCESS. The added failure-path regression test and all Collector checks passed.
+  - GOLD Collector external dependency smoke #52740973959 — FAILURE again; job log independently confirms GET `/api/forecasts?limit=1&offset=0` returned HTTP 503 with the same generic `forecast_history_unavailable` response.
+  - Mini App clean integration validation #52740973892 — still IN PROGRESS at last inspection; syntax and deterministic Worker/GOLD module tests passed, Chromium browser smoke was running, remaining browser/build steps pending.
+- Current PR head subsequently advanced to `b74bb6d3edde60e6293406824c1e9c94a9a3e57e` with documentation-only Chat №27 report/index/state updates. PR #355 remains Draft/open/unmerged and GitHub reports mergeable=true, mergeable_state=clean.
+- Do not claim the Mini App browser workflow passed until its final conclusion is checked. The Collector integration regression test is confirmed green; the external 503 remains unresolved.
 
 ## Safety boundary
 
