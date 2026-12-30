@@ -12,7 +12,7 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
-- [2026-12-30 — Chat №27: GOLD Collector 503 diagnostics](2026-12-30-chat-27-collector-503-diagnostics.md): exact-head Python, Worker safety and Collector integration passed; Mini App browser validation was still running at last check. External GET smoke failed again with 503 `forecast_history_unavailable`. Added bounded server-side D1 diagnostics and regression coverage; no Cloudflare access or production changes.
+- [2026-12-30 — Chat №27: GOLD Collector 503 diagnostics](2026-12-30-chat-27-collector-503-diagnostics.md): Python, Worker safety, Collector integration and full Mini App/GOLD SCALPER Chromium + mobile WebKit validation passed on the relevant source checkpoints; non-production preview artifact uploaded. External GET smoke still returns 503. Static SQL review identified missing migration 0006 (`outcome_status`) as a strong but unconfirmed schema-drift hypothesis. Added bounded diagnostics and regression coverage; no Cloudflare access or production changes.
 
 
 - [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
