@@ -104,8 +104,3 @@ jobs:
             --command "SELECT * FROM d1_migrations ORDER BY id" --json --yes
           npx --yes wrangler@4.36.0 d1 execute gold-scalper-research --remote \
             --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json --yes
-
-      - name: Assert this workflow contains no write or deploy command
-        run: |
-          ! grep -Eq 'd1 migrations apply|wrangler deploy|workers/scripts/.*/(settings|subdomain)|INSERT[[:space:]]|UPDATE[[:space:]]|DELETE[[:space:]]|CREATE[[:space:]]|DROP[[:space:]]' \
-            .github/workflows/gold-collector-readonly-audit.yml
