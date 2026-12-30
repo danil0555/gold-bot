@@ -7,6 +7,11 @@ on:
         description: "Exact reviewed integration commit SHA (40 hex characters)"
         required: true
         type: string
+      confirm_read_only_audit:
+        description: "Confirm this workflow performs only Cloudflare GET requests and fixed D1 SELECT queries"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -18,9 +23,10 @@ concurrency:
 jobs:
   audit:
     name: Inspect deployed Worker and D1 without mutations
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.confirm_read_only_audit == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Configure this GitHub Environment with required reviewers; store CLOUDFLARE_READONLY_API_TOKEN as an environment secret.
     environment:
       name: miniapp-worker-readonly-audit
     steps:
@@ -53,23 +59,26 @@ jobs:
           }
           echo "Auditing exact source SHA: $SOURCE_SHA"
 
+      - name: Verify workflow read-only contract before using credentials
+        run: node scripts/test_gold_collector_readonly_audit_workflow.mjs
+
       - name: Check Cloudflare credentials are present (never print)
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$CF_TOKEN" || { echo "::error::Missing read-only CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CF_TOKEN" || { echo "::error::Missing environment secret CLOUDFLARE_READONLY_API_TOKEN (must be read-only)"; exit 1; }
           test -n "$CF_ACCOUNT" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
 
       - name: Verify token and inspect Worker deployments and schedules (GET only)
         working-directory: miniapp/gold-collector
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           base="https://api.cloudflare.com/client/v4"
-          curl --silent --show-error --fail \
+          curl --silent --show-error --fail --max-time 30 \
             -H "Authorization: Bearer $CF_TOKEN" \
             "$base/accounts/$CF_ACCOUNT/tokens/verify" |
             jq -e '.success == true and .result.status == "active"' >/dev/null
@@ -78,15 +87,15 @@ jobs:
           test -n "$worker" && test -n "$dbid"
           echo "Configured Worker: $worker"
           echo "Configured D1 UUID: $dbid"
-          curl --silent --show-error --fail \
+          curl --silent --show-error --fail --max-time 30 \
             -H "Authorization: Bearer $CF_TOKEN" \
             "$base/accounts/$CF_ACCOUNT/workers/scripts/$worker/deployments" |
             jq -e '.success == true' 
-          curl --silent --show-error --fail \
+          curl --silent --show-error --fail --max-time 30 \
             -H "Authorization: Bearer $CF_TOKEN" \
             "$base/accounts/$CF_ACCOUNT/workers/scripts/$worker/schedules" |
             jq -e '.success == true'
-          curl --silent --show-error --fail \
+          curl --silent --show-error --fail --max-time 30 \
             -H "Authorization: Bearer $CF_TOKEN" \
             "$base/accounts/$CF_ACCOUNT/d1/database/$dbid" |
             jq -e --arg id "$dbid" '.success == true and .result.uuid == $id'
@@ -94,7 +103,7 @@ jobs:
       - name: Inspect remote D1 identity and migration journal (read only)
         working-directory: miniapp/gold-collector
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
