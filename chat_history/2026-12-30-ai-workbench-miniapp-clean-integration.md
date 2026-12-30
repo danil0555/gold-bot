@@ -135,3 +135,11 @@ The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-b
 - Full Mini App rerun #52649166476 was cancelled during Playwright browser installation/Chromium startup after documentation-only pushes. Do not claim it passed. The earlier full suite #52646599500 remains successful on `10f8c1f`; no Mini App client code changed after that run.
 - Broad Python validation #52649166530 was cancelled after documentation-only pushes. This PR changes no production Python runtime code; the collector-specific Python schema/provenance tests passed in #52649166409.
 - No Pages publish, Worker deploy, FadeHost changes, D1 migration/write, bot restart, production DB change or trading operation occurred.
+
+## CI efficiency follow-up
+- The broad main-bot Python validation workflow was being launched for a Mini App-only PR, then cancelled when subsequent documentation commits synchronized the PR. Its test suite covers the main Python bot, not the Mini App JS collector.
+- Added safe `paths-ignore` entries for `miniapp/**`, `docs/**`, `chat_history/**`, `planned_tasks/**` and Mini App workflow files to `.github/workflows/python-validation.yml`. Any non-ignored PR path still runs the Python suite; manual `workflow_dispatch` remains. This prevents unrelated Python strategy jobs from consuming runners/cancelling useful Mini App jobs on frontend/docs-only work.
+- The one validation run caused by editing the Python workflow itself (#52649702135) was cancelled by a subsequent docs-only PR update. No Python runtime source was changed by this PR; the collector's own Python schema/provenance tests passed in #52649166409.
+- The follow-up Worker safety workflow [#52649702114](https://github.com/danil0555/gold-bot/actions/runs/52649702114) passed on SHA `cc51ecea3710bbece38c2ec9e01fab6c8a504926`.
+- Follow-up full Mini App #52649702129, Collector #52649702215 and external smoke #52649702132 runs were cancelled after a later documentation-only PR update. No test failure was reported. Earlier relevant successes remain: full Mini App #52646599500 (SHA `10f8c1f`), collector #52649166409 (SHA `fe9f048`), live Collector smoke #52649166545 (SHA `fe9f048`).
+- Draft PR [#355](https://github.com/danil0555/gold-bot/pull/355) remains open/draft for review only. No merge or deployment.
