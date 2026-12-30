@@ -1,55 +1,52 @@
 # GOLD Paper API source reproducibility audit
 
-**Status:** In progress — external service responds, but clean-branch source reproducibility is incomplete.  
-**Created:** 2026-12-30  
+**Status:** Source imported and automated validation passed; provider-state verification and release ownership remain open.  
+**Last updated:** 2026-12-30  
 **Scope:** source recovery, read-only verification and documentation only. No D1 migrations, Worker deployment, Telegram subscription changes or FadeHost actions are authorized by this plan.
 
 ## Verified facts
 
-- `miniapp/gold/index.html` configures `gold-paper-api` to `https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev`.
-- `miniapp/gold/gold.js` uses this service for:
-  - `GET /api/forecasts?limit=...&offset=...`;
-  - `POST /api/entry-check`;
-  - `POST /api/telegram/subscribe` and `POST /api/telegram/unsubscribe` for opt-in alerts.
-- The service source on `research/telegram-mini-app` includes `miniapp/gold-collector/src/index.js`, supporting modules, D1 migrations `0001`–`0007`, tests and Wrangler configuration.
-- Main's `miniapp/gold-collector/` directory is only a partial archive of audit notes and selected scripts/tests. It does not contain the deployable Worker source, full module set, migrations or Wrangler config.
-- The clean integration branch intentionally did not import the research branch's Collector service or deployment workflows.
-- GET-only live smoke [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) passed on `d11cf68287bbb37c099943d548dd982e64bbfb7a`:
-  - `/health`: `gold-scalper-shadow-collector`, mode `scheduled-read-only-forecast`;
-  - `paper_engine_enabled=false`;
-  - `/api/forecasts?limit=1&offset=0`: 311 total rows, one first-page row returned;
-  - health reported `telegram_delivery_configured=true`. This means a token is configured in the service, not that any user is subscribed or that a message was actually delivered.
-- The smoke used GET only. No D1 writes, POST requests, Telegram subscription changes or paper execution occurred.
-- This confirms that the external service and forecast read endpoint responded at the test time. It does not prove the active Worker version, complete D1 integrity, scheduled Cron continuity, actual Telegram delivery, or that the deployed service matches the research branch source.
-- Historical `DEPLOYMENT_NOTE_2026-12-23.md` records unresolved D1 access and a Worker Builds branch mismatch; later research README reports migrations `0001`–`0007` applied and later audits. Treat both as historical evidence until current provider state is re-verified.
+- miniapp/gold/index.html configures gold-paper-api to https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev.
+- miniapp/gold/gold.js uses this service for GET /api/forecasts, POST /api/entry-check, and POST Telegram subscribe/unsubscribe routes.
+- Main's original miniapp/gold-collector subtree was a partial archive of audit notes and selected scripts/tests.
+- The clean integration branch subsequently imported the deployable Collector runtime, supporting modules, D1 migrations 0001–0007, Wrangler config, canonical tests and Mini App route/method contract tests from the reviewed research checkpoint 7d4c1215328b377046b564d6ec2416e337290e86.
+- The original main-branch orphaned collector tests were preserved under miniapp/gold-collector/archive/; canonical tests now match the imported runtime.
+- Dedicated validation workflow #52649166409 passed SUCCESS on exact SHA fe9f048101206465cfbe75a5b862d19d5803e18e. It passed Worker syntax, route/API contract, provenance/capture, forecast-only and paper-cycle tests, TP/SL outcome, execution/manual-entry freshness, Telegram WebApp signed-initData/outbox (13/13), D1 paper-store/schema/capture provenance, migrations and default-off safety assertions.
+- Optional paper-ledger schema fixture optional-paper-ledger/0001_paper_ledger.sql was imported because the local paper-store test reads it. It is outside the active Wrangler migrations directory; it has not been applied to remote D1.
+- GOLD_PAPER_ENGINE_ENABLED=false remains in the checked-in Collector config. Telegram bot token is not checked in; it is expected as a Worker secret. No deploy workflow or D1 mutation step was imported.
+- GET-only live smoke #52648351112 passed on d11cf68287bbb37c099943d548dd982e64bbfb7a. /health returned gold-scalper-shadow-collector in scheduled-read-only-forecast mode; paper_engine_enabled=false; /api/forecasts?limit=1&offset=0 returned 311 total rows and one first-page row.
+- Health reported telegram_delivery_configured=true. This means a token is configured in the service, not that any user is subscribed or that a message was actually delivered.
+- The live smoke used GET only. No D1 writes, POST requests, Telegram subscription changes or paper execution occurred.
+- This confirms that the external service and forecast read endpoint responded at the test time. It does not prove the active Worker version, complete D1 integrity, scheduled Cron continuity, actual Telegram delivery, or that the deployed service matches this branch's source.
+- Historical DEPLOYMENT_NOTE_2026-12-23.md records unresolved D1 access and a Worker Builds branch mismatch; later research README reports migrations 0001–0007 applied. Treat both as historical evidence until current provider state is re-verified.
 
 ## Why this remains open
 
-The Mini App can display forecast history while the external Worker is alive, but the clean integration branch cannot reproduce or safely maintain that service from its own source tree. The configured URL is not a substitute for source provenance, migration history or deployment ownership.
+Source and tests are now present in the clean integration branch and the isolated Collector test workflow passes. Operational provenance is still incomplete: the active Worker version, remote D1 migration history, Cron schedule continuity, deployment ownership and real Telegram delivery have not been independently verified. A configured URL and a green local/CI test do not prove these provider-side states.
 
 ## Next steps
 
-1. Re-read current research-branch Collector README, `src/index.js`, imported modules, tests, migration files and deployment workflow. Record exact source HEAD and identify every runtime dependency.
-2. Compare the source with the historical D1 migration/deployment records. Do not apply migrations or query/write private tables.
-3. Import only the deployable source, tests and migrations into the clean integration branch, preserving existing audit files. Do not import an automatic/manual production deploy workflow.
-4. Replace production `wrangler.toml` values with a clearly named example/template containing a placeholder D1 database ID and explicit deployment warning; do not copy live binding identifiers or credentials into the clean branch unless their inclusion is necessary and approved.
-5. Keep `GOLD_PAPER_ENGINE_ENABLED=false` in all checked-in examples. Keep Telegram alert delivery separate and opt-in; do not enable subscriptions or invoke POST routes during smoke tests.
-6. Add deterministic tests for API response schema and fail-closed states. Keep the existing GET-only external smoke separate from unit tests.
-7. Verify only read-only `/health` and `/api/forecasts` after any approved external release. Do not claim Telegram delivery without a real, user-approved delivery check.
+1. Preserve the imported Collector source and tests; do not merge the divergent research branch.
+2. Review the imported Wrangler config and D1 binding identifier as source metadata. Do not run wrangler deploy, wrangler d1 migrations apply, remote SQL, D1 writes or Cron changes.
+3. If provider-state verification becomes necessary, use a read-only Cloudflare account/API inspection only after the user authorizes the required account connection and scope. Verify active Worker version, D1 binding identity, applied migration history and Cron schedule without mutation.
+4. Keep GOLD_PAPER_ENGINE_ENABLED=false. Do not add a Worker token to source or expose it in logs.
+5. Keep Telegram alert delivery opt-in. Do not call POST routes, subscribe/unsubscribe users or send test alerts without separate user approval.
+6. Keep the GET-only /health and /api/forecasts smoke separate from unit tests. Do not claim actual Telegram delivery without a real, user-approved delivery check.
 
 ## Explicitly out of scope without separate approval
 
 - Cloudflare Worker deploy or rollback.
 - D1 migration, write, export or mutation.
-- Changing D1 bindings or production environment variables.
-- Enabling `GOLD_PAPER_ENGINE_ENABLED`.
+- Changing D1 bindings, secrets or production environment variables.
+- Enabling GOLD_PAPER_ENGINE_ENABLED.
 - Enabling Telegram delivery, subscribing/unsubscribing a user, or sending test alerts.
 - FadeHost, main bot, production SQLite, strategy, risk, account or order changes.
 
 ## Completion criteria
 
-- Clean branch contains complete, reviewed Collector source and migrations with provenance.
+- Collector runtime, tests and D1 migrations are present in the clean branch with source provenance.
+- Exact-head Collector validation is green (achieved on fe9f048...).
 - No deployment workflow can publish the Collector from this branch without a separately approved release path.
-- Unit/contract tests pass on exact HEAD.
 - Read-only external health/forecast smoke is green or a clearly documented provider-side blocker exists.
+- Remote D1 migration/version and Cron state are verified read-only if account access is approved.
 - Paper Engine remains disabled and no Telegram delivery state is changed.
