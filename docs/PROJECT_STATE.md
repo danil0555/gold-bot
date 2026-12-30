@@ -1,53 +1,71 @@
 # GOLD BOT — verified state snapshot
 
 **Last verified:** 2026-12-30  
-**Purpose:** compact facts for session recovery. Refresh after any substantial repository or deployment change.
+**Purpose:** compact facts for session recovery. Refresh after substantial repository or deployment changes.
 
 ## Repository refs
 
 - Repository: `danil0555/gold-bot`.
-- `main` HEAD at audit: `2016119cde006a1c92afed1d93270e7edcd1cc63` (2026-12-26 07:50:59 UTC; commit message: `docs(research): add monthly first-family stability`).
-- Research branch: `research/telegram-mini-app`.
-- Latest recorded research-branch checkpoint used in this work: `7d4c1215328b377046b564d6ec2416e337290e86`; subsequent branch compare reports 1,658 commits ahead and 289 behind main. Re-read branch HEAD before relying on this SHA.
-- Compare status: `diverged`; do not merge the research branch wholesale.
-- Clean integration branch created from main: `integration/miniapp-clean-main-20261230`. This branch is for a reviewed, minimal import and operating-documentation work only; it is not published.
+- `main` HEAD at audit: `2016119cde006a1c92afed1d93270e7edcd1cc63` (2026-12-26 07:50:59 UTC).
+- Long-lived research branch: `research/telegram-mini-app`.
+- Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
+- Clean integration branch: `integration/miniapp-clean-main-20261230`.
+- Latest documentation HEAD at this snapshot: `3f56394e9bd076556436d3cfe3e441dfcc563698`.
+- Exact code/workflow SHA validated by CI: `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
+- Compare clean integration branch to main: status `ahead`, 38 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
-## Main tree vs research tree
+## Clean import scope
 
-At the verified main SHA:
-- `miniapp/gold/` and `miniapp/gold-collector/` already exist.
-- The top-level Mini App shell (`miniapp/index.html`, `styles.css`, `app.js`, `trade-ws.js`) and `miniapp/worker/` are absent.
-- Existing GOLD and Collector directories must be preserved during any integration.
+- Imported top-level Mini App shell: `miniapp/index.html`, `styles.css`, `app.js`, `trade-ws.js`, browser smoke and required assets.
+- Imported the required GOLD SCALPER UI/runtime modules and deterministic tests.
+- Imported Worker source, tests, Wrangler config and README.
+- Preserved main's differing `miniapp/gold/paper-ledger.js`, `paper-ledger.test.mjs`, `scenario-engine.js`, and `scenario-engine.test.mjs`.
+- Preserved the entire pre-existing `miniapp/gold-collector/` subtree.
+- Did not import the research branch's entire history, Collector tree, deployment workflows or production publication workflow.
+- Full file list and provenance: `docs/MINIAPP_IMPORT_MANIFEST.md`.
 
-At the research branch:
-- Top-level static shell, selected-symbol WebSocket, GOLD module, Worker, Collector, browser smoke and publication/validation workflows exist.
-- The Pages workflow assembles a specific static subset. Worker and Collector source are not included in the Pages artifact.
-- Personal Signals UI is gated by `window.GOLD_BOT_CONFIG?.personalSignalsEnabled === true`; default off.
-- FadeHost signal API listener remains default off (`ENABLE_SIGNAL_API=false`).
-- Worker personal route is only a fixed-origin forwarder; FadeHost performs Telegram HMAC/freshness checks and recipient scoping.
+## Documentation/workbench created
 
-## Latest protected-signals validation (research branch)
+- `docs/README.md`: documentation entrypoint.
+- `docs/AI_WORKBENCH.md`: recovery order, source-of-truth hierarchy, safety boundaries, engineering loop and session close checklist.
+- `docs/PROJECT_MAP.md`: module map and system/data boundaries.
+- `docs/PROJECT_EVOLUTION.md`: documented Mini App development history and recurring lessons.
+- `docs/PROJECT_STATE.md`: this verified snapshot.
+- `docs/MINIAPP_IMPORT_MANIFEST.md`: import scope and preserved files.
+- Rewritten `miniapp/README.md`, `miniapp/DEPLOYMENT.md`, and `miniapp/API_CONTRACT.md` for the clean integration state.
 
-- Fix commit: `74e682a3c9c863e37e3aa68a77ab63af48143bcf`.
-- Regression test commit: `dbf828e16c909bafbbdda64ebc4653535e131c38`.
-- Exact-head Actions run #52639579426: SUCCESS on the regression-test SHA. GOLD Chromium/mobile WebKit, Mini App Chromium/mobile WebKit, syntax, live public market proxy, public BingX WebSocket, static/API/security checks and isolated Render preview/API shutdown all passed.
-- Static artifact build #52639579459 succeeded; its publication job was skipped.
-- Mini App/Worker publication #52639579225 and Collector deployment #52639579333 were skipped by safety guards.
-- This validates automated tests and an isolated artifact; it does not validate production protected-signal activation or real-device Telegram WebView.
+## Exact-head validation
+
+- Workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438).
+- Exact validated SHA: `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
+- Result: **SUCCESS**.
+- Passed steps:
+  - frontend/Worker/GOLD JavaScript syntax;
+  - deterministic Worker tests;
+  - GOLD engine, forecast-stream, multi-market, paper-performance and position-monitor tests;
+  - Mini App browser smoke in Chromium and mobile WebKit;
+  - GOLD SCALPER browser smoke in Chromium and mobile WebKit;
+  - static artifact assembly and referenced-asset assertions;
+  - non-production artifact upload.
+- Artifact: `miniapp-clean-integration-preview`, 146,344 bytes, uploaded to the Actions run; not a Pages deployment.
+- The artifact assembly explicitly includes `trade-ws.js`, which the root HTML references. The earlier research Pages workflow's copy list omitted this script.
+- Earlier runs #52645255928 and #52645557341 were cancelled during Playwright browser installation because subsequent commits under broad `miniapp/**` path filters superseded them. The workflow path filters were narrowed to source/test paths; documentation-only edits no longer start or cancel browser CI.
 
 ## Production and safety status
 
-- No new Pages publication was performed during this work.
-- No Cloudflare Worker deployment or `FADEHOST_API_ORIGIN` production binding change was performed.
-- No FadeHost `ENABLE_SIGNAL_API` change, process restart or redeploy was performed.
-- No production DB/schema, main bot runtime, trading strategy/risk or exchange order changes were performed.
+- No Pages publication or Pages workflow dispatch.
+- No Cloudflare Worker deployment or production binding change.
+- No FadeHost environment change, listener activation, process restart or redeploy.
+- No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
+- Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; Worker origin binding remains unconfigured unless independently verified otherwise.
 - Real exchange orders remain disabled.
-- GOLD paper engine remains separate from real trading; forecasts are research observations, not proof of profitability.
+- GOLD Collector and main bot SQLite remain separate.
+- CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
-## Immediate next work
+## Next work
 
-1. Inspect the clean integration branch against current main and import only the reviewed top-level Mini App shell + exact static dependencies, without replacing existing `miniapp/gold/` or `miniapp/gold-collector/`.
-2. Port the minimal validation workflow and adapt branch/path guards for the clean integration branch; keep publication manual-only and explicitly gated.
-3. Add a dedicated integration note mapping source SHAs to imported files and validate exact-head CI.
-4. Review the root Mini App and GOLD module for stale docs, test coverage gaps and browser lifecycle edge cases.
-5. Keep protected personal Signals off until FadeHost port/runtime compatibility and rollback are independently cleared and the user explicitly approves activation.
+1. Review the clean integration diff for any missed static assets, test dependencies or collisions with main.
+2. Run an additional HTML-to-artifact reference audit and inspect the artifact manifest; keep the release workflow absent until a separate Pages approval.
+3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
+4. Only after code review, propose a focused PR from this clean branch to main. Do not merge or publish automatically.
+5. Continue FadeHost port/runtime/resource/rollback research separately; keep personal Signals disabled pending explicit approval.
