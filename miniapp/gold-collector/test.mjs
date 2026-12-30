@@ -133,7 +133,7 @@ async function signedTelegramInitData(botToken, userId, now = Date.now()) {
   };
   const secret = await hmac(encoder.encode("WebAppData"), botToken);
   const checkString = Object.entries(fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-    .map(([key, value]) => key + "=" + value).join("\\n");
+    .map(([key, value]) => key + "=" + value).join("\n");
   const hash = [...await hmac(secret, checkString)].map(x => x.toString(16).padStart(2, "0")).join("");
   return new URLSearchParams({ ...fields, hash }).toString();
 }
