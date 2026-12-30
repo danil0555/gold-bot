@@ -10,9 +10,9 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest documentation HEAD before this refresh: `2f21f5649bd3879b8ab47d1ef24cd6ed2d8da933`.
+- Latest documentation HEAD before this refresh: `c2600ed45dd96b64c8da222a86295deadc53eb0f`.
 - Latest exact code/workflow SHA validated by CI: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
-- Compare clean integration branch to main: status `ahead`, 51 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 61 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -59,7 +59,7 @@
 - No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
 - Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; the clean integration Worker config omits `FADEHOST_API_ORIGIN`. The active production Worker config/version has not been re-queried.
 - Real exchange orders remain disabled.
-- GOLD Collector and main bot SQLite remain separate. The clean integration branch does not contain a complete deployable collector Worker: its preserved `miniapp/gold-collector/` subtree lacks `src/index.js`, `wrangler.toml` and D1 migrations. The GOLD page still points `gold-paper-api` at the historical collector Worker URL; actual health/data availability is unverified and the historical plan records D1 access as blocked. Do not claim server forecasts or alert delivery are operational.
+- GOLD Collector and main bot SQLite remain separate. The clean integration branch's preserved `miniapp/gold-collector/` is only a partial archive: deployable `src/index.js`, `wrangler.toml` and D1 migrations are absent. `miniapp/gold/index.html` points its `gold-paper-api` to the historical collector Worker URL, but live health/data are unverified and the historical deployment plan records D1 access as blocked. Treat server forecast history, entry checks and POST alert operations as unverified dependencies. The clean integration branch does not contain a complete deployable collector Worker: its preserved `miniapp/gold-collector/` subtree lacks `src/index.js`, `wrangler.toml` and D1 migrations. The GOLD page still points `gold-paper-api` at the historical collector Worker URL; actual health/data availability is unverified and the historical plan records D1 access as blocked. Do not claim server forecasts or alert delivery are operational.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
 ## FadeHost compatibility preflight — official docs reviewed 2026-12-30
@@ -73,8 +73,8 @@
 
 ## Next work
 
-1. Review the clean integration diff for any missed static assets, test dependencies or collisions with main.
+1. Recover and review the exact GOLD collector source/branch and D1 migrations; verify its deployed Worker health before claiming the GOLD server forecast/alert features are integrated.
 2. Review the successful HTML/JS-module/CSS reference audit and inspect the uploaded artifact manifest; keep the release workflow absent until a separate Pages approval.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Only after code review, propose a focused PR from this clean branch to main. Do not merge or publish automatically.
-5. Continue FadeHost port/runtime/resource/rollback research separately; keep personal Signals disabled pending explicit approval.
+5. Confirm FadeHost Web address/sleep behavior for the actual polling bot and measure RAM/CPU headroom before any listener activation; keep personal Signals disabled pending explicit approval.
