@@ -62,6 +62,15 @@
 - GOLD Collector and main bot SQLite remain separate.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
+## FadeHost compatibility preflight — official docs reviewed 2026-12-30
+
+- FadeHost App Hosting documents that every app receives `PORT` (default 8080); an HTTP listener must bind `0.0.0.0`. The current `signal_api.py` listener shape is compatible with that interface. No separate raw public TCP/UDP port is needed for HTTP.
+- FadeHost's Telegram bot guidance says polling needs no port or address and works on the free tier. A webhook or additional web-facing API requires enabling the app's HTTPS Web address.
+- FadeHost's Web address documentation says the free-tier address/app sleeps when idle and wakes on the next request; the first request can wait several seconds. The free tier cannot turn off this sleep behavior. The exact effect on this existing polling bot when a Web address is enabled has not been proven for this app.
+- This is a material operational blocker: do not enable Web address or `ENABLE_SIGNAL_API` until the host's actual sleep setting/behavior for this bot is confirmed. A sleeping process could interrupt Telegram polling. A paid always-on address may avoid that sleep behavior but is a cost/plan change and is not authorized.
+- Free plan limits are documented as 256 MB RAM and 0.25 vCPU. No runtime memory headroom or incremental listener cost has been measured on the actual bot.
+- Official docs: [App Hosting — ports and web address](https://fadehost.com/docs/app-hosting/), [Telegram polling vs webhook](https://fadehost.com/docs/telegram-polling-vs-webhook/), [Free plan limits](https://fadehost.com/docs/app-free-plan/).
+
 ## Next work
 
 1. Review the clean integration diff for any missed static assets, test dependencies or collisions with main.
