@@ -94,3 +94,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 
 
 - `chat_history/2026-12-28-gold-scalper-d1-schema-audit-followup.md` — corrected stale D1 audit interpretation text; exact-commit Collector Validation run `52183565563` SUCCESS on `588a603c...`, preview artifact `52183565551` SUCCESS, guarded Worker deployment `52183565616` SKIPPED; Mini App prototype validation `52183565567` was still in progress at last check.
+
+- `chat_history/2026-12-30-gold-scalper-autonomous-checkpoint.md` — fresh BingX 100410 semantics review, exact workflow evidence, and D1 Read-only audit blocker.
