@@ -5,12 +5,26 @@ on:
     branches:
       - integration/miniapp-clean-main-20261230
     paths:
-      - "miniapp/**"
+      - "miniapp/index.html"
+      - "miniapp/styles.css"
+      - "miniapp/app.js"
+      - "miniapp/trade-ws.js"
+      - "miniapp/browser-smoke.mjs"
+      - "miniapp/session_open_event_study.json"
+      - "miniapp/gold/**"
+      - "miniapp/worker/**"
       - ".github/workflows/miniapp-integration-validation.yml"
   pull_request:
     branches: [main]
     paths:
-      - "miniapp/**"
+      - "miniapp/index.html"
+      - "miniapp/styles.css"
+      - "miniapp/app.js"
+      - "miniapp/trade-ws.js"
+      - "miniapp/browser-smoke.mjs"
+      - "miniapp/session_open_event_study.json"
+      - "miniapp/gold/**"
+      - "miniapp/worker/**"
       - ".github/workflows/miniapp-integration-validation.yml"
 
 permissions:
