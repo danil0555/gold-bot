@@ -1,0 +1,94 @@
+name: GOLD collector integration validation
+
+on:
+  push:
+    branches:
+      - integration/miniapp-clean-main-20261230
+    paths:
+      - "miniapp/gold-collector/**"
+      - "miniapp/gold/gold.js"
+      - "miniapp/gold/index.html"
+      - ".github/workflows/miniapp-gold-collector-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniapp/gold-collector/**"
+      - "miniapp/gold/gold.js"
+      - "miniapp/gold/index.html"
+      - ".github/workflows/miniapp-gold-collector-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gold-collector-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate isolated GOLD collector and Mini App contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: "22"
+
+      - name: Validate collector source syntax
+        run: |
+          node --check miniapp/gold-collector/src/index.js
+          node --check miniapp/gold-collector/src/paper-cycle.js
+          node --check miniapp/gold-collector/src/paper-store.js
+          node --check miniapp/gold-collector/src/telegram-alerts.js
+          node --check miniapp/gold-collector/src/execution-freshness.js
+          node --check miniapp/gold-collector/forecast-outcomes.mjs
+          node --check miniapp/gold-collector/manual-entry-freshness.mjs
+
+      - name: Validate Worker routes and Mini App API contract
+        run: |
+          node miniapp/gold-collector/test.mjs
+          node miniapp/gold-collector/test-miniapp-api-contract.mjs
+          node miniapp/gold-collector/test-collector-provenance.mjs
+
+      - name: Validate forecast and freshness logic
+        run: |
+          node miniapp/gold-collector/test-paper-cycle.mjs
+          node miniapp/gold-collector/test-forecast-only-cycle.mjs
+          node miniapp/gold-collector/test-forecast-outcomes.mjs
+          node miniapp/gold-collector/test-execution-freshness.mjs
+          node miniapp/gold-collector/test-manual-entry-freshness.mjs
+
+      - name: Validate Telegram WebApp authentication and outbox
+        run: node --test miniapp/gold-collector/test/telegram-alerts.test.js
+
+      - name: Validate D1 paper-store and schema
+        run: |
+          node --experimental-sqlite miniapp/gold-collector/test-paper-store.mjs
+          python3 miniapp/gold-collector/test-paper-schema.py
+          python3 miniapp/gold-collector/test-capture-provenance.py
+
+      - name: Validate migrations and default-off safety
+        run: |
+          grep -q 'name = "gold-scalper-shadow-collector"' miniapp/gold-collector/wrangler.toml
+          grep -q 'database_name = "gold-scalper-research"' miniapp/gold-collector/wrangler.toml
+          grep -Eq 'database_id = "[0-9a-f-]{36}"' miniapp/gold-collector/wrangler.toml
+          grep -q 'crons = \["\* \* \* \* \*"' miniapp/gold-collector/wrangler.toml
+          grep -q 'GOLD_PAPER_ENGINE_ENABLED = "false"' miniapp/gold-collector/wrangler.toml
+          ! grep -q '^GOLD_TELEGRAM_BOT_TOKEN[[:space:]]*=' miniapp/gold-collector/wrangler.toml
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_candles' miniapp/gold-collector/migrations/0001_init.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_quotes' miniapp/gold-collector/migrations/0002_quotes.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS contract_specs' miniapp/gold-collector/migrations/0003_contract_specs.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_forecasts' miniapp/gold-collector/migrations/0004_telegram_alerts.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_telegram_subscriptions' miniapp/gold-collector/migrations/0004_telegram_alerts.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_capture_provenance' miniapp/gold-collector/migrations/0005_capture_provenance.sql
+          grep -q 'evaluation_run_id' miniapp/gold-collector/migrations/0006_forecast_evaluation_lineage.sql
+          grep -q 'CREATE TABLE IF NOT EXISTS gold_depth_snapshots' miniapp/gold-collector/migrations/0007_order_book_depth_history.sql
+          ! grep -RqiE 'REAL_TRADING_ENABLED|/trade/order|BINGX_API_SECRET|trading_bot_v9' miniapp/gold-collector/src
+
+      # This workflow intentionally has no Cloudflare credentials, D1 commands or deploy steps.
