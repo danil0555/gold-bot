@@ -137,7 +137,7 @@ async function signedTelegramInitData(botToken, userId, now = Date.now()) {
   const hash = [...await hmac(secret, checkString)].map(x => x.toString(16).padStart(2, "0")).join("");
   return new URLSearchParams({ ...fields, hash }).toString();
 }
-const entryForecastId = "gold-entry-check-test";
+const entryForecastId = "gold-entry-check-location-test";
 const entryForecast = {
   forecast_id: entryForecastId, created_at: Date.now() - 10_000,
   expires_at: Date.now() + 60_000, side: "LONG", status: "SIGNAL",
@@ -195,10 +195,10 @@ globalThis.fetch = async url => {
 };
 const entryToken = "123456:entry-check-test-token";
 const entryInitData = await signedTelegramInitData(entryToken, 123456);
-let userLimiterCalls = 0, globalLimiterCalls = 0;
+let userLimiterCalls = 0, locationLimiterCalls = 0;
 const allowedEntryLimiters = {
   ENTRY_CHECK_USER_LIMITER: { async limit({ key }) { userLimiterCalls++; assert.equal(key, "123456"); return { success: true }; } },
-  ENTRY_CHECK_GLOBAL_LIMITER: { async limit({ key }) { globalLimiterCalls++; assert.equal(key, "gold-entry-check"); return { success: true }; } }
+  ENTRY_CHECK_LOCATION_LIMITER: { async limit({ key }) { locationLimiterCalls++; assert.equal(key, "gold-entry-check-location"); return { success: true }; } }
 };
 const entryEnv = { GOLD_RESEARCH_DB: entryDb, GOLD_TELEGRAM_BOT_TOKEN: entryToken, ...allowedEntryLimiters };
 const entryBody = { forecastId: entryForecastId, initData: entryInitData };
@@ -224,7 +224,7 @@ try {
   assert.equal(entryResult.sessionType, "REGULAR");
   assert.ok(entryResult.quoteAgeMs <= 2_000);
   assert.equal(userLimiterCalls, 1);
-  assert.equal(globalLimiterCalls, 1);
+  assert.equal(locationLimiterCalls, 1);
 
   const upstreamCallsBeforeLimit = entryUpstreamCalls;
   const limitedUserResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
@@ -238,7 +238,7 @@ try {
   const limitedGlobalResponse = await worker.fetch(new Request("https://collector.example/api/entry-check", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entryBody)
-  }), { ...entryEnv, ENTRY_CHECK_GLOBAL_LIMITER: { async limit() { return { success: false }; } } });
+  }), { ...entryEnv, ENTRY_CHECK_LOCATION_LIMITER: { async limit() { return { success: false }; } } });
   assert.equal(limitedGlobalResponse.status, 429);
   assert.equal(entryUpstreamCalls, upstreamCallsBeforeLimit, "global capacity-limited requests must not call BingX");
 } finally {
