@@ -45,6 +45,9 @@
 - The isolated GOLD collector source/migrations and API contract test were imported before SHA `fe9f048...`; the dedicated collector workflow passed on that exact code SHA. Later branch commits are documentation/plan updates only.
 - GOLD collector validation [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) SUCCESS on PR head `fe9f048101206465cfbe75a5b862d19d5803e18e`; push validation [#52649163487](https://github.com/danil0555/gold-bot/actions/runs/52649163487) also SUCCESS on the same SHA. Both passed Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 paper-store/schema and migration/default-off checks. The optional paper-ledger schema fixture is only used for local tests and remains outside active migrations.
 - Targeted market Worker safety [#52649166509](https://github.com/danil0555/gold-bot/actions/runs/52649166509) SUCCESS on the same PR head; live GOLD Collector GET-only smoke [#52649166545](https://github.com/danil0555/gold-bot/actions/runs/52649166545) SUCCESS on the same PR head (311 forecasts, Paper Engine disabled, Telegram delivery secret configured; no POST/D1 write).
+- Follow-up Worker safety validation [#52649702114](https://github.com/danil0555/gold-bot/actions/runs/52649702114) SUCCESS on `cc51ecea3710bbece38c2ec9e01fab6c8a504926`.
+- Follow-up full Mini App #52649702129, Collector #52649702215 and Python #52649702135 runs were cancelled after a later documentation-only PR update. No test failure was reported. Source code remained unchanged from the successful Collector SHA `fe9f048...`; the full Mini App browser suite remains successful on `10f8c1f`.
+- `.github/workflows/python-validation.yml` now uses `paths-ignore` for Mini App/docs/history/plans, so future frontend-only or documentation-only PRs will not launch the unrelated main-bot Python strategy suite. `workflow_dispatch` remains available.
 - Passed steps:
   - frontend/Worker/GOLD JavaScript syntax;
   - deterministic Worker tests;
@@ -80,7 +83,7 @@
 
 ## Next work
 
-1. The full Mini App rerun #52649166476 and broad Python run #52649166530 were cancelled after subsequent documentation-only pushes. Do not repeat them unless a relevant source file changes; Mini App/Gold browser coverage remains successful on #52646599500 (10f8c1f), and the dedicated collector CI is green on fe9f048.
+1. Continue code review of draft PR #355. Current code evidence is: full Mini App suite #52646599500 SUCCESS on 10f8c1f; Collector suite #52649166409 SUCCESS on fe9f048; Worker safety #52649702114 SUCCESS on cc51ece. Reruns cancelled during subsequent docs-only updates, with no reported test failures.
 2. Review the legacy GOLD Collector deployment workflow target (`feature/gold-scalper-module`) against the imported clean-branch source. Do not dispatch it; prepare a deployment-plan diff only.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Continue review of draft PR #355. Do not merge or publish automatically.
