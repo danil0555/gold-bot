@@ -59,7 +59,7 @@
 - No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
 - Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; the clean integration Worker config omits `FADEHOST_API_ORIGIN`. The active production Worker config/version has not been re-queried.
 - Real exchange orders remain disabled.
-- GOLD Collector and main bot SQLite remain separate.
+- GOLD Collector and main bot SQLite remain separate. The clean integration branch does not contain a complete deployable collector Worker: its preserved `miniapp/gold-collector/` subtree lacks `src/index.js`, `wrangler.toml` and D1 migrations. The GOLD page still points `gold-paper-api` at the historical collector Worker URL; actual health/data availability is unverified and the historical plan records D1 access as blocked. Do not claim server forecasts or alert delivery are operational.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
 ## FadeHost compatibility preflight — official docs reviewed 2026-12-30
