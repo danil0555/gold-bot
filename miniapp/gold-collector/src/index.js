@@ -21,6 +21,7 @@ function response(data, status = 200, extraHeaders = {}) {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type",
+    "Access-Control-Expose-Headers": "Retry-After",
     ...extraHeaders
   } });
 }
