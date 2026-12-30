@@ -116,3 +116,13 @@
 - New pre-release cache finding: GOLD HTML references manually versioned `gold.js?v=unified-shell-20261227-5` and `gold.css?v=unified-shell-20261227-6`. The tokens are not content-derived; this is a possible stale-WebView-cache risk, not proof of an observed stale cache.
 - Created `planned_tasks/gold-collector-entry-check-abuse-controls-and-static-cache-busting-2026-12-30.md` with proposed edge rate limiting, freshness-bounded cache/idempotency, Retry-After handling, deterministic tests and content-derived asset identity.
 - No runtime code or production state was changed. No deployment, D1 mutation, Telegram subscription change, FadeHost activation, real order or Pages publication occurred.
+
+
+## 2026-12-30 follow-up — Chat №23 audit correction
+
+- Corrected the Chat №22 finding: current source already protects POST /api/entry-check with signed Telegram initData, HMAC/freshness validation, two Cloudflare rate-limit bindings and 401/429 handling in the Mini App. Missing auth secret or limiter bindings fail closed.
+- Deterministic Worker tests cover unauthenticated requests before upstream calls, per-user and shared per-location rate-limit rejection before BingX calls, and missing bindings. API contract tests verify the signed initData payload and both limiters.
+- GOLD HTML already uses matching gold-release-20261230-1 cache tokens for JS and CSS; contract test asserts both.
+- Cloudflare official docs confirm the Wrangler binding configuration, but note limits are approximate and per Cloudflare location. They are not a strict global quota; Durable Objects are the strict alternative. No current evidence justifies adding that complexity.
+- Superseded the duplicate hardening plan and added a workbench rule requiring complete-file/current-ref review plus call-site/tests/config verification before recording security/cache findings.
+- No runtime or production changes. No deployment, D1 mutation or Pages publication.
