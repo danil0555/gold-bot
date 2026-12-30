@@ -132,3 +132,31 @@ The PR remains Draft and not merged. The audit workflow has not been dispatched.
 ## Chat №25 base reconciliation note
 
 Current `main` advanced to `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, two documentation-only commits beyond the PR base. They add `chat_history/2026-12-30-chat-22-pr355-source-audit.md` and `planned_tasks/gold-collector-entry-check-abuse-controls-and-static-cache-busting-2026-12-30.md`, both paths also changed by PR #355. GitHub currently reports the PR as non-mergeable. Reconcile these two documentation paths against main, preserving Chat №23's correction and superseded-plan status; do not merge the PR or publish. No rebase/merge was attempted in Chat №25.
+
+## Chat №26 — staged deployment workflow design (design only; not implemented)
+
+**Status remains BLOCKED.** The current task is to design a safe future release path. No executable migration/deployment workflow was added and the legacy workflow was not edited.
+
+### Reconfirmed source facts
+- Repository is public, so the existing read-only audit workflow's anonymous git fetch from integration/miniapp-clean-main-20261230 works without persisted checkout credentials. It still validates the requested full SHA as an ancestor of the integration branch.
+- Current Worker config: gold-scalper-shadow-collector; D1 gold-scalper-research, UUID 8f2c116c-6342-4e90-b34f-70d162207d00; migrations directory migrations; Cron every minute; rate limits 1/user/10s and 3/location/10s; Paper Engine default false.
+- Canonical migration chain is 0001_init.sql through 0007_order_book_depth_history.sql. The separate optional-paper-ledger/0001_paper_ledger.sql is not part of Wrangler's configured default migration directory and must remain excluded unless separately reviewed and approved.
+- Legacy .github/workflows/gold-collector-deploy.yml is still unsafe: its manual dispatch from main can run, and its push marker can also authorize a run. It checks out feature/gold-scalper-module, applies that branch's incompatible migration chain, deploys it, then only checks /health. Do not dispatch it.
+
+### Proposed release architecture — three independent stages
+
+1. **Read-only audit (existing workflow):** run only after separate user authorization and after the dedicated read-only GitHub Environment/token/reviewers are configured. Audit exact source SHA, active Worker deployment, Cron, D1 UUID, applied d1_migrations journal and table-name inventory. Keep fixed SELECT allowlist; no secrets or personal rows in logs.
+2. **Migration stage (future workflow, separate environment):** manual-only, main-only, full source SHA + explicit apply_migrations=true confirmation default false, exact ancestry and source validation. Before any mutation, require a reviewed migration manifest containing the complete expected ordered migration filenames and SHA-256 digests. Compare remote applied journal and local migration files. Abort unless the only pending migrations are exactly the reviewed pending set and every digest matches. Since Wrangler d1 migrations apply applies all pending files in the configured directory, never run it when any unexpected pending file exists. Use a dedicated migration token/environment with D1 Write only (plus minimum required read scopes); require GitHub Environment reviewers. No Worker deploy in this stage. Record exact source SHA, before/after journal, migration names and run URL.
+3. **Worker deployment stage (future workflow, separate environment):** manual-only, main-only, full source SHA + explicit deploy_worker=true confirmation default false, exact ancestry, exact-head Collector CI and Worker safety checks. Require evidence that remote D1 journal equals the expected migration set for that source. Build/deploy only the reviewed miniapp/gold-collector source at that exact SHA. Use a distinct deployment token/environment with Workers Scripts Write and only necessary read scopes; do not grant D1 Write to the deploy token unless provider/tooling proves it is unavoidable. Keep GOLD_PAPER_ENGINE_ENABLED=false, do not set Telegram bot token unless separately approved, and do not touch Pages. Post-deploy checks must validate /health and /api/forecasts plus expected Worker version/config; no POST subscription tests.
+
+### Required invariants
+- Migration and Worker deploy are separate manually dispatched workflows with separate environments/reviewers and distinct least-privilege tokens. Neither stage can be triggered by a push/commit marker.
+- All actions bind to one immutable 40-character source SHA. Never deploy a branch name or main tip that can move during approval.
+- The migration manifest is derived only after remote audit. Do not assume migrations 0001–0007 are applied merely because a research-branch README once said so.
+- Migration workflow must fail closed if the remote journal is unreadable, contains unknown migration names, has a partial/ambiguous chain, or local file digests differ from the approved manifest.
+- Worker deploy is blocked until migration stage has a successful run for the same source SHA and remote journal matches the approved post-migration manifest. A successful old deployment run is not sufficient.
+- Keep a previous Worker deployment/version reference for rollback. D1 schema rollback is not automatic; use reviewed forward-only corrective migrations.
+- Do not create the workflows until the read-only audit confirms remote state and the user explicitly authorizes authoring release workflows. Even authoring workflows does not authorize dispatch or production changes.
+
+### Current decision
+No implementation yet. First obtain authorization for the separate read-only Cloudflare audit. After the audit, prepare a concrete migration manifest and only then author separate migration/deploy workflows for review. The old workflow remains blocked and unchanged.
