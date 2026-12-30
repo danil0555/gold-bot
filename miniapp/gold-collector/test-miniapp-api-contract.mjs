@@ -21,15 +21,11 @@ assert.match(config, /^GOLD_PAPER_ENGINE_ENABLED = "false"$/m,
 
 for (const { path, method } of routes) {
   assert.ok(client.includes(path), "Mini App client must call " + path);
-  assert.ok(worker.includes('url.pathname === "' + path + '"'),
-    "collector Worker must implement " + path);
-  if (method === "GET") {
-    assert.ok(worker.includes('request.method !== "GET"') || worker.includes('request.method === "GET"'),
-      "collector Worker must explicitly constrain GET route methods");
-  } else {
-    assert.ok(worker.includes('request.method !== "POST"') || worker.includes('request.method === "POST"'),
-      "collector Worker must explicitly constrain POST route methods");
-  }
+  const routeOffset = worker.indexOf('url.pathname === "' + path + '"');
+  assert.notEqual(routeOffset, -1, "collector Worker must implement " + path);
+  const routeBlock = worker.slice(routeOffset, routeOffset + 2200);
+  assert.match(routeBlock, method === "GET" ? /request.method !== "GET"/ : /request.method !== "POST"/,
+    "collector Worker must enforce " + method + " for " + path);
 }
 
 assert.match(client, /body:JSON\.stringify\(\{initData:tg\.initData\}\)/,
