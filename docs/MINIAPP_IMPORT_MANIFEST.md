@@ -54,7 +54,7 @@ The following existing files were not overwritten because their main-branch vers
 - `miniapp/gold/scenario-engine.js`
 - `miniapp/gold/scenario-engine.test.mjs`
 
-The complete existing `miniapp/gold-collector/` subtree was preserved. It was not replaced with the research branch version.
+The existing `miniapp/gold-collector/` subtree was preserved and not replaced. Important: on this clean integration branch that subtree is only a partial archive of audit documents/research scripts; it does not contain the deployable collector `src/index.js`, `wrangler.toml` or D1 migrations. The historical deployment workflow checks out `feature/gold-scalper-module`.
 
 ## Findings that influenced the import
 
