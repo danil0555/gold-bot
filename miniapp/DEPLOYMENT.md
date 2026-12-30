@@ -4,7 +4,9 @@
 - The clean integration branch is based on `main` and imports the top-level Mini App shell from `research/telegram-mini-app`.
 - Existing `miniapp/gold/paper-ledger.js`, `paper-ledger.test.mjs`, `scenario-engine.js`, and `scenario-engine.test.mjs` from main were intentionally preserved because their source differs from the research branch.
 - The imported shell includes the root HTML/CSS/JS, selected-symbol public trade WebSocket, GOLD UI/runtime modules, deterministic tests and Cloudflare Worker source.
-- The pre-existing `miniapp/gold-collector/` directory on main is preserved and was not copied from the research branch.
+- The pre-existing `miniapp/gold-collector/` directory on main is a partial research archive, not the deployable Collector service. Worker source, full modules, D1 migrations and Wrangler config remain on the research branch and are not included here.
+- The GOLD UI has an external `gold-paper-api` dependency. GET-only smoke #52648351112 passed on 2026-12-30: `/health` and `/api/forecasts` responded, 311 forecasts were reported, and Paper Engine was disabled. The health response reported Telegram delivery configuration, but this does not prove a user subscription or actual delivery. The smoke did not issue POST requests or write to D1.
+- Source reproducibility and safe import remain open: `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md`.
 - Source branch and file provenance are recorded in `docs/PROJECT_STATE.md` and the session report.
 
 ## Publication status
