@@ -78,3 +78,33 @@ Review the clean integration diff for missed assets and GOLD dependencies on mai
 - Expanded validation #52646599500 passed on SHA `10f8c1ffae6a34893b63617f5f331e9888a8a19f`, including HTML/JS-module/CSS reference checks and artifact upload. That run preceded the origin removal.
 - Validation for the origin-omitted config is running as run #52646954201, attempt 2, on `ac9bfd48fe568c38c9053983b9fa14127fa3e1de`. The first attempt was cancelled during GOLD browser testing; it is being rerun. Do not claim the latest config is fully validated until attempt 2 completes.
 - No Worker deployment, Pages publication, FadeHost env/listener change, runtime restart, DB change or trading action was performed.
+
+## Follow-up — FadeHost and external dependency audit
+
+Official FadeHost documentation reviewed:
+- Every app receives PORT (default 8080); HTTP listeners bind 0.0.0.0. The current signal_api.py listener shape matches this contract.
+- No separate public TCP/UDP port is required for HTTP API traffic.
+- Telegram polling needs no port/address. A web-facing API requires enabling the app's HTTPS Web address.
+- FadeHost documents that a free-tier Web address/app sleeps when idle and wakes on the next request. The exact effect on this existing polling bot when a Web address is enabled has not been proven for the actual account/app. Do not enable it until the host's sleep behavior is confirmed.
+- Free plan limits are 256 MB RAM and 0.25 vCPU. No runtime headroom has been measured.
+
+Official references: https://fadehost.com/docs/app-hosting/ ; https://fadehost.com/docs/telegram-polling-vs-webhook/ ; https://fadehost.com/docs/app-free-plan/
+
+## Follow-up — GOLD collector dependency gap
+
+Review of the clean integration tree found that miniapp/gold/index.html points:
+- gold-api to the market Worker for /api/v1/gold/*;
+- gold-paper-api to https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev.
+
+miniapp/gold/gold.js uses the second origin for /api/forecasts, /api/entry-check and POST alert operations. However, the preserved miniapp/gold-collector/ subtree in the clean integration branch contains only a partial archive of audit/research files; deployable src/index.js, wrangler.toml and D1 migrations are absent. The historical deployment workflow checks out feature/gold-scalper-module, and the deployment plan records D1 authorization as blocked. A configured URL in HTML is not proof of a healthy service. The GOLD page must be treated as partially integrated until this dependency is recovered and independently verified.
+
+## Protected Worker origin safeguard
+
+The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app. That would have configured personal-signal forwarding as part of a public market Worker deploy, despite separate approval still being required. The clean branch removes the variable; the protected route fails closed when absent. A regression assertion was added to miniapp/worker/test.mjs. CI run #52647289858 was cancelled during Playwright browser installation while successive commits were updating the config/workflow. No successful CI run is claimed for the latest security-test change. The last fully successful expanded run remains #52646599500 on SHA 10f8c1ffae6a34893b63617f5f331e9888a8a19f; it preceded the Wrangler origin removal and new assertion.
+
+## Current branch checkpoint at follow-up
+
+- Branch: integration/miniapp-clean-main-20261230.
+- HEAD at report update: f39a8c20515302b90a8acec31bc882f2ed0cf898.
+- main remains 2016119cde006a1c92afed1d93270e7edcd1cc63; clean branch is 61 commits ahead, 0 behind, with main as exact merge base.
+- No PR opened, merge, Pages publication, Worker deployment, FadeHost setting change, API activation, restart, DB change or trading operation performed.
