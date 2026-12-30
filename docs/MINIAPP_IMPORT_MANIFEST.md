@@ -67,6 +67,12 @@ The existing `miniapp/gold-collector/` subtree was preserved and not replaced. I
 6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
 6. The research branch's `miniapp/worker/wrangler.toml` contained `FADEHOST_API_ORIGIN=https://gold-bot.fadehost.app`. That value is deliberately omitted from the clean integration config: a public market-proxy deployment must not silently activate the personal-signal forwarding destination. The protected Worker route therefore fails closed until a separately approved origin is configured.
 
+## GOLD Paper API dependency
+
+- The clean branch's `miniapp/gold-collector/` folder is a partial research archive only; deployable Worker source, full modules, D1 migrations and Wrangler config remain on the research branch.
+- GET-only live smoke [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) SUCCESS on `d11cf68287bbb37c099943d548dd982e64bbfb7a`: `/health` and `/api/forecasts` responded, 311 forecast rows were reported, and Paper Engine was disabled. The health response reported Telegram delivery configuration, but no user subscription or actual delivery was tested. No POST or D1 write occurred.
+- The service was reachable at test time, but active Worker version, Cron continuity, D1 integrity and source provenance remain unverified. Source reproducibility is tracked in `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md`.
+
 ## Validation state
 
 - Initial integration validation: [#52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438) SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
