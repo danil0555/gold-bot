@@ -6,14 +6,14 @@
 ## Repository refs
 
 - Repository: `danil0555/gold-bot`.
-- `main` HEAD at audit: `2016119cde006a1c92afed1d93270e7edcd1cc63` (2026-12-26 07:50:59 UTC).
+- `main` HEAD at latest audit: `5b93c55f103a32f4c67309015a3cfea57dbc84c0` (2026-12-30).
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Last source-code checkpoint reviewed for PR merge-candidate CI: `827f267c6cbf71be5de7151ff6417494bed4d298`. Subsequent branch commits update documentation/history and PR metadata only; no runtime source changed.
-- Current PR #355 head is documentation-only relative to that source checkpoint; base is `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`.
+- Last runtime/config source checkpoint validated by exact-branch Collector CI: `3148ef63a0e0eff66a573899660b160b5e8546df`. Subsequent branch commits are documentation/history or main-sync merge only; no runtime source changed.
+- Current PR #355 head is main-sync merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`; base `main` is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. PR remains Draft/open/unmerged and currently mergeable.
 - Five principal PR workflows passed on synthetic merge candidate `07694285f86c623a11214023509b3c54217c62d2`, not directly on the branch HEAD. See the corrected CI evidence below.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 163 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at latest audit: status `ahead`, 243 commits ahead, 0 behind; merge base is exactly current main SHA `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. Main was synced into the integration branch with a two-parent docs-only merge commit; no research branch history was merged.
 
 ## Clean import scope
 
@@ -138,3 +138,19 @@
 - Latest branch documentation-only commits after the validated source SHA do not change runtime code. PR #355 remains Draft/open/not merged. Current main is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, two commits ahead of PR base; both main commits touch documentation paths also changed by PR, so GitHub reports mergeable=false. Reconcile those two documentation conflicts while preserving Chat №23 correction; do not merge/publish.
 - No Cloudflare access, audit dispatch, D1 mutation, Worker deployment, Pages publication, FadeHost activation, Telegram subscription change or bot/strategy/risk/order mutation occurred.
 - Detailed record: `chat_history/2026-12-30-chat-25-readonly-audit-ci-hardening.md`.
+
+
+## 2026-12-30 latest follow-up — Chat №25 audit hardening and base reconciliation
+
+- PR #355 remains Draft/open/unmerged, and is mergeable. Current head: `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`; base main: `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. Compare: 243 ahead, 0 behind; merge base equals main.
+- Main's two docs-only additions (Chat №22 report and original entry-check plan) were reconciled. The Chat №22 report now exists on the integration branch and its index link resolves. The original plan path matches main for clean merge; Chat №23 correction and `planned_tasks/gold-entry-check-hardening-2026-12-30.md` preserve the superseded status/current implementation evidence.
+- The branch was synced with main by merge commit `5d8a10db...` (parents: prior integration HEAD `8d12dbd...` and main `5b93c55...`). This did not merge PR #355 and did not publish/deploy.
+- GOLD entry-check safeguards in current source: signed Telegram initData required; verified Telegram user ID used for 1-per-10s user limiter; 3-per-10s shared per-Cloudflare-location limiter; missing token/bindings fail closed; 401/429 and Retry-After client handling; no upstream BingX calls after auth/rate-limit rejection. Cloudflare limits are approximate per location, not a strict global quota.
+- GOLD JS/CSS query version is aligned at `gold-release-20261230-1`.
+- Collector CI [#52726022780](https://github.com/danil0555/gold-bot/actions/runs/52726022780) SUCCESS on source checkpoint `3148ef63...`; audit workflow YAML/security contract, Worker/API, forecast/freshness, Telegram auth/outbox, D1 schema/store, Wrangler 4.36.0 dry-run and default-off checks passed.
+- Mini App browser suite [#52725077188](https://github.com/danil0555/gold-bot/actions/runs/52725077188) SUCCESS on client source checkpoint `443a7a6...`; Chromium and mobile WebKit checks passed. No runtime source changed after that browser-tested checkpoint.
+- External GET-only Collector smoke is intermittent: [#52724812988](https://github.com/danil0555/gold-bot/actions/runs/52724812988) SUCCESS with 311 forecasts, Paper Engine false and Telegram delivery secret configured; [#52725077238](https://github.com/danil0555/gold-bot/actions/runs/52725077238) later FAILED because `/api/forecasts` returned HTTP 503 `forecast_history_unavailable`. No deployment occurred between these runs; do not retry repeatedly. Active Worker/D1 provenance and intermittent read availability remain unverified.
+- Read-only audit workflow is manual-only, main-only, requires explicit boolean confirmation default false, exact source SHA/ancestry, dedicated `CLOUDFLARE_READONLY_API_TOKEN`, four bounded GETs, pinned Wrangler 4.36.0 and fixed SELECT-only D1 metadata queries. Its contract test is integrated into Collector CI and audit preflight.
+- The GitHub Environment `miniapp-worker-readonly-audit` required reviewers and its dedicated secret are not configured/verified. Do not dispatch the workflow or access Cloudflare until the user separately authorizes read-only access and the owner configures the environment/token.
+- The inherited `gold-collector-deploy.yml` remains unsafe and must not be dispatched.
+- No Cloudflare access, Worker deployment, D1 mutation, Pages publication, FadeHost activation, bot restart, Telegram subscription change, strategy/risk change or real exchange order occurred.
