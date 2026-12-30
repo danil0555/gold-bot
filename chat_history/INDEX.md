@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-31 — Chat №31: TimesFM 2.5 offline GOLD experiment](2026-12-31-chat-31-timesfm25-offline-experiment.md): explicit authorization received; isolated research branch and Draft PR #356 created, pinned dataset/model provenance, strict longest-segment loader, 5m/10m zero-shot walk-forward harness and 7 deterministic tests. Local tests pass; Actions run #52851348130 deterministic job passed and full model evaluation was still running at last check. No live signals or production changes.
+
 - [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
 
 - [2026-12-22 — recipient-scoped delivered-signal export safety audit](2026-12-22-delivered-signal-export-safety.md): confirmed API is opt-in/off by default, HMAC-authenticated and read-only; delivery cohort requires sent + sent_at. No approved historical export exists while API remains off; no production DB access or PnL claims.
@@ -159,3 +161,13 @@ This folder stores concise, dated project-session summaries so later chats can r
 - [2026-12-22 17:00 — проверка активного 7-дневного коллектора](2026-12-22-market-data-diagnostic-1658.md): run #51076103572 syntax passed, collector running, upload pending; no artifact yet. Existing one-time check rescheduled in this chat for 17:20 МСК. PR #268 exact-head CI #51072549830 success; action pins, global concurrency and marker gate verified.
 
 - [2026-12-22 17:16 — повторная проверка 7-дневного коллектора](2026-12-22-market-data-diagnostic-1658.md): run #51076103572 всё ещё in_progress; syntax job успешен, collector job активен, загрузка артефакта ожидает. Не отменяли и не дублировали; аудит 14 символов ждёт артефакт.
+
+## Latest research state — 2026-12-31
+
+- TimesFM 2.5 experiment is isolated in Draft PR [#356](https://github.com/danil0555/gold-bot/pull/356), branch `research/timesfm25-offline-20261231`, based directly on main `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. It is not part of Mini App PR #355.
+- Dataset ZIP SHA-256 `77e9edffa503933c1ae899707e97fccb403514e6bfe0285d11440673d7fafac9`; model revision `1d952420fba87f3c6dee4f240de0f1a0fbc790e3`; model weights SHA-256 `2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8`.
+- Baselines reproduced: 5m last-value 5.2495/8.5166 bps MAE/RMSE (16,982 samples), 5m drift 7.6045/12.0708; 10m last-value 7.4403/11.8459 (8,491), 10m drift 13.3603/20.9982.
+- Local research tests 7/7 passed. First run #52851348130 failed at the archive locator after auto-extraction; second run #52851559131 was cancelled during package installation after archive download. Current run #52851665025 on exact SHA `c9ae24a1ab7d127dd11c05ce4648c54fe8794c48`: deterministic tests, artifact SHA verification and TimesFM runtime installation succeeded; full inference was still running at last inspection.
+- Full Python validation #52851672749 succeeded on the same exact SHA. The artifact download now separates the authenticated API redirect from the external blob download, so the read-only token is not forwarded to the blob host.
+- Follow-up API review checked the official TimesFM 2.5 reference: point output is `(batch,horizon)`, quantiles `(batch,horizon,10)`, with q10 at index 1 and q90 at index 9; the evaluator uses those indices correctly. Run #52851665025 remained IN_PROGRESS at the latest poll; no result artifact yet.
+- Next: inspect run #52851665025 and its result artifact, then update the Chat №31 report and PR #356 with measured inference metrics. Keep PR Draft; no strategy, signal or production integration without a separate review and authorization.
