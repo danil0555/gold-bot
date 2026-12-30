@@ -143,7 +143,15 @@ Do not assume local/GitHub-runner resource measurements predict FadeHost behavio
 - Rate-limit rejection tests must prove that D1 and upstream requests are not started. Return HTTP 429 with `Retry-After`, expose that header through CORS when the client needs to read it, and prevent automatic retry storms.
 - Run a Wrangler dry-run with a pinned version that supports the binding before recording the config as valid. Never use dry-run as evidence of deployment.
 
-## 11. Documentation maintenance
+## 11. Cloudflare read-only audit credentials
+
+- Never reuse a deployment token for a read-only audit, even when the workflow only intends to issue GET/SELECT operations. Use a distinct account-owned token with only Workers Scripts Read and D1 Read permissions; never grant Workers Scripts Write or D1 Write.
+- Store the read-only token as a GitHub Environment secret, not as the existing repository deployment secret. Configure required reviewers on that environment; a YAML environment name alone does not enforce approval.
+- A production audit workflow must be manual-only, require an explicit boolean confirmation defaulting to false, run only from the protected main branch, validate a full source SHA and its ancestry, and execute only bounded GET requests and fixed SELECT statements.
+- Test the actual workflow file with a separate static contract test. Avoid a self-referential grep that scans its own forbidden-command pattern.
+- Do not dispatch or access Cloudflare until the user separately authorizes read-only access and the repository owner confirms the environment/token controls.
+
+## 12. Documentation maintenance
 
 After substantial work:
 - update the active plan rather than creating duplicate plans;
@@ -155,7 +163,7 @@ After substantial work:
 
 Keep the quick-start short. Keep architecture in the project map. Keep transient facts in the state snapshot. Keep historical reasoning in dated reports.
 
-## 11. Session close checklist
+## 13. Session close checklist
 
 - [ ] Exact branch and HEAD recorded.
 - [ ] Changed paths and commits reviewed.
