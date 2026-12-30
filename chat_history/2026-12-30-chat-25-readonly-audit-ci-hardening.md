@@ -70,3 +70,18 @@ Reconcile the two documentation conflicts against the new main base while preser
 - No production operations were performed. The read-only audit workflow remains undispatched and requires explicit user authorization plus GitHub Environment reviewer/token configuration.
 
 - Added persistent AI Workbench rules for least-privilege Cloudflare audit tokens, environment reviewers, manual confirmation and static workflow checks; corrected duplicate section numbering.
+
+## Final follow-up — main sync, exact PR validation and live GET smoke
+
+- Main was synced into the integration branch by two-parent merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40` (parents: integration head `8d12dbdcd121a9683b722be4090ba41c3ffa1b54` and main `5b93c55f103a32f4c67309015a3cfea57dbc84c0`). This updates only Git ancestry and documentation tree; it is not a PR merge.
+- The superseded entry-check plan was restored to its corrected status and points to the authoritative implementation record `planned_tasks/gold-entry-check-hardening-2026-12-30.md`. Chat №22 archive is present; Chat №23 correction is preserved.
+- PR #355 now targets main SHA `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, is Draft/open/unmerged, and GitHub reports mergeable=true. Later branch commits after merge are documentation/history only. Latest observed head at this report update: `ed7818a1e9d7e8c88cc531d0dc4c32c9cab61e10`.
+- Exact PR merge-commit validation runs on `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`:
+  - [Worker safety #52726643647](https://github.com/danil0555/gold-bot/actions/runs/52726643647) — SUCCESS.
+  - [GOLD Collector integration validation #52726643690](https://github.com/danil0555/gold-bot/actions/runs/52726643690) — SUCCESS, including the read-only audit workflow contract test, API/auth, forecast/freshness, Telegram auth/outbox, D1 schema/store, Wrangler dry-run and default-off checks.
+  - [External Collector smoke #52726643698](https://github.com/danil0555/gold-bot/actions/runs/52726643698) — SUCCESS, GET-only: `ok=true`, 311 forecasts, Paper Engine false, Telegram delivery secret configured. No D1 writes or subscription changes. Secret configuration does not prove a user subscription or message delivery.
+  - [Mini App clean integration validation #52726643735](https://github.com/danil0555/gold-bot/actions/runs/52726643735) — CANCELLED before browser dependency installation completed; do not report as pass. Earlier full browser suite #52725077188 succeeded on client checkpoint `443a7a6...`.
+  - [Python validation #52726643749](https://github.com/danil0555/gold-bot/actions/runs/52726643749) — CANCELLED during deterministic addon/reliability/API test stage after earlier compile/import and several market/feed tests passed; do not report as pass.
+- A separate earlier Collector CI #52726022780 remains SUCCESS on exact source SHA `3148ef63...`. These two source checkpoints differ only by documentation/base ancestry, not runtime code.
+- The read-only audit workflow remains undispatched. Its dedicated Cloudflare token and GitHub Environment required reviewers are not configured/verified; no Cloudflare access occurred.
+- No Worker deployment, D1 migration/write, Pages publication, FadeHost activation, Telegram subscription change, bot DB/runtime, strategy/risk or exchange order mutation occurred.
