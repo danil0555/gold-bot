@@ -151,7 +151,7 @@ jobs:
 
           for css in root.rglob("*.css"):
               content = css.read_text(encoding="utf-8")
-              for reference in re.findall(r"url\(\s*['"]?([^)'"]+)['"]?\s*\)", content):
+              for reference in re.findall(r'''url\(\s*['"]?([^)'"]+)['"]?\s*\)''', content):
                   target = local_target(reference, css)
                   if target is not None and not target.is_file():
                       errors.append(f"{css.relative_to(root)} -> url({reference})")
