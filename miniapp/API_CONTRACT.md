@@ -67,7 +67,15 @@ Source: `miniapp/app.js`.
 - 401, 403 and unavailable API states are distinct; demo data must not replace missing protected data.
 - Active/history switching must discard stale in-flight responses and preserve the latest requested tab; a delayed-response regression test covers this behavior.
 
-## 5. Evidence and release distinction
+## 5. GOLD module external dependencies
+
+The GOLD page configures two distinct services:
+- `gold-api`: the public market Worker, whose source is `miniapp/worker/src/index.js` in this branch. The GOLD client calls `/api/v1/gold/*` routes.
+- `gold-paper-api`: the separate historical GOLD shadow collector Worker. The client calls `/api/forecasts`, `/api/entry-check` and POST alert operations on this origin.
+
+The second service's deployable source, Wrangler config and D1 migrations are not present in this clean integration branch. The historical deployment plan records D1 authorization as blocked; its live health and data availability have not been independently verified here. A configured URL in HTML is not evidence that the endpoint is deployed or healthy. Keep server forecast/alert UI in honest unavailable states until verified.
+
+## 6. Evidence and release distinction
 
 A passing local fixture or CI test validates code behavior under that fixture. It does not prove:
 - FadeHost listener is enabled;
