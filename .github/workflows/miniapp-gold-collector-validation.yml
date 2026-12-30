@@ -17,6 +17,7 @@ on:
       - "miniapp/gold/gold.js"
       - "miniapp/gold/index.html"
       - ".github/workflows/miniapp-gold-collector-validation.yml"
+      - ".github/workflows/gold-collector-readonly-audit.yml"
 
 permissions:
   contents: read
