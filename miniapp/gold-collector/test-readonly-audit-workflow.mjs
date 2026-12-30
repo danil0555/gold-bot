@@ -7,6 +7,7 @@ const workflow = readFileSync(
 );
 
 assert.match(workflow, /workflow_dispatch:/, "audit must be manual-only");
+assert.doesNotMatch(workflow, /^\s*(?:push|pull_request|schedule):/m, "audit must never run automatically");
 assert.match(workflow, /confirm_read_only_audit:[\s\S]*?required: true[\s\S]*?default: false[\s\S]*?type: boolean/, "manual dispatch must require an explicit read-only confirmation checkbox");
 assert.match(workflow, /if: github\.ref == 'refs\/heads\/main' && inputs\.confirm_read_only_audit == true/, "audit must dispatch from main only after explicit confirmation");
 assert.match(workflow, /\^\[0-9a-f\]\{40\}\$/, "require a full lowercase commit SHA");
@@ -27,7 +28,7 @@ assert.match(workflow, /wrangler@4\.36\.0/, "pin Wrangler version");
 assert.equal((workflow.match(/curl --silent --show-error --fail --max-time 30/g) || []).length, 4, "all Cloudflare API GET requests need bounded timeouts");
 
 assert.doesNotMatch(workflow, /d1 migrations apply|wrangler deploy/i, "must never apply migrations or deploy");
-assert.doesNotMatch(workflow, /curl[^\n]*-X\s*(POST|PUT|PATCH|DELETE)/i, "provider API calls must not mutate state");
+assert.doesNotMatch(workflow, /curl[^\n]*(?:-X|--request)\s*(POST|PUT|PATCH|DELETE)/i, "provider API calls must not mutate state");
 assert.doesNotMatch(workflow, /\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+(TABLE|INDEX)|DROP\s+(TABLE|INDEX)|ALTER\s+TABLE)\b/i, "SQL must remain read-only");
 assert.doesNotMatch(workflow, /--command\s+"[^"]*\$\{\{/, "SQL must not contain workflow-input interpolation");
 
