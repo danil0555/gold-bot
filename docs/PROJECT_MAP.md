@@ -1,0 +1,66 @@
+# GOLD BOT — project map
+
+**Map scope:** source layout and system boundaries as reviewed on 2026-12-30. Confirm paths against the current tree before editing.
+
+## Main bot and production runtime
+
+- `main.py` — Telegram bot/runtime, strategy execution and orchestration. High-risk production surface; do not alter during Mini App integration without explicit scope.
+- `requirements.txt` — Python runtime/test dependencies.
+- `trading_bot_v9.db` — production SQLite database may exist on FadeHost; do not read, replace or mutate during ordinary repository work.
+- `scripts/signal_api.py` — optional recipient-scoped, read-only API for delivered personal signals. Listener is controlled by `ENABLE_SIGNAL_API` and defaults off.
+- `scripts/telegram_outbox.py` — delivery outbox helpers. Delivery confirmation is not equivalent to signal creation or trade execution.
+- `tests/test_signal_api.py`, `tests/test_telegram_outbox.py`, `tests/test_signal_audit_atomicity.py` — security and persistence regression coverage for the signal path.
+
+## Research and diagnostics
+
+- `scripts/` — isolated research, replay, feed health, capture, microstructure and diagnostics tools.
+- `tests/` — deterministic tests for strategy, data quality, API, collector and research modules.
+- `research/` — research artifacts and methodologies; inspect provenance and scope before interpreting results.
+- `planned_tasks/` — active plans and unresolved work. Plans are not proof that a task is complete.
+- `chat_history/` — dated structured session summaries; not a full transcript.
+
+## Mini App family (research branch tree reviewed 2026-12-30)
+
+- `miniapp/index.html` — top-level dashboard shell; links to `gold/`.
+- `miniapp/styles.css` — dashboard layout and mobile styling.
+- `miniapp/app.js` — public market UI, REST API calls, selected-symbol Flow lifecycle and optional Personal Signals UI.
+- `miniapp/trade-ws.js` — public BingX trade WebSocket with gzip decoding, subscription acknowledgement, bounded deduplication and reconnect handling.
+- `miniapp/gold/` — distinct GOLD SCALPER analytical module; contains engine, forecast stream, movement detection, chart, paper-ledger-related components and tests. Do not conflate experimental paper functionality with real trading.
+- `miniapp/worker/src/index.js` — Cloudflare Worker. Public market routes use a fixed upstream and allowlists; protected personal-signal routes forward only to a fixed HTTPS origin and do not authenticate the user themselves.
+- `miniapp/worker/wrangler.toml` — Worker deployment configuration. Inspect exact bindings/environment before any deployment.
+- `miniapp/gold-collector/` — isolated collector/forecast Worker and D1 migrations. Separate from main bot SQLite and from public Pages static hosting.
+- `miniapp/browser-smoke.mjs` — browser-level tests for the shell, market UI and protected-signal client.
+- `miniapp/gold/multi-market-browser-smoke.mjs` and module test files — GOLD module tests.
+- `miniapp/worker/test.mjs` — Worker route/security tests.
+
+## Important main-vs-research distinction
+
+At the reviewed main SHA `2016119cde006a1c92afed1d93270e7edcd1cc63`, `miniapp/` exists but contains the older isolated `gold/` and `gold-collector/` components only. It does **not** contain the top-level shell files `miniapp/index.html`, `miniapp/styles.css`, `miniapp/app.js`, `miniapp/trade-ws.js`, or `miniapp/worker/` found in `research/telegram-mini-app`.
+
+Therefore:
+- Never describe main as having no Mini App-related code at all.
+- Never assume the research branch can be merged wholesale.
+- Check every target path for collision and check dependencies from HTML/script references and workflow copy commands.
+- Preserve the existing main `miniapp/gold/` and `miniapp/gold-collector/` trees when importing the top-level shell.
+- Import the Worker and its tests separately from Pages assets; Worker source is not part of the static artifact.
+
+## External system boundaries
+
+| System | Responsibility | Must not be confused with |
+|---|---|---|
+| GitHub Pages | Static client artifact | Worker runtime or personal API |
+| Cloudflare market Worker | Public market data proxy | Telegram authentication |
+| Cloudflare GOLD Collector Worker + D1 | Isolated public GOLD data capture / forecasts | Main bot SQLite or real account |
+| FadeHost main bot | Telegram bot runtime and optional private signal API | Static site or public market proxy |
+| BingX public endpoints | Public market data | Private account fills / PnL |
+| Telegram WebApp | Client container and signed initData source | Server-side identity validation |
+
+## Data semantics
+
+- Candle OHLCV describes aggregated trades over an interval.
+- Order-book snapshots describe visible bid/ask liquidity at a point in time.
+- Trade prints describe public executed market trades, not the user's account fills.
+- Mark price and funding are separate exchange data series.
+- Forecasts and candidate events are not accepted trades.
+- Paper simulations are not actual fills.
+- Telegram message delivery is not proof of execution or profitability.
