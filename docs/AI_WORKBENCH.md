@@ -133,7 +133,17 @@ Production FadeHost is documented as a 256 MB RAM environment without Shell acce
 
 Do not assume local/GitHub-runner resource measurements predict FadeHost behavior.
 
-## 10. Documentation maintenance
+## 10. Public API abuse controls
+
+- A public endpoint that fans out to multiple upstream requests must not remain anonymously callable and unthrottled by default. Assess per-request D1 reads, upstream calls, deliberate delays and worst-case concurrent fan-out.
+- CORS is a browser response-sharing policy, not authentication or abuse prevention.
+- For Telegram Mini App actions, validate signed `initData` server-side and derive the limiter identity from the verified Telegram user ID; never trust a client-supplied user ID.
+- Cloudflare Workers Rate Limiting bindings are approximate and local to each Cloudflare location. Do not describe them as a strict global quota. A strict shared quota across locations requires a Durable Object or another strongly consistent coordinator.
+- Prefer stable authenticated user keys over IP-only keys; mobile carrier NAT and privacy proxies can group unrelated users.
+- Rate-limit rejection tests must prove that D1 and upstream requests are not started. Return HTTP 429 with `Retry-After`, expose that header through CORS when the client needs to read it, and prevent automatic retry storms.
+- Run a Wrangler dry-run with a pinned version that supports the binding before recording the config as valid. Never use dry-run as evidence of deployment.
+
+## 11. Documentation maintenance
 
 After substantial work:
 - update the active plan rather than creating duplicate plans;
