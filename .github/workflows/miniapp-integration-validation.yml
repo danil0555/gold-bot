@@ -103,6 +103,63 @@ jobs:
           test ! -e _site/worker
           test ! -e _site/gold-collector
           ! find _site -name '*.test.mjs' | grep -q .
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit, unquote
+          import re
+
+          root = Path("_site").resolve()
+          errors = []
+
+          def local_target(reference, base):
+              parsed = urlsplit(reference.strip())
+              if parsed.scheme or parsed.netloc or reference.startswith(("#", "data:", "javascript:", "mailto:", "tel:")):
+                  return None
+              raw = unquote(parsed.path)
+              if not raw:
+                  return base
+              candidate = (root / raw.lstrip("/")) if raw.startswith("/") else (base.parent / raw)
+              candidate = candidate.resolve()
+              if candidate.is_dir():
+                  candidate = candidate / "index.html"
+              return candidate
+
+          class References(HTMLParser):
+              def __init__(self, path):
+                  super().__init__()
+                  self.path = path
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ("src", "href", "poster") and value:
+                          target = local_target(value, self.path)
+                          if target is not None and not target.is_file():
+                              errors.append(f"{self.path.relative_to(root)} -> {value}")
+
+          for html in root.rglob("*.html"):
+              parser = References(html)
+              parser.feed(html.read_text(encoding="utf-8"))
+
+          import_pattern = re.compile(r"""(?:import\\s+(?:[^'"]*?\\s+from\\s*)?|export\\s+[^'"]*?\\s+from\\s*)['"]([^'"]+)['"]|import\\(['"]([^'"]+)['"]\\)""")
+          for source in [*root.rglob("*.js"), *root.rglob("*.mjs")]:
+              content = source.read_text(encoding="utf-8")
+              for match in import_pattern.finditer(content):
+                  reference = match.group(1) or match.group(2)
+                  target = local_target(reference, source)
+                  if target is not None and not target.is_file():
+                      errors.append(f"{source.relative_to(root)} -> import {reference}")
+
+          for css in root.rglob("*.css"):
+              content = css.read_text(encoding="utf-8")
+              for reference in re.findall(r"url\\(\\s*['"]?([^)'"]+)['"]?\\s*\\)", content):
+                  target = local_target(reference, css)
+                  if target is not None and not target.is_file():
+                      errors.append(f"{css.relative_to(root)} -> url({reference})")
+
+          if errors:
+              raise SystemExit("Missing static references:\\n" + "\\n".join(errors))
+          print("Static artifact references OK: HTML, JS modules and CSS URLs resolve.")
+          PY
       - name: Upload non-production static artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
