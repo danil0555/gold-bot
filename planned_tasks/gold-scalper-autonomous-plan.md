@@ -542,3 +542,13 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Dedicated `CLOUDFLARE_D1_READ_TOKEN` remains unavailable. No remote query/export/migration, Worker deployment, paper-engine activation, Pages publication or secret change occurred.
 - Session report: `chat_history/2026-12-29-gold-scalper-autonomous-checkpoint.md`.
 - Next: user configures a Cloudflare token scoped to D1 Read only as `CLOUDFLARE_D1_READ_TOKEN` and manually runs [the read-only schema audit workflow](https://github.com/danil0555/gold-bot/actions/workflows/gold-d1-read-only-schema-audit.yml). Require `rows_written = 0` and review the artifact before any separate export/migration approval.
+
+
+## 2026-12-30 — public API semantics and exact workflow recheck
+- Fresh official BingX API docs and FAQ reviewed 2026-12-30: https://developers.bingx.com/ and https://bingx.com/en/support/articles/18616973128975. Current semantics distinguish instant 100410 throttling (bounded exponential backoff with jitter) from timed endpoint/IP/UID blocks with server retry boundary and/or HTTP Retry-After (stop polling until the boundary); WebSocket request throttling is separate. The FAQ also describes 100410 as too many invalid requests and advises fixing the request and pausing/reducing traffic.
+- Re-read `miniapp/gold-collector/src/bingx-client.js`: current implementation distinguishes timed and instant throttles, parses server retry time/Retry-After, and bounds instant retries. No code change was justified by the fresh documentation.
+- Clarified prior plan wording: a universal 300-second wait is not correct for all 100410 responses; timed blocks follow the server boundary, while instant throttles use bounded jitter and a short local guard.
+- Branch exists; compare against recorded base `74f3e5f336df1d207a15de36ec41e7ff12c5b152` reports six commits ahead. Exact current branch-tip SHA is not exposed by the available branch search response and is not guessed.
+- Preview artifact run `52584136608` SUCCESS and guarded Worker deployment run `52584136708` SKIPPED, both associated with `57b663c1fbf9af2536e1eb32cfcb5b52675dc479`. No exact-head Collector/Mini App success is claimed.
+- D1 Read-only token remains an unverified prerequisite. No remote query/export/migration, Worker deployment, paper-engine activation, Pages publication or secret change occurred.
+- Next: continue offline normalized-export/replay validation; when the D1 Read-only token is separately configured, manually run the fixed-SELECT audit and require `rows_written = 0`.
