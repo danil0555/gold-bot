@@ -22,7 +22,7 @@
 - Imported Worker source, tests, Wrangler config and README.
 - Preserved main's differing `miniapp/gold/paper-ledger.js`, `paper-ledger.test.mjs`, `scenario-engine.js`, and `scenario-engine.test.mjs`.
 - Preserved the entire pre-existing `miniapp/gold-collector/` subtree.
-- Did not import the research branch's entire history, Collector tree, deployment workflows or production publication workflow.
+- Did not import the research branch's entire history or entire Collector tree. Only the reviewed runtime modules, D1 migrations, Wrangler config and relevant tests were imported; research artifacts and all deployment/publication workflows remain excluded.
 - Full file list and provenance: `docs/MINIAPP_IMPORT_MANIFEST.md`.
 
 ## Documentation/workbench created
