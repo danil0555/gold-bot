@@ -124,6 +124,11 @@ The manual audit workflow is now hardened on the integration branch:
 
 Cloudflare official docs confirm the Account API token verification endpoint is `GET /accounts/{account_id}/tokens/verify`; do not substitute the user-token endpoint. See https://developers.cloudflare.com/api/accounts/tokens/methods/verify/ and https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/.
 
-Validation run `52726022780` was queued on exact SHA `3148ef63a0e0eff66a573899660b160b5e8546df`. At last inspection, YAML/safety invariant test, source syntax, Worker routes and API contract all passed; forecast/freshness tests were still running. Do not claim the full workflow passed until its final conclusion is SUCCESS.
+Collector validation run `52726022780` completed SUCCESS on exact SHA `3148ef63a0e0eff66a573899660b160b5e8546df`. Inspected all job steps: YAML/safety invariant test, source syntax, Worker routes/API contract, forecast/freshness, Telegram auth/outbox, D1 store/schema, Wrangler dry-run and migration/default-off checks all passed. This is source/CI evidence only, not a Cloudflare deployment or remote-binding verification.
 
 The PR remains Draft and not merged. The audit workflow has not been dispatched. No Cloudflare credentials were accessed and no production mutation occurred.
+
+
+## Chat №25 base reconciliation note
+
+Current `main` advanced to `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, two documentation-only commits beyond the PR base. They add `chat_history/2026-12-30-chat-22-pr355-source-audit.md` and `planned_tasks/gold-collector-entry-check-abuse-controls-and-static-cache-busting-2026-12-30.md`, both paths also changed by PR #355. GitHub currently reports the PR as non-mergeable. Reconcile these two documentation paths against main, preserving Chat №23's correction and superseded-plan status; do not merge the PR or publish. No rebase/merge was attempted in Chat №25.
