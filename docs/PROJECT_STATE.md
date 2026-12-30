@@ -10,9 +10,9 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest documentation HEAD before this refresh: `6826b826f29d71784a6e43329b3b9ae8990cc6ad`.
-- Exact code/workflow SHA validated by CI: `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
-- Compare clean integration branch to main: status `ahead`, 41 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Latest documentation HEAD before this refresh: `2f21f5649bd3879b8ab47d1ef24cd6ed2d8da933`.
+- Latest exact code/workflow SHA validated by CI: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
+- Compare clean integration branch to main: status `ahead`, 51 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -36,19 +36,19 @@
 
 ## Exact-head validation
 
-- Workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438).
-- Exact validated SHA: `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
-- Result: **SUCCESS**.
+- Initial workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438), SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
+- Expanded workflow: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500), **SUCCESS** on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Passed steps:
   - frontend/Worker/GOLD JavaScript syntax;
   - deterministic Worker tests;
   - GOLD engine, forecast-stream, multi-market, paper-performance and position-monitor tests;
   - Mini App browser smoke in Chromium and mobile WebKit;
   - GOLD SCALPER browser smoke in Chromium and mobile WebKit;
-  - static artifact assembly and referenced-asset assertions;
+  - static artifact assembly and referenced-asset assertions, including HTML links/scripts, JS module imports and CSS `url()` references;
   - non-production artifact upload.
 - Artifact: `miniapp-clean-integration-preview`, 146,344 bytes, uploaded to the Actions run; not a Pages deployment.
 - The artifact assembly explicitly includes `trade-ws.js`, which the root HTML references. The earlier research Pages workflow's copy list omitted this script.
+- The clean Worker Wrangler config deliberately omits `FADEHOST_API_ORIGIN`. The research branch config contained a FadeHost URL; the clean branch prevents public market Worker deployment from silently enabling the protected personal-signal destination. The currently active production Worker config/version was not re-queried.
 - Earlier runs #52645255928 and #52645557341 were cancelled during Playwright browser installation because subsequent commits under broad `miniapp/**` path filters superseded them. The workflow path filters were narrowed to source/test paths; documentation-only edits no longer start or cancel browser CI.
 
 ## Production and safety status
