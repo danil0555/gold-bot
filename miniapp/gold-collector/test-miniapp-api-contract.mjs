@@ -16,6 +16,10 @@ const routes = [
 assert.match(page, /name="gold-paper-api" content="https:\/\/gold-scalper-shadow-collector\.bespalovdanil21\.workers\.dev"/,
   "GOLD page must point its paper API at the isolated collector Worker");
 assert.match(config, /^name = "gold-scalper-shadow-collector"$/m);
+assert.match(page, /gold\\.css\\?v=gold-release-20261230-1/);
+assert.match(page, /gold\\.js\\?v=gold-release-20261230-1/);
+assert.match(config, /name = "ENTRY_CHECK_USER_LIMITER"[\\s\\S]*?limit = 1[\\s\\S]*?period = 10/);
+assert.match(config, /name = "ENTRY_CHECK_GLOBAL_LIMITER"[\\s\\S]*?limit = 3[\\s\\S]*?period = 10/);
 assert.match(config, /^GOLD_PAPER_ENGINE_ENABLED = "false"$/m,
   "the virtual paper engine must remain disabled by default");
 
@@ -32,6 +36,10 @@ assert.match(client, /body:JSON\.stringify\(\{initData:tg\.initData\}\)/,
   "Telegram opt-in requests must send raw initData to the server for validation");
 assert.match(worker, /verifyTelegramInitData\(body\?\.initData,\s*env\.GOLD_TELEGRAM_BOT_TOKEN\)/,
   "Worker must validate Telegram initData server-side with the secret bot token");
+assert.match(worker, /ENTRY_CHECK_USER_LIMITER/);
+assert.match(worker, /ENTRY_CHECK_GLOBAL_LIMITER/);
+assert.match(worker, /verifyTelegramInitData\\(body\\?\\.initData,\\s*env\\.GOLD_TELEGRAM_BOT_TOKEN\\)/,
+  "entry-check must validate signed Telegram initData server-side");
 assert.match(worker, /MAX_INIT_DATA_AGE_SECONDS|verifyTelegramInitData/,
   "Telegram authorization must include signed-data freshness validation");
 assert.doesNotMatch(config, /^GOLD_TELEGRAM_BOT_TOKEN\s*=/m,
