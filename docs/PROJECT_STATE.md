@@ -62,7 +62,7 @@
 - No production DB/schema, main bot runtime, trading strategy/risk, account API or order changes.
 - Personal Signals client remains default-off; FadeHost listener remains `ENABLE_SIGNAL_API=false`; the clean integration Worker config omits `FADEHOST_API_ORIGIN`. The active production Worker config/version has not been re-queried.
 - Real exchange orders remain disabled.
-- GOLD Collector and main bot SQLite remain separate. The clean integration branch's preserved `miniapp/gold-collector/` is only a partial archive: deployable `src/index.js`, `wrangler.toml` and D1 migrations are absent. `miniapp/gold/index.html` points its `gold-paper-api` to the historical collector Worker URL, but live health/data are unverified and the historical deployment plan records D1 access as blocked. Treat server forecast history, entry checks and POST alert operations as unverified dependencies. The clean integration branch does not contain a complete deployable collector Worker: its preserved `miniapp/gold-collector/` subtree lacks `src/index.js`, `wrangler.toml` and D1 migrations. The GOLD page still points `gold-paper-api` at the historical collector Worker URL; actual health/data availability is unverified and the historical plan records D1 access as blocked. Do not claim server forecasts or alert delivery are operational.
+- GOLD Collector D1 and main bot SQLite remain separate. The clean integration branch contains only a partial `miniapp/gold-collector/` research archive; deployable `src/index.js`, full modules, `wrangler.toml` and D1 migrations are absent. The GOLD page points `gold-paper-api` at the external Collector Worker. GET-only smoke #52648351112 passed on 2026-12-30: `/health` and `/api/forecasts` responded, 311 forecast rows were reported, and `paper_engine_enabled=false`. The health response reported `telegram_delivery_configured=true`, which does not prove a user subscription or actual message delivery. The smoke did not issue POST requests or write to D1. Active Worker version, Cron continuity, full D1 integrity, entry-check behavior and Telegram delivery remain unverified. Source reproducibility remains open; see `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md`.
 - CI success proves automated code/fixture checks and artifact assembly only; it does not prove actual Telegram iPhone WebView behavior, production personal API reachability or signal outcome tracking.
 
 ## FadeHost compatibility preflight — official docs reviewed 2026-12-30
@@ -76,7 +76,7 @@
 
 ## Next work
 
-1. Recover and review the exact GOLD collector source/branch and D1 migrations; verify its deployed Worker health before claiming the GOLD server forecast/alert features are integrated.
+1. Recover and review the exact GOLD Collector source/branch and D1 migrations; import the service source safely without deployment workflows, and verify its migration provenance before claiming the backend is reproducible.
 2. Review the successful HTML/JS-module/CSS reference audit and inspect the uploaded artifact manifest; keep the release workflow absent until a separate Pages approval.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Only after code review, propose a focused PR from this clean branch to main. Do not merge or publish automatically.
