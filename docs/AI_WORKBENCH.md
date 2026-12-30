@@ -110,6 +110,7 @@ Never compress these into “everything deployed and works”.
 - DOM node exists != visible/active. Browser tests must navigate to the correct tab and assert visibility before clicking.
 - Async request started != current UI selection. Capture requested tab/filter/symbol before await; discard stale responses and queue/cancel newer user intent.
 - YAML file edited != workflow parsed. Parse YAML and verify Actions discovered the expected nonzero jobs.
+- Heavy CI workflows must be scoped to the files they actually validate. Use explicit `paths`/`paths-ignore` so Mini App-only or docs-only PRs do not launch unrelated Python strategy suites and cancel useful browser runs. Keep cross-cutting validation explicit and preserve a manual dispatch route where needed.
 - GitHub Actions pinning requires the full 40-character commit SHA. A shortened SHA can fail during runner setup before any job step executes; verify every pinned action reference is exactly 40 hexadecimal characters and compare it with the approved upstream release commit.
 - Static text contains a forbidden identifier != code accesses that property. Use AST/runtime checks for security invariants; avoid brittle substring rules.
 - Green CI != production readiness. Report each validation layer independently.
