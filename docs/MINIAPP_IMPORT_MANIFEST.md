@@ -46,8 +46,8 @@
 
 ## Live dependency evidence
 
-- Read-only smoke step in [run #52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) completed successfully on SHA `d11cf68287bbb37c099943d548dd982e64bbfb7a`: `/health` and `/api/forecasts` responded, 311 forecasts were reported, Paper Engine was disabled, and `telegram_delivery_configured=true`.
-- Important: the overall workflow run concluded **cancelled**, despite the smoke step itself succeeding. It is not a successful workflow run.
+- Read-only smoke step in [run #52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) completed successfully on SHA `d11cf68287bbb37c099943d548dd982e64bbfb7a`, but the overall workflow was cancelled. A later complete run [#52649166545](https://github.com/danil0555/gold-bot/actions/runs/52649166545) **SUCCESS** on PR head `fe9f048101206465cfbe75a5b862d19d5803e18e`: `/health` and `/api/forecasts` responded, 311 forecasts were reported, Paper Engine was disabled, and `telegram_delivery_configured=true`.
+- Both smokes were GET-only. They did not test POST routes, change subscriptions or write to D1; the health flag proves token configuration presence, not a user subscription or message delivery.
 - The smoke was GET-only. It did not issue POST requests, alter subscriptions, write to D1, or prove Telegram delivery.
 - Active Worker version, Cron continuity and full remote D1 integrity remain unverified.
 
