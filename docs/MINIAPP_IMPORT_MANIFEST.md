@@ -70,7 +70,8 @@ The existing `miniapp/gold-collector/` subtree was preserved and not replaced. I
 ## Validation state
 
 - Initial integration validation: [#52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438) SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
-- Expanded static-reference and safe Worker-config validation: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
-- Both runs passed Worker/GOLD tests, Mini App and GOLD browser smoke in Chromium/mobile WebKit, static artifact assembly and upload. The expanded run also passed HTML/JS-module/CSS local-reference checks.
-- Artifact `miniapp-clean-integration-preview`: 146,344 bytes. This is a CI artifact, not a Pages deployment.
+- Expanded static-reference validation: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500) SUCCESS on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`; passed Worker/GOLD tests, Mini App and GOLD browser smoke in Chromium/mobile WebKit, HTML/JS-module/CSS local-reference checks and artifact upload.
+- After removing the personal API origin from Wrangler config, targeted Worker safety validation [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`. It passed Worker syntax/tests and asserted that `FADEHOST_API_ORIGIN` is absent.
+- A full browser suite rerun after the Wrangler-only change (#52646954201) was cancelled during Playwright installation/browser testing; do not claim that rerun succeeded. The prior full suite remains green on `10f8c1f`, and the targeted Worker safety check is green on the origin-omitted config.
+- Artifact `miniapp-clean-integration-preview`: 146,344 bytes from #52646599500. This is a CI artifact, not a Pages deployment.
 - Production Pages, Worker, FadeHost, bot runtime, DB and trading behavior were not changed.
