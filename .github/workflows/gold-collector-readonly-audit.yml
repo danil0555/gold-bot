@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Configure this GitHub Environment with required reviewers; store CLOUDFLARE_READONLY_API_TOKEN as an environment secret.
-    # Configure this GitHub Environment with required reviewers; store CLOUDFLARE_READONLY_API_TOKEN as an environment secret.
     environment:
       name: miniapp-worker-readonly-audit
     steps:
