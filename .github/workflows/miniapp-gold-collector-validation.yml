@@ -73,6 +73,12 @@ jobs:
           python3 miniapp/gold-collector/test-paper-schema.py
           python3 miniapp/gold-collector/test-capture-provenance.py
 
+      - name: Validate Wrangler config and Rate Limiting bindings without deploying
+        run: |
+          cd miniapp/gold-collector
+          npx --yes wrangler@4.36.0 deploy --dry-run --outdir /tmp/gold-collector-dry-run
+          test -s /tmp/gold-collector-dry-run/index.js
+
       - name: Validate migrations and default-off safety
         run: |
           grep -q 'name = "gold-scalper-shadow-collector"' miniapp/gold-collector/wrangler.toml
