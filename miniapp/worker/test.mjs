@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source=await readFile(new URL("./src/index.js",import.meta.url),"utf8");
+const wrangler=await readFile(new URL("./wrangler.toml",import.meta.url),"utf8");
+assert.doesNotMatch(wrangler,/^\\s*FADEHOST_API_ORIGIN\\s*=/m,"protected FadeHost origin must remain unset by default");
 const {default:worker}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 const cacheEntries=new Map();
 globalThis.caches={default:{async match(key){const item=cacheEntries.get(key.url);return item?item.clone():undefined;},async put(key,value){cacheEntries.set(key.url,value.clone());}}};
