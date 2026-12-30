@@ -1,0 +1,46 @@
+name: Mini App Worker safety validation
+
+on:
+  push:
+    branches:
+      - integration/miniapp-clean-main-20261230
+    paths:
+      - "miniapp/worker/**"
+      - ".github/workflows/miniapp-worker-safety-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniapp/worker/**"
+      - ".github/workflows/miniapp-worker-safety-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-worker-safety-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79
+        with:
+          node-version: "22"
+      - name: Validate Worker syntax and behavior
+        run: |
+          node --check miniapp/worker/src/index.js
+          node miniapp/worker/test.mjs
+      - name: Keep personal API origin absent by default
+        run: |
+          if grep -Eq '^[[:space:]]*FADEHOST_API_ORIGIN[[:space:]]*=' miniapp/worker/wrangler.toml; then
+            echo "::error::Personal API origin must remain unset until separate user approval and FadeHost preflight."
+            exit 1
+          fi
+          echo "Personal API origin is not configured in the clean integration Worker."
