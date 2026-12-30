@@ -13,7 +13,7 @@
 - Latest branch HEAD before this state refresh: `fe9f048101206465cfbe75a5b862d19d5803e18e`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 134 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 138 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -42,7 +42,7 @@
 - Targeted Worker safety workflow: [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941), **SUCCESS** on `1722a8a65f981db27e46fca863da3eb57a6f1be2`; Worker syntax/tests passed and the config assertion confirmed `FADEHOST_API_ORIGIN` is absent.
 - GOLD Collector GET-only dependency smoke: run [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) was **cancelled overall**, but its `Verify live GOLD Collector dependency (GET only)` step completed successfully on `d11cf68287bbb37c099943d548dd982e64bbfb7a`; `/health` and `/api/forecasts` responded, 311 forecasts reported, Paper Engine disabled. No POST or D1 write. Do not label the workflow itself successful.
 - Full browser rerun #52646954201 after the Wrangler-only change was cancelled during Playwright installation/browser testing; do not report that rerun as successful. The earlier full suite remains green; the targeted Worker safety check validates the origin-omitted config.
-- The isolated GOLD collector source/migrations and new API contract test have since been imported. The new `.github/workflows/miniapp-gold-collector-validation.yml` has not yet completed exact-head CI; the earlier full Mini App suite does not cover this later collector import.
+- The isolated GOLD collector source/migrations and API contract test were imported before SHA `fe9f048...`; the dedicated collector workflow passed on that exact code SHA. Later branch commits are documentation/plan updates only.
 - GOLD collector validation [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) SUCCESS on PR head `fe9f048101206465cfbe75a5b862d19d5803e18e`; push validation [#52649163487](https://github.com/danil0555/gold-bot/actions/runs/52649163487) also SUCCESS on the same SHA. Both passed Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 paper-store/schema and migration/default-off checks.
 - Targeted market Worker safety [#52649166509](https://github.com/danil0555/gold-bot/actions/runs/52649166509) SUCCESS on the same PR head; live GOLD Collector GET-only smoke [#52649166545](https://github.com/danil0555/gold-bot/actions/runs/52649166545) SUCCESS on the same PR head (311 forecasts, Paper Engine disabled, Telegram delivery secret configured; no POST/D1 write).
 - Passed steps:
@@ -80,7 +80,7 @@
 
 ## Next work
 
-1. Finish the full Mini App browser suite #52649166476 and the main Python validation #52649166530 on PR head `fe9f048...`; both were still in progress at the last check.
+1. The full Mini App rerun #52649166476 and broad Python run #52649166530 were cancelled after subsequent documentation-only pushes. Do not repeat them unless a relevant source file changes; Mini App/Gold browser coverage remains successful on #52646599500 (10f8c1f), and the dedicated collector CI is green on fe9f048.
 2. Review the legacy GOLD Collector deployment workflow target (`feature/gold-scalper-module`) against the imported clean-branch source. Do not dispatch it; prepare a deployment-plan diff only.
 3. Review the GOLD module's use of the existing main-branch paper-ledger/scenario-engine files; do not overwrite them without an explicit compatibility test and rationale.
 4. Continue review of draft PR #355. Do not merge or publish automatically.
