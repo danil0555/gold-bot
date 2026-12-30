@@ -10,6 +10,7 @@ on:
       - "miniapp/gold/index.html"
       - ".github/workflows/miniapp-gold-collector-validation.yml"
       - ".github/workflows/gold-collector-readonly-audit.yml"
+      - "scripts/test_gold_collector_readonly_audit_workflow.mjs"
   pull_request:
     branches: [main]
     paths:
@@ -18,6 +19,7 @@ on:
       - "miniapp/gold/index.html"
       - ".github/workflows/miniapp-gold-collector-validation.yml"
       - ".github/workflows/gold-collector-readonly-audit.yml"
+      - "scripts/test_gold_collector_readonly_audit_workflow.mjs"
 
 permissions:
   contents: read
