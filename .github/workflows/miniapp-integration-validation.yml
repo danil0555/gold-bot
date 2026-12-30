@@ -140,7 +140,7 @@ jobs:
               parser = References(html)
               parser.feed(html.read_text(encoding="utf-8"))
 
-          import_pattern = re.compile(r"""(?:import\\s+(?:[^'"]*?\\s+from\\s*)?|export\\s+[^'"]*?\\s+from\\s*)['"]([^'"]+)['"]|import\\(['"]([^'"]+)['"]\\)""")
+          import_pattern = re.compile(r"""(?:import\s+(?:[^'"]*?\s+from\s*)?|export\s+[^'"]*?\s+from\s*)['"]([^'"]+)['"]|import\(['"]([^'"]+)['"]\)""")
           for source in [*root.rglob("*.js"), *root.rglob("*.mjs")]:
               content = source.read_text(encoding="utf-8")
               for match in import_pattern.finditer(content):
@@ -151,13 +151,13 @@ jobs:
 
           for css in root.rglob("*.css"):
               content = css.read_text(encoding="utf-8")
-              for reference in re.findall(r"url\\(\\s*['"]?([^)'"]+)['"]?\\s*\\)", content):
+              for reference in re.findall(r"url\(\s*['"]?([^)'"]+)['"]?\s*\)", content):
                   target = local_target(reference, css)
                   if target is not None and not target.is_file():
                       errors.append(f"{css.relative_to(root)} -> url({reference})")
 
           if errors:
-              raise SystemExit("Missing static references:\\n" + "\\n".join(errors))
+              raise SystemExit("Missing static references:\n" + "\n".join(errors))
           print("Static artifact references OK: HTML, JS modules and CSS URLs resolve.")
           PY
       - name: Upload non-production static artifact
