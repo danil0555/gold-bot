@@ -12,6 +12,11 @@ on:
         required: true
         default: false
         type: boolean
+      confirm_read_only_audit:
+        description: "Confirm this workflow performs only Cloudflare GET requests and fixed D1 SELECT queries"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -23,9 +28,10 @@ concurrency:
 jobs:
   audit:
     name: Inspect deployed Worker and D1 without mutations
-    if: github.ref == 'refs/heads/main' && inputs.confirm_read_only_audit == true
+    if: github.ref == 'refs/heads/main' && inputs.confirm_read_only_audit == true && inputs.confirm_read_only_audit == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Configure this GitHub Environment with required reviewers; store CLOUDFLARE_READONLY_API_TOKEN as an environment secret.
     # Configure this GitHub Environment with required reviewers; store CLOUDFLARE_READONLY_API_TOKEN as an environment secret.
     environment:
       name: miniapp-worker-readonly-audit
