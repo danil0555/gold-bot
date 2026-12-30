@@ -10,7 +10,7 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest verified branch HEAD at this checkpoint: `8563ba98815fb7c50095b597746a518102b83040` (documentation-only follow-up commits after the PR merge candidate validation).
+- Latest verified branch HEAD at this checkpoint: `4480774f9643267561ccd65515e112ec9670d5a4` (documentation-only follow-up commits after the PR merge candidate validation).
 - Draft PR #355 head matches this exact SHA; base is `main` at `2016119cde006a1c92afed1d93270e7edcd1cc63`.
 - Exact-head PR validation runs completed successfully on this PR head; see the 2026-12-30 follow-up below.
 - Compare clean integration branch to main at follow-up audit: status `ahead`, 163 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
