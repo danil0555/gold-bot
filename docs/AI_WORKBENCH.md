@@ -109,6 +109,7 @@ Never compress these into “everything deployed and works”.
 - DOM node exists != visible/active. Browser tests must navigate to the correct tab and assert visibility before clicking.
 - Async request started != current UI selection. Capture requested tab/filter/symbol before await; discard stale responses and queue/cancel newer user intent.
 - YAML file edited != workflow parsed. Parse YAML and verify Actions discovered the expected nonzero jobs.
+- GitHub Actions pinning requires the full 40-character commit SHA. A shortened SHA can fail during runner setup before any job step executes; verify every pinned action reference is exactly 40 hexadecimal characters and compare it with the approved upstream release commit.
 - Static text contains a forbidden identifier != code accesses that property. Use AST/runtime checks for security invariants; avoid brittle substring rules.
 - Green CI != production readiness. Report each validation layer independently.
 - Accepted scan rows != unique setups != forecasts != simulated positions != fills != account PnL.
