@@ -10,10 +10,10 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest branch HEAD before this state refresh: `93f2dde9e6479816c557302c9ab811bff6139bc0`.
+- Latest branch HEAD before this state refresh: `49dde7b254e65ea040b7775ded9e14afba4673ec`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 76 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 122 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -40,6 +40,7 @@
 - Initial workflow: [Mini App clean integration validation #52645681438](https://github.com/danil0555/gold-bot/actions/runs/52645681438), SUCCESS on `57749f12f971fe88ab5ed326687bdf92c1b8b10f`.
 - Expanded workflow: [#52646599500](https://github.com/danil0555/gold-bot/actions/runs/52646599500), **SUCCESS** on `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Targeted Worker safety workflow: [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941), **SUCCESS** on `1722a8a65f981db27e46fca863da3eb57a6f1be2`; Worker syntax/tests passed and the config assertion confirmed `FADEHOST_API_ORIGIN` is absent.
+- GOLD Collector GET-only dependency smoke: [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112), **SUCCESS** on `d11cf68287bbb37c099943d548dd982e64bbfb7a`; `/health` and `/api/forecasts` responded, 311 forecasts reported, Paper Engine disabled. No POST or D1 write.
 - Full browser rerun #52646954201 after the Wrangler-only change was cancelled during Playwright installation/browser testing; do not report that rerun as successful. The earlier full suite remains green; the targeted Worker safety check validates the origin-omitted config.
 - Passed steps:
   - frontend/Worker/GOLD JavaScript syntax;
