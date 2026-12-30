@@ -41,6 +41,17 @@ Static source review found that migration `0004_telegram_alerts.sql` creates `go
 
 TimesFM research should not start on a thin or discontinuous sample. First establish reliable, timestamped 1m history, coverage, contract identity, price basis and enough observations for walk-forward evaluation.
 
+## Historical artifact audit — 2026-12-31 (Chat №30)
+
+The repository tree itself contains no committed raw GOLD candle file (CSV/Parquet/SQLite). GitHub Actions artifact inventory exposed additional research archives:
+
+- Artifact `gold-context-archive-replay`, ID `17980710816`, from successful run `52120209381` on research branch `research/gold-profitability-logic-20261227`, source SHA `4ee933ba569e290352fac6caee26ad3008ae4c44`. ZIP is about 36 MB; its `GOLD.json` expands to about 223 MB. Manifest summary reports 487,734 source bars across 52 segments, 109,751 detector events, 5-minute horizon, 82 missing contexts and 61 missing outcomes. Event records span 2025-12-30 19:58 UTC to 2026-12-25 19:19 UTC. The archive stores 109,669 event records with event-time `priceClose`, engineered context and overlapping MFE/MAE labels; it does not store the continuous underlying OHLCV bar sequence. Multiple detector events share timestamps. These are useful event-research records, not a valid continuous input series for TimesFM.
+- Artifact `gold-multiasset-opportunity-screen-90d`, ID `17942160057`, contains 129,600 1m candles for each of SUI, DOGE, SOL and ETH (90 days, one segment per symbol); no GOLD series is present. It is LAST_PRICE OHLCV and its excursion labels are not executable fills or net PnL.
+- Artifact `gold-bot-cumulative-execution-data`, ID `18206395173`, contains 90-day rolling 1m contract and mark-price archives for 14 crypto symbols, 220,234 rows per price file, with about 98.2% coverage within the first-to-last range. GOLD is not among those symbols.
+- A separate forward-capture artifact `gold-multiasset-forward-capture-session-02`, ID `17964068325`, contains only SOL, SUI and ETH; it is a bounded session and not GOLD history.
+
+**Conclusion:** the project has substantial historical GOLD *derived event data* and source-bar counts recorded in manifests, but the inspected retained artifacts do not contain a clean, continuous GOLD 1m OHLCV series. Do not feed event-only `priceClose` observations to TimesFM as if they were consecutive minute bars, and do not infer missing bars. The correct next data task is to recover an exact raw GOLD candle archive from its originating artifact/source, or build a separately authorized public-history backfill with documented contract identity, pagination, timestamp continuity and integrity checks. The currently live Collector 503 remains a separate provider-state blocker; this artifact audit did not access Cloudflare or D1.
+
 ## Evaluation protocol
 
 1. Freeze a historical dataset snapshot and its SHA-256; document contract, price basis, timezone and candle-close convention.
