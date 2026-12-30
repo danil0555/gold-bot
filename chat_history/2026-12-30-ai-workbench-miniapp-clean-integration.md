@@ -116,3 +116,17 @@ The research branch Wrangler config contained FADEHOST_API_ORIGIN=https://gold-b
 - Targeted run [#52647690941](https://github.com/danil0555/gold-bot/actions/runs/52647690941) SUCCESS on `1722a8a65f981db27e46fca863da3eb57a6f1be2`: Worker syntax, Worker tests and the absent-origin config assertion all passed.
 - Full browser rerun #52646954201 was cancelled during Playwright installation/browser testing (attempt 1 during GOLD browser run; attempt 2 during Playwright installation). Do not report it as a pass. Full browser suite #52646599500 remains SUCCESS on `10f8c1f`; targeted Worker safety is green on the origin-omitted config.
 - The current production Worker version/config was not re-queried. No Pages/Worker deploy, FadeHost setting/restart, DB, bot runtime or trading change occurred.
+
+## GOLD Paper API dependency verification
+- Code review found that `miniapp/gold/index.html` points `gold-paper-api` to the external `gold-scalper-shadow-collector` Worker. `miniapp/gold/gold.js` uses it for forecast history, entry checks and opt-in Telegram subscription endpoints.
+- Main's `miniapp/gold-collector/` is only a partial archive of research notes/scripts/tests. The deployable Collector Worker source, full module set, D1 migrations and Wrangler config remain on the research branch and are not part of this clean integration branch.
+- Added a GET-only external smoke script and workflow. The first run failed because the HTML meta parser regex had over-escaped whitespace tokens; corrected the regex. The failure was a test-harness defect, not evidence that the external service was unavailable.
+- Corrected smoke [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) SUCCESS on `d11cf68287bbb37c099943d548dd982e64bbfb7a`:
+  - `/health` returned service `gold-scalper-shadow-collector`, mode `scheduled-read-only-forecast`;
+  - `paper_engine_enabled=false`;
+  - `/api/forecasts?limit=1&offset=0` returned 311 total forecast rows and one row in the requested page;
+  - `telegram_delivery_configured=true` was reported. This only indicates a token is configured; it does not prove a user subscription or actual delivery.
+- Smoke was GET-only. No POST, D1 write, Telegram subscribe/unsubscribe or paper execution occurred.
+- This proves the external health and forecast-read endpoints were reachable at test time. It does not prove active Worker version, Cron continuity, full D1 integrity, entry-check POST behavior, Telegram delivery or source reproducibility.
+- Created `planned_tasks/miniapp-gold-paper-api-source-reproducibility-2026-12-30.md` to recover and review the Collector source/migrations without importing deployment workflows or changing D1.
+- Updated project map/state/evolution, Mini App README/deployment docs and index to distinguish the live external service from the missing local deployable source.
