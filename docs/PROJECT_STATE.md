@@ -11,7 +11,7 @@
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
 - Last runtime/config source checkpoint validated by exact-branch Collector CI: `3148ef63a0e0eff66a573899660b160b5e8546df`. Subsequent branch commits are documentation/history or main-sync merge only; no runtime source changed.
-- Current PR #355 head is main-sync merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40`; base `main` is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. PR remains Draft/open/unmerged and currently mergeable.
+- Main-sync merge commit `5d8a10dbf42cdf3ffd97263f12d45175e95ebb40` is now an ancestor of PR #355; later branch commits update documentation/history only. Base `main` is `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. PR remains Draft/open/unmerged and currently mergeable.
 - Five principal PR workflows passed on synthetic merge candidate `07694285f86c623a11214023509b3c54217c62d2`, not directly on the branch HEAD. See the corrected CI evidence below.
 - Compare clean integration branch to main at latest audit: status `ahead`, 243 commits ahead, 0 behind; merge base is exactly current main SHA `5b93c55f103a32f4c67309015a3cfea57dbc84c0`. Main was synced into the integration branch with a two-parent docs-only merge commit; no research branch history was merged.
 
