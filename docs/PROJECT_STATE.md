@@ -10,10 +10,10 @@
 - Long-lived research branch: `research/telegram-mini-app`.
 - Research-branch compare at audit: `diverged`, 1,658 commits ahead and 289 behind main. Do not merge that branch wholesale.
 - Clean integration branch: `integration/miniapp-clean-main-20261230`.
-- Latest branch HEAD before this state refresh: `fe9f048101206465cfbe75a5b862d19d5803e18e`.
+- Latest branch HEAD before this state refresh: `3de844c4c3c8e08353f8709b18d94f85a2ed5292`.
 - Latest full integration validation SHA: `10f8c1ffae6a34893b63617f5f331e9888a8a19f`.
 - Latest targeted Worker safety validation SHA: `1722a8a65f981db27e46fca863da3eb57a6f1be2`.
-- Compare clean integration branch to main at follow-up audit: status `ahead`, 138 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
+- Compare clean integration branch to main at follow-up audit: status `ahead`, 140 commits ahead, 0 behind; merge base is exactly the audited main SHA. The branch is a clean descendant, not a merge of research history.
 
 ## Clean import scope
 
@@ -43,7 +43,7 @@
 - GOLD Collector GET-only dependency smoke: run [#52648351112](https://github.com/danil0555/gold-bot/actions/runs/52648351112) was **cancelled overall**, but its `Verify live GOLD Collector dependency (GET only)` step completed successfully on `d11cf68287bbb37c099943d548dd982e64bbfb7a`; `/health` and `/api/forecasts` responded, 311 forecasts reported, Paper Engine disabled. No POST or D1 write. Do not label the workflow itself successful.
 - Full browser rerun #52646954201 after the Wrangler-only change was cancelled during Playwright installation/browser testing; do not report that rerun as successful. The earlier full suite remains green; the targeted Worker safety check validates the origin-omitted config.
 - The isolated GOLD collector source/migrations and API contract test were imported before SHA `fe9f048...`; the dedicated collector workflow passed on that exact code SHA. Later branch commits are documentation/plan updates only.
-- GOLD collector validation [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) SUCCESS on PR head `fe9f048101206465cfbe75a5b862d19d5803e18e`; push validation [#52649163487](https://github.com/danil0555/gold-bot/actions/runs/52649163487) also SUCCESS on the same SHA. Both passed Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 paper-store/schema and migration/default-off checks.
+- GOLD collector validation [#52649166409](https://github.com/danil0555/gold-bot/actions/runs/52649166409) SUCCESS on PR head `fe9f048101206465cfbe75a5b862d19d5803e18e`; push validation [#52649163487](https://github.com/danil0555/gold-bot/actions/runs/52649163487) also SUCCESS on the same SHA. Both passed Worker syntax/routes, Mini App API contract, forecast/freshness, Telegram auth/outbox, D1 paper-store/schema and migration/default-off checks. The optional paper-ledger schema fixture is only used for local tests and remains outside active migrations.
 - Targeted market Worker safety [#52649166509](https://github.com/danil0555/gold-bot/actions/runs/52649166509) SUCCESS on the same PR head; live GOLD Collector GET-only smoke [#52649166545](https://github.com/danil0555/gold-bot/actions/runs/52649166545) SUCCESS on the same PR head (311 forecasts, Paper Engine disabled, Telegram delivery secret configured; no POST/D1 write).
 - Passed steps:
   - frontend/Worker/GOLD JavaScript syntax;
