@@ -14,13 +14,14 @@ const COLLECTOR_VERSION = "gold-collector-provenance-v1";
 const QUOTE_ENDPOINT = "https://open-api.bingx.com/openApi/swap/v2/quote/bookTicker";
 const DEPTH_ENDPOINT = "https://open-api.bingx.com/openApi/swap/v2/quote/depth";
 
-function response(data, status = 200) {
+function response(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Accept, Content-Type"
+    "Access-Control-Allow-Headers": "Accept, Content-Type",
+    ...extraHeaders
   } });
 }
 async function bingx(url, cooldowns = new Map()) {
@@ -354,12 +355,31 @@ export default {
     if (url.pathname === "/api/entry-check") {
       if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
       if (!env.GOLD_RESEARCH_DB) return response({ error: "d1_binding_missing" }, 503);
+      if (!env.GOLD_TELEGRAM_BOT_TOKEN) return response({ error: "telegram_auth_not_configured" }, 503);
+      if (!env.ENTRY_CHECK_USER_LIMITER || !env.ENTRY_CHECK_GLOBAL_LIMITER) {
+        return response({ error: "entry_check_rate_limit_not_configured" }, 503);
+      }
       let body;
       try {
         const raw = await request.text();
-        if (raw.length > 4_000) return response({ error: "request_too_large" }, 413);
+        if (raw.length > 10_000) return response({ error: "request_too_large" }, 413);
         body = JSON.parse(raw);
       } catch { return response({ error: "invalid_json" }, 400); }
+      const identity = await verifyTelegramInitData(body?.initData, env.GOLD_TELEGRAM_BOT_TOKEN);
+      if (!identity) return response({ error: "invalid_or_expired_telegram_init_data" }, 401);
+      let userLimit, globalLimit;
+      try {
+        userLimit = await env.ENTRY_CHECK_USER_LIMITER.limit({ key: identity.userId });
+        if (!userLimit?.success) {
+          return response({ error: "entry_check_rate_limited", retry_after_seconds: 10 }, 429, { "Retry-After": "10" });
+        }
+        globalLimit = await env.ENTRY_CHECK_GLOBAL_LIMITER.limit({ key: "gold-entry-check" });
+        if (!globalLimit?.success) {
+          return response({ error: "entry_check_capacity_limited", retry_after_seconds: 10 }, 429, { "Retry-After": "10" });
+        }
+      } catch {
+        return response({ error: "entry_check_rate_limit_unavailable" }, 503);
+      }
       const forecastId = String(body?.forecastId || "").trim();
       if (!forecastId || forecastId.length > 160) return response({ error: "invalid_forecast_id" }, 400);
       const notionalUsdt = body?.notionalUsdt == null ? null : Number(body.notionalUsdt);
