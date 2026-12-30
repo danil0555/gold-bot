@@ -28,4 +28,3 @@ period = 10
 [vars]
 GOLD_PAPER_ENGINE_ENABLED = "false"
 
-[previews]
