@@ -16,7 +16,7 @@
 
 ## Publication status
 - This branch has not published GitHub Pages and has not deployed either Cloudflare Worker.
-- No Pages or Collector deployment workflow is included. Workflows in this branch are validation/build/smoke only and do not contain Cloudflare credentials, `wrangler deploy`, D1 migration commands or provider mutation steps.
+- No new Pages or Collector deployment workflow was imported. The repository still inherits a legacy main-branch Collector deployment workflow that checks out `feature/gold-scalper-module`, not this clean branch. Do not dispatch it; it must be reviewed and aligned only after separate approval. The new workflows in this branch are validation/build/smoke only and do not contain Cloudflare credentials, `wrangler deploy`, D1 migration commands or provider mutation steps.
 - The static Pages artifact must be assembled from an explicit allowlist. It must not include `miniapp/worker/`, `miniapp/gold-collector/`, tests, research files, credentials, database files or environment files.
 - A green CI run or uploaded artifact is not a production release.
 
