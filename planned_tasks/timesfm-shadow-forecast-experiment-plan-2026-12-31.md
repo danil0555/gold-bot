@@ -98,13 +98,11 @@ These are simple forecast-error references only, not strategy results. The 5m dr
 
 ## Exit criteria before implementation
 
-- Collector history endpoint and remote D1 schema are verified healthy.
-- Sufficient clean historical GOLD 1m data is available and reproducibly snapshotted.
-- Python runtime host, compute/memory budget and inference latency are measured.
-- License path is confirmed for the intended use.
-- Evaluation harness and baselines are implemented and tested offline.
-- User separately authorizes any runtime/service integration; shadow-only remains the default.
+- **Offline experiment:** use the verified 360-day artifact, pin its SHA-256, use the longest contiguous 1m segment first, and document/segregate all earlier gaps.
+- **Offline experiment:** pin TimesFM 2.5 package/model revisions, confirm the applicable Apache-2.0 terms, and build a reproducible walk-forward harness with the recorded naive baselines.
+- **Runtime integration only:** measure Python host compute/memory/latency and separately verify Collector/D1 health before connecting any service to live collection.
+- User separately authorizes any model-code or runtime/service implementation; shadow-only remains the default.
 
 ## Current next action
 
-Resolve the Collector data availability blocker through the already-designed read-only provider audit when the user has configured a dedicated least-privilege Cloudflare token/environment and explicitly authorized that audit. Until then, continue only with source-level planning and offline reproducibility work.
+The historical artifact is sufficient to begin an isolated offline research experiment without Cloudflare or D1 access. The next development step would be a reproducible TimesFM 2.5 walk-forward harness over the longest contiguous segment, compared with the recorded last-value and drift baselines. Do not connect it to Collector/Mini App or change signals; obtain separate authorization before implementing model code. The Collector 503 remains a separate blocker for any future live-data integration.
