@@ -51,7 +51,7 @@ const atrCandles=Array.from({length:30},(_,i)=>({
 atrCandles[22]={...atrCandles[22],high:110,low:90};
 atrCandles[23]={...atrCandles[23],high:100.4,low:99.8,close:100.1};
 const atrOut=candidateVolatilityNormalizedOutcomes([atrCandles],[[
-  {detectedAt:atrBase+22*60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
+  {detectedAt:atrBase+23*60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
 ]]);
 assert.equal(atrOut.all.candidates,1);
 assert.ok(Math.abs(atrOut.all.medianMfeAtr-2)<1e-9);
