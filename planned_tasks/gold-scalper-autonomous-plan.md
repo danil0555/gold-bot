@@ -552,3 +552,12 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Preview artifact run `52584136608` SUCCESS and guarded Worker deployment run `52584136708` SKIPPED, both associated with `57b663c1fbf9af2536e1eb32cfcb5b52675dc479`. No exact-head Collector/Mini App success is claimed.
 - D1 Read-only token remains an unverified prerequisite. No remote query/export/migration, Worker deployment, paper-engine activation, Pages publication or secret change occurred.
 - Next: continue offline normalized-export/replay validation; when the D1 Read-only token is separately configured, manually run the fixed-SELECT audit and require `rows_written = 0`.
+
+
+## 2026-12-31 — export downloader hardening
+- Added `redirect: "error"` to authenticated history export requests; unexpected redirects now fail closed and the bearer token is not carried into a redirected request.
+- Added safe-integer validation for `maxPages` before network access; regression tests cover redirect policy and invalid page bound.
+- Implementation SHA: `907451136c36fd40ea4c28333fb375eff300ae94`; test SHA: `842043e75892383e1fc7922e0e2244e7fcde0b42`.
+- Exact-head Collector Validation lookup for the test SHA returned no runs at checkpoint; tests are NOT yet CI-verified on this SHA.
+- No D1 read, export, migration, Worker deployment, Pages publication, secret change or paper-engine activation.
+- Next: verify exact-head Collector Validation, then proceed with remote read-only audit only after the dedicated D1 Read token is configured and manually triggered.
