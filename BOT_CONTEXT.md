@@ -789,3 +789,11 @@ Read-only review of current main.py:
 - The Download candles link leads to the app data tab; no direct CSV URL or exact export controls were exposed by the browser extraction. Local direct HTTP access failed due environment DNS/network unavailability. No CSV was downloaded; no DXY/GOLD lead-lag result exists yet.
 - Next: export three DXY M1 monthly files through https://candlreplay.com/?tab=data covering 2026-10-02 08:34 UTC through 2026-12-31 08:34 UTC; verify SHA-256, timestamps, duplicates and gaps before event study. Do not claim data acquisition until actual files are inspected.
 - Chat №39 report: chat_history/2026-12-31-chat-39-dxy-source-audit.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
+
+
+## GOLD SCALPER continuation — chat №40 (2026-12-31)
+- Rechecked DXY M1 sources. Candl Replay remains the only identified no-sign-up candidate with DXY M1, UTC CSV and free 12-month coverage; its export UI is client-rendered and no direct CSV URL was exposed. No CSV was downloaded, so no DXY/GOLD lead-lag analysis exists.
+- Dukascopy DOLLAR.IDX/USD page was reopened: despite generic title text, timeframe table explicitly marks M1/M5/M15/M30 “Not published”; only tick/s1 and H1/H4/D1/MN1 listed. Keep rejected; also it's Dukascopy's CFD, not ICE DXY.
+- FirstRateData offers DXY intraday 1m data over 2020-12-11–2026-12-30 but full dataset is paid. Public sample URL https://x01.frd-data.com/frd_sample_index_DXY.zip could not be fetched in this environment; no sample file was inspected. Not a free full-history solution.
+- Current decision: do not fabricate results or use the stale search snippet as proof of Dukascopy M1 availability. Next: seek a truly no-key DXY/FX-component archive, or use browser access capable of executing Candl's client-side CSV export. If reconstructing DXY from component FX pairs, label it a proxy and validate all six component series; do not call it official ICE DXY.
+- Chat №40 report: chat_history/2026-12-31-chat-40-dxy-provider-recheck.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
