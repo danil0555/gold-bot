@@ -47,6 +47,21 @@ All six BLS release windows below fell between the 99.94th and 99.99th percentil
   - https://economictimes.indiatimes.com/news/international/us/november-crypto-sell-off-intensifies-as-bitcoin-price-crashes-below-66000-and-ethereum-loses-1850-236-million-liquidated-in-60-minutes-is-a-bigger-crash-coming/articleshow/135836820.cms
 - Interpretation: this is consistent with a broad risk-off / leveraged deleveraging episode, not a GOLD-only catalyst. The precise causal chain for the BingX GOLD contract is not established; spot gold market was closed over the weekend and BingX perpetual pricing may have its own liquidity/index dynamics.
 
+
+## Same-weekday / same-clock matched controls
+- To reduce time-of-day selection bias, each event's 5m window was compared with non-event dates sharing the same weekday and the same 08:30 ET or 14:00 ET release clock over the same 90-day archive. Each control group contains 10–11 dates; small n, so this is a screening check, not formal statistical inference.
+- Every one of the six BLS 08:30 ET event windows had a larger GOLD 5m range than every matched non-event control:
+  - Oct 2: 93.8 bps vs control median 20.7 / max 58.2.
+  - Oct 14: 92.7 vs median 31.4 / max 52.6.
+  - Nov 6: 91.3 vs median 20.7 / max 58.2.
+  - Nov 10: 104.1 vs median 18.7 / max 36.5.
+  - Dec 4: 189.1 vs median 20.7 / max 58.2.
+  - Dec 10: 186.9 vs median 24.4 / max 55.8.
+- Both FOMC statement windows at 14:00 ET also exceeded all 10 same-weekday non-event controls:
+  - Oct 28: 58.3 bps vs control median 10.9 / max 28.9.
+  - Dec 9: 99.8 vs median 10.9 / max 28.9.
+- This is a more meaningful comparison than comparing against all minutes, but only 2 FOMC events and 6 BLS events are available. It still cannot establish a predictive strategy or causality. Controls are not adjusted for broader market volatility regime.
+
 ## Research implications
 1. The best explanatory variables to acquire next are timestamped USD index / Treasury yield changes, macro surprise vs consensus (not just actual values), and crypto liquidation/spot-vs-perp flow around the same windows.
 2. Build matched controls at the same time-of-day on non-release days, plus pre-event windows, to test whether event windows are statistically exceptional rather than cherry-picked examples.
