@@ -102,6 +102,7 @@ export async function downloadHistoricalExport({
     throw new TypeError("requested export range must be positive and no longer than 90 days");
   }
   assertInteger(limit, "limit");
+  assertInteger(maxPages, "maxPages");
   if (limit > 1000) throw new TypeError("limit cannot exceed 1000");
   if (typeof token !== "string" || token.length < 24) throw new TypeError("a history export token of at least 24 characters is required");
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required");
@@ -127,6 +128,7 @@ export async function downloadHistoricalExport({
 
     const response = await fetchImpl(url, {
       method: "GET",
+      redirect: "error",
       headers: { Accept: "application/json", Authorization: "Bearer " + token }
     });
     if (!response || !response.ok) {
