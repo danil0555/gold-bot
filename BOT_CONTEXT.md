@@ -797,3 +797,12 @@ Read-only review of current main.py:
 - FirstRateData offers DXY intraday 1m data over 2020-12-11–2026-12-30 but full dataset is paid. Public sample URL https://x01.frd-data.com/frd_sample_index_DXY.zip could not be fetched in this environment; no sample file was inspected. Not a free full-history solution.
 - Current decision: do not fabricate results or use the stale search snippet as proof of Dukascopy M1 availability. Next: seek a truly no-key DXY/FX-component archive, or use browser access capable of executing Candl's client-side CSV export. If reconstructing DXY from component FX pairs, label it a proxy and validate all six component series; do not call it official ICE DXY.
 - Chat №40 report: chat_history/2026-12-31-chat-40-dxy-provider-recheck.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
+
+
+## GOLD SCALPER continuation — chat №41 (2026-12-31)
+- Reopened Candl Replay export pages. The CSV landing page explicitly lists DXY M1, UTC OHLC, one month per minute file, no signup, and says DXY is calculated from six FX pairs using the ICE formula. It describes source candles as aggregated from third-party providers, with UTC alignment/gap handling/cross-checks. Personal research/storage/backtesting permitted; redistribution prohibited.
+- Important coverage contradiction: the CSV landing page says full history since 2016 is free, while the main data page FAQ says free covers only the last 12 months and Pro unlocks history since 2016. The target 90-day period should fit within 12 months, but this must be proven by an actual export.
+- The Download candles link leads to a client-rendered data tab. Web extraction exposes the UI but not the CSV endpoint/action. No file was downloaded or inspected; no DXY→GOLD result exists.
+- FXCM public M1 archive README lists EURUSD, GBPUSD, USDJPY, USDCAD, USDCHF but omits USDSEK; published years shown are 2012–2018. It is not a complete six-component set for reconstructing ICE DXY. Do not mix incomplete/multi-provider FX pairs and call it DXY.
+- Next: obtain Candl's actual DXY CSV through a JS-capable browser or identify the public client export endpoint; validate SHA-256, UTC timestamps, OHLC, duplicates/gaps and period coverage before any lead-lag study. No interpolation of higher-timeframe series.
+- Chat №41 report: chat_history/2026-12-31-chat-41-dxy-export-recheck.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
