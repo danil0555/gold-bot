@@ -30,8 +30,10 @@ const excursionBase = Date.UTC(2026, 0, 2);
 const excursionCandles = Array.from({length:7},(_,i)=>({
   open_time:excursionBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
 }));
-excursionCandles[1]={...excursionCandles[1],high:102,low:99};
-excursionCandles[6]={...excursionCandles[6],high:100.2,low:99.95};
+// The trigger candle must be excluded; the fifth post-signal bar must be included.
+excursionCandles[0]={...excursionCandles[0],high:110,low:90};
+excursionCandles[5]={...excursionCandles[5],high:102,low:99};
+excursionCandles[6]={...excursionCandles[6],high:120,low:80};
 const excursion = candidateExcursions([excursionCandles],[[
   {detectedAt:excursionBase+60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
 ]]);
@@ -45,7 +47,9 @@ const atrBase=Date.UTC(2026,0,3);
 const atrCandles=Array.from({length:30},(_,i)=>({
   open_time:atrBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
 }));
-atrCandles[21]={...atrCandles[21],high:100.4,low:99.8,close:100.1};
+// A large trigger candle must not contaminate the prior-only ATR baseline.
+atrCandles[22]={...atrCandles[22],high:110,low:90};
+atrCandles[23]={...atrCandles[23],high:100.4,low:99.8,close:100.1};
 const atrOut=candidateVolatilityNormalizedOutcomes([atrCandles],[[
   {detectedAt:atrBase+22*60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
 ]]);
