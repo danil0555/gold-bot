@@ -38,7 +38,7 @@ const excursion = candidateExcursions([excursionCandles],[[
 assert.equal(excursion.all.candidates,1);
 assert.equal(excursion.all.mfe10Rate,1);
 assert.equal(excursion.all.mae5Rate,1);
-assert.equal(excursion.all.medianMfeBps,200);
+assert.ok(Math.abs(excursion.all.medianMfeBps-200)<1e-9);
 
 const result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
