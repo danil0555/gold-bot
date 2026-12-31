@@ -144,15 +144,17 @@ function classifyEpisodes(candles, events, side) {
   };
 }
 
-function candidateExcursions(segments, eventGroups) {
+export function candidateExcursions(segments, eventGroups) {
   const values = [];
   for (let s = 0; s < segments.length; s++) {
     const candles = segments[s], events = eventGroups[s];
     const byTime = new Map(candles.map((c,i) => [c.open_time + MINUTE, i]));
     for (const event of events) {
       const index = byTime.get(event.detectedAt);
-      if (index == null || index + HORIZON >= candles.length) continue;
-      const future = candles.slice(index + 1, index + HORIZON + 1);
+      if (index == null || index + HORIZON > candles.length) continue;
+      // detectedAt maps to the first candle available after the event bar.
+      // Include that candle and the next HORIZON - 1 bars: exactly five M1 bars.
+      const future = candles.slice(index, index + HORIZON);
       const mfe = event.side === "LONG"
         ? (Math.max(...future.map(c => c.high)) / event.priceClose - 1) * 10_000
         : (1 - Math.min(...future.map(c => c.low)) / event.priceClose) * 10_000;

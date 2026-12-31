@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
+import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, candidateExcursions, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
 
 const base = Date.UTC(2026,0,1);
 const rows = Array.from({length:80},(_,i)=>({
@@ -25,6 +25,21 @@ const fullRows=Array.from({length:100},(_,i)=>({open_time:coverageStart+i*60_000
 assert.equal(assessHistoryCoverage(fullRows,coverageStart,coverageEnd,{edgeToleranceMinutes:0}).passes,true);
 assert.equal(assessHistoryCoverage(fullRows.slice(30),coverageStart,coverageEnd,{edgeToleranceMinutes:0}).passes,false);
 assert.equal(assessHistoryCoverage(fullRows.slice(1),coverageStart,coverageEnd,{edgeToleranceMinutes:0}).startsNearWindow,false);
+
+const excursionBase = Date.UTC(2026, 0, 2);
+const excursionCandles = Array.from({length:7},(_,i)=>({
+  open_time:excursionBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
+}));
+excursionCandles[1]={...excursionCandles[1],high:102,low:99};
+excursionCandles[6]={...excursionCandles[6],high:100.2,low:99.95};
+const excursion = candidateExcursions([excursionCandles],[[
+  {detectedAt:excursionBase+60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
+]]);
+assert.equal(excursion.all.candidates,1);
+assert.equal(excursion.all.mfe10Rate,1);
+assert.equal(excursion.all.mae5Rate,1);
+assert.ok(Math.abs(excursion.all.medianMfeBps-200)<1e-9);
+
 const result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
 assert.ok(result.observedBars>0);
