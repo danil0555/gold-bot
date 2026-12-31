@@ -45,7 +45,7 @@
 - Changes only research screen and deterministic regression test; no Worker/runtime/production dependencies.
 - Multi-asset deterministic test workflow #52957567888 SUCCESS on exact head; new test asserts first post-signal candle is included and last eligible window is retained.
 - First test attempt #52957498209 failed only because strict float equality expected 200 but actual was 200.00000000000017. Test was corrected to use a 1e-9 tolerance. Do not hide first failure; final targeted run passed.
-- Python validation #52957567966 was still in progress at last inspection; do not claim it passed.
+- Python validation #52957567966 completed SUCCESS on exact head; 35 steps succeeded, no failed/cancelled steps.
 - PR #359 remains Draft/open/unmerged.
 
 ## Decisions / next
