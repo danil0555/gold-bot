@@ -148,7 +148,8 @@ export function candidateExcursions(segments, eventGroups) {
   const values = [];
   for (let s = 0; s < segments.length; s++) {
     const candles = segments[s], events = eventGroups[s];
-    const byTime = new Map(candles.map((c,i) => [c.open_time + MINUTE, i]));
+    // detectedAt is the trigger candle close and therefore the next candle's open_time.
+    const byTime = new Map(candles.map((c,i) => [c.open_time, i]));
     for (const event of events) {
       const index = byTime.get(event.detectedAt);
       if (index == null || index + HORIZON > candles.length) continue;
@@ -202,10 +203,11 @@ export function candidateVolatilityNormalizedOutcomes(segments, eventGroups, opt
   const rows = [];
   for (let s=0;s<segments.length;s++) {
     const candles=segments[s], events=eventGroups[s];
-    const byTime=new Map(candles.map((c,i)=>[c.open_time+MINUTE,i]));
+    // detectedAt is the trigger candle close and therefore the next candle's open_time.
+    const byTime=new Map(candles.map((c,i)=>[c.open_time,i]));
     for (const event of events) {
       const index=byTime.get(event.detectedAt);
-      if (index==null || index<lookback || index+horizon>candles.length) continue;
+      if (index==null || index<lookback+2 || index+horizon>candles.length) continue;
       // ATR proxy uses only bars strictly before signal availability.
       const prior=[];
       for(let i=index-lookback-1;i<index-1;i++){
