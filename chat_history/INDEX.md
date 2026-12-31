@@ -1,3 +1,5 @@
+- [2026-12-31 — чат №39: проверка бесплатного DXY M1 архива Candl Replay](2026-12-31-chat-39-dxy-source-audit.md): найден кандидат без регистрации; 90 дней потенциально покрываются тремя месячными файлами, но прямой CSV URL и фактическая выгрузка не подтверждены. Не считать данные полученными; следующий шаг — экспорт DXY M1 через интерфейс и проверка целостности.
+
 # Trading Bot chat history
 
 This folder stores concise, dated project-session summaries so later chats can recover decisions and resume work. It is not a full transcript archive.
