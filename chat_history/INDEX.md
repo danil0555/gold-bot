@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-31 — чат №35: аудит 90-дневного multi-asset архива и исправление окна MFE/MAE](2026-12-31-chat-35-multiasset-audit-correction.md): проверены 15 инструментов, три 24-часовых разрыва; обнаружен off-by-one в окне будущих экскурсий, старые MFE/MAE summary superseded. Исправление в Draft PR #359, точечный research CI SUCCESS; не объединён.
+
 - [2026-12-31 — чат №35: результат TimesFM 2.5 и параллельный сбор multi-asset](2026-12-31-chat-35-timesfm-and-multiasset-checkpoint.md): полный offline walk-forward завершён; TimesFM немного уступил zero-return baseline на 5m/10m, поэтому не интегрировать. Пользователь запустил 90d multi-asset сбор; run #52932330163 выполняется, артефакт ожидается. PR #355 live GET-only smoke всё ещё 503; security lint main остановился на ShellCheck SC2034 в cloudflare-preview-build.yml. Production без изменений.
 
 - [2026-12-23 — GOLD shadow collector deployment continuation](2026-12-23-gold-shadow-collector-deployment.md): explicit user authorization to deploy isolated public-data collector; source validation #51327814930 passed; guarded deploy #51328836011 blocked by Cloudflare D1 error 10000 before migrations/deploy. Alternate Workers Builds + D1 Console route documented; no deployment or data collection confirmed.
