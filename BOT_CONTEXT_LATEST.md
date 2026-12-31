@@ -458,3 +458,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Next: resume only when JS-capable browser/network inspection or a verified public export endpoint is available. Do not ask user to create account/key or pay. Preserve GOLD window 2026-10-02 08:34 UTC—2026-12-31 08:34 UTC and existing validation gates.
 - No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, workflow, migration, deployment or PR merge changes. PR #360 remains Draft/open/unmerged; #359 superseded; #355 external GET 503 unresolved.
 - Report: `chat_history/2026-12-31-chat-43-candl-export-access-audit.md`; INDEX updated.
+
+
+## GOLD session stratification — chat №44 (2026-12-31)
+- Re-downloaded and SHA-256 verified artifact 18318026137: `d2e1d3da03f5a05d38b0c8cee42098f4da4de46efd9d6064be7ab77dfbe51645`. GOLD archive 129,600 continuous M1 rows, 2026-10-02 08:34 UTC—2026-12-31 08:34 UTC.
+- Replayed frozen `gold-m1-movement-events-v2` and deduplicated timestamp+side. 26,963 complete GOLD candidate outcomes (summary has 26,964 candidates; one right-censored at archive end).
+- Coarse UTC session buckets: Asia 00–07, Europe 07–13, US 13–21, Late 21–24. Five full M1 outcomes after trigger candle; next M1 open as reference entry; 1 ATR excursion threshold from median true range baseline based on 19 true-range observations inside 20 bars strictly before trigger.
+- GOLD LONG close-positive by session: Asia 50.7% (n4051), Europe 46.1% (n3283), US 49.6% (n4363), Late 47.7% (n1893). SHORT: 49.8% (n3906), 47.9% (n3335), 47.9% (n4262), 49.9% (n1870).
+- Weighted totals: LONG n=13,590, close-positive 48.8%, favourable >=1 ATR 60.2%, adverse >=1 ATR 58.3%; SHORT n=13,373, close-positive 48.7%, favourable 59.6%, adverse 58.4%.
+- No session shows convincing directional continuation; Late session has high favourable excursions but equally high or higher adverse excursions. Volatility, not a proven edge. Do not session-gate or alter strategy from this descriptive re-slice.
+- Markouts are not fills or net PnL; no bid/ask, spread, depth, fees, funding, latency or slippage. Same 90d archive, no independent OOS.
+- Report `chat_history/2026-12-31-chat-44-gold-session-stratification.md`; INDEX updated. No strategy/app/Worker/D1/Telegram/Pages/FadeHost/exchange/production/secrets/workflows/migrations/deployments/PR merges changed.
