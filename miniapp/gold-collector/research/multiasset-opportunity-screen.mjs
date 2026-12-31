@@ -299,7 +299,8 @@ export function analyzeSymbolCandles(symbol, rows) {
     uniqueCandidatesPerObservedHour:observedHours?unique.size/observedHours:null,
     LONG:aggregate(long), SHORT:aggregate(short),
     movementProfile:movementProfile(segments),
-    excursions:candidateExcursions(segments,eventGroups),\n    volatilityNormalizedOutcomes:candidateVolatilityNormalizedOutcomes(segments,eventGroups),
+    excursions:candidateExcursions(segments,eventGroups),
+    volatilityNormalizedOutcomes:candidateVolatilityNormalizedOutcomes(segments,eventGroups),
     familyCounts:Object.fromEntries([...new Set(events.map(e=>e.family))].sort().map(f=>[f,events.filter(e=>e.family===f).length])),
     limitation:"LAST_PRICE M1 OHLCV only; excursions are not executable fills or net PnL. Historical Bid/Ask, spread, depth, funding and slippage are not reconstructed."
   };
