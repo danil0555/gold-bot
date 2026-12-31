@@ -806,3 +806,11 @@ Read-only review of current main.py:
 - FXCM public M1 archive README lists EURUSD, GBPUSD, USDJPY, USDCAD, USDCHF but omits USDSEK; published years shown are 2012–2018. It is not a complete six-component set for reconstructing ICE DXY. Do not mix incomplete/multi-provider FX pairs and call it DXY.
 - Next: obtain Candl's actual DXY CSV through a JS-capable browser or identify the public client export endpoint; validate SHA-256, UTC timestamps, OHLC, duplicates/gaps and period coverage before any lead-lag study. No interpolation of higher-timeframe series.
 - Chat №41 report: chat_history/2026-12-31-chat-41-dxy-export-recheck.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
+
+
+## GOLD SCALPER continuation — chat №42 (2026-12-31)
+- Reopened Candl data tab, CSV page and changelog. Changelog dated 9 Dec 2026 claims all-history CSV downloads since 2016 are free and each candle includes bid/ask. Free CSV page lists DXY M1, UTC candle-start OHLC, one month per M1 file, and says DXY uses the official ICE formula.
+- Contradiction remains: current data-tab FAQ says free covers only last 12 months and Pro opens history since 2016. Target 90d period fits 12 months if actual DXY M1 export is available, but this remains unverified.
+- Web extraction shows Download candles button but no href/CSV endpoint. No JS-capable browser/network inspection action available in current toolset; no CSV downloaded, no SHA/data-quality validation, no DXY→GOLD event study.
+- Avoid repeating text-only searches. Next meaningful step requires JS-capable browser/network inspection of DXY/M1 export request. If endpoint is gated, don't ask user to create account/key or pay without approval.
+- Chat №42 report: chat_history/2026-12-31-chat-42-candl-dxy-export-path.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
