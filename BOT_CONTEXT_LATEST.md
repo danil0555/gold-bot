@@ -448,3 +448,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Macro data audit: Official Treasury yield feed is daily only; do not interpolate to M1/M5. London Strategic Edge offers intraday US10Y 1m/5m on a free personal-use API plan but requires account and self-issued API key; provider-generated, not official Treasury. No account/key created. Candl Replay advertises DXY 1m historical CSV in UTC, no signup; DXY computed from six FX pairs with ICE formula; no live API; one month per 1m file and inconsistent statements on free history depth, so verify 90-day availability before use. Raw data cannot be redistributed under provider terms.
 - BingX exposes public klines/trades/orderbook and derivatives market stats, but newly announced liquidation/OI/long-short ratio endpoints return latest snapshots only and require signed auth; no historical replay for 90d.
 - Full report: `chat_history/2026-12-31-chat-38-replay-verification-and-macro-data-sources.md`. No runtime/strategy/Worker/D1/Telegram/Pages/FadeHost/exchange changes; no PR merge or deployment.
+
+
+## GOLD SCALPER continuation — chat №43 (2026-12-31)
+- Re-read full chat reports #40, #41 and #42 before continuing. #42 report is `chat_history/2026-12-31-chat-42-candl-dxy-export-path.md`.
+- Current Candl data tab confirms DXY in free candle CSV markets, 1M timeframe and one month per M1 file. However its FAQ says Free covers only the last 12 months; CSV landing page and 9 Dec changelog say all history since 2016 is free and include bid/ask. This provider documentation conflict remains unresolved without an actual download.
+- Current page extraction still exposes only a Download candles button, no href/action/CSV endpoint. Current toolset has no JS-capable browser/DevTools network inspection action. Local direct HTTP attempt failed DNS resolution. Open-source intradayinvestor/Candl is only a data-agnostic chart library, not the Candl Replay website/data backend.
+- No DXY CSV downloaded, no SHA-256, no DXY→GOLD study. Do not invent endpoint or treat page claims as data access.
+- Next: resume only when JS-capable browser/network inspection or a verified public export endpoint is available. Do not ask user to create account/key or pay. Preserve GOLD window 2026-10-02 08:34 UTC—2026-12-31 08:34 UTC and existing validation gates.
+- No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, workflow, migration, deployment or PR merge changes. PR #360 remains Draft/open/unmerged; #359 superseded; #355 external GET 503 unresolved.
+- Report: `chat_history/2026-12-31-chat-43-candl-export-access-audit.md`; INDEX updated.
