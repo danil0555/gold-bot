@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-31 — чат №38: replay verification and macro data sources](2026-12-31-chat-38-replay-verification-and-macro-data-sources.md): Python CI #52960601417 and research #52960601423 SUCCESS on PR #360 exact SHA; independent replay matched detector event/family totals for 15/15 symbols and confirmed normalized metrics; audited no-key DXY history and intraday US10Y source limits. No production changes.
+
 - [2026-12-31 — чат №37: corrected volatility-normalized multi-asset outcomes](2026-12-31-chat-37-normalized-multiasset-outcomes.md): исправлена привязка `detectedAt` к первой свече после сигнала и проверены ровно пять post-signal M1 баров; exact-head research tests #52960601423 SUCCESS. Повторно рассчитаны 15 инструментов на архиве #18318026137; направленного edge не подтверждено, PR #360 остаётся Draft/не объединён.
 
 - [2026-12-31 — чат №36: volatility-normalized event outcomes](2026-12-31-chat-36-volatility-normalized-research.md): создан past-only median-true-range ATR proxy outcome evaluator, 5m forward window, LONG/SHORT и family metrics; Draft PR #360, CI queued at checkpoint. FRED reviewed: DGS10 is daily context, not an intraday predictor.
