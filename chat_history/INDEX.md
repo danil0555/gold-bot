@@ -12,6 +12,8 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 ## Sessions
 
+- [2026-12-31 — чат №36: volatility-normalized event outcomes](2026-12-31-chat-36-volatility-normalized-research.md): создан past-only median-true-range ATR proxy outcome evaluator, 5m forward window, LONG/SHORT и family metrics; Draft PR #360, CI queued at checkpoint. FRED reviewed: DGS10 is daily context, not an intraday predictor.
+
 - [2026-12-31 — чат №35: первичный macro/cross-asset event study](2026-12-31-chat-35-macro-cross-asset-event-study.md): шесть BLS releases совпали с GOLD 5m range в 99.94–99.99 percentile; Dec 9 FOMC statement — 99.95 percentile и синхронное падение всех 14 crypto; Nov 14 weekend liquidation case. Это event association, не доказанная причинность; следующий шаг — matched controls и pre-event predictors.
 
 - [2026-12-31 — чат №35: аудит 90-дневного multi-asset архива и исправление окна MFE/MAE](2026-12-31-chat-35-multiasset-audit-correction.md): проверены 15 инструментов, три 24-часовых разрыва; обнаружен off-by-one в окне будущих экскурсий, старые MFE/MAE summary superseded. Исправление в Draft PR #359, точечный research CI SUCCESS; не объединён.
