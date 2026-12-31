@@ -74,6 +74,7 @@ const result = await downloadHistoricalExport({
   from, to, token, limit: 2,
   fetchImpl: async (url, init) => {
     requests.push({ url: new URL(url), init });
+    assert.equal(init.redirect, "error", "export bearer token must not follow redirects");
     assert.equal(init.headers.Authorization, "Bearer " + token);
     assert.equal(init.headers.Accept, "application/json");
     return {
@@ -103,6 +104,19 @@ await assert.rejects(() => downloadHistoricalExport({
   baseUrl: "https://worker.example", from, to, token, limit: 2,
   fetchImpl: async () => ({ ok: false, status: 503 })
 }), /HTTP 503/);
+
+await assert.rejects(() => downloadHistoricalExport({
+  baseUrl: "https://worker.example", from, to, token, maxPages: 0,
+  fetchImpl: async () => { throw new Error("must reject invalid page bound before network access"); }
+}), /maxPages must be a safe integer/);
+
+await assert.rejects(() => downloadHistoricalExport({
+  baseUrl: "https://worker.example", from, to, token,
+  fetchImpl: async (_url, init) => {
+    assert.equal(init.redirect, "error");
+    throw new TypeError("redirect rejected");
+  }
+}), /redirect rejected/);
 
 await assert.rejects(() => downloadHistoricalExport({
   baseUrl: "http://worker.example", from, to, token,
