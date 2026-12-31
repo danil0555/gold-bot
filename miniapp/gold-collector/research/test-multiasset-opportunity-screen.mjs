@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, candidateExcursions, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
+import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, candidateExcursions, candidateVolatilityNormalizedOutcomes, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
 
 const base = Date.UTC(2026,0,1);
 const rows = Array.from({length:80},(_,i)=>({
@@ -40,7 +40,22 @@ assert.equal(excursion.all.mfe10Rate,1);
 assert.equal(excursion.all.mae5Rate,1);
 assert.ok(Math.abs(excursion.all.medianMfeBps-200)<1e-9);
 
-const result=analyzeSymbolCandles("TEST-USDT",rows);
+
+const atrBase=Date.UTC(2026,0,3);
+const atrCandles=Array.from({length:30},(_,i)=>({
+  open_time:atrBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
+}));
+atrCandles[21]={...atrCandles[21],high:100.4,low:99.8,close:100.1};
+const atrOut=candidateVolatilityNormalizedOutcomes([atrCandles],[[
+  {detectedAt:atrBase+22*60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
+]]);
+assert.equal(atrOut.all.candidates,1);
+assert.ok(Math.abs(atrOut.all.medianMfeAtr-2)<1e-9);
+assert.ok(Math.abs(atrOut.all.medianMaeAtr-1)<1e-9);
+assert.equal(atrOut.all.favorableAtThresholdRate,1);
+assert.equal(atrOut.all.adverseAtThresholdRate,1);
+assert.throws(()=>candidateVolatilityNormalizedOutcomes([atrCandles],[[]],{lookback:2}),/invalid/);
+\nconst result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
 assert.ok(result.observedBars>0);
 assert.ok(result.rawEvents>=1);
