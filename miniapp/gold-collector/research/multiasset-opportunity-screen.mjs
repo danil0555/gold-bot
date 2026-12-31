@@ -208,7 +208,7 @@ export function candidateVolatilityNormalizedOutcomes(segments, eventGroups, opt
       if (index==null || index<lookback || index+horizon>candles.length) continue;
       // ATR proxy uses only bars strictly before signal availability.
       const prior=[];
-      for(let i=index-lookback;i<index;i++){
+      for(let i=index-lookback-1;i<index-1;i++){
         const c=candles[i], p=candles[i-1];
         if(!p) continue;
         prior.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
