@@ -55,7 +55,8 @@ assert.ok(Math.abs(atrOut.all.medianMaeAtr-1)<1e-9);
 assert.equal(atrOut.all.favorableAtThresholdRate,1);
 assert.equal(atrOut.all.adverseAtThresholdRate,1);
 assert.throws(()=>candidateVolatilityNormalizedOutcomes([atrCandles],[[]],{lookback:2}),/invalid/);
-\nconst result=analyzeSymbolCandles("TEST-USDT",rows);
+
+const result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
 assert.ok(result.observedBars>0);
 assert.ok(result.rawEvents>=1);
