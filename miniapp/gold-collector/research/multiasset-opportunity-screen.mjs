@@ -144,15 +144,18 @@ function classifyEpisodes(candles, events, side) {
   };
 }
 
-function candidateExcursions(segments, eventGroups) {
+export function candidateExcursions(segments, eventGroups) {
   const values = [];
   for (let s = 0; s < segments.length; s++) {
     const candles = segments[s], events = eventGroups[s];
-    const byTime = new Map(candles.map((c,i) => [c.open_time + MINUTE, i]));
+    // detectedAt is the trigger candle close and therefore the next candle's open_time.
+    const byTime = new Map(candles.map((c,i) => [c.open_time, i]));
     for (const event of events) {
       const index = byTime.get(event.detectedAt);
-      if (index == null || index + HORIZON >= candles.length) continue;
-      const future = candles.slice(index + 1, index + HORIZON + 1);
+      if (index == null || index + HORIZON > candles.length) continue;
+      // detectedAt maps to the first candle available after the event bar.
+      // Include that candle and the next HORIZON - 1 bars: exactly five M1 bars.
+      const future = candles.slice(index, index + HORIZON);
       const mfe = event.side === "LONG"
         ? (Math.max(...future.map(c => c.high)) / event.priceClose - 1) * 10_000
         : (1 - Math.min(...future.map(c => c.low)) / event.priceClose) * 10_000;
@@ -180,6 +183,67 @@ function candidateExcursions(segments, eventGroups) {
   };
 }
 
+
+
+export function candidateVolatilityNormalizedOutcomes(segments, eventGroups, options = {}) {
+  const lookback = options.lookback ?? 20;
+  const horizon = options.horizon ?? HORIZON;
+  const thresholdAtr = options.thresholdAtr ?? 1;
+  if (!Number.isInteger(lookback) || lookback < 5 || lookback > 240 ||
+      !Number.isInteger(horizon) || horizon < 1 || horizon > 30 ||
+      !Number.isFinite(thresholdAtr) || thresholdAtr <= 0 || thresholdAtr > 10) {
+    throw new TypeError("invalid_volatility_normalized_outcome_options");
+  }
+  const median = values => {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a,b)=>a-b);
+    const mid = Math.floor(sorted.length/2);
+    return sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+  };
+  const rows = [];
+  for (let s=0;s<segments.length;s++) {
+    const candles=segments[s], events=eventGroups[s];
+    // detectedAt is the trigger candle close and therefore the next candle's open_time.
+    const byTime=new Map(candles.map((c,i)=>[c.open_time,i]));
+    for (const event of events) {
+      const index=byTime.get(event.detectedAt);
+      if (index==null || index<lookback+2 || index+horizon>candles.length) continue;
+      // ATR proxy uses only bars strictly before signal availability.
+      const prior=[];
+      for(let i=index-lookback-1;i<index-1;i++){
+        const c=candles[i], p=candles[i-1];
+        if(!p) continue;
+        prior.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)));
+      }
+      const atr=median(prior.filter(x=>Number.isFinite(x)&&x>0));
+      if(!Number.isFinite(atr)||atr<=0) continue;
+      const future=candles.slice(index,index+horizon);
+      const favorable=event.side==="LONG"
+        ? Math.max(...future.map(c=>c.high))-event.priceClose
+        : event.priceClose-Math.min(...future.map(c=>c.low));
+      const adverse=event.side==="LONG"
+        ? event.priceClose-Math.min(...future.map(c=>c.low))
+        : Math.max(...future.map(c=>c.high))-event.priceClose;
+      const signedClose=(future.at(-1).close-event.priceClose)*(event.side==="LONG"?1:-1);
+      rows.push({side:event.side,family:event.family,atrPrice:atr,
+        mfeAtr:favorable/atr,maeAtr:adverse/atr,signedCloseAtr:signedClose/atr,
+        favorableReached: favorable/atr>=thresholdAtr,
+        adverseReached: adverse/atr>=thresholdAtr});
+    }
+  }
+  const summarize=items=>({
+    candidates:items.length,
+    favorableAtThresholdRate:items.length?items.filter(x=>x.favorableReached).length/items.length:null,
+    adverseAtThresholdRate:items.length?items.filter(x=>x.adverseReached).length/items.length:null,
+    medianMfeAtr:median(items.map(x=>x.mfeAtr)),
+    medianMaeAtr:median(items.map(x=>x.maeAtr)),
+    medianSignedCloseAtr:median(items.map(x=>x.signedCloseAtr))
+  });
+  return {lookback,horizon,thresholdAtr,all:summarize(rows),
+    LONG:summarize(rows.filter(x=>x.side==="LONG")),
+    SHORT:summarize(rows.filter(x=>x.side==="SHORT")),
+    byFamily:Object.fromEntries([...new Set(rows.map(x=>x.family))].sort().map(f=>[f,summarize(rows.filter(x=>x.family===f))]))};
+}
 
 function quantile(values, q) {
   if (!values.length) return null;
@@ -238,6 +302,7 @@ export function analyzeSymbolCandles(symbol, rows) {
     LONG:aggregate(long), SHORT:aggregate(short),
     movementProfile:movementProfile(segments),
     excursions:candidateExcursions(segments,eventGroups),
+    volatilityNormalizedOutcomes:candidateVolatilityNormalizedOutcomes(segments,eventGroups),
     familyCounts:Object.fromEntries([...new Set(events.map(e=>e.family))].sort().map(f=>[f,events.filter(e=>e.family===f).length])),
     limitation:"LAST_PRICE M1 OHLCV only; excursions are not executable fills or net PnL. Historical Bid/Ask, spread, depth, funding and slippage are not reconstructed."
   };

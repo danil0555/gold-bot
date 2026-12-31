@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
+import { analyzeSymbolCandles, normalizeCandle, splitContinuousSegments, assessHistoryCoverage, candidateExcursions, candidateVolatilityNormalizedOutcomes, DEFAULT_SCREEN_SYMBOLS, resolveScreenConfig } from "./multiasset-opportunity-screen.mjs";
 
 const base = Date.UTC(2026,0,1);
 const rows = Array.from({length:80},(_,i)=>({
@@ -25,6 +25,41 @@ const fullRows=Array.from({length:100},(_,i)=>({open_time:coverageStart+i*60_000
 assert.equal(assessHistoryCoverage(fullRows,coverageStart,coverageEnd,{edgeToleranceMinutes:0}).passes,true);
 assert.equal(assessHistoryCoverage(fullRows.slice(30),coverageStart,coverageEnd,{edgeToleranceMinutes:0}).passes,false);
 assert.equal(assessHistoryCoverage(fullRows.slice(1),coverageStart,coverageEnd,{edgeToleranceMinutes:0}).startsNearWindow,false);
+
+const excursionBase = Date.UTC(2026, 0, 2);
+const excursionCandles = Array.from({length:7},(_,i)=>({
+  open_time:excursionBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
+}));
+// The trigger candle must be excluded; the fifth post-signal bar must be included.
+excursionCandles[0]={...excursionCandles[0],high:110,low:90};
+excursionCandles[5]={...excursionCandles[5],high:102,low:99};
+excursionCandles[6]={...excursionCandles[6],high:120,low:80};
+const excursion = candidateExcursions([excursionCandles],[[
+  {detectedAt:excursionBase+60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
+]]);
+assert.equal(excursion.all.candidates,1);
+assert.equal(excursion.all.mfe10Rate,1);
+assert.equal(excursion.all.mae5Rate,1);
+assert.ok(Math.abs(excursion.all.medianMfeBps-200)<1e-9);
+
+
+const atrBase=Date.UTC(2026,0,3);
+const atrCandles=Array.from({length:30},(_,i)=>({
+  open_time:atrBase+i*60_000,open:100,high:100.1,low:99.9,close:100,volume:1
+}));
+// A large trigger candle must not contaminate the prior-only ATR baseline.
+atrCandles[22]={...atrCandles[22],high:110,low:90};
+atrCandles[23]={...atrCandles[23],high:100.4,low:99.8,close:100.1};
+const atrOut=candidateVolatilityNormalizedOutcomes([atrCandles],[[
+  {detectedAt:atrBase+23*60_000,priceClose:100,side:"LONG",family:"RANGE_BREAKOUT"}
+]]);
+assert.equal(atrOut.all.candidates,1);
+assert.ok(Math.abs(atrOut.all.medianMfeAtr-2)<1e-9);
+assert.ok(Math.abs(atrOut.all.medianMaeAtr-1)<1e-9);
+assert.equal(atrOut.all.favorableAtThresholdRate,1);
+assert.equal(atrOut.all.adverseAtThresholdRate,1);
+assert.throws(()=>candidateVolatilityNormalizedOutcomes([atrCandles],[[]],{lookback:2}),/invalid/);
+
 const result=analyzeSymbolCandles("TEST-USDT",rows);
 assert.equal(result.symbol,"TEST-USDT");
 assert.ok(result.observedBars>0);
