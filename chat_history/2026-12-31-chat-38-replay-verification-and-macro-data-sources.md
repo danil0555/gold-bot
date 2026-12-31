@@ -63,3 +63,8 @@ Percentages are overlapping candidate excursions, not wins. A candidate can hit 
 - Best candidate for intraday yield context is London Strategic Edge Free API, but it requires the user to create an account/key. Best no-sign-up historical DXY candidate is Candl CSV, but 90-day M1 retrieval and its terms/data provenance need verification.
 - Next: if avoiding user-created API keys remains the priority, test whether the Candl DXY M1 CSV can supply the full 90-day window and compare it with GOLD on event days and matched controls. For US10Y intraday data, no verified no-key free source was found. Do not substitute daily Treasury rates.
 - No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost or exchange changes. No PR merge or deployment.
+
+
+### Additional DXY proxy candidate rejected
+- Dukascopy's `DOLLAR.IDX/USD` is explicitly its own CFD, not exchange-traded ICE DXY. Its instrument page lists ticks/s1 and hourly/daily bars, while M1/M5/M15/M30 bars are marked not published. It is therefore not the preferred source for a clean 90-day M1 DXY benchmark; no data was downloaded. Source: https://www.dukascopy-node.app/instrument/dollaridxusd and Dukascopy support confirmation that Dollar.IDX is its own CFD: https://www.dukascopy.com/swiss/english/forex/jforex/forum/viewtopic.php?f=65&t=57091
+- The Dukascopy site terms also restrict automated collection and redistribution; do not use the downloader for this project unless the relevant permissions and terms are confirmed. Source: https://www.dukascopy.com/swiss/english/legal-pages/terms-of-use/
