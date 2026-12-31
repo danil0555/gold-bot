@@ -781,3 +781,11 @@ Read-only review of current main.py:
 - Interpretation: short impulse is positive at 1–5 bars, weakens by 15 and is negative on average at 60/240. Small, temporally clustered all-SHORT sample; no production threshold change. Keep A frozen, C/D/E disabled, real orders disabled.
 - Run excludes live quote validation, Telegram delivery, fills, fees/funding, latency, slippage, market impact and realized PnL. No runtime or DB change; no FadeHost redeploy. Last verified runtime remains `3ce5c59ca13f78a6224ee9d269401d61bd6a0dc8`.
 - Next 12h window: 2026-12-11 12:00–24:00 UTC (15:00–03:00 Moscow), dispatch after 03:00 Moscow on Dec 12, branch `main`, `lookback_hours=12`.
+
+
+## GOLD SCALPER continuation — chat №39 (2026-12-31)
+- Candl Replay remains the best discovered no-signup DXY M1 candidate: https://candlreplay.com/free-forex-data/ lists DXY, UTC OHLC CSV and M1; its CSV page says one month per M1 file. The main data page says free covers the last 12 months. A 90-day window should therefore fit three monthly exports, but this is not yet proven by a downloaded file.
+- The CSV page describes DXY as calculated from six FX pairs using the ICE formula, with source candles assembled from third-party data. This is a provider-produced index series, not an official ICE feed. Personal research/storage is allowed; redistribution/resale is prohibited.
+- The Download candles link leads to the app data tab; no direct CSV URL or exact export controls were exposed by the browser extraction. Local direct HTTP access failed due environment DNS/network unavailability. No CSV was downloaded; no DXY/GOLD lead-lag result exists yet.
+- Next: export three DXY M1 monthly files through https://candlreplay.com/?tab=data covering 2026-10-02 08:34 UTC through 2026-12-31 08:34 UTC; verify SHA-256, timestamps, duplicates and gaps before event study. Do not claim data acquisition until actual files are inspected.
+- Chat №39 report: chat_history/2026-12-31-chat-39-dxy-source-audit.md; INDEX updated. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, PR merge or deployment changes.
