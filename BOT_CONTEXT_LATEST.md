@@ -522,3 +522,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Report `chat_history/2027-01-01-chat-48-bingx-capture-pr-consolidation.md`.
 
 - Дополнение в PR #362: GOLD non-crypto trading schedule проверяется через /openApi/swap/v1/quote/tradingSchedule; fail closed unless marketStatus=open. Точный head 83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9; Python validation #53178674302 in progress; live API preflight не выполнялся.
+
+
+## GOLD SCALPER — continuation after chat №48 (2027-01-01)
+- Re-read saved reports #47 and #48, INDEX and latest context supplement. These are concise project summaries, not full raw chat transcripts.
+- PR #362 exact head `83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9` had Python validation #53178674302 SUCCESS; only `syntax` job ran, all required deterministic steps succeeded, optional research steps skipped.
+- Static review then found two fail-open input cases in `.github/workflows/microstructure-capture.yml`: blank comma-separated symbol entries were ignored; missing contract metadata `status` defaulted to active. Fixed both in commit `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`; workflow blob `35150058f71734bd1e43b44d7957d2939546d471`. Now empty tokens rejected, metadata preflight repeats symbol format/count/duplicate validation, and status must be explicitly integer 1.
+- Compare from main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`: 4 commits ahead, 0 behind, only workflow file changed. New SHA has no discovered Actions run or commit status yet; do not claim it is CI-green.
+- BingX API reference says contract metadata `data` is an array and `status` is integer; tradingSchedule `data` is also array and marketStatus is open/close/pause. Live API request still not performed; GOLD not confirmed.
+- PR #362 remains Draft/open/unmerged by last observed state; PRs #361/#363 closed without merge. No capture dispatch, no market data collection, no merge/deployment/production/credentials/strategy/orders changes.
+- Next: verify static YAML/embedded Python and check CI for exact new SHA; do not dispatch the multi-hour read-only capture without separate explicit user authorization.
