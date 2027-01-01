@@ -55,3 +55,27 @@
 - Event-study evaluator's fixed 12 bps deduction is a sensitivity assumption only. It is not user-specific fees, measured round-trip spread, depth slippage or fills. Because depth is aggregated per minute, it cannot fully reconstruct executable entry/exit prices.
 - Current run #53207653597 remains `in_progress`; capture step active; event study/artifact uploads pending; artifact list empty. Workflow duration is finite (input constrained to 2.5–4.5 hours, default 4h); don't restart while it is still within its authorized run window. Job log download currently returns Azure BlobNotFound while job is active, so no detailed log claims.
 - Official API source reviewed: BingX market reference states public OI endpoint returns quote-currency notional; authenticated historical OI history returns both base quantity and quote notional; authenticated L/S history provides ACCOUNT/USER/POSITION series only for chart-supported symbols. The signed history endpoint samples are coarse (documented point interval often hourly), not 1-minute crowd tracking.
+
+
+## Addendum — continuity and research-map operating protocol (2027-01-02)
+
+The user explicitly asked that information from this chat be preserved as completely as practical because the Free plan may require frequent new chats and sessions can stop unexpectedly. Treat continuity as a required deliverable, not an optional recap.
+
+### Continuity protocol
+- Current working chat remains №52; the next newly opened work chat is №53. Do not increment merely because the same chat continues.
+- At every meaningful stopping point, persist: current objective; exact last confirmed state; sources/artifacts/SHAs/run IDs; completed vs pending work; decisions and rejected hypotheses; safety/permission boundaries; unresolved questions; one concrete next action.
+- Update this report, `chat_history/INDEX.md`, and `BOT_CONTEXT_LATEST.md` on `research/chat-35-log-20261231`. Re-fetch all three after writing and verify their contents and blob SHAs. A tool call or intention to save is not proof of persistence.
+- At the start of a new work chat, recover the latest report, INDEX and BOT_CONTEXT before acting; continue from the last verified state, do not repeat completed checks without a reason, and never infer that a stopped response completed an operation.
+- Distinguish confirmed facts, hypotheses, failed access attempts, and pending work. Preserve exact run IDs, commit SHAs, artifact IDs and hashes.
+
+### Market-manipulation / participant-behaviour research direction
+- Run this as a parallel research track alongside the existing GOLD strategy; do not blend unvalidated ideas into live or primary signals.
+- Research map to develop: (1) stop/liquidity sweeps and failed breakouts; (2) spoofing/layering and order-book deception; (3) absorption/iceberg/replenishment candidates; (4) liquidation cascades and forced-flow feedback; (5) price × open-interest × funding regimes; (6) aggressive trade flow/CVD and large-print outliers; (7) crowding and trader-position ratios; (8) macro/news/political statements and central-bank communication; (9) FX benchmark fixes, interventions and fragmented liquidity; (10) cross-asset transmission and instrument-specific dislocations.
+- For every mechanism document: operational definition; observable data fields; what cannot be inferred; event timestamp/latency; pre-event detector (no hindsight); LONG/SHORT-separated outcomes; 1/3/5/10-minute markouts; favourable/adverse excursion; measured spread/depth/fees/funding/slippage where possible; baseline; independent chronological holdout; false-positive rate and sample coverage.
+- Do not claim that public prints identify a named institution, that a large print is institutional, that an order-book snapshot proves spoofing, or that OI identifies which side opened positions. Label these as observable proxies/candidates.
+- FX differs structurally from centralized crypto venues: no single complete global spot-FX order book. Do not transfer a BingX-trained feature directly to FX without venue-specific validation.
+- The user has not authorized API-key creation, signal integration, production changes, deployment, merge or real orders. No such action follows from this research request.
+
+### Immediate continuation point
+- Recheck the already-authorized read-only BingX capture run #53207653597 (exact SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`) and retrieve/validate artifacts only if the run has completed. Do not restart or dispatch another capture without separate explicit authorization.
+- In parallel, prepare the research map and source/data matrix; keep it descriptive until the capture has been validated. No indicator has been implemented or enabled.
