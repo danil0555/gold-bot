@@ -288,3 +288,30 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 - Current PR #355 body updated to describe the panel and exact-head CI; PR remains Draft/open/unmerged, mergeable=false because base `main` is behind/diverged. No merge or publication.
 - Separate Collector integration run #53211905047 SUCCESS on predecessor SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`. External GET-only smoke #53211905147 FAILED with HTTP 503 `forecast_history_unavailable` at `GET /api/forecasts`; do not present this as live service success.
 - Authorized microstructure capture #53207653597 remains in_progress; capture step active, report/uploads pending, artifacts empty. No restart.
+
+
+## Chat №52 — additional trade-flow CVD layer and responsive correction (2027-01-02)
+
+### Verified existing trade-tape route
+- Read-only source review of `miniapp/worker/src/index.js` found an existing public `GET /api/v1/trades?symbol=...&limit=100` route, distinct from `miniapp/gold-collector/src/index.js`.
+- It is limited to the Worker `ALLOWED` crypto symbol set (includes SOL/SUI/ETH, excludes `NCCOGOLD2USD-USDT`). It validates BingX `fillId`, `price`, `qty`, `time`, boolean `isBuyerMaker`, and `quoteQty` (fallback `price*qty`), sorts ascending, and normalizes aggressor side: `isBuyerMaker=true` → SELL taker; false → BUY taker.
+- Therefore CVD can be shown for supported crypto markets now, but not GOLD. Do not silently add GOLD to the allowlist until the authorized capture validates public trades/quantity semantics for `NCCOGOLD2USD-USDT`.
+
+### Added rolling trade-flow metrics
+- `calculateTradeFlow(snapshot)` added to `miniapp/gold/market-behavior.mjs`: sums `quote_qty` by aggressor BUY/SELL over the latest 100 trade sample, returns CVD, delta ratio, BUY-taker share, sample count and age; rejects stale (>30s), empty, duplicate-ID, unsorted or malformed tape.
+- Mini App `gold.js` now calls the existing `/api/v1/trades` route every 5 seconds for supported crypto markets and displays CVD (USDT notional), BUY-taker share, sample count and latest trade age. GOLD displays `GOLD: НЕТ ЛЕНТЫ` and leaves CVD blank; no fake or inferred tape.
+- `market-behavior.test.mjs` now tests buy/sell aggregation, exact CVD, stale tape and duplicate IDs. Existing deterministic integration test checks the route is used for supported crypto and GOLD remains isolated.
+- Cache token advanced to `gold-release-market-behavior-20270102-3`; collector static cache contract test updated.
+
+### Responsive browser test finding and fix
+- First exact-head Mini App CI run #53212979945 failed GOLD SCALPER Chromium smoke at 320px: new second status badge in the market-behavior card title caused horizontal overflow. The failure was recorded, not hidden.
+- Fixed by allowing the market-behavior card title/status badges to wrap on narrow screens and shortening the GOLD trade-tape badge. Cache token advanced to v3.
+- New exact branch head after these fixes: `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`.
+- Current Mini App validation run #53213324845 is in_progress on exact head `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`. At last check syntax, Worker deterministic tests and GOLD deterministic tests passed; Chromium smoke was still running. WebKit, GOLD SCALPER Chromium/WebKit, and static artifact steps pending. Do not claim final validation yet.
+- Earlier full run #53212181974 succeeded on prior exact head `c8d4dda2829d4bb940ba149132697142a8dfb652`, validating the orderbook/sweep-only version before CVD and responsive correction.
+
+### Updated release boundaries
+- CVD for crypto is a rolling sample of last 100 public trades, not session-cumulative CVD and not a measure of whole-market positioning. It cannot identify institutions.
+- GOLD CVD remains unavailable until its public trade route is explicitly supported and validated.
+- No spoofing detector, OI interpretation, liquidation cascade, signal integration, risk/entry changes, production deploy, merge, API key, D1, Telegram or orders.
+- Run #53207653597 (authorized read-only BingX capture) remains in_progress at last check, no artifacts; do not restart.
