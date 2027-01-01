@@ -561,3 +561,14 @@ Replay performance reports gross profit factor before fees, net profit factor af
 - Exact-head Collector Validation lookup for the test SHA returned no runs at checkpoint; tests are NOT yet CI-verified on this SHA.
 - No D1 read, export, migration, Worker deployment, Pages publication, secret change or paper-engine activation.
 - Next: verify exact-head Collector Validation, then proceed with remote read-only audit only after the dedicated D1 Read token is configured and manually triggered.
+
+
+## 2027-01-01 — exact-head validation and fresh BingX review
+- Re-read this plan and `chat_history/INDEX.md`; confirmed feature branch and merged PR #279.
+- Code/test SHA `842043e75892383e1fc7922e0e2244e7fcde0b42`: Collector Validation run `53015254023` SUCCESS; Mini App Validation `53015254065` SUCCESS; read-only preview artifact `53015254003` SUCCESS; guarded Worker deployment `53015253959` SKIPPED.
+- Docs/index SHA `138134ed43a34132621b28ce85fe8f7ee19b7cbc`: preview artifact `53015295738` SUCCESS; guarded Worker deployment `53015295708` SKIPPED.
+- Fresh official BingX docs reviewed 2027-01-01: instant 100410 uses bounded exponential backoff+jitter; timed REST restrictions require stopping requests until Retry-After/unblock timestamp; WebSocket request throttling is separate. Current `src/bingx-client.js` already implements these distinctions; no speculative edit made.
+- The history-export downloader hardening and synthetic replay regression suite are covered by exact-head Collector Validation SUCCESS on the code/test SHA.
+- Real D1 export/replay/OOS remains blocked by missing confirmed `CLOUDFLARE_D1_READ_TOKEN`; no remote D1 operation, migration, Worker deployment, Pages publication or secret change.
+- Detailed evidence: `chat_history/2027-01-01-gold-scalper-autonomous-checkpoint.md`.
+- Next: continue offline chronological holdout and replay robustness; do not claim empirical performance until real timestamped D1 data is lawfully exported and independently checked.
