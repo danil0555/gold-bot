@@ -131,3 +131,48 @@ export function detectLiquiditySweep(candles, {
     candidates
   };
 }
+
+
+export function calculateTradeFlow(snapshot, {
+  now = Date.now(),
+  maxLatestAgeMs = 30_000
+} = {}) {
+  const items = snapshot?.items;
+  const latestTradeAt = finite(snapshot?.latest_trade_at);
+  const ageMs = latestTradeAt === null ? null : now - latestTradeAt;
+  if (!Array.isArray(items) || !items.length || latestTradeAt === null ||
+      ageMs < -5_000 || ageMs > maxLatestAgeMs) {
+    return { available: false, reason: "STALE_OR_EMPTY_TRADE_TAPE" };
+  }
+  const ids = new Set();
+  let buyNotional = 0, sellNotional = 0, previousTime = -Infinity;
+  for (const trade of items) {
+    const id = String(trade?.id ?? "").trim();
+    const quoteQty = finite(trade?.quote_qty);
+    const time = finite(trade?.time);
+    const side = trade?.aggressor_side;
+    if (!id || ids.has(id) || quoteQty === null || quoteQty <= 0 ||
+        time === null || time <= 0 || time < previousTime ||
+        !["BUY", "SELL"].includes(side)) {
+      return { available: false, reason: "INVALID_OR_DUPLICATE_TRADE" };
+    }
+    ids.add(id);
+    previousTime = time;
+    if (side === "BUY") buyNotional += quoteQty;
+    else sellNotional += quoteQty;
+  }
+  const totalNotional = buyNotional + sellNotional;
+  if (!Number.isFinite(totalNotional) || totalNotional <= 0) {
+    return { available: false, reason: "EMPTY_TRADE_NOTIONAL" };
+  }
+  return {
+    available: true,
+    ageMs,
+    sampleSize: items.length,
+    buyNotional,
+    sellNotional,
+    cvd: buyNotional - sellNotional,
+    deltaRatio: (buyNotional - sellNotional) / totalNotional,
+    buyShare: buyNotional / totalNotional
+  };
+}
