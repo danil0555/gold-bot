@@ -50,8 +50,8 @@ async function loadCandles(){
  }
 }
 function renderMarketBehavior(){
- const status=$("#behavior-status"),sweep=$("#behavior-sweep");
- if(!status||!sweep)return;
+ const status=$("#behavior-status"),sweepStatus=$("#behavior-sweep-status"),sweep=$("#behavior-sweep");
+ if(!status||!sweepStatus||!sweep)return;
  const pressure=calculateBookPressure(lastDepth,{now:Date.now(),maxAgeMs:10000});
  if(pressure.available){
   const pct=value=>(value*100).toFixed(1)+"%";
@@ -67,13 +67,16 @@ function renderMarketBehavior(){
   status.className="tag warn";
  }
  if(interval!=="1m"){
+  sweepStatus.textContent="НУЖЕН ТАЙМФРЕЙМ 1М";sweepStatus.className="tag warn";
   sweep.textContent="Выбери таймфрейм 1М: sweep-кандидаты рассчитываются только по закрытым минутным свечам.";
   return;
  }
  const result=detectLiquiditySweep(candles,{now:Date.now(),intervalMs:60000,lookback:20,maxLatestAgeMs:120000});
  if(!result.available){
+  sweepStatus.textContent="НЕДОСТАТОЧНО ДАННЫХ";sweepStatus.className="tag warn";
   sweep.textContent="Sweep-анализ недоступен: "+result.reason+".";
  }else if(!result.candidates.length){
+  sweepStatus.textContent="НЕТ КАНДИДАТА";sweepStatus.className="tag neutral";
   sweep.textContent="На последней закрытой M1 свече вынос локального экстремума с возвратом не обнаружен.";
  }else{
   sweep.replaceChildren();
@@ -83,8 +86,8 @@ function renderMarketBehavior(){
    line.textContent=side+" · уровень "+fmt(candidate.level)+" · вынос "+candidate.overshootBps.toFixed(2)+" bps / "+candidate.overshootAtr.toFixed(2)+" ATR";
    sweep.append(line);
   }
-  status.textContent="ОБНАРУЖЕН КАНДИДАТ SWEEP";
-  status.className="tag warn";
+  sweepStatus.textContent="КАНДИДАТ ОБНАРУЖЕН";
+  sweepStatus.className="tag warn";
  }
 }
 async function loadQuote(){if(!contractVerified||document.visibilityState!=="visible")return;const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++quoteRequestId;try{let q,bid,ask,age;if(isGold){q=await get("/api/v1/gold/quote");bid=Number(q.bid);ask=Number(q.ask);age=Number(q.quote_age_ms);}else{q=await get("/api/v1/depth?symbol="+encodeURIComponent(requestedSymbol)+"&limit=5");bid=Number(q.bids?.[0]?.[0]);ask=Number(q.asks?.[0]?.[0]);age=Date.now()-Date.parse(q.observed_at);}if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||document.visibilityState!=="visible")return;if(q.symbol!==requestedSymbol||!Number.isFinite(bid)||!Number.isFinite(ask)||bid<=0||ask<bid||!Number.isFinite(age)||age< -5000||age>10000)throw new Error("Некорректная или устаревшая котировка");$("#quote-bid").textContent=fmt(bid);$("#quote-ask").textContent=fmt(ask);$("#quote-spread").textContent=fmt(ask-bid);$("#quote-age").textContent=Math.max(0,age)+" мс";$("#quote-status").textContent="LIVE · СВЕЖАЯ";$("#quote-status").className="tag good";$("#quote-note").textContent="Источник: публичный стакан BingX · "+new Date(q.exchange_timestamp||q.observed_at).toLocaleTimeString("ru-RU")+" · снимок не подтверждает исполнение сделки.";}catch(e){if(requestId!==quoteRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol)return;const marketClosed=e.message==="gold_market_not_open";$("#quote-status").textContent=marketClosed?"РЫНОК ЗАКРЫТ / ПАУЗА":"НЕТ СВЕЖИХ ДАННЫХ";$("#quote-status").className="tag warn";$("#quote-note").textContent=marketClosed?"Расписание BingX не разрешает торговлю сейчас. Bid/Ask для виртуального исполнения заблокированы.":"Котировка заблокирована: "+e.message;$("#quote-bid").textContent=$("#quote-ask").textContent=$("#quote-spread").textContent=$("#quote-age").textContent="—";}}
