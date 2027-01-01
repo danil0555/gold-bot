@@ -532,3 +532,6 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - BingX API reference says contract metadata `data` is an array and `status` is integer; tradingSchedule `data` is also array and marketStatus is open/close/pause. Live API request still not performed; GOLD not confirmed.
 - PR #362 remains Draft/open/unmerged by last observed state; PRs #361/#363 closed without merge. No capture dispatch, no market data collection, no merge/deployment/production/credentials/strategy/orders changes.
 - Next: verify static YAML/embedded Python and check CI for exact new SHA; do not dispatch the multi-hour read-only capture without separate explicit user authorization.
+
+- Follow-up static validation on `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`: fetched workflow snapshot parsed with PyYAML 6.0.3; both embedded Python blocks parse via AST. This is local syntax validation only, not Actions CI or live API evidence.
+- Next: wait/check exact-SHA CI for e34bc25...; do not dispatch the manual read-only market capture without separate explicit user authorization.
