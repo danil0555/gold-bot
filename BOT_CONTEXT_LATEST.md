@@ -651,3 +651,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - GOLD Collector integration run #53211905047 SUCCESS on predecessor SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`. External GET-only smoke #53211905147 FAILED with `GET /api/forecasts` HTTP 503 `forecast_history_unavailable`, separate existing service issue.
 - Authorized microstructure capture #53207653597 still in_progress, capture active, no artifacts; do not restart.
 - Latest documentation commits: detailed report `a5c6263df1a36dd231e74887cb1c81b28597497e`; INDEX `59b19ca573edb48e31118baf469e36b236333610`; BOT_CONTEXT update follows and must be fetched to verify.
+
+
+## Chat №52 — rolling CVD and responsive fix addendum
+- Found existing public market-proxy route `GET /api/v1/trades?symbol&limit` in `miniapp/worker/src/index.js`. It supports ALLOWED crypto set (SOL/SUI/ETH included) but excludes GOLD `NCCOGOLD2USD-USDT`. It validates `fillId`, `quoteQty`/price*qty, time and `isBuyerMaker`; maps buyer-maker true to SELL taker and false to BUY taker.
+- Added `calculateTradeFlow` in `miniapp/gold/market-behavior.mjs`: rolling latest 100 trade sample, CVD notional, BUY taker share, sample count and age; rejects stale >30s, duplicate/malformed/out-of-order tape. Mini App polls route every 5s for supported crypto only. GOLD CVD remains disabled until its public trade route/quantity semantics are verified from authorized capture.
+- Added tests for CVD aggregation, stale/duplicate tape. Cache token now `gold-release-market-behavior-20270102-3`; API contract test updated.
+- First browser run #53212979945 failed GOLD SCALPER Chromium at 320px due second status badge horizontal overflow. Fixed card-title wrapping and shortened GOLD tape badge. Do not hide this failed run; retest exact current head.
+- Current branch head at last check `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`; Mini App CI #53213324845 in_progress. Node syntax, Worker tests and deterministic GOLD tests passed; Chromium smoke in progress; WebKit and GOLD SCALPER browser/static artifact checks pending. Prior #53212181974 succeeded only for previous orderbook/sweep-only version.
+- No signals/risk/entry/Worker route/production integration. No spoofing/OI/liquidation detector. No deploy/merge/API key/D1/Telegram/orders. Authorized capture #53207653597 still in_progress/no artifacts; do not restart.
+- Detailed report addendum commit `cbee39fb0b91cd7dc4105633331c2808f95870d2`; INDEX commit `2f9cec8d74b307d3cf33aa7e953f1f5513d47844`; BOT_CONTEXT update follows and must be fetched to verify.
