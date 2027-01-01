@@ -7,7 +7,7 @@
 <meta name="gold-api" content="https://gold-bot-miniapp-market-proxy.bespalovdanil21.workers.dev">
 <meta name="gold-paper-api" content="https://gold-scalper-shadow-collector.bespalovdanil21.workers.dev">
 <title>GOLD SCALPER — Gold Bot</title>
-<link rel="stylesheet" href="gold.css?v=gold-release-20261230-1">
+<link rel="stylesheet" href="gold.css?v=gold-release-market-behavior-20270102-1">
 <style>.market-select-label{display:block;margin-top:12px;color:#91a2b7;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.market-head select{margin-top:6px;max-width:100%;padding:10px 12px;border:1px solid #34465b;border-radius:10px;background:#101b29;color:#e8eef6;font:inherit}.market-head select:focus{outline:2px solid #68a9e8;outline-offset:2px}</style>
 </head>
 <body>
@@ -56,6 +56,17 @@
     <div class="card-title"><small>ОБНАРУЖЕНИЕ РЫНОЧНЫХ СОБЫТИЙ · НЕ СИГНАЛЫ</small><span id="movement-event-status" class="tag warn">ОЖИДАНИЕ ЗАКРЫТЫХ M1</span></div>
     <div id="movement-event-list" class="movement-event-list"><p>События появятся после получения непрерывной истории закрытых минутных свечей.</p></div>
     <p class="forecast-note">Показываются независимые LONG и SHORT события: сжатие у границы, импульс, пробой и возврат после ложного пробоя. Это слой обнаружения движения, а не прогноз вероятности, допуск к сделке или обещание доходности. События не удаляются торговыми фильтрами.</p>
+  </section>
+  <section class="card market-behavior-card" id="market-behavior" aria-live="polite">
+    <div class="card-title"><small>ПОВЕДЕНИЕ РЫНКА · ИССЛЕДОВАТЕЛЬСКИЕ НАБЛЮДЕНИЯ</small><span id="behavior-status" class="tag warn">ОЖИДАНИЕ ДАННЫХ</span></div>
+    <div class="behavior-grid">
+      <div><small>ДИСБАЛАНС СТАКАНА · TOP 5</small><b id="behavior-imbalance5">—</b></div>
+      <div><small>ДИСБАЛАНС СТАКАНА · TOP 20</small><b id="behavior-imbalance20">—</b></div>
+      <div><small>MICROPRICE OFFSET</small><b id="behavior-microprice">—</b></div>
+      <div><small>СПРЕД · BPS</small><b id="behavior-spread">—</b></div>
+    </div>
+    <div class="behavior-sweep" id="behavior-sweep">Ожидаем закрытые минутные свечи для проверки выноса и возврата за локальный уровень.</div>
+    <p class="forecast-note">Это только наблюдаемые признаки. Дисбаланс заявок не показывает реальные покупки/продажи, а sweep-кандидат не доказывает охоту за стопами. Нет ленты сделок — нет CVD; нет истории заявок — нельзя доказать spoofing. Эти данные не влияют на LONG / SHORT прогнозы и не являются торговым сигналом.</p>
   </section>
   <section class="grid">
     <article class="card">
@@ -148,5 +159,5 @@
 <a href="../?tab=more"><span>···</span>Ещё</a>
 </nav>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script type="module" src="gold.js?v=gold-release-20261230-1"></script>
+<script type="module" src="gold.js?v=gold-release-market-behavior-20270102-1"></script>
 </body></html>
