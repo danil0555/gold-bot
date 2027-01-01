@@ -76,3 +76,21 @@
 - Workflow default universe не включает GOLD; для целевого сбора надо явно добавить `NCCOGOLD2USD-USDT` плюс 2–3 контрольных инструмента. Длительность 2.5–4.5 часа даёт только короткую сессию, не статистическую оценку всех режимов.
 - Event-study шаг вычитает фиксированные 12 bps из gross directional markout; это не измеренная комиссия конкретного аккаунта и не фактическая стоимость сделки. Отдельный cost-profile script корректно помечен как quote/depth proxy: он не симулирует fill/market impact. Не выдавать его результаты за net PnL.
 - Ничего не исправлял и не запускал: пользовательское «Продолжай» не трактовалось как отдельное разрешение менять workflow или dispatch capture.
+
+
+## Исправление предыдущего аудита и безопасная правка workflow
+
+Повторное чтение точных файлов выявило две ошибки в предыдущем отчёте, которые исправляю явно:
+- У workflow уже было `permissions: contents: read`; утверждение, что research workflow не задаёт явный минимальный permission scope, было неверным.
+- `actions/checkout` без `ref` по умолчанию checkout-ит commit события (`github.sha`), то есть workflow_dispatch уже работал с конкретным SHA. Утверждение о плавающем checkout ref было неверным. В исправленной версии `ref: ${{ github.sha }}` добавлен явно для аудируемости.
+- Main workflow уже передавал `symbols` и `duration_hours` через `env` и использовал quoted shell variables; утверждение, что main workflow напрямую интерполирует эти значения в shell, было неверным.
+
+Реальная проблема была только в research branch workflow: в шаге Capture использовались прямые `${{ inputs.symbols }}` и `${{ inputs.duration_hours }}` внутри shell script. Исправление выполнено в отдельной ветке `research/fix-microstructure-capture-inputs-20270101` от base SHA `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`.
+- Commit: `14d2180449daf53174d67d6deed14369f4152f32`.
+- Workflow blob после правки: `671059bd89c1eca05f01272d6ed90de59f4ea8fe`.
+- Inputs теперь передаются через step-level `env`; shell использует только quoted `$SYMBOLS` и `$DURATION_HOURS`.
+- Validation теперь проверяет конечность и диапазон duration, 2–20 уникальных символов и строгий формат `[A-Z0-9]{2,30}-USDT`, плюс конечность/non-negative fee.
+- Checkout ref явно закреплён на `${{ github.sha }}`. `permissions: contents: read` сохранён.
+- Повторное чтение файла подтвердило отсутствие прямой shell-интерполяции исходных symbols/duration inputs.
+
+Правка не запускалась в Actions; YAML/CI runtime validation пока не заявляется. Workflow не dispatch-ился, сбор данных не запускался. Main workflow не изменялся. Branch не объединён и production не затронут.
