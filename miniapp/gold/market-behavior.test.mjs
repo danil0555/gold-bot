@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { calculateBookPressure, detectLiquiditySweep } from "./market-behavior.mjs";
+import { calculateBookPressure, calculateTradeFlow, detectLiquiditySweep } from "./market-behavior.mjs";
 
 const now = Date.UTC(2027, 0, 2, 12, 0, 0);
 const depth = {
@@ -43,3 +43,23 @@ gap[10].time += minute;
 assert.equal(detectLiquiditySweep(gap, { now, lookback: 20 }).reason, "GAPPED_HISTORY");
 
 console.log("Read-only market behavior tests passed: book pressure, stale-data gate, upper/lower sweep candidates and gap rejection.");
+
+const tape = {
+  latest_trade_at: now,
+  items: [
+    { id: "t1", time: now - 2_000, quote_qty: 120, aggressor_side: "BUY" },
+    { id: "t2", time: now - 1_000, quote_qty: 80, aggressor_side: "SELL" },
+    { id: "t3", time: now, quote_qty: 100, aggressor_side: "BUY" }
+  ]
+};
+const flow = calculateTradeFlow(tape, { now });
+assert.equal(flow.available, true);
+assert.equal(flow.sampleSize, 3);
+assert.equal(flow.buyNotional, 220);
+assert.equal(flow.sellNotional, 80);
+assert.equal(flow.cvd, 140);
+assert.equal(flow.deltaRatio, 0.4666666666666667);
+assert.equal(calculateTradeFlow(tape, { now: now + 40_000 }).available, false,
+  "stale trade tape must fail closed");
+const duplicateTape = { ...tape, items: [...tape.items, tape.items[0]] };
+assert.equal(calculateTradeFlow(duplicateTape, { now }).reason, "INVALID_OR_DUPLICATE_TRADE");
