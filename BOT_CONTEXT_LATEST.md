@@ -495,3 +495,10 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Collector accepts any `-USDT` symbol. BingX official pair list confirms NCCOGOLD2USD/USDT exists, but public API contract metadata/market-data endpoint not yet verified. Default capture universe excludes GOLD; custom symbols must include NCCOGOLD2USD-USDT.
 - Event-study's 12 bps is a fixed assumed deduction, not measured execution cost or verified user fee. Spread/depth cost profile is only quote/depth proxy, not fill simulation/net PnL.
 - No workflow edit, dispatch, credentials, data capture, production/runtime/strategy changes. User's generic continue was not treated as explicit permission for workflow changes/dispatch.
+
+
+## GOLD SCALPER — чат №46: исправление capture workflow
+- Исправлена реальная проблема только в research workflow: direct shell interpolation of inputs.symbols/duration_hours. New branch `research/fix-microstructure-capture-inputs-20270101`, based on `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`; commit `14d2180449daf53174d67d6deed14369f4152f32`; workflow blob `671059bd89c1eca05f01272d6ed90de59f4ea8fe`.
+- Workflow inputs passed via step env and quoted shell vars; strict symbol regex, duplicate/length checks and finite duration/fee validation added; checkout ref explicitly `${{ github.sha }}`.
+- Corrected previous false findings: original research workflow already had `permissions: contents: read`; checkout without ref defaults to event SHA; main workflow already passed inputs via env and quoted shell variables. Main unchanged.
+- Workflow not dispatched; no CI runtime/YAML test claimed; no capture. Branch unmerged; no production/runtime/strategy changes.
