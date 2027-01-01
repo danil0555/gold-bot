@@ -502,3 +502,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Workflow inputs passed via step env and quoted shell vars; strict symbol regex, duplicate/length checks and finite duration/fee validation added; checkout ref explicitly `${{ github.sha }}`.
 - Corrected previous false findings: original research workflow already had `permissions: contents: read`; checkout without ref defaults to event SHA; main workflow already passed inputs via env and quoted shell variables. Main unchanged.
 - Workflow not dispatched; no CI runtime/YAML test claimed; no capture. Branch unmerged; no production/runtime/strategy changes.
+
+
+## GOLD SCALPER — чат №47
+- PR #361 был создан с неверной старой base history (127 commits/44 files относительно main); закрыт без merge. Не считать его текущим.
+- Correct PR #362: draft/open/unmerged, branch `research/fix-microstructure-capture-main-20270101`, head `9325f4a7e319f94b5a8c649701ebb299fe7395b1`, base main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`; compare 1 commit / 1 file only. Workflow blob `f0bb7a2443a1a2b9fc2eb619d7e3c93ab9280d3d`.
+- Capture workflow pins collector checkout to `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`, keeps input env/quoted shell variables, validates finite duration, 2–20 unique strict USDT-M symbols, preserves `contents: read`.
+- Python validation run #53178198445 on exact head was in progress at last check (syntax job 4 steps complete); do not claim success until final run/jobs checked.
+- No capture dispatch, no data collection, no secrets/production/strategy changes. Before future authorized capture, verify BingX public API metadata for `NCCOGOLD2USD-USDT` and supply GOLD plus liquid controls.
