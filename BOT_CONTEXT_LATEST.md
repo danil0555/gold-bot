@@ -661,3 +661,13 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Current branch head at last check `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`; Mini App CI #53213324845 in_progress. Node syntax, Worker tests and deterministic GOLD tests passed; Chromium smoke in progress; WebKit and GOLD SCALPER browser/static artifact checks pending. Prior #53212181974 succeeded only for previous orderbook/sweep-only version.
 - No signals/risk/entry/Worker route/production integration. No spoofing/OI/liquidation detector. No deploy/merge/API key/D1/Telegram/orders. Authorized capture #53207653597 still in_progress/no artifacts; do not restart.
 - Detailed report addendum commit `cbee39fb0b91cd7dc4105633331c2808f95870d2`; INDEX commit `2f9cec8d74b307d3cf33aa7e953f1f5513d47844`; BOT_CONTEXT update follows and must be fetched to verify.
+
+
+## Chat №52 — final CVD Mini App validation
+- Exact current integration branch head: `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`; cache token `gold-release-market-behavior-20270102-3`.
+- New read-only panel includes top-5/top-20 book imbalance, spread, microprice offset, upper/lower sweep candidates from closed M1 bars, and rolling CVD over last 100 public trades for supported crypto only (SOL/SUI/ETH). CVD shows BUY taker share, sample count, age; stale >30s/invalid/duplicate/out-of-order tape fails closed. GOLD trade tape is explicitly disabled because market proxy ALLOWED excludes NCCOGOLD2USD-USDT; do not infer CVD for GOLD until route/quantity semantics validated.
+- First CVD-enabled Chromium browser run failed 320px overflow due additional status tag. Fixed CSS wrap and shortened GOLD tape badge. Exact final Mini App validation #53213324845 SUCCESS on exact head: syntax, Worker tests, GOLD deterministic tests, Mini App Chromium/WebKit, GOLD SCALPER Chromium/WebKit, static asset/reference verification and non-production artifact upload all passed.
+- GOLD Collector integration validation #53213324877 SUCCESS on exact same head. External GET-only Collector smoke #53213324848 FAILURE because `GET /api/forecasts?limit=1&offset=0` returned HTTP 503 `forecast_history_unavailable`; this is an existing Collector runtime issue, separate from frontend validation.
+- PR #355 body updated with CVD scope, responsive fix and exact-head CI evidence. PR remains Draft/open/unmerged/not mergeable pending base reconciliation. No deploy/merge/publication.
+- Authorized capture #53207653597 still in_progress/no artifacts at last check; do not restart.
+- Documentation updates: report commit `c6bbdf73824d837f108d1782233705b5afdb8d44`; INDEX commit `adc7817c2f2e368d1ffb964dbd94a36bebc739d5`; BOT_CONTEXT update follows and must be fetched to verify.
