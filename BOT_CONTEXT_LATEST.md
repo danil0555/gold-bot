@@ -479,3 +479,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Conclusion: no family shows robust positive directional markout and acceptable favourable/adverse balance across both periods. IMPULSE_EXPANSION remains descriptive opportunity/volatility detector only, not validated entry signal. No family/session gating, threshold tuning or strategy change.
 - Outcomes are overlapping OHLC candle markouts, not fills, win rates or net PnL; no Bid/Ask, spread, depth, fees, funding, latency or slippage. Report: `chat_history/2027-01-01-chat-45-gold-event-family-temporal-stability.md`.
 - No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, migrations, workflows, deployments or PR merges changed. PR #360 remains Draft/open/unmerged; PR #359 superseded; PR #355 external GET 503 unresolved.
+
+
+## GOLD SCALPER — чат №46 (2027-01-01): аудит данных исполнимой экономики
+- Проверены artifact #18318026137 (90d multi-asset): только candles.json.gz + summary.json; OHLCV fields open_time/open/high/low/close/volume. Исторических Bid/Ask, quotes, order-book depth или trades нет. ZIP SHA-256 d2e1d3da03f5a05d38b0c8cee42098f4da4de46efd9d6064be7ab77dfbe51645.
+- Проверен artifact #18206395173: contract_price_1m, mark_price_1m, funding_history; 14 символов × 15,731 contract/mark rows (около 11 дней), без Bid/Ask и depth.
+- В main есть manual-only .github/workflows/microstructure-capture.yml для public BingX trades/depth/candles/derivatives, 2.5–4.5h, но checkout использует плавающую research/market-walkforward-regimes ref. Не запускать до фиксации/проверки exact SHA и schema. Capture не запускался.
+- Вывод: net PnL/исполняемую экономику на имеющихся 90d свечах оценить нельзя. Следующий шаг — подготовить exact-SHA read-only microstructure capture, затем spread/depth/adverse-selection/slippage и LONG/SHORT net markout. Параллельно продолжать event timing без tuning frozen thresholds.
+- PR #360 Draft/open/unmerged; PR #359 superseded. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, workflows, migrations or deployments changed.
+- Report: chat_history/2027-01-01-chat-46-executable-economics-data-audit.md.
