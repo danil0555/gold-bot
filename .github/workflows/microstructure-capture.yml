@@ -12,7 +12,7 @@ on:
         description: "USDT-M symbols, comma-separated"
         required: true
         type: string
-        default: "BTC-USDT,ETH-USDT,SOL-USDT,XRP-USDT,ADA-USDT,DOGE-USDT,LINK-USDT"
+        default: "NCCOGOLD2USD-USDT,BTC-USDT,ETH-USDT,SOL-USDT"
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: research/market-walkforward-regimes
+          ref: d90b12e03da7190d8d0a6a3332e6fbe902195bd7
       - name: Set up Python
         uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
         with:
@@ -48,14 +48,109 @@ jobs:
           SYMBOLS: ${{ inputs.symbols }}
         run: |
           python - <<'PY'
+          import math
           import os
-          hours = float(os.environ["DURATION_HOURS"])
-          symbols = [s.strip() for s in os.environ["SYMBOLS"].split(",") if s.strip()]
-          if not 2.5 <= hours <= 4.5:
-              raise SystemExit("duration_hours must be between 2.5 and 4.5")
-          if not 2 <= len(symbols) <= 20 or any(not s.endswith("-USDT") for s in symbols):
+          import re
+          try:
+              hours = float(os.environ["DURATION_HOURS"])
+          except (TypeError, ValueError):
+              raise SystemExit("duration_hours must be numeric")
+          raw_symbols = os.environ["SYMBOLS"].split(",")
+          symbols = [s.strip().upper() for s in raw_symbols]
+          if not math.isfinite(hours) or not 2.5 <= hours <= 4.5:
+              raise SystemExit("duration_hours must be finite and between 2.5 and 4.5")
+          if any(not symbol for symbol in symbols):
+              raise SystemExit("Empty symbol entries are not allowed")
+          if not 2 <= len(symbols) <= 20:
               raise SystemExit("Provide 2 to 20 USDT-M symbols")
+          if len(set(symbols)) != len(symbols):
+              raise SystemExit("Duplicate symbols are not allowed")
+          if any(not re.fullmatch(r"[A-Z0-9]{2,30}-USDT", s) for s in symbols):
+              raise SystemExit("Symbols must match the strict USDT-M symbol format")
           print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols")
+          PY
+      - name: Verify requested symbols against BingX public contract metadata
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          symbols = [s.strip().upper() for s in os.environ["SYMBOLS"].split(",")]
+          if any(not symbol for symbol in symbols):
+              raise SystemExit("Empty symbol entries are not allowed")
+          if not 2 <= len(symbols) <= 20:
+              raise SystemExit("Provide 2 to 20 USDT-M symbols")
+          if len(set(symbols)) != len(symbols):
+              raise SystemExit("Duplicate symbols are not allowed")
+          if any(not re.fullmatch(r"[A-Z0-9]{2,30}-USDT", symbol) for symbol in symbols):
+              raise SystemExit("Symbols must match the strict USDT-M symbol format")
+          url = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts"
+          request = urllib.request.Request(
+              url,
+              headers={"Accept": "application/json", "User-Agent": "gold-bot-readonly-research/1.0"},
+          )
+          with urllib.request.urlopen(request, timeout=20) as response:
+              payload = json.load(response)
+          if payload.get("code") != 0:
+              raise SystemExit(
+                  f"BingX contract metadata returned code={payload.get('code')}: {payload.get('msg', '')}"
+              )
+          rows = payload.get("data")
+          if not isinstance(rows, list):
+              raise SystemExit("Unexpected BingX contract metadata response shape")
+          contracts = {
+              str(item.get("symbol", "")).upper(): item
+              for item in rows
+              if isinstance(item, dict)
+          }
+          missing = sorted(set(symbols) - contracts.keys())
+          if missing:
+              raise SystemExit("BingX USDT-M contract metadata does not list: " + ", ".join(missing))
+          inactive = sorted(
+              symbol for symbol in symbols
+              if type(contracts[symbol].get("status")) is not int
+              or contracts[symbol]["status"] != 1
+          )
+          if inactive:
+              raise SystemExit("BingX lists these contracts as inactive: " + ", ".join(inactive))
+          gold = "NCCOGOLD2USD-USDT"
+          if gold in symbols:
+              schedule_url = (
+                  "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule"
+                  "?symbol=" + gold
+              )
+              schedule_request = urllib.request.Request(
+                  schedule_url,
+                  headers={"Accept": "application/json", "User-Agent": "gold-bot-readonly-research/1.0"},
+              )
+              with urllib.request.urlopen(schedule_request, timeout=20) as response:
+                  schedule_payload = json.load(response)
+              if schedule_payload.get("code") != 0:
+                  raise SystemExit(
+                      "BingX GOLD trading schedule unavailable: "
+                      + str(schedule_payload.get("msg", "unknown error"))
+                  )
+              schedule_rows = schedule_payload.get("data")
+              if not isinstance(schedule_rows, list):
+                  raise SystemExit("Unexpected BingX GOLD trading schedule response shape")
+              gold_schedule = next(
+                  (item for item in schedule_rows
+                   if isinstance(item, dict) and str(item.get("symbol", "")).upper() == gold),
+                  None,
+              )
+              if gold_schedule is None:
+                  raise SystemExit("BingX trading schedule does not include GOLD")
+              if str(gold_schedule.get("marketStatus", "")).lower() != "open":
+                  raise SystemExit(
+                      "BingX GOLD market is not currently open: "
+                      + str(gold_schedule.get("marketStatus", "unknown"))
+                  )
+              print("BingX GOLD trading schedule confirms marketStatus=open")
+          print("BingX public contract metadata confirmed: " + ", ".join(symbols))
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
         env:
