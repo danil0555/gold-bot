@@ -199,3 +199,47 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 5. Сравнивать с matched controls и chronological holdout; не настраивать пороги на holdout. Отдельно LONG/SHORT, GOLD/BTC/ETH/SOL.
 6. Все исходы — candle/trade markouts до тех пор, пока реалистичный fill simulation не обоснован. Depth proxy не равен фактическому исполнению или net PnL.
 
+
+
+## Chat №52 — addendum: code-level audit of capture and event-study pipeline
+
+### Reviewed exact source
+- Capture workflow: .github/workflows/microstructure-capture.yml, exact reviewed workflow commit e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65.
+- Collector source: scripts/market_data_collector.py at pinned research checkout d90b12e03da7190d8d0a6a3332e6fbe902195bd7.
+- Event study source: scripts/microstructure_event_study.py at the same pinned checkout.
+- No code files changed; this was read-only source review.
+
+### What the collector actually records
+- WebSocket subscriptions per symbol: @depth20@500ms, @trade, @kline_1m.
+- Trades are deduplicated by symbol + trade ID where present. BingX m=true is treated as buyer maker, hence seller taker; m=false as buyer taker. Quote turnover is currently calculated as price * qty; this assumption must be checked against contract quantity semantics for GOLD before treating values as USDT notional.
+- Per-minute trade aggregates: trade count, buy/sell taker counts, buy/sell quote turnover, CVD quote turnover and taker imbalance.
+- Per-minute depth aggregates: spread, top-5/top-20 bid and ask notional, top-5/top-20 imbalance, microprice offset and number of depth samples. These are top-N levels, not fixed distance bands in bps.
+- Closed M1 candles are persisted. Collector includes REST reconciliation for recent closed klines and diagnostics for kline payload variants, reconnect epochs, late events and persisted candle counts.
+- Derivatives polling is configured at 30 seconds in workflow: public current open interest plus premium-index funding/mark/index fields. This is a short capture of snapshots, not historical crowd-position series.
+
+### Important limitations and code-level findings
+1. OI field naming is semantically wrong: API openInterest is quote-currency notional (USDT/USDC), but stored in SQLite column open_interest_base. Percentage changes are scale invariant, but do not display or interpret it as base-asset quantity. The previous report's warning remains.
+2. The 30-second OI polling cycle is sequential across symbols and REST calls; inspect actual timestamp spacing and failures per symbol rather than assuming exact 30-second cadence.
+3. load_panel() inner-joins closed candles and minute features, then backward-merges derivatives with a 120-second tolerance. Rows without matching minute features are dropped. OI freshness must be measured from original timestamps; stale rows can still be accepted up to 120 seconds.
+4. Depth is sampled as partial depth20 snapshots every 500ms, then collapsed to minute averages. It does not preserve order IDs, queue priority, add/cancel/modify events or exact fill paths. It cannot prove spoofing, layering, iceberg intent or executable market impact.
+5. The event-study script currently defines four exploratory hypotheses: seller flow + muted downside progress → LONG sell-absorption hypothesis; buyer flow + muted upside progress → SHORT buy-absorption hypothesis; bid-side top-20 imbalance + positive microprice offset + spread condition → LONG bid-support hypothesis; positive OI change + unusually negative taker imbalance → SHORT OI-expansion/sell-pressure hypothesis.
+6. Rolling thresholds use past-only shifted 120-minute windows with minimum 60 observations. Missing minute gaps start new segments; forward outcomes are only kept when exact horizon timestamps exist. Events are thinned to one per symbol per five minutes. Uncertainty is clustered by 24-hour time blocks, but the code marks uncertainty available at only four clusters; four clusters are not enough for strong generalization.
+7. Horizons currently tested by the script are 1, 5 and 15 minutes, not 3 and 10 minutes. A later expanded study can add the other horizons without changing the original results.
+8. The script subtracts a fixed --cost-bps 12 scenario from directional markout. It is not a measured fee, spread, slippage, fill probability or user-specific cost. Report gross and scenario-adjusted results separately; never label this actual net PnL.
+9. Crucially, current event-study script has no explicit liquidity-sweep/stop-run detector. It must be designed separately with prior-only local levels, normalized penetration, taker-flow confirmation, reclaim/hold classification and matched breakout controls.
+10. Current event_bid_support and absorption rules are candidate definitions only. The bid-support hypothesis can be confounded by visible depth spoofing/withdrawal and top-N depth composition; test persistence and out-of-sample markouts before interpreting it.
+11. OI expansion does not reveal whether new positions are long or short: every futures contract has both sides. Combining rising OI with sell taker flow is a short-pressure hypothesis, not proof that institutions are opening shorts or that liquidation cascade is occurring.
+
+### Revised empirical workflow after artifact arrives
+- First inspect SQLite integrity, schema, per-symbol time coverage, exact minute cadence, trade IDs/deduplication, reconnects, late events, depth sample counts, spread outliers, OI timestamp intervals/freshness and REST errors.
+- Check price * qty quantity/notional semantics for NCCOGOLD2USD-USDT before trusting CVD magnitudes.
+- Keep raw observations and compute taker CVD / total taker notional and flow persistence; top-N depth imbalance plus notional depth in fixed mid-distance bands if raw levels are available; spread and depth instability; microprice offset; OI percentage changes only with freshness/units explicitly stated; price impact per unit taker notional.
+- Run separate event studies for absorption and liquidity sweeps. Use matched non-event controls by symbol, time-of-day, volatility and spread; keep LONG/SHORT separate.
+- A 4-hour snapshot is a microstructure case study, not a multi-regime training set or proof of a persistent edge. Do not tune a detector to one capture and call it validated.
+- No strategy, Mini App, Worker, D1, Telegram, production, API credentials, deployment, merge or orders changed.
+
+### Capture run state at this checkpoint
+- Run #53207653597, exact head e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65, still in_progress.
+- Job 164768987893: capture step still in_progress; event-study report and both artifact upload steps pending; artifact list empty.
+- Job-log fetch returned Azure BlobNotFound/404; do not claim log review or collection progress beyond the job step state.
+- Workflow sets timeout-minutes: 300; requested default duration 4 hours. Do not restart or dispatch another capture without separate explicit user permission.
