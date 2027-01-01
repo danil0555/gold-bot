@@ -555,3 +555,17 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Attempted read-only GET to both public BingX endpoints for NCCOGOLD2USD-USDT; both failed before HTTP response due DNS resolution failure in current environment. No live contract/schedule data obtained; GOLD endpoint eligibility unresolved.
 - No workflow dispatch, market capture, merge, production/deployment, secrets, D1, Telegram, strategy/risk/orders changes.
 - Next: verify GOLD contract classification / tradingSchedule eligibility from an environment with network access; retain fail-closed behavior until resolved. Separate explicit approval required for multi-hour capture.
+
+
+## GOLD SCALPER — чат №52 (2027-01-02): позиционирование и order-flow индикаторы
+- Проверен текущий read-only BingX capture run #53207653597 (run #15), exact SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`, branch `research/fix-microstructure-capture-main-20270101`. Job ID `164768987893`: setup/checkout/deps/validation/BingX contract preflight success; GOLD schedule preflight code=0, `marketStatus=open`; capture step still in_progress, report/artifact steps pending, artifacts list empty. Job logs endpoint returned BlobNotFound/404; do not claim log review or collection completion. Do not restart.
+- User explicitly authorized this bounded read-only capture for GOLD/BTC/ETH/SOL. This does not authorize PR merge, production, Worker/D1/Telegram, secrets, strategy/risk or orders.
+- Current BingX docs: public no-key endpoints support contract metadata, depth, recent trades, klines, funding/mark and current OI. Trade fields include `quoteQty`, `isBuyerMaker`; false means buyer taker, true means seller taker. Public data do not identify individual traders or their legal status.
+- Total OI is paired long+short outstanding contracts, not net directional positioning. OI rise alone cannot establish that longs or shorts entered.
+- Historical OI and L/S history (`ACCOUNT`, `USER`, `POSITION`) plus liquidation analytics require HMAC-SHA256 signed Read API access. New market-wide liquidation/top-trader analytics require signature and return latest snapshots, not historical replay. No API key created; do not ask user to create one at this stage.
+- CFTC COT is weekly context (Tuesday positions, generally Friday publication), categories based on predominant business purpose, not an identity feed and not a 5m signal.
+- Proposed research-only indicators: signed aggressor-flow delta/CVD; depth imbalance by bps bands + spread/microprice; OI×price regime hypotheses; rolling large-print outliers (never label as institutions); absorption candidate requiring persistent depth response; failed-breakout/liquidity-sweep detector; crowding series only if signed read-only source later becomes available and symbol is supported.
+- Validation: preserve raw timestamps, freshness/gaps/reconnects; distinguish facts/proxies/hypotheses; freeze definitions before chronological replay and holdout; separate LONG/SHORT and 1/5/10/15m; include executable costs. No signal integration until independent net edge.
+- Report: `chat_history/2027-01-02-chat-52-positioning-and-orderflow-indicator-research.md`; index updated.
+- No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, credentials, migrations, deployment, PR merge or order changes. No indicator implemented/enabled.
+- Next: wait for run #53207653597 completion; download and validate artifacts (SQLite integrity/schema, symbol/time coverage, trade/depth cadence, freshness/gaps) before analysis.
