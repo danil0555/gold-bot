@@ -243,3 +243,39 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 - Job 164768987893: capture step still in_progress; event-study report and both artifact upload steps pending; artifact list empty.
 - Job-log fetch returned Azure BlobNotFound/404; do not claim log review or collection progress beyond the job step state.
 - Workflow sets timeout-minutes: 300; requested default duration 4 hours. Do not restart or dispatch another capture without separate explicit user permission.
+
+
+## Chat №52 — переход к рабочему read-only коду (2027-01-02)
+
+### Решение по срокам и scope
+Пользователь отметил, что ранее обсуждавшийся ориентир «два дня до завершения» прошёл, и попросил быстрее переводить доказуемые части исследования в код Mini App. Зафиксировано: не ждать окончания длительного market capture для функций, которые можно безопасно вычислять из уже имеющихся публичных свечей и стакана. При этом не превращать неподтверждённые признаки в LONG/SHORT сигналы.
+
+### Реализация в Mini App
+- Рабочая ветка Mini App `integration/miniapp-clean-main-20261230` обновлена от прежнего head `21999642896630f6669ba18f48e7d0eee48ba0db` до feature commits; актуальный head на момент записи: `c8d4dda2829d4bb940ba149132697142a8dfb652`.
+- Изменения находятся в Draft PR #355 (open, unmerged): https://github.com/danil0555/gold-bot/pull/355. PR base `main`; branch currently diverged/behind main and mergeable=false. Не объединять и не публиковать.
+- Добавлен `miniapp/gold/market-behavior.mjs`:
+  - `calculateBookPressure`: top-5/top-20 notional imbalance, spread bps, microprice offset; требует свежий depth <=10s, минимум 20 уровней и правильную сортировку bids/asks; fail-closed для stale/incomplete/unsorted book.
+  - `detectLiquiditySweep`: использует только закрытые M1 свечи, 20 предыдущих свечей для локальных high/low и prior-only median true range; ищет верхний/нижний прокол с возвратом и достаточной wick fraction; возвращает только UPPER/LOWER_SWEEP_RECLAIM_CANDIDATE с overshoot в bps и ATR units. Требует непрерывную историю и свежую последнюю закрытую свечу; пропуски/устаревание блокируют вывод.
+- UI в `miniapp/gold/index.html`, `gold.css`, `gold.js`: новая панель «Поведение рынка»; отдельно показывает свежесть стакана, дисбаланс, microprice, spread и последний M1 sweep candidate. Обновляется из существующих endpoints; depth refresh уже был каждые 5s, quote каждые 2s, candles каждые 15s. Нет нового API/секретов.
+- Cache token assets обновлён на `gold-release-market-behavior-20270102-1`; contract test `miniapp/gold-collector/test-miniapp-api-contract.mjs` синхронизирован с этим токеном.
+- Добавлены `miniapp/gold/market-behavior.test.mjs` и расширен `miniapp/gold/multi-market.test.mjs`: top-5/top-20 imbalance, microprice, stale rejection, reject incomplete/unordered depth, upper/lower sweep candidates, gap rejection, panel/module contract.
+- `.github/workflows/miniapp-integration-validation.yml` теперь проверяет syntax нового модуля, запускает его deterministic tests и копирует модуль в non-production static artifact.
+
+### Безопасность/ограничения
+- Это наблюдательная аналитика, не торговый сигнал. Дисбаланс заявок не доказывает покупки/продажи, наличие крупного участника или намерение манипулировать. Sweep-кандидат не доказывает, что сработали чужие стопы.
+- Нет ленты сделок в текущем GOLD Mini App market-proxy contract, поэтому CVD/aggressor flow пока не добавлен. Нет order-level add/cancel/modify feed, поэтому spoofing не добавлен. OI/liq cascade не добавлены, пока не проверены capture данные и частота/units.
+- Новый блок не подключён к `createDirectionalForecast`, `engine.js`, entry-check, Worker, Paper Engine, risk или order logic.
+- Никаких merge, Pages publish, Worker deploy, D1 migrations/writes, Telegram, API keys, secrets или exchange orders.
+
+### Validation evidence
+- Push workflow run #53211905047, exact SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`: GOLD Collector integration validation SUCCESS, including client/Worker API contract, Telegram auth/outbox, forecast/freshness, D1 schema/store, Wrangler dry-run and default-off checks.
+- Push workflow run #53211905029, exact SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`: Mini App clean integration validation SUCCESS. Node syntax, Worker tests, deterministic GOLD tests, Chromium + mobile WebKit app smoke, GOLD SCALPER browser smoke (Chromium + WebKit), static artifact/reference checks and artifact upload all need exact step review; at time of this report only first portion of this run was checked. This run preceded final depth-completeness hardening below.
+- After final hardening, current exact head `c8d4dda2829d4bb940ba149132697142a8dfb652` has Mini App clean integration validation run #53212181974 IN PROGRESS at last check. On exact SHA: Node syntax SUCCESS, Worker deterministic tests SUCCESS, GOLD deterministic tests SUCCESS, Chromium Mini App smoke SUCCESS; mobile WebKit smoke was IN_PROGRESS, GOLD SCALPER browser smokes and artifact verification pending. Do not claim full validation until this exact run completes.
+- A prior intermediate run #53211838671 failed because static cache contract test still expected old cache token; fixed in subsequent commit and exact run #53211905047 passed.
+- External GET-only Collector smoke #53211905147 failed at `/api/forecasts?limit=1&offset=0` with HTTP 503 `forecast_history_unavailable`, same pre-existing live dependency problem. This is separate from frontend market behavior code and must not be hidden or described as success.
+
+### Separate live microstructure capture
+- Authorized run #53207653597 remains `in_progress` at last check, exact workflow SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`; capture step active, report/uploads pending, no artifacts. Do not restart. This capture is needed for validating trade-flow/CVD and historical microstructure hypotheses, not for current live top-of-book and candle-based panel.
+
+### Next step
+- Finish exact-head CI run #53212181974 and inspect all browser + static-artifact steps. If green, update PR #355 description and continue next independent research feature: add public trade-tape/aggressor-flow collection only after the data path and BingX quantity semantics are verified; then build CVD/absorption shadow metrics, still detached from signal generation.
