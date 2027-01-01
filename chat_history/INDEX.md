@@ -98,3 +98,5 @@ All GOLD SCALPER work stays isolated on `feature/gold-scalper-module`, dedicated
 - `chat_history/2026-12-30-gold-scalper-autonomous-checkpoint.md` — fresh BingX 100410 semantics review, exact workflow evidence, and D1 Read-only audit blocker.
 
 - `chat_history/2026-12-31-gold-scalper-export-hardening.md` — authenticated history export redirect hardening, max-page bound validation, regression tests and exact-head CI status.
+
+- `chat_history/2027-01-01-gold-scalper-autonomous-checkpoint.md` — fresh BingX 100410 review, exact-head Collector/Mini App CI success, guarded deployment skipped, and D1 Read-only export blocker.
