@@ -21,7 +21,9 @@ export function calculateBookPressure(depth, {
   const bids = validLevels(depth?.bids);
   const asks = validLevels(depth?.asks);
   if (!Number.isFinite(observedAt) || ageMs < -5_000 || ageMs > maxAgeMs ||
-      bids.length < 5 || asks.length < 5 || bids[0][0] >= asks[0][0]) {
+      bids.length < 20 || asks.length < 20 || bids[0][0] >= asks[0][0] ||
+      bids.some((level, index) => index > 0 && level[0] > bids[index - 1][0]) ||
+      asks.some((level, index) => index > 0 && level[0] < asks[index - 1][0])) {
     return { available: false, reason: "STALE_OR_INVALID_DEPTH" };
   }
   const notional = rows => rows.reduce((sum, [price, qty]) => sum + price * qty, 0);
