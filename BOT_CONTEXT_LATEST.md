@@ -599,3 +599,24 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Evidence grades: L0 narrative; L1 reproducible observable anomaly; L2 in-sample event association; L3 frozen detector with chronological out-of-sample predictive evidence and false-positive/coverage accounting; L4 executable evidence after contemporaneous bid/ask, depth, fees, funding, latency and conservative fills. No current hypothesis has reached L3/L4. L3 may enter shadow candidate ranking; L4 is required before considering future signal integration, with separate approval.
 - Common protocol: freeze detector before test; UTC/freshness checks; separate LONG/SHORT; 1/3/5/10m markouts and favourable/adverse excursion; baseline and matched controls; chronological holdout; account for overlapping events; no holdout tuning; never equate depth proxy with realized fills.
 - Data priorities: validate already-authorized short BingX capture; correct quote-notional OI field naming (`open_interest_base` is misleading); compute notional depth in fixed mid-distance bps bands rather than top-N level counts; preserve raw trade/book timestamps and gaps; defer signed historical crowd API/key until a demonstrated need and symbol/time-resolution support are established. No key created.
+
+
+## Chat №52 — market-behavior research addendum (2027-01-02)
+- User requires strong continuity across Free-plan chat limits/hangs. Treat durable documentation as part of every work cycle: save detailed chat report, update INDEX and BOT_CONTEXT_LATEST, then fetch all three again and verify. Current work chat #52; next new work chat #53. Do not claim persistence until exact files are re-read.
+- Primary-source research confirmed documented market misconduct and market-structure effects:
+  - CFTC precious-metals futures spoofing order (2018): https://www.cftc.gov/PressRoom/PressReleases/7818-18
+  - CFTC WTI futures spoofing order (2023): https://www.cftc.gov/PressRoom/PressReleases/8760-23
+  - FCA FX 4pm fix empirical study: https://www.fca.org.uk/publications/occasional-papers/occasional-paper-no-46-fixing-fix-assessing-effectiveness-4pm-fix
+  - FCA FX enforcement: https://www.fca.org.uk/news/press-releases/fca-fines-five-banks-billion-fx-failings-and-announces-industry-wide-remediation-programme
+  - BIS 2025 FX execution landscape: https://www.bis.org/publications/qr-202512/fx-trade-execution-landscape-through-prism-2025-bis-triennial-survey
+  - BIS FX market structure WP1094: https://www.bis.org/publ/work1094.htm
+  - BIS customer order-flow WP405: https://www.bis.org/publ/work405.htm
+- Detector specifications added to chat_history/2027-01-02-chat-52-positioning-and-orderflow-indicator-research.md:
+  - Liquidity Sweep / Stop-run candidate: prior-only local level, penetration buffer normalized by ATR/spread, unusual taker flow, reclaim/failure vs hold, 1/3/5/10m markouts and matched breakout controls.
+  - Absorption Candidate: extreme signed taker notional with muted mid-price response and possible opposing depth replenishment; distinguish observed flow-impact failure from stronger passive-absorption proxy.
+  - Spoofing/Layering Candidate: requires order-level add/modify/cancel history, IDs/timestamps/fills; current depth snapshots cannot prove spoofing or participant intent. Current BingX capture supports only weak depth-instability proxies if snapshot matching is reliable.
+  - Liquidation cascade proxy must not be labelled a confirmed liquidation cascade without historical liquidation events; price/flow/OI conjunction is only liquidation-pressure candidate.
+  - Forex is fragmented OTC; no single public book, so any study must name its venue/instrument/data provider.
+- Research priority: validate authorized BingX capture first; if quality sufficient, offline tests for liquidity sweep and absorption candidates on GOLD/BTC/ETH/SOL. No strategy/Mini App integration. No API key, production change, deploy, merge, or orders.
+- Run #53207653597 (SHA e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65) remained in_progress at latest poll; capture step active, report/uploads pending, no artifacts. Job logs endpoint returned Azure BlobNotFound/404. Do not restart without new explicit permission.
+- Documentation update commits: report 838fd06bc4db796cea65d08d22ba5dd03ce74f5d; INDEX 92fc5c145dcf88fcd80ebab11537732b40cac75d. BOT_CONTEXT update follows and must be re-read after commit.
