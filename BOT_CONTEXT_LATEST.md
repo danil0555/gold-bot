@@ -569,3 +569,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Report: `chat_history/2027-01-02-chat-52-positioning-and-orderflow-indicator-research.md`; index updated.
 - No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, credentials, migrations, deployment, PR merge or order changes. No indicator implemented/enabled.
 - Next: wait for run #53207653597 completion; download and validate artifacts (SQLite integrity/schema, symbol/time coverage, trade/depth cadence, freshness/gaps) before analysis.
+
+
+### Chat №52 — additional capture/evaluator source audit
+- Exact collector `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`: public `/openApi/swap/v2/quote/openInterest.data.openInterest` is quote-currency USDT/USDC notional, but collector stores it in SQLite column `open_interest_base`. Percentage changes remain scale-invariant, but unit label is wrong; never display as base units. Must correct schema/metadata before product use.
+- Derivatives polling every 30s; minute evaluator uses backward `merge_asof` with 120s tolerance. Must validate per-row OI freshness/coverage and gaps; this is not 1m participant-position data.
+- Depth features are top 5/top 20 levels by count, not fixed bps distance bands; not directly comparable cross-symbol. WebSocket partial `@depth20@500ms` plus minute averages cannot reconstruct sequence-consistent queue or exact fills/market impact.
+- Trade taker semantics: `m=true` buyer maker → seller taker; `m=false` buyer taker. Collector estimates quote turnover as price*qty; verify contract-specific units for GOLD before treating as USDT notional.
+- Event-study subtracts fixed 12 bps only as a scenario assumption; not measured user fees, spread, depth slippage or fills. No live signal integration.
+- Official current BingX docs: public OI endpoint `openInterest` is quote-currency notional; authenticated historical OI endpoint returns both base quantity and quote notional; L/S history series ACCOUNT/USER/POSITION available only for chart-supported symbols and documented sampling often hourly, not M1 crowd feed.
+- Run #53207653597 still in_progress at last check; capture active, event-study/artifact steps pending, no artifacts. Job log download returns Azure BlobNotFound while active. Do not restart.
+- Chat #52 report updated with these caveats; INDEX updated. No strategy/app/Worker/D1/Telegram/production/secrets/deploy/merge/order changes.
