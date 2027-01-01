@@ -546,3 +546,12 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - BingX docs confirm contracts data array + integer status, tradingSchedule data array + marketStatus open/close/pause. Live GET не выполнялся, GOLD availability не подтверждена.
 - PR #362 остаётся последним известным Draft/open/unmerged; #361/#363 закрыты без merge. Capture не dispatch-ился; нет market data, credentials, secrets, production, deployment, D1, Telegram, strategy или orders changes.
 - Следующий шаг: проверить Actions/status для exact e34bc25...; не запускать multi-hour capture без отдельного явного разрешения.
+
+
+## GOLD SCALPER — chat №50 continuation (2027-01-02)
+- Exact SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65` passed GitHub Actions Python validation run #53178993995 (pull_request event), job `syntax` SUCCESS. Required deterministic steps all success; optional benchmark/online research/live diagnostic/backtest stages skipped.
+- PR #362 description updated with exact SHA/run link and clear passed/skipped distinction. PR remains Draft/open/unmerged.
+- BingX docs current: contract metadata status integer 1/0; tradingSchedule is only for eligible non-crypto/TradFi contracts and may return 109419 for unsupported symbols. Do not interpret 109419 as market close or silently bypass.
+- Attempted read-only GET to both public BingX endpoints for NCCOGOLD2USD-USDT; both failed before HTTP response due DNS resolution failure in current environment. No live contract/schedule data obtained; GOLD endpoint eligibility unresolved.
+- No workflow dispatch, market capture, merge, production/deployment, secrets, D1, Telegram, strategy/risk/orders changes.
+- Next: verify GOLD contract classification / tradingSchedule eligibility from an environment with network access; retain fail-closed behavior until resolved. Separate explicit approval required for multi-hour capture.
