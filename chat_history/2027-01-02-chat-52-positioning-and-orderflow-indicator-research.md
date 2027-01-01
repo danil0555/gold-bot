@@ -79,3 +79,40 @@ The user explicitly asked that information from this chat be preserved as comple
 ### Immediate continuation point
 - Recheck the already-authorized read-only BingX capture run #53207653597 (exact SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`) and retrieve/validate artifacts only if the run has completed. Do not restart or dispatch another capture without separate explicit authorization.
 - In parallel, prepare the research map and source/data matrix; keep it descriptive until the capture has been validated. No indicator has been implemented or enabled.
+
+
+## Research map v1 — mechanisms, observable evidence and limits
+
+This is a research taxonomy, not a list of enabled indicators. Each item must be tested as an event detector using only information available at its detection timestamp.
+
+| Mechanism / hypothesis | Observable evidence to collect | Candidate detector | Main confounder / what it cannot prove |
+|---|---|---|---|
+| Liquidity sweep / stop run | Trades, local highs/lows, depth changes, fast return inside level | Level breach + abnormal aggressive volume + close/re-entry within a defined short window | Stops are not directly visible in public tape; ordinary breakout failure can look identical |
+| Spoofing / layering | Order-book updates with order IDs if available, add/cancel/replace rates, distance from mid, persistence, executed volume | Large displayed liquidity repeatedly appears and cancels before execution while market moves | A snapshot or disappearing size is not proof of intent; queue and venue visibility matter |
+| Absorption / iceberg candidate | Aggressor-side trade volume, price response, repeated executions at same price, replenishing displayed size | High signed aggressive volume with low price impact and repeated liquidity replenishment | Hidden orders cannot be confirmed from partial public depth; passive replenishment may have benign causes |
+| Liquidation cascade | Liquidation prints/feeds where available, price velocity, volume, OI change, spread/depth deterioration | Fast adverse move + liquidation burst + worsening liquidity + follow-through | Many BingX liquidation analytics are estimates/snapshots; no verified complete historical M1 liquidation tape in current dataset |
+| Position build/close regime | Price, OI quantity and notional, funding, basis; authenticated L/S history if symbol-supported | Joint price/OI/funding state transitions, separated by LONG/SHORT outcome | OI is paired outstanding exposure, not side identity; rising OI does not say who is long or short |
+| Aggressive flow / CVD | Trade side, quote notional, timestamp, trade count, signed volume | Rolling CVD, imbalance, burst z-score, divergence from price | Aggressor classification is inferred from venue flags; verify GOLD quantity/notional units |
+| Large-print outliers | Per-trade notional, rolling distributions, local volatility and liquidity | Robust percentile/z-score by instrument and time-of-day | A large print may be a hedge, liquidation, block-like execution or ordinary institutional/retail trade; identity unknown |
+| Failed breakout / crowd trap | Range levels, trade flow, volume, close location, re-entry speed | Breakout beyond prior range + failure to hold + return + flow reversal | Retrospective chart patterns create severe selection/hindsight bias; detector must timestamp before outcome |
+| News / political / central-bank shock | Timestamped official releases/statements, news publication times, cross-asset prices, pre-event expectations where available | Event surprise + synchronized cross-asset move + volatility/volume change | Headline direction is not enough; market may price expectations beforehand; post-event explanation is not a predictor |
+| FX fixing / intervention / fragmented liquidity | Venue-specific quotes/trades, benchmark windows, central-bank announcements, futures/spot basis | Abnormal volume/price/quote behaviour around documented windows, compared with matched controls | Spot FX has no single consolidated global tape or order book; one broker feed cannot establish whole-market manipulation |
+| Cross-asset transmission | GOLD, DXY/FX proxies, rates, BTC/ETH/SOL, index futures, synchronized timestamps | Lead/lag and conditional response analysis, rolling correlations and event windows | Correlation is not causation; different trading hours, stale quotes and instrument basis can fake lead/lag |
+
+### Evidence grading
+- **Level 0 — narrative:** chart/story after the move; no predictive value established.
+- **Level 1 — observable anomaly:** a reproducible tape/book/price condition, but mechanism and intent unknown.
+- **Level 2 — event association:** anomaly statistically precedes a defined outcome in an in-sample event study.
+- **Level 3 — out-of-sample predictive evidence:** same frozen detector works on a chronological holdout with reasonable coverage and false-positive accounting.
+- **Level 4 — executable evidence:** replay includes contemporaneous bid/ask, depth, fees, funding, latency and conservative fill assumptions; edge remains after costs.
+- Only Level 3 may be considered for shadow candidate ranking; only Level 4 may be considered for any future signal integration, subject to separate approval. No current hypothesis has reached those levels based on the work summarized here.
+
+### Common experiment contract
+For each hypothesis freeze parameters before evaluation; record timestamp and data freshness; preserve LONG and SHORT separately; measure 1/3/5/10-minute signed markout and favourable/adverse excursion; include no-signal baseline, matched-time controls where appropriate, event coverage and false positives; split chronologically; avoid overlapping-event inflation or report it explicitly; and distinguish observed spread/depth proxies from realized fills. Do not tune against the final holdout.
+
+### Data acquisition priority
+1. Complete and validate the already-authorized short BingX capture for GOLD/BTC/ETH/SOL. This is a microstructure snapshot, not a multi-regime sample.
+2. Correct OI units/field naming in any analysis layer before displaying values; current collector stores quote-notional in a field named `open_interest_base`.
+3. For comparable depth, calculate notional liquidity within fixed distance bands from mid (e.g. 5/10/20 bps), not only top-N level counts.
+4. Preserve raw trades and book updates with UTC timestamps and explicit freshness/gap metrics. Partial depth snapshots do not reconstruct queue position or exact fills.
+5. Defer authenticated historical crowd/position series until a demonstrated research need justifies a read-only key and the supported-symbol/time-resolution limits are verified. No key is authorized or created.
