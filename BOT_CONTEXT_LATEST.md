@@ -535,3 +535,14 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 
 - Follow-up static validation on `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`: fetched workflow snapshot parsed with PyYAML 6.0.3; both embedded Python blocks parse via AST. This is local syntax validation only, not Actions CI or live API evidence.
 - Next: wait/check exact-SHA CI for e34bc25...; do not dispatch the manual read-only market capture without separate explicit user authorization.
+
+
+## GOLD SCALPER — чат №49 (2027-01-01)
+- Прочитаны сохранённые отчёты #47/#48, INDEX и latest context supplement. Это краткие summaries, не полные дословные транскрипты.
+- На exact SHA 83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9 Python validation #53178674302 SUCCESS (единственная job syntax; обязательные детерминированные шаги success, optional research steps skipped).
+- Static audit workflow выявил fail-open: отсутствующий BingX contract status принимался как active; пустые comma-separated symbols игнорировались. Исправлено в commit e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65; blob 35150058f71734bd1e43b44d7957d2939546d471.
+- Новый SHA compare с main baadab9eec8a5fe34bc4999b4e5a372171ef3e8c: 4 ahead / 0 behind, изменён один workflow. YAML snapshot parsed with PyYAML 6.0.3; embedded Python snippets parsed with AST. Это не GitHub Actions CI.
+- Для e34bc25... не найдено GitHub Actions runs (push/pull_request) и combined commit statuses пусты. Не утверждать, что новый SHA CI-green.
+- BingX docs confirm contracts data array + integer status, tradingSchedule data array + marketStatus open/close/pause. Live GET не выполнялся, GOLD availability не подтверждена.
+- PR #362 остаётся последним известным Draft/open/unmerged; #361/#363 закрыты без merge. Capture не dispatch-ился; нет market data, credentials, secrets, production, deployment, D1, Telegram, strategy или orders changes.
+- Следующий шаг: проверить Actions/status для exact e34bc25...; не запускать multi-hour capture без отдельного явного разрешения.
