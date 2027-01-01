@@ -58,16 +58,19 @@
     <p class="forecast-note">Показываются независимые LONG и SHORT события: сжатие у границы, импульс, пробой и возврат после ложного пробоя. Это слой обнаружения движения, а не прогноз вероятности, допуск к сделке или обещание доходности. События не удаляются торговыми фильтрами.</p>
   </section>
   <section class="card market-behavior-card" id="market-behavior" aria-live="polite">
-    <div class="card-title"><small>ПОВЕДЕНИЕ РЫНКА · ИССЛЕДОВАТЕЛЬСКИЕ НАБЛЮДЕНИЯ</small><span id="behavior-status" class="tag warn">ОЖИДАНИЕ ДАННЫХ</span></div>
+    <div class="card-title"><small>ПОВЕДЕНИЕ РЫНКА · ИССЛЕДОВАТЕЛЬСКИЕ НАБЛЮДЕНИЯ</small><span id="behavior-status" class="tag warn">ОЖИДАНИЕ СТАКАНА</span><span id="behavior-trade-status" class="tag warn">ОЖИДАНИЕ ЛЕНТЫ</span></div>
     <div class="behavior-grid">
       <div><small>ДИСБАЛАНС СТАКАНА · TOP 5</small><b id="behavior-imbalance5">—</b></div>
       <div><small>ДИСБАЛАНС СТАКАНА · TOP 20</small><b id="behavior-imbalance20">—</b></div>
       <div><small>MICROPRICE OFFSET</small><b id="behavior-microprice">—</b></div>
       <div><small>СПРЕД · BPS</small><b id="behavior-spread">—</b></div>
+      <div><small>CVD · ПОСЛЕДНИЕ 100 СДЕЛОК</small><b id="behavior-cvd">—</b></div>
+      <div><small>ДОЛЯ BUY-TAKER</small><b id="behavior-buy-share">—</b></div>
+      <div><small>ВОЗРАСТ ЛЕНТЫ / ВЫБОРКА</small><b id="behavior-trade-age">—</b></div>
     </div>
     <div class="behavior-sweep-head"><span id="behavior-sweep-status" class="tag warn">ОЖИДАНИЕ M1</span></div>
     <div class="behavior-sweep" id="behavior-sweep">Ожидаем закрытые минутные свечи для проверки выноса и возврата за локальный уровень.</div>
-    <p class="forecast-note">Это только наблюдаемые признаки. Дисбаланс заявок не показывает реальные покупки/продажи, а sweep-кандидат не доказывает охоту за стопами. Нет ленты сделок — нет CVD; нет истории заявок — нельзя доказать spoofing. Эти данные не влияют на LONG / SHORT прогнозы и не являются торговым сигналом.</p>
+    <p class="forecast-note">Это только наблюдаемые признаки. Дисбаланс заявок не показывает реальные покупки/продажи, а sweep-кандидат не доказывает охоту за стопами. CVD рассчитывается только там, где доступна свежая публичная лента сделок; для GOLD она пока не подключена. Нет истории заявок — нельзя доказать spoofing. Эти данные не влияют на LONG / SHORT прогнозы и не являются торговым сигналом.</p>
   </section>
   <section class="grid">
     <article class="card">
