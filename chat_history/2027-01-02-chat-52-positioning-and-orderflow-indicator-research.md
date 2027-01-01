@@ -279,3 +279,12 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 
 ### Next step
 - Finish exact-head CI run #53212181974 and inspect all browser + static-artifact steps. If green, update PR #355 description and continue next independent research feature: add public trade-tape/aggressor-flow collection only after the data path and BingX quantity semantics are verified; then build CVD/absorption shadow metrics, still detached from signal generation.
+
+
+### Final exact-head CI completion update
+- Run #53212181974 completed SUCCESS on exact Mini App head `c8d4dda2829d4bb940ba149132697142a8dfb652`.
+- All 15 steps completed successfully: Node syntax, Worker deterministic tests, GOLD module tests (including new book-pressure/sweep tests), root Mini App Chromium + mobile WebKit smoke, GOLD SCALPER Chromium + mobile WebKit smoke, static artifact/reference verification and non-production artifact upload.
+- This confirms code syntax, deterministic behavior, browser smoke and static packaging on exact SHA. It does not validate live trading edge, order-flow economics, production deployment, Pages reachability or real fills.
+- Current PR #355 body updated to describe the panel and exact-head CI; PR remains Draft/open/unmerged, mergeable=false because base `main` is behind/diverged. No merge or publication.
+- Separate Collector integration run #53211905047 SUCCESS on predecessor SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`. External GET-only smoke #53211905147 FAILED with HTTP 503 `forecast_history_unavailable` at `GET /api/forecasts`; do not present this as live service success.
+- Authorized microstructure capture #53207653597 remains in_progress; capture step active, report/uploads pending, artifacts empty. No restart.
