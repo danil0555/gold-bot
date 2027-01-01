@@ -105,6 +105,39 @@ jobs:
           )
           if inactive:
               raise SystemExit("BingX lists these contracts as inactive: " + ", ".join(inactive))
+          gold = "NCCOGOLD2USD-USDT"
+          if gold in symbols:
+              schedule_url = (
+                  "https://open-api.bingx.com/openApi/swap/v1/quote/tradingSchedule"
+                  "?symbol=" + gold
+              )
+              schedule_request = urllib.request.Request(
+                  schedule_url,
+                  headers={"Accept": "application/json", "User-Agent": "gold-bot-readonly-research/1.0"},
+              )
+              with urllib.request.urlopen(schedule_request, timeout=20) as response:
+                  schedule_payload = json.load(response)
+              if schedule_payload.get("code") != 0:
+                  raise SystemExit(
+                      "BingX GOLD trading schedule unavailable: "
+                      + str(schedule_payload.get("msg", "unknown error"))
+                  )
+              schedule_rows = schedule_payload.get("data")
+              if not isinstance(schedule_rows, list):
+                  raise SystemExit("Unexpected BingX GOLD trading schedule response shape")
+              gold_schedule = next(
+                  (item for item in schedule_rows
+                   if isinstance(item, dict) and str(item.get("symbol", "")).upper() == gold),
+                  None,
+              )
+              if gold_schedule is None:
+                  raise SystemExit("BingX trading schedule does not include GOLD")
+              if str(gold_schedule.get("marketStatus", "")).lower() != "open":
+                  raise SystemExit(
+                      "BingX GOLD market is not currently open: "
+                      + str(gold_schedule.get("marketStatus", "unknown"))
+                  )
+              print("BingX GOLD trading schedule confirms marketStatus=open")
           print("BingX public contract metadata confirmed: " + ", ".join(symbols))
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
