@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { detectMovementCandidates } from "./movement-detector.mjs";
+import { calculateBookPressure, detectLiquiditySweep } from "./market-behavior.mjs";
 
 const html = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("./gold.js", import.meta.url), "utf8");
@@ -83,3 +84,43 @@ assert.match(worker, /const ALLOWED = new Set\(\[[^\]]*"SOL-USDT"[^\]]*"SUI-USDT
 assert.match(worker, /if\(url\.pathname==="\/api\/v1\/klines"\)/);
 assert.match(worker, /if\(url\.pathname==="\/api\/v1\/depth"\)/);
 console.log("Multi-market Mini App integration contract OK: GOLD control, SOL/SUI candidates, ETH control; crypto forecast isolation and read-only routes verified.");
+
+const behaviorNow = Date.UTC(2027, 0, 2, 12, 0, 0);
+const depthSnapshot = {
+  observed_at: new Date(behaviorNow).toISOString(),
+  bids: Array.from({ length: 20 }, (_, i) => [100 - i * 0.1, 10]),
+  asks: Array.from({ length: 20 }, (_, i) => [100.2 + i * 0.1, 5])
+};
+const bookPressure = calculateBookPressure(depthSnapshot, { now: behaviorNow });
+assert.equal(bookPressure.available, true);
+assert.ok(bookPressure.imbalance5 > 0 && bookPressure.imbalance20 > 0);
+assert.ok(Number.isFinite(bookPressure.micropriceOffsetBps));
+assert.equal(calculateBookPressure(depthSnapshot, { now: behaviorNow + 20_000 }).available, false,
+  "stale depth must fail closed");
+
+const sweepStart = behaviorNow - 21 * 60_000;
+const sweepCandles = Array.from({ length: 21 }, (_, i) => ({
+  time: sweepStart + i * 60_000, open: 100, high: 100.5, low: 99.5, close: 100
+}));
+sweepCandles[20] = {
+  time: sweepStart + 20 * 60_000, open: 100, high: 101.5, low: 99.8, close: 100.2
+};
+const upperSweep = detectLiquiditySweep(sweepCandles, { now: behaviorNow, lookback: 20 });
+assert.equal(upperSweep.available, true);
+assert.equal(upperSweep.candidates[0]?.type, "UPPER_SWEEP_RECLAIM_CANDIDATE");
+assert.equal(upperSweep.candidates[0]?.side, "SHORT");
+assert.ok(upperSweep.candidates[0].overshootAtr > 0);
+
+const lowerSweepCandles = sweepCandles.map(row => ({ ...row }));
+lowerSweepCandles[20] = {
+  time: sweepStart + 20 * 60_000, open: 100, high: 100.2, low: 98.5, close: 99.8
+};
+const lowerSweep = detectLiquiditySweep(lowerSweepCandles, { now: behaviorNow, lookback: 20 });
+assert.equal(lowerSweep.candidates[0]?.type, "LOWER_SWEEP_RECLAIM_CANDIDATE");
+assert.equal(lowerSweep.candidates[0]?.side, "LONG");
+
+const gappedSweep = sweepCandles.map(row => ({ ...row }));
+gappedSweep[10].time += 60_000;
+assert.equal(detectLiquiditySweep(gappedSweep, { now: behaviorNow, lookback: 20 }).reason, "GAPPED_HISTORY");
+assert.ok(html.includes('id="market-behavior"'), "market behavior panel must be present");
+assert.ok(app.includes("./market-behavior.mjs"), "read-only behavior module must be loaded");
