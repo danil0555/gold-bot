@@ -488,3 +488,10 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - Вывод: net PnL/исполняемую экономику на имеющихся 90d свечах оценить нельзя. Следующий шаг — подготовить exact-SHA read-only microstructure capture, затем spread/depth/adverse-selection/slippage и LONG/SHORT net markout. Параллельно продолжать event timing без tuning frozen thresholds.
 - PR #360 Draft/open/unmerged; PR #359 superseded. No strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, workflows, migrations or deployments changed.
 - Report: chat_history/2027-01-01-chat-46-executable-economics-data-audit.md.
+
+
+## GOLD SCALPER — чат №46: дополнительный аудит capture workflow
+- Exact head research/market-walkforward-regimes = d90b12e03da7190d8d0a6a3332e6fbe902195bd7; collector blob a580bc5e78639bf859b8674ce911f47217b6ee21. Research workflow checkout не pin-ит SHA; inputs.symbols и duration_hours напрямую интерполируются в shell-команду после env validation — потенциальная command injection. Main workflow также напрямую интерполирует inputs в shell. Не dispatch до исправления; требуются env passing, strict validation, explicit contents:read and exact SHA checkout.
+- Collector accepts any `-USDT` symbol. BingX official pair list confirms NCCOGOLD2USD/USDT exists, but public API contract metadata/market-data endpoint not yet verified. Default capture universe excludes GOLD; custom symbols must include NCCOGOLD2USD-USDT.
+- Event-study's 12 bps is a fixed assumed deduction, not measured execution cost or verified user fee. Spread/depth cost profile is only quote/depth proxy, not fill simulation/net PnL.
+- No workflow edit, dispatch, credentials, data capture, production/runtime/strategy changes. User's generic continue was not treated as explicit permission for workflow changes/dispatch.
