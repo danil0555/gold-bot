@@ -124,3 +124,7 @@ gappedSweep[10].time += 60_000;
 assert.equal(detectLiquiditySweep(gappedSweep, { now: behaviorNow, lookback: 20 }).reason, "GAPPED_HISTORY");
 assert.ok(html.includes('id="market-behavior"'), "market behavior panel must be present");
 assert.ok(app.includes("./market-behavior.mjs"), "read-only behavior module must be loaded");
+
+assert.ok(app.includes('"/api/v1/trades?symbol="'), "Mini App should request the existing public trade tape for supported crypto markets");
+assert.ok(app.includes('if(requestedSymbol===CONTRACT_SYMBOL)'), "GOLD trade tape must remain disabled until its route is verified");
+assert.match(worker, /if\(url\.pathname==="\/api\/v1\/trades"\)/, "market proxy must expose the existing public trades route");
