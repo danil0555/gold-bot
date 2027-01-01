@@ -62,6 +62,7 @@ jobs:
           node --check miniapp/gold/engine.js
           node --check miniapp/gold/forecast-stream.js
           node --check miniapp/gold/movement-detector.mjs
+          node --check miniapp/gold/market-behavior.mjs
           node --check miniapp/gold/paper-performance.js
           node --check miniapp/gold/position-monitor.js
           node --check miniapp/gold/position-monitor-ui.js
@@ -72,6 +73,7 @@ jobs:
           node miniapp/gold/engine.test.mjs
           node miniapp/gold/forecast-stream.test.mjs
           node miniapp/gold/multi-market.test.mjs
+          node miniapp/gold/market-behavior.test.mjs
           node miniapp/gold/paper-performance.test.mjs
           node miniapp/gold/position-monitor.test.mjs
       - name: Run Mini App browser smoke in Chromium
