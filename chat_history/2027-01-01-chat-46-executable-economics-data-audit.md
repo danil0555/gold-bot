@@ -64,3 +64,15 @@
 - PR #360 остаётся Draft/open/unmerged; PR #359 superseded.
 - Не менялись strategy, Mini App, Worker, D1, Telegram, Pages, FadeHost, exchange, production, secrets, migrations, workflows или deployments.
 - Не запускался capture workflow и не создавались credentials.
+
+
+## Дополнительная проверка точного capture workflow и безопасности
+
+- Текущий head `research/market-walkforward-regimes`: `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`. Проверены workflow и collector именно на этом ref; collector SHA `a580bc5e78639bf859b8674ce911f47217b6ee21`; cost-profile SHA `fa26cc84f61cd8a0d30dff71a1ae92b246109d44`.
+- Ветка содержит расширенный workflow с отдельным CEX spread/depth cost profile, но checkout не фиксирует commit SHA; поэтому run ref может измениться между проверкой и запуском.
+- Найдена потенциальная command-injection уязвимость: workflow передаёт `inputs.symbols` и `inputs.duration_hours` прямо внутрь shell-команды через GitHub expressions. Валидация предыдущим шагом использует env, но последующий шаг повторно интерполирует исходный пользовательский input в shell. До исправления не dispatch workflow. В main workflow также имеется прямое shell-встраивание inputs в команду коллектора.
+- Ветка research workflow не содержит явного `permissions: contents: read` на уровне workflow (по умолчанию GITHUB_TOKEN permissions зависят от repository settings); в main workflow ограничение присутствует. Для безопасного запуска требуется явный минимальный permission scope.
+- Collector parser принимает любой символ, оканчивающийся на `-USDT`; `NCCOGOLD2USD-USDT` формально проходит parser. Официальная страница BingX подтверждает существование perpetual пары NCCOGOLD2USD/USDT: https://bingxservice.zendesk.com/hc/en-001/articles/11258308613647-Traders-List-of-Available-Trading-Pairs-for-Perpetual-Futures-Copy-Trading (список копируемых пар; не доказывает API endpoint availability). Торговая страница BingX: https://bingx.com/perpetual/NCCOGOLD2USD-USDT. Перед capture надо проверить именно публичные market-data endpoints/contract metadata, не только наличие пары на UI.
+- Workflow default universe не включает GOLD; для целевого сбора надо явно добавить `NCCOGOLD2USD-USDT` плюс 2–3 контрольных инструмента. Длительность 2.5–4.5 часа даёт только короткую сессию, не статистическую оценку всех режимов.
+- Event-study шаг вычитает фиксированные 12 bps из gross directional markout; это не измеренная комиссия конкретного аккаунта и не фактическая стоимость сделки. Отдельный cost-profile script корректно помечен как quote/depth proxy: он не симулирует fill/market impact. Не выдавать его результаты за net PnL.
+- Ничего не исправлял и не запускал: пользовательское «Продолжай» не трактовалось как отдельное разрешение менять workflow или dispatch capture.
