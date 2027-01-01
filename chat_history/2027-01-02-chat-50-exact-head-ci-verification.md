@@ -30,3 +30,8 @@
 ## Следующий шаг
 - PR #362 оставить Draft и провести review логики `tradingSchedule`: поскольку endpoint предназначен для non-crypto TradFi contracts, сначала подтвердить, относится ли BingX GOLD perpetual к supported set. Если endpoint отвечает 109419, workflow должен иметь документированную fail-closed ветку (или корректно обходить расписание только если официальный контрактный metadata явно классифицирует инструмент как crypto; не обходить проверку по догадке).
 - Для ручного multi-hour read-only market capture необходимо отдельное явное разрешение пользователя. Не dispatch-ить только на основании общего «Продолжай».
+
+## Live API reachability attempt / remaining eligibility caveat
+- Tried read-only GET to `https://open-api.bingx.com/openApi/swap/v2/quote/contracts?symbol=NCCOGOLD2USD-USDT` and `/openApi/swap/v1/quote/tradingSchedule?symbol=NCCOGOLD2USD-USDT` from the current environment. Both failed before reaching BingX due DNS resolution failure (`Temporary failure in name resolution`); no HTTP response or API data received.
+- Current BingX API reference says tradingSchedule covers only eligible non-crypto/TradFi contracts; unsupported symbol may return 109419. Do not equate 109419 with market close and do not bypass the gate silently. GOLD contract eligibility for this endpoint is unresolved.
+- Updated PR #362 body with exact-head CI success and this caveat. PR remains Draft/open/unmerged. Workflow not dispatched; no capture.
