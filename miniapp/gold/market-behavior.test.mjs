@@ -14,6 +14,10 @@ assert.ok(pressure.imbalance20 > 0);
 assert.ok(Number.isFinite(pressure.micropriceOffsetBps));
 assert.equal(calculateBookPressure(depth, { now: now + 20_000 }).available, false,
   "stale depth must fail closed");
+assert.equal(calculateBookPressure({ ...depth, bids: depth.bids.slice(0, 5), asks: depth.asks.slice(0, 5) }, { now }).available, false,
+  "top-20 metrics must not be reported from only five levels");
+assert.equal(calculateBookPressure({ ...depth, bids: [...depth.bids].reverse() }, { now }).available, false,
+  "unsorted depth must fail closed");
 
 const minute = 60_000;
 const start = now - 21 * minute;
