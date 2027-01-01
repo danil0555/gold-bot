@@ -16,8 +16,8 @@ const routes = [
 assert.match(page, /name="gold-paper-api" content="https:\/\/gold-scalper-shadow-collector\.bespalovdanil21\.workers\.dev"/,
   "GOLD page must point its paper API at the isolated collector Worker");
 assert.match(config, /^name = "gold-scalper-shadow-collector"$/m);
-assert.match(page, /gold\.css\?v=gold-release-market-behavior-20270102-1/);
-assert.match(page, /gold\.js\?v=gold-release-market-behavior-20270102-1/);
+assert.match(page, /gold\.css\?v=gold-release-market-behavior-20270102-2/);
+assert.match(page, /gold\.js\?v=gold-release-market-behavior-20270102-2/);
 assert.match(config, /name = "ENTRY_CHECK_USER_LIMITER"[\s\S]*?limit = 1[\s\S]*?period = 10/);
 assert.match(config, /name = "ENTRY_CHECK_LOCATION_LIMITER"[\s\S]*?limit = 3[\s\S]*?period = 10/);
 assert.match(config, /^GOLD_PAPER_ENGINE_ENABLED = "false"$/m,
