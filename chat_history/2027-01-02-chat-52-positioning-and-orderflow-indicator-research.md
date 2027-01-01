@@ -116,3 +116,86 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 3. For comparable depth, calculate notional liquidity within fixed distance bands from mid (e.g. 5/10/20 bps), not only top-N level counts.
 4. Preserve raw trades and book updates with UTC timestamps and explicit freshness/gap metrics. Partial depth snapshots do not reconstruct queue position or exact fills.
 5. Defer authenticated historical crowd/position series until a demonstrated research need justifies a read-only key and the supported-symbol/time-resolution limits are verified. No key is authorized or created.
+
+
+## Chat №52 — addendum: проверяемые детекторы и доказательная база
+
+### Новая проверка источников (2027-01-02)
+
+Проверены первичные материалы регуляторов и BIS:
+
+- CFTC, 2018, Bank of Nova Scotia precious-metals futures spoofing: описан паттерн небольшой genuine-заявки на одной стороне и крупной отображаемой spoof-заявки на другой стороне, создававшей ложное впечатление спроса/предложения; spoof-заявка отменялась до исполнения. Источник: https://www.cftc.gov/PressRoom/PressReleases/7818-18
+- CFTC, WTI futures spoofing: описан iceberg/genuine order с одной стороны и серия отображаемых заявок с другой, отменявшихся после получения genuine fills. Источник: https://www.cftc.gov/PressRoom/PressReleases/8760-23
+- FCA Occasional Paper 46, 2018: эмпирическое исследование WM/Reuters 4pm FX fix на trader-identified order-book data. Удлинение окна фикса до пяти минут повысило price efficiency/robustness, но увеличило tracking error; quoted spreads и price impact после изменения окна выросли, HFT торговали агрессивнее в окне. Это показывает, что временные benchmark windows могут менять структуру ликвидности и поведения, но не даёт универсального торгового сигнала. Источник: https://www.fca.org.uk/publications/occasional-papers/occasional-paper-no-46-fixing-fix-assessing-effectiveness-4pm-fix
+- FCA, 2014 FX enforcement: расследование выявило недостаточные контроли банков в отношении попыток воздействовать на WM/Reuters 4pm и ECB 1:15pm fixes, попыток активировать клиентские stop-loss и ненадлежащего обмена конфиденциальной информацией. Источник: https://www.fca.org.uk/news/press-releases/fca-fines-five-banks-billion-fx-failings-and-announces-industry-wide-remediation-programme
+- BIS, 2025 FX execution landscape: spot FX и большинство FX derivatives торгуются OTC, рынок децентрализован и фрагментирован; значительная доля клиентских сделок внутренне матчится дилерами и не видна в едином публичном стакане. Источник: https://www.bis.org/publications/qr-202512/fx-trade-execution-landscape-through-prism-2025-bis-triennial-survey
+- BIS Working Paper 1094 (2023): описывает эволюцию FX spot, роль dealer intermediation, fragmentation, algorithmic trading, non-bank liquidity providers и cross-asset links. Источник: https://www.bis.org/publ/work1094.htm
+- BIS Working Paper 405 (2013): на proprietary customer-segment data order flow был информативен для будущих валютных курсов, причём predictive information различалась по клиентским сегментам. Это исследование подтверждает экономическую ценность некоторых order-flow data, но не означает, что публичный агрегированный поток BingX идентифицирует институциональные позиции. Источник: https://www.bis.org/publ/work405.htm
+- CFTC advisory: pump-and-dump схемы в thinly traded crypto assets могут использовать социальные сети и мессенджеры для создания ажиотажа; источник: https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/beware_virtual_currency_pump_dump.html
+
+### Спецификации первых трёх детекторов
+
+#### A. Liquidity Sweep / Stop-run candidate
+
+**Наблюдаемые данные:** последовательность M1/M5 OHLC, сделки с aggressor side, локальные экстремумы, доступный depth snapshot до/после пробоя.
+
+**Кандидатные условия (исследовательские, не торговые пороги):**
+1. До события существует локальный high/low, определённый только по прошлым барам (например, rolling 20–60 минут).
+2. Цена пересекает уровень на заданный минимальный буфер, нормированный на недавний spread/ATR.
+3. В момент пересечения наблюдается необычный trade notional/агрессивный поток относительно rolling baseline.
+4. В течение следующих 1–3 минут цена закрывается обратно за уровнем либо удерживается за ним.
+5. Сравнить последующее движение на горизонтах 1/3/5/10 минут с matched controls: обычные пробои аналогичной волатильности и времени суток.
+
+**Отдельные классы:** sweep-and-reclaim, breakout-and-hold, breakout-failure без сильного объёмного подтверждения. Не объединять их в одну категорию.
+
+**Метрики:** частота возврата за уровень; signed markout; MFE/MAE в bps и ATR; time-to-reclaim; spread/depth deterioration; conditional outcomes отдельно LONG/SHORT и по сессиям.
+
+**Главные ложные объяснения:** обычная волатильность, новостной скачок, низкая ликвидность, естественный breakout/retest. Вынос стопов конкретных клиентов не наблюдается напрямую; термин «stop hunt» не использовать как установленный факт.
+
+#### B. Absorption Candidate
+
+**Наблюдаемые данные:** tick/trade aggressor, quote notional, mid-price response, depth changes/replenishment, spread.
+
+**Кандидатные условия:**
+1. Агрессивный taker flow в одну сторону попадает в верхний rolling percentile по notional за короткое окно.
+2. Несмотря на этот поток, mid-price displacement остаётся малым относительно ATR/spread.
+3. Противоположная сторона стакана сохраняет или восстанавливает глубину после сделок (если поток depth данных достаточно частый и согласованный).
+4. Проверяется повторяемость на нескольких последовательных интервалах, а не один снимок.
+
+**Разделять:** passive absorption candidate (видна встречная ликвидность/пополнение) и price-impact failure (поток большой, но цена не двигается; встречная сторона неизвестна).
+
+**Метрики:** signed aggressive notional; price impact per unit notional; replenishment proxy; spread/depth before-after; subsequent 1/3/5/10m markout и MFE/MAE.
+
+**Ограничения:** без order-level event feed нельзя достоверно восстановить queue, отмены и скрытые iceberg orders. Частичные depth snapshots не доказывают absorption конкретным участником. Сильная агрессия без движения может объясняться встречными маркет-ордерами, скрытой ликвидностью, venue-specific matching или плохой синхронизацией.
+
+#### C. Spoofing / Layering Candidate
+
+**Наблюдаемые данные, необходимые для строгого теста:** order-level add/modify/cancel events, стабильные order IDs (или надёжная реконструкция), timestamps с достаточной точностью, trades/fills и side/price/size. Snapshot-only depth недостаточен.
+
+**Исследовательские признаки:**
+1. Крупный displayed size возникает на одной стороне относительно локального распределения.
+2. Заявки быстро перемещаются/отменяются по мере приближения рынка.
+3. Низкая доля displayed quantity исполняется до отмены.
+4. Повторяется паттерн размещения крупного давления с одной стороны при реальном исполнении на противоположной стороне.
+5. Проверяется, меняется ли mid-price/агрессивный поток после появления/снятия заявок.
+
+**Выход детектора:** только «кандидат на нестабильную displayed liquidity / layering-like pattern», не юридический вывод о spoofing. Для вывода о намерении требуется полная история приказов и контекст участника, которых у нас нет.
+
+**Решение по текущему BingX capture:** текущий сбор trades + depth snapshots/WS partial depth не даёт достаточной информации для строгого spoofing detector. Можно измерять depth instability/cancel-like disappearance только если payload позволяет надёжно сопоставлять уровни между снимками; это будет слабый proxy, не доказательство spoofing.
+
+### Дополнительные ограничения по ликвидациям и Forex
+
+- Если нет полной исторической ленты liquidation events, нельзя маркировать движение как «ликвидационный каскад» только по большой свече и объёму. Можно создать proxy: резкий price move + всплеск агрессивного потока + изменение OI (если частота и качество достаточны), но называть его liquidation-pressure candidate.
+- Текущий BingX public capture не раскрывает личность участника и не является полной картиной всех площадок. Исторический OI/long-short crowd data может требовать аутентификации и иметь более грубую частоту (часто hourly); не считать это M1 сигналом.
+- Forex не имеет единого центрального публичного стакана. Любые FX выводы должны привязываться к конкретному venue/фьючерсу/поставщику и не называться полной картиной spot FX.
+- Новости/публичные заявления: фиксировать оригинальное время публикации, время первого доступного market reaction, неожиданность относительно ожиданий (если можно измерить), активы/сессии и matched non-event controls. Не приписывать конкретному человеку намерение манипулировать без доказательств.
+
+### Приоритеты после этого addendum
+
+1. Дождаться окончания уже разрешённого run #53207653597; не запускать повторно. На момент проверки capture step всё ещё in_progress, report/upload pending, artifacts отсутствуют. Fetch job logs returned Azure BlobNotFound/404; подробные логи не доступны.
+2. На полученных данных сначала валидировать качество временных рядов, синхронизацию, cadence, freshness, gaps и notional units.
+3. Реализовать offline research notebook/scripts только после просмотра схемы и покрытия артефакта; никакой интеграции в Mini App/основную стратегию.
+4. Первый empirical batch: liquidity sweep candidates + absorption candidates. Spoofing остаётся data-gap/research-only до order-level event feed.
+5. Сравнивать с matched controls и chronological holdout; не настраивать пороги на holdout. Отдельно LONG/SHORT, GOLD/BTC/ETH/SOL.
+6. Все исходы — candle/trade markouts до тех пор, пока реалистичный fill simulation не обоснован. Depth proxy не равен фактическому исполнению или net PnL.
+
