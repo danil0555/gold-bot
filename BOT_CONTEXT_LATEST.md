@@ -516,7 +516,9 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - В docs уже был отчёт чата №47, поэтому продолжена нумерация №48; не перезаписывать №47.
 - PR #363 (branch `research/fix-microstructure-capture-inputs-20270101`, head `bf922f8f44181577e4cb1aa044ff24d24806731a`, base research branch) создан как дубликат и закрыт без merge. Не использовать.
 - Правильный PR #362, branch `research/fix-microstructure-capture-main-20270101`, base main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`, остаётся Draft/open/unmerged. Дополнен default GOLD `NCCOGOLD2USD-USDT` + BTC/ETH/SOL и read-only fail-closed preflight к BingX public `GET /openApi/swap/v2/quote/contracts` (проверяет presence + status==1).
-- Exact head `83c5ebf7a7e2802e548d1c3461ca16fe254c215a`; workflow blob `0bb8af59b866aeca089dc9c954ff46983443f007`; compare main: 2 commits ahead, 0 behind, 1 workflow file only. Collector source pinned `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`.
+- Exact head `83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9`; workflow blob `8f23f074c510eef5a8adbbbf04fafd6b616ba372`; compare main: 2 commits ahead, 0 behind, 1 workflow file only. Collector source pinned `d90b12e03da7190d8d0a6a3332e6fbe902195bd7`.
 - BingX docs confirm endpoint public/no API key and contract metadata response; live API response for GOLD not yet retrieved. Only workflow preflight can confirm actual symbol availability; no API query executed successfully in this chat.
 - Python validation run #53178562298 on exact head was queued at report time. No CI success claimed. Capture workflow not dispatched; no market data capture, credentials, production, D1, Telegram, strategy, orders, migrations or deployment changes.
 - Report `chat_history/2027-01-01-chat-48-bingx-capture-pr-consolidation.md`.
+
+- Дополнение в PR #362: GOLD non-crypto trading schedule проверяется через /openApi/swap/v1/quote/tradingSchedule; fail closed unless marketStatus=open. Точный head 83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9; Python validation #53178674302 in progress; live API preflight не выполнялся.
