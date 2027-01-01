@@ -315,3 +315,13 @@ For each hypothesis freeze parameters before evaluation; record timestamp and da
 - GOLD CVD remains unavailable until its public trade route is explicitly supported and validated.
 - No spoofing detector, OI interpretation, liquidation cascade, signal integration, risk/entry changes, production deploy, merge, API key, D1, Telegram or orders.
 - Run #53207653597 (authorized read-only BingX capture) remains in_progress at last check, no artifacts; do not restart.
+
+
+### Final validation update — CVD + responsive fix
+- Exact current Mini App head `4e8b0479303598c258a84d5fb7ecff7c5f405cb8` validated by Mini App clean integration run #53213324845 — SUCCESS. All syntax, Worker deterministic tests, GOLD deterministic tests (including trade-flow CVD), root Mini App Chromium/WebKit, GOLD SCALPER Chromium/WebKit, static asset/reference verification and non-production artifact upload steps passed.
+- Exact same head validated by GOLD Collector integration run #53213324877 — SUCCESS; route contract, Telegram auth/outbox, freshness, D1 schema/store, Wrangler dry-run and default-off checks passed.
+- External GET-only Collector smoke #53213324848 — FAILURE on exact same head because existing live `GET /api/forecasts?limit=1&offset=0` returned HTTP 503 `forecast_history_unavailable`. This is a known Collector runtime/dependency issue, not a Mini App CVD/browser failure; do not describe live API as healthy.
+- First CVD-enabled browser run #53212979945 failed the 320px layout check because the second status tag widened the card; fixed with wrapping CSS and shorter label. Exact final run #53213324845 passed the same browser smoke at 320px and other browser checks.
+- PR #355 body updated to exact head, CVD scope, responsive fix and passed/failed workflow distinction. PR remains Draft/open/unmerged/not mergeable pending base reconciliation. No production publish/deploy/merge.
+- Current branch head at final check `4e8b0479303598c258a84d5fb7ecff7c5f405cb8`; cache token `gold-release-market-behavior-20270102-3`.
+- Authorized capture #53207653597 still in_progress at last check, no artifacts; do not restart.
