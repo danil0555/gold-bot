@@ -12,7 +12,7 @@ on:
         description: "USDT-M symbols, comma-separated"
         required: true
         type: string
-        default: "BTC-USDT,ETH-USDT,SOL-USDT,XRP-USDT,ADA-USDT,DOGE-USDT,LINK-USDT"
+        default: "NCCOGOLD2USD-USDT,BTC-USDT,ETH-USDT,SOL-USDT"
 
 permissions:
   contents: read
@@ -66,6 +66,46 @@ jobs:
           if any(not re.fullmatch(r"[A-Z0-9]{2,30}-USDT", s) for s in symbols):
               raise SystemExit("Symbols must match the strict USDT-M symbol format")
           print(f"Validated read-only capture: {hours} hours, {len(symbols)} symbols")
+          PY
+      - name: Verify requested symbols against BingX public contract metadata
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          symbols = [s.strip().upper() for s in os.environ["SYMBOLS"].split(",") if s.strip()]
+          url = "https://open-api.bingx.com/openApi/swap/v2/quote/contracts"
+          request = urllib.request.Request(
+              url,
+              headers={"Accept": "application/json", "User-Agent": "gold-bot-readonly-research/1.0"},
+          )
+          with urllib.request.urlopen(request, timeout=20) as response:
+              payload = json.load(response)
+          if payload.get("code") != 0:
+              raise SystemExit(
+                  f"BingX contract metadata returned code={payload.get('code')}: {payload.get('msg', '')}"
+              )
+          rows = payload.get("data")
+          if not isinstance(rows, list):
+              raise SystemExit("Unexpected BingX contract metadata response shape")
+          contracts = {
+              str(item.get("symbol", "")).upper(): item
+              for item in rows
+              if isinstance(item, dict)
+          }
+          missing = sorted(set(symbols) - contracts.keys())
+          if missing:
+              raise SystemExit("BingX USDT-M contract metadata does not list: " + ", ".join(missing))
+          inactive = sorted(
+              symbol for symbol in symbols
+              if str(contracts[symbol].get("status", "1")) != "1"
+          )
+          if inactive:
+              raise SystemExit("BingX lists these contracts as inactive: " + ", ".join(inactive))
+          print("BingX public contract metadata confirmed: " + ", ".join(symbols))
           PY
       - name: Capture public BingX trades, depth, candles and derivatives
         env:
