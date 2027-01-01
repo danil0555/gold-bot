@@ -234,3 +234,12 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* Keep the movement detector's long status label inside narrow cards. */
 .movement-events-card .card-title{flex-wrap:wrap;align-items:flex-start;min-width:0}
 .movement-events-card #movement-event-status{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* Read-only market-behavior observation panel; never used by signal generation. */
+.market-behavior-card{margin-top:12px}
+.behavior-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.behavior-grid>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0b1420}
+.behavior-grid small{font-size:9px;color:var(--muted);letter-spacing:.04em}
+.behavior-grid b{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.behavior-sweep{padding:11px;border:1px solid var(--line);border-radius:10px;background:#0b1420;font-size:12px;line-height:1.5}
+@media(min-width:650px){.behavior-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
