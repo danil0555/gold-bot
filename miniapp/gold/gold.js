@@ -67,7 +67,7 @@ function renderMarketBehavior(){
   status.className="tag warn";
  }
  if(isGoldMarket()){
-  tradeStatus.textContent="GOLD TAPE НЕ ПОДКЛЮЧЁН";tradeStatus.className="tag warn";
+  tradeStatus.textContent="GOLD: НЕТ ЛЕНТЫ";tradeStatus.className="tag warn";
   $("#behavior-cvd").textContent=$("#behavior-buy-share").textContent=$("#behavior-trade-age").textContent="—";
  }else{
   const flow=calculateTradeFlow(lastTrades,{now:Date.now(),maxLatestAgeMs:30000});
