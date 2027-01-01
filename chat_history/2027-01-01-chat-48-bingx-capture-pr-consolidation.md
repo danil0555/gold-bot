@@ -25,3 +25,11 @@
 
 ## Следующий шаг
 Дождаться завершения Python validation run #53178562298 и проверить exact SHA, conclusion и все steps. Если он успешен — выполнить статическую проверку workflow. Не запускать microstructure-capture без отдельного явного разрешения.
+
+
+## Дополнение: проверка расписания GOLD
+- После чтения актуальной BingX API reference уточнено: для TradFi/non-crypto status=1 в contract metadata недостаточно — нужно отдельно проверять tradingSchedule.marketStatus; состояние REGULAR само по себе тоже не гарантирует открытый рынок.
+- В PR #362 добавлена вторая fail-closed проверка: GET /openApi/swap/v1/quote/tradingSchedule?symbol=NCCOGOLD2USD-USDT; capture допускается только при точном символе и marketStatus=open.
+- Новый exact head PR #362: 83a7b0a255da5adcd0da4f1ecfa7daef56fd08d9; workflow blob 8f23f074c510eef5a8adbbbf04fafd6b616ba372. Compare с main: 3 commits ahead, 0 behind, один workflow file (90 additions / 7 deletions).
+- Python validation run #53178674302 привязан к этому exact SHA; на момент обновления job syntax in_progress, итог не известен.
+- BingX docs подтверждают semantics endpoint и marketStatus; live endpoint всё ещё не вызван. Capture workflow не dispatch-ился.
