@@ -16,7 +16,7 @@ assert.equal(calculateBookPressure(depth, { now: now + 20_000 }).available, fals
   "stale depth must fail closed");
 
 const minute = 60_000;
-const start = now - 30 * minute;
+const start = now - 21 * minute;
 const flat = Array.from({ length: 21 }, (_, i) => ({
   time: start + i * minute, open: 100, high: 100.5, low: 99.5, close: 100
 }));
