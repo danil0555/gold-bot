@@ -643,3 +643,11 @@ At the next bot continuation, restore `BOT_CONTEXT.md`, this file, `chat_history
 - GOLD Collector validation #53211905047 on predecessor SHA succeeded. External GET smoke #53211905147 failed with HTTP 503 `forecast_history_unavailable`; this is a known Collector runtime dependency and is separate from frontend observation code.
 - Authorized microstructure capture run #53207653597 still in_progress at last check, no artifacts; do not restart. Needed for trade-flow/CVD and historical microstructure study, not for current live top-of-book/candle panel.
 - Documentation report updated at commit `69b77e70a0b95eb22a0248ea1f12524b9e2a3440`; INDEX updated at `40f4ad16ba7ac570900d881db48abcfc5a087570`; BOT_CONTEXT update follows and must be fetched again to verify. Next action: finish exact-head CI #53212181974, inspect all steps/artifact, update PR #355 body and continue with trade tape/CVD only after verifying public feed/contract quantity semantics.
+
+
+## Chat №52 — final market-behavior Mini App validation
+- Exact Mini App head `c8d4dda2829d4bb940ba149132697142a8dfb652`; run #53212181974 completed SUCCESS. All syntax, deterministic Worker/GOLD tests, root Mini App Chromium/WebKit, GOLD SCALPER Chromium/WebKit, static asset/reference verification and non-production artifact upload steps passed.
+- PR #355 body updated with new read-only observation panel and exact-head CI evidence. PR remains Draft/open/unmerged and not mergeable because base main has advanced since its old base; do not merge/publish without separate approval.
+- GOLD Collector integration run #53211905047 SUCCESS on predecessor SHA `93cf0c292a963a611c8af35807f74507c2a44b9a`. External GET-only smoke #53211905147 FAILED with `GET /api/forecasts` HTTP 503 `forecast_history_unavailable`, separate existing service issue.
+- Authorized microstructure capture #53207653597 still in_progress, capture active, no artifacts; do not restart.
+- Latest documentation commits: detailed report `a5c6263df1a36dd231e74887cb1c81b28597497e`; INDEX `59b19ca573edb48e31118baf469e36b236333610`; BOT_CONTEXT update follows and must be fetched to verify.
