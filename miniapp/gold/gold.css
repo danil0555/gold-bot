@@ -243,3 +243,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .behavior-grid b{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .behavior-sweep{padding:11px;border:1px solid var(--line);border-radius:10px;background:#0b1420;font-size:12px;line-height:1.5}
 @media(min-width:650px){.behavior-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Allow the additional market-behavior status tags to wrap on narrow phones. */
+.market-behavior-card .card-title{display:flex;flex-wrap:wrap;align-items:flex-start;min-width:0;gap:7px}
+.market-behavior-card .card-title small{flex:1 1 100%;min-width:0}
+.market-behavior-card .card-title .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
