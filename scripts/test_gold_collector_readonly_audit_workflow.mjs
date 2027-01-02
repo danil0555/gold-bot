@@ -14,14 +14,14 @@ assert.match(source, /confirm_read_only_audit:[\s\S]*?required: true[\s\S]*?defa
   "manual dispatch must require an explicit read-only confirmation checkbox");
 assert.match(source, /if: github\.ref == 'refs\/heads\/main' && inputs\.confirm_read_only_audit == true/,
   "audit must run only from main after explicit confirmation");
-assert.match(source, /name: miniapp-worker-readonly-audit/,
-  "audit must use its dedicated GitHub environment");
-assert.match(source, /\$base\/user\/tokens\/verify/,
-  "audit must verify the user-scoped API token at the matching Cloudflare endpoint");
-assert.match(source, /CLOUDFLARE_READONLY_API_TOKEN/,
-  "audit must use a dedicated least-privilege token");
-assert.doesNotMatch(source, /secrets\.CLOUDFLARE_API_TOKEN/,
-  "audit must never reuse the deployment token");
+assert.match(source, /name: miniapp-worker-production/,
+  "audit must reuse the existing configured Cloudflare GitHub Environment");
+assert.match(source, /secrets\\.CLOUDFLARE_API_TOKEN/,
+  "audit must reuse the existing Cloudflare API token secret");
+assert.match(source, /secrets\\.CLOUDFLARE_ACCOUNT_ID/,
+  "audit must reuse the existing Cloudflare account ID secret");
+assert.doesNotMatch(source, /CLOUDFLARE_READONLY_API_TOKEN|miniapp-worker-readonly-audit/,
+  "audit must not require a new token or a new GitHub Environment");
 assert.match(source, /persist-credentials: false/,
   "checkout credentials must not persist");
 assert.match(source, /git merge-base --is-ancestor/,
