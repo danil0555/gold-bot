@@ -80,7 +80,7 @@ jobs:
           base="https://api.cloudflare.com/client/v4"
           curl --silent --show-error --fail --max-time 30 \
             -H "Authorization: Bearer $CF_TOKEN" \
-            "$base/accounts/$CF_ACCOUNT/tokens/verify" |
+            "$base/user/tokens/verify" |
             jq -e '.success == true and .result.status == "active"' >/dev/null
           worker="$(sed -n 's/^name = "\([^"]*\)"/\1/p' wrangler.toml | head -n1)"
           dbid="$(sed -n 's/^database_id = "\([^"]*\)"/\1/p' wrangler.toml | head -n1)"
