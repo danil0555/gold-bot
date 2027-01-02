@@ -28,7 +28,7 @@ assert.match(source, /\^\[0-9a-f\]\{40\}\$/,
   "source SHA must be a full lowercase 40-character SHA");
 
 const sql = [...source.matchAll(/--command\s+"([^"]+)"/g)].map(match => match[1]);
-assert.equal(sql.length, 2, "only two fixed metadata SQL statements are allowed");
+assert.equal(sql.length, 3, "only three fixed read-only metadata SQL statements are allowed");
 assert.ok(sql.every(statement => /^\s*SELECT\b/i.test(statement)),
   "remote SQL statements must be SELECT-only");
 assert.match(source, /d1 migrations list [^\n]+--remote/,
@@ -36,7 +36,9 @@ assert.match(source, /d1 migrations list [^\n]+--remote/,
 assert.match(source, /d1_migrations ORDER BY id/,
   "audit must read the applied migration journal");
 assert.match(source, /sqlite_master WHERE type='table'/,
-  "audit may inspect table names only");
+  "audit may inspect table names");
+assert.match(source, /pragma_table_info\(\x27gold_forecasts\x27\)/,
+  "audit must inspect the actual forecast-history column schema");
 assert.doesNotMatch(source, /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|REPLACE|TRUNCATE|PRAGMA|ATTACH|DETACH|VACUUM)\s+/i,
   "workflow source must not contain mutating SQL");
 assert.doesNotMatch(source, /\bwrangler\s+(?:deploy|d1\s+migrations\s+apply|d1\s+delete)\b/i,
