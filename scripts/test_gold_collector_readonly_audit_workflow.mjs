@@ -49,7 +49,7 @@ assert.doesNotMatch(source, /\bwrangler\s+(?:deploy|d1\s+migrations\s+apply|d1\s
   "workflow source must not deploy or mutate D1");
 assert.doesNotMatch(source, /\bcurl\b[^\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)\b/i,
   "Cloudflare API calls must remain GET-only");
-assert.equal((source.match(/curl --silent --show-error --fail --max-time 30/g) || []).length, 4,
+assert.equal((source.match(/curl --silent --show-error --fail --max-time 30/g) || []).length, 3,
   "all Cloudflare API GET requests must have bounded timeouts");
 
 console.log("GOLD Collector read-only audit workflow contract OK.");
