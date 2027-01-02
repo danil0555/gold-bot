@@ -76,3 +76,31 @@ User explicitly authorized creating a separate temporary branch from the verifie
 - Tested Mini App parent: `c238db5d7fcd9a964b695c7ec1d307cfff19d251`
 - PR #355 unchanged: Draft/open/unmerged.
 - Next: obtain authorization to create a clearly labelled temporary Draft validation PR from the temporary branch to main, run exact-merge-SHA CI, then close that temporary PR without merging. Do not update PR #355 until validation succeeds.
+
+
+## Temporary validation PR and exact-head CI (authorized; completed)
+
+User authorized a clearly labelled temporary Draft PR to trigger pull_request CI, then close it without merging.
+
+- Created temporary Draft PR #364: https://github.com/danil0555/gold-bot/pull/364
+  - Head `integration/miniapp-main-reconcile-20270102`
+  - Exact head SHA `32f940878fb96236ae46968074bcd846da44506c`
+  - Base `main` SHA `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`
+- All five checks ran on exact merge SHA and completed SUCCESS:
+  - Mini App integration run #53314857727 — SUCCESS. All steps successful: syntax, deterministic Worker/GOLD tests, Mini App Chromium + mobile WebKit, GOLD SCALPER Chromium + mobile WebKit, static asset verification and artifact upload.
+  - Worker safety run #53314857415 — SUCCESS.
+  - GOLD Collector/API contract run #53314857666 — SUCCESS; all 14 steps successful.
+  - Read-only live GET smoke run #53314857370 — SUCCESS. This is a GET-only dependency smoke, not a deployment or write test.
+  - Python validation run #53314857726 — SUCCESS; 35 required deterministic steps passed. Explicitly skipped optional synthetic 14-symbol benchmark, optional online BingX 7-day early-reversal diagnostic, BCH replay artifact and read-only 7-day historical backtest. Skipped stages are not passes.
+- Preview artifact:
+  - ID `18473495260`, name `miniapp-clean-integration-preview`, size 150,789 bytes, 16 files.
+  - GitHub digest and independent local SHA-256 both `1e07c1ddfbc5e40b4b39eeff76697d1effe0e2ed0a8afe28560db3ca5865708c`.
+  - ZIP integrity check passed; expected app assets present.
+- Closed temporary PR #364 at 2027-01-02T15:08:00Z, state closed, merged=false. Its body records all five CI runs and artifact digest.
+- Rechecked final refs:
+  - PR #355 remains Draft/open/unmerged, exact head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`.
+  - Original branch `integration/miniapp-clean-main-20261230` remains at the same SHA.
+  - Temporary reconciliation branch remains at `32f940878fb96236ae46968074bcd846da44506c`.
+  - `main` remains at `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Thus the reconciled merge commit is fully CI-validated and has a verified non-production preview artifact. It has NOT been merged into main, and PR #355 has NOT been updated to this branch. No Pages publication, Worker deployment, D1 mutation, Telegram change, secrets/credentials change, strategy/risk change or exchange order.
+- Next safe product-integration step: separately authorize updating PR #355 to use the validated reconciliation branch/head (or replacing it with a new product PR); no change is made automatically here.
