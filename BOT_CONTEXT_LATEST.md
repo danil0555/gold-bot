@@ -1,3 +1,12 @@
+## Chat #56 follow-up: Collector forecast 503 diagnosis
+
+- Read-only source review of exact PR #355 SHA `32f940878fb96236ae46968074bcd846da44506c`: `GET /api/forecasts` runs three concurrent D1 reads and requires `gold_forecasts.outcome_status`, `outcome_at`, `outcome_price`, `outcome_candle_open_time`, `outcome_reason`.
+- Canonical migration `0006_forecast_evaluation_lineage.sql` adds these columns; 0004 creates the base table before outcome fields, and 0006 depends on 0005 provenance. Missing remote 0006 is the leading concrete hypothesis for HTTP 503 `forecast_history_unavailable`, not a confirmed remote diagnosis.
+- Current PR source logs bounded `gold_forecast_history_unavailable` name/message metadata, but deployment of this diagnostic source is unconfirmed.
+- Read-only audit workflow requires manual dispatch on main, explicit boolean confirmation, environment `miniapp-worker-readonly-audit`, and GitHub secrets `CLOUDFLARE_READONLY_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`. User previously deferred credential setup; no token/secret created, no workflow dispatched. Workflow currently reads migration journal and table names but should add `PRAGMA table_info(gold_forecasts)` before it can verify columns.
+- No Cloudflare/D1/Worker mutations or deployment. To confirm: read remote `d1_migrations` and `PRAGMA table_info(gold_forecasts)`; do not blindly apply migration 0006.
+- Detailed update appended to `chat_history/2027-01-02-chat-56-pr355-fast-forward.md`.
+
 ## 2027-01-02 — чат №56: PR #355 fast-forward и автоматический CI
 
 - Разрешённый fast-forward завершён: `integration/miniapp-clean-main-20261230` и PR #355 head = `32f940878fb96236ae46968074bcd846da44506c`. Старый head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; целевой merge commit parents: old head + main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Ahead 2 / behind 0, update_ref force=false + expected_sha guard. PR #355 Draft/open/unmerged. Main unchanged.
