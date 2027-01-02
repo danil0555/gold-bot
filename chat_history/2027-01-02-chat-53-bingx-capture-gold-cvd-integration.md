@@ -67,3 +67,12 @@
 
 ## Next action
 - Finish and verify Mini App clean integration validation #53297805016 on exact SHA `febcab12bf394e1e5f4069dd50213e7fecf7e2c0`. If it passes, next engineering task is branch/base reconciliation for PR #355; do not merge/publish without separate approval.
+
+
+## Addendum — stale regression assertion and follow-up validation (2027-01-02)
+- First exact-head Mini App suite #53297805016 on `febcab12bf394e1e5f4069dd50213e7fecf7e2c0` failed at `miniapp/gold/multi-market.test.mjs:129`: stale assertion still required GOLD trade tape to remain disabled. Syntax and Worker tests passed; the new GOLD Worker route tests were already green in Worker safety #53297804804. Browser steps were skipped after the deterministic GOLD test failure.
+- Corrected the stale test to require the dedicated fixed-symbol GOLD route, explicit positive `quoteQty`, and fail-closed behavior; retained generic crypto route assertion. No product logic changed in this follow-up, only the integration contract test.
+- Follow-up exact head `767eab45a1401d0b7fb61371504490116202cc3a`; changed only `miniapp/gold/multi-market.test.mjs`, blob SHA `2a4801ca2f984e1e5aa21df3cffe09996f321e3b`.
+- New Mini App clean integration run #53298042448 started on exact head; at last poll it was IN_PROGRESS in browser dependency installation, later test/browser steps pending. Do not claim success until final status/steps are checked.
+- Previous exact-head statuses remain: Worker safety #53297804804 SUCCESS; Collector integration #53297804866 SUCCESS; external Collector smoke #53297804826 FAILURE.
+- Next: verify run #53298042448 and inspect exact failing logs if it fails. If it passes, update PR #355 body and continuity files with terminal result. PR remains Draft/unmerged; production remains untouched.

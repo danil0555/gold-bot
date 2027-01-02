@@ -1,3 +1,11 @@
+## 2027-01-02 — чат №53 follow-up: GOLD CVD test correction
+
+- Capture #53207653597 is complete SUCCESS. Artifacts #18438244655 and #18438753435 SHA-256 verified; SQLite integrity OK. Four-hour sample, 2 independent 24h clusters; pooled four-symbol event study does not validate any strategy edge. GOLD OI constant in this sample; `open_interest_base` is quote notional, not base quantity.
+- GOLD CVD route and UI added in commit `febcab12bf394e1e5f4069dd50213e7fecf7e2c0`; Worker safety #53297804804 and Collector validation #53297804866 SUCCESS. External Collector smoke #53297804826 FAILURE.
+- Mini App suite #53297805016 failed because an old assertion in `miniapp/gold/multi-market.test.mjs` still prohibited GOLD tape. Fixed the test only in commit `767eab45a1401d0b7fb61371504490116202cc3a`, requiring dedicated GOLD route and explicit quoteQty fail-closed behavior. Follow-up Mini App suite #53298042448 is IN_PROGRESS at browser dependency installation; no browser test success yet.
+- PR #355 Draft/open/unmerged; latest head `767eab45a1401d0b7fb61371504490116202cc3a`; main remains one commit ahead of branch ancestry, PR non-mergeable. No merge/deploy/publish, D1, Telegram, FadeHost, secrets, strategy/risk or order changes.
+- Next: check exact-head Mini App run #53298042448 through terminal result and all job steps; then update PR body/continuity with final status.
+
 ## 2027-01-02 — чат №53: latest GOLD Mini App continuation
 
 - Read Chat #52 saved report and rechecked repository/PR state. The earlier capture status was stale: BingX read-only run #53207653597 completed SUCCESS on SHA `e34bc25a5de8fc2dff1a4da0016a680eb2cf9e65`.
