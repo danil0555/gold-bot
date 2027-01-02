@@ -13,6 +13,14 @@ on:
     branches: [fix/addon-strategies-diagnostics-20261121, fix/scan-silence-diagnostics, release/v10.2.3-candidate, fix/db-backup-source-preflight]
   pull_request:
     branches: [main]
+    # The strategy/runtime suite is unrelated to Mini App-only or documentation-only PRs.
+    # Any changed path outside this ignore list still triggers the full Python validation.
+    paths-ignore:
+      - "miniapp/**"
+      - "docs/**"
+      - "chat_history/**"
+      - "planned_tasks/**"
+      - ".github/workflows/miniapp-*.yml"
   workflow_dispatch:
 
 jobs:

@@ -1,0 +1,173 @@
+name: Mini App clean integration validation
+
+on:
+  push:
+    branches:
+      - integration/miniapp-clean-main-20261230
+    paths:
+      - "miniapp/index.html"
+      - "miniapp/styles.css"
+      - "miniapp/app.js"
+      - "miniapp/trade-ws.js"
+      - "miniapp/browser-smoke.mjs"
+      - "miniapp/session_open_event_study.json"
+      - "miniapp/gold/**"
+      - "miniapp/gold-collector/**"
+      - "miniapp/worker/**"
+      - ".github/workflows/miniapp-integration-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniapp/index.html"
+      - "miniapp/styles.css"
+      - "miniapp/app.js"
+      - "miniapp/trade-ws.js"
+      - "miniapp/browser-smoke.mjs"
+      - "miniapp/session_open_event_study.json"
+      - "miniapp/gold/**"
+      - "miniapp/gold-collector/**"
+      - "miniapp/worker/**"
+      - ".github/workflows/miniapp-integration-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-clean-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: "22"
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium webkit
+      - name: Validate frontend and Worker syntax
+        run: |
+          node --check miniapp/app.js
+          node --check miniapp/trade-ws.js
+          node --check miniapp/worker/src/index.js
+          node --check miniapp/gold/gold.js
+          node --check miniapp/gold/engine.js
+          node --check miniapp/gold/forecast-stream.js
+          node --check miniapp/gold/movement-detector.mjs
+          node --check miniapp/gold/market-behavior.mjs
+          node --check miniapp/gold/paper-performance.js
+          node --check miniapp/gold/position-monitor.js
+          node --check miniapp/gold/position-monitor-ui.js
+      - name: Run deterministic Worker tests
+        run: node miniapp/worker/test.mjs
+      - name: Run deterministic GOLD module tests
+        run: |
+          node miniapp/gold/engine.test.mjs
+          node miniapp/gold/forecast-stream.test.mjs
+          node miniapp/gold/multi-market.test.mjs
+          node miniapp/gold/market-behavior.test.mjs
+          node miniapp/gold/paper-performance.test.mjs
+          node miniapp/gold/position-monitor.test.mjs
+      - name: Run Mini App browser smoke in Chromium
+        env:
+          LIVE_PROXY: "0"
+        run: node miniapp/browser-smoke.mjs
+      - name: Run Mini App browser smoke in mobile WebKit
+        env:
+          BROWSER_ENGINE: webkit
+          LIVE_PROXY: "0"
+        run: node miniapp/browser-smoke.mjs
+      - name: Run GOLD SCALPER browser smoke in Chromium
+        run: node miniapp/gold/multi-market-browser-smoke.mjs
+      - name: Run GOLD SCALPER browser smoke in mobile WebKit
+        env:
+          BROWSER_ENGINE: webkit
+        run: node miniapp/gold/multi-market-browser-smoke.mjs
+      - name: Assemble static artifact and verify referenced assets
+        run: |
+          set -euo pipefail
+          mkdir -p _site/gold _site/preview
+          cp miniapp/index.html miniapp/styles.css miniapp/app.js miniapp/trade-ws.js _site/
+          cp miniapp/gold/index.html miniapp/gold/gold.css miniapp/gold/gold.js miniapp/gold/engine.js miniapp/gold/forecast-stream.js miniapp/gold/movement-detector.mjs miniapp/gold/market-behavior.mjs miniapp/gold/paper-performance.js miniapp/gold/position-monitor.js miniapp/gold/position-monitor-ui.js _site/gold/
+          cp miniapp/session_open_event_study.json _site/
+          cp miniapp/preview/index.html _site/preview/index.html
+          test -s _site/index.html
+          test -s _site/app.js
+          test -s _site/trade-ws.js
+          test -s _site/gold/index.html
+          test -s _site/gold/gold.js
+          test ! -e _site/worker
+          test ! -e _site/gold-collector
+          ! find _site -name '*.test.mjs' | grep -q .
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit, unquote
+          import re
+
+          root = Path("_site").resolve()
+          errors = []
+
+          def local_target(reference, base):
+              parsed = urlsplit(reference.strip())
+              if parsed.scheme or parsed.netloc or reference.startswith(("#", "data:", "javascript:", "mailto:", "tel:")):
+                  return None
+              raw = unquote(parsed.path)
+              if not raw:
+                  return base
+              candidate = (root / raw.lstrip("/")) if raw.startswith("/") else (base.parent / raw)
+              candidate = candidate.resolve()
+              if candidate.is_dir():
+                  candidate = candidate / "index.html"
+              return candidate
+
+          class References(HTMLParser):
+              def __init__(self, path):
+                  super().__init__()
+                  self.path = path
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ("src", "href", "poster") and value:
+                          target = local_target(value, self.path)
+                          if target is not None and not target.is_file():
+                              errors.append(f"{self.path.relative_to(root)} -> {value}")
+
+          for html in root.rglob("*.html"):
+              parser = References(html)
+              parser.feed(html.read_text(encoding="utf-8"))
+
+          import_pattern = re.compile(r"""(?:import\s+(?:[^'"]*?\s+from\s*)?|export\s+[^'"]*?\s+from\s*)['"]([^'"]+)['"]|import\(['"]([^'"]+)['"]\)""")
+          for source in [*root.rglob("*.js"), *root.rglob("*.mjs")]:
+              content = source.read_text(encoding="utf-8")
+              for match in import_pattern.finditer(content):
+                  reference = match.group(1) or match.group(2)
+                  target = local_target(reference, source)
+                  if target is not None and not target.is_file():
+                      errors.append(f"{source.relative_to(root)} -> import {reference}")
+
+          for css in root.rglob("*.css"):
+              content = css.read_text(encoding="utf-8")
+              for reference in re.findall(r'''url\(\s*['"]?([^)'"]+)['"]?\s*\)''', content):
+                  target = local_target(reference, css)
+                  if target is not None and not target.is_file():
+                      errors.append(f"{css.relative_to(root)} -> url({reference})")
+
+          if errors:
+              raise SystemExit("Missing static references:\n" + "\n".join(errors))
+          print("Static artifact references OK: HTML, JS modules and CSS URLs resolve.")
+          PY
+      - name: Upload non-production static artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: miniapp-clean-integration-preview
+          path: _site
+          if-no-files-found: error
+          retention-days: 7
