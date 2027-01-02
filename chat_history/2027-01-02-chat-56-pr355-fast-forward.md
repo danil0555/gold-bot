@@ -81,3 +81,12 @@ GitHub automatically ran pull_request workflows after the fast-forward. These wo
 - No Cloudflare credentials were accessed or created; no audit workflow was dispatched. This respects the user's earlier deferral of token/secret setup and avoids assuming permissions.
 - Public direct open of the Worker URL was not available through the web reader, so no new live observation was obtained beyond CI run #53315548708.
 - Diagnosis status: high-confidence candidate = remote D1 migration/schema drift (especially missing 0006); alternatives include another SQL/D1 runtime failure. Confirmation requires read-only access to the actual D1 migration journal and `PRAGMA table_info(gold_forecasts)`. Do not apply 0006 blindly; verify 0005 and full migration chain first.
+
+
+## Chat #57 continuation: migration-chain correction and audit gap
+
+- Re-inspected the exact migration chain from PR #355 source SHA `32f940878fb96236ae46968074bcd846da44506c`.
+- Correction to the previous follow-up note: `gold_forecasts` is created in migration `0004_telegram_alerts.sql`, not 0001 or a separate later base migration. Migration 0001 creates only `gold_candles` and `collection_runs`; 0002 adds quotes; 0003 adds contract specs; 0004 creates forecast history and Telegram alert tables; 0005 adds capture provenance tables; 0006 adds forecast evaluation/source-lineage columns; 0007 adds order-book depth history.
+- The 503-relevant columns are indeed introduced in 0006: `outcome_status`, `outcome_at`, `outcome_price`, `outcome_candle_open_time`, `outcome_reason` (plus evaluation/capture lineage fields selected by the route). The route SELECT also reads `outcome_status` and these outcome fields. Missing 0006 remains plausible, but unverified.
+- Found an audit coverage gap: current `.github/workflows/gold-collector-readonly-audit.yml` reads `d1_migrations` and table names, but not `PRAGMA table_info(gold_forecasts)`. Thus it can show whether migration 0006 is recorded and that the table exists, but does not directly print the column set needed to diagnose schema drift. No workflow/source changes were made in this continuation.
+- No Cloudflare credentials or direct Cloudflare connector are available; no workflow dispatched; no D1/Worker mutations; no deployment. Existing PR #355 and main refs unchanged.
