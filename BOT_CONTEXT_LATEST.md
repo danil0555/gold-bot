@@ -1,3 +1,19 @@
+## 2027-01-02 — чат №56: PR #355 fast-forward и автоматический CI
+
+- Разрешённый fast-forward завершён: `integration/miniapp-clean-main-20261230` и PR #355 head = `32f940878fb96236ae46968074bcd846da44506c`. Старый head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; целевой merge commit parents: old head + main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Ahead 2 / behind 0, update_ref force=false + expected_sha guard. PR #355 Draft/open/unmerged. Main unchanged.
+- После обновления PR #355 GitHub автоматически запустил CI на synthetic PR merge SHA `62c2097f450f29fb11d0a6932113969e60045973`, в котором head продукта — проверенный `32f940878fb96236ae46968074bcd846da44506c`.
+- Post-update runs:
+  - #53315548808 Worker safety — SUCCESS.
+  - #53315548633 Python — SUCCESS; 35 required steps passed, optional online/benchmark skipped.
+  - #53315548632 Mini App clean integration — SUCCESS; all 16 steps passed incl. Chromium/mobile WebKit and GOLD SCALPER browser smoke, assets, preview.
+  - #53315548658 GOLD Collector integration/contract — SUCCESS (14 steps).
+  - #53315548708 live external dependency GET smoke — FAILURE. Job #165112170992 logs show health GET passed, but `GET /api/forecasts?limit=1&offset=0` returned HTTP 503 `forecast_history_unavailable`; expected 200. This is a live forecast-history availability/dependency issue; exact underlying cause not yet diagnosed. Smoke is GET-only; do not weaken assertion.
+- New non-production artifact #18472547927 from run #53315548632; 150,789 bytes; SHA-256 `1fff5091111931f23d630d45d9c2b5ed5b2f37416a0a08213d962f3c68454d98`. No publish/deploy.
+- PR #355 remains Draft/open/unmerged. PR #364 remains closed/unmerged. Main remains `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- No Pages publish, Worker deployment, D1 mutation, Telegram/secrets changes, strategy/risk changes or exchange orders.
+- Next: bounded read-only diagnosis of live `forecast_history_unavailable` using read-only logs/config evidence only; do not mutate production or deploy without explicit approval.
+- Detailed report: `chat_history/2027-01-02-chat-56-pr355-fast-forward.md`.
+
 ## 2027-01-02 — чат №56: PR #355 fast-forward выполнен
 
 - По явному разрешению пользователя обновлена только head-ветка PR #355 `integration/miniapp-clean-main-20261230`.
