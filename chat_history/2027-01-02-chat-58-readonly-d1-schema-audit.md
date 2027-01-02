@@ -57,3 +57,18 @@ The external GET smoke #53326804521 remains the sole failed workflow on this exa
 - Final branch/PR head at this follow-up: `b409814bb493b2b170564770dacff0ea0738da12`; PR #355 remains Draft/open/unmerged; main remains `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
 - Exact-head CI: Worker safety #53327707567 SUCCESS; external GET smoke #53327707589 FAILURE again with `GET /api/forecasts?limit=1&offset=0` → HTTP 503 `forecast_history_unavailable`; Python #53327707657, Mini App #53327707530, and collector integration #53327707504 were still running when checked.
 - No Cloudflare audit dispatched; no credentials; no D1/Worker/Pages/Telegram/strategy/trade changes.
+
+
+## Chat #58 final CI completion and live 503 confirmation — 2027-01-02
+
+- Rechecked exact product head `b409814bb493b2b170564770dacff0ea0738da12` using GitHub Actions runs for the `pull_request` event. All five workflows are now terminal:
+  - Worker safety #53327707567 — SUCCESS.
+  - GOLD Collector integration #53327707504 — SUCCESS.
+  - Python validation #53327707657 — SUCCESS.
+  - Mini App clean integration #53327707530 — SUCCESS.
+  - GOLD Collector external dependency smoke #53327707589 — FAILURE.
+- Inspected failed job #165150806616 logs. Checkout confirms PR #355 synthetic merge SHA `bcb4776d49ac57cbd34eaa47b91c14fdac53eeb3`, merging product head `b409814...` into main `baadab9...`. Health request succeeded; the failing assertion is specifically `GET /api/forecasts?limit=1&offset=0` → HTTP 503 `{"error":"forecast_history_unavailable"}`, expected 200. This is repeatable live evidence, not a local test failure.
+- Re-read `miniapp/gold-collector/src/index.js` at the PR branch: the route runs three concurrent D1 reads; the main SELECT requires columns added by migration 0006, and the catch emits bounded `gold_forecast_history_unavailable` error name/message to Worker logs while keeping the public response generic. The audit workflow now reads the D1 migration journal, table list and actual `gold_forecasts` columns via shell-safe `pragma_table_info` SELECT.
+- Confirmed PR #355 still Draft/open/unmerged, head `b409814...`, base `main` at `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. No code changes in this refresh, no audit dispatch, no Cloudflare credentials, no D1 writes/migrations, Worker/Pages deploy, Telegram changes, strategy/risk changes or exchange orders.
+- Root cause remains unconfirmed. The remote schema/migration journal and deployed Worker logs cannot be read from the available GitHub connection alone. Do not infer that migration 0006 is missing and do not apply it blindly.
+- Next: obtain the dedicated read-only Cloudflare audit access (or an owner-run read-only audit result), then compare deployed Worker/log metadata, D1 migration journal and actual `gold_forecasts` columns before proposing any separate change.
