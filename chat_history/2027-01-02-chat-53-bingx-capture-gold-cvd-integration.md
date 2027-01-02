@@ -76,3 +76,11 @@
 - New Mini App clean integration run #53298042448 started on exact head; at last poll it was IN_PROGRESS in browser dependency installation, later test/browser steps pending. Do not claim success until final status/steps are checked.
 - Previous exact-head statuses remain: Worker safety #53297804804 SUCCESS; Collector integration #53297804866 SUCCESS; external Collector smoke #53297804826 FAILURE.
 - Next: verify run #53298042448 and inspect exact failing logs if it fails. If it passes, update PR #355 body and continuity files with terminal result. PR remains Draft/unmerged; production remains untouched.
+
+
+## Addendum — browser smoke false-positive corrected (2027-01-02)
+- The follow-up Mini App run #53298042448 completed FAILURE on exact SHA `767eab45a1401d0b7fb61371504490116202cc3a`. Syntax, Worker deterministic tests and GOLD module deterministic tests all SUCCESS. Chromium smoke failed because its safety filter allowed GET `/api/v1/trades` but did not yet allow the new read-only GET `/api/v1/gold/trades`; it incorrectly labelled the public market-data read as an order/trade/position request. WebKit and later browser steps were skipped.
+- Corrected only `miniapp/browser-smoke.mjs`: allow GET for both generic public trades and dedicated GOLD trades; order/position paths remain blocked. Blob SHA `a4909820ca9f783ff37fd5db72045dc3f2770f22`.
+- New exact head `b9e4536198b47b6e8d214f00d989cceccf468639`. Mini App clean integration run #53298370809 is IN_PROGRESS; at last poll it was installing browser test dependencies. No final result yet.
+- PR #355 remains Draft/open/unmerged and non-mergeable. Compare against current main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c` reports 316 commits ahead / 1 behind / diverged. Do not force-rebase or merge until branch history is reviewed and reconciled safely.
+- Next: verify all steps and terminal status of #53298370809 on exact head; if green, separately plan branch reconciliation. No production/deployment or live trading changes.
