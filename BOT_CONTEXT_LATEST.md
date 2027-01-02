@@ -1,3 +1,12 @@
+## 2027-01-02 — чат №54: GOLD CVD browser safety correction
+
+- Mini App CI #53298370809 failed on exact SHA `b9e4536198b47b6e8d214f00d989cceccf468639`: syntax, Worker deterministic tests and GOLD deterministic tests passed; Chromium smoke failed at `miniapp/browser-smoke.mjs:684`. Exact log showed five read-only GET requests to `/api/v1/gold/trades?limit=100` falsely rejected by a guard that only exempted generic `/api/v1/trades`.
+- Test-only fix committed to PR #355 branch: `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; `miniapp/browser-smoke.mjs` blob SHA `d78b74960530aa87f1a9a4be38acaf5de045dddd`. Exact committed lines fetched and verified. Guard now allows only GET generic or GOLD trade-feed endpoints; other order/trade/position requests remain forbidden.
+- New SHA has no CI run visible yet. Do not claim browser validation passed. Next: verify CI run on exact SHA, then inspect browser checks and artifact upload.
+- PR #355 remains Draft/open/unmerged. Compared with main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`: 317 ahead / 1 behind / diverged; mergeable=false. Do not force-rebase, retarget, merge, deploy or publish without explicit approval.
+- No production/Pages publication, Worker deploy, D1 migration/write, Telegram/secrets/credentials, FadeHost, strategy/risk or exchange order changes.
+- Full report: `chat_history/2027-01-02-chat-54-gold-cvd-browser-guard-fix.md`.
+
 ## 2027-01-02 — чат №53: latest continuation
 
 - Read-only BingX capture #53207653597 SUCCESS; artifacts #18438244655 and #18438753435 SHA-256 verified; SQLite integrity OK. Four-hour pooled event study has only 2 independent 24h clusters; no edge validation.
