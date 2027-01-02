@@ -44,3 +44,9 @@ The API route selects forecast outcome fields introduced by migration `0006_fore
 No Cloudflare read-only token/account ID is configured in the GitHub Environment `miniapp-worker-readonly-audit`; no remote migration journal or table schema can be observed yet. Do not apply a migration or modify the Worker to address the 503 without first confirming the remote schema and receiving separate approval for any write.
 
 Next step: after the two in-progress CI runs settle, use the audit workflow from `main` only once the dedicated read-only GitHub Environment credentials are configured and explicitly confirmed; inspect migration journal plus `gold_forecasts` columns, then decide on a separate approved fix.
+
+## Final CI completion update
+After the report was first written, both remaining exact-head CI runs completed:
+- Python validation #53326804280 — SUCCESS.
+- Mini App clean integration #53326804137 — SUCCESS.
+The external GET smoke #53326804521 remains the sole failed workflow on this exact head; Worker safety and collector integration are SUCCESS. No retry, assertion weakening, deployment, or live change was made.
