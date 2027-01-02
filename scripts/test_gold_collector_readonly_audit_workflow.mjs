@@ -16,9 +16,9 @@ assert.match(source, /if: github\.ref == 'refs\/heads\/main' && inputs\.confirm_
   "audit must run only from main after explicit confirmation");
 assert.match(source, /name: miniapp-worker-production/,
   "audit must reuse the existing configured Cloudflare GitHub Environment");
-assert.match(source, /secrets\\.CLOUDFLARE_API_TOKEN/,
+assert.match(source, /secrets\.CLOUDFLARE_API_TOKEN/,
   "audit must reuse the existing Cloudflare API token secret");
-assert.match(source, /secrets\\.CLOUDFLARE_ACCOUNT_ID/,
+assert.match(source, /secrets\.CLOUDFLARE_ACCOUNT_ID/,
   "audit must reuse the existing Cloudflare account ID secret");
 assert.doesNotMatch(source, /CLOUDFLARE_READONLY_API_TOKEN|miniapp-worker-readonly-audit/,
   "audit must not require a new token or a new GitHub Environment");
