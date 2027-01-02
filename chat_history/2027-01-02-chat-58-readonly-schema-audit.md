@@ -31,3 +31,8 @@ Do not describe the three unfinished runs as passing.
 
 ## Next step
 Check completion of the three in-progress CI runs on the exact final SHA. If all relevant CI is green, the audit is ready for a user-controlled/manual dispatch once the read-only GitHub Environment credentials are configured. Do not dispatch it or change production state without explicit approval.
+
+## CI status refresh
+- After the initial report write, GOLD Collector integration #53322570829 completed SUCCESS.
+- Python validation #53322570759 and Mini App clean integration #53322570757 were still running at the last refresh.
+- Worker safety #53322570758 and external dependency smoke #53322570849 remain SUCCESS.
