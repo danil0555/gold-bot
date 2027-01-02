@@ -35,3 +35,10 @@ No production publication, Worker deployment, D1 migration/write, Telegram chang
 
 ## Next step
 Check for a new Mini App integration CI run on exact SHA `c238db5d7fcd9a964b695c7ec1d307cfff19d251`. If it runs, inspect every browser step and artifact verification. Only after exact-head CI is green should PR #355's 317/1 divergence be reconciled via a reviewed, non-destructive history plan.
+
+
+## CI follow-up
+- A new exact-head run appeared after the initial report: **#53303489701**, URL https://github.com/danil0555/gold-bot/actions/runs/53303489701.
+- Exact SHA: `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; event `push`; run status `in_progress`.
+- Job `validate`, ID `165074375719`: setup/checkout/Node succeeded; browser dependency installation in progress; syntax, deterministic tests, Chromium/WebKit, GOLD SCALPER browser checks and non-production artifact steps pending.
+- No pass/failure conclusion yet. Wait for this run; do not dispatch a duplicate.
