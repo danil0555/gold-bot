@@ -69,3 +69,15 @@ GitHub automatically ran pull_request workflows after the fast-forward. These wo
   - Artifact available; no deployment/publish performed.
 - PR #355 remains Draft/open/unmerged at head `32f940878fb96236ae46968074bcd846da44506c`. Main unchanged at `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
 - Do not weaken the smoke assertion or treat 503 as green. Do not change live Worker, D1, or production configuration without explicit approval. Next step is a bounded read-only diagnosis of why the live forecast-history GET returns `forecast_history_unavailable`, using available read-only logs/config evidence; no live writes or deployment.
+
+
+## Follow-up read-only diagnosis: schema-drift hypothesis revisited
+
+- Re-read the exact PR #355 source at `32f940878fb96236ae46968074bcd846da44506c`.
+- Route `GET /api/forecasts` runs three concurrent D1 reads. Two query `gold_forecasts.outcome_status`; the paginated SELECT also reads `outcome_at`, `outcome_price`, `outcome_candle_open_time`, and `outcome_reason`. Any failure maps to the generic 503 `forecast_history_unavailable`.
+- Canonical migration `0006_forecast_evaluation_lineage.sql` adds those outcome columns and the related index. Migration 0004 creates `gold_forecasts` before those columns exist; 0006 depends on provenance schema from 0005. Therefore remote journal < 0006 is a specific plausible explanation for the recurring 503. It is not confirmed without remote schema/journal evidence.
+- The current source emits a bounded `console.error("gold_forecast_history_unavailable", {name,message})` diagnostic (error name + max 240-char message only); public 503 remains generic. This is source-level behavior; no evidence establishes that this diagnostic build is currently deployed, so do not assume production logs contain it.
+- Read-only audit workflow `.github/workflows/gold-collector-readonly-audit.yml` requires `workflow_dispatch` on `main`, explicit boolean confirmation, GitHub Environment `miniapp-worker-readonly-audit`, `CLOUDFLARE_READONLY_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. It performs GET-only Cloudflare metadata calls and Wrangler D1 reads, including migration journal and table list. It does not currently run `PRAGMA table_info(gold_forecasts)`, so its table-list output alone cannot prove individual outcome columns exist.
+- No Cloudflare credentials were accessed or created; no audit workflow was dispatched. This respects the user's earlier deferral of token/secret setup and avoids assuming permissions.
+- Public direct open of the Worker URL was not available through the web reader, so no new live observation was obtained beyond CI run #53315548708.
+- Diagnosis status: high-confidence candidate = remote D1 migration/schema drift (especially missing 0006); alternatives include another SQL/D1 runtime failure. Confirmation requires read-only access to the actual D1 migration journal and `PRAGMA table_info(gold_forecasts)`. Do not apply 0006 blindly; verify 0005 and full migration chain first.
