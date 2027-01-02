@@ -216,3 +216,6 @@ This folder stores concise, dated project-session summaries so later chats can r
 
 
 - Chat №54 — GOLD CVD browser safety regression and correction: run #53298370809 failed on exact SHA `b9e4536198b47b6e8d214f00d989cceccf468639` because the safety filter rejected five read-only GET requests to `/api/v1/gold/trades`. Syntax, Worker tests and GOLD deterministic tests passed; later browser checks/artifact steps skipped. Corrected only `miniapp/browser-smoke.mjs` to allow GET `/api/v1/gold/trades` alongside generic GET `/api/v1/trades`, while keeping other order/trade/position requests forbidden. Commit `c238db5d7fcd9a964b695c7ec1d307cfff19d251`, blob `d78b74960530aa87f1a9a4be38acaf5de045dddd`. Read-back verified; no CI run yet on the new SHA. PR #355 remains Draft/open/unmerged; compare with main is 317 ahead / 1 behind / diverged, mergeable=false. No deployment/publication or strategy/order changes. Full report: `chat_history/2027-01-02-chat-54-gold-cvd-browser-guard-fix.md`.
+
+
+- Chat №54 CI follow-up: new exact-head Mini App run #53303489701 on `c238db5d7fcd9a964b695c7ec1d307cfff19d251` is IN_PROGRESS (job `165074375719`; browser dependency installation active; later steps pending). Do not claim pass or start a duplicate. See chat 54 report.
