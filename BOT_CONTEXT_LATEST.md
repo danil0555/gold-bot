@@ -1,3 +1,11 @@
+## 2027-01-02 — чат №54 final exact-head validation
+
+- Mini App clean integration run #53303489701 **SUCCESS** on exact product SHA `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; job `165074375719`. All steps passed: syntax, Worker/GOLD deterministic tests, Mini App Chromium + mobile WebKit, GOLD SCALPER Chromium + mobile WebKit, static artifact/reference verification and non-production artifact upload.
+- Artifact #18467868255 `miniapp-clean-integration-preview`, 150,789 bytes; independent SHA-256 matches GitHub digest: `5f90c05497f237bda38ed6ff4607972d4112d04ca164bb1315816846ccb2a4f7`. ZIP inspected: 16 files. GOLD CVD uses fixed read-only `/api/v1/gold/trades?limit=100`; last-100-trade quote-notional delta, freshness gated, not session cumulative or institution identity.
+- PR #355 remains Draft/open/unmerged. Compared to main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`: 317 ahead / 1 behind; merge base `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, diverged. No rebase/merge.
+- No production/Pages publication, Worker deploy, D1 migration/write, Telegram, secrets, FadeHost, strategy/risk or exchange order changes.
+- Full report: `chat_history/2027-01-02-chat-54-gold-cvd-browser-guard-fix.md`.
+
 ## 2027-01-02 — чат №54 CI follow-up
 
 - New exact-head Mini App integration run #53303489701 is IN_PROGRESS on `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; job ID `165074375719`. Setup/checkout/Node succeeded, browser dependency install active; syntax, deterministic tests, Chromium/WebKit, GOLD browser checks and artifact assembly/upload pending.
