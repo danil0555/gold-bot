@@ -73,7 +73,7 @@ jobs:
       - name: Verify existing Cloudflare connection and inspect Worker deployments and schedules (GET only)
         working-directory: miniapp/gold-collector
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
@@ -99,7 +99,7 @@ jobs:
       - name: Inspect remote D1 identity and migration journal (read only)
         working-directory: miniapp/gold-collector
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_READONLY_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
