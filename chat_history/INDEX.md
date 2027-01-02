@@ -1,3 +1,4 @@
+- [2026-12-31 — чат №33: расширение multi-asset исследования на 14 монет и GOLD](2026-12-31-chat-33-multiasset-90d-expansion.md): PR #358 содержит 90-дневный M1 collector, 15-symbol universe, coverage gate ≥80% и edge checks; deterministic workflow run #52856405346 SUCCESS. PR #357 закрыт без merge из-за ошибочно широкой базы. TimesFM #52851665025 ещё выполняется.
 # Trading Bot chat history
 
 This folder stores concise, dated project-session summaries so later chats can recover decisions and resume work. It is not a full transcript archive.
