@@ -1,3 +1,9 @@
+## 2027-01-02 — чат №54 CI follow-up
+
+- New exact-head Mini App integration run #53303489701 is IN_PROGRESS on `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; job ID `165074375719`. Setup/checkout/Node succeeded, browser dependency install active; syntax, deterministic tests, Chromium/WebKit, GOLD browser checks and artifact assembly/upload pending.
+- Do not claim pass or dispatch another run. Next: poll #53303489701 and inspect final steps/logs; if successful, verify uploaded non-production artifact. PR #355 remains Draft/unmerged and divergent from main.
+- Full report: `chat_history/2027-01-02-chat-54-gold-cvd-browser-guard-fix.md`.
+
 ## 2027-01-02 — чат №54: GOLD CVD browser safety correction
 
 - Mini App CI #53298370809 failed on exact SHA `b9e4536198b47b6e8d214f00d989cceccf468639`: syntax, Worker deterministic tests and GOLD deterministic tests passed; Chromium smoke failed at `miniapp/browser-smoke.mjs:684`. Exact log showed five read-only GET requests to `/api/v1/gold/trades?limit=100` falsely rejected by a guard that only exempted generic `/api/v1/trades`.
