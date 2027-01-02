@@ -1,3 +1,10 @@
+## Chat #57 continuation: migration-chain correction
+
+- Exact source `32f940878fb96236ae46968074bcd846da44506c` migration chain rechecked. Correction: `gold_forecasts` is created by `0004_telegram_alerts.sql`; 0001 creates only candles/collection_runs; 0002 quotes; 0003 contract specs; 0005 capture provenance; 0006 forecast evaluation/source-lineage; 0007 depth history.
+- 0006 adds `outcome_status`, `outcome_at`, `outcome_price`, `outcome_candle_open_time`, `outcome_reason` plus evaluation/capture lineage columns required by GET /api/forecasts. Missing 0006 remains a hypothesis, not verified remote state.
+- Read-only audit workflow currently queries `d1_migrations` and table names, but omits `PRAGMA table_info(gold_forecasts)`; it should be enhanced to inspect actual columns before diagnosing schema drift. No workflow changes made.
+- No Cloudflare connection/credentials, no audit dispatch, no live changes or deployment. Detailed correction appended to Chat #56 report.
+
 ## Chat #56 follow-up: Collector forecast 503 diagnosis
 
 - Read-only source review of exact PR #355 SHA `32f940878fb96236ae46968074bcd846da44506c`: `GET /api/forecasts` runs three concurrent D1 reads and requires `gold_forecasts.outcome_status`, `outcome_at`, `outcome_price`, `outcome_candle_open_time`, `outcome_reason`.
