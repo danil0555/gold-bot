@@ -1,3 +1,9 @@
+## Chat #58 CI status refresh
+
+- GOLD Collector integration #53322570829 has now completed SUCCESS.
+- Python validation #53322570759 and Mini App clean integration #53322570757 were still running at the last refresh.
+- Worker safety #53322570758 and external dependency smoke #53322570849 are SUCCESS.
+
 ## Chat #58 — read-only D1 schema audit improvement (2027-01-02)
 
 - Product branch `integration/miniapp-clean-main-20261230` updated to `19fa438fe03bcad40d6364c7c534cdedd3d295db` (PR #355 head; PR remains Draft/open/unmerged).
