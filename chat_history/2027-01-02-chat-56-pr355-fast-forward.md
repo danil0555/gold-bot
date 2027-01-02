@@ -49,3 +49,23 @@ GitHub принял update_ref с success=true.
 ## Следующий шаг
 
 Проверить новые CI runs PR #355, если они появились после обновления head; не выполнять merge или deployment без отдельного разрешения.
+
+
+## CI automatically triggered by PR #355 head update (same product commit)
+
+GitHub automatically ran pull_request workflows after the fast-forward. These workflows checked PR #355's synthetic merge commit `62c2097f450f29fb11d0a6932113969e60045973`, which merges the product commit `32f940878fb96236ae46968074bcd846da44506c` into unchanged main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+
+- Mini App Worker safety #53315548808 — SUCCESS.
+- Python validation #53315548633 — SUCCESS; 35 required steps passed. Optional synthetic/online research stages skipped.
+- Mini App clean integration #53315548632 — SUCCESS; all 16 steps passed, including Mini App Chromium/mobile WebKit and GOLD SCALPER Chromium/mobile WebKit, asset validation and preview upload.
+- GOLD collector integration #53315548658 — SUCCESS (14 steps).
+- External dependency smoke #53315548708 — FAILURE, and only this run failed among the five triggered workflows. Job #165112170992. Log shows:
+  - GET-only smoke first validated `/health` (it proceeded to the next request, so health check passed).
+  - `GET /api/forecasts?limit=1&offset=0` returned HTTP 503 with body `{"error":"forecast_history_unavailable"}`; smoke expected HTTP 200.
+  - The smoke script `miniapp/gold-collector-live-smoke.mjs` performs GET only, no D1 writes or Telegram changes. Thus the failure is an external live Collector forecast-history availability/dependency issue, not a syntax/browser regression. Exact root cause inside the live service/database has not been diagnosed.
+- New non-production artifact from Mini App run #53315548632:
+  - ID `18472547927`, name `miniapp-clean-integration-preview`, size 150,789 bytes.
+  - GitHub digest `1fff5091111931f23d630d45d9c2b5ed5b2f37416a0a08213d962f3c68454d98`.
+  - Artifact available; no deployment/publish performed.
+- PR #355 remains Draft/open/unmerged at head `32f940878fb96236ae46968074bcd846da44506c`. Main unchanged at `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Do not weaken the smoke assertion or treat 503 as green. Do not change live Worker, D1, or production configuration without explicit approval. Next step is a bounded read-only diagnosis of why the live forecast-history GET returns `forecast_history_unavailable`, using available read-only logs/config evidence; no live writes or deployment.
