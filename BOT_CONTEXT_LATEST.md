@@ -1,3 +1,11 @@
+## Chat #58 — read-only D1 schema audit improvement (2027-01-02)
+
+- Product branch `integration/miniapp-clean-main-20261230` updated to `19fa438fe03bcad40d6364c7c534cdedd3d295db` (PR #355 head; PR remains Draft/open/unmerged).
+- Enhanced manual Cloudflare read-only audit with a third fixed D1 SELECT query against `pragma_table_info('gold_forecasts')`, returning column names/types/nullability/default/PK metadata. Enhanced workflow contract test to require exactly three fixed metadata SELECTs and the schema query.
+- Final SHA CI: Worker safety #53322570758 SUCCESS; external GET smoke #53322570849 SUCCESS. GOLD Collector #53322570829, Python #53322570759, Mini App #53322570757 were in progress at last check; audit YAML/safety invariant step in Collector run had passed.
+- `main` unchanged: `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. No Cloudflare credentials, audit dispatch, D1 mutation, migration, Worker change or deployment. Remote schema remains unverified; 0006-missing hypothesis not confirmed.
+- Detailed report: `chat_history/2027-01-02-chat-58-readonly-schema-audit.md`; INDEX updated.
+
 ## Chat #57 continuation: migration-chain correction
 
 - Exact source `32f940878fb96236ae46968074bcd846da44506c` migration chain rechecked. Correction: `gold_forecasts` is created by `0004_telegram_alerts.sql`; 0001 creates only candles/collection_runs; 0002 quotes; 0003 contract specs; 0005 capture provenance; 0006 forecast evaluation/source-lineage; 0007 depth history.
