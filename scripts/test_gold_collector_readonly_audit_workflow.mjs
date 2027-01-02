@@ -39,8 +39,8 @@ assert.match(source, /sqlite_master WHERE type='table'/,
   "audit may inspect table names");
 assert.match(source, /pragma_table_info\(\x27gold_forecasts\x27\)/,
   "audit must inspect the actual forecast-history column schema");
-assert.match(source, /\"notnull\" AS is_not_null/,
-  "audit must quote SQLite's notnull pragma column name");
+assert.match(source, /SELECT cid, name, type, dflt_value, pk FROM pragma_table_info\(\x27gold_forecasts\x27\)/,
+  "audit must retrieve actual forecast-history columns without shell-sensitive nested quoting");
 assert.doesNotMatch(source, /\b(?:INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|REPLACE|TRUNCATE|PRAGMA|ATTACH|DETACH|VACUUM)\s+/i,
   "workflow source must not contain mutating SQL");
 assert.doesNotMatch(source, /\bwrangler\s+(?:deploy|d1\s+migrations\s+apply|d1\s+delete)\b/i,
