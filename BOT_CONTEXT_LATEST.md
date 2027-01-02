@@ -1,3 +1,14 @@
+## Chat #59 — GOLD Collector 503 diagnosis boundary (2027-01-02)
+
+- PR #355/product branch exact head remains `b409814bb493b2b170564770dacff0ea0738da12`; PR Draft/open/unmerged; main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c` unchanged.
+- Exact-head CI: Worker safety #53327707567 SUCCESS; Collector integration #53327707504 SUCCESS; Python #53327707657 SUCCESS; Mini App #53327707530 SUCCESS; external GET smoke #53327707589 FAILURE. Failed job #165150806616: health GET passed, forecast history GET returned 503.
+- Source `miniapp/gold-collector/src/index.js` blob `8d0bac869bd70ab2e6574453eb091689a769c2bd`: three parallel D1 reads; outcome columns required; catch logs bounded diagnostic metadata. Actual D1 schema and Worker logs still unobserved.
+- Audit workflow `.github/workflows/gold-collector-readonly-audit.yml` blob `c10a3a185f373097480661313c5f2b07780892f1` has manual/main-only confirmed dispatch and fixed SELECT-only schema/migration checks; it does not yet collect Worker tail logs.
+- Official Cloudflare permission research: use Account D1 Read and Workers Metadata Read-Only only; do not reuse preview token with edit permissions or deployment token. No token/secrets created or changed; no audit dispatch. No Cloudflare connector available.
+- No source code, production, Worker/Pages, D1, Telegram, strategy/risk or exchange changes. Missing migration 0006 remains unconfirmed hypothesis.
+- Detailed report: `chat_history/2027-01-02-chat-59-forecast-503-readonly-access.md`.
+- Next: when user is ready, configure dedicated short-lived read-only token in GitHub Environment `miniapp-worker-readonly-audit`; dispatch only after explicit confirmation.
+
 ## Chat #58 final CI completion — 2027-01-02
 
 - Exact product head `b409814bb493b2b170564770dacff0ea0738da12`; PR #355 remains Draft/open/unmerged; main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c` unchanged.
