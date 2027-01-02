@@ -54,6 +54,36 @@ globalThis.fetch=successfulFetch;
 
 
 
+// GOLD recent trades: fixed contract route and explicit quoteQty only (no price*qty fallback).
+cacheEntries.clear();let goldTradeCalls=0;
+globalThis.fetch=async url=>{
+  goldTradeCalls++;const parsed=new URL(String(url));
+  assert.equal(parsed.pathname,"/openApi/swap/v2/quote/trades");
+  assert.equal(parsed.searchParams.get("symbol"),"NCCOGOLD2USD-USDT");
+  assert.equal(parsed.searchParams.get("limit"),"100");
+  const base=Date.now();
+  return new Response(JSON.stringify({code:0,data:[
+    {fillId:"g3",price:"3580",qty:"2",quoteQty:"7160",time:base,isBuyerMaker:false},
+    {fillId:"g1",price:"3579",qty:"1",quoteQty:"3579",time:base-2000,isBuyerMaker:true},
+    {fillId:"g2",price:"3579.5",qty:"1.5",quoteQty:"5369.25",time:base-1000,isBuyerMaker:false},
+    {fillId:"g4",price:"3580",qty:"2",time:base,isBuyerMaker:true}
+  ]}),{status:200});
+};
+response=await worker.fetch(req("/api/v1/gold/trades?limit=100"),env,ctx);
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.symbol,"NCCOGOLD2USD-USDT");assert.equal(body.quote_unit,"USDT");assert.equal(body.items.length,3);
+assert.deepEqual(body.items.map(x=>x.id),["g1","g2","g3"]);
+assert.deepEqual(body.items.map(x=>x.aggressor_side),["SELL","BUY","BUY"]);
+assert.equal(body.items[0].quote_qty,3579);
+response=await worker.fetch(req("/api/v1/gold/trades?limit=100"),env,ctx);
+assert.equal(response.status,200);assert.equal(goldTradeCalls,1,"GOLD recent-trades cache should suppress duplicate upstream calls");
+response=await worker.fetch(req("/api/v1/gold/trades?limit=999"),env,ctx);assert.equal(response.status,400);
+response=await worker.fetch(req("/api/v1/trades?symbol=NCCOGOLD2USD-USDT&limit=100"),env,ctx);assert.equal(response.status,400,"GOLD must not enter the generic multi-symbol route");
+cacheEntries.clear();globalThis.fetch=async()=>new Response(JSON.stringify({code:0,data:[{fillId:"g5",price:"3580",qty:"2",time:Date.now(),isBuyerMaker:false}]}),{status:200});
+response=await worker.fetch(req("/api/v1/gold/trades?limit=100"),env,ctx);
+assert.equal(response.status,502);body=await response.json();assert.equal(body.error,"no_valid_recent_trades","GOLD must fail closed when explicit quoteQty is absent");
+globalThis.fetch=successfulFetch;
+
 // Public derivatives context: current funding/mark/index and quote-notional OI, independently validated.
 cacheEntries.clear();let derivativesCalls=[];
 globalThis.fetch=async url=>{

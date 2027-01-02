@@ -174,6 +174,25 @@ ctx.waitUntil(cache.put(key,new Response(JSON.stringify(result),{headers:{"Conte
 return json(result,200,{...headers,"Cache-Control":"public, max-age=15, s-maxage=15","X-Data-Cache":"MISS"});
 }finally{clearTimeout(timeout);}
 }
+if(url.pathname==="/api/v1/gold/trades"){
+const limit=Number(url.searchParams.get("limit")||"100");
+if(![50,100,250,500].includes(limit))return json({error:"invalid_trade_parameters"},400,headers);
+const cacheUrl=new URL(request.url);cacheUrl.search="?limit="+limit;const key=new Request(cacheUrl.toString());
+return cachedFetch(TRADES_UPSTREAM+"?symbol="+encodeURIComponent(GOLD_SYMBOL)+"&limit="+limit,key,headers,ctx,payload=>{
+if(!Array.isArray(payload.data))return {error:"invalid_trade_payload"};
+const items=payload.data.map(row=>{
+if(!row||typeof row!=="object")return null;
+const id=String(row.fillId??"").trim(),price=Number(row.price),qty=Number(row.qty),time=Number(row.time),rawBuyerMaker=row.isBuyerMaker,quoteQty=Number(row.quoteQty);
+// GOLD CVD is reported only when BingX supplies explicit quote-currency notional.
+// Do not infer USDT notional from price*contract quantity for this commodity contract.
+if(!id||!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0||!Number.isFinite(time)||time<=0||typeof rawBuyerMaker!=="boolean"||!Number.isFinite(quoteQty)||quoteQty<=0)return null;
+return {id,price,qty,quote_qty:quoteQty,time,aggressor_side:rawBuyerMaker?"SELL":"BUY"};
+}).filter(Boolean);
+if(!items.length)return {error:"no_valid_recent_trades"};
+items.sort((a,b)=>a.time-b.time);
+const recent=items.slice(-limit);
+return {source:"BingX public USDⓢ-M recent trades with explicit quoteQty",symbol:GOLD_SYMBOL,quote_unit:"USDT",observed_at:new Date().toISOString(),latest_trade_at:recent[recent.length-1].time,items:recent};
+});}
 if(url.pathname==="/api/v1/trades"){
 const symbol=(url.searchParams.get("symbol")||"").trim().toUpperCase(),limit=Number(url.searchParams.get("limit")||"100");
 if(!ALLOWED.has(symbol)||![50,100,250,500].includes(limit))return json({error:"invalid_trade_parameters"},400,headers);

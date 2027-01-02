@@ -66,20 +66,15 @@ function renderMarketBehavior(){
   status.textContent="НЕТ СВЕЖЕГО СТАКАНА";
   status.className="tag warn";
  }
- if(isGoldMarket()){
-  tradeStatus.textContent="GOLD: НЕТ ЛЕНТЫ";tradeStatus.className="tag warn";
-  $("#behavior-cvd").textContent=$("#behavior-buy-share").textContent=$("#behavior-trade-age").textContent="—";
+ const flow=calculateTradeFlow(lastTrades,{now:Date.now(),maxLatestAgeMs:30000});
+ if(flow.available){
+  $("#behavior-cvd").textContent=(flow.cvd>=0?"+":"")+new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(flow.cvd)+" USDT";
+  $("#behavior-buy-share").textContent=(flow.buyShare*100).toFixed(1)+"%";
+  $("#behavior-trade-age").textContent=Math.max(0,Math.round(flow.ageMs/1000))+"с / "+flow.sampleSize;
+  tradeStatus.textContent="ЛЕНТА АКТУАЛЬНА";tradeStatus.className="tag good";
  }else{
-  const flow=calculateTradeFlow(lastTrades,{now:Date.now(),maxLatestAgeMs:30000});
-  if(flow.available){
-   $("#behavior-cvd").textContent=(flow.cvd>=0?"+":"")+new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(flow.cvd)+" USDT";
-   $("#behavior-buy-share").textContent=(flow.buyShare*100).toFixed(1)+"%";
-   $("#behavior-trade-age").textContent=Math.max(0,Math.round(flow.ageMs/1000))+"с / "+flow.sampleSize;
-   tradeStatus.textContent="ЛЕНТА АКТУАЛЬНА";tradeStatus.className="tag good";
-  }else{
-   $("#behavior-cvd").textContent=$("#behavior-buy-share").textContent=$("#behavior-trade-age").textContent="—";
-   tradeStatus.textContent="НЕТ СВЕЖЕЙ ЛЕНТЫ";tradeStatus.className="tag warn";
-  }
+  $("#behavior-cvd").textContent=$("#behavior-buy-share").textContent=$("#behavior-trade-age").textContent="—";
+  tradeStatus.textContent=isGoldMarket()?"GOLD: НЕТ СВЕЖЕЙ ЛЕНТЫ":"НЕТ СВЕЖЕЙ ЛЕНТЫ";tradeStatus.className="tag warn";
  }
  if(interval!=="1m"){
   sweepStatus.textContent="НУЖЕН ТАЙМФРЕЙМ 1М";sweepStatus.className="tag warn";
@@ -127,10 +122,10 @@ async function loadDepth(){
 }
 async function loadTrades(){
  if(!contractVerified||document.visibilityState!=="visible")return;
- const marketId=marketRequestId,requestedSymbol=activeSymbol,requestId=++tradeRequestId;
- if(requestedSymbol===CONTRACT_SYMBOL){lastTrades=null;renderMarketBehavior();return;}
+ const marketId=marketRequestId,requestedSymbol=activeSymbol,isGold=requestedSymbol===CONTRACT_SYMBOL,requestId=++tradeRequestId;
  try{
-  const data=await get("/api/v1/trades?symbol="+encodeURIComponent(requestedSymbol)+"&limit=100");
+  const path=isGold?"/api/v1/gold/trades?limit=100":"/api/v1/trades?symbol="+encodeURIComponent(requestedSymbol)+"&limit=100";
+  const data=await get(path);
   if(requestId!==tradeRequestId||marketId!==marketRequestId||requestedSymbol!==activeSymbol||document.visibilityState!=="visible")return;
   if(data.symbol!==requestedSymbol||!Array.isArray(data.items)||!Number.isFinite(Number(data.latest_trade_at)))throw new Error("invalid_trade_tape");
   lastTrades=data;renderMarketBehavior();
