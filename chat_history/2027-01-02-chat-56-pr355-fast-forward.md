@@ -1,0 +1,51 @@
+# GOLD BOT — Chat #56: fast-forward обновление PR #355
+
+Дата: 2027-01-02
+
+## Разрешение и цель
+
+Пользователь явно разрешил fast-forward обновить head-ветку исходного PR #355 до уже проверенного merge-коммита `32f940878fb96236ae46968074bcd846da44506c`. Разрешение касалось только обновления ветки PR; оно не разрешало merge PR в main или production deployment.
+
+## Предварительная проверка
+
+- Репозиторий: `danil0555/gold-bot`.
+- Целевая ветка PR #355: `integration/miniapp-clean-main-20261230`.
+- До операции ветка имела ожидаемый SHA `c238db5d7fcd9a964b695c7ec1d307cfff19d251`.
+- PR #355 был Draft/open/unmerged, head SHA совпадал с ожидаемой старой вершиной, base `main`.
+- Целевой commit: `32f940878fb96236ae46968074bcd846da44506c`.
+- У целевого merge commit два родителя в ожидаемом порядке:
+  1. исходный протестированный PR head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`;
+  2. main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Сравнение old head → target: статус `ahead`, ahead_by=2, behind_by=0. Это корректный fast-forward. (Ранее при проверке была ошибочно указана цифра 318 — она относится к сравнению ветки с main, а не с исходным head; запись скорректирована до фактического ahead_by=2.)
+- Операция выполнялась с `force=false` и expected_sha=`c238db5d7fcd9a964b695c7ec1d307cfff19d251`.
+
+## Выполненное изменение и итоговая проверка
+
+GitHub принял update_ref с success=true.
+
+Итоговые подтверждённые refs:
+- `integration/miniapp-clean-main-20261230` → `32f940878fb96236ae46968074bcd846da44506c`.
+- PR #355: https://github.com/danil0555/gold-bot/pull/355 — open, Draft, unmerged; head SHA `32f940878fb96236ae46968074bcd846da44506c`, base `main`.
+- `main` остался на `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- PR #364 остаётся closed/unmerged; он был временным CI PR и не является продуктовым PR.
+
+## Унаследованная проверка точного SHA
+
+Целевой SHA `32f940878fb96236ae46968074bcd846da44506c` ранее прошёл все пять exact-head CI workflows:
+- Mini App integration #53314857727 — SUCCESS; syntax, deterministic Worker/GOLD tests, Mini App Chromium/mobile WebKit, GOLD SCALPER Chromium/mobile WebKit, asset validation and preview upload.
+- Worker safety #53314857415 — SUCCESS.
+- GOLD Collector/API contract #53314857666 — SUCCESS (14 steps).
+- Read-only live GET smoke #53314857370 — SUCCESS.
+- Python validation #53314857726 — SUCCESS (35 required deterministic steps). Optional synthetic/online research stages were skipped, not passed.
+- Preview artifact #18473495260; SHA-256 `1e07c1ddfbc5e40b4b39eeff76697d1effe0e2ed0a8afe28560db3ca5865708c`; ZIP integrity was verified.
+
+## Ограничения и не выполнено
+
+- PR #355 не объединён с main; main не изменён.
+- Никакой Pages публикации, Worker deployment, D1 mutation, Telegram/bot runtime change, secret/credential change, strategy/risk change или exchange order не выполнялось.
+- Fast-forward изменил только Git ref head-ветки PR #355.
+- После обновления ветки GitHub может запустить новый pull_request CI для обновлённого PR. В рамках этой операции не ожидали завершения нового run; успешные пять workflow выше относятся к тому же точному commit SHA, но были запущены через временный PR #364. Следует проверить новые PR #355 runs, если GitHub их создал, прежде чем рассматривать merge.
+
+## Следующий шаг
+
+Проверить новые CI runs PR #355, если они появились после обновления head; не выполнять merge или deployment без отдельного разрешения.
