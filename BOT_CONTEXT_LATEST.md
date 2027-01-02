@@ -1,3 +1,15 @@
+
+## Chat #60 — exact-head CI green and Collector smoke recovery (2027-01-02)
+
+- PR #355 remains Draft/open/unmerged; exact product head `57b6944793b22a778bf54292b53d81e61f34e46c`; main/base `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Last PR metadata says mergeable=true. No source/ref mutation in Chat #60.
+- All five exact-head pull_request workflows are terminal SUCCESS: Worker safety #53329579459; external GET-only Collector smoke #53329579454 (job #165156760506); Collector integration #53329579456; Python #53329579529; Mini App clean integration #53329579482 (job #165156766247).
+- Mini App run passed syntax, deterministic Worker/GOLD tests, Mini App Chromium/mobile WebKit, GOLD SCALPER Chromium/mobile WebKit, static asset verification and non-production artifact upload.
+- External GET-only Collector smoke is successful again after previous 503 `forecast_history_unavailable` results. This proves only that the endpoint was healthy at that run time; prior 503 root cause remains unknown.
+- Cloudflare audit remains undispatched. No Cloudflare token/secret created or changed; remote D1 journal/schema not verified. Missing migration 0006 remains hypothesis. Prior token verification correction (`/user/tokens/verify`) is included in this exact tested head.
+- No main merge, Pages/Worker deploy, D1 mutation/migration, Telegram/FadeHost/secrets, strategy/risk, market capture or exchange order changes.
+- Detailed report: `chat_history/2027-01-02-chat-60-pr355-ci-green-token-audit-checkpoint.md`.
+- Next: when user is ready, configure a dedicated short-lived User API token with Account D1 Read + Workers Metadata Read-Only in GitHub Environment `miniapp-worker-readonly-audit`; dispatch read-only audit only after separate explicit approval. Review results before any mutation/deploy.
+
 ## Chat #59 follow-up — Cloudflare token endpoint fix (2027-01-02)
 
 - Product branch/PR #355 head is now `57b6944793b22a778bf54292b53d81e61f34e46c`; PR remains Draft/open/unmerged; main unchanged `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
