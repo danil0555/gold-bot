@@ -1,3 +1,14 @@
+## 2027-01-02 — чат №55: authorized temporary main reconciliation
+
+- User authorized creating a separate temporary branch from PR #355 tested head and merging current main into it.
+- Created `integration/miniapp-main-reconcile-20270102` from `c238db5d7fcd9a964b695c7ec1d307cfff19d251`.
+- Created merge commit `32f940878fb96236ae46968074bcd846da44506c` with parents (1) tested Mini App head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`, (2) main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Temporary branch ref updated non-force with expected old SHA; read-back confirms exact head.
+- Only six paths differ from original PR head: five main-only PR #358 research files/workflow/report plus `chat_history/INDEX.md`. The five imported files match main's exact blob SHAs. INDEX preserves the PR branch content and adds Chat №33 once; both Chat №33 and Chat №26 entries confirmed.
+- Compare temporary branch to main: ahead 318 / behind 0, merge base is current main. PR #355 remains open/Draft/unmerged, same head `c238db5...`; original integration branch unchanged; main unchanged.
+- Exact Mini App CI has **not** been run on merge SHA. The workflow push trigger is pinned to the original branch, and no workflow-dispatch action is exposed by the GitHub connector. No temporary validation PR created yet. Next permission needed: create a clearly labelled temporary Draft PR from the reconciliation branch to main to trigger pull_request CI, then close it without merging after validation. Do not update PR #355 until that exact merge SHA passes.
+- No merge into main, PR #355 update, force-rebase, deploy/publication, Worker/D1/Telegram/secrets, strategy/risk or exchange order changes.
+- Full report: `chat_history/2027-01-02-chat-55-pr355-safe-reconciliation-plan.md`.
+
 ## 2027-01-02 — чат №55: PR #355 reconciliation audit
 
 - Verified PR #355 head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`, current `main` SHA `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`, common merge base `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
