@@ -1,3 +1,11 @@
+## Chat #58 final CI completion — 2027-01-02
+
+- Exact product head `b409814bb493b2b170564770dacff0ea0738da12`; PR #355 remains Draft/open/unmerged; main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c` unchanged.
+- All five exact-head PR workflows terminal: Worker safety #53327707567 SUCCESS; Collector integration #53327707504 SUCCESS; Python #53327707657 SUCCESS; Mini App #53327707530 SUCCESS; external GET smoke #53327707589 FAILURE.
+- Failed job #165150806616 log confirms `GET /api/forecasts?limit=1&offset=0` returned HTTP 503 `forecast_history_unavailable`; health GET succeeded. Worker route runs three D1 reads and requires outcome columns introduced by migration 0006; public response remains generic, bounded diagnostic metadata is logged by the route.
+- Actual remote D1 schema, migration journal and deployed Worker logs remain unobserved. Missing 0006 is only a hypothesis. No Cloudflare audit dispatch or credentials; no D1 mutation/migration, Worker/Pages deploy, Telegram/strategy/risk change or exchange order.
+- Next: read-only Cloudflare audit or owner-provided read-only output, then compare actual schema and migration journal. Never apply 0006 blindly.
+
 ## Chat #58 follow-up — shell-safe D1 schema query (2027-01-02)
 
 - Re-review found nested double quotes around SQLite `notnull` inside a shell double-quoted Wrangler `--command`; shell would strip them. Removed the unnecessary projection; actual-column audit now selects `cid, name, type, dflt_value, pk` from `pragma_table_info('gold_forecasts')`. Contract test asserts exact shell-safe query.
