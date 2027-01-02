@@ -1,3 +1,10 @@
+## Chat #58 follow-up — shell-safe D1 schema query (2027-01-02)
+
+- Re-review found nested double quotes around SQLite `notnull` inside a shell double-quoted Wrangler `--command`; shell would strip them. Removed the unnecessary projection; actual-column audit now selects `cid, name, type, dflt_value, pk` from `pragma_table_info('gold_forecasts')`. Contract test asserts exact shell-safe query.
+- Current PR #355/product branch head: `b409814bb493b2b170564770dacff0ea0738da12`; Draft/open/unmerged. Main unchanged `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Exact-head CI: Worker safety #53327707567 SUCCESS; external GET smoke #53327707589 FAILURE again with `GET /api/forecasts?limit=1&offset=0` → HTTP 503 `forecast_history_unavailable`; Python #53327707657, Mini App #53327707530, collector integration #53327707504 were in progress at last check.
+- No Cloudflare audit dispatch or credentials; no production changes. Detailed update appended to Chat #58 report.
+
 ## Chat #58 — read-only D1 schema audit hardening (2027-01-02)
 
 - Product branch `integration/miniapp-clean-main-20261230`, PR #355 Draft/open/unmerged, exact head `7f9bcc1c0dc38ff407cccffd19f019436e9f69ee`; main unchanged `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
