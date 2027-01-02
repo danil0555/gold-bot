@@ -541,7 +541,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#signals-status")?.textContent.includes("ЗАЩИЩЁННЫЙ ИСТОЧНИК НЕ ПОДКЛЮЧЁН"),null,{timeout:3000});
   const invalidTradeFeedRequests=apiRequestDetails.filter(({url,method})=>new URL(url).pathname.endsWith("/api/v1/trades")&&method!=="GET");
   if(invalidTradeFeedRequests.length)throw new Error("Public trade feed must remain GET-only: "+JSON.stringify(invalidTradeFeedRequests));
-  const forbiddenTradeRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=path.endsWith("/api/v1/trades")&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
+  const forbiddenTradeRequests=apiRequestDetails.filter(({url,method})=>{const path=new URL(url).pathname;const readOnlyTradeFeed=(path.endsWith("/api/v1/trades")||path.endsWith("/api/v1/gold/trades"))&&method==="GET";return !readOnlyTradeFeed&&/\/(order|orders|trade|trades|position|positions)(\/|\?|$)/i.test(path);});
   if(forbiddenTradeRequests.length)throw new Error("Mini App attempted a trade/order/position request: "+JSON.stringify(forbiddenTradeRequests));
   await page.locator('.bottom-nav [data-tab="more"]').click();
   if(!await page.locator("#view-more").evaluate(el=>el.classList.contains("active")))throw new Error("More tab did not open");
