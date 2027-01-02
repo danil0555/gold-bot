@@ -1,3 +1,19 @@
+## 2027-01-02 — чат №55: merge reconciliation and exact-head CI completed
+
+- User authorized creating a temporary branch from PR #355 tested head and merging current main into it.
+- Temporary branch `integration/miniapp-main-reconcile-20270102` now points to merge SHA `32f940878fb96236ae46968074bcd846da44506c`; parents are tested Mini App head `c238db5d7fcd9a964b695c7ec1d307cfff19d251` and main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Normal non-force ref update with expected-old-SHA guard. Main-only five files preserved exactly; Chat #33 index entry added without dropping integration history.
+- User authorized a temporary Draft validation PR. PR #364 created from the temporary branch to main, then closed without merge after CI.
+- Exact merge SHA CI all SUCCESS:
+  - Mini App integration #53314857727 SUCCESS (all syntax, Worker/GOLD tests, Chromium/WebKit Mini App + GOLD browser checks, asset verification and artifact upload passed).
+  - Worker safety #53314857415 SUCCESS.
+  - Collector/API contract #53314857666 SUCCESS (14/14 steps).
+  - Read-only live GET smoke #53314857370 SUCCESS.
+  - Python validation #53314857726 SUCCESS (35 required deterministic steps passed). Optional synthetic 14-symbol benchmark, online BingX 7-day diagnostic, BCH replay and 7-day historical backtest were skipped, not passed.
+- Preview artifact #18473495260, 150,789 bytes, 16 files; ZIP integrity passed and independent SHA-256 matches GitHub digest: `1e07c1ddfbc5e40b4b39eeff76697d1effe0e2ed0a8afe28560db3ca5865708c`.
+- PR #364 closed, merged=false. PR #355 remains Draft/open/unmerged and unchanged at `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; original integration branch unchanged; main unchanged at `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`. Temporary branch retains validated merge SHA.
+- No main merge, PR #355 update, Pages publication, Worker deploy, D1 mutation, Telegram/secrets/credentials change, strategy/risk change or exchange order.
+- Full report: `chat_history/2027-01-02-chat-55-pr355-safe-reconciliation-plan.md`.
+
 ## 2027-01-02 — чат №55: authorized temporary main reconciliation
 
 - User authorized creating a separate temporary branch from PR #355 tested head and merging current main into it.
