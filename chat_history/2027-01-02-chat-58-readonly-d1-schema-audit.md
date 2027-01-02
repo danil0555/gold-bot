@@ -50,3 +50,10 @@ After the report was first written, both remaining exact-head CI runs completed:
 - Python validation #53326804280 — SUCCESS.
 - Mini App clean integration #53326804137 — SUCCESS.
 The external GET smoke #53326804521 remains the sole failed workflow on this exact head; Worker safety and collector integration are SUCCESS. No retry, assertion weakening, deployment, or live change was made.
+
+## Follow-up: shell-safe schema query correction
+- A further review of the workflow found nested double quotes around SQLite's `notnull` identifier inside a shell double-quoted `--command`. The shell would strip those quotes, so the SQL could fail even though the static contract test was green.
+- Removed the unnecessary `notnull` projection; the audit now selects only `cid, name, type, dflt_value, pk` from `pragma_table_info('gold_forecasts')`. Updated the contract test to assert this exact shell-safe query.
+- Final branch/PR head at this follow-up: `b409814bb493b2b170564770dacff0ea0738da12`; PR #355 remains Draft/open/unmerged; main remains `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Exact-head CI: Worker safety #53327707567 SUCCESS; external GET smoke #53327707589 FAILURE again with `GET /api/forecasts?limit=1&offset=0` → HTTP 503 `forecast_history_unavailable`; Python #53327707657, Mini App #53327707530, and collector integration #53327707504 were still running when checked.
+- No Cloudflare audit dispatched; no credentials; no D1/Worker/Pages/Telegram/strategy/trade changes.
