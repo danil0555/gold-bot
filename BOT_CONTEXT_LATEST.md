@@ -1,3 +1,12 @@
+## Chat #59 follow-up — Cloudflare token endpoint fix (2027-01-02)
+
+- Product branch/PR #355 head is now `57b6944793b22a778bf54292b53d81e61f34e46c`; PR remains Draft/open/unmerged; main unchanged `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Found and corrected a bug in the manual read-only audit workflow: normal Profile → API Tokens credentials are User API tokens, so verify them at `/user/tokens/verify`, not the Account API token endpoint `/accounts/{account_id}/tokens/verify`. Contract test now guards the user-token endpoint.
+- Workflow blob `5686f4e940b8fbb288ba2f93516bdc1b77f538fd`; contract test blob `f427e23326126a015155326f568ccdce9bbaf51f`. No CI run was yet visible for the new head; no pass claim.
+- Use only a dedicated User API token with Account D1 Read + Workers Metadata Read-Only; never D1 Edit, Workers Scripts Edit or deployment token. No credential accessed/created; no environment secret changed; audit not dispatched.
+- Remote D1 cause remains unconfirmed. No production, Worker/Pages, D1 mutation/migration, Telegram, strategy/risk or exchange changes.
+- Detailed report: `chat_history/2027-01-02-chat-59-forecast-503-readonly-access.md`.
+
 ## Chat #59 — GOLD Collector 503 diagnosis boundary (2027-01-02)
 
 - PR #355/product branch exact head remains `b409814bb493b2b170564770dacff0ea0738da12`; PR Draft/open/unmerged; main `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c` unchanged.
