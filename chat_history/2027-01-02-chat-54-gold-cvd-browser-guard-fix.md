@@ -42,3 +42,12 @@ Check for a new Mini App integration CI run on exact SHA `c238db5d7fcd9a964b695c
 - Exact SHA: `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; event `push`; run status `in_progress`.
 - Job `validate`, ID `165074375719`: setup/checkout/Node succeeded; browser dependency installation in progress; syntax, deterministic tests, Chromium/WebKit, GOLD SCALPER browser checks and non-production artifact steps pending.
 - No pass/failure conclusion yet. Wait for this run; do not dispatch a duplicate.
+
+
+## Final exact-head CI and preview artifact verification
+- Run #53303489701 completed **SUCCESS** on exact SHA `c238db5d7fcd9a964b695c7ec1d307cfff19d251`.
+- Job `validate` ID `165074375719`: every step SUCCESS, including syntax, deterministic Worker tests, deterministic GOLD tests, Mini App Chromium and mobile WebKit, GOLD SCALPER Chromium and mobile WebKit, static asset/reference verification, and upload of the non-production preview artifact.
+- Artifact: `miniapp-clean-integration-preview`, ID `18467868255`, size 150,789 bytes; GitHub digest and independently computed ZIP SHA-256 both `5f90c05497f237bda38ed6ff4607972d4112d04ca164bb1315816846ccb2a4f7`.
+- Archive inspection: 16 files, including `index.html`, `app.js`, `styles.css`, `gold/gold.js`, `gold/market-behavior.mjs`, GOLD styles and supporting modules. GOLD UI calls fixed route `/api/v1/gold/trades?limit=100`; flow computation requires unique trade IDs, positive quote notional, ordered timestamps, BUY/SELL aggressor side and latest-trade freshness <=30 seconds. CVD is buy-taker quote notional minus sell-taker quote notional for the last-100-trade sample; it is a short rolling sample, not cumulative session flow or participant identity.
+- The artifact is a **non-production CI preview only**. No GitHub Pages publish, Cloudflare Worker deploy, D1 migration/write, Telegram changes, or real order.
+- PR #355 remains Draft/open/unmerged. Compared against main SHA `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`: 317 ahead / 1 behind, merge base `5b93c55f103a32f4c67309015a3cfea57dbc84c0`, status diverged. No history rewrite or merge performed.
