@@ -36,3 +36,15 @@
 ## Next single step
 
 When user is ready, create one dedicated short-lived Cloudflare token scoped to the GOLD account with **Account → D1 → Read** and **Workers → Metadata Read-Only** only; do not add Edit/Write permissions. Then place it and the account ID only into the already dedicated GitHub Environment `miniapp-worker-readonly-audit` secrets `CLOUDFLARE_READONLY_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. User should never paste the token into chat. After the secrets exist and user explicitly approves dispatch, run the manual audit from `main` with exact source SHA `b409814bb493b2b170564770dacff0ea0738da12` and confirmation checkbox enabled. Review output before proposing any mutation or deployment.
+
+
+## Follow-up: audit token verification endpoint corrected
+
+- Review of current Cloudflare token documentation found a mismatch in the manual audit itself: it called `/accounts/{account_id}/tokens/verify`, which is the verification endpoint for **Account API tokens**. A token created through the normal Profile → API Tokens flow is a **User API token** and must be checked at `/user/tokens/verify`.
+- Corrected only the manual read-only audit workflow to call `$base/user/tokens/verify`; added a contract assertion requiring that exact endpoint.
+- Workflow blob after correction: `5686f4e940b8fbb288ba2f93516bdc1b77f538fd`.
+- Contract-test blob after correction: `f427e23326126a015155326f568ccdce9bbaf51f`.
+- Resulting product branch/PR #355 head: `57b6944793b22a778bf54292b53d81e61f34e46c`. PR #355 remains Draft/open/unmerged; base `main`; no merge/deploy. No CI run was yet visible for this new head at the last query; do not claim the correction passed CI until exact-head CI appears and completes.
+- Official docs: User token verification endpoint https://developers.cloudflare.com/api/user/tokens/methods/verify/ ; Account token verification endpoint https://developers.cloudflare.com/api/accounts/tokens/methods/verify/ ; token formats https://developers.cloudflare.com/fundamentals/api/get-started/token-formats/ .
+- No Cloudflare credential was accessed or created; audit not dispatched. No D1 writes/migrations, Worker/Pages deploy, Telegram, strategy/risk or exchange changes.
+- Next: verify CI for `57b6944793b22a778bf54292b53d81e61f34e46c`; then, when user is ready, create a dedicated User API token with D1 Read + Workers Metadata Read-Only only and configure the dedicated GitHub Environment secrets. User must never paste token into chat.
