@@ -114,4 +114,4 @@ jobs:
           npx --yes wrangler@4.36.0 d1 execute gold-scalper-research --remote \
             --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name" --json --yes
           npx --yes wrangler@4.36.0 d1 execute gold-scalper-research --remote \
-            --command "SELECT cid, name, type, notnull AS is_not_null, dflt_value, pk FROM pragma_table_info('gold_forecasts') ORDER BY cid" --json --yes
+            --command "SELECT cid, name, type, "notnull" AS is_not_null, dflt_value, pk FROM pragma_table_info('gold_forecasts') ORDER BY cid" --json --yes
