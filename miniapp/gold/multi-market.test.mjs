@@ -126,5 +126,8 @@ assert.ok(html.includes('id="market-behavior"'), "market behavior panel must be 
 assert.ok(app.includes("./market-behavior.mjs"), "read-only behavior module must be loaded");
 
 assert.ok(app.includes('"/api/v1/trades?symbol="'), "Mini App should request the existing public trade tape for supported crypto markets");
-assert.ok(app.includes('if(requestedSymbol===CONTRACT_SYMBOL)'), "GOLD trade tape must remain disabled until its route is verified");
-assert.match(worker, /if\(url\.pathname==="\/api\/v1\/trades"\)/, "market proxy must expose the existing public trades route");
+assert.match(app, /const path=isGold\?"\/api\/v1\/gold\/trades\?limit=100":/, "GOLD must use its dedicated fixed-symbol trade route");
+assert.match(worker, /if\(url\.pathname==="\/api\/v1\/gold\/trades"\)/, "market proxy must expose the dedicated GOLD trades route");
+assert.match(worker, /quoteQty=Number\(row\.quoteQty\)/, "GOLD CVD must use explicit quote-currency notional");
+assert.match(worker, /!Number\.isFinite\(quoteQty\)\|\|quoteQty<=0/, "GOLD trades without valid quoteQty must fail closed");
+assert.match(worker, /if\(url\.pathname==="\/api\/v1\/trades"\)/, "generic crypto trade route must remain available");
