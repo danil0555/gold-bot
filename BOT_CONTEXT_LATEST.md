@@ -1,3 +1,13 @@
+## Chat #58 — read-only D1 schema audit hardening (2027-01-02)
+
+- Product branch `integration/miniapp-clean-main-20261230`, PR #355 Draft/open/unmerged, exact head `7f9bcc1c0dc38ff407cccffd19f019436e9f69ee`; main unchanged `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- Added remote D1 actual-column inspection to manual read-only audit via `pragma_table_info('gold_forecasts')`; static contract test enforces three fixed SELECT-only metadata statements and schema inspection.
+- Local SQLite caught `notnull` reserved-word syntax error; corrected to `"notnull" AS is_not_null` and added regression assertion.
+- Commits after `32f940878fb96236ae46968074bcd846da44506c`: `5ea55b940abc09133347b6174733064f4abb2c29`, `968c7229622ce45a3c67c280b718ee033edc13b5`, `19fa438fe03bcad40d6364c7c534cdedd3d295db`, `f5fed5d952681bd2cb40313f3ac4b3a9048980d5`, `7f9bcc1c0dc38ff407cccffd19f019436e9f69ee`. Only workflow and its contract test changed.
+- CI exact head: Worker safety #53326804172 SUCCESS; collector integration #53326798172 SUCCESS; external GET smoke #53326804521 FAILURE again on `GET /api/forecasts?limit=1&offset=0` → HTTP 503 `forecast_history_unavailable`; Python #53326804280 and Mini App #53326804137 IN_PROGRESS at report time. Earlier all-green smoke on prior SHA was transient and does not resolve 503.
+- Cloudflare audit not dispatched; no credentials; no D1/Worker/Pages/Telegram/strategy/trade changes. Remote missing 0006 remains unconfirmed hypothesis. Detailed report: `chat_history/2027-01-02-chat-58-readonly-d1-schema-audit.md`.
+- Next: wait for remaining CI; after dedicated read-only GitHub Environment credentials are configured and explicitly confirmed, run audit from main and inspect migration journal plus actual `gold_forecasts` columns. No migration/deploy without separate approval.
+
 ## Chat #58 CI status refresh
 
 - GOLD Collector integration #53322570829 has now completed SUCCESS.
