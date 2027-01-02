@@ -1,3 +1,13 @@
+## 2027-01-02 — чат №55: PR #355 reconciliation audit
+
+- Verified PR #355 head `c238db5d7fcd9a964b695c7ec1d307cfff19d251`, current `main` SHA `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`, common merge base `5b93c55f103a32f4c67309015a3cfea57dbc84c0`.
+- Exact divergence: PR branch 317 ahead / 1 behind; main has exactly one unique commit from merge base, PR #358 merge `baadab9eec8a5fe34bc4999b4e5a372171ef3e8c`.
+- That main-only commit adds six paths: `.github/workflows/multiasset-90d-public-research.yml`, Chat #33 report, `chat_history/INDEX.md`, and three multiasset research files. Comparing changed paths from the common base, only `chat_history/INDEX.md` is shared with the integration branch. Both branches independently append entries at EOF (main: Chat #33; integration: Chats #20–26), so manual reconciliation may be required. No actual merge conflict test was run.
+- Recommendation: preserve existing tested branch/head; if authorized, merge exact current main into a separate temporary branch from PR head, retain both sets of INDEX entries, verify the five other main-only paths and all existing app files, then run exact-head CI on the merge SHA. Do not force-rebase, retarget or merge PR #355 without separate explicit approval.
+- Existing validation remains valid only for the current PR head: Mini App clean integration #53303489701 SUCCESS on `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; preview artifact #18467868255 SHA-256 `5f90c05497f237bda38ed6ff4607972d4112d04ca164bb1315816846ccb2a4f7`.
+- No branch/ref/PR mutation, merge/rebase, deployment, Pages publication, Worker/D1/Telegram/secrets, strategy/risk or exchange order changes.
+- Full report: `chat_history/2027-01-02-chat-55-pr355-safe-reconciliation-plan.md`.
+
 ## 2027-01-02 — чат №54 final exact-head validation
 
 - Mini App clean integration run #53303489701 **SUCCESS** on exact product SHA `c238db5d7fcd9a964b695c7ec1d307cfff19d251`; job `165074375719`. All steps passed: syntax, Worker/GOLD deterministic tests, Mini App Chromium + mobile WebKit, GOLD SCALPER Chromium + mobile WebKit, static artifact/reference verification and non-production artifact upload.
