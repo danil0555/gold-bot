@@ -16,6 +16,8 @@ assert.match(source, /if: github\.ref == 'refs\/heads\/main' && inputs\.confirm_
   "audit must run only from main after explicit confirmation");
 assert.match(source, /name: miniapp-worker-readonly-audit/,
   "audit must use its dedicated GitHub environment");
+assert.match(source, /\$base\/user\/tokens\/verify/,
+  "audit must verify the user-scoped API token at the matching Cloudflare endpoint");
 assert.match(source, /CLOUDFLARE_READONLY_API_TOKEN/,
   "audit must use a dedicated least-privilege token");
 assert.doesNotMatch(source, /secrets\.CLOUDFLARE_API_TOKEN/,
